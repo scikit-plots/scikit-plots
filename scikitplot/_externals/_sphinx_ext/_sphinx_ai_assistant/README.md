@@ -900,7 +900,15 @@ This adapted copy contains MIT-origin upstream code and BSD-3-Clause scikit-plot
 
 ### Microphone input selection and push-to-talk
 
-Microphone rows are a real radio group. The dynamically refreshed device list uses one stable delegated interaction handler (`closest(.ai-assistant-mic-device-item)`) so clicks on nested labels/icons remain selectable across enumeration refreshes, and the non-interactive capability status cannot intercept the last row. Choosing a row commits the routing preference immediately so the checkmark and keyboard state follow the user's click without waiting on a temporary capture stream. The selected source is acquired and verified with exact `getUserMedia` constraints only when recording starts; failed or disconnected devices do not silently fall back to another physical microphone. Opening the microphone picker only enumerates devices and never prompts for capture. Permission is requested only from an explicit user action. `ai_assistant_panel_mic_space_shortcut=True` enables hold-Space push-to-talk while interaction is inside the assistant panel; text entry, IME composition, menus/sheets, and page scrolling retain normal Space behavior. Where supported, the selected live `MediaStreamTrack` is passed directly to `SpeechRecognition.start(track)`; older engines are labeled as potentially using the browser system-default speech input.
+A press on the microphone listens until the next press. With "Hold to record" it listens while the button is held, and holding Space on the button works in both modes (`ai_assistant_panel_mic_space_shortcut`). What is heard goes where the caret is, like typed text: the reader can type and correct meanwhile, and a question goes as it stands when it is sent. The microphone ends by itself after 30 seconds without a word, with Escape, and when the panel or the tab is hidden.
+
+The browser turns the sound into text and the page gets the text only; the privacy text of the panel says that some browsers send the sound to a service of their maker for that.
+
+The microphone options list the microphones without asking for permission. A chosen one is used at once, also while somebody speaks, and never replaced silently when it is disconnected. Choosing works in browsers whose `SpeechRecognition.start` takes a track (Chrome and Edge from 135). Whether it does shows at the first start, and in the others the list names the microphone of the system only.
+
+The level bars need the sound itself, for which the page opens the microphone beside the browser. It does that only in browsers that take a track, because on Android a second recording leaves one of the two without sound. Elsewhere the bars move when the browser reports that somebody speaks.
+
+`ai_assistant_panel_speak_banner = False` removes everything about speaking, the button included.
 
 ### Composer file attachments
 

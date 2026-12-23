@@ -1,0 +1,205 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "voice.press",
+   "title": "Speak a question and send it",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "click | button: Speak your question…",
+    "see | css: #ai-assistant-panel-mic.recording",
+    "wait | 0.3",
+    "hear-part | what draws",
+    "holds | css: #ai-assistant-panel-input | what draws",
+    "hear | what draws a ROC curve",
+    "click | button: Stop recording",
+    "see | css: #ai-assistant-panel-mic:not(.recording)",
+    "wait | 0.6",
+    "click | button: Send question",
+    "sent-text | chat | what draws a ROC curve",
+    "see | css: .ai-assistant-panel-bubble--assistant",
+    "see | css: #ai-assistant-panel-input:placeholder-shown"
+   ]
+  },
+  {
+   "id": "voice.under-the-pointer",
+   "title": "Move the mouse to the microphone and press",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "point | button: Speak your question…",
+    "click-here",
+    "see | css: #ai-assistant-panel-mic.recording"
+   ],
+   "why": "The options slid in beside the microphone when the mouse reached it and pushed it away. The press opened the options (until 23 December 2026)."
+  },
+  {
+   "id": "voice.hold",
+   "title": "Hold the microphone while speaking",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "point | button: Speak your question…",
+    "click | button: Microphone options",
+    "see | css: #ai-assistant-mic-popup[data-pinned=true]",
+    "click | button: Hold-to-record mode",
+    "press | Escape",
+    "not-see | css: #ai-assistant-mic-popup[data-pinned=true]",
+    "see | css: #ai-assistant-panel",
+    "hold | button: Press and hold to record… | 1",
+    "see | css: #ai-assistant-panel-mic:not(.recording)",
+    "holds | css: #ai-assistant-panel-input | "
+   ]
+  },
+  {
+   "id": "voice.correct-meanwhile",
+   "title": "Correct a word while speaking on",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "click | button: Speak your question…",
+    "wait | 0.3",
+    "hear | what is a rock curve",
+    "fill | label: Your question | What is a ROC curve",
+    "hear | and how do I draw it",
+    "holds | css: #ai-assistant-panel-input | What is a ROC curve and how do I draw it"
+   ],
+   "why": "The text was rebuilt from what was heard, so every correction was lost with the next words (until 23 December 2026)."
+  },
+  {
+   "id": "voice.sent-while-listening",
+   "title": "Send while the microphone still listens",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "click | button: Speak your question…",
+    "wait | 0.3",
+    "hear-part | what is a ROC curve",
+    "click | button: Send question",
+    "see | css: .ai-assistant-panel-bubble--assistant",
+    "wait | 0.6",
+    "see | css: #ai-assistant-panel-mic:not(.recording)",
+    "count | css: .ai-assistant-panel-bubble--user | 1",
+    "see | css: #ai-assistant-panel-input:placeholder-shown"
+   ],
+   "why": "The last words came after the question was gone and stood in the field again (until 23 December 2026)."
+  },
+  {
+   "id": "voice.escape",
+   "title": "Escape closes one thing at a time",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "point | button: Speak your question…",
+    "click-here",
+    "see | css: #ai-assistant-panel-mic.recording",
+    "click | button: Microphone options",
+    "see | css: #ai-assistant-mic-popup[data-pinned=true]",
+    "press | Escape",
+    "not-see | css: #ai-assistant-mic-popup[data-pinned=true]",
+    "see | css: #ai-assistant-panel-mic.recording",
+    "press | Escape",
+    "see | css: #ai-assistant-panel-mic:not(.recording)",
+    "see | css: #ai-assistant-panel",
+    "press | Escape",
+    "not-see | css: #ai-assistant-panel"
+   ],
+   "why": "Escape in the options closed the whole assistant (until 23 December 2026)."
+  },
+  {
+   "id": "voice.choose-microphone",
+   "title": "Choose another microphone while speaking",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "microphone | two",
+    "click | button: Open AI Assistant",
+    "point | button: Speak your question…",
+    "click-here",
+    "wait | 0.3",
+    "hear | with the first",
+    "holds | css: #ai-assistant-panel-input | with the first",
+    "click | button: Microphone options",
+    "click | radio: Microphone headset…",
+    "see | css: .ai-assistant-mic-device-item[aria-checked=true]:has-text('headset')",
+    "wait | 1",
+    "see | css: #ai-assistant-panel-mic.recording",
+    "hear | with the second",
+    "holds | css: #ai-assistant-panel-input | with the first with the second (headset)",
+    "says | css: #ai-assistant-mic-popup | This microphone is used when you speak."
+   ],
+   "why": "The choice changed nothing in any browser, because the check whether it can was always false (until 23 December 2026)."
+  },
+  {
+   "id": "voice.blocked",
+   "title": "The browser blocks the microphone",
+   "kind": "failure",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "microphone | blocked",
+    "click | button: Open AI Assistant",
+    "click | button: Speak your question…",
+    "says | css: .ai-assistant-notification | The microphone is blocked for this page.",
+    "see | css: #ai-assistant-panel-mic:not(.recording)",
+    "see | css: #ai-assistant-mic-popup[data-pinned=true]",
+    "says | css: #ai-assistant-mic-popup | How to allow microphone"
+   ],
+   "why": "The message named no reason, and the help was in options that nobody opens then (until 23 December 2026)."
+  },
+  {
+   "id": "voice.minimised",
+   "title": "Minimise the assistant while the microphone listens",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "click | button: Open AI Assistant",
+    "click | button: Speak your question…",
+    "wait | 0.3",
+    "hear | what is a ROC curve",
+    "click | button: Minimize panel…",
+    "wait | 1",
+    "click | button: Open AI Assistant",
+    "see | css: #ai-assistant-panel-mic:not(.recording)",
+    "holds | css: #ai-assistant-panel-input | what is a ROC curve"
+   ],
+   "why": "The microphone went on behind the closed assistant (until 23 December 2026)."
+  }
+ ]
+}

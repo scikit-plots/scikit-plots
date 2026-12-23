@@ -1273,56 +1273,6 @@
     var _micDeviceListRefreshQueued = false;
     var _micDeviceListDeferredCommit = null;
 
-    /**
-     * MediaStreamTrack acquired to pin a non-default device for Web Speech API.
-     *
-     * Kept live only for the current recording plus a short reuse grace period.
-     * Released on source changes and by _scheduleMicStreamRelease().
-     *
-     * @type {MediaStreamTrack|null}
-     */
-    var _micPinTrack = null;
-
-    /**
-     * Short-lived MediaStream used by the active recording/VU path.
-     * It may be reused during the small post-recording grace window, but is not
-     * intentionally held for the page lifetime. Popup inspection never creates it.
-     *
-     * @type {MediaStream|null}
-     */
-    var _micWarmStream = null;
-
-    // Microphone source-manager state. Live media tracks are intentionally
-    // short-lived; the selected device id may survive in sessionStorage, but
-    // hardware capture is released shortly after recording stops.
-    var _MIC_STREAM_GRACE_MS = 3000;
-    var _micReleaseTimer = null;
-    var _micSpaceHeld = false;
-    var _micRequiresHeldActivation = false;
-
-    function _micTrackInputSupported() {
-        try {
-            var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            return !!(SR && SR.prototype && SR.prototype.start && SR.prototype.start.length >= 1);
-        } catch (_) {
-            return false;
-        }
-    }
-
-    function _micConstraintsForDevice(deviceId) {
-        if (!deviceId || deviceId === 'default') return { audio: true };
-        return { audio: { deviceId: { exact: deviceId } } };
-    }
-
-    function _scheduleMicStreamRelease() {
-        clearTimeout(_micReleaseTimer);
-        _micReleaseTimer = setTimeout(function () {
-            _micReleaseTimer = null;
-            _releaseMicPinTrack();
-            _releaseMicWarmStream();
-        }, _MIC_STREAM_GRACE_MS);
-    }
-
     // ── Web Audio API visualisation — module-level singletons ────────────────
 
     /**
@@ -26616,7 +26566,7 @@
                 'It is reviewed before it is used, and an accepted entry can be public. You can withdraw it: it is then no longer ' +
                 'used, but copies and the history of the repository can remain.');
         }
-        if (_speechSupported() && cfg.panelSpeakBanner !== false) {
+        if (_canSpeak(cfg)) {
             row('microphone', 'Speaking a question',
                 'Your browser turns speech into text. Some browsers, Chrome among them, send the sound to a service of their ' +
                 'maker for that.', 'the maker of your browser', 'This page gets the text only.');
@@ -28046,6 +27996,7 @@
     }
 
     function _questionPlaceholder() {
+        if (_mic.wanted) return 'Listening\u2026';
         var kind = _answerKind();
         return kind ? _ANSWER_KINDS[kind].placeholder : (_cfg().panelPlaceholder || 'Ask a question about this page\u2026');
     }
@@ -37230,11 +37181,9 @@
             shortcutRow('New line', ['Shift', 'Enter']);
             shortcutRow('Add files or photos', ['Alt', 'U'],
                 'Or drag the files into the assistant.');
-            if (_speechSupported() && cfg.panelSpeakBanner !== false && cfg.panelMicSpaceShortcut !== false) {
+            if (_canSpeak(cfg) && cfg.panelMicSpaceShortcut !== false) {
                 sectionTitle('Microphone');
-                shortcutRow('Hold to speak', ['Space'], 'While a button of the conversation has the keyboard, not a text field, a menu or a sheet.');
-                shortcutRow('Release to stop and transcribe', ['Space']);
-                shortcutRow('Stop microphone capture', ['Escape']);
+                shortcutRow('Hold to speak', ['Space'], 'On the microphone button. A short press starts and stops.');
             }
 
         }
@@ -41465,9 +41414,8 @@
         var placeholder = _questionPlaceholder();
         // Quick-suggestion chips are now built by _renderWelcome (shared with
         // clearConversation) so they are no longer constructed here.
-        var speakBanner = cfg.panelSpeakBanner !== false;   // default true
         var micSpaceShortcut = cfg.panelMicSpaceShortcut !== false; // default true
-        var hasSpeech   = _speechSupported();
+        var hasSpeech   = _canSpeak(cfg);
 
         // ── Outer panel ──────────────────────────────────────────────────────
         var panel = document.createElement('div');
@@ -41936,12 +41884,12 @@
 
         // ── Speak banner (optional) ───────────────────────────────────────────
         //
-        // Shown above the footer when: panelSpeakBanner=true AND browser
+        // Shown above the footer when panelSpeakBanner is on and the browser
         // supports Web Speech API.  Clicking it starts mic recognition.
         // The banner is dismissed after the first user message or mic use.
 
         var speakBannerEl = null;
-        if (speakBanner && hasSpeech) {
+        if (hasSpeech) {
             speakBannerEl = document.createElement('button');
             speakBannerEl.className = 'ai-assistant-panel-speak-banner';
             speakBannerEl.id = 'ai-assistant-panel-speak-banner';
@@ -41962,11 +41910,7 @@
             }
 
             // Banner and footer are two views of ONE recognition controller.
-            speakBannerEl.addEventListener('click', function () {
-                _hapticFeedback([8]);
-                _micRequiresHeldActivation = false;
-                _toggleSpeechRecognition();
-            });
+            speakBannerEl.addEventListener('click', _toggleListening);
 
             // ── Collapsible, not dismissable ──────────────────────────────
             //
@@ -43154,34 +43098,16 @@
             if (micSpaceShortcut) micBtnEl.setAttribute('aria-keyshortcuts', 'Space');
             micBtnEl.innerHTML = ICONS.mic;   // ICONS constant — safe.
 
-            // Hold-to-record: pointerdown → start, pointerup/pointerleave → stop
+            // Hold-to-record: pointerdown → start, pointerup → stop
             micBtnEl.addEventListener('pointerdown', function (e) {
                 if (!_micHoldMode) return;
                 _hapticFeedback([12]);   // medium pulse — confirms recording has started
                 e.preventDefault();
-                _micPointerHeld = true;
-                try {
-                    micBtnEl.setPointerCapture(e.pointerId);
-                } catch (_) {}
-                if (!_isListening) {
-                    _micRequiresHeldActivation = true;
-                    _toggleSpeechRecognition();
-                }
+                try { micBtnEl.setPointerCapture(e.pointerId); } catch (_) {}
+                _listen();
             });
-            var _STOP_FLUSH_MS = 600;
-            var _stopTimer = null;
-            micBtnEl.addEventListener('pointerup', function () {
-                // if (_micHoldMode && _isListening) { _stopSpeechRecognition(); }
-                _micPointerHeld = false;
-                if (_micHoldMode) {
-                    _stopSpeechRecognition();
-                }
-            });
-            micBtnEl.addEventListener('pointercancel', function () {
-                _micPointerHeld = false;
-                if (_micHoldMode) {
-                    _stopSpeechRecognition();
-                }
+            ['pointerup', 'pointercancel'].forEach(function (type) {
+                micBtnEl.addEventListener(type, function () { if (_micHoldMode) _stopListening(); });
             });
 
             // Click-toggle mode (default / hold=false).
@@ -43195,33 +43121,21 @@
             // Popup visibility is the exclusive responsibility of the expand-chevron button
             // (.ai-assistant-mic-expand-btn) so the two concerns are fully decoupled.
             //
-            // NOTE: _dismissSpeakBanner() must NOT be called here.
-            //   The speak banner serves dual purpose: it is the "Speak with your
-            //   assistant" discovery prompt AND the recording-state indicator
-            //   (.recording class + pulse animation + text change via _bannerSetRecording).
-            //   Hiding it on mic click destroys the recording feedback the user expects
-            //   to see on the banner while speaking.  The correct and only dismissal
-            //   point is _submitQuestion() — after the user has actually sent a message,
-            //   which signals they have engaged with the feature.
-            micBtnEl.addEventListener('click', function () {
-                if (!_micHoldMode) {
-                    _hapticFeedback([8]);
-                    _micRequiresHeldActivation = false;
-                    _toggleSpeechRecognition();
-                }
+            // A press on the keyboard (no pointer: detail is 0) switches in both modes.
+            micBtnEl.addEventListener('click', function (e) {
+                if (!_micHoldMode || !e.detail) _toggleListening();
             });
 
-            micWrapper.appendChild(micBtnEl);
-
-            // ── Right-side expand button (Claude-style hover reveal) ──────────
+            // ── Expand button (Claude-style hover reveal) ─────────────────────
             //
-            // Adds a small chevron button to the RIGHT of the mic button that:
+            // Adds a small chevron button to the LEFT of the mic button that:
             //   • stays hidden (width 0 / overflow hidden) when not hovering
-            //   • slides in to 2rem on wrapper hover (CSS drives the animation)
+            //   • slides in to 2rem on hover and keyboard focus (CSS drives it)
             //   • when clicked, pins / unpins the mic popup via data-pinned
             //
-            // This mirrors Claude.ai's left-side settings-reveal — placed on
-            // the right so the layout reads: [🎤 mic] [▲ expand]
+            // It stands before the microphone, so the microphone stays under the
+            // pointer when it appears: [▲ expand] [🎤 mic]. On the other side it
+            // pushed the microphone away, and the click met the options.
             //
             // DOM structure added:
             //   .ai-assistant-mic-expand-wrapper   (overflow:hidden, width:0→2rem)
@@ -43388,16 +43302,10 @@
                 document.addEventListener('click', _closePinnedMicPopup, true);
             }());
 
-            // ── Escape: close from keyboard ───────────────────────────────────
-            micExpandBtn.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') {
-                    _setMicPopupPinned(false);
-                    micExpandBtn.focus();
-                }
-            });
-
             micExpandWrapper.appendChild(micExpandBtn);
             micWrapper.appendChild(micExpandWrapper);
+            micWrapper.appendChild(micBtnEl);
+            _setMicPopupOpen = function (open) { _setMicPopupPinned(open, true); };
             footerActionsRight.appendChild(micWrapper);
         }
 
@@ -44799,13 +44707,21 @@
             if (e.key !== 'Escape') return;
             if (e.defaultPrevented) return;
 
-            // Escape has one conventional priority order: active capture,
-            // model cancellation, then navigation. This prevents a lost keyup or
-            // focus change from leaving microphone capture running.
-            if (_isListening || _speechStartPending || _micSpaceHeld) {
-                _micSpaceHeld = false;
-                _micRequiresHeldActivation = false;
-                _stopSpeechRecognition();
+            // Escape ends what is on top: the microphone options, the microphone,
+            // an answer, then navigation.
+            if (micPopup && micPopup.getAttribute('data-pinned') === 'true') {
+                micPopup.setAttribute('data-pinned', 'false');
+                micPopup.removeAttribute('data-dragged');
+                if (micExpandBtn) {
+                    micExpandBtn.setAttribute('aria-expanded', 'false');
+                    try { micExpandBtn.focus(); } catch (_) {}
+                }
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            if (_mic.wanted) {
+                _stopListening();
                 e.preventDefault();
                 e.stopPropagation();
                 return;
@@ -44818,17 +44734,6 @@
             // Close lighter popup surfaces before the panel itself. These are
             // not sheets, so they need an explicit place in the Escape priority
             // chain or Escape would close the assistant underneath them.
-            if (micPopup && micPopup.getAttribute('data-pinned') === 'true') {
-                micPopup.setAttribute('data-pinned', 'false');
-                micPopup.removeAttribute('data-dragged');
-                if (micExpandBtn) {
-                    micExpandBtn.setAttribute('aria-expanded', 'false');
-                    try { micExpandBtn.focus(); } catch (_) {}
-                }
-                e.preventDefault();
-                e.stopPropagation();
-                return;
-            }
             var pinnedFeedbackPopup = panel.querySelector(
                 '.ai-assistant-fbk-popup[data-pinned="true"]'
             );
@@ -44873,52 +44778,31 @@
             closeAIPanel();
         });
 
-        // Hold-Space push-to-talk. Scoped to the assistant panel so ordinary
-        // page scrolling is untouched. Text entry, IME composition, menus/sheets,
-        // and ordinary controls keep their native Space semantics.
-        (function _bindMicSpacePushToTalk() {
-            if (!hasSpeech || !micSpaceShortcut) return;
-            function isMicButton(target) {
-                return target && (target.id === 'ai-assistant-panel-mic' || target.id === 'ai-assistant-panel-speak-banner');
-            }
-            function blockedSurfaceOpen() {
-                if (hamburgerMenuEl && hamburgerMenuEl.getAttribute('data-open') === 'true') return true;
-                return _allPanelSheets().some(function (sheet) { return sheet.getAttribute('data-open') === 'true'; });
-            }
+        // Space on the microphone button and on the line above the field: who holds
+        // it is heard until they let go; a short press switches, as on any button.
+        if (hasSpeech && micSpaceShortcut) {
+            var spaceDown = null;
+            var letGo = function (held) {
+                spaceDown = null;
+                if (held) _stopListening();
+            };
             panel.addEventListener('keydown', function (e) {
-                if (e.key !== ' ' && e.code !== 'Space') return;
-                if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-                if (_inComposition(e)) return;
-                if (_isTextEntryTarget(e.target) === true) return;
-                if (e.target === panel) return;  // after a click on text Space scrolls
-                if (!isMicButton(e.target) && e.target && /^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(String(e.target.tagName || '').toUpperCase())) return;
-                if (!isMicButton(e.target) && blockedSurfaceOpen()) return;
+                if (e.key !== ' ' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+                if (!e.target.closest('#ai-assistant-panel-mic, #ai-assistant-panel-speak-banner')) return;
                 e.preventDefault();
                 e.stopPropagation();
-                if (_micSpaceHeld) return;
-                _micSpaceHeld = true;
-                _micRequiresHeldActivation = true;
-                if (!_isListening && !_speechStartPending) _toggleSpeechRecognition();
+                if (e.repeat || spaceDown) return;
+                spaceDown = { at: e.timeStamp, listened: _mic.wanted };
+                _listen();
             });
             panel.addEventListener('keyup', function (e) {
-                if (e.key !== ' ' && e.code !== 'Space') return;
-                if (!_micSpaceHeld) return;
+                if (e.key !== ' ' || !spaceDown) return;
                 e.preventDefault();
                 e.stopPropagation();
-                _micSpaceHeld = false;
-                _stopSpeechRecognition();
+                letGo(spaceDown.listened || e.timeStamp - spaceDown.at >= _MIC_HOLD_MS);
             });
-            window.addEventListener('blur', function () {
-                if (!_micSpaceHeld) return;
-                _micSpaceHeld = false;
-                _stopSpeechRecognition();
-            });
-            document.addEventListener('visibilitychange', function () {
-                if (document.visibilityState !== 'hidden' || !_micSpaceHeld) return;
-                _micSpaceHeld = false;
-                _stopSpeechRecognition();
-            });
-        }());
+            window.addEventListener('blur', function () { if (spaceDown) letGo(true); });
+        }
 
         _keepKeyboardIn(panel);
         document.body.appendChild(panel);
@@ -45253,6 +45137,7 @@
      */
     function minimizeAIPanel() {
         if (!_aiPanelEl) return;
+        _stopListening();
         _closeAttachmentPreview(false);
         if (typeof _aiPanelEl._resetAttachmentDropUi === 'function') _aiPanelEl._resetAttachmentDropUi();
         _aiPanelEl.classList.remove('ai-assistant-panel--open');
@@ -45283,12 +45168,14 @@
         // shown, and stays hidden if they turned it off. Closing no longer
         // silently removes the 1-click affordance until the next page load.
         _applyPanelTriggerVisibility('idle');
-        // Stop speech recognition if active
-        _stopSpeechRecognition();
+        _stopListening();
         _hidePanelAfter(300);
         _giveKeyboard([_panelOpener, _aiTriggerEl, document.getElementById('ai-assistant-button-dropdown')]);
         _panelOpener = null;
     }
+
+    /** Open or close the microphone options; set when the panel is built. */
+    var _setMicPopupOpen = function () {};
 
     // ── Mic hover popup ───────────────────────────────────────────────────────
 
@@ -45659,7 +45546,7 @@
         var micBtn = document.getElementById('ai-assistant-panel-mic');
         if (micBtn) {
             micBtn.setAttribute('data-hold', _micHoldMode ? 'true' : 'false');
-            var newLabel = _isListening
+            var newLabel = _mic.wanted
                 ? 'Stop recording'
                 : (_micHoldMode ? 'Press and hold to record' : 'Speak your question');
             micBtn.setAttribute('aria-label', newLabel);
@@ -45684,106 +45571,6 @@
         if (status) status.textContent = _feedbackDomStatusText();
     }
 
-
-    /**
-     * Stop and release the device-pin MediaStreamTrack.
-     *
-     * Idempotent — safe to call when _micPinTrack is already null.
-     * Called from _setMicDevice (on device change) and from the cold-path inside
-     * _toggleSpeechRecognition before re-acquiring a fresh pin track.
-     *
-     * Notes
-     * -----
-     * Normal stop paths schedule this through _scheduleMicStreamRelease() so
-     * rapid successive recordings can reuse the same source briefly.
-     */
-    function _releaseMicPinTrack() {
-        if (_micPinTrack) {
-            try { _micPinTrack.stop(); } catch (_) {}
-            _micPinTrack = null;
-        }
-    }
-
-    /**
-     * Stop and release the warm permission MediaStream.
-     *
-     * Idempotent — safe to call when _micWarmStream is already null.
-     * Called only from _setMicDevice when the selected device changes so the
-     * next _acquireMicWarmStream() re-acquires on the newly selected device.
-     *
-     * Notes
-     * -----
-     * Normal stop paths release this after the bounded grace interval.
-     */
-    function _releaseMicWarmStream() {
-        if (_micWarmStream) {
-            try {
-                _micWarmStream.getTracks().forEach(function (t) { t.stop(); });
-            } catch (_) {}
-            _micWarmStream = null;
-        }
-    }
-
-    /**
-     * Acquire (or briefly reuse) the active microphone MediaStream.
-     *
-     * If _micWarmStream already contains at least one live track the callback
-     * is invoked synchronously and no new getUserMedia call is issued — this is
-     * the hot path that executes on every subsequent hold press without any
-     * latency or permission dialog.
-     *
-     * On the cold path (first press or after device change), getUserMedia is
-     * called once with the constraints for the currently selected device.  The
-     * browser shows its permission dialog at most once per origin per device.
-     * After the stream is established the callback is invoked; on failure the
-     * callback receives null and _micWarmStream remains null (recording falls
-     * back to the SpeechRecognition API's own internal stream).
-     *
-     * Parameters
-     * ----------
-     * callback : function(MediaStream|null)
-     *     Invoked when the stream is ready (or on failure).  May be omitted.
-     *
-     * Notes
-     * -----
-     * The constraints honour _micDeviceId so the warm stream is pinned to the
-     * user's chosen device from the first press onward.
-     */
-    function _acquireMicWarmStream(callback) {
-        // Hot path: reuse the existing live stream — zero latency, no dialog.
-        if (_micWarmStream) {
-            var liveTracks = _micWarmStream.getTracks().filter(function (t) {
-                return t.readyState === 'live';
-            });
-            if (liveTracks.length > 0) {
-                if (callback) { callback(_micWarmStream); }
-                return;
-            }
-            // All tracks ended (e.g. device unplugged) — discard stale ref.
-            _micWarmStream = null;
-        }
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            if (callback) { callback(null); }
-            return;
-        }
-
-        // Use exact device constraint when one is selected, otherwise use the
-        // browser default.  Matching the constraint to _micDeviceId ensures the
-        // warm stream actually pins the right hardware from the first use.
-        var constraints = _micConstraintsForDevice(_micDeviceId || 'default');
-
-        navigator.mediaDevices.getUserMedia(constraints)
-            .then(function (stream) {
-                _micWarmStream = stream;
-                if (callback) { callback(stream); }
-            })
-            .catch(function (err) {
-                _log('warn', 'AI Assistant: Warm stream acquisition failed:', err);
-                _micWarmStream = null;
-                if (callback) { callback(null); }
-            });
-    }
 
     /**
      * Guard: prevents duplicate devicechange registrations across popup rebuilds.
@@ -45979,12 +45766,7 @@
      *     MediaDeviceInfo.deviceId, or '' / 'default' for the browser default.
      */
     function _setMicDevice(deviceId) {
-        var newId = (deviceId === 'default') ? '' : (deviceId || '');
-        if (newId !== _micDeviceId) {
-            _releaseMicPinTrack();
-            _releaseMicWarmStream();
-        }
-        _micDeviceId = newId;
+        _micDeviceId = (deviceId === 'default') ? '' : (deviceId || '');
         try {
             if (_micDeviceId) sessionStorage.setItem('ai-assistant-mic-device-id', _micDeviceId);
             else sessionStorage.removeItem('ai-assistant-mic-device-id');
@@ -45992,24 +45774,10 @@
         _syncMicDeviceUI();
     }
 
-    /**
-     * Select a microphone routing preference immediately.
-     *
-     * Selection and capture verification are deliberately separate states:
-     * choosing a row updates the radio/checkmark synchronously, while the
-     * selected source is acquired and verified only when recording starts.
-     * This keeps the picker responsive (including browser pseudo-devices such
-     * as ``default`` / ``communications``) without silently falling back to a
-     * different physical microphone when capture later fails.
-     */
+    /** The reader chose a microphone. It is used at once, also while they speak. */
     function _selectMicDevice(deviceId) {
-        if (_isListening || _speechStartPending) {
-            showNotification('Stop recording before changing microphones.', false);
-            return;
-        }
-        var requestedId = deviceId || 'default';
-        _setMicDevice(requestedId);
-        showNotification('Microphone selected. It will be verified when recording starts.', false);
+        _setMicDevice(deviceId || 'default');
+        if (_mic.wanted) { _stopListening(); _listen(); }
     }
 
     function _syncMicDeviceUI() {
@@ -46028,15 +45796,11 @@
         if (!activeFound && items.length) items[0].setAttribute('tabindex', '0');
         var cap = document.getElementById('ai-assistant-mic-device-capability');
         if (cap) {
-            if (_micDeviceId && !activeFound) {
-                cap.textContent = 'Selected microphone is unavailable; capture will not start until it is reconnected or another input is selected.';
-            } else if (!_micDeviceId) {
-                cap.textContent = 'System-default microphone selected. Capture will be verified when recording starts.';
-            } else if (_micTrackInputSupported()) {
-                cap.textContent = 'Selected microphone. Capture will be verified when recording starts, then passed directly to speech recognition.';
-            } else {
-                cap.textContent = 'Selected microphone. Capture will be verified when recording starts; this browser may still use its system-default input for speech recognition.';
-            }
+            cap.textContent = _mic.choosable === false ? 'Your browser always uses the microphone of your system.'
+                : !_micDeviceId ? 'The microphone of your system is used.'
+                    : !activeFound ? 'The microphone you chose is not connected. Reconnect it or choose another one.'
+                        : _mic.choosable ? 'This microphone is used when you speak.'
+                            : 'This microphone is used when you speak, if your browser can choose one.';
         }
     }
 
@@ -46835,6 +46599,7 @@
             var real = [];
             devices.forEach(function (d) {
                 if (d.deviceId === 'default') browserDefault = d;
+                else if (_mic.choosable === false) return;     // no choice where it changes nothing
                 else if (d.deviceId === 'communications') browserComms = d;
                 else if (d.deviceId !== '') real.push(d);
             });
@@ -46949,1283 +46714,270 @@
         });
     }
 
-    // ── Speech recognition──────────────────────────────────────────────────── ────────────────────────────────────────────────────
+    // ── Speech recognition ──────────────────────────────────────
+    //
+    // The browser turns the sound into text; this page gets the text, and it goes
+    // into the question like typed text. The button, the line above the field and
+    // the popup all work on this one recognition.
 
+    /** A microphone that heard no word for so long was forgotten, in milliseconds. */
+    var _MIC_SILENCE_MS = 30000;
 
-    /**
-     * Web Speech API recognition instance (lazy, created on first mic click).
-     * @type {SpeechRecognition|null}
-     */
-    var _speechRecognition = null;
+    /** A browser that has not ended a recognition by then never will, in milliseconds. */
+    var _MIC_END_MS = 1500;
 
-    /**
-     * True when the SpeechRecognition instance has finished its last session
-     * and is safe to call .start() again.  Starts true (no instance yet →
-     * trivially safe).  Set to false when .start() is called; restored to
-     * true inside the onend handler.
-     *
-     * This bridges the async gap between calling stop() and onend firing:
-     * if _doStart() is invoked while the engine is still winding down,
-     * it queues the start in _pendingSpeechStart instead of throwing
-     * InvalidStateError.
-     */
-    var _speechRecognitionEnded = true;
+    /** A press on Space that lasts longer is "hold to speak", in milliseconds. */
+    var _MIC_HOLD_MS = 350;
 
-    /**
-     * True when _doStart() was called while _speechRecognitionEnded was
-     * still false (i.e. the engine hadn't fired onend yet).  The onend
-     * handler checks this flag and calls _doStart() immediately after the
-     * engine becomes idle, so rapid hold-release-hold sequences always start.
-     */
-    var _pendingSpeechStart = false;
+    /** Languages that are written without a space between two phrases. */
+    var _WITHOUT_SPACES = /^(ja|zh|th|lo|km|my)\b/i;
 
-    /** True when speech recognition is actively listening. */
-    var _isListening = false;
-    var _micPointerHeld = false;
-    var _speechStartPending = false;
-    var _recognitionFlushing = false;
+    /** What the browser reports, in words. Not in the list: ended by the reader. */
+    var _MIC_PROBLEMS = {
+        'no-speech': 'Nothing was heard.',
+        'audio-capture': 'No microphone was found.',
+        'network': 'The speech service of your browser cannot be reached.',
+        'service-not-allowed': 'Your browser does not offer speech recognition on this page.',
+        'language-not-supported': 'Your browser cannot turn speech in your language into text.',
+        'not-allowed': 'The microphone is blocked for this page. The microphone options say how to allow it.',
+        'no-https': 'Browsers give the microphone only to pages with https.',
+        'gone': 'The microphone you chose is not connected. Reconnect it, or choose another one in the microphone options.',
+        'not-started': 'The microphone could not be started.'
+    };
 
     /**
-     * Textarea value captured at the moment recording begins.
-     *
-     * Purpose
-     * ───────
-     * In continuous mode the engine delivers multiple onresult events.
-     * Each event supplies only the transcripts produced SINCE the last
-     * final result (via e.resultIndex), so we must keep a record of
-     * what was already in the textarea when the session started.  Every
-     * onresult call rebuilds the displayed value as:
-     *   _speechBaseText + _speechFinalText + current-interim
-     * which guarantees the user's pre-existing text is never lost and
-     * no phrase is ever appended more than once.
-     *
-     * Reset in onstart — NOT in onend — so that rapid stop-start cycles
-     * (user stops, immediately restarts) correctly treat any text
-     * committed in the previous session as the new baseline.
-     *
-     * @type {string}
+     * ``wanted``: what the reader wants. ``state``: what the browser does, one of
+     * off, starting, on, ending. ``stream``: the sound for the level bars or of the
+     * chosen microphone. ``choosable``: whether this browser can listen to a chosen
+     * microphone; ``null`` until the first start. ``hears``: somebody speaks now.
      */
-    var _speechBaseText = '';
+    var _mic = { wanted: false, state: 'off', recognition: null, stream: null, choosable: null, hears: false, again: null };
 
     /**
-     * Running concatenation of all isFinal transcripts committed during
-     * the current recording session.
+     * Where the words go that are heard: the text before and after them, and the
+     * phrase that is not finished. ``null`` while nothing is heard, so words that
+     * come late reach nothing. ``leave``: the reader changed this phrase.
      *
-     * Each time onresult delivers a final result the trimmed transcript
-     * is space-joined onto this string.  Together with _speechBaseText
-     * it forms the permanent portion of the textarea content; the
-     * interim portion is shown live but never persisted here.
-     *
-     * Reset to '' in onstart so every new session starts clean.
-     *
-     * @type {string}
+     * @type {{before: string, phrase: string, after: string, leave: boolean, wrote: boolean}|null}
      */
-    var _speechFinalText = '';
+    var _heard = null;
 
-    /**
-     * Handle for the 30-second recording auto-stop setTimeout.
-     *
-     * Lifecycle
-     * ─────────
-     * • Set   → inside onstart, immediately after _setMicActiveState(true).
-     * • Clear → in _stopSpeechRecognition() (manual stop) and in onend
-     *           (natural or auto-stop end).  Both sites null the handle so
-     *           no stale callback fires after the session has already ended.
-     *
-     * Why not rely on the browser's built-in silence timeout?
-     *   With continuous=true the engine never auto-stops on silence; without
-     *   this timer the user would record indefinitely.  30 s is the target
-     *   maximum session length — matches the prior 8-10 s browser default
-     *   extended to a user-visible "generous" ceiling while still preventing
-     *   runaway sessions that silently drain battery and capture audio.
-     *
-     * @type {number|null}
-     */
-    var _recordingAutoStopTimer = null;
-
-    /**
-     * True when the browser supports the Web Speech API recognition interface.
-     * @returns {boolean}
-     */
-    function _speechSupported() {
-        return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    /** Whether a question can be spoken on this page. */
+    function _canSpeak(cfg) {
+        return cfg.panelSpeakBanner !== false && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     }
 
-    /**
-     * Toggle speech recognition on/off.
-     * On first call, lazily creates the SpeechRecognition instance.
-     * Appends recognised text to the panel textarea.
-     */
-    function _toggleSpeechRecognition() {
-        if (!_speechSupported()) {
-            showNotification('Speech recognition is not supported in this browser.', true);
-            return;
-        }
-
-        if (_isListening) { _stopSpeechRecognition(); return; }
-
-        var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-        if (!_speechRecognition) {
-            _speechRecognition = new SpeechRecognition();
-            _speechRecognition.continuous     = true;   // keep engine alive for up to 30 s
-            _speechRecognition.interimResults = true;   // required for continuous; final-only commits handled in onresult
-            _speechRecognition.lang           = navigator.language || 'en-US';
-
-            _speechRecognition.onstart = function () {
-                _speechStartPending = false;
-                if (_micRequiresHeldActivation && !(_micPointerHeld || _micSpaceHeld)) {
-                    _speechStartPending = false;
-                    _pendingSpeechStart = false;
-                    _stopSpeechRecognition();
-                    return;
-                }
-                _isListening = true;
-                _setMicActiveState(true);
-
-                // ── Snapshot textarea for repetition-free accumulation ────────
-                // Capture the textarea's current value as the immutable base for
-                // this session.  onresult rebuilds the displayed value each time
-                // as: _speechBaseText + _speechFinalText + current-interim, so
-                // no phrase is ever appended twice regardless of how many
-                // continuous-mode events fire.
-                // Reset _speechFinalText so finals from any prior session do not
-                // bleed into this one.  Snapshotting here (onstart) rather than
-                // onend means a rapid stop→start cycle sees the post-committed
-                // textarea as its new baseline automatically.
-                var _inputSnap = document.getElementById('ai-assistant-panel-input');
-                _speechBaseText  = _inputSnap ? _inputSnap.value : '';
-                _speechFinalText = '';
-
-                // ── 30-second auto-stop ───────────────────────────────────────
-                // Clear any stale timer first (guards against rapid start/stop).
-                // The callback calls _stopSpeechRecognition() so onend fires
-                // normally, delivering any buffered final transcript before the
-                // session closes — identical behaviour to the user pressing stop.
-                clearTimeout(_recordingAutoStopTimer);
-                _recordingAutoStopTimer = setTimeout(function () {
-                    _recordingAutoStopTimer = null;
-                    if (_isListening) { _stopSpeechRecognition(); }
-                }, 30000);
-            };
-
-            _speechRecognition.onresult = function (e) {
-                // ── Continuous-mode safe accumulation ─────────────────────────
-                //
-                // Problem with Array.from(e.results):
-                //   In continuous mode the engine keeps the results array alive
-                //   across events.  Iterating from index 0 every time means each
-                //   earlier phrase is re-appended on every subsequent event,
-                //   producing rapidly growing duplicate text in the textarea.
-                //
-                // Fix — iterate from e.resultIndex:
-                //   The Web Speech API contract guarantees that results[0 …
-                //   resultIndex-1] were delivered in previous events and must not
-                //   be re-processed.  Only results[resultIndex … length-1] are new.
-                //
-                // isFinal gating:
-                //   isFinal=true  → committed phrase; append to _speechFinalText.
-                //   isFinal=false → interim hypothesis; show as live preview but
-                //                   never persist so it never duplicates.
-                //
-                // Textarea composition on every event:
-                //   _speechBaseText  (captured in onstart, never changes mid-session)
-                //   + _speechFinalText (all committed phrases this session)
-                //   + interimText      (current hypothesis, replaced each event)
-                //
-                var hasFinal    = false;
-                var interimText = '';
-
-                for (var i = e.resultIndex; i < e.results.length; i++) {
-                    var r    = e.results[i];
-                    var text = r[0].transcript.trim();
-                    if (!text) { continue; }
-
-                    if (r.isFinal) {
-                        // Space-join committed phrases; guard leading space when
-                        // _speechFinalText is empty (first phrase of the session).
-                        _speechFinalText = _speechFinalText
-                            ? _speechFinalText + ' ' + text
-                            : text;
-                        hasFinal = true;
-                    } else {
-                        // Multiple interim segments within one event are joined
-                        // with a space to produce a single coherent preview.
-                        interimText = interimText
-                            ? interimText + ' ' + text
-                            : text;
-                    }
-                }
-
-                // _recognitionFlushing gates the onend restart-guard.
-                // Set true ONLY on a final result: interim-only events must not
-                // suppress the automatic restart that hold-to-record depends on.
-                _recognitionFlushing = hasFinal;
-
-                try {
-                    var input = document.getElementById('ai-assistant-panel-input');
-                    if (!input) { return; }
-
-                    // Rebuild textarea value from the three layers.
-                    // The separation into committed + preview avoids any string
-                    // mutation of _speechFinalText for the interim portion.
-                    var committed = _speechFinalText;
-                    var preview   = interimText
-                        ? (committed ? committed + ' ' + interimText : interimText)
-                        : committed;
-                    var full = _speechBaseText
-                        ? (preview ? _speechBaseText + ' ' + preview : _speechBaseText)
-                        : preview;
-
-                    input.value = full;
-                    _autoResizeInput(input);
-                    _updateSendBtnState();
-                    // Only steal focus after a committed result — do not interrupt
-                    // the user if they are typing alongside an interim preview.
-                    if (hasFinal) { input.focus(); }
-                } finally {
-                    _recognitionFlushing = false;
-                }
-            };
-
-            // Source tracks are released shortly after onend/onerror. Keeping the
-            // recognition instance itself stable avoids needless engine churn while
-            // live hardware capture remains bounded.
-            //
-            // IMPORTANT: Do NOT null _speechRecognition here.  Keeping the same
-            // instance alive is the mechanism that prevents Chrome from opening a
-            // new audio capture session — and therefore from re-showing the
-            // permission indicator — on every hold-to-record press.
-            _speechRecognition.onend = function () {
-
-                // ── Clear auto-stop timer (natural or auto end) ───────────────
-                // The engine may reach onend via: (a) the user stopping manually
-                // through _stopSpeechRecognition(), (b) the 30-second timer
-                // callback itself, or (c) the browser's own silence detection.
-                // _stopSpeechRecognition() already clears the timer, but cases
-                // (b) and (c) arrive here without going through that function, so
-                // guard here too.  clearTimeout(null) is a safe no-op.
-                clearTimeout(_recordingAutoStopTimer);
-                _recordingAutoStopTimer = null;
-
-                _speechStartPending = false;
-                _speechRecognitionEnded = true;
-                _isListening = false;
-
-                _setMicActiveState(false);
-                _scheduleMicStreamRelease();
-
-                // Only restart if user is STILL holding
-                if (
-                    _pendingSpeechStart &&
-                    !_recognitionFlushing &&
-                    (
-                        !_micRequiresHeldActivation ||
-                        _micPointerHeld ||
-                        _micSpaceHeld
-                    )
-                ) {
-
-                    _pendingSpeechStart = false;
-
-                    setTimeout(function () {
-                        _doStart();
-                    }, 150);
-
-                } else {
-                    _pendingSpeechStart = false;
-                }
-            };
-
-            _speechRecognition.onerror = function (e) {
-
-                _speechStartPending = false;
-                _speechRecognitionEnded = true;
-                _isListening = false;
-
-                _setMicActiveState(false);
-                _scheduleMicStreamRelease();
-
-                if (
-                    _pendingSpeechStart &&
-                    e.error !== 'aborted' &&
-                    (
-                        !_micRequiresHeldActivation ||
-                        _micPointerHeld ||
-                        _micSpaceHeld
-                    )
-                ) {
-
-                    _pendingSpeechStart = false;
-                    _doStart();
-
-                } else {
-                    _pendingSpeechStart = false;
-                }
-                if (e.error === 'no-speech') {
-                    _speechStartPending = false;
-                    _pendingSpeechStart = false;
-                    _speechRecognitionEnded = true;
-                    return;
-                }
-                if (
-                    e.error !== 'aborted' &&
-                    e.error !== 'no-speech'
-                ) {
-                    showNotification(
-                        'Speech recognition error: ' + e.error,
-                        true
-                    );
-                }
-            };
-        }
-
-        // ── Device pin / warm-stream: guarantee mic permission is held ─────────
-        //
-        // Specific-device capture always uses exact getUserMedia constraints.
-        // Where the browser exposes SpeechRecognition.start(audioTrack), the
-        // verified live track is passed directly. Older implementations fall back
-        // to start() and the UI states that speech recognition may use the browser
-        // system default. Live capture is released shortly after each recording.
-
-        function _doStart() {
-            if (_speechStartPending) {
-                return;
-            }
-            // User already released button while startup was pending
-            if (_micRequiresHeldActivation && !(_micPointerHeld || _micSpaceHeld)) {
-                _pendingSpeechStart = false;
-                return;
-            }
-            if (_recognitionFlushing) {
-                _pendingSpeechStart = true;
-                return;
-            }
-            if (!_speechRecognitionEnded) {
-                _pendingSpeechStart = true;
-                return;
-            }
-            try {
-                _speechRecognitionEnded = false;
-                _speechStartPending = true;
-                clearTimeout(_micReleaseTimer);
-                _micReleaseTimer = null;
-                if (_micPinTrack && _micPinTrack.readyState === 'live' && _micTrackInputSupported()) {
-                    _speechRecognition.start(_micPinTrack);
-                } else {
-                    _speechRecognition.start();
-                }
-
-            } catch (err) {
-
-                _speechStartPending = false;
-                _speechRecognitionEnded = true;
-                _pendingSpeechStart = false;
-
-                _log('error',
-                    'AI Assistant: Speech recognition start error:',
-                    err
-                );
-
-                showNotification(
-                    'Could not start microphone. Check browser permissions.',
-                    true
-                );
-                _scheduleMicStreamRelease();
-            }
-        }
-
-        if (_micDeviceId && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            // Strategy A: specific device.
-            // Reuse the existing live pin track — hot path, zero latency.
-            if (_micPinTrack && _micPinTrack.readyState === 'live') {
-                _doStart();
-                return;
-            }
-            // Cold path: acquire a fresh pin track (first press or after device change).
-            _releaseMicPinTrack();
-            navigator.mediaDevices.getUserMedia(_micConstraintsForDevice(_micDeviceId)).then(function (stream) {
-                var tracks = stream.getAudioTracks();
-                _micPinTrack = tracks.length ? tracks[0] : null;
-                if (_micPinTrack && typeof _micPinTrack.addEventListener === 'function') {
-                    _micPinTrack.addEventListener('ended', function () {
-                        if (!_isListening && !_speechStartPending) return;
-                        _stopSpeechRecognition();
-                        showNotification('The selected microphone disconnected. Choose another microphone or reconnect it.', true);
-                    }, { once: true });
-                }
-                // Keep the full stream as the warm stream so _acquireMicWarmStream
-                // can reuse it and avoid a redundant getUserMedia call.
-                _micWarmStream = stream;
-                _doStart();
-            }).catch(function (err) {
-                _log('warn', 'AI Assistant: selected microphone is unavailable:', err);
-                _micPinTrack = null;
-                _isListening = false;
-                _setMicActiveState(false);
-                showNotification('Selected microphone is unavailable. Choose another microphone or reconnect it.', true);
-            });
-        } else {
-            // System default: acquire explicitly on the user's recording action.
-            _acquireMicWarmStream(function (stream) {
-                if (!stream) {
-                    _isListening = false;
-                    _setMicActiveState(false);
-                    showNotification('Could not access the system-default microphone.', true);
-                    return;
-                }
-                var tracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
-                _micPinTrack = tracks.length ? tracks[0] : null;
-                if (_micPinTrack && typeof _micPinTrack.addEventListener === 'function') {
-                    _micPinTrack.addEventListener('ended', function () {
-                        if (!_isListening && !_speechStartPending) return;
-                        _stopSpeechRecognition();
-                        showNotification('Microphone capture ended. Start again when an input is available.', true);
-                    }, { once: true });
-                }
-                _doStart();
-            });
-        }
+    /** The reader wants to speak. */
+    function _listen() {
+        if (_mic.wanted) return;
+        _mic.wanted = true;
+        _setMicActiveState(true);
+        if (_mic.state === 'off') _startMic();
+        // The browser still ends the last recognition. Safari can forget to say so.
+        else if (_mic.state === 'ending') _mic.again = setTimeout(_startMic, _MIC_END_MS);
     }
 
-    function _stopSpeechRecognition() {
-        // ── Cancel the 30-second auto-stop timer immediately ─────────────────
-        // Must run before _speechRecognition.stop() so the timer callback
-        // never fires after the session has already been torn down manually.
-        // Nulling the handle prevents a second clearTimeout on a stale id
-        // (harmless but needlessly confusing in profiler traces).
-        clearTimeout(_recordingAutoStopTimer);
-        _recordingAutoStopTimer = null;
-
-        // Do NOT detach handlers and do NOT null the instance.
-        //
-        // Root cause of the repeated-permission-prompt bug:
-        //   Discarding (nulling) the SpeechRecognition instance forces Chrome to
-        //   create a fresh instance on the next hold press.  Every new instance
-        //   opens a NEW internal audio capture session, which is what triggers
-        //   the browser permission indicator to reappear each time.
-        //
-        // Fix — keep the same instance alive across hold-release cycles:
-        //   Chrome reuses the existing audio capture session for .start() calls
-        //   on the same instance, so the permission indicator appears only once
-        //   (on the very first press) and never again.
-        //
-        // Use stop() instead of abort():
-        //   stop() signals the engine to finish the current utterance, deliver
-        //   the final onresult transcript, and then fire onend.
-        //   abort() discards the transcript and fires onerror('aborted') before
-        //   onend — the user loses any partial speech that was being recognised.
-        //
-        // Handlers (onresult / onend / onerror) are left attached so they
-        // continue to manage _speechRecognitionEnded and _pendingSpeechStart
-        // correctly for the next hold press.
-        if (_speechRecognition && _isListening) {
-            try { _speechRecognition.stop(); } catch (_) {}
-        }
-        // Live hardware is released by the bounded grace timer rather than kept
-        // open for the entire page session.
-        _isListening = false;
+    /** The reader has spoken. The browser still sends the last words. */
+    function _stopListening() {
+        if (!_mic.wanted) return;
+        _mic.wanted = false;
+        clearTimeout(_mic.again);
         _setMicActiveState(false);
-        _scheduleMicStreamRelease();
+        if (_mic.state !== 'on') return;    // while it starts: see onstart
+        _mic.state = 'ending';
+        _mic.recognition.stop();
     }
 
-
-    // ── Legacy banner-only recognition engine ─────────────────────────────────
-    // The visible banner now routes through the shared microphone controller.
-    //
-    // Purpose
-    // ───────
-    // The speak-banner button (class="ai-assistant-panel-speak-banner") needs
-    // a "click to start / click to stop" flow with:
-    //   • 30-second hard-cap auto-stop.
-    //   • 1.5-second silence auto-stop when Web Audio is available.
-    //   • 2-second result-gap silence fallback when Web Audio is unavailable.
-    //
-    // Why a separate engine and not _toggleSpeechRecognition?
-    // ────────────────────────────────────────────────────────
-    // The shared engine's _doStart() and onstart both contain this guard:
-    //
-    //   if (_micHoldMode && !_micPointerHeld) { return; }
-    //
-    // _micPointerHeld is only set true by pointerdown events on the footer
-    // mic button, so banner clicks (which never fire pointerdown) are always
-    // blocked when hold-mode is on.  Coupling the banner to hold-mode state
-    // is semantically wrong — the banner is always click-to-toggle regardless
-    // of what the footer mic is doing.
-    //
-    // This engine is therefore FULLY INDEPENDENT:
-    //   • Its own SpeechRecognition instance (_bannerRec, kept alive to avoid
-    //     repeated permission prompts — same rationale as the shared engine).
-    //   • Its own state variables (no aliasing of _isListening, _micHoldMode, …).
-    //   • Its own Web Audio graph (acquired fresh on each start; released on stop).
-    //   • Writes transcript to the same textarea as the footer mic does.
-    //   • Toggles .recording on the banner button for visual / ARIA feedback.
-    //
-    // Cross-browser compatibility
-    // ───────────────────────────
-    // Chrome / Edge   : full Web Audio + SpeechRecognition — silence detection active.
-    // Firefox         : SpeechRecognition absent → _speechSupported() returns false →
-    //                   _bannerToggle() shows notification and returns; no crash.
-    // iOS Safari      : SpeechRecognition works; getUserMedia may be restricted →
-    //                   _bannerBegin() catches the rejection and falls back to
-    //                   recognition-only mode (30s timer + result-gap timer).
-    // Legacy / unknown: fail _speechSupported() early; no crash.
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /** SpeechRecognition instance for the banner (kept alive across sessions). */
-    var _bannerRec          = null;
-
-    /** True while the banner engine is actively recognising speech. */
-    var _bannerActive       = false;
-
-    /**
-     * True when SpeechRecognition.onend (or onerror) has fired and the engine
-     * is in the idle state.  Mirrors _speechRecognitionEnded for the shared engine.
-     */
-    var _bannerEnded        = true;
-
-    /**
-     * True between .start() and onstart — the engine is winding up.
-     * Guards against double .start() calls.
-     */
-    var _bannerStarting     = false;
-
-    /**
-     * True when _bannerDoStart() was called while _bannerEnded was still false.
-     * onend/onerror checks this and calls _bannerDoStart() after the engine idles,
-     * matching the _pendingSpeechStart pattern in the shared engine.
-     */
-    var _bannerPendingStart = false;
-
-    /** Handle for the 30-second hard-cap setTimeout. */
-    var _bannerAutoTimer    = null;
-
-    /**
-     * Handle for the result-gap silence fallback setTimeout.
-     * Reset on every onresult; fires after _BANNER_GAP_MS of no new results.
-     * Only used when _bannerAnalyser is unavailable (no Web Audio).
-     */
-    var _bannerResultTimer  = null;
-
-    /**
-     * requestAnimationFrame handle for the RMS silence detection loop.
-     * Only used when _bannerAnalyser is available.
-     */
-    var _bannerSilenceRaf   = null;
-
-    /** AudioContext for banner silence detection. */
-    var _bannerAudioCtx     = null;
-
-    /** AnalyserNode for reading RMS amplitude. */
-    var _bannerAnalyser     = null;
-
-    /** MediaStreamAudioSourceNode feeding the analyser. */
-    var _bannerAudioSrc     = null;
-
-    /** MediaStream from getUserMedia — released on _bannerDisconnectAudio(). */
-    var _bannerStream       = null;
-
-    /** Textarea value snapshot taken at session start (avoids duplicate text). */
-    var _bannerBaseText     = '';
-
-    /** All isFinal transcripts committed during the current session. */
-    var _bannerFinalText    = '';
-
-    /**
-     * True once the first onresult event fires in the current session.
-     * Gates RMS silence detection so the user can click the banner and take a
-     * moment to start speaking without the engine auto-stopping prematurely.
-     * Reset to false on every onstart.
-     */
-    var _bannerHasSpoken    = false;
-
-    /**
-     * True while a getUserMedia() call is in-flight (between _bannerBegin()
-     * and the .then()/.catch() resolution).  Lets _bannerToggle() detect the
-     * "awaiting permission" state and route a second click to _bannerStop().
-     * Cleared by the .then()/.catch() handlers and by _bannerStop().
-     */
-    var _bannerAwaiting     = false;
-
-    /** setInterval handle for the banner mini soundbar animation. */
-    var _bannerMiniSbTimer  = null;
-
-    // ── Tuning constants ──────────────────────────────────────────────────────
-
-    /** Session hard-cap in ms. */
-    var _BANNER_MAX_MS      = 30000;
-
-    /**
-     * Duration of sustained silence (in ms) before auto-stop when Web Audio
-     * RMS detection is active.  1500 ms ≈ 1.5 seconds — noticeably shorter
-     * than a comfortable sentence pause but long enough to avoid cutting off
-     * mid-phrase breath pauses.
-     */
-    var _BANNER_SILENCE_MS  = 1500;
-
-    /**
-     * RMS amplitude threshold.  Samples below this value are treated as silent.
-     * 0.015 ≈ −36 dBFS; sits comfortably above thermal noise and well below
-     * normal conversational speech so it is robust across microphone hardware.
-     */
-    var _BANNER_SILENCE_RMS = 0.015;
-
-    /**
-     * Duration (ms) of no new recognition results before auto-stop in the
-     * Web-Audio-unavailable fallback path.  Slightly longer than _BANNER_SILENCE_MS
-     * to compensate for result-delivery latency in the speech engine.
-     */
-    var _BANNER_GAP_MS      = 2000;
-
-    /**
-     * Grace period (ms) after onstart before RMS silence detection can trigger.
-     * Silence detection is armed once this period elapses OR the first onresult
-     * fires — whichever comes first.  Prevents premature auto-stop when the user
-     * clicks the banner and then pauses before beginning to speak.
-     */
-    var _BANNER_GRACE_MS     = 3000;
-
-    /** Number of vertical bars in the banner mini soundbar. */
-    var _BANNER_MINI_SB_BARS = 5;
-
-    /** Tick interval (ms) for the banner mini soundbar animation. */
-    var _BANNER_MINI_SB_MS   = 80;
-
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Toggle banner recognition on/off.
-     *
-     * Entry point called by the banner button click handler.
-     * Click while idle  → calls _bannerBegin() to start.
-     * Click while active/starting → calls _bannerStop(false) to stop cleanly.
-     */
-    function _bannerToggle() {
-        if (!_speechSupported()) {
-            showNotification(
-                'Speech recognition is not supported in this browser.',
-                true
-            );
-            return;
-        }
-        if (_bannerActive || _bannerStarting || _bannerAwaiting) {
-            _bannerStop(false);
-        } else {
-            _bannerBegin();
-        }
+    function _toggleListening() {
+        _hapticFeedback([8]);
+        if (_mic.wanted) _stopListening(); else _listen();
     }
 
-    /**
-     * Acquire a getUserMedia stream for Web Audio silence detection, then
-     * start the recognition engine.
-     *
-     * Graceful degradation path
-     * ─────────────────────────
-     * If getUserMedia is unavailable (legacy browser, iOS restriction, or
-     * permission denied), _bannerDoStart() is called directly without an
-     * audio graph.  Silence detection then falls back to the result-gap
-     * timer strategy (reset on every onresult; fires after _BANNER_GAP_MS).
-     *
-     * iOS Safari compatibility
-     * ────────────────────────
-     * iOS Safari suspends AudioContext objects created outside a synchronous
-     * user-gesture handler, and in some versions silently refuses to resume
-     * them.  The AudioContext is therefore created HERE — synchronously within
-     * the click → _bannerToggle() → _bannerBegin() call stack — before any
-     * async boundary.  _bannerConnectAudio() reuses this pre-created context
-     * to attach the MediaStream once getUserMedia resolves.
-     *
-     * Cancellation race guard
-     * ───────────────────────
-     * getUserMedia is asynchronous; the user may click Stop before it resolves.
-     * _bannerAwaiting is set true here and cleared by _bannerStop() on cancel.
-     * The .then() handler checks this flag to detect cancellation and releases
-     * the acquired stream immediately without starting recognition.
-     */
-    function _bannerBegin() {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            // Pre-create AudioContext synchronously while still inside the user
-            // gesture.  This is the ONLY reliable path on iOS Safari (≥ 14.5).
-            if (!_bannerAudioCtx) {
-                var AC = window.AudioContext || window.webkitAudioContext;
-                if (AC) {
+    function _startMic() {
+        var mic = _mic, last = mic.recognition, problem = '', silence = null;
+        clearTimeout(mic.again);
+        if (last) {
+            last.onstart = last.onresult = last.onerror = last.onend = last.onspeechstart = last.onspeechend = null;
+            last.abort();
+            _closeMicStream();
+        }
+        var recognition = mic.recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        mic.state = 'starting';
+        recognition.continuous = recognition.interimResults = true;
+        recognition.lang = navigator.language || 'en-US';
+
+        function waitForWords() {
+            clearTimeout(silence);
+            silence = setTimeout(_stopListening, _MIC_SILENCE_MS);
+        }
+
+        function ended() {
+            var again = mic.state === 'ending' && mic.wanted, tell = mic.wanted && !again && problem;
+            clearTimeout(silence);
+            clearTimeout(mic.again);
+            mic.hears = false;
+            _closeMicStream();
+            _endHeard();
+            mic.state = 'off';
+            mic.recognition = null;
+            if (again) { _startMic(); return; }
+            mic.wanted = false;
+            _setMicActiveState(false);
+            if (_MIC_PROBLEMS[tell]) showNotification(_MIC_PROBLEMS[tell], true);
+            if (tell === 'not-allowed') _setMicPopupOpen(true);
+        }
+
+        function begin(stream) {
+            mic.stream = stream;
+            if (!mic.wanted) { ended(); return; }
+            try {
+                if (mic.choosable === null) {
+                    // Whether a microphone can be chosen shows only in what happens with a wrong one:
+                    // a browser that takes one refuses it, the others start without looking at it.
                     try {
-                        _bannerAudioCtx = new AC();
-                    } catch (_acErr) {
-                        _bannerAudioCtx = null;   // proceed without Web Audio
+                        recognition.start({});
+                        mic.choosable = false;
+                        _closeMicStream();
+                        return;
+                    } catch (refused) {
+                        if (!(refused instanceof TypeError)) throw refused;
+                        mic.choosable = true;
                     }
                 }
+                if (stream) recognition.start(stream.getAudioTracks()[0]); else recognition.start();
+            } catch (_) {
+                problem = 'not-started';
+                ended();
             }
-
-            _bannerAwaiting = true;
-            navigator.mediaDevices.getUserMedia({ audio: true })
-                .then(function (stream) {
-                    // Detect cancellation: _bannerStop() sets _bannerAwaiting=false.
-                    // If it is still true, the user has NOT cancelled — proceed.
-                    var cancelled = !_bannerAwaiting;
-                    _bannerAwaiting = false;
-
-                    if (cancelled) {
-                        // Release the stream immediately; don't start recognition.
-                        try {
-                            stream.getTracks().forEach(function (t) { t.stop(); });
-                        } catch (_e) {}
-                        _bannerDisconnectAudio();
-                        return;
-                    }
-
-                    _bannerStream = stream;
-                    _bannerConnectAudio(stream);
-                    _bannerDoStart();
-                })
-                .catch(function (err) {
-                    _bannerAwaiting = false;
-                    // Close the pre-created AudioContext — no stream means no graph.
-                    if (_bannerAudioCtx) {
-                        try { _bannerAudioCtx.close(); } catch (_e) {}
-                        _bannerAudioCtx = null;
-                    }
-                    // Permission denied or hardware unavailable — proceed without
-                    // Web Audio.  The user will see normal recognition behaviour;
-                    // silence detection degrades to result-gap timer only.
-                    _log('warn',
-                        'AI Assistant banner: getUserMedia failed, '
-                        + 'using recognition-only fallback:',
-                        err
-                    );
-                    _bannerDoStart();
-                });
-        } else {
-            _bannerDoStart();
         }
+
+        recognition.onstart = function () {
+            // Let go before the browser was ready, for example while it asked for permission.
+            if (!mic.wanted) { mic.state = 'ending'; recognition.abort(); return; }
+            mic.state = 'on';
+            _hearAtCaret();
+            waitForWords();
+            _syncMicDeviceUI();
+            if (mic.stream) _connectWebAudio(mic.stream);
+            else _openLevelStream(recognition);
+        };
+        recognition.onspeechstart = function () { mic.hears = true; };
+        recognition.onspeechend = function () { mic.hears = false; };
+        recognition.onresult = function (e) {
+            waitForWords();
+            var open = [];
+            for (var i = 0; i < e.results.length; i++) {
+                var words = e.results[i][0].transcript.trim();
+                if (!e.results[i].isFinal) open.push(words);
+                else if (i >= e.resultIndex) _writeHeard(words, true);
+            }
+            if (open.length) _writeHeard(open.join(' ').trim(), false);
+        };
+        recognition.onerror = function (e) {
+            problem = e.error === 'not-allowed' && window.isSecureContext === false ? 'no-https' : e.error;
+        };
+        recognition.onend = ended;
+
+        if (!_micDeviceId || mic.choosable === false) { begin(null); return; }
+        navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: _micDeviceId } } }).then(begin, function (error) {
+            problem = error && error.name === 'NotAllowedError' ? 'not-allowed' : 'gone';
+            ended();
+        });
     }
 
     /**
-     * Internal: call SpeechRecognition.start() once the engine is truly idle.
-     *
-     * If the engine is still winding down (_bannerEnded === false), sets
-     * _bannerPendingStart so that onend/onerror restarts automatically —
-     * exactly the same deferred-start pattern used by the shared engine.
+     * The level bars show the sound itself, for which the page has to open the
+     * microphone, too. It does so only where the browser can share it: on Android
+     * a second recording leaves one of the two without sound. There the bars move
+     * when the browser says that somebody speaks.
      */
-    function _bannerDoStart() {
-        if (_bannerStarting) { return; }
+    function _openLevelStream(recognition) {
+        if (!_mic.choosable || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            if (_mic.recognition !== recognition || !_mic.wanted) {
+                stream.getTracks().forEach(function (track) { track.stop(); });
+                return;
+            }
+            _mic.stream = stream;
+            _connectWebAudio(stream);
+        }, function () {});
+    }
 
-        if (!_bannerEnded) {
-            _bannerPendingStart = true;
+    function _closeMicStream() {
+        if (_mic.stream) _mic.stream.getTracks().forEach(function (track) { track.stop(); });
+        _mic.stream = null;
+    }
+
+    /** The words go where the caret is and replace selected text, as typed ones do. */
+    function _hearAtCaret() {
+        var input = document.getElementById('ai-assistant-panel-input');
+        _heard = input ? {
+            before: input.value.slice(0, input.selectionStart),
+            phrase: input.value.slice(input.selectionStart, input.selectionEnd),
+            after: input.value.slice(input.selectionEnd), leave: false, wrote: false
+        } : null;
+    }
+
+    /**
+     * Write what was heard. The reader can type meanwhile: what they typed stays,
+     * and a phrase that they changed is not written again.
+     *
+     * @param {string} words
+     * @param {boolean} done  The phrase is complete.
+     */
+    function _writeHeard(words, done) {
+        var input = document.getElementById('ai-assistant-panel-input'), heard = _heard;
+        if (!input || !heard) return;
+        var value = input.value;
+        if (!heard.leave && value !== heard.before + heard.phrase + heard.after) {
+            if (value.endsWith(heard.phrase + heard.after)) {
+                heard.before = value.slice(0, value.length - heard.phrase.length - heard.after.length);
+            } else if (value.startsWith(heard.before + heard.phrase)) {
+                heard.after = value.slice(heard.before.length + heard.phrase.length);
+            } else heard.leave = true;
+        }
+        if (heard.leave) {
+            if (done) _heard = { before: value, phrase: '', after: '', leave: false, wrote: heard.wrote };
             return;
         }
-
-        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-        // Create the instance once and keep it alive across sessions to avoid
-        // Chrome opening a new audio-capture session (which re-shows the
-        // permission indicator) on every start.
-        if (!_bannerRec) {
-            _bannerRec = new SR();
-
-            // continuous=true: engine keeps running until explicitly stopped.
-            // interimResults=true: required for real-time textarea preview.
-            _bannerRec.continuous     = true;
-            _bannerRec.interimResults = true;
-            _bannerRec.lang           = navigator.language || 'en-US';
-
-            // ── onstart ──────────────────────────────────────────────────────
-            _bannerRec.onstart = function () {
-                _bannerStarting     = false;
-                _bannerActive       = true;
-                _bannerEnded        = false;
-                _bannerPendingStart = false;
-                _bannerHasSpoken    = false;   // arm grace period; silence detection gates on this
-
-                // Snapshot the textarea so the same continuous-mode accumulation
-                // strategy used by the shared engine applies here too:
-                //   displayed value = _bannerBaseText + _bannerFinalText + interim
-                var inp = document.getElementById('ai-assistant-panel-input');
-                _bannerBaseText  = inp ? inp.value : '';
-                _bannerFinalText = '';
-
-                // Visual / ARIA feedback
-                _bannerSetRecording(true);
-
-                // 30-second hard cap — cleared in _bannerClearTimers()
-                clearTimeout(_bannerAutoTimer);
-                _bannerAutoTimer = setTimeout(function () {
-                    _bannerAutoTimer = null;
-                    if (_bannerActive) { _bannerStop(false); }
-                }, _BANNER_MAX_MS);
-
-                // Start RMS silence detection when Web Audio graph is live.
-                // Falls back to result-gap timer path (set in onresult) otherwise.
-                if (_bannerAnalyser) {
-                    _bannerStartRmsSilence();
-                }
-            };
-
-            // ── onresult ─────────────────────────────────────────────────────
-            _bannerRec.onresult = function (e) {
-                // Arm silence detection — user has begun speaking this session.
-                _bannerHasSpoken = true;
-
-                var inp = document.getElementById('ai-assistant-panel-input');
-                if (!inp) { return; }
-
-                var hasFinal    = false;
-                var interimText = '';
-
-                // Iterate from e.resultIndex (not 0) to avoid re-appending earlier
-                // phrases — identical contract to the shared engine's onresult.
-                for (var i = e.resultIndex; i < e.results.length; i++) {
-                    var r    = e.results[i];
-                    var text = r[0].transcript.trim();
-                    if (!text) { continue; }
-
-                    if (r.isFinal) {
-                        _bannerFinalText = _bannerFinalText
-                            ? _bannerFinalText + ' ' + text
-                            : text;
-                        hasFinal = true;
-                    } else {
-                        interimText = interimText
-                            ? interimText + ' ' + text
-                            : text;
-                    }
-                }
-
-                // Rebuild textarea: base + finals + interim
-                var committed = _bannerFinalText;
-                var preview   = interimText
-                    ? (committed ? committed + ' ' + interimText : interimText)
-                    : committed;
-                var full = _bannerBaseText
-                    ? (preview ? _bannerBaseText + ' ' + preview : _bannerBaseText)
-                    : preview;
-
-                inp.value = full;
-                _autoResizeInput(inp);
-                _updateSendBtnState();
-                if (hasFinal) { inp.focus(); }
-
-                // Fallback silence detection: reset the result-gap countdown on
-                // every recognition event.  Only active when _bannerAnalyser is
-                // unavailable (RMS loop not running).
-                if (!_bannerAnalyser) {
-                    clearTimeout(_bannerResultTimer);
-                    _bannerResultTimer = setTimeout(function () {
-                        if (_bannerActive) { _bannerStop(false); }
-                    }, _BANNER_GAP_MS);
-                }
-            };
-
-            // ── onend ─────────────────────────────────────────────────────────
-            // Fired after both .stop() and natural engine termination.
-            // Do NOT re-enable the session automatically (unlike the shared
-            // engine's hold-to-record restart) — the banner is click-to-toggle.
-            _bannerRec.onend = function () {
-                _bannerClearTimers();
-                _bannerStarting     = false;
-                _bannerActive       = false;
-                _bannerEnded        = true;
-                _bannerSetRecording(false);
-                _bannerDisconnectAudio();
-
-                // Restart only if _bannerDoStart() was called while we were
-                // winding down (rapid double-click, programmatic re-trigger).
-                if (_bannerPendingStart) {
-                    _bannerPendingStart = false;
-                    setTimeout(function () { _bannerDoStart(); }, 150);
-                }
-            };
-
-            // ── onerror ───────────────────────────────────────────────────────
-            _bannerRec.onerror = function (e) {
-                _bannerClearTimers();
-                _bannerStarting     = false;
-                _bannerActive       = false;
-                _bannerEnded        = true;
-                _bannerSetRecording(false);
-                _bannerDisconnectAudio();
-
-                // Surface actionable errors to the user; swallow no-speech /
-                // aborted which are informational / programmatic respectively.
-                if (e.error === 'not-allowed' ||
-                    e.error === 'service-not-allowed') {
-                    showNotification(
-                        'Microphone access denied. '
-                        + 'Allow microphone access in your browser settings.',
-                        true
-                    );
-                } else if (
-                    e.error !== 'aborted' &&
-                    e.error !== 'no-speech'
-                ) {
-                    showNotification(
-                        'Speech recognition error: ' + e.error,
-                        true
-                    );
-                }
-
-                // Honour a pending restart unless the session was deliberately
-                // aborted (e.g. by _bannerStop(true)).
-                if (_bannerPendingStart && e.error !== 'aborted') {
-                    _bannerPendingStart = false;
-                    _bannerDoStart();
-                } else {
-                    _bannerPendingStart = false;
-                }
-            };
+        var spaces = !_WITHOUT_SPACES.test(navigator.language || ''), text = '', rest = '';
+        if (words) {
+            text = (spaces && /\S$/.test(heard.before) ? ' ' : '') + words;
+            rest = spaces && /^[^\s.,;:!?)\]}]/.test(heard.after) ? ' ' : '';
         }
-
-        try {
-            _bannerEnded    = false;
-            _bannerStarting = true;
-            _bannerRec.start();
-        } catch (err) {
-            _bannerStarting     = false;
-            _bannerEnded        = true;
-            _bannerPendingStart = false;
-            _log('error', 'AI Assistant banner: recognition start error:', err);
-            showNotification(
-                'Could not start microphone. Check browser permissions.',
-                true
-            );
-        }
+        var from = heard.before.length, to = from + heard.phrase.length;
+        // A caret behind the phrase moves on with it; one that is elsewhere stays.
+        var follows = input.selectionEnd >= from && input.selectionEnd <= to;
+        input.setRangeText(text + rest, from, to, follows ? 'end' : 'preserve');
+        if (done) {
+            heard.before += text;
+            heard.after = rest + heard.after;
+            heard.phrase = '';
+        } else heard.phrase = text + rest;
+        heard.wrote = heard.wrote || !!words;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!heard.after) input.scrollTop = input.scrollHeight;
     }
 
-    /**
-     * Stop the banner recognition engine.
-     *
-     * Parameters
-     * ----------
-     * abort : boolean
-     *     True  → SpeechRecognition.abort() — discards any partial transcript
-     *             and fires onerror('aborted') then onend.  Use for hard resets.
-     *     False → SpeechRecognition.stop()  — flushes the final onresult event
-     *             so the user's last phrase is committed before onend.  Use for
-     *             normal user-initiated or auto-triggered stops.
-     */
-    function _bannerStop(abort) {
-        _bannerAwaiting = false;   // cancel any in-flight getUserMedia result
-        _bannerClearTimers();
-        _bannerPendingStart = false;
-
-        if (_bannerRec && (_bannerActive || _bannerStarting)) {
-            try {
-                if (abort) {
-                    _bannerRec.abort();
-                } else {
-                    _bannerRec.stop();
-                }
-            } catch (_e) {}
-        }
-
-        // Update state and UI immediately — onend will confirm but UI must be
-        // responsive (especially on mobile where onend can be slow).
-        _bannerActive   = false;
-        _bannerStarting = false;
-        _bannerSetRecording(false);
-        _bannerDisconnectAudio();
+    /** Nothing more comes. The words are in the question, so the next Enter sends them. */
+    function _endHeard() {
+        var wrote = _heard && _heard.wrote, input = document.getElementById('ai-assistant-panel-input');
+        _heard = null;
+        // A touch keyboard would only cover the conversation.
+        if (!wrote || !input || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+        var active = document.activeElement;
+        if (!active || active === document.body || /^ai-assistant-panel-(mic|speak-banner)$/.test(active.id)) input.focus();
     }
 
-    /**
-     * Clear all banner timers and the RAF silence loop.
-     * Called from _bannerStop(), onend, and onerror to guarantee cleanup
-     * regardless of which exit path is taken.
-     */
-    function _bannerClearTimers() {
-        clearTimeout(_bannerAutoTimer);
-        _bannerAutoTimer = null;
-        clearTimeout(_bannerResultTimer);
-        _bannerResultTimer = null;
-        cancelAnimationFrame(_bannerSilenceRaf);
-        _bannerSilenceRaf = null;
-        clearInterval(_bannerMiniSbTimer);
-        _bannerMiniSbTimer = null;
-    }
-
-    /**
-     * Set / clear the .recording class, aria-label, title, visible text span,
-     * and mini soundbar on the banner button.
-     *
-     * Parameters
-     * ----------
-     * active : boolean
-     *     True  → button styled as "recording" (pulsing red); text → "Listening…".
-     *     False → button reverts to idle state; text → "Speak with your assistant".
-     *
-     * Notes
-     * -----
-     * The span textContent is updated so sighted users see the live state without
-     * relying solely on the aria-label (which is announced by screen readers only).
-     * The mini soundbar is started when recording with Web Audio available, and its
-     * DOM element is removed on idle; the interval handle is cleared by
-     * _bannerClearTimers() which always runs before _bannerSetRecording(false).
-     */
-    function _bannerSetRecording(active) {
-        var btn = document.getElementById('ai-assistant-panel-speak-banner');
-        if (!btn) { return; }
-
-        btn.classList.toggle('recording', active);
-
-        var label = active ? 'Stop recording'          : 'Speak with your assistant';
-        var text  = active ? 'Listening… tap to stop' : 'Speak with your assistant';
-        btn.setAttribute('aria-label', label);
-        btn.setAttribute('title',      label);
-
-        var span = btn.querySelector('span');
-        if (span) { span.textContent = text; }
-
-        // Mini soundbar: create+start when recording + analyser live; remove on idle.
-        // The interval is already cleared by _bannerClearTimers() before this call.
-        var existingSb = btn.querySelector('.ai-assistant-banner-soundbar');
-        if (active) {
-            if (!existingSb && _bannerAnalyser) {
-                _bannerStartMiniSoundbar(btn);
-            }
-        } else {
-            if (existingSb) { btn.removeChild(existingSb); }
-        }
-    }
-
-    // ── Banner Web Audio — RMS silence detection ──────────────────────────────
-
-    /**
-     * Connect a live MediaStream to the pre-created AnalyserNode for RMS measurement.
-     *
-     * The graph is: MediaStreamAudioSourceNode → AnalyserNode (no destination).
-     * This is a pure analysis graph — no sound is played back and there is zero
-     * risk of echo or feedback regardless of speaker / headphone configuration.
-     *
-     * Parameters
-     * ----------
-     * stream : MediaStream
-     *     Live microphone stream from getUserMedia.
-     *
-     * Notes
-     * -----
-     * The AudioContext is pre-created synchronously in _bannerBegin() to satisfy
-     * the iOS Safari requirement that AudioContext objects be constructed within
-     * a synchronous user-gesture handler.  This function only attaches the
-     * MediaStream to the already-live context; it does NOT create a new context.
-     *
-     * If _bannerAudioCtx is null (pre-creation failed or unavailable), this
-     * function is a safe no-op — the caller falls back to result-gap timer
-     * silence detection.
-     *
-     * fftSize 256 → 128 frequency bins; smoothingTimeConstant 0.80 matches the
-     * main shared engine for consistent RMS characteristics.
-     */
-    function _bannerConnectAudio(stream) {
-        if (!stream || !_bannerAudioCtx) { return; }
-        // Idempotent: skip if already connected (shouldn't occur, but guard it).
-        if (_bannerAnalyser) { return; }
-        try {
-            _bannerAnalyser = _bannerAudioCtx.createAnalyser();
-            _bannerAnalyser.fftSize               = 256;
-            _bannerAnalyser.smoothingTimeConstant = 0.80;
-            _bannerAudioSrc = _bannerAudioCtx.createMediaStreamSource(stream);
-            _bannerAudioSrc.connect(_bannerAnalyser);
-            // NOT connected to destination — analysis only; zero echo/feedback.
-            if (_bannerAudioCtx.state === 'suspended') {
-                _bannerAudioCtx.resume().catch(function () {});
-            }
-        } catch (err) {
-            _log('warn', 'AI Assistant banner: Web Audio stream connection failed:', err);
-            _bannerAnalyser = null;
-            _bannerAudioSrc = null;
-        }
-    }
-
-    /**
-     * Disconnect and close the Web Audio graph.  Idempotent and safe to call
-     * when no graph is present.  Also stops all tracks on _bannerStream so the
-     * browser removes the microphone indicator in the tab bar.
-     */
-    function _bannerDisconnectAudio() {
-        cancelAnimationFrame(_bannerSilenceRaf);
-        _bannerSilenceRaf = null;
-
-        if (_bannerAudioSrc) {
-            try { _bannerAudioSrc.disconnect(); } catch (_e) {}
-            _bannerAudioSrc = null;
-        }
-        if (_bannerAnalyser) {
-            try { _bannerAnalyser.disconnect(); } catch (_e) {}
-            _bannerAnalyser = null;
-        }
-        if (_bannerAudioCtx) {
-            try { _bannerAudioCtx.close(); } catch (_e) {}
-            _bannerAudioCtx = null;
-        }
-        if (_bannerStream) {
-            try {
-                _bannerStream.getTracks().forEach(function (t) { t.stop(); });
-            } catch (_e) {}
-            _bannerStream = null;
-        }
-    }
-
-    /**
-     * Read the current RMS amplitude from _bannerAnalyser.
-     *
-     * Returns
-     * -------
-     * number
-     *     RMS in [0, 1].  Returns 1 (treated as "sound present") when no
-     *     analyser is connected — guarantees the silence loop never fires
-     *     without a live audio graph.
-     *
-     * Notes
-     * -----
-     * Uses time-domain data (getByteTimeDomainData) rather than frequency data.
-     * Values are unsigned 8-bit [0..255] centred at 128 (silence = flat line).
-     * Subtracting 128 and dividing by 128 normalises to [-1..1].
-     * RMS = sqrt( mean( v² ) ).
-     */
-    function _bannerReadRms() {
-        if (!_bannerAnalyser) { return 1; }
-        var buf = new Uint8Array(_bannerAnalyser.fftSize);
-        _bannerAnalyser.getByteTimeDomainData(buf);
-        var sum = 0;
-        for (var i = 0; i < buf.length; i++) {
-            var v = (buf[i] - 128) / 128;
-            sum += v * v;
-        }
-        return Math.sqrt(sum / buf.length);
-    }
-
-    /**
-     * requestAnimationFrame loop that auto-stops recognition after
-     * _BANNER_SILENCE_MS of sustained RMS silence.
-     *
-     * Lifecycle
-     * ─────────
-     * • Started by onstart when _bannerAnalyser is available.
-     * • Cancelled by _bannerClearTimers() (called from _bannerStop, onend,
-     *   onerror) so it never fires after the session has ended.
-     * • Self-terminates by returning without rescheduling when !_bannerActive.
-     *
-     * Grace period + _bannerHasSpoken guard
-     * ──────────────────────────────────────
-     * Silence detection is deliberately disabled until one of the following
-     * conditions is met (whichever comes first):
-     *
-     *   1. _bannerHasSpoken becomes true — the first onresult has fired,
-     *      confirming the user has started speaking.
-     *   2. _BANNER_GRACE_MS elapses — safety valve that arms detection even
-     *      when the speech engine never fires onresult (e.g. very quiet
-     *      environment or network delay); prevents infinite silent sessions.
-     *
-     * Without this guard, clicking the banner and pausing > 1.5 s before
-     * speaking would cause premature auto-stop before the user had begun.
-     *
-     * Algorithm (after grace period arms)
-     * ─────────
-     * Maintains lastSoundAt in closure.  Every frame:
-     *   RMS > threshold → reset lastSoundAt (user is speaking).
-     *   RMS ≤ threshold → check elapsed since lastSoundAt.
-     *     ≥ _BANNER_SILENCE_MS → call _bannerStop(false) and exit loop.
-     *     <  _BANNER_SILENCE_MS → reschedule (silence not yet sustained).
-     */
-    function _bannerStartRmsSilence() {
-        cancelAnimationFrame(_bannerSilenceRaf);
-
-        var startedAt   = Date.now();
-        var lastSoundAt = Date.now();
-
-        function tick() {
-            if (!_bannerActive) { return; }
-
-            var now    = Date.now();
-            var graced = (now - startedAt) >= _BANNER_GRACE_MS;
-
-            // Hold off silence counting until the user has spoken OR the grace
-            // period has elapsed — prevents premature stop on slow starters.
-            if (!_bannerHasSpoken && !graced) {
-                lastSoundAt = now;   // keep the silence clock reset
-                _bannerSilenceRaf = requestAnimationFrame(tick);
-                return;
-            }
-
-            var rms = _bannerReadRms();
-            if (rms > _BANNER_SILENCE_RMS) {
-                lastSoundAt = now;
-            } else if (now - lastSoundAt >= _BANNER_SILENCE_MS) {
-                // Sustained silence detected — stop cleanly (flush final transcript)
-                _bannerStop(false);
-                return;
-            }
-
-            _bannerSilenceRaf = requestAnimationFrame(tick);
-        }
-
-        _bannerSilenceRaf = requestAnimationFrame(tick);
-    }
-
-    /**
-     * Create and animate the banner mini soundbar inside the banner button.
-     *
-     * Renders _BANNER_MINI_SB_BARS vertical bars driven by the live RMS
-     * amplitude from _bannerAnalyser.  Each bar receives a phase-offset sine
-     * factor so bars animate independently and organically even at low RMS.
-     *
-     * The soundbar container (`<div class="ai-assistant-banner-soundbar">`) is
-     * appended to btn and removed by _bannerSetRecording(false).
-     * The interval handle is stored in _bannerMiniSbTimer and cleared by
-     * _bannerClearTimers() which always runs before _bannerSetRecording(false).
-     *
-     * Parameters
-     * ----------
-     * btn : HTMLElement
-     *     The banner button element to append the soundbar into.
-     *
-     * Notes
-     * -----
-     * prefers-reduced-motion: the tick callback returns immediately when the
-     * media query matches, leaving bars at their 2 px silence height.
-     */
-    function _bannerStartMiniSoundbar(btn) {
-        clearInterval(_bannerMiniSbTimer);
-
-        var reducedMotion = window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        var sb = document.createElement('div');
-        sb.className = 'ai-assistant-banner-soundbar';
-        sb.setAttribute('aria-hidden', 'true');
-
-        var bars = [];
-        for (var i = 0; i < _BANNER_MINI_SB_BARS; i++) {
-            var b = document.createElement('span');
-            b.className    = 'ai-assistant-banner-soundbar-bar';
-            b.style.height = '2px';
-            sb.appendChild(b);
-            bars.push(b);
-        }
-        btn.appendChild(sb);
-
-        if (reducedMotion) { return; }   // bars remain at silence height
-
-        _bannerMiniSbTimer = setInterval(function () {
-            if (!_bannerActive) { return; }
-            var rms = _bannerReadRms();
-            var now = Date.now();
-            for (var j = 0; j < bars.length; j++) {
-                // Independent phase shift per bar → organic animation
-                var phase  = (now / 180) + j * 1.2;
-                var factor = 0.45 + 0.55 * Math.abs(Math.sin(phase));
-                var h      = Math.round(2 + rms * 10 * factor);
-                h = h < 2 ? 2 : (h > 12 ? 12 : h);
-                bars[j].style.height = h + 'px';
-            }
-        }, _BANNER_MINI_SB_MS);
-    }
-
-    // ── End banner engine ─────────────────────────────────────────────────────
+    // A microphone does not go on where nobody sees it.
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') _stopListening();
+    });
 
     /**
      * Create an AudioContext and connect the mic MediaStream to an AnalyserNode.
      *
-     * Called by _setMicActiveState(true) after _micWarmStream is live.
+     * Called when the sound of the running recognition is there.
      * Idempotent — if _audioCtx already exists the call is a no-op.
      * The audio signal is connected analyser → nowhere (no destination):
      * pure analysis with zero echo or feedback risk.
@@ -48233,9 +46985,7 @@
      * Parameters
      * ----------
      * stream : MediaStream | null
-     *     Live microphone stream from _micWarmStream.  When null, the function
-     *     returns silently — viz loops will read zeros and bars stay at minimum
-     *     height (graceful degradation on unsupported browsers).
+     *     Live microphone stream.  When null, the function returns silently.
      *
      * Notes
      * -----
@@ -48307,7 +47057,8 @@
      * Squaring, averaging, and square-rooting gives RMS in [0, 1].
      */
     function _readRmsAmplitude() {
-        if (!_analyserNode) { return 0; }
+        // Without the sound itself only that somebody speaks is known.
+        if (!_analyserNode) return _mic.hears ? 0.1 + 0.05 * Math.sin(Date.now() / 90) : 0;
         var buf = new Uint8Array(_analyserNode.fftSize);
         _analyserNode.getByteTimeDomainData(buf);
         var sum = 0;
@@ -48442,11 +47193,6 @@
 
                 (function _rafTick() {
                     _vizRafId = raf(_rafTick);
-
-                    if (!_analyserNode) {
-                        // No analyser yet — hold idle sinusoidal heights
-                        return;
-                    }
 
                     // ── 1. Compute VU level (0-_lbCount) from RMS ─────────
                     var rms   = _readRmsAmplitude();
@@ -48662,15 +47408,11 @@
             }
         }
 
-        // Start / stop Web Audio analysis and both visualisation loops.
-        // _connectWebAudio uses the already-acquired _micWarmStream; it is a
-        // no-op when no stream is available (graceful degradation).
-        if (active) {
-            _connectWebAudio(_micWarmStream);
-            _startVizLoops();
-        } else {
-            _stopVizLoops();   // also calls _disconnectWebAudio()
-        }
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (input) input.placeholder = _questionPlaceholder();
+
+        if (active) _startVizLoops();
+        else _stopVizLoops();   // also calls _disconnectWebAudio()
     }
 
     /** Dismiss the speak-with-assistant banner (one-time, on first interaction). */
@@ -52243,6 +50985,9 @@
     async function handleAIPanelSubmit(request) {
         var given = request && typeof request.text === 'string' ? request : null;
         if (given) { await _sendQuestion(given); return; }
+        // It goes as it stands now: words that are heard later are not part of it.
+        _heard = null;
+        _stopListening();
         if (_questionOnItsWay) return;
         var mine = _questionOnItsWay = {};
         try { await _sendQuestion(null); } finally { if (_questionOnItsWay === mine) _questionOnItsWay = null; }
@@ -52430,9 +51175,6 @@
         var requestToken = { id: ++_panelRequestTokenSeq, cancelled: false, question: requestQuestion };
         _panelActiveRequestToken = requestToken;
 
-        // Stop speech if active
-        _stopSpeechRecognition();
-        _bannerStop(false);
         _dismissSpeakBanner();
 
         if (!continues) {

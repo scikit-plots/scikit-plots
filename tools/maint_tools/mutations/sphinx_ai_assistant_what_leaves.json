@@ -52,7 +52,7 @@
     {
       "label": "the microphone is listed without one",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "if (_speechSupported() && cfg.panelSpeakBanner !== false) {\n            row(",
+      "old": "if (_canSpeak(cfg)) {\n            row(",
       "new": "if (cfg.panelSpeakBanner !== false) {\n            row("
     },
     {

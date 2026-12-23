@@ -1,0 +1,125 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_microphone or test_question_waits or test_panel_open_close"
+  ],
+  "mutations": [
+    {
+      "label": "the microphone starts again behind the last one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_mic.state === 'off') _startMic();\n",
+      "new": "        _startMic();\n"
+    },
+    {
+      "label": "a browser that never ends locks the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        else if (_mic.state === 'ending') _mic.again = setTimeout(_startMic, _MIC_END_MS);\n",
+      "new": ""
+    },
+    {
+      "label": "it listens although the reader let go",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!mic.wanted) { mic.state = 'ending'; recognition.abort(); return; }\n",
+      "new": ""
+    },
+    {
+      "label": "a forgotten microphone stays on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            silence = setTimeout(_stopListening, _MIC_SILENCE_MS);\n",
+      "new": ""
+    },
+    {
+      "label": "a word does not keep the microphone on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        recognition.onresult = function (e) {\n            waitForWords();\n",
+      "new": "        recognition.onresult = function (e) {\n"
+    },
+    {
+      "label": "the blocked microphone is not explained",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (tell === 'not-allowed') _setMicPopupOpen(true);\n",
+      "new": ""
+    },
+    {
+      "label": "the reader is told about an end of their own",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "tell = mic.wanted && !again && problem;",
+      "new": "tell = problem;"
+    },
+    {
+      "label": "the chosen microphone is not used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (stream) recognition.start(stream.getAudioTracks()[0]); else recognition.start();",
+      "new": "                recognition.start();"
+    },
+    {
+      "label": "a phone records twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_mic.choosable || !navigator.mediaDevices",
+      "new": "        if (!navigator.mediaDevices"
+    },
+    {
+      "label": "the microphone stays open for the bars",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_mic.stream) _mic.stream.getTracks().forEach(function (track) { track.stop(); });\n",
+      "new": ""
+    },
+    {
+      "label": "a correction before the words is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (value.endsWith(heard.phrase + heard.after)) {",
+      "new": "            if (false) {"
+    },
+    {
+      "label": "a deleted phrase comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            } else heard.leave = true;",
+      "new": "            }"
+    },
+    {
+      "label": "the words go to the end",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            after: input.value.slice(input.selectionEnd), leave: false, wrote: false\n",
+      "new": "            after: '', leave: false, wrote: false\n"
+    },
+    {
+      "label": "a sent question comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _heard = null;\n        _stopListening();\n        if (_questionOnItsWay) return;",
+      "new": "        _stopListening();\n        if (_questionOnItsWay) return;"
+    },
+    {
+      "label": "the microphone goes on behind the minimised panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_aiPanelEl) return;\n        _stopListening();\n",
+      "new": "        if (!_aiPanelEl) return;\n"
+    },
+    {
+      "label": "the touch keyboard covers the conversation",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!wrote || !input || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;",
+      "new": "        if (!wrote || !input) return;"
+    },
+    {
+      "label": "a short press on Space does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                letGo(spaceDown.listened || e.timeStamp - spaceDown.at >= _MIC_HOLD_MS);",
+      "new": "                letGo(true);"
+    },
+    {
+      "label": "Enter does nothing with Hold to record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (!_micHoldMode || !e.detail) _toggleListening();",
+      "new": "                if (!_micHoldMode) _toggleListening();"
+    }
+  ]
+}

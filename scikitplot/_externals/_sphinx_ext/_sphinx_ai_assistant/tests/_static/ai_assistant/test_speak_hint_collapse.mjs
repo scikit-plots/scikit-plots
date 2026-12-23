@@ -17,7 +17,7 @@ const ok = (c, m) => { c ? n++ : (f++, console.error('FAIL ' + m)); };
 ok(!/_SPEAK_HINT_DISMISSED_KEY/.test(src),'the destructive dismissal is gone');
 ok(/_SPEAK_HINT_COLLAPSED_KEY = 'ai-assistant-speak-hint-collapsed'/.test(src),'state is collapsed-or-not, not present-or-gone');
 ok(!/speakRow\.remove\(\)/.test(src),'the row is never removed from the panel');
-ok(src.includes("if (speakBanner && hasSpeech) {"),'and it is always built, so it can always be restored');
+ok(src.includes("if (hasSpeech) {\n            speakBannerEl = "),'and it is always built, so it can always be restored');
 
 // ── The toggle says which way the next press goes ────────────────────────
 ok(src.includes("speakToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');"),'the control reports the hint state it owns');

@@ -12,7 +12,7 @@ t('feedback popup closes before panel', /pinnedFeedbackPopup[\s\S]*?ai-assistant
 t('menu or sheet closes before panel', /if \(hasMenu \|\| hasSheet\)[\s\S]*?hamburgerMenuEl\._exit\(\);[\s\S]*?return;/.test(js));
 t('Escape falls through to same close lifecycle', /Nothing lighter owns Escape[\s\S]*?closeAIPanel\(\);/.test(js));
 t('panel-scoped listener remains used', /panel\.addEventListener\('keydown', function \(e\) \{[\s\S]*?if \(e\.key !== 'Escape'\) return;/.test(js));
-t('active microphone remains first priority', /if \(_isListening \|\| _speechStartPending \|\| _micSpaceHeld\)[\s\S]*?_stopSpeechRecognition\(\)/.test(js));
+t('microphone options, then the microphone, then an answer', /micPopup\.getAttribute\('data-pinned'\) === 'true'[\s\S]*?if \(_mic\.wanted\)[\s\S]*?_stopListening\(\)[\s\S]*?if \(_stopActivePanelResponse\(\)\)/.test(js));
 t('active response remains before navigation close', /if \(_stopActivePanelResponse\(\)\)[\s\S]*?return;/.test(js));
 
 console.log(`${pass} passed, ${fail} failed`);
