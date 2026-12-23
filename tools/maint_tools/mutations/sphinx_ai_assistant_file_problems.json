@@ -1,0 +1,41 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_file_problems"
+  ],
+  "mutations": [
+    {
+      "label": "the reasons have no words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_FILE_PROBLEMS[d.code]) return _FILE_PROBLEMS[d.code] + ' Nothing was sent.';\n",
+      "new": ""
+    },
+    {
+      "label": "it is not said that nothing was sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _FILE_PROBLEMS[d.code] + ' Nothing was sent.';",
+      "new": "return _FILE_PROBLEMS[d.code];"
+    },
+    {
+      "label": "the most common reason has no words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        AI_RESOURCE_MODEL_UNSUPPORTED: 'This model cannot read this kind of file. Choose another model, or ask without the file.',\n",
+      "new": ""
+    },
+    {
+      "label": "a reason is new and nobody wrote words for it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "throw new Error('AI_RESOURCE_TOTAL_LIMIT')",
+      "new": "throw new Error('AI_RESOURCE_TOTAL_TOO_LARGE')"
+    }
+  ]
+}

@@ -71,6 +71,7 @@ class Records(unittest.TestCase):
             ({"steps": ["open | guide", "answer | chat | 200"]}, "4xx/5xx"),
             ({"steps": ["open | guide", "connection | slow"]}, "connection is 'on' or 'off'"),
             ({"steps": ["open | guide", "microphone | loud"]}, "unknown microphone 'loud'"),
+            ({"steps": ["open | guide", "attach | song"]}, "unknown file 'song'"),
             ({"steps": ["open | guide", "click | button: A"]}, "cannot fail"),
             ({"steps": ["click | button: A"]}, "the first step opens a page"),
             ({"steps": ["open | nowhere"]}, "has no page 'nowhere'"),
