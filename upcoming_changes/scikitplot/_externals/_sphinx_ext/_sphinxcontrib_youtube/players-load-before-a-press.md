@@ -1,6 +1,6 @@
 ---
 title: "_sphinxcontrib_youtube: a page asks YouTube for every player before anybody presses play"
-status: open
+status: in-progress
 kind: "security"
 area: "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube"
 discovered_during: "request of the maintainer: long lists that go on by themselves (2026-12-23)"
