@@ -30,7 +30,7 @@ from sphinx.util.osutil import relative_uri
 from .._search_variant import resolve_search_variant, search_variant_option
 from ._generation import (
     compact_feedback_count,
-    section_generation_feedback_stats,
+    count_votes,
     section_generation_id,
 )
 from ._materialize import DIRECTORIES, LABELS, page_size
@@ -100,6 +100,10 @@ def render(translator, template, context):
         **context,
         "studio_nav": _studio_navigation(),
         "ai_learn_buttons_ratings": dict(buttons_ratings),
+        # Without a service there is nobody to send an answer to.
+        "can_send": (
+            getattr(getattr(app, "config", None), "ai_learn_runtime", "none") != "none"
+        ),
     }
     return translator.builder.templates.render("learn/" + template, merged)
 
@@ -719,9 +723,6 @@ class SectionDirective(SphinxDirective):
             if generation_id
             else ()
         )
-        feedback_stats = section_generation_feedback_stats(content, sidecar_feedback)
-        feedback_score = feedback_stats["score"]
-        feedback_count = feedback_stats["count"]
         generation_history = []
         for generation in content.get("generations", []):
             rows = list(
@@ -764,18 +765,11 @@ class SectionDirective(SphinxDirective):
                 "evidence_review_state": evidence_review_state,
                 "generation_id": generation_id,
                 "feedback_section_id": content.get("id", spec["id"]),
-                "feedback_score": feedback_score,
-                "feedback_count": feedback_count,
-                "feedback_positive_count": feedback_stats["positive_count"],
-                "feedback_negative_count": feedback_stats["negative_count"],
-                "feedback_neutral_count": feedback_stats["neutral_count"],
-                "feedback_count_display": compact_feedback_count(feedback_count),
-                "feedback_positive_count_display": compact_feedback_count(
-                    feedback_stats["positive_count"],
-                ),
-                "feedback_negative_count_display": compact_feedback_count(
-                    feedback_stats["negative_count"],
-                ),
+                # The number beside each thumb, as text; nothing while there is none.
+                "votes": {
+                    answer: compact_feedback_count(number) if number else ""
+                    for answer, number in count_votes(sidecar_feedback).items()
+                },
                 "generation_history": generation_history,
                 "state_label": state_label,
                 "videos_href": "#",
@@ -1875,7 +1869,7 @@ def setup_pages(app):
     app.add_js_file("section-generation.js", defer="defer", priority=609)
     app.add_js_file("overview-generation.js", defer="defer", priority=610)
     app.add_js_file("topic.js", defer="defer", priority=611)
-    app.add_js_file("generation-feedback.js", defer="defer", priority=612)
+    app.add_js_file("rating.js", defer="defer", priority=612)
     app.add_js_file("generation-context.js", defer="defer", priority=613)
     # After generation-ui.js (606), whose discovery it shares; before the
     # studios (615-619), which read its answers.

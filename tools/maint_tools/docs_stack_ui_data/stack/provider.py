@@ -41,8 +41,8 @@ the end, as real ones do.
 An answer that is asked for as a stream comes in small pieces, as from every real
 provider.
 
-GitHub refuses every publication with 403, as a token without the right
-permission does. Nothing here leaves this computer.
+GitHub starts every publication. A request that holds ``sample:refuse`` gets 403,
+as a token without the right permission does. Nothing here leaves this computer.
 """
 
 import base64
@@ -343,10 +343,13 @@ class Provider(BaseHTTPRequestHandler):
         return self.answer({"status": "completed", "steps": [{"type": "model_output", "content": content}]})
 
     def do_POST(self):
-        """Answer a chat or make a file, or refuse a publication."""
+        """Answer a chat, make a file, or start a publication."""
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or "{}")
         if "dispatches" in self.path:
-            return self.answer({"message": "Resource not accessible by personal access token"}, 403)
+            if "sample:refuse" in json.dumps(body):
+                return self.answer({"message": "Resource not accessible by personal access token"}, 403)
+            repository = "/".join(self.path.split("/repos/")[1].split("/")[:2])
+            return self.answer({"workflow_run_id": 1, "html_url": f"https://github.com/{repository}/actions/runs/1"})
         if self.refused_key():
             return None
         if self.path.endswith("/cancel"):

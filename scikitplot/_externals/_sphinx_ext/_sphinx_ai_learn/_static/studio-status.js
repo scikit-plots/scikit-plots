@@ -15,6 +15,7 @@
  *     generation(root)    what the studio can make now, with `endpoint`, `renderer` and
  *                         `can` (false: a request cannot give a result)
  *     publication(root)   the last publication description of a studio
+ *     askPublication()    ask where this site publishes; a promise of a description
  *     refresh(root)       ask again; a promise of generation(root)
  *   event 'ai-learn-studio-status' on the list, bubbling, after each update
  *
@@ -154,6 +155,17 @@
 
   function ui() { return window.AI_LEARN_GENERATION_UI || null; }
 
+  /** Ask the AI service where this site publishes. The answer is a description; asking never fails. */
+  function askPublication() {
+    var target = ui() ? ui().publicationEndpoint() : '';
+    if (!target) return Promise.resolve(describePublication('offline'));
+    return ui().fetchJson(target, {headers: {'Accept': 'application/json'}}, {
+      label: 'Publication status', timeoutMs: 12000, maxBytes: 64 * 1024
+    }).then(function (packet) {
+      return packet.response.ok ? describePublication('answered', packet.body) : describePublication('unreachable');
+    }).catch(function () { return describePublication('unreachable'); });
+  }
+
   function paint(list, name, row) {
     var node = list.querySelector('[data-studio-' + name + ']');
     if (!node) return;
@@ -197,7 +209,7 @@
     var feature = list.dataset.studioFeature || 'chat';
     var line = list.parentElement ? list.parentElement.querySelector('[data-studio-status-line]') : null;
     var serial = 0, started = Date.now(), unsubscribe = [], waitTimer = 0;
-    var facts = {endpoint: '', waiting: true, reachable: null, entry: null, renderer: null, own: false, publication: 'pending', doc: null};
+    var facts = {endpoint: '', waiting: true, reachable: null, entry: null, renderer: null, own: false, publication: describePublication('pending')};
     var media = feature !== 'document' && Object.prototype.hasOwnProperty.call(MEDIA, feature);
 
     function render() {
@@ -208,7 +220,7 @@
         ? describe(mode.state, mode.state === 'pending' ? 'Checking' : 'Unavailable', mode.detail)
         : media || facts.own ? describeMedia(feature, facts.entry, facts.renderer, facts.own)
           : describeGeneration(facts.entry, selectedModel(), facts.providers);
-      var publication = publishes ? describePublication(waiting ? 'pending' : facts.publication, facts.doc) : null;
+      var publication = !publishes ? null : waiting ? describePublication('pending') : facts.publication;
       paint(list, 'generation', generation);
       if (publication) paint(list, 'publication', publication);
       // One plain sentence per fact; the mode alone when nothing else works.
@@ -229,9 +241,9 @@
       var current = ++serial;
       facts.endpoint = resolve(feature);
       facts.waiting = !endpointApi() && list.dataset.studioRuntime !== 'none' && Date.now() - started < AUTHORITY_WAIT_MS;
-      facts.reachable = null; facts.entry = null; facts.doc = null; facts.renderer = null;
+      facts.reachable = null; facts.entry = null; facts.renderer = null;
       facts.own = ownRoute(feature);
-      facts.publication = facts.endpoint ? 'pending' : 'offline';
+      facts.publication = describePublication(facts.endpoint ? 'pending' : 'offline');
       render();
       if (!facts.endpoint || !ui()) return Promise.resolve(list._aiLearnGeneration);
       if (facts.own) { facts.reachable = true; render(); return Promise.resolve(list._aiLearnGeneration); }
@@ -251,18 +263,9 @@
         render();
       }).then(function () { return list._aiLearnGeneration; });
       if (!publishes) return known;
-      var target = ui().publicationEndpoint();
-      if (!target) { facts.publication = 'offline'; render(); return known; }
-      ui().fetchJson(target, {headers: {'Accept': 'application/json'}}, {
-        label: 'Publication status', timeoutMs: 12000, maxBytes: 64 * 1024
-      }).then(function (packet) {
+      askPublication().then(function (publication) {
         if (current !== serial) return;
-        facts.publication = packet.response.ok ? 'answered' : 'unreachable';
-        facts.doc = packet.response.ok ? packet.body : null;
-        render();
-      }).catch(function () {
-        if (current !== serial) return;
-        facts.publication = 'unreachable';
+        facts.publication = publication;
         render();
       });
       return known;
@@ -297,6 +300,7 @@
     describeGeneration: describeGeneration,
     describeMedia: describeMedia,
     describePublication: describePublication,
+    askPublication: askPublication,
     generation: function (root) {
       var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
       return (list && list._aiLearnGeneration) || null;

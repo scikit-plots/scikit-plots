@@ -120,23 +120,25 @@ def compact_feedback_count(value):
         return text + suffix
 
 
-def section_generation_feedback_stats(section, sidecar_feedback=()):
-    """Return reviewed community-feedback distribution for one generation.
-
-    Feedback has one canonical durable representation: immutable sidecar JSON.
-    Positive/negative counts are computed directly from reviewed event ratings,
-    never inferred from ``score`` and ``count``. Detailed ratings span ``-5..+5``
-    and neutral ``0`` is valid, so the aggregate pair alone cannot reconstruct a
-    trustworthy sign distribution.
+def count_votes(events):
     """
-    del section  # retained in the call signature because page rendering already has it
-    ratings = [int(row.get("rating", 0)) for row in list(sidecar_feedback or ())]
+    Count the answers to "Was this text helpful?".
+
+    Parameters
+    ----------
+    events : iterable of dict
+        The merged feedback events of one text.
+
+    Returns
+    -------
+    dict of str to int
+        How many found it ``helpful`` and ``not_helpful``. Earlier pages sent ratings
+        from -5 to 5: the sign is the answer, and a zero is none.
+    """
+    ratings = [event["rating"] for event in events]
     return {
-        "score": sum(ratings),
-        "count": len(ratings),
-        "positive_count": sum(1 for value in ratings if value > 0),
-        "negative_count": sum(1 for value in ratings if value < 0),
-        "neutral_count": sum(1 for value in ratings if value == 0),
+        "helpful": sum(rating > 0 for rating in ratings),
+        "not_helpful": sum(rating < 0 for rating in ratings),
     }
 
 

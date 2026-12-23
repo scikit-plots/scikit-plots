@@ -273,6 +273,22 @@
    ]
   },
   {
+   "id": "learn.publish-accepted",
+   "title": "Publish a draft: a pull request is on its way, and the page links the run",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | button: Open pull request",
+    "says | css: [data-record-publication-status] | Publication queued",
+    "sent | publication | 1",
+    "see | link: Review GitHub Actions run"
+   ]
+  },
+  {
    "id": "learn.publish-refused",
    "title": "GitHub refuses the publication: the draft stays and the button says why",
    "kind": "failure",
@@ -280,6 +296,7 @@
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "fill | css: [data-publication-credit] | sample:refuse",
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | button: Open pull request",
@@ -687,15 +704,85 @@
    ]
   },
   {
-   "id": "learn.section-feedback",
-   "title": "Rate a section",
+   "id": "learn.rating",
+   "title": "Say whether a text was helpful: the first press sends nothing, the second one does",
    "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | button: Not helpful",
+    "sent | publication | 0",
+    "fill | label: What was missing or wrong?… | An example.",
+    "says | css: [data-rating-place] | becomes public in ",
+    "reachable | button: Send to the maintainers (public)",
+    "click | button: Send to the maintainers (public)",
+    "says | css: [data-rating-status] | Sent.",
+    "sent | publication | 1",
+    "sent-text | publication | An example.",
+    "not-see | css: .learn-rating-form",
+    "focus-in | css: [data-rate='-1']",
+    "reload",
+    "count | css: [data-rate][aria-pressed=true] | 1",
+    "disabled | button: Helpful",
+    "disabled | button: Not helpful"
+   ]
+  },
+  {
+   "id": "learn.rating-not-now",
+   "title": "An answer that is not sent stays in the browser with its text",
+   "kind": "edge",
+   "steps": [
+    "open | a topic",
+    "click | button: Helpful",
+    "fill | label: What helped you?… | The picture.",
+    "reload",
+    "count | css: [data-rate][aria-pressed=true] | 1",
+    "not-see | css: .learn-rating-form",
+    "click | button: Helpful",
+    "holds | label: What helped you?… | The picture.",
+    "click | button: Not now",
+    "says | css: [data-rating-status] | Nothing was sent.",
+    "focus-in | css: [data-rate='1']",
+    "click | button: Helpful",
+    "click | button: Helpful",
+    "says | css: [data-rating-status] | Your answer is removed.",
+    "count | css: [data-rate][aria-pressed=true] | 0"
+   ]
+  },
+  {
+   "id": "learn.rating-lost-reply",
+   "title": "The reply is lost: the answer can be sent again and counts once",
+   "kind": "failure",
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | button: Helpful (+1)",
-    "wait | 1.5",
-    "sent | publication | 1"
+    "click | button: Helpful",
+    "says | css: [data-rating-place] | becomes public in ",
+    "answer | publication | lost",
+    "click | button: Send to the maintainers (public)",
+    "says | css: [data-rating-status] | it counts once.",
+    "answer-normally",
+    "click | button: Send to the maintainers (public)",
+    "says | css: [data-rating-status] | Sent."
+   ]
+  },
+  {
+   "id": "learn.rating-refused",
+   "title": "GitHub refuses the site's key: the answer stays, and no button pretends",
+   "kind": "failure",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | button: Not helpful",
+    "fill | label: What was missing or wrong?… | sample:refuse",
+    "click | button: Send to the maintainers (public)",
+    "says | css: [data-rating-status] | This site cannot receive answers at the moment",
+    "not-see | css: .learn-rating-form",
+    "count | css: [data-rate][aria-pressed=true] | 1"
    ]
   },
   {
@@ -1089,23 +1176,6 @@
    ]
   },
   {
-   "id": "learn.section-feedback-detail",
-   "title": "Rate a section in detail",
-   "kind": "normal",
-   "effect": "publish",
-   "steps": [
-    "open | a topic",
-    "click | css: [data-learn-feedback-expand]",
-    "disabled | button: Send feedback",
-    "click | button: Good (+3)",
-    "fill | label: Optional details… | Clear.",
-    "click | button: Send feedback",
-    "wait | 1.5",
-    "sent | publication | 1",
-    "sent-text | publication | Clear."
-   ]
-  },
-  {
    "id": "learn.secret-in-draft",
    "title": "A key in what would be published is refused; the draft stays",
    "kind": "hostile",
@@ -1123,18 +1193,17 @@
    ]
   },
   {
-   "id": "learn.secret-in-section-feedback",
-   "title": "A key in a comment on a section is refused",
+   "id": "learn.secret-in-rating",
+   "title": "A key in the text of a rating is refused, and the text stays",
    "kind": "hostile",
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | css: [data-learn-feedback-expand]",
-    "click | button: Good (+3)",
-    "fill | label: Optional details… | my key @TOKEN@",
-    "click | button: Send feedback",
-    "wait | 1",
-    "says | css: [data-learn-generation-feedback] | looks like it holds a GitHub token"
+    "click | button: Not helpful",
+    "fill | label: What was missing or wrong?… | my key @TOKEN@",
+    "click | button: Send to the maintainers (public)",
+    "says | css: [data-rating-status] | looks like it holds a GitHub token",
+    "holds | label: What was missing or wrong?… | my key"
    ]
   }
  ]

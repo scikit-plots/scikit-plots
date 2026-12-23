@@ -15,8 +15,9 @@ towncrier_fragment: ""
 ## Summary
 
 A topic page is an article now: its texts first, what nobody has written yet as one list after them, the
-switches last, and the desk for writing once in the page. What is left is the frame. Around every text
-stand six lines about the text, the head of the page is a form, and nothing says that an AI wrote it.
+switches last, the desk for writing once in the page, and a rating is one press. What is left is the
+frame. Around every text stand five lines about the text, the head of the page is a form, and nothing says
+that an AI wrote it.
 
 ## Current evidence
 
@@ -24,13 +25,12 @@ Seen in Chrome on 2026-12-23, "Bayesian Regression" as the template publishes it
 
 | What the reader sees | Why it does not help |
 |---|---|
-| Six lines around every text: state, "Hide content", contributor, review, rating, two buttons | the frame is larger than a short text; on a phone the rating alone takes five lines |
+| Five lines around every text: state with "Hide content", contributor, review, rating, two buttons | the frame is larger than a short text |
+| "Versions · 2": dates, names and identifiers | an earlier text cannot be read there |
 | "Contributed by Anonymous" under a text that MiniMax-M3 wrote | the page holds `authorship: ai-generated` and the model, and does not say so |
 | "No references attached · evidence review not applicable.", "Evidence · 1 references", "1 sources", "Revision tree-ed5f2baf73feac68" | words of the authors, and grammar |
 | Five questions under *Continue Learning* | they are not links: the reader has to type them again somewhere |
 | *Generate AI Overview* at the head and *Generate Now* below the summary | two ways to write the same text: a published overview becomes the summary |
-
-The form for a detailed rating stands 11 times in the page: 60 of 312 KB.
 
 ## Expected behavior
 
@@ -47,14 +47,14 @@ The form for a detailed rating stands 11 times in the page: 60 of 312 KB.
 
 One pull request each:
 
-1. The line, the sources and the questions (1, 2, 3, 6), with the form for a rating once in the page.
+1. The line, the sources and the questions (1, 2, 3, 6), with the texts of earlier versions.
 2. The head, and one way to write a summary (4, 5): *Write a new summary* opens the desk of the summary, and
    `overview-generation.js`, its desk (19 KB in every page) and `learn.page-overview-draft.v1` go.
 
 ## Affected paths and ownership
 
 `_pages.py`, `_materialize.py`, `_templates/learn/section-start.html`, `section-end.html`,
-`generation-feedback.html`, `overview.html`, `_static/section-generation.js`, `topic.js`, `topic.css`.
+`rating.html`, `overview.html`, `_static/section-generation.js`, `topic.js`, `topic.css`.
 
 ## Edge cases to cover
 

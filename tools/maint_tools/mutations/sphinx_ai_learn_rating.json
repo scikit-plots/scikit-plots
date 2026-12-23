@@ -1,0 +1,162 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_rating_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a press sends the answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "keep({...answer, rating}); say(''); open(); }",
+   "new": "keep({...answer, rating}); say(''); open().then(send); }"
+  },
+  {
+   "label": "reading a page asks where the site publishes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "    load(); show();\n    box.hidden = false;",
+   "new": "    load(); show(); destination();\n    box.hidden = false;"
+  },
+  {
+   "label": "each form asks where the site publishes again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "const place = await destination();",
+   "new": "const place = await destination(true);"
+  },
+  {
+   "label": "the answer is forgotten with the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "try { if (answer) localStorage.setItem(key, JSON.stringify(answer)); else localStorage.removeItem(key); }",
+   "new": "try { localStorage.removeItem(key); }"
+  },
+  {
+   "label": "a changed answer gets another ID",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "keep({...answer, id: answer.id || newId()});",
+   "new": "keep({...answer, id: newId()});"
+  },
+  {
+   "label": "the ID is only on the page until the reply comes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "      keep({...answer, id: answer.id || newId()});",
+   "new": "      answer = {...answer, id: answer.id || newId()};"
+  },
+  {
+   "label": "an answer that was taken back gives its ID away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "keep(answer.reason || answer.id ? {...answer, rating: 0} : null);",
+   "new": "keep(answer.reason ? {rating: 0, reason: answer.reason} : null);"
+  },
+  {
+   "label": "a typed reason goes when the answer is taken back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "keep(answer.reason || answer.id ? {...answer, rating: 0} : null);",
+   "new": "keep(null);"
+  },
+  {
+   "label": "a sent answer keeps its ID",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "keep({rating, sent: new Date().toISOString()});",
+   "new": "keep({...answer, sent: new Date().toISOString()});"
+  },
+  {
+   "label": "a sent answer can be sent again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "if (answer?.sent) say('You have already answered this text. Thank you.');\n      else if",
+   "new": "if"
+  },
+  {
+   "label": "a refusal looks like a lost reply",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "const refused = error.status >= 400 && error.status < 500 && error.status !== 408;",
+   "new": "const refused = false;"
+  },
+  {
+   "label": "a lost reply looks like a refusal",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "const refused = error.status >= 400 && error.status < 500 && error.status !== 408;",
+   "new": "const refused = true;"
+  },
+  {
+   "label": "a site that cannot receive shows the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "if (place.canPublish === false) refuse();",
+   "new": "if (false) refuse();"
+  },
+  {
+   "label": "a broken site asks to send again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "else if ((await destination(true)).canPublish === false) refuse();",
+   "new": ""
+  },
+  {
+   "label": "two presses are two requests",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "if (sending || answer?.sent || !answer?.rating) return;",
+   "new": "if (answer?.sent || !answer?.rating) return;"
+  },
+  {
+   "label": "the keyboard is lost with the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "if (inside) (thumbs.find",
+   "new": "if (false) (thumbs.find"
+  },
+  {
+   "label": "damaged storage is taken for an answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "[1, 0, -1].includes(kept?.rating) && (!kept.id || ID.test(kept.id)) ? kept : null",
+   "new": "kept?.rating ? kept : null"
+  },
+  {
+   "label": "without storage the answer is lost at the next press",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "if (answer && !answer.stored) return;",
+   "new": ""
+  },
+  {
+   "label": "test mode counts as sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "if (receipt.mode === 'stub') say('This site is in test mode: nothing was sent.');\n        else {",
+   "new": "{"
+  },
+  {
+   "label": "control characters go to the repository",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": ".replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, '')",
+   "new": ""
+  },
+  {
+   "label": "a page without a service has buttons",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+   "old": "{% if can_send and generation_id|default('') %}",
+   "new": "{% if generation_id|default('') %}"
+  },
+  {
+   "label": "nobody is shown as 0 readers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+   "old": "{% if votes %}",
+   "new": "{% if true %}"
+  },
+  {
+   "label": "a zero counts as helpful",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+   "old": "\"helpful\": sum(rating > 0 for rating in ratings)",
+   "new": "\"helpful\": sum(rating >= 0 for rating in ratings)"
+  },
+  {
+   "label": "an unreachable service counts as closed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+   "old": "describePublication('answered', packet.body) : describePublication('unreachable');",
+   "new": "describePublication('answered', packet.body) : describePublication('offline');"
+  }
+ ]
+}
