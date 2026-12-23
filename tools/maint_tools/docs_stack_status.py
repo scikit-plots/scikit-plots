@@ -4,7 +4,7 @@ Report which scikit-plots commit each part of the docs stack runs.
 
 Why this exists
 ---------------
-Four places run the Sphinx extensions and the AI proxy together, and they
+Five places run the Sphinx extensions and the AI proxy together, and they
 must move to a new scikit-plots commit together (a coordinated cutover):
 
 ========================  ==========================================  =========================================
@@ -16,11 +16,14 @@ learn                     ``docs/source/scikitplot/_externals/        ``vendor-u
 sphinx-ai-learn-template  ``sphinx-ext.lock.json``                    ``Vendor upstream`` (one click, weekly)
 HF Space scikit-plots/ai  the newest ``Deploy scikit-plots@...``      ``CD HF Space proxy`` (one click)
                           commit on the Space
+main documentation        the newest ``Pushing the docs to dev/ ...   the CircleCI pipeline, started by hand
+(scikit-plots.github.io)  commit ...`` message of its repository      with ``run_docs_build`` = true
 ========================  ==========================================  =========================================
 
 This tool reads those records (public, no credential), compares each
 commit with the reference through the GitHub compare API, and prints a table:
-``identical``, ``behind by N``, ``ahead by N``, ``diverged`` or ``unknown``.
+``identical``, ``up to date`` (older, but nothing it copies changed since),
+``behind by N``, ``ahead by N``, ``diverged`` or ``unknown``.
 
 A target that is behind is still **current** when none of the commits it
 misses touches the folder it copies (:data:`WATCHED`): re-vendoring would
@@ -83,19 +86,24 @@ TEMPLATE_LOCK = (
 SPACE_COMMITS = f"https://huggingface.co/api/spaces/{SPACE}/commits/main"
 SPACE_RUNTIME = f"https://huggingface.co/api/spaces/{SPACE}/runtime"
 GITHUB_API = "https://api.github.com"
+#: Newest first; ``dev`` is the folder that is built from ``main``.
+DOCS_COMMITS = f"{GITHUB_API}/repos/scikit-plots/scikit-plots.github.io/commits?path=dev&per_page=10"
+DOCS_PIPELINE = "https://app.circleci.com/pipelines/github/scikit-plots/scikit-plots?branch=main"
 
-#: The upstream folder each target copies; changes elsewhere never stale it.
-WATCHED: Dict[str, str] = {
-    "learn": "scikitplot/_externals/_sphinx_ext/",
-    "template": "scikitplot/_externals/_sphinx_ext/",
-    "space": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/",
+#: What each target copies from upstream; changes elsewhere never stale it. The
+#: documentation has more sources, but these decide how its pages work.
+WATCHED: Dict[str, Tuple[str, ...]] = {
+    "learn": ("scikitplot/_externals/_sphinx_ext/",),
+    "template": ("scikitplot/_externals/_sphinx_ext/",),
+    "space": ("scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/",),
+    "docs": ("scikitplot/_externals/_sphinx_ext/", "docs/source/conf.py"),
 }
 #: The compare API lists at most this many files; a full page is never
 #: taken as proof that the watched folder is untouched.
 COMPARE_FILE_LIMIT = 300
 
 #: Targets in report order. ``--require-aligned`` checks DEFAULT_REQUIRED.
-TARGETS: Tuple[str, ...] = ("learn", "template", "space")
+TARGETS: Tuple[str, ...] = ("learn", "template", "space", "docs")
 DEFAULT_REQUIRED: Tuple[str, ...] = ("learn", "template")
 
 #: Largest accepted reply, in bytes; every answer here is a few kilobytes.
@@ -105,6 +113,7 @@ TIMEOUT = 20
 _SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
 _DEPLOY_TITLE_RE = re.compile(r"Deploy scikit-plots@([0-9a-f]{7,40})\b")
 _DEPLOY_MESSAGE_RE = re.compile(r"scikit-plots commit ([0-9a-f]{40})\b")
+_DOCS_MESSAGE_RE = re.compile(r"Pushing the docs to dev/ for branch: main, commit ([0-9a-f]{40})\b")
 _REF_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}\Z")
 
 Fetch = Callable[[str], Any]
@@ -273,7 +282,42 @@ def space_commit(fetch: Fetch) -> Tuple[str, str]:
     raise StatusError("no 'Deploy scikit-plots@...' commit on the Space (deployed by hand?)")
 
 
-def relation(fetch: Fetch, commit: str, reference: str, watched: str) -> Tuple[str, bool]:
+def docs_commit(fetch: Fetch) -> Tuple[str, str]:
+    """
+    Return the commit the published main documentation was built from.
+
+    Parameters
+    ----------
+    fetch : callable
+        ``fetch(url) -> JSON``.
+
+    Returns
+    -------
+    tuple of (str, str)
+        The full commit, and a detail line with the day it was published.
+
+    Raises
+    ------
+    StatusError
+        When none of the newest commits records a build of ``main``.
+    """
+    commits = fetch(DOCS_COMMITS)
+    if not isinstance(commits, list):
+        raise StatusError("main documentation commits: not a list")
+    for item in commits:
+        commit = item.get("commit") if isinstance(item, dict) else None
+        if not isinstance(commit, dict):
+            continue
+        found = _DOCS_MESSAGE_RE.search(str(commit.get("message") or ""))
+        if found:
+            day = re.match(r"\d{4}-\d\d-\d\d", str((commit.get("committer") or {}).get("date") or ""))
+            return found.group(1), f"published {day.group() if day else '?'}"
+    raise StatusError("no build of main among the newest commits of the main documentation")
+
+
+def relation(
+    fetch: Fetch, commit: str, reference: str, watched: Tuple[str, ...]
+) -> Tuple[str, bool]:
     """
     Describe *commit* relative to *reference*, and whether it is current.
 
@@ -283,16 +327,16 @@ def relation(fetch: Fetch, commit: str, reference: str, watched: str) -> Tuple[s
         ``fetch(url) -> JSON``.
     commit, reference : str
         Full commit ids: what the target runs, and what it should run.
-    watched : str
-        The upstream folder the target copies, with a trailing ``/``.
+    watched : tuple of str
+        What the target copies from upstream; a folder ends with ``/``.
 
     Returns
     -------
     tuple of (str, bool)
-        The relation (``identical``, ``behind by N``, ``behind by N, no
-        change to <folder>``, ``ahead by N`` or ``diverged (behind N, ahead
-        M)``) and whether the target is current: identical, or behind with
-        no change to *watched* among the commits it misses.
+        The relation (``identical``, ``up to date (...)``, ``behind by N``,
+        ``ahead by N`` or ``diverged (behind N, ahead M)``) and whether the
+        target is current: identical, or up to date because none of the
+        commits it misses changes *watched*.
     """
     if commit == reference:
         return "identical", True
@@ -312,7 +356,7 @@ def relation(fetch: Fetch, commit: str, reference: str, watched: str) -> Tuple[s
         touched = any(str(name).startswith(watched) for name in names)
         if touched or len(files) >= COMPARE_FILE_LIMIT:
             return f"behind by {ahead}", False
-        return f"behind by {ahead}, no change to {watched}", True
+        return f"up to date (nothing it copies changed in the {ahead} commit(s) since)", True
     if status == "behind" and isinstance(behind, int):
         return f"ahead by {behind}", False
     if status == "diverged" and isinstance(ahead, int) and isinstance(behind, int):
@@ -347,11 +391,13 @@ _READERS: Dict[str, Callable[[Fetch], Tuple[str, str]]] = {
     "learn": learn_commit,
     "template": template_commit,
     "space": space_commit,
+    "docs": docs_commit,
 }
 _LINKS = {
     "learn": "https://github.com/scikit-plots/learn",
     "template": "https://github.com/scikit-plots/sphinx-ai-learn-template",
     "space": f"https://huggingface.co/spaces/{SPACE}",
+    "docs": "https://scikit-plots.github.io/dev/",
 }
 
 
@@ -425,6 +471,13 @@ def next_steps(data: Dict[str, Any]) -> List[str]:
     if space and "space" not in unread and not space["aligned"]:
         after = "After those merges, run" if stale else "Run"
         steps.append(f"{after} `deploy` here to update the Space.")
+    docs = rows.get("docs")
+    if docs and "docs" not in unread and not docs["aligned"]:
+        steps.append(
+            f"Rebuild the main documentation: [CircleCI]({DOCS_PIPELINE}), **Trigger Pipeline** "
+            "on `main` with the parameter `run_docs_build` = `true`. Until then its readers "
+            "see the older pages and the older assistant."
+        )
     return steps
 
 

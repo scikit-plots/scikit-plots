@@ -33,7 +33,15 @@ OLD = "b" * 40
 COMPARE = MODULE.GITHUB_API + "/repos/scikit-plots/scikit-plots/compare/"
 
 
-def answers(learn=MAIN, template=MAIN, space=MAIN, space_extra=0, compare=None):
+def pushed(commit, branch="main"):
+    """One commit of the published documentation."""
+    return {"commit": {
+        "message": f"Pushing the docs to dev/ for branch: {branch}, commit {commit}",
+        "committer": {"date": "2026-12-22T15:53:34Z"},
+    }}
+
+
+def answers(learn=MAIN, template=MAIN, space=MAIN, docs=MAIN, space_extra=0, compare=None):
     """Recorded answers for one stack state."""
     data = {
         MODULE.GITHUB_API + "/repos/scikit-plots/scikit-plots/commits/main": {"sha": MAIN},
@@ -50,6 +58,7 @@ def answers(learn=MAIN, template=MAIN, space=MAIN, space_extra=0, compare=None):
             ]
         ),
         MODULE.SPACE_RUNTIME: {"stage": "RUNNING"},
+        MODULE.DOCS_COMMITS: [pushed(docs)],
     }
     data.update(compare or {})
     return data
@@ -91,7 +100,7 @@ def run(argv, data):
 class ReadersTests(unittest.TestCase):
     def test_all_aligned(self):
         rep = MODULE.report(fetcher(answers()), MAIN)
-        self.assertEqual([r["name"] for r in rep["targets"]], ["learn", "template", "space"])
+        self.assertEqual([r["name"] for r in rep["targets"]], ["learn", "template", "space", "docs"])
         self.assertTrue(all(r["aligned"] for r in rep["targets"]))
         self.assertEqual(rep["targets"][2]["detail"], "stage RUNNING")
 
@@ -108,7 +117,7 @@ class ReadersTests(unittest.TestCase):
         for row in rows[:2]:
             self.assertTrue(row["aligned"], row)
             self.assertEqual(
-                row["relation"], "behind by 1, no change to scikitplot/_externals/_sphinx_ext/"
+                row["relation"], "up to date (nothing it copies changed in the 1 commit(s) since)"
             )
 
     def test_each_target_watches_its_own_folder(self):
@@ -116,10 +125,10 @@ class ReadersTests(unittest.TestCase):
         # a proxy change stales the Space too.
         data = answers(learn=OLD, template=OLD, space=OLD, compare=missing(1, files=(EXT,)))
         aligned = {r["name"]: r["aligned"] for r in MODULE.report(fetcher(data), MAIN)["targets"]}
-        self.assertEqual(aligned, {"learn": False, "template": False, "space": True})
+        self.assertEqual(aligned, {"learn": False, "template": False, "space": True, "docs": True})
         data = answers(learn=OLD, template=OLD, space=OLD, compare=missing(1, files=(PROXY,)))
         aligned = {r["name"]: r["aligned"] for r in MODULE.report(fetcher(data), MAIN)["targets"]}
-        self.assertEqual(aligned, {"learn": False, "template": False, "space": False})
+        self.assertEqual(aligned, {"learn": False, "template": False, "space": False, "docs": True})
 
     def test_a_full_file_page_is_never_proof_of_no_change(self):
         files = [f"docs/f{i}.md" for i in range(MODULE.COMPARE_FILE_LIMIT)]
@@ -170,6 +179,9 @@ class ReadersTests(unittest.TestCase):
             ("template", MODULE.TEMPLATE_LOCK, {"source": {"commit": "../../x"}}),
             ("template", MODULE.TEMPLATE_LOCK, {}),
             ("space", MODULE.SPACE_COMMITS, {"not": "a list"}),
+            ("docs", MODULE.DOCS_COMMITS, {"not": "a list"}),
+            ("docs", MODULE.DOCS_COMMITS, [{"commit": None}, "x"]),
+            ("docs", MODULE.DOCS_COMMITS, [pushed("main")]),
         ):
             data = answers()
             data[url] = value
@@ -188,6 +200,44 @@ class ReadersTests(unittest.TestCase):
         learn = MODULE.report(fetcher(data), MAIN)["targets"][0]
         self.assertEqual((learn["commit"], learn["relation"]), (None, "unknown"))
         self.assertIn("HTTP 404", learn["detail"])
+
+
+class MainDocumentationTests(unittest.TestCase):
+    """The one target that nothing rebuilds by itself."""
+
+    def row(self, data):
+        return MODULE.report(fetcher(data), MAIN)["targets"][3]
+
+    def test_an_old_build_is_stale_and_says_since_when(self):
+        for changed in (EXT, "docs/source/conf.py"):
+            row = self.row(answers(docs=OLD, compare=missing(62, files=(changed,))))
+            self.assertEqual((row["relation"], row["aligned"]), ("behind by 62", False))
+            self.assertEqual(row["detail"], "published 2026-12-22")
+
+    def test_a_change_elsewhere_does_not_matter(self):
+        self.assertTrue(self.row(answers(docs=OLD, compare=missing(2, files=("docs/source/index.rst",))))["aligned"])
+
+    def test_builds_of_other_branches_are_passed_over(self):
+        data = answers()
+        data[MODULE.DOCS_COMMITS] = [pushed(OLD, "0.4.X"), pushed(MAIN)]
+        self.assertEqual(self.row(data)["commit"], MAIN)
+
+    def test_no_build_of_main_is_unknown(self):
+        data = answers()
+        data[MODULE.DOCS_COMMITS] = [{"commit": {"message": "Update CNAME"}}]
+        row = self.row(data)
+        self.assertEqual((row["commit"], row["relation"]), (None, "unknown"))
+        self.assertIn("no build of main", row["detail"])
+
+    def test_it_never_blocks_a_deploy_of_the_space(self):
+        data = answers(docs=OLD, compare=missing(1, files=(EXT,)))
+        self.assertEqual(run(["--require-aligned", "--targets", "learn,template,space"], data)[0], 0)
+
+    def test_the_table_says_how_to_rebuild_it(self):
+        (step,) = MODULE.next_steps(
+            MODULE.report(fetcher(answers(docs=OLD, compare=missing(1, files=(EXT,)))), MAIN))
+        self.assertIn("run_docs_build", step)
+        self.assertIn(MODULE.DOCS_PIPELINE, step)
 
 
 class ReferenceTests(unittest.TestCase):
@@ -219,7 +269,7 @@ class CliTests(unittest.TestCase):
         code, out, _ = run([], answers())
         self.assertEqual(code, 0)
         self.assertIn(f"scikit-plots `{MAIN[:12]}`", out)
-        self.assertEqual(out.count("OK identical"), 3)
+        self.assertEqual(out.count("OK identical"), 4)
         code, out, _ = run(["--json"], answers())
         self.assertEqual(json.loads(out)["reference"], MAIN)
 
@@ -240,7 +290,7 @@ class CliTests(unittest.TestCase):
 
     def test_unknown_target_name_is_a_usage_error(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
-            MODULE.main(["--targets", "learn,docs"], fetch=fetcher(answers()))
+            MODULE.main(["--targets", "learn,website"], fetch=fetcher(answers()))
         self.assertEqual(ctx.exception.code, 2)
 
     def test_unresolvable_reference_exits_1(self):
@@ -286,6 +336,54 @@ class DeployCallPassesTheSpaceToken(unittest.TestCase):
         call = call.split("\n  verify:", 1)[0]
         self.assertIn("    secrets:\n      HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}", call)
         self.assertNotIn("secrets: inherit", text)
+
+
+class DeploySaysWhatItDid(unittest.TestCase):
+    """A deploy of the same files makes no commit, and the run must say so.
+
+    Two green runs said "Deployed" on 2026-12-23 while the Space kept its commit
+    of the day before, which looked like a failed update.
+    """
+
+    WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "ci_hf_space_deploy.yml"
+    HUB = textwrap.dedent("""
+        import enum, io, os, urllib.request
+        from types import SimpleNamespace as N
+        SpaceStage = enum.Enum("SpaceStage", "BUILD_ERROR RUNTIME_ERROR CONFIG_ERROR NO_APP_FILE STOPPED PAUSED RUNNING")
+        urllib.request.urlopen = lambda *a, **k: type("R", (io.BytesIO,), {"status": 200})(b"{}")
+        class HfApi:
+            def __init__(self, token): pass
+            def space_info(self, space): return N(sha="b" * 40, host="https://space.test")
+            def upload_folder(self, **k): return N(oid=os.environ["AFTER"], commit_url="https://hub.test/c")
+            def get_space_runtime(self, space): return N(stage=SpaceStage.RUNNING, raw={"sha": os.environ["AFTER"]})
+    """)
+
+    def deploy(self, after):
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        script = textwrap.dedent(text.split("python - <<'PY'\n", 1)[1].split("\n          PY", 1)[0])
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "huggingface_hub.py").write_text(self.HUB, encoding="utf-8")
+            summary = Path(folder) / "summary.md"
+            done = subprocess.run(
+                [sys.executable, "-c", script], capture_output=True, text=True, check=False, cwd=folder,
+                env={**os.environ, "PYTHONPATH": folder, "AFTER": after, "HF_TOKEN": "x", "SPACE": "a/b", "COMMIT": MAIN,
+                     "FINGERPRINT": "sha256:x", "RUNNER_TEMP": folder, "GITHUB_STEP_SUMMARY": str(summary)},
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return done.stdout, summary.read_text(encoding="utf-8")
+
+    def test_new_files_are_a_deploy(self):
+        log, summary = self.deploy("c" * 40)
+        self.assertIn("uploaded: https://hub.test/c", log)
+        self.assertNotIn("::notice", log)
+        self.assertTrue(summary.startswith("### Deployed\n\n- Space commit: https://hub.test/c\n"), summary)
+
+    def test_the_same_files_are_not_called_a_deploy(self):
+        log, summary = self.deploy("b" * 40)
+        self.assertIn("::notice title=Nothing to upload::", log)
+        self.assertNotIn("uploaded:", log)
+        self.assertTrue(summary.startswith("### Already up to date, nothing was uploaded\n"), summary)
+        self.assertIn("\n\n- Space commit: https://hub.test/c\n", summary)
 
 
 class NextStepsTests(unittest.TestCase):

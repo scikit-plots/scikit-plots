@@ -9,5 +9,5 @@ const spec=caps.models['openai/whisper-large-v3'].routeConstraints.audio.native;
 ok(spec.maxFiles===1,'route max_files is preserved');ok(spec.maxFileBytes===25*MiB,'ASR route byte limit preserved');
 let c=h.check(caps,'openai/whisper-large-v3',{modality:'audio',intent:'raw',size:1,mime_type:'audio/wav'});ok(c.supported&&c.maxFiles===1,'route check returns maxFiles authority');
 const api=extract('_panelApiCall');const pre=api.indexOf('var routeCounts = Object.create(null)');const form=api.indexOf('var resourceForm = _buildResourceFormData');ok(pre>=0&&form>pre,'route-count preflight occurs before FormData');ok(api.includes("new Error('AI_RESOURCE_ROUTE_COUNT_LIMIT')"),'distinct route count diagnostic exists');ok(api.includes('routeCounts[countKey] > routeCheck.maxFiles'),'count comparison is bounded by provider route');
-ok(src.includes("d.code === 'AI_RESOURCE_ROUTE_COUNT_LIMIT'"),'reader-facing safe error copy exists');
+ok(src.includes("AI_RESOURCE_ROUTE_COUNT_LIMIT: '"),'reader-facing safe error copy exists');
 console.log(`${pass} passed, ${fail} failed`);if(fail)process.exit(1);

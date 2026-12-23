@@ -200,6 +200,56 @@
     "wait | 1.5",
     "says | css: .ai-assistant-privacy-preflight-dialog | Email address"
    ]
+  },
+  {
+   "id": "pages.text-file-goes",
+   "title": "A text file goes with the question",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | text",
+    "fill | textbox: Your question | What colour is the whale?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant | of the test model.",
+    "sent-text | chat | The whale in this file is blue."
+   ]
+  },
+  {
+   "id": "pages.picture-the-model-cannot-read",
+   "title": "A picture that the model cannot read: the reader learns why, and can ask without it",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "It said only “Please retry”, and to try again never helps here (until 23 December 2026).",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | picture",
+    "fill | textbox: Your question | What is in the picture?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: #ai-assistant-panel-body | This model cannot be given files yet.",
+    "says | css: #ai-assistant-panel-body | Nothing was sent.",
+    "sent | chat | 0",
+    "click | button: Edit and resend this question",
+    "holds | textbox: Your question | What is in the picture?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=-1 | of the test model.",
+    "sent | chat | 1"
+   ]
   }
  ]
 }

@@ -218,6 +218,7 @@ jobs:
               sys.exit("::error::HF_SPACE_TOKEN is not set in the hf-space environment")
           api = HfApi(token=os.environ["HF_TOKEN"])
           space, commit = os.environ["SPACE"], os.environ["COMMIT"]
+          before = api.space_info(space).sha
           info = api.upload_folder(
               repo_id=space,
               repo_type="space",
@@ -229,7 +230,13 @@ jobs:
               ),
               ignore_patterns=["**/__pycache__/**", "*.pyc"],
           )
-          print(f"uploaded: {info.commit_url}")
+          # Hugging Face makes no commit when every file is the same already.
+          same = info.oid == before
+          if same:
+              print("::notice title=Nothing to upload::The Space already has exactly these files, "
+                    f"so it keeps its commit {before[:7]} and its older date.")
+          else:
+              print(f"uploaded: {info.commit_url}")
 
           # Wait for a build of this upload to run. The runtime reports the
           # commit it serves when the API includes it; otherwise a build stage
@@ -266,7 +273,10 @@ jobs:
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write(
-                  f"### Deployed\n\n- Space commit: {info.commit_url}\n"
+                  ("### Already up to date, nothing was uploaded\n\n"
+                   "Every file on the Space is the same as in this commit. The Space therefore "
+                   "keeps its commit and its older date." if same else "### Deployed")
+                  + f"\n\n- Space commit: {info.commit_url}\n"
                   f"- scikit-plots commit: `{commit}`\n"
                   f"- Check the Space's startup log for `[SITE_PROFILES_LOADED]` with "
                   f"`{os.environ['FINGERPRINT']}`.\n"

@@ -24,8 +24,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 13 | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` | no list of earlier chats; one press or a closed tab ends them |
 | 14 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md`, steps 7-8 | a place takes ten lines of JSON, a copy that failed stays missing |
 | 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | ratings and given chats of all sites in one dataset |
-| 16 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
-| 17 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
+| 16 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
 time.

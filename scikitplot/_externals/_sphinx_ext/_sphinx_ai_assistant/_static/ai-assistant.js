@@ -482,6 +482,22 @@
         return out;
     }
 
+    //: Why attached files cannot go to a model of this site, and what helps.
+    //: All of it is found out before the question is sent.
+    var _FILE_PROBLEMS = {
+        AI_RESOURCE_PROXY_REQUIRED: 'The AI service of this site takes text only. Ask without the file, or choose another model.',
+        AI_RESOURCE_CAPABILITIES_UNAVAILABLE: 'The AI service of this site does not say that it takes files. Ask without the file, or try again later.',
+        AI_RESOURCE_EXECUTOR_PENDING: 'This model cannot be given files yet. Choose another model, or ask without the file.',
+        AI_RESOURCE_MODEL_UNSUPPORTED: 'This model cannot read this kind of file. Choose another model, or ask without the file.',
+        AI_RESOURCE_ROUTE_MIME_UNSUPPORTED: 'This model cannot read a file of this format. Save it in another format, or choose another model.',
+        AI_RESOURCE_ROUTE_SIZE_LIMIT: 'A file is too large for this model. Attach a smaller one, or choose another model.',
+        AI_RESOURCE_TOTAL_LIMIT: 'The files are too large together. Attach fewer or smaller ones.',
+        AI_RESOURCE_ROUTE_COUNT_LIMIT: 'These are too many files for this model. Attach fewer, or choose another model.',
+        AI_RESOURCE_COUNT_LIMIT: 'These are too many files for one question. Attach fewer.',
+        AI_RESOURCE_BYTES_UNAVAILABLE: 'A file is not there any more. Attach it again.',
+        AI_RESOURCE_FORMDATA_UNAVAILABLE: 'This browser cannot send files. Ask without the file.'
+    };
+
     /**
      * Reader-facing request failure copy derived only from the safe diagnostic.
      * Never includes endpoint URLs, provider bodies, prompt text or raw errors.
@@ -506,15 +522,7 @@
         if (d.code === 'PROXY_USER_MESSAGE_INVALID') {
             return 'The AI proxy rejected the message envelope (HTTP 400). Shorten the message or update the matching proxy/client contract.';
         }
-        if (d.code === 'AI_RESOURCE_ROUTE_SIZE_LIMIT') {
-            return 'One or more attached files exceed the selected model route’s per-file limit. Choose a smaller file, a different resource mode, or another model.';
-        }
-        if (d.code === 'AI_RESOURCE_ROUTE_MIME_UNSUPPORTED') {
-            return 'One or more attached file types are not accepted by the selected model route. Choose a supported file type, a different resource mode, or another model.';
-        }
-        if (d.code === 'AI_RESOURCE_ROUTE_COUNT_LIMIT') {
-            return 'Too many attached files target a provider route that accepts fewer files per request. Send fewer files, use a different resource mode, or choose another model.';
-        }
+        if (_FILE_PROBLEMS[d.code]) return _FILE_PROBLEMS[d.code] + ' Nothing was sent.';
         if (d.code === 'PROXY_ORIGIN_NOT_ALLOWED') {
             return 'This documentation origin is not allowed by the AI proxy (HTTP 403). Add the exact site origin to ALLOWED_ORIGINS on the proxy.';
         }
@@ -30597,16 +30605,17 @@
      * Returns the chip so the caller can hold a reference, but the caller does
      * not have to: the listener registered here owns all subsequent updates.
      *
-     * @param {HTMLElement} host Model button to append to.
+     * @param {HTMLElement} host Model button whose name says the effort.
      * @param {string} className Surface-specific chip class.
+     * @param {HTMLElement} [into] Where in the button the chip goes; its end by default.
      * @returns {HTMLElement} The chip.
      */
-    function _attachEffortChip(host, className) {
+    function _attachEffortChip(host, className, into) {
         var chip = document.createElement('span');
         chip.className = 'ai-assistant-panel-effort-chip ' + className;
         chip.setAttribute('aria-hidden', 'true');
         _syncEffortChip(chip, _getEffortLevel());
-        host.appendChild(chip);
+        (into || host).appendChild(chip);
 
         (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant-effort-change', function (ev) {
             var d = ev && ev.detail;
@@ -41040,47 +41049,28 @@
         btn.dataset.modelText = initLabel;
         _syncModelBtnAria(btn);
 
-        // ── Small-screen icon-only fallback ────────────────────────────────
-        // On narrow viewports (≤ 575 px) the pill collapses to this single
-        // model icon, hiding the dot, label, and chevron.  Mirrors the exact
-        // same logic used by .ai-assistant-panel-model-link in the sub-bar:
-        // the icon is always in the DOM; CSS controls visibility at the
-        // breakpoint defined in the @media (max-width: 575px) block.
-        var iconOnly = document.createElement('span');
-        iconOnly.className = 'ai-assistant-panel-inline-picker-icon';
-        iconOnly.setAttribute('aria-hidden', 'true');
-        iconOnly.innerHTML = ICONS.model;   // ICONS constant — safe.
-        btn.appendChild(iconOnly);
-
-        // ── Provider badge dot ──────────────────────────────────────────────
+        // The colour of the provider, where it has one.
         var dot = document.createElement('span');
         dot.className = 'ai-assistant-panel-inline-picker-dot';
         dot.setAttribute('aria-hidden', 'true');
-        var dotColor = _providerColor((active && active.provider) || '');
-        if (dotColor) {
-            dot.style.background = dotColor;
-        } else {
-            dot.style.opacity = '0';
+        function showProvider(m) {
+            var colour = _providerColor((m && m.provider) || '');
+            dot.hidden = !colour;
+            dot.style.background = colour || '';
         }
+        showProvider(active);
         btn.appendChild(dot);
 
-        // ── Label (truncated via CSS; full name on title) ───────────────────
+        // Name and effort share one line; the stylesheet drops the effort first.
+        var texts = document.createElement('span');
+        texts.className = 'ai-assistant-panel-inline-picker-texts';
         var lbl = document.createElement('span');
         lbl.className = 'ai-assistant-panel-inline-picker-label';
         lbl.textContent = initLabel;
-        btn.appendChild(lbl);
+        texts.appendChild(lbl);
+        btn.appendChild(texts);
+        _attachEffortChip(btn, 'ai-assistant-panel-inline-picker-effort', texts);
 
-        // ── Chevron ─────────────────────────────────────────────────────────
-        // Class added so the narrow-screen rule can hide it by class name
-        // (safer than :last-child which depends on DOM order).
-        // ── Effort chip ─────────────────────────────────────────────────────
-        // Placed before the chevron so the pill reads
-        // [dot] [model name] [effort] [chevron] — state first, affordance last.
-        _attachEffortChip(btn, 'ai-assistant-panel-inline-picker-effort');
-
-        // ── Chevron ─────────────────────────────────────────────────────────
-        // Class added so the narrow-screen rule can hide it by class name
-        // (safer than :last-child which depends on DOM order).
         var chev = document.createElement('span');
         chev.className = 'ai-assistant-panel-inline-picker-chev';
         chev.setAttribute('aria-hidden', 'true');
@@ -41097,13 +41087,7 @@
             lbl.textContent = text;
             btn.dataset.modelText = text;
             _syncModelBtnAria(btn);
-            var c = _providerColor((m && m.provider) || '');
-            if (c) {
-                dot.style.background = c;
-                dot.style.opacity = '1';
-            } else {
-                dot.style.opacity = '0';
-            }
+            showProvider(m);
         };
 
         // NOTE: The click handler (_openSheet) is wired by the caller in
@@ -43072,7 +43056,7 @@
         //   instead of click-toggle — matching the Claude.ai "press and hold" pattern.
         var micBtnEl = null;
         // Run 84: popup fitting is assigned when speech UI exists and invoked
-        // from the shared panel ResizeObserver via _syncFooterActionFit().
+        // from the shared panel ResizeObserver.
         // A no-op keeps the later fit path branch-free when speech is absent.
         var _syncMicPopupFit = function () {};
         if (hasSpeech) {
@@ -43333,8 +43317,14 @@
         var footerNote = document.createElement('div');
         footerNote.className = 'ai-assistant-panel-footer-note';
         footerNote.setAttribute('role', 'note');
-        footerNote.textContent =
-            '\u2728 The chatbot is an AI and can make mistakes. Please double-check cited sources.';
+        // Two lengths of one notice; the stylesheet shows the one that fits.
+        [['long', '\u2728 The chatbot is an AI and can make mistakes. Please double-check cited sources.'],
+            ['short', '\u2728 AI can make mistakes. Please check the sources.']].forEach(function (one) {
+            var text = document.createElement('span');
+            text.className = 'ai-assistant-panel-footer-note-' + one[0];
+            text.textContent = one[1];
+            footerNote.appendChild(text);
+        });
         footer.appendChild(footerNote);
 
         // ── Footer credit: "Powered by …" branding line ─────────────────────
@@ -43848,211 +43838,97 @@
         // R1: top-left resize grip (also restores any persisted size).
         _attachResizer(panel);
 
-        // Run 83 — footer fit controller.  The composer is independently
-        // resizable from the browser viewport, so responsive ownership belongs to
-        // the footer/panel itself.  Decorative waveform width yields first; if the
-        // full model pill plus stable controls still cannot coexist (including the
-        // mic options reveal width), the model picker contracts atomically to its
-        // established compact representation.  A small hysteresis prevents resize-boundary
-        // chatter when the user drags the panel edge slowly.
-        var _FOOTER_FIT_HYSTERESIS_PX = 12;
-        var _footerWidePickerWidth = 0;
-
-        function _footerElementWidth(el) {
-            if (!el) return 0;
-            var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-            return rect && rect.width ? rect.width : (el.offsetWidth || 0);
-        }
-
-        function _footerCssPx(style, prop) {
-            if (!style) return 0;
-            var n = parseFloat(style[prop]);
-            return Number.isFinite(n) ? n : 0;
-        }
-
-        function _syncFooterActionFit(panelWidth) {
-            if (!footerActions || !footerActionsRight) return;
-            var actionsWidth = footerActions.clientWidth ||
-                _footerElementWidth(footerActions) || panelWidth || 0;
-            if (!actionsWidth) return;
-
-            var actionsStyle = window.getComputedStyle
-                ? window.getComputedStyle(footerActions) : null;
-            var rightStyle = window.getComputedStyle
-                ? window.getComputedStyle(footerActionsRight) : null;
-            var pad = _footerCssPx(actionsStyle, 'paddingLeft') +
-                _footerCssPx(actionsStyle, 'paddingRight');
-            var outerGap = _footerCssPx(actionsStyle, 'columnGap') ||
-                _footerCssPx(actionsStyle, 'gap') || 0;
-            var rightGap = _footerCssPx(rightStyle, 'columnGap') ||
-                _footerCssPx(rightStyle, 'gap') || 0;
-
-            var wasCompact = panel.getAttribute('data-footer-compact') === 'true';
-            if (inlinePicker && !wasCompact) {
-                var pickerStyle = window.getComputedStyle
-                    ? window.getComputedStyle(inlinePicker) : null;
-                var currentPickerW = _footerElementWidth(inlinePicker);
-                var declaredMaxW = pickerStyle ? parseFloat(pickerStyle.maxWidth) : 0;
-                // Cache the wide representation so compact-mode measurement does
-                // not create a self-collapsing threshold on the next resize tick.
-                _footerWidePickerWidth = Math.max(
-                    _footerWidePickerWidth,
-                    currentPickerW,
-                    Number.isFinite(declaredMaxW) ? declaredMaxW : 0
-                );
-            }
-
-            var attachW = _footerElementWidth(attachWrap);
-            var pickerW = inlinePicker ?
-                (_footerWidePickerWidth || _footerElementWidth(inlinePicker)) : 0;
-            var micW = _footerElementWidth(micBtnEl);
-            // Reserve the reveal affordance even while its wrapper width is zero;
-            // otherwise hovering the mic can create overflow after a fit decision.
-            var micRevealW = (typeof micExpandBtn !== 'undefined' && micExpandBtn)
-                ? _footerElementWidth(micExpandBtn) : 0;
-            // The active send affordance scales to 1.08 via transform; transforms
-            // do not participate in flex sizing, so reserve that visual footprint
-            // explicitly to avoid a 1–2 px edge protrusion at the fit boundary.
-            var sendW = _footerElementWidth(sendBtn) * 1.08;
-            var soundbarEl = footerActionsRight.querySelector(
-                '.ai-assistant-footer-soundbar');
-
-            // The soundbar intentionally contributes zero required width.  Its
-            // flex item is shrinkable and overflow-clipped, so controls win.
-            var rightItemCount = 0;
-            if (soundbarEl) rightItemCount++;
-            if (inlinePicker) rightItemCount++;
-            if (micBtnEl) rightItemCount++;
-            if (sendBtn) rightItemCount++;
-            var required = pad + attachW + outerGap + pickerW + micW +
-                micRevealW + sendW + (Math.max(0, rightItemCount - 1) * rightGap);
-
-            var compact = wasCompact
-                ? actionsWidth < Math.ceil(required + _FOOTER_FIT_HYSTERESIS_PX)
-                : actionsWidth < Math.ceil(required);
-            panel.setAttribute('data-footer-compact', compact ? 'true' : 'false');
-            _syncMicPopupFit();
-        }
-
         // ResizeObserver: toggle data-narrow on the panel root when the panel
         // is narrower than the breakpoint so CSS collapses the subbar clusters
-        // gracefully.  Falls back to the existing viewport-based @media rule on
-        // browsers that don't support ResizeObserver (IE11, very old Safari).
-        if (typeof ResizeObserver !== 'undefined') {
-            /**
-             * Progressive right-cluster overflow — ratio/slot-based.
-             *
-             * Priority order below is LOWEST priority first (hides soonest,
-             * i.e. at the widest remaining panel width) to HIGHEST priority
-             * last (hides only once the panel is nearly as narrow as it can
-             * get): Model → Endpoints → Privacy → Terms → Share → Project
-             * Links. A new future item is simply appended to this array —
-             * it automatically becomes the new lowest-priority item with no
-             * per-item pixel tuning required, which is the whole point of
-             * computing thresholds from a formula instead of hand-picking
-             * five (now six) magic numbers.
-             *
-             * The number of VISIBLE items is computed directly from the
-             * panel width using two constants instead of one hand-tuned
-             * px value per item:
-             *
-             *   _SUBBAR_BASE_PX       — width needed for zero items (just
-             *                           the kbd-hint, ⋮ button, and padding)
-             *   _SUBBAR_ITEM_SLOT_PX  — width "spent" per additional
-             *                           visible item, applied uniformly
-             *
-             *   visibleCount = floor((w - BASE) / SLOT), clamped to
-             *                  [0, total item count]
-             *
-             * This is an intentional approximation — real button widths
-             * vary a little with label length — traded for something that
-             * scales automatically to any number of items and is easy to
-             * reason about/adjust (two constants instead of a five-to-six
-             * entry lookup table that needs re-tuning by hand every time an
-             * item is added or removed).
-             *
-             * Sets [data-overflow-hidden] on each item so CSS max-width +
-             * opacity transitions can animate the collapse (see the
-             * "Train-carriage collapse" rules in ai-assistant.css). Sets
-             * [data-overflow-visible] on the overflow button once any item
-             * is hidden so it fades in with a 60 ms delay (items start
-             * squeezing before the ⋮ button appears).
-             *
-             * Items configured as null (feature-flagged off) are silently
-             * skipped via the Boolean filter below.
-             *
-             * @param {number} w - Panel content rect width in pixels.
-             */
-            var _SUBBAR_ITEM_SLOT_PX = 60;   // px "spent" per visible right-cluster item
-            var _SUBBAR_BASE_PX      = 270;  // px needed for zero right-cluster items
-            function _updateSubbarOverflow(w) {
-                var slots = [modelLink, epRightBtn, privacyLink, termsLink, shareLink, siteBtn]
-                    .filter(Boolean);
-                var visibleCount = Math.max(0, Math.min(slots.length,
-                    Math.floor((w - _SUBBAR_BASE_PX) / _SUBBAR_ITEM_SLOT_PX)));
-                var hideCount = slots.length - visibleCount;
-                for (var si = 0; si < slots.length; si++) {
-                    if (si < hideCount) {
-                        slots[si].setAttribute('data-overflow-hidden', '');
-                    } else {
-                        slots[si].removeAttribute('data-overflow-hidden');
-                    }
-                }
-                // Overflow button: fade in as soon as any item is hidden.
-                if (hideCount > 0) {
-                    rightOverflowBtn.setAttribute('data-overflow-visible', '');
+        // gracefully.
+        /**
+         * Progressive right-cluster overflow — ratio/slot-based.
+         *
+         * Priority order below is LOWEST priority first (hides soonest,
+         * i.e. at the widest remaining panel width) to HIGHEST priority
+         * last (hides only once the panel is nearly as narrow as it can
+         * get): Model → Endpoints → Privacy → Terms → Share → Project
+         * Links. A new future item is simply appended to this array —
+         * it automatically becomes the new lowest-priority item with no
+         * per-item pixel tuning required, which is the whole point of
+         * computing thresholds from a formula instead of hand-picking
+         * five (now six) magic numbers.
+         *
+         * The number of VISIBLE items is computed directly from the
+         * panel width using two constants instead of one hand-tuned
+         * px value per item:
+         *
+         *   _SUBBAR_BASE_PX       — width needed for zero items (just
+         *                           the kbd-hint, ⋮ button, and padding)
+         *   _SUBBAR_ITEM_SLOT_PX  — width "spent" per additional
+         *                           visible item, applied uniformly
+         *
+         *   visibleCount = floor((w - BASE) / SLOT), clamped to
+         *                  [0, total item count]
+         *
+         * This is an intentional approximation — real button widths
+         * vary a little with label length — traded for something that
+         * scales automatically to any number of items and is easy to
+         * reason about/adjust (two constants instead of a five-to-six
+         * entry lookup table that needs re-tuning by hand every time an
+         * item is added or removed).
+         *
+         * Sets [data-overflow-hidden] on each item so CSS max-width +
+         * opacity transitions can animate the collapse (see the
+         * "Train-carriage collapse" rules in ai-assistant.css). Sets
+         * [data-overflow-visible] on the overflow button once any item
+         * is hidden so it fades in with a 60 ms delay (items start
+         * squeezing before the ⋮ button appears).
+         *
+         * Items configured as null (feature-flagged off) are silently
+         * skipped via the Boolean filter below.
+         *
+         * @param {number} w - Panel content rect width in pixels.
+         */
+        var _SUBBAR_ITEM_SLOT_PX = 60;   // px "spent" per visible right-cluster item
+        var _SUBBAR_BASE_PX      = 270;  // px needed for zero right-cluster items
+        function _updateSubbarOverflow(w) {
+            var slots = [modelLink, epRightBtn, privacyLink, termsLink, shareLink, siteBtn]
+                .filter(Boolean);
+            var visibleCount = Math.max(0, Math.min(slots.length,
+                Math.floor((w - _SUBBAR_BASE_PX) / _SUBBAR_ITEM_SLOT_PX)));
+            var hideCount = slots.length - visibleCount;
+            for (var si = 0; si < slots.length; si++) {
+                if (si < hideCount) {
+                    slots[si].setAttribute('data-overflow-hidden', '');
                 } else {
-                    rightOverflowBtn.removeAttribute('data-overflow-visible');
+                    slots[si].removeAttribute('data-overflow-hidden');
                 }
-                // Left cluster: kbd-hint collapses only at very narrow widths.
-                panel.setAttribute('data-narrow', w < 300 ? 'true' : 'false');
-                // Run 83: footer contraction follows the live panel width too;
-                // desktop manual resize must behave like an equivalently narrow
-                // mobile panel rather than inheriting the desktop viewport mode.
-                _syncFooterActionFit(w);
-                // Run 81: sheet-header compactness is fit-based rather than
-                // device-width based. The shared observer supplies the live panel
-                // width, while _syncSheetHeaderOverflow measures the real toolbar
-                // and preserves a stable readable-title budget. Compact mode stays
-                // one row and swaps the toolbar atomically for ⋮.
-                _syncSheetHeaderOverflow(w);
             }
-            var _subbarRO = new ResizeObserver(function (entries) {
-                var w = entries[0] && entries[0].contentRect && entries[0].contentRect.width;
-                if (typeof w !== 'number') return;
-                _updateSubbarOverflow(w);
-            });
-            _subbarRO.observe(panel);
-        } else {
-            // Run 84 fallback: the composer is JS-generated, so a viewport CSS
-            // breakpoint is not needed to emulate panel responsiveness.  Older
-            // engines without ResizeObserver still receive panel-fit updates on
-            // window/orientation/visual-viewport changes.  This keeps one layout
-            // authority instead of allowing mobile CSS and panel JS to disagree.
-            var _footerFallbackRaf = null;
-            function _fallbackResponsiveSync() {
-                if (!panel.isConnected) {
-                    window.removeEventListener('resize', _fallbackResponsiveSync);
-                    if (window.visualViewport) {
-                        window.visualViewport.removeEventListener('resize', _fallbackResponsiveSync);
-                    }
-                    return;
-                }
-                if (_footerFallbackRaf !== null) return;
-                var fallbackRaf = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
-                _footerFallbackRaf = fallbackRaf(function () {
-                    _footerFallbackRaf = null;
-                    var rect = panel.getBoundingClientRect ? panel.getBoundingClientRect() : null;
-                    var w = rect && rect.width ? rect.width : 0;
-                    _syncFooterActionFit(w);
-                    _syncSheetHeaderOverflow(w);
-                });
+            // Overflow button: fade in as soon as any item is hidden.
+            if (hideCount > 0) {
+                rightOverflowBtn.setAttribute('data-overflow-visible', '');
+            } else {
+                rightOverflowBtn.removeAttribute('data-overflow-visible');
             }
-            window.addEventListener('resize', _fallbackResponsiveSync, { passive: true });
-            if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', _fallbackResponsiveSync, { passive: true });
-            }
+            // Left cluster: kbd-hint collapses only at very narrow widths.
+            panel.setAttribute('data-narrow', w < 300 ? 'true' : 'false');
+            _syncMicPopupFit();
+            _fitRoom(panel);
+            // Run 81: sheet-header compactness is fit-based rather than
+            // device-width based. The shared observer supplies the live panel
+            // width, while _syncSheetHeaderOverflow measures the real toolbar
+            // and preserves a stable readable-title budget. Compact mode stays
+            // one row and swaps the toolbar atomically for ⋮.
+            _syncSheetHeaderOverflow(w);
         }
+        var _subbarRO = new ResizeObserver(function (entries) {
+            var w = entries[0] && entries[0].contentRect && entries[0].contentRect.width;
+            if (typeof w !== 'number') return;
+            _updateSubbarOverflow(w);
+        });
+        _subbarRO.observe(panel);
+        // With little in it the panel keeps its size while the window gets higher.
+        // Its limit follows in a transition, so what counts is the end of that.
+        window.addEventListener('resize', function () { _fitRoom(panel); }, { passive: true });
+        panel.addEventListener('transitionend', function (e) {
+            if (e.target === panel && e.propertyName === 'max-height') _fitRoom(panel);
+        });
 
         // ── Events ────────────────────────────────────────────────────────────
 
@@ -44818,10 +44694,8 @@
         // a side effect.
         _refreshPinnedPageContextShelf();
 
-        // Establish footer fit after the panel is connected so computed widths
-        // are real on first paint; the shared ResizeObserver owns later updates.
-        _syncFooterActionFit(panel.getBoundingClientRect
-            ? panel.getBoundingClientRect().width : 0);
+        // Before the first paint; the shared ResizeObserver owns later updates.
+        _fitRoom(panel);
 
         // ── Floating trigger pill (shown when minimized) ──────────────────────
         // Idempotency guard (C-4) lives in _ensureTriggerPill(): never create a
@@ -47447,6 +47321,27 @@
         // the element itself so this never becomes a no-op.
         var banner = document.getElementById('ai-assistant-panel-speak-banner');
         if (banner) banner.style.display = 'none';
+    }
+
+    /**
+     * Tell the stylesheet when the panel cannot get high (``data-room``): "low"
+     * under 36rem, "least" under 18rem. What counts is how high it may get, not
+     * how high it is now: a short conversation is no lack of room.
+     *
+     * @param {HTMLElement} panel
+     */
+    function _fitRoom(panel) {
+        var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        var most = Math.min(parseFloat(window.getComputedStyle(panel).maxHeight) || Infinity,
+            parseFloat(panel.style.height) || Infinity) / rem;
+        var room = most < 18 ? 'least' : most < 36 ? 'low' : '';
+        if ((panel.getAttribute('data-room') || '') === room) return;
+        if (room) panel.setAttribute('data-room', room);
+        else panel.removeAttribute('data-room');
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (!input) return;
+        input.rows = room ? 1 : 2;
+        _autoResizeInput(input);
     }
 
     /**

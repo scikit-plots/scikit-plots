@@ -55,6 +55,7 @@ standard library alone.
 
 from __future__ import annotations
 
+import base64
 import argparse
 import ast
 import json
@@ -98,6 +99,7 @@ VERBS = {
     "click-if": (1, 1, "Press {0} if it is shown"),
     "click-then": (2, 2, "Press {0} and at once the button **{1}**"),
     "hold": (2, 2, "Hold {0} down for {1} s, then let go"),
+    "drag": (3, 3, "Drag {0} by {1} px to the right and {2} px down (less than 0: left, up)"),
     "point": (1, 1, "Put the mouse pointer on {0} and leave it there"),
     "click-here": (0, 0, "Press the mouse button without moving the pointer"),
     "press": (1, 1, "Press the key `{0}`"),
@@ -107,6 +109,7 @@ VERBS = {
     "scroll": (2, 2, "Turn the wheel over {0} by {1} px (less than 0: up)"),
     "fill": (2, 2, "Type into {0}: `{1}`"),
     "choose": (2, 2, "Choose `{1}` in {0}"),
+    "attach": (1, 1, "Add a file to the question: `{0}`"),
     "wait": (1, 1, "Wait {0} s"),
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
@@ -139,11 +142,14 @@ VERBS = {
     "focus-in": (1, 1, "→ the keyboard is in {0}"),
     "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
     "whole": (1, 1, "→ the text of {0} is not cut off"),
+    "fits": (1, 1, "→ every button in {0} is inside the window, big enough, in one row and covered by nothing"),
+    "high": (2, 2, "→ at least {1} px of {0} are visible from top to bottom"),
 }
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
-    "reachable", "whole", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count", "play", "comes-from",
+    "reachable", "whole", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "play", "comes-from",
 )
 ROLES = (
     "button", "link", "textbox", "searchbox", "tab", "menuitem", "menuitemradio",
@@ -164,9 +170,37 @@ SERVICES = {
 #: What ``answer`` can make a service do: no connection, an answer that gets lost
 #: on the way back, or no answer at all.
 ANSWERS = ("offline", "lost", "silent")
+#: What is wrong with the place of the buttons in an element. Those of a menu
+#: that is open inside it do not count.
+_MISPLACED = """box => {
+  const name = e => (e.getAttribute('aria-label') || e.innerText || e.id).trim().slice(0, 40), wrong = [];
+  const own = e => { const menu = e.closest('[role=menu], [role=group]'); return !menu || !box.contains(menu) || menu === box; };
+  const all = [...box.querySelectorAll('button')].filter(e => own(e)
+    && e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && e.getBoundingClientRect().width > 1);
+  const at = all.map(e => e.getBoundingClientRect());
+  if (!all.length) wrong.push('there is no button');
+  all.forEach((e, i) => {
+    const r = at[i], top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) wrong.push(name(e) + ' is outside the window');
+    else if (!top || !(e === top || e.contains(top))) wrong.push(name(e) + ' is covered');
+    if (r.width < 24 || r.height < 24) wrong.push(`${name(e)} is ${Math.round(r.width)} x ${Math.round(r.height)} px`);
+    if (Math.abs(r.top + r.bottom - at[0].top - at[0].bottom) > 16) wrong.push(name(e) + ' is in another row');
+    at.slice(0, i).forEach((q, j) => {
+      if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1.5 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 1.5)
+        wrong.push(name(e) + ' lies on ' + name(all[j]));
+    });
+  });
+  return wrong;
+}"""
 #: What ``microphone`` can give: one that works, two of them, or one that the
 #: browser refuses to the page.
 MICROPHONES = ("works", "two", "blocked")
+#: What ``attach`` can add to a question: name, type and bytes of the file.
+FILES = {
+    "text": ("notes.txt", "text/plain", b"The whale in this file is blue."),
+    "picture": ("dot.png", "image/png", base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC")),
+}
 #: Stands in for the speech recognition of the browser, which needs a service of
 #: its maker. It behaves like the one of Chrome: it takes only one start at a
 #: time, refuses a track that is none, sends the last words after ``stop`` and
@@ -265,6 +299,8 @@ def split_step(step):
         raise UIError(f"{step!r}: answer is a 4xx/5xx status or one of {', '.join(ANSWERS)}")
     if verb == "microphone" and rest[0] not in MICROPHONES:
         raise UIError(f"unknown microphone {rest[0]!r} in {step!r}; one of {', '.join(MICROPHONES)}")
+    if verb == "attach" and rest[0] not in FILES:
+        raise UIError(f"unknown file {rest[0]!r} in {step!r}; one of {', '.join(FILES)}")
     if verb == "connection" and rest[0] not in ("on", "off"):
         raise UIError(f"{step!r}: connection is 'on' or 'off'")
     if verb in AIMED:
@@ -988,6 +1024,15 @@ class Reader:
         self.page.wait_for_timeout(float(seconds) * 1000)
         self.page.mouse.up()
 
+    def do_drag(self, target, right, down):
+        self._point(target)
+        box = self._find(target).first.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        self.page.mouse.down()
+        self.page.mouse.move(x + int(right), y + int(down), steps=8)
+        self.page.mouse.up()
+        self.page.wait_for_timeout(500)
+
     def do_point(self, target):
         self._point(target)
         self.page.wait_for_timeout(500)
@@ -1039,6 +1084,11 @@ class Reader:
 
     def do_choose(self, target, text):
         self._use(target).select_option(label=text)
+
+    def do_attach(self, file):
+        name, mime, data = FILES[file]
+        self.page.set_input_files("#ai-assistant-panel-file-input", {"name": name, "mimeType": mime, "buffer": data})
+        self.page.wait_for_timeout(500)
 
     def do_wait(self, seconds):
         self.page.wait_for_timeout(float(seconds) * 1000)
@@ -1196,6 +1246,20 @@ class Reader:
             " && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 60))")
         if cut:
             raise Failed(f"cut off: {'; '.join(cut)}")
+
+    def do_fits(self, target):
+        self._until(lambda: self._find(target).count() > 0, f"{target} is not there")
+        wrong = self._find(target).first.evaluate(_MISPLACED)
+        if wrong:
+            raise Failed("; ".join(wrong))
+
+    def do_high(self, target, pixels):
+        found = self._find(target).first
+        seen = found.evaluate(
+            "e => { let r = e.getBoundingClientRect(), top = Math.max(0, r.top), end = Math.min(innerHeight, r.bottom);"
+            " return Math.round(end - top); }")
+        if seen < int(pixels):
+            raise Failed(f"{target} has {seen} px")
 
     def always(self, base, hosts=()):
         """Return what must never happen and did; ``hosts`` are those that the case itself types."""

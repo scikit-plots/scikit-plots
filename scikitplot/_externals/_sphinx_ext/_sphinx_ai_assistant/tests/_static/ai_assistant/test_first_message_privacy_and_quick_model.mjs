@@ -161,7 +161,6 @@ ok(src.includes('pickerWrap.appendChild(inlinePicker);') && src.includes('picker
 ok(src.includes('var inlinePicker = _buildInlineModelPicker();') && src.includes("inlinePicker.setAttribute('aria-expanded'"),'inlinePicker still refers to the button the sync code writes to');
 const pickerCss = fs.readFileSync(process.argv[3], 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 ok(/\.ai-assistant-panel-inline-picker-wrapper \{[^}]*display:\s*inline-flex/.test(pickerCss),'the pair sits on one line');
-ok(/\.ai-assistant-panel-inline-picker-more::before \{[^}]*width:\s*1px/.test(pickerCss),'a hairline joins them, so they read as one control with two targets');
 ok(/\.ai-assistant-panel-inline-picker-more\[aria-expanded="true"\] svg \{ transform: rotate\(180deg\); \}/.test(pickerCss),'the chevron rotates from its announced state');
 ok(/forced-colors: active[\s\S]{0,200}?inline-picker-more[\s\S]{0,60}?ButtonText/.test(pickerCss),'and survives forced-colours mode');
 
@@ -200,30 +199,15 @@ ok(/-webkit-tap-highlight-color:\s*transparent/.test(bothChev),'and no grey flas
 ok(/\.ai-assistant-panel-attachment-preview-menu-btn:active/.test(chev_css),'both get pressed feedback, the only signal touch has');
 ok(/@media \(pointer: coarse\)[\s\S]*?attachment-preview-menu-btn \{[^}]*min-width:\s*2\.75rem/.test(chev_css),'and the same 44px target, dialog or composer');
 
-const coarse = (chev_css.match(/@media \(pointer: coarse\) \{[\s\S]*?\n\}/g) || []).join('\n');
+const coarse = (chev_css.match(/@media (?:\(hover: none\), )?\(pointer: coarse\) \{[\s\S]*?\n\}/g) || []).join('\n');
 // Scoped to the chevron's own rule: the mic carries the same numbers, so an
 // unscoped search matched that instead and passed with the chevron shrunk.
-ok(/inline-picker-more \{[^}]*min-width:\s*2\.75rem[^}]*min-height:\s*2\.75rem/.test(coarse),'a coarse pointer gets a 44px target');
+ok(/footer-btn \{ min-width: 2\.75rem; min-height: 2\.75rem; \}[\s\S]*?inline-picker-more \{\s*width:\s*2\.75rem/.test(coarse),'a coarse pointer gets a 44px target');
 ok(/inline-picker-more svg \{ width: 1\.1rem/.test(coarse),'with a glyph big enough to see');
-ok(/inline-picker-more[\s\S]{0,200}?background:\s*color-mix/.test(coarse),'and a resting ground, since hover cannot supply one');
-ok(/inline-picker-more::before \{ display: none; \}/.test(coarse),'the divider is dropped rather than narrowing the target');
-ok(/inline-model-picker \{\s*min-height:\s*2\.75rem/.test(coarse),'the picker beside it grows to match');
+ok(/inline-picker-more \{[^}]*background:\s*color-mix/.test(coarse),'and a resting ground, since hover cannot supply one');
 ok(/\[data-bs-theme="dark"\][\s\S]{0,200}?inline-picker-more[\s\S]{0,120}?rgba\(255, 255, 255, 0\.10\)/.test(chev_css),'the dark theme states its own resting ground');
 ok(/\.ai-assistant-panel-inline-picker-more:active/.test(chev_css),'a pressed state, which on touch is the only feedback there is');
 ok(/forced-colors: active[\s\S]{0,200}?inline-picker-more[\s\S]{0,60}?ButtonText/.test(chev_css),'and a border where colours are discarded');
-
-// ── The enlarged chevron must not crowd the mic ──────────────────────────
-//
-// R173T74 gave the chevron a 44px target. In a row with `gap: 0.1rem` and no
-// wrapping that pushed it into the microphone beside it: two adjacent
-// thumb-sized controls with almost nothing between them, so the reader aims at
-// one and hits the other.
-const crowd_css = fs.readFileSync(process.argv[3], 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const coarseAll = (crowd_css.match(/@media \(pointer: coarse\) \{[\s\S]*?\n\}/g) || []).join('\n');
-ok(/footer-actions-right \{[^}]*gap:\s*0\.4rem/.test(coarseAll),'the gap grows with the targets rather than staying fixed');
-ok(/footer-actions-right \{[^}]*flex-wrap:\s*wrap/.test(coarseAll),'and the row may wrap before either control is squeezed');
-ok(/footer-btn--mic \{[^}]*min-width:\s*2\.75rem/.test(coarseAll),'the mic keeps a target of its own');
-ok(/footer-btn--mic \{[^}]*flex:\s*0 0 auto/.test(coarseAll),'and is not shrunk to make room for the chevron');
 
 // ── The chevron is drawn from the picker's tokens ────────────────────────
 //
@@ -240,8 +224,7 @@ ok(/color:\s*var\(--pst-color-text-muted, var\(--color-foreground-secondary/.tes
 ok(!/border:\s*0;/.test(chevRule),'no stale borderless declaration is left above it to read past');
 // One outline for the pair, not two meeting in the middle.
 ok(/border-inline-start:\s*0/.test(chevRule),'the shared edge is dropped on the chevron');
-ok(/\.ai-assistant-panel-inline-picker-wrapper \.ai-assistant-panel-inline-model-picker \{[^}]*border-inline-end:\s*1px solid/.test(pair_css),'and supplied once by the picker');
-ok(/\.ai-assistant-panel-inline-picker-more::before \{ display: none; \}/.test(pair_css),'the separate divider is gone, so the hairline is not doubled');
+ok(/^\.ai-assistant-panel-inline-model-picker \{[^}]*border:\s*1px solid var\(\s*--pst-color-border[^}]*border-start-end-radius:\s*0/m.test(pair_css),'and supplied once by the picker');
 
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -1365,15 +1365,262 @@
     pointer-events: none;
 }
 
-/* Send button: pre-filled icon tint (transparent background state).
- * NOTE: This rule ONLY applies before the filled-background rule below
- * (line ~2126) takes over.  It is the colour seen in the single frame
- * between the class being added and the background paint completing.
- * Do NOT move this below the filled rule — the cascade would break it.
- * The filled rule sets color:#fff; the bottom patch must NOT override it. */
-.ai-assistant-panel-footer-btn--send.has-text {
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+
+/* ─── The row of buttons ────────────────────────────────────────────────────
+ *
+ *   [+]        [level bars]  [name of the model  effort ⌄][⌄]  [⌃][mic]  [send]
+ *
+ * One row at every width, and no script measures anything. When it gets tight
+ * the word "Default" goes first, an effort that somebody chose stays; then the
+ * name and the level bars share what is left. In a narrow row on a touch screen
+ * the arrow in the name goes, which only decorates. The short list goes last:
+ * the sheet behind the name has its models, too. */
+.ai-assistant-panel-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.35rem 0.3rem 0.3rem;
+    border-top: 1px solid var(
+        --pst-color-border,
+        var(--color-foreground-border, #e8e8e8)
+    );
 }
+.ai-assistant-panel-footer-actions-right {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.1rem;
+    min-width: 0;
+}
+[data-bs-theme="dark"] .ai-assistant-panel-footer-actions { border-top-color: rgba(255, 255, 255, 0.08); }
+
+.ai-assistant-panel-footer-btn--attach {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+}
+.ai-assistant-panel-footer-btn--send {
+    width: 1.85rem;
+    height: 1.85rem;
+    padding: 0;
+    border-radius: 8px;
+}
+.ai-assistant-panel-footer-btn--send.has-text {
+    background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+    color: #fff;
+    transform: scale(1.08);
+    transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.ai-assistant-panel-footer-btn--send.has-text:hover {
+    /* The second line wins where color-mix() exists. */
+    background-color: rgba(33, 103, 149, 0.95);
+    background-color: color-mix(in srgb, var(--pst-color-primary, #2980b9) 88%, #000);
+    color: #fff;
+}
+[data-bs-theme="dark"] .ai-assistant-panel-footer-btn--send.has-text {
+    background-color: var(--pst-color-primary, var(--color-brand-primary, #3a94c8));
+}
+[data-bs-theme="dark"] .ai-assistant-panel-footer-btn--send.has-text:hover { background-color: rgba(41, 128, 185, 0.82); }
+
+/* The model: its name opens the sheet, the chevron beside it a short list. Two
+ * buttons drawn as one, so they share one border and one edge. */
+.ai-assistant-panel-inline-picker-wrapper {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: stretch;
+    min-width: 0;
+}
+.ai-assistant-panel-inline-model-picker {
+    flex: 0 1 auto;
+    gap: 0.3rem;
+    min-width: 2rem;
+    max-width: 20rem;
+    height: 2rem;
+    padding: 0.15rem 0.4rem 0.15rem 0.5rem;
+    border: 1px solid var(
+        --pst-color-border,
+        var(--color-foreground-border, rgba(127, 127, 127, 0.3))
+    );
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: inherit;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ai-assistant-panel-inline-model-picker:hover {
+    border-color: var(--pst-color-primary, var(--color-brand-primary, rgba(41, 128, 185, 0.6)));
+    background-color: rgba(41, 128, 185, 0.05);
+}
+.ai-assistant-panel-inline-model-picker:only-child { border-radius: 6px; }
+/* Name and effort share one line. "Default" only says that nothing was chosen:
+ * where it does not fit it wraps out of sight, so the name is cut only when it
+ * is too long alone. The label of the button says both in any case. */
+.ai-assistant-panel-inline-picker-texts:has(> [data-effort="default"]) { flex-wrap: wrap; }
+.ai-assistant-panel-inline-picker-texts {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    column-gap: 0.3rem;
+    min-width: 0;
+    height: 1.35em;
+    overflow: hidden;
+}
+.ai-assistant-panel-inline-picker-label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ai-assistant-panel-inline-picker-effort {
+    max-width: 4.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ai-assistant-panel-inline-picker-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ai-badge-default, #aaa);
+}
+.ai-assistant-panel-inline-picker-dot[hidden] { display: none; }
+.ai-assistant-panel-inline-picker-chev { flex: none; opacity: 0.6; }
+.ai-assistant-panel-inline-picker-more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    border: 1px solid var(
+        --pst-color-border,
+        var(--color-foreground-border, rgba(127, 127, 127, 0.3))
+    );
+    border-inline-start: 0;
+    border-start-end-radius: 6px;
+    border-end-end-radius: 6px;
+    background: transparent;
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #888));
+    transition: color 0.15s ease, background-color 0.15s ease;
+    cursor: pointer;
+}
+.ai-assistant-panel-inline-picker-more:hover,
+.ai-assistant-panel-inline-picker-more:focus-visible {
+    background: color-mix(in srgb, var(--pst-color-surface, #fff) 88%, #808080 12%);
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
+}
+.ai-assistant-panel-inline-picker-more svg {
+    width: .8rem;
+    height: .8rem;
+    transition: transform .12s ease-out;
+}
+.ai-assistant-panel-inline-picker-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+[data-bs-theme="dark"] .ai-assistant-panel-inline-model-picker {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+[data-bs-theme="dark"] .ai-assistant-panel-inline-model-picker:hover { border-color: rgba(255, 255, 255, 0.38); }
+[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more,
+.dark .ai-assistant-panel-inline-picker-more {
+    border-color: rgba(255, 255, 255, 0.18);
+    color: var(--pst-color-text-muted, #9aa4b2);
+}
+[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more:is(:hover, :focus-visible),
+.dark .ai-assistant-panel-inline-picker-more:is(:hover, :focus-visible) {
+    background: rgba(255, 255, 255, 0.12);
+    color: #e6e6e6;
+}
+@container ai-panel-footer (max-width: 16rem) {
+    .ai-assistant-panel-inline-picker-more { display: none; }
+    .ai-assistant-panel-inline-model-picker { border-radius: 6px; }
+}
+@media (forced-colors: active) {
+    .ai-assistant-panel-inline-picker-more { border: 1px solid ButtonText; color: ButtonText; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ai-assistant-panel-footer-btn--send.has-text { transform: none; transition: none; }
+    .ai-assistant-panel-inline-picker-more svg { transition: none; }
+}
+/* A finger needs 44 px and some space to the next button, and nothing hovers
+ * that could show one. */
+@media (hover: none), (pointer: coarse) {
+    .ai-assistant-panel-footer-actions,
+    .ai-assistant-panel-footer-actions-right { gap: 0.25rem; }
+    .ai-assistant-panel-footer-btn { min-width: 2.75rem; min-height: 2.75rem; }
+    .ai-assistant-panel-inline-picker-more {
+        width: 2.75rem;
+        background: color-mix(in srgb, var(--pst-color-surface, #fff) 92%, #808080 8%);
+        color: inherit;
+    }
+    [data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more,
+    .dark .ai-assistant-panel-inline-picker-more { background: rgba(255, 255, 255, 0.10); color: #e6e6e6; }
+    .ai-assistant-panel-inline-picker-more svg { width: 1.1rem; height: 1.1rem; }
+    .ai-assistant-panel-inline-picker-more:active { background: color-mix(in srgb, var(--pst-color-surface, #fff) 84%, #808080 16%); }
+    /* Little width: the arrow in the name only decorates, so it goes first. The
+     * short list goes where the name would have no room left. */
+    @container ai-panel-footer (min-width: 20.01rem) and (max-width: 24rem) {
+        .ai-assistant-panel-inline-picker-chev { display: none; }
+    }
+    @container ai-panel-footer (max-width: 20rem) {
+        .ai-assistant-panel-inline-picker-more { display: none; }
+        .ai-assistant-panel-inline-model-picker { border-radius: 6px; }
+    }
+}
+
+/* ─── Little room ───────────────────────────────────────────────────────────
+ *
+ * ``data-room`` says how high the panel can get: a low window, a phone on its
+ * side, zoom, large text, or a panel that was dragged small (_fitRoom in the
+ * script). Then the conversation comes first. What goes away here is in the
+ * menu, too. */
+.ai-assistant-panel[data-room] .ai-assistant-panel-subbar,
+.ai-assistant-panel[data-room] .ai-assistant-panel-speak-row,
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer-credit { display: none; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-body { padding-block: 0.5rem; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-header { padding-block: 0.4rem; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer {
+    padding-top: 0.35rem;
+    padding-bottom: max(0.3rem, env(safe-area-inset-bottom, 0px));
+}
+.ai-assistant-panel-footer-note-short { display: none; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer-note { margin-top: 0.15rem; text-align: center; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer-note-short { display: inline; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer-note-long { display: none; }
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer .ai-assistant-panel-pages {
+    flex-wrap: nowrap;
+    padding-top: 0.3rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.ai-assistant-panel[data-room] .ai-assistant-panel-footer .ai-assistant-panel-page-chip {
+    flex: none;
+    max-width: 80%;
+    height: 2rem;
+}
+.ai-assistant-panel[data-room] .ai-assistant-panel-input {
+    min-height: 0;
+    max-height: 5.5em;
+    padding-block: 0.4rem 0.25rem;
+}
+/* Hardly any room, such as a page at 400 %: everything on one line. */
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-input-group {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+}
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-input-group > * { grid-column: 1 / -1; }
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-footer-actions { display: contents; }
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-attach-wrap { grid-area: 20 / 1; }
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-input { grid-area: 20 / 2; max-height: 3.5em; }
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-footer-actions-right { grid-area: 20 / 3; }
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-inline-picker-wrapper,
+.ai-assistant-panel[data-room="least"] .ai-assistant-mic-wrapper:not(:has(.recording)) .ai-assistant-mic-expand-wrapper,
+.ai-assistant-panel[data-room="least"] .ai-assistant-panel-footer .ai-assistant-panel-pages { display: none; }
 
 /* Mic button active (recording) state */
 .ai-assistant-panel-footer-btn--mic.recording {
@@ -1782,6 +2029,10 @@
          * 75dvh uses the true visible viewport on iOS 15.4+.           */
         max-height: 75vh;
         max-height: 75dvh;
+    }
+    /* A small phone, or a page at 400 %: three quarters are too little. */
+    @media (max-height: 36rem) {
+        .ai-assistant-panel { max-height: 100dvh; }
     }
 
     .ai-assistant-panel[data-maximized="true"] {
@@ -3537,11 +3788,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
         box-shadow: none;
     }
 
-    /* Send button: no scale */
-    .ai-assistant-panel-footer-btn--send.has-text {
-        transform: none;
-        transition: none;
-    }
 
     /* Mic pulse: stop recording animation */
     .ai-assistant-panel-footer-btn--mic.recording {
@@ -3833,90 +4079,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     height: 0.9rem;
 }
 
-/* Inline model picker — button variant (Issue 1 replaces native <select>).
-   Issue 9/14: border now uses the CSS variable chain so custom themes are
-   respected; font-size, min-width, and line-height are made explicit so the
-   pill is legible across OS/browser font-size defaults. */
-.ai-assistant-panel-inline-model-picker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.15rem 0.4rem 0.15rem 0.35rem;
-    min-width: 5.5rem;
-    max-width: 10rem;
-    height: 2rem;
-    border: 1px solid var(
-        --pst-color-border,
-        var(--color-foreground-border, rgba(127, 127, 127, 0.3))
-    );
-    border-radius: 6px;
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 500;
-    line-height: 1.35;
-    color: inherit;
-    background: transparent;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-    white-space: nowrap;
-    overflow: hidden;
-}
-.ai-assistant-panel-inline-model-picker:hover {
-    border-color: var(--pst-color-primary, var(--color-brand-primary, rgba(41, 128, 185, 0.6)));
-    background-color: rgba(41, 128, 185, 0.05);
-}
-.ai-assistant-panel-inline-model-picker:focus         { outline: none; }
-.ai-assistant-panel-inline-model-picker:focus-visible {
-    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    outline-offset: 1px;
-}
-
-/* Provider badge dot inside the inline picker pill */
-.ai-assistant-panel-inline-picker-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--ai-badge-default, #aaa);
-    transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-
-/* Truncated label — takes all available space between dot and chevron */
-.ai-assistant-panel-inline-picker-label {
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-}
-
-/* Chevron SVG — scoped to .chev span so the icon-only SVG stays full opacity */
-.ai-assistant-panel-inline-picker-chev svg {
-    width: 12px;
-    height: 12px;
-    flex-shrink: 0;
-    opacity: 0.6;
-}
-
-/* ── Compact model-picker icon ────────────────────────────────────────────
- * Always present in the DOM. Run 83/84 made the footer representation
- * panel-fit-owned rather than viewport-owned: the icon appears only when
- * data-footer-compact=true. The effort chip deliberately survives that
- * contraction so the compact control still answers both “which model?” and
- * “which effort?”. The icon is 15 × 15 px to match the other footer icons. */
-.ai-assistant-panel-inline-picker-icon {
-    display: none;              /* hidden at wide widths — full pill shown */
-    align-items: center;
-    line-height: 0;
-    flex-shrink: 0;
-}
-.ai-assistant-panel-inline-picker-icon svg {
-    width: 15px;
-    height: 15px;
-    stroke: currentColor;
-    fill: none;
-    flex-shrink: 0;
-}
 
 /* Hamburger overflow popover — positioned absolute relative to panel.
  *
@@ -4073,8 +4235,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 }
 
 /* On narrow viewports collapse the sub-bar right-cluster labels — keep icons
- * only.  The COMPOSER below deliberately does not use this viewport breakpoint:
- * Run 84 makes its model picker panel-fit-owned on phone, tablet, and desktop. */
+ * only. The row of buttons goes by its own width instead. */
 @media (max-width: 575px) {
     /* Sub-bar right-cluster: hide text labels, keep icons.
      * ep-btn-label is excluded — it manages its own collapse via [data-narrow]. */
@@ -4085,51 +4246,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     }
 }
 
-
-/* Run 83/84 — panel-owned footer contraction.
- *
- * data-footer-compact is the single model-picker representation authority on
- * every device.  A roomy landscape phone/tablet may therefore keep the full
- * pill, while a manually narrowed desktop panel uses the icon-only form.
- * Initial fit runs after DOM connection; ResizeObserver (or the Run 84 window/
- * visualViewport fallback) owns subsequent changes. */
-.ai-assistant-panel[data-footer-compact="true"] .ai-assistant-panel-inline-model-picker {
-    min-width: unset;
-    max-width: unset;
-    /* T82: compact mode is still the primary half of a segmented control.
-     * Dropping this border left the sibling chevron with only its top/right/
-     * bottom outline visible at very small panel widths. Keep the same border
-     * token as wide mode; the joined-edge rule below supplies the one divider. */
-    border: 1px solid var(
-        --pst-color-border,
-        var(--color-foreground-border, rgba(127, 127, 127, 0.3))
-    );
-    border-radius: 6px;
-    padding: 0.35rem 0.4rem;
-    background: transparent;
-}
-.ai-assistant-panel[data-footer-compact="true"] .ai-assistant-panel-inline-picker-icon {
-    display: inline-flex;
-}
-.ai-assistant-panel[data-footer-compact="true"] .ai-assistant-panel-inline-picker-dot,
-.ai-assistant-panel[data-footer-compact="true"] .ai-assistant-panel-inline-picker-label,
-.ai-assistant-panel[data-footer-compact="true"] .ai-assistant-panel-inline-picker-chev {
-    display: none;
-}
-
-/* Run 85 — preserve effort visibility in the compact model control.
- * The chip may contain administrator-defined labels, so compact mode gives it
- * a bounded, ellipsising flex slot instead of assuming every label is “High”.
- * The host button's aria-label continues to carry the complete effort label. */
-.ai-assistant-panel[data-footer-compact="true"] .ai-assistant-panel-inline-picker-effort {
-    display: inline-block;
-    min-width: 0;
-    max-width: 4.25rem;
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 
 /* ─── Right overflow toggle button ──────────────────────────────────────────
    Fades in progressively as items collapse; JS sets [data-overflow-visible]
@@ -4275,82 +4391,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
    Row 1: textarea (full width, grows)
    Row 2: [+ attach] ·· spacer ·· [model ▾?] [🎤 mic?] [➤ send]          */
 
-.ai-assistant-panel-footer-actions {
-    display: flex;
-    align-items: center;
-    padding: 0.2rem 0.35rem 0.3rem 0.3rem;
-    gap: 0.25rem;
-    border-top: 1px solid var(
-        --pst-color-border,
-        var(--color-foreground-border, #e8e8e8)
-    );
-}
-
-/* Right-side cluster inside the action bar (model + mic + send). */
-.ai-assistant-panel-footer-actions-right {
-    display: flex;
-    align-items: center;
-    gap: 0.1rem;
-    margin-left: auto;
-    /* Run 83: this is a flex item inside a user-resizable panel.  Without
-     * min-width:0 its min-content width (notably the model pill) can force the
-     * whole composer wider than the panel on a wide desktop viewport. */
-    min-width: 0;
-    max-width: 100%;
-}
-
-/* Attach (+) button: square, matches other footer buttons. */
-.ai-assistant-panel-footer-btn--attach {
-    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #888));
-    border-radius: 6px;
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-}
-.ai-assistant-panel-footer-btn--attach:hover {
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    background-color: rgba(41, 128, 185, 0.08);
-}
-.ai-assistant-panel-footer-btn--attach svg {
-    width: 15px;
-    height: 15px;
-    stroke: currentColor;
-    fill: none;
-}
-
-/* Send button: slightly more prominent (brand accent when has text). */
-.ai-assistant-panel-footer-btn--send {
-    width: 1.85rem;
-    height: 1.85rem;
-    padding: 0;
-    border-radius: 8px;
-}
-.ai-assistant-panel-footer-btn--send.has-text {
-    background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
-}
-.ai-assistant-panel-footer-btn--send.has-text:hover {
-    /* Fallback for browsers without color-mix() (Safari < 16.2, Chromium < 111):
-       a plain rgba darkens the brand colour enough to communicate hover state.
-       color-mix() version is added after so it wins when supported.          */
-    background-color: rgba(33, 103, 149, 0.95);
-    background-color: color-mix(
-        in srgb,
-        var(--pst-color-primary, #2980b9) 88%,
-        #000
-    );
-    color: #fff;
-}
-
-/* NOTE: .ai-assistant-panel-inline-model-picker compact overrides are already
-   applied above in the Phase B footer-actions section. The duplicate definition
-   that was here (height: 1.75rem, max-width: 8rem, font-size: 0.75rem) was
-   removed because CSS cascades last-wins — the duplicate silently overrode the
-   earlier rule's height: 2rem, producing an inconsistent picker size. */
-
-[data-bs-theme="dark"] .ai-assistant-panel-footer-actions {
-    border-top-color: rgba(255, 255, 255, 0.08);
-}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    UI/UX IMPROVEMENT PATCH — Input group & Model button theming
@@ -4392,45 +4432,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
         --pst-color-text-muted,
         var(--color-foreground-muted, rgba(200, 205, 215, 0.45))
     );
-}
-
-/* ─── Input group: footer-actions inner separator ───────────────────────────
-   The border-top between textarea and action bar row uses a light-mode
-   colour in the base rule; the existing dark override already handles this
-   (added in the Phase B block), so no duplicate rule is needed.            */
-
-/* ─── Send button: dark-mode `has-text` hover ───────────────────────────────
-   color-mix() is unsupported in Safari < 16.2 and some Chromium builds.
-   Provide a plain rgba fallback that darkens the brand colour enough to
-   communicate the hover state without relying on color-mix support. */
-
-[data-bs-theme="dark"] .ai-assistant-panel-footer-btn--send.has-text {
-    /* Slightly brighter brand tint in dark surfaces so the icon stays visible */
-    background-color: var(
-        --pst-color-primary,
-        var(--color-brand-primary, #3a94c8)
-    );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-footer-btn--send.has-text:hover {
-    background-color: rgba(41, 128, 185, 0.82);   /* brand at 82% opacity — safe fallback */
-}
-
-/* ─── Inline model picker (<select>): dark-mode colours ─────────────────────
-   The picker uses `background: transparent` and `color: inherit` which works
-   in most browsers, but Chromium on dark-mode pages can render the native
-   dropdown list with white text on a white background unless the element
-   itself declares a surface colour.  The rule below pins the colours
-   explicitly so the picker is always legible in dark mode.                 */
-
-[data-bs-theme="dark"] .ai-assistant-panel-inline-model-picker {
-    background-color: rgba(255, 255, 255, 0.06);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-    border-color: rgba(255, 255, 255, 0.18);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-inline-model-picker:hover {
-    border-color: rgba(255, 255, 255, 0.38);
 }
 
 /* ─── Model picker button: pill-style reset ─────────────────────────────────
@@ -6360,34 +6361,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 }
 
 
-/* ─── Improved send button accent ─────────────────────────────────────────── */
-/*
- * BUG-FIX (SVG visibility): This rule MUST NOT set `color`.
- *
- * Cascade order for .ai-assistant-panel-footer-btn--send.has-text:
- *   Rule A (line ~772)  : color = brand-primary   (transparent-bg state)
- *   Rule B (line ~2126) : background = brand-primary; color = #fff  ← fills button
- *   Rule C (this rule)  : must NOT redeclare color
- *
- * If this rule declares `color: var(--pst-color-primary)` it overrides Rule B's
- * `color: #fff`, making the SVG stroke (currentColor) match the brand-coloured
- * background — completely invisible. This was the reported "turquoise on turquoise"
- * SVG bug. The fix is to omit `color` here entirely: Rule B's #fff stays as the
- * winning declared value for all three rules at this selector.
- *
- * opacity: 1 is belt-and-suspenders (the disabled state sets 0.35; active send
- * must always be fully opaque). transform provides the subtle scale affordance.
- */
-
-.ai-assistant-panel-footer-btn--send.has-text {
-    /* color: intentionally omitted — Rule B above supplies color:#fff which      */
-    /* ensures the send-arrow SVG (stroke:currentColor) is white against the      */
-    /* brand-coloured background.  Never add color here.                          */
-    opacity: 1;
-    transform: scale(1.08);
-    transition: transform 0.12s ease, background-color 0.15s ease;
-}
-
 /* ─── Welcome screen polish ───────────────────────────────────────────────── */
 
 .ai-assistant-panel-welcome strong {
@@ -6445,19 +6418,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ─── Wrapper: position anchor ───────────────────────────────────────────── */
-/*
- * overflow: visible on every element in the chain from input-group down to
- * the wrapper — belt-and-suspenders so a future edit can't silently re-clip.
- *   input-group          → fixed above (was overflow:hidden)
- *   footer-actions       → no overflow set (default visible) — explicit here
- *   footer-actions-right → no overflow set (default visible) — explicit here
- *   mic-wrapper          → must be visible; popup escapes upward out of it
- */
-.ai-assistant-panel-footer-actions,
-.ai-assistant-panel-footer-actions-right,
-.ai-assistant-mic-wrapper {
-    overflow: visible;
-}
 
 .ai-assistant-mic-wrapper {
     position: relative;
@@ -6606,23 +6566,10 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     transform: rotate(180deg);
 }
 
-/* Run 84 — touch/coarse-pointer composer contract.
- * Touch has no reliable hover discovery, so microphone options must be visible
- * without hover.  Footer controls also receive dense-but-usable 40px targets;
- * the panel-fit controller measures their REAL sizes, so this does not re-open
- * the overflow bug fixed in Run 83.  The desktop hover bridge is disabled on
- * touch because it would otherwise create an invisible hit strip above the mic. */
+/* Touch has no reliable hover discovery, so microphone options must be visible
+ * without hover. The desktop hover bridge is disabled, because it would
+ * otherwise create an invisible hit strip above the mic. */
 @media (hover: none), (pointer: coarse) {
-    .ai-assistant-panel-footer-btn,
-    .ai-assistant-panel-inline-model-picker {
-        min-width: 2.5rem;
-        min-height: 2.5rem;
-    }
-    .ai-assistant-panel-footer-btn--attach,
-    .ai-assistant-panel-footer-btn--send {
-        width: 2.5rem;
-        height: 2.5rem;
-    }
     .ai-assistant-mic-expand-wrapper,
     .ai-assistant-mic-wrapper:is(:hover, :focus-within, :has(.recording, [aria-expanded="true"])) .ai-assistant-mic-expand-wrapper {
         width: 2.5rem;
@@ -16390,12 +16337,8 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     opacity: 0.82;
 }
 
-/* The footer effort badge is persistent state, not verbose decoration.
- * Run 85: do NOT hide .ai-assistant-panel-inline-picker-effort by viewport.
- * The footer is panel-fit-owned, so a phone with room may show the full pill
- * and a narrow desktop may show the compact icon + effort badge. The sub-bar
- * model-link badge remains viewport-collapsible because that separate sub-bar
- * still has its own narrow-label policy. */
+/* The sub-bar has its own policy for narrow windows. In the row of buttons an
+ * effort that somebody chose always stays. */
 @media (max-width: 575px) {
     .ai-assistant-panel-model-link-effort {
         display: none;
@@ -22618,78 +22561,6 @@ button.ai-md-artifact-download-label:focus-visible,
     }
 }
 
-/* ── Model picker: primary action plus its own options chevron ─────────────
-   The same shape the mic uses — a primary control with a narrow chevron beside
-   it — so a reader who has met one has met the other. The two are joined
-   visually but remain two buttons, because they do two different things and a
-   nested button is invalid markup besides. */
-.ai-assistant-panel-inline-picker-wrapper {
-    display: inline-flex;
-    align-items: stretch;
-    min-width: 0;
-}
-.ai-assistant-panel-inline-picker-wrapper .ai-assistant-panel-inline-model-picker {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-    min-width: 0;
-}
-.ai-assistant-panel-inline-picker-more {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.6rem;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-    /* Same tokens as the picker it is joined to: one segmented control drawn
-       from one set of values. It was transparent with a border only on touch,
-       so at rest on a desktop the pair read as a bordered button with a bare
-       glyph stuck to it. The shared edge is dropped so the two have one
-       outline rather than two meeting in the middle. */
-    background: transparent;
-    border: 1px solid var(
-        --pst-color-border,
-        var(--color-foreground-border, rgba(127, 127, 127, 0.3))
-    );
-    border-inline-start: 0;
-    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #888));
-    transition: color 0.15s ease, background-color 0.15s ease;
-    cursor: pointer;
-}
-/* A hairline between them, so the pair reads as one control with two targets
-   rather than two buttons that happen to touch. */
-.ai-assistant-panel-inline-picker-more::before {
-    content: "";
-    align-self: center;
-    width: 1px;
-    height: 1.1em;
-    margin-inline-end: .25rem;
-    background: color-mix(in srgb, var(--pst-color-border, #d8dce1) 70%, transparent);
-}
-.ai-assistant-panel-inline-picker-more:hover,
-.ai-assistant-panel-inline-picker-more:focus-visible {
-    background: color-mix(in srgb, var(--pst-color-surface, #fff) 88%, #808080 12%);
-    color: inherit;
-}
-[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more:focus-visible,
-.dark .ai-assistant-panel-inline-picker-more:hover,
-.dark .ai-assistant-panel-inline-picker-more:focus-visible {
-    background: rgba(255, 255, 255, 0.12);
-    color: #e6e6e6;
-}
-.ai-assistant-panel-inline-picker-more svg {
-    width: .8rem;
-    height: .8rem;
-    transition: transform .12s ease-out;
-}
-.ai-assistant-panel-inline-picker-more[aria-expanded="true"] svg { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) {
-    .ai-assistant-panel-inline-picker-more svg { transition: none; }
-}
-@media (forced-colors: active) {
-    .ai-assistant-panel-inline-picker-more { color: ButtonText; }
-}
 
 /* ── Shared menu: never taller than the screen ─────────────────────────────
    Placement flips the menu above its trigger when there is no room below, but
@@ -22773,75 +22644,6 @@ button.ai-md-artifact-download-label:focus-visible,
     .ai-assistant-panel-hamburger { max-height: min(calc(100% - 3.3rem - 0.75rem), 85vh); }
 }
 
-/* ── Model chevron on touch devices ────────────────────────────────────────
-   1.6rem with a transparent background is a fine cursor target and a poor
-   thumb one, and on touch there is no hover to reveal that it is a control at
-   all. It ends up both hard to hit and hard to notice — the two failures
-   compounding, since a control you cannot see is one you will not aim at. */
-/* Resting visibility, so it does not depend on a hover that never happens. */
-[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more,
-.dark .ai-assistant-panel-inline-picker-more {
-    color: var(--pst-color-text-muted, #9aa4b2);
-}
-@media (pointer: coarse) {
-    .ai-assistant-panel-inline-picker-more {
-        /* 44px: the smallest target the platform guidelines call comfortable,
-           and the size a thumb actually hits without aiming. */
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-        width: auto;
-        /* Given a resting ground, since hover cannot supply one. */
-        background: color-mix(in srgb, var(--pst-color-surface, #fff) 92%, #808080 8%);
-        color: inherit;
-    }
-    [data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more,
-    .dark .ai-assistant-panel-inline-picker-more {
-        background: rgba(255, 255, 255, 0.10);
-        color: #e6e6e6;
-    }
-    .ai-assistant-panel-inline-picker-more svg { width: 1.1rem; height: 1.1rem; }
-    /* The divider is decoration at this size and only narrows the target. */
-    .ai-assistant-panel-inline-picker-more::before { display: none; }
-    /* The picker beside it grows to match, or the pair looks broken. */
-    .ai-assistant-panel-inline-picker-wrapper .ai-assistant-panel-inline-model-picker {
-        min-height: 2.75rem;
-    }
-}
-/* Pressed state, which on touch is the only feedback there is. */
-.ai-assistant-panel-inline-picker-more:active {
-    background: color-mix(in srgb, var(--pst-color-surface, #fff) 84%, #808080 16%);
-}
-@media (forced-colors: active) {
-    .ai-assistant-panel-inline-picker-more { border: 1px solid ButtonText; }
-}
-
-/* ── Footer actions: the enlarged chevron must not crowd the mic ───────────
-   R173T74 gave the chevron a 44px target on coarse pointers. In a row with
-   `gap: 0.1rem` and no wrapping that pushed it into the microphone beside it:
-   two adjacent controls, both thumb-sized, with almost nothing between them —
-   the reader aims at one and hits the other.
-
-   The gap grows with the targets rather than being fixed, and the picker pair
-   may wrap to its own line before either control is squeezed. Wrapping is the
-   right failure here: two rows of reachable controls beats one row of
-   overlapping ones. */
-@media (pointer: coarse) {
-    .ai-assistant-panel-footer-actions-right {
-        gap: 0.4rem;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        row-gap: 0.35rem;
-    }
-    .ai-assistant-panel-inline-picker-wrapper { min-width: 0; }
-    /* The mic keeps a target of its own: it is the control the enlarged
-       chevron was encroaching on. */
-    .ai-assistant-panel-footer-btn--mic {
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-        flex: 0 0 auto;
-    }
-}
-
 /* ── The expanded hint floats too ──────────────────────────────────────────
    Collapsed it was lifted out of the flow (R173T58) so the transcript took the
    row and the space beside the pill showed the conversation through it.
@@ -22856,30 +22658,6 @@ button.ai-md-artifact-download-label:focus-visible,
 .ai-assistant-panel:has(.ai-assistant-panel-speak-row) .ai-assistant-panel-body {
     padding-bottom: 2.75rem;
 }
-
-/* ── The chevron shares the picker's ground ────────────────────────────────
-   The two are joined into one segmented control, so they should be drawn from
-   one set of tokens. The chevron was transparent with a border of its own only
-   on touch, which made the pair read as a bordered button with a bare glyph
-   stuck to it -- most visibly at rest on a desktop, where nothing hovered.
-
-   Same background and same border token as the picker; the shared edge is
-   removed so the pair has one outline rather than two meeting in the middle. */
-/* The hairline between them is the picker's own border edge, so the separate
-   pseudo-element divider is no longer needed and would double it. */
-.ai-assistant-panel-inline-picker-wrapper .ai-assistant-panel-inline-model-picker {
-    border-inline-end: 1px solid var(
-        --pst-color-border,
-        var(--color-foreground-border, rgba(127, 127, 127, 0.3))
-    );
-}
-.ai-assistant-panel-inline-picker-more::before { display: none; }
-/* Hover follows the picker's, so hovering either half lights the same way. */
-.ai-assistant-panel-inline-picker-more:hover,
-.ai-assistant-panel-inline-picker-more:focus-visible {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
-}
-
 
 /* ── Chevron triggers, wherever they are ───────────────────────────────────
    The model picker's chevron and the preview title bar's are the same kind of
