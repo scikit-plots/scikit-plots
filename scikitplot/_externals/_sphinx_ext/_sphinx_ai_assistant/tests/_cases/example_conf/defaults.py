@@ -19,7 +19,7 @@ def test_sphinx_config_exposes_reader_initial_defaults() -> None:
         'ai_assistant_panel_feedback_review_default", True': "panelFeedbackReviewDefault",
         'ai_assistant_panel_page_integration_default", False': "panelPageIntegrationDefault",
         'ai_assistant_panel_streaming_default", True': "panelStreamingDefault",
-        'ai_assistant_panel_remember_conversation", True': "panelRememberConversation",
+        'ai_assistant_panel_keep_chats", "tab"': "panelKeepChats",
         'ai_assistant_panel_current_page_context", True': "panelCurrentPageContext",
     }
     for config_fragment, js_key in expected.items():

@@ -118,22 +118,6 @@
    ]
   },
   {
-   "id": "assistant.new-chat",
-   "title": "A new chat must not destroy the old one at once",
-   "kind": "edge",
-   "effect": "model",
-   "steps": [
-    "open | guide",
-    "click | button: Open AI Assistant",
-    "fill | label: Your question | What does this page cover?",
-    "press | Enter",
-    "says | css: #ai-assistant-panel-body | of the test model.",
-    "click | button: Start a new chat",
-    "see | button: Undo"
-   ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/new-chat-deletes-at-once.md"
-  },
-  {
    "id": "assistant.copy-page",
    "title": "Copy the page as Markdown",
    "kind": "normal",

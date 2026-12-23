@@ -4181,22 +4181,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Destructive item. Colour is a reinforcement, never the carrier — the label
- * says "Clear conversation" and the action confirms before running, so a
- * reader who cannot distinguish the hue loses nothing. */
-.ai-assistant-panel-hamburger-item--danger {
-    color: var(--pst-color-danger, #b42318);
-}
-
-.ai-assistant-panel-hamburger-item--danger:hover {
-    background: color-mix(in srgb, var(--pst-color-danger, #b42318) 10%, transparent);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-hamburger-item--danger,
-.dark .ai-assistant-panel-hamburger-item--danger {
-    color: #f97066;
-}
-
 /* Share sheet rows. */
 .ai-assistant-panel-share-list {
     display: flex;
@@ -17020,6 +17004,121 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     .ai-assistant-panel-hamburger-more-chevron {
         transition: none;
     }
+}
+
+/* ── Chats: the list, and the last ones under the greeting ───────────────── */
+.ai-assistant-panel-chat-places {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    margin: 0 0 0.3rem;
+    padding: 0;
+    border: 0;
+}
+.ai-assistant-panel-chat-places legend {
+    margin: 0 0 0.2rem;
+    padding: 0;
+    font-size: inherit;
+    font-weight: 600;
+}
+.ai-assistant-panel-chat-places label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 28px;
+    margin: 0;
+    cursor: pointer;
+}
+.ai-assistant-panel-chat-about,
+.ai-assistant-panel-earlier-note {
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #5c6370));
+    font-size: 0.76rem;
+}
+.ai-assistant-panel-chat-search {
+    flex: 1 1 10rem;
+    width: 100%;
+    min-width: 0;
+    margin: 0.2rem 0 0.4rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--pst-color-border, var(--color-background-border, #c4c9d0));
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+.ai-assistant-panel-privacy-body ul.ai-assistant-panel-chat-list {
+    margin: 0.4rem 0;
+    list-style: none;
+}
+.ai-assistant-panel-chat-list li { margin: 0; }
+.ai-assistant-panel-chat-line {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    border-radius: 6px;
+}
+.ai-assistant-panel-chat-line:hover { background: rgba(127, 127, 127, 0.1); }
+.ai-assistant-panel-chat-line[hidden],
+.ai-assistant-panel-chat-places[hidden],
+.ai-assistant-panel-chat-foot[hidden] { display: none; }
+.ai-assistant-panel-chat-open {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    padding: 0.45rem 0.5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.ai-assistant-panel-chat-open[aria-current] .ai-assistant-panel-chat-title { font-weight: 600; }
+.ai-assistant-panel-chat-title,
+.ai-assistant-panel-chat-open .ai-assistant-panel-chat-about {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+}
+.ai-assistant-panel-chat-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.5rem;
+}
+.ai-assistant-panel-chat-ask .ai-assistant-panel-chat-search { width: auto; margin: 0; }
+.ai-assistant-panel-chat-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+}
+.ai-assistant-panel-earlier {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    margin-block: 0.4rem 0.9rem;
+}
+.ai-assistant-panel-earlier p { margin: 0; text-align: center; }
+.ai-assistant-panel-earlier-keep {
+    padding: 0.2rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.ai-assistant-panel-chat-open:focus-visible,
+.ai-assistant-panel-chat-search:focus-visible,
+.ai-assistant-panel-earlier-keep:focus-visible {
+    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+    outline-offset: 1px;
 }
 
 /* ── Endpoint topology v3: one service base + discovered dataset ─────────── */

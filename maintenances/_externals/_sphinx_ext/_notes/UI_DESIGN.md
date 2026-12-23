@@ -17,7 +17,7 @@ an icon never hides that a button does the wrong thing.
 | 4 | A message is on top, near what was pressed, and announced. "Done" appears only when it is done. | [WCAG 2.2, 4.1.3](https://www.w3.org/TR/WCAG22/#status-messages) |
 | 5 | Every menu follows one pattern: focus to the first entry, arrows, Escape closes only the menu, focus back to the button. | [ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) |
 | 6 | A control is at least 24 by 24 px; on touch the goal is 44. Text has a contrast of 4.5 to 1. | [WCAG 2.2, 2.5.8, 2.5.5 and 1.4.3](https://www.w3.org/TR/WCAG22/) |
-| 7 | Nothing the reader typed or paid for is lost by one press. Either the press can be undone or it asks. | `OPEN_WORK.md`, its order |
+| 7 | Nothing the reader typed or paid for is lost by one press. Either the press can be undone or it asks: in its place, with the name of what goes, and with the keyboard on *Cancel*. No dialog of the browser, an isolated panel cannot open one. | `OPEN_WORK.md`, its order |
 | 8 | Before content leaves the browser, the reader has pressed something that says what goes where. | proposed here: consent is an act of the reader, not a default |
 | 9 | Colors, spaces and corners come from the theme's variables (`--pst-…`) with a fallback. Color is never the only sign. | [PyData theme](https://pydata-sphinx-theme.readthedocs.io/en/stable/user_guide/styling.html); [WCAG 1.4.1](https://www.w3.org/TR/WCAG22/#use-of-color) |
 | 10 | A site changes the theme through its variables. It never sets `width`, `display` or `position` on an element whose state the theme controls. | *Collapse Sidebar* left an empty column on two sites, 2026-12-22 |
@@ -42,6 +42,13 @@ is copied.
 - A code block: language at the left, **Copy** and **Download** at the right of the same line. Always visible.
 - A card only for a file the model named, or from 15 lines on: icon, **name**, type, size. Press to preview.
 - A changed file offers **Download diff** (`git apply`), **Download commit** (`git am`), **Download file**.
+
+### Chats
+
+- *Start a new chat* and opening another one delete nothing. What is typed and not sent stays in the field.
+- The empty panel offers the last three chats first, then what the site proposes to ask.
+- Where chats are kept is one choice with three places, and the line below it says for how long. The device is
+  used only after somebody chose it.
 
 ### A rating
 

@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_assistant: a chat ends with its tab, and there is no list of earlier ones"
+title: "_sphinx_ai_assistant: a kept chat cannot leave its device, and three things do not go with it"
 status: planned
 kind: "enhancement"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,67 +10,65 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: a chat ends with its tab, and there is no list of earlier ones
+# _sphinx_ai_assistant: a kept chat cannot leave its device, and three things do not go with it
 
 ## Summary
 
-The panel keeps one conversation, in the tab. Closing the tab, or a press on *Start a new chat*, ends it.
-Nobody can go back to what the assistant explained last week. Every assistant that readers know from
-elsewhere has a list of earlier chats.
+Earlier chats are in a list now, in the tab or on the device, as the reader chooses (*Chats* in the menu,
+`README.md`, "Chats"). Two things are left: a way to take them to another device or address, and
+three small records that still live beside the chat they belong to.
 
 ## Current evidence
 
-`main` at `81a6df44`, `_static/ai-assistant.js`:
+`_static/ai-assistant.js`:
 
-- the conversation, its ratings, the pinned pages and the unsent question are in `sessionStorage`
-  (`_TRANSCRIPT_KEY` and its neighbours), at most 200 entries and 2,000,000 characters
-- *Remember conversation* (`panelRememberConversation`) is on by default and means this tab only
-- bookmarked answers are in `localStorage`: the one thing that stays, without the question around it
-- the only way to keep a chat is to export a file; the panel cannot open it again
+- the store is IndexedDB of one address in one browser (`ai-assistant-v1`). Another computer, another browser or
+  a new address of the site starts with an empty list. *Export* writes one chat, and the panel cannot open it
+- Safari deletes what a script stored after seven days of use without a visit to the site
+  (<https://bugs.webkit.org/show_bug.cgi?id=276998>), so "on this device" can end earlier than the reader chose
+- the codes to take a rating or a given chat back (`_ACTIVE_FEEDBACK_REVIEW_KEY`, `_ACTIVE_CONTRIBUTION_REVIEW_KEY`)
+  are in the tab and are found by the position of the answer in the open chat. After the chat was put away and
+  opened again, *Withdraw* is gone
+- a bookmark is a number made of the address, the question and the answer (`_answerBookmarkId`). The same
+  answer has no mark on the next page, and no list shows what is marked
+- the draft of a question belongs to the tab, not to the chat
 
 ## Expected behavior
 
-1. **On this device.** Earlier chats are in a list: title, page, date. Opening one goes on with it. The title is
-   the first question; it can be changed.
-2. **The reader decides.** The first chat that would be kept asks once: keep chats on this device, or only in
-   this tab. On a computer that others use the answer is "only in this tab". Off means nothing is written.
-3. **Forgetting works.** Delete one, delete all, and by itself after a time that is shown (90 days). Nothing is
-   sent anywhere.
-4. **A copy is a file.** *Save all chats* writes one file, *Open* reads it on another device or site. Where the
-   browser allows it, a folder on the disk that is kept up to date.
-5. *Start a new chat* puts the chat into the list instead of deleting it. That closes
-   `new-chat-deletes-at-once.md` in a better way than an undo.
+1. **All chats are one file.** *Save all chats* writes it, *Open* reads it here, on another device or on another
+   site. What is there already is not doubled. The file says what it holds and is checked before it is read.
+2. **A folder on the disk**, kept up to date, where the browser allows it.
+3. **What belongs to a chat goes with it:** the codes to take something back, and the marks. *Chats* can show
+   the marked answers of all chats.
 
 ## Affected paths and ownership
 
-`_static/ai-assistant.js` (`_saveTranscript`, `clearConversation`, the menu, export), `ai-assistant.css`,
-`__init__.py` (`panel_persist`, `panelRememberConversation`), the docs of privacy.
+`_static/ai-assistant.js` (`_openChatRecord`, `_takeChat`, `_buildChatsSheet`, `_answerBookmarkId`, the two review
+maps), `README.md`, the user guide.
 
 ## Constraints and non-goals
 
 - Never in a repository and never at the proxy: a chat is private (`STORAGE.md`, rule 9).
-- IndexedDB, not `localStorage`: a chat with files has megabytes, and `localStorage` has 5 MB for the whole site,
-  the theme and the search included. AI Learn has a store of this kind (`draft-store.js`).
-- Secrets that the panel hides before sending are hidden in what is kept, too.
+- A code to take something back is a key. It is never in an exported file unless the reader asks for it.
+- A file is untrusted: size, version, number and form are checked, text stays text, nothing is run.
 
 ## Edge cases to cover
 
-- two tabs with the same chat; a chat that is open while it is deleted in the other tab
-- a browser that refuses its database, or clears it: say so once, go on in the tab
-- a chat from an older version of the panel, a damaged entry, a file made by somebody else
-- the site moves to another address: its chats stay behind, the file is the way across
-- 1,000 chats; a chat of 2 MB; a title from right to left
+- a file with 1,000 chats; a chat that is newer here than in the file; a damaged entry between good ones
+- a file from a newer version of the panel; a file made by somebody else
+- a folder that was moved or whose permission ended
+- a code whose server forgot it (`a-shared-link-ends-with-the-server.md`)
 
 ## Proposed direction
 
-1. The store and the list, with *Start a new chat* on top of it.
-2. Save and open a file (the JSON of the export, version and checksum in its head).
+1. The codes and the marks move into the record of the chat.
+2. Save and open the file: the records of the store, with version and checksum in the head.
 3. The folder on the disk.
 
 ## Verification / acceptance criteria
 
-UI cases on main and learn, computer and phone: a chat is found after the tab was closed; "only in this tab"
-leaves nothing in the browser's storage; delete all leaves nothing; a file goes from one site to the other.
+UI cases on main and learn, computer and phone: a file goes from one site to the other and back without a
+double; a rating is taken back after its chat was put away and opened again; a mark is found from another page.
 
 ## Release-note promotion
 

@@ -8,10 +8,10 @@ function extract(name){
 
 const render=extract('_renderAttachmentPreviewBody');
 const open=extract('_openVerifiedLocalPdf');
-const save=extract('_saveTranscript');
+const save=extract('_messagesToKeep');
 const record=extract('_recordMessage');
 const replay=extract('_replayTranscript');
-const clear=extract('clearConversation');
+const clear=extract('_closeOpenChat');
 const manager=extract('_attachmentManagerSourceManifest');
 
 ok(!render.includes("createElement('iframe')"),'PDF preview contains no embedded native iframe');

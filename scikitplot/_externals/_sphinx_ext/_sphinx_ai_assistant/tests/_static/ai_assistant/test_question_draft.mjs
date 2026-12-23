@@ -63,13 +63,13 @@ tab[KEY] = 'x'.repeat(100001);
 t('a huge stored text is not used', page().input.value === '');
 
 remember = false; a.input.value = 'private'; tab[KEY] = 'old'; a.leave();
-t('"Remember conversation" is off: nothing is kept', !(KEY in tab));
+t('chats are kept nowhere: nor is this', !(KEY in tab));
 tab[KEY] = 'old'; t('and nothing is put back', page().input.value === ''); remember = true; delete tab[KEY];
 const full = { full: true }; a = page({ storage: full }); a.input.value = 'text'; a.leave();
 t('a full storage does no harm', !(KEY in full));
 
-const off = js.slice(js.indexOf('function _setRememberConversationInTab('), js.indexOf('_renderComposerAttachments();', js.indexOf('function _setRememberConversationInTab(')));
-t('turning the switch off deletes it at once', /_ssDel\(_DRAFT_KEY\)/.test(off));
+const off = take('_syncTabStorage');
+t('to choose that nothing is kept deletes it at once', /\[[^\]]*_DRAFT_KEY[^\]]*\]\.forEach\(_ssDel\)/.test(off));
 t('it is kept in this tab only', js.split('_DRAFT_KEY').length > 4 && !/localStorage[^\n]*_DRAFT_KEY/.test(js));
 
 console.log(`${pass} passed, ${fail} failed`);

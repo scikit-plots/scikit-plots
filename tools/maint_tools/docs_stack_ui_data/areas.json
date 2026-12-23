@@ -92,7 +92,7 @@
   },
   {
    "id": "assistant-memory",
-   "about": "bookmarks, history, reload, two tabs, full or changed browser storage",
+   "about": "earlier chats and where they are kept, bookmarks, reload, two tabs, full or changed browser storage",
    "owner": "_sphinx_ai_assistant",
    "sources": [
     "_sphinx_ai_assistant/_static"

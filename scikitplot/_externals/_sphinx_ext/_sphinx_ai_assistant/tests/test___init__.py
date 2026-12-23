@@ -3709,6 +3709,63 @@ class TestFeatureDefaultsParity:
         assert self._read_js_defaults()["ai_panel"] is True
 
 
+class TestWhereChatsAreKept:
+    """``ai_assistant_panel_keep_chats`` and what a reader can choose from."""
+
+    @staticmethod
+    def _config(**settings):
+        names = {f"ai_assistant_panel_keep_chats{'_' if key else ''}{key}": value for key, value in settings.items()}
+        return types.SimpleNamespace(**names)
+
+    @pytest.mark.parametrize(
+        ("settings", "place", "offered"),
+        [
+            ({}, "tab", ["tab"]),
+            ({"choices": ["none", "tab", "device"]}, "tab", ["device", "tab", "none"]),
+            ({"choices": "none", "": "none"}, "none", ["none"]),
+            ({"choices": ["tab", "device"], "": "device"}, "device", ["device", "tab"]),
+        ],
+    )
+    def test_places(self, settings, place, offered):
+        found = _mod._resolve_chat_places(self._config(**settings))
+        assert (found["panelKeepChats"], found["panelKeepChatsChoices"]) == (place, offered)
+
+    @pytest.mark.parametrize(
+        ("settings", "words"),
+        [
+            ({"": "cloud"}, "'cloud' is not one of"),
+            ({"choices": ["tab", "forever"]}, "'forever' is not one of"),
+            ({"": "device", "choices": ["tab", "none"]}, "'device' is not among"),
+            ({"days": 0}, "is 0, not 1 to 3650"),
+            ({"days": 3651}, "is 3651, not 1 to 3650"),
+        ],
+    )
+    def test_a_wrong_setting_stops_the_build(self, settings, words):
+        with pytest.raises(Exception, match=words) as found:
+            _mod._check_chat_settings(None, self._config(**settings))
+        assert type(found.value).__name__ == "ExtensionError"
+
+    @pytest.mark.parametrize("name", _mod._RETIRED_CHAT_SETTINGS)
+    def test_a_setting_that_is_not_read_any_more_is_named(self, monkeypatch, name):
+        # A site that kept nothing of its readers would otherwise begin to.
+        said = []
+        logger = types.SimpleNamespace(warning=lambda text, *values, **_more: said.append(text % values))
+        monkeypatch.setattr(_mod, "_get_logger", lambda: logger)
+        _mod._check_chat_settings(None, self._config())
+        assert said == []
+        config = self._config()
+        setattr(config, name, False)
+        _mod._check_chat_settings(None, config)
+        assert len(said) == 1
+        assert name in said[0]
+        assert "device, tab, none" in said[0]
+
+    def test_they_are_checked_before_a_page_is_written(self):
+        app = MagicMock()
+        _mod.setup(app)
+        assert ("config-inited", _mod._check_chat_settings) in [call.args for call in app.connect.call_args_list]
+
+
 class TestV03ConfigPlumbing:
     """Every v0.3 config key must be (a) registered in setup() and
     (b) serialised into window.AI_ASSISTANT_CONFIG — the three-layer
@@ -3716,8 +3773,10 @@ class TestV03ConfigPlumbing:
     """
 
     _V03_KEYS = [
-        "panelPersist",
-        "panelRememberConversation",
+        "panelKeepChats",
+        "panelKeepChatsChoices",
+        "panelKeepChatsDays",
+        "project",
         "panelShortcut",
         "panelApiUrl",
         "panelApiModel",
@@ -3762,10 +3821,11 @@ class TestV03ConfigPlumbing:
             sphinx_app, "index", "page.html", context, None
         )
         cfg = context["ai_assistant_config"]
-        # Safe defaults: persistence on, shortcut safe chord, search-bar OFF,
-        # feedback on, no proxy configured.
-        assert cfg["panelPersist"] is True
-        assert cfg["panelRememberConversation"] is True
+        # Safe defaults: chats stay in the tab, shortcut safe chord, search-bar
+        # OFF, feedback on, no proxy configured.
+        assert cfg["panelKeepChats"] == "tab"
+        assert cfg["panelKeepChatsChoices"] == ["device", "tab", "none"]
+        assert cfg["panelKeepChatsDays"] == 90
         assert cfg["panelShortcut"] == "Alt+Shift+A"
         assert cfg["searchBar"] is False
         assert cfg["searchBarMini"] is False

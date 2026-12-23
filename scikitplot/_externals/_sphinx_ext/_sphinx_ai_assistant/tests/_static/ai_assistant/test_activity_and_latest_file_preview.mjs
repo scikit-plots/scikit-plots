@@ -21,7 +21,7 @@ const artifact=extract('_registerGeneratedArtifact'), bind=extract('_generatedAr
 const openLatest=extract('_generatedArtifactOpenLatest'), downloadLatest=extract('_generatedArtifactDownloadLatest');
 const sync=extract('_syncExplicitCodeArtifacts'), changed=extract('_appendChangedFileSummary');
 const fence=extract('_parseCodeFenceInfo'), safePathSrc=extract('_generatedArtifactSafePath');
-const submit=extract('_sendQuestion'), clear=extract('clearConversation');
+const submit=extract('_sendQuestion'), clear=extract('_closeOpenChat');
 const stopActive=extract('_stopActivePanelResponse'), endRunning=extract('_endRunningAnswer'), ensureActive=extract('_panelTurnEnsureActive');
 const apiCall=extract('_panelApiCall'), streamCall=extract('_panelApiCallStreaming');
 const delay=extract('_panelTurnDelay'), sessionBudget=extract('_generatedArtifactEnsureSessionBudget');
@@ -41,7 +41,7 @@ ok(apiCall.includes('requestController ? requestController.signal : undefined')&
 ok(streamCall.includes('_panelActiveStreamOwner = { reader: reader, activity: activity, keep: keep }')&&streamCall.includes('_panelTurnEnsureActive(activity, requestController, requestToken)'),'stream reader is turn-owned and guarded before continuation');
 ok(streamCall.includes('streamBubble.parentNode.removeChild(streamBubble)')&&(streamCall.match(/dropBubble\(\);/g)||[]).length===7&&streamCall.includes("new Error('AI_STREAM_BROKEN_PIPE')"),'broken-pipe/reader fallback paths remove orphan provisional bubbles');
 ok(fetchFallback.includes('shouldContinue')&&fetchFallback.includes('ensureContinuation()'),'reasoning fallback cannot launch retry after turn cancellation');
-ok(clear.includes("_endRunningAnswer('conversation-cleared'")&&clear.includes('_panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;'),'conversation clear invalidates token and active reader');
+ok(clear.includes("_endRunningAnswer(forget ? 'conversation-cleared' : 'superseded'")&&clear.includes('_panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;'),'leaving a chat invalidates token and active reader');
 
 ok(wire.includes("kind === 'thinking'")&&wire.includes("kind === 'reasoning'")&&wire.includes("kind === 'chain_of_thought'")&&wire.includes("kind = 'summary'"),'reasoning-shaped kinds normalize to public summary');
 ok(wire.includes('_redactSecrets(String(payload.label')&&wire.includes('_redactSecrets(String(payload.detail'),'public activity is secret-redacted');

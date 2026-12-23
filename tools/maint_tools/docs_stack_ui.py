@@ -95,6 +95,9 @@ VERBS = {
     "open": (1, 1, "Open {0}"),
     "reload": (0, 0, "Reload the page"),
     "back": (0, 0, "Go back in the browser"),
+    "other-tab": (1, 1, "Open {0} in another tab and go on there"),
+    "switch-tab": (0, 0, "Go to the tab that was in front before"),
+    "close-tab": (0, 0, "Close this tab"),
     "click": (1, 1, "Press {0}"),
     "double-click": (1, 1, "Press {0} twice, quickly"),
     "click-if": (1, 1, "Press {0} if it is shown"),
@@ -892,12 +895,15 @@ class Reader:
         self.asked = []
         self.controls, self.used, self.answers, self.unanswered = set(), set(), {}, []
         context.route("**/*", self._route)
-        self.page = context.new_page()
-        self.page.set_default_timeout(6000)
-        self.page.on("pageerror", lambda exc: self.errors.append(str(exc).splitlines()[0][:200]))
-        self.page.on("dialog", self._dialog)
-        self.page.on("download", self._download)
         context.on("page", lambda page: page.on("download", self._download))
+        self.page = self._watched(context.new_page())
+        self.behind = []  # the other tabs that the reader has open, the last one last
+
+    def _watched(self, page):
+        page.set_default_timeout(6000)
+        page.on("pageerror", lambda exc: self.errors.append(str(exc).splitlines()[0][:200]))
+        page.on("dialog", self._dialog)
+        return page
 
     def _download(self, item):
         self.files.append(item.suggested_filename)
@@ -985,6 +991,22 @@ class Reader:
     def do_back(self):
         self.page.go_back(wait_until="load")
         self.page.wait_for_timeout(1200)
+
+    def do_other_tab(self, name):
+        self.behind.append(self.page)
+        self.page = self._watched(self.context.new_page())
+        self.do_open(name)
+
+    def do_switch_tab(self):
+        self.behind.append(self.page)
+        self.page = self.behind.pop(-2)
+        self.page.bring_to_front()
+        self.page.wait_for_timeout(400)
+
+    def do_close_tab(self):
+        self.page.close()
+        self.page = self.behind.pop()
+        self.page.bring_to_front()
 
     def _use(self, target):
         found = self._find(target).first

@@ -1,0 +1,4 @@
+- *Start a new chat* in the AI assistant deletes nothing any more. Earlier chats
+  are offered under *Go on with* and are in the list *Chats*: open, rename,
+  search, delete. The reader chooses whether they stay on the device for 90 days,
+  in the tab, or nowhere. No chat is sent anywhere to be kept.

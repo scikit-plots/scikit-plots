@@ -1,6 +1,7 @@
 // Answers that are files, images and speech: what is asked, what is kept, and when it goes.
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { database } from './_browser_database.mjs';
 
 const js = fs.readFileSync(process.argv[2], 'utf8');
 let pass = 0, fail = 0;
@@ -10,26 +11,18 @@ const from = js.indexOf("    /** Characters that take about as long"), to = js.i
 const DAY = 24 * 3600 * 1000, HERE = 'https://proxy.example', local = {};
 const later = (f) => queueMicrotask(() => queueMicrotask(f));
 
-/** As much of IndexedDB as is used: one store whose rows are in `disk`. */
+/** The browser's database; its files are the rows of the plain object `disk`. */
 function browserStore(disk, broken) {
-  const request = (result) => { const r = { result }; later(() => r.onsuccess && r.onsuccess()); return r; };
-  const store = {
-    put: (row) => { disk[row.key] = row; return request(row.key); }, get: (key) => request(disk[key]),
-    delete: (key) => { delete disk[key]; return request(); },
-    openCursor() {
-      const keys = Object.keys(disk), r = {};
-      const step = () => { const key = keys.shift(); r.result = key ? { value: disk[key], delete: () => { delete disk[key]; }, continue: () => later(step) } : null; r.onsuccess(); };
-      later(step); return r;
-    },
-  };
-  const db = { close() {}, transaction: () => { const tx = { objectStore: () => store }; setTimeout(() => tx.oncomplete(), 5); return tx; } };
-  return { open() { const r = { result: db }; later(() => (broken ? r.onerror() : r.onsuccess())); return r; } };
+  let files = new Map(Object.entries(disk));
+  const rows = { heads: new Map(), bodies: new Map(), get files() { return files; },
+    set files(now) { files = now; Object.keys(disk).forEach((key) => { delete disk[key]; }); Object.assign(disk, Object.fromEntries(now)); } };
+  return database({ rows, last: Promise.resolve(), writes: 0, refuses: broken });
 }
 
 function page(disk, options = {}) {
   const said = [], sent = [], shown = [];
   const c = vm.createContext({
-    _mic: { wanted: false },
+    _mic: { wanted: false }, _CHATS_MAX: 1000, _DAY_MS: DAY, _chatDays: () => 90, _chatPlace: () => 'tab', _chatSite: () => '', _deviceRefused: false, _otherChats: async () => options.chats || [], _changeHead: async (id, change) => { (c.changed = c.changed || []).push([id, change]); }, _readChat: async (id) => options.bodies[id],
     window: { indexedDB: browserStore(disk, options.broken) }, setTimeout, Date, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     localStorage: { getItem: (k) => local[k] ?? null, setItem: (k, v) => { local[k] = v; }, removeItem: (k) => { delete local[k]; } },
     document: { getElementById: () => null }, crypto: globalThis.crypto, _persistEnabled: () => options.remember !== false,
@@ -81,11 +74,11 @@ t('a cleared conversation takes its image along', meta.file.key in disk, false);
 t('and no other', Object.keys(disk).length, 2);
 
 disk = { [key('a')]: { key: key('a'), ts: Date.now() - DAY - 1 }, [key('b')]: { key: key('b'), ts: Date.now() - DAY + 60000 } };
-page(disk)._sweepAnswerFiles(); await settle();
+page(disk)._tidyDevice(); await settle();
 t('a day later an image goes, not before', Object.keys(disk).join(), key('b'));
-disk[key('b')].ts = 0; page(disk)._sweepAnswerFiles(); await settle();
-t('with the last one the mark goes', 'ai-assistant-images' in local, false);
-let opened = 0; p = page({}); p.window.indexedDB = { open() { opened++; return {}; } }; p._sweepAnswerFiles();
+disk[key('b')].ts = 0; page(disk)._tidyDevice(); await settle();
+t('with the last one the mark goes', 'ai-assistant-v1' in local, false);
+let opened = 0; p = page({}); p.window.indexedDB = { open() { opened++; return {}; } }; p._tidyDevice(); await settle();
 t('without images the store is never opened', opened, 0);
 
 disk = {}; p = page(disk, { remember: false }); await make(p, 'A fox');
@@ -191,9 +184,18 @@ t('and leaves the stored conversation alone', p.saved, undefined);
 p = closed([], { ...old, job: { ...old.job, ended: 'stopped' } }); p._followStoredJobs(); await settle();
 t('but not one that is over', p.sent.length, 0);
 p = closed([], old); p._persistEnabled = () => false; p._followStoredJobs(); t('nor one of a conversation that is not remembered', p.sent.length, 0);
+// A chat that is put away waits for its video, too.
+const away = (replies, waits = true) => page({}, { replies, chats: [{ id: 'c1', title: 'Films', files: [key('a')], waits }], bodies: { c1: { body: { messages: [{ role: 'user', text: 'x' }, { role: 'assistant', file: old }] } } } });
+p = away([done(), gone()]); p._ssGet = () => null; p._TRANSCRIPT_KEY = 't'; p._followStoredJobs(); await settle(); await settle();
+t('the video of a chat that is put away is fetched', methods(p) + Object.keys(p._answerFiles).length, 'GET,DELETE1');
+t('and asked for once: its chat waits no more', JSON.stringify(p.changed), '[["c1",{"waits":false}]]');
+p = away([], false); p._ssGet = () => null; p._TRANSCRIPT_KEY = 't'; p._followStoredJobs(); await settle();
+t('a chat that does not wait is not read', p.sent.length, 0);
+p = waiting([done(), gone()]); p._transcript = []; p.document.getElementById = () => ({ getClientRects: () => [1] }); p._followJob(old); await settle();
+t('the reader is told where it is', p.said.join(), 'Your video is ready. It is in an earlier chat: see \u201cChats\u201d.');
 p = closed([], old); p.stored = '{"job":{'; p._followStoredJobs(); t('a damaged store does no harm', p.sent.length, 0);
 p = waiting([busy(), gone()]); await p.follow(); p._forgetAnswerFiles(p._transcript); await settle();
-t('a new chat stops the job', methods(p) + Object.keys(p._answerJobs).length, 'GET,DELETE0');
+t('a deleted chat stops the job', methods(p) + Object.keys(p._answerJobs).length, 'GET,DELETE0');
 p = waiting([done(), gone()]); const late = p.follow(); p._dropJob(key('a')); await late;
 t('and an answer that comes later is not kept', Object.keys(p.store).length + p.said.length, 0);
 const slow = done(); p = waiting([slow, gone()]); slow.blob = async () => { p._dropJob(key('a')); return film; }; await p.follow();

@@ -112,12 +112,14 @@ ok(list.map(x => x.id).join(',') === 'a,custom', 'runtime candidate list filters
 // Runtime: defaults never fabricate zero-retention/no-training guarantees.
 const privacyTextSource = extract('_firstMessagePrivacyText');
 function privacyText(cfg, localFallback) {
-  return new Function('_cfg','_getActiveModel','_stubUsesLocalFallback', `return (${privacyTextSource})();`)(
-    () => cfg, () => ({id:'m'}), () => localFallback
+  return new Function('_cfg','_getActiveModel','_stubUsesLocalFallback','_chatPlace','_chatPlaceText','_chatDays', `return (${privacyTextSource})();`)(
+    () => cfg, () => ({id:'m'}), () => localFallback, () => cfg.place || 'tab', (place) => ({stay: 'Kept: ' + place + '.'}), () => 90
   );
 }
 ok(privacyText({panelChatPrivacyText:'Verified private route'}, false) === 'Verified private route', 'operator verified plain-text privacy copy can override default');
-ok(privacyText({panelApiEnabled:false,panelChatPrivacyText:''}, false).startsWith('Local chat.'), 'local default clearly says local chat');
+ok(privacyText({panelApiEnabled:false,panelChatPrivacyText:'',place:'none'}, false) === 'Local chat: this model makes no network request. Kept: none.', 'a local model: no network request, and how long the chat stays');
+ok(privacyText({panelApiEnabled:true,place:'device'}, false).endsWith(' Your chats are kept on this device for 90 days.'), 'the next person at this device is told that chats are kept');
+ok(!privacyText({panelApiEnabled:true,place:'tab'}, false).includes('kept'), 'in a tab there is nothing to tell the next person');
 ok(privacyText({panelApiEnabled:true,panelChatPrivacyText:''}, false).includes('depend on that provider'), 'API default defers retention/training claims to provider policy');
 ok(!privacyText({panelApiEnabled:true,panelChatPrivacyText:''}, false).includes('Zero data retention'), 'API default does not invent a zero-retention claim');
 

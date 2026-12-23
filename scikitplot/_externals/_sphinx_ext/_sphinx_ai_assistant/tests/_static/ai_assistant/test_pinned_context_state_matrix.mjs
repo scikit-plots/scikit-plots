@@ -20,8 +20,8 @@ const mergeSrc = extract('_mergePinnedPageContextSets');
 const loadSrc = extract('_loadPinnedPageContexts');
 const shelfSrc = extract('_contextShelfItems');
 const refreshSrc = extract('_refreshPinnedPageContextShelf');
-const rememberSrc = extract('_setRememberConversationInTab');
-const clearSrc = extract('clearConversation');
+const syncSrc = extract('_syncTabStorage');
+const clearSrc = extract('_closeOpenChat');
 
 ok(mergeSrc.includes('(memoryItems || []).forEach(addUnique)'), 'reconciliation gives live explicit pins first capacity priority');
 ok(mergeSrc.includes('(restoredItems || []).forEach(addUnique)'), 'persisted pins fill remaining reconciliation capacity');
@@ -31,8 +31,8 @@ ok(mergeSrc.includes('_PINNED_PAGE_CONTEXT_TOTAL_CHARS'), 'reconciliation reappl
 ok(loadSrc.includes('var memory = _pinnedPageContexts.slice()'), 'hydration snapshots live pins before reading persistence');
 ok(loadSrc.includes('_mergePinnedPageContextSets(restored, (force && wasLoaded) ? [] : memory)'), 'first hydration reconciles live state while forced refresh rejects stale BFCache memory');
 ok(refreshSrc.includes('_loadPinnedPageContexts(true)'), 'navigation/tab refresh still force-reads persisted state');
-ok(rememberSrc.includes('_loadPinnedPageContexts(false)') && rememberSrc.includes('_savePinnedPageContexts()'), 'Remember enable hydrates/reconciles before first save');
-ok(clearSrc.includes('_pinnedPageContexts = []') && clearSrc.includes('_ssDel(_PINNED_PAGE_CONTEXT_KEY)'), 'New Chat clears both memory and persisted pin planes');
+ok(syncSrc.includes('_loadPinnedPageContexts(false)') && syncSrc.includes('_savePinnedPageContexts()'), 'the pins of the tab are read before they are saved');
+ok(clearSrc.includes('_pinnedPageContexts = []') && /\[_PINNED_PAGE_CONTEXT_KEY, [^\]]*\]\.forEach\(_ssDel\)/.test(clearSrc), 'New Chat clears both memory and persisted pin planes');
 
 // ----- Actual reconciliation helper runtime -----
 var _PINNED_PAGE_CONTEXT_MAX_ITEMS = 6;

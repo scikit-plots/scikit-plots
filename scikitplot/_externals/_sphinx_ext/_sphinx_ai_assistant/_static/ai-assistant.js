@@ -1812,11 +1812,10 @@
         // mirrored by _SVG_PRINTER / printer.svg.
         printer: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.75C4 1.784 4.784 1 5.75 1h4.5C11.216 1 12 1.784 12 2.75V5h.25A2.75 2.75 0 0 1 15 7.75v3.5A1.75 1.75 0 0 1 13.25 13H12v.25A1.75 1.75 0 0 1 10.25 15h-4.5A1.75 1.75 0 0 1 4 13.25V13H2.75A1.75 1.75 0 0 1 1 11.25v-3.5A2.75 2.75 0 0 1 3.75 5H4V2.75Zm1.5 0V5h5V2.75a.25.25 0 0 0-.25-.25h-4.5a.25.25 0 0 0-.25.25ZM3.75 6.5A1.25 1.25 0 0 0 2.5 7.75v3.5c0 .138.112.25.25.25H4v-.75C4 9.784 4.784 9 5.75 9h4.5c.966 0 1.75.784 1.75 1.75v.75h1.25a.25.25 0 0 0 .25-.25v-3.5a1.25 1.25 0 0 0-1.25-1.25h-8.5Zm1.75 4.25v2.5c0 .138.112.25.25.25h4.5a.25.25 0 0 0 .25-.25v-2.5a.25.25 0 0 0-.25-.25h-4.5a.25.25 0 0 0-.25.25ZM12 8a.75.75 0 1 1 1.5 0A.75.75 0 0 1 12 8Z"/></svg>',
         // ── v0.3 additions — mirror _ICON_META in _static/__init__.py ──────────
-        newChat:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>',
         // Compose / spark variant of "new chat" — additive, inert, for future usage.
         // Filled 16x16 glyph; inline SVG inherits currentColor (dark-mode safe).
         // Mirror of new-chat-compose.svg / _SVG_NEW_CHAT_COMPOSE in _static/__init__.py.
-        newChatCompose: '<svg viewBox="0 0 16 16" fill="none"><path fill="currentColor" d="M13.75 10c0-2.389-.983-4.131-1.696-5.08-.19.437-.74 1.33-2.054 1.33-.765 0-1.3-.334-1.643-.712-.306-.338-.455-.706-.513-.902l-.01-.037c-.097-.36-.176-.738-.253-1.079-.079-.35-.159-.676-.262-.98-.108-.318-.24-.6-.412-.844-.865 1.82-2.002 3.05-2.899 4.151C2.98 7.111 2.25 8.22 2.25 10c0 1.545.923 2.955 2.374 3.831-.074-.277-.115-.565-.123-.855l-.001-.104c0-.957.522-1.784 1.107-2.472.58-.685 1.352-1.371 1.952-1.968l.024-.022c.245-.22.622-.213.858.022.613.61 1.372 1.31 1.956 2.012.575.691 1.103 1.52 1.103 2.428l-.001.104c-.008.29-.049.578-.123.855 1.45-.876 2.374-2.286 2.374-3.831M15 10c0 2.817-2.241 5.046-5.036 5.756l-.133.032c-.297.07-.601-.085-.72-.366-.118-.28-.016-.607.242-.77l.053-.035c.528-.362.824-.967.843-1.674l.001-.07c0-.443-.271-.977-.814-1.63-.416-.5-.92-.99-1.438-1.494-.52.5-1.019.965-1.438 1.46-.533.627-.81 1.164-.81 1.663l.001.071c.02.73.335 1.353.896 1.71.258.163.36.488.241.77-.114.272-.403.425-.691.371l-.028-.006C3.313 15.116 1 12.862 1 10c0-2.22.957-3.611 2.039-4.941C4.119 3.73 5.305 2.473 6.104.4l.014-.033c.073-.16.21-.284.38-.338.181-.057.378-.03.536.076l.074.05c.756.533 1.148 1.26 1.394 1.983.126.37.218.75.299 1.107.083.368.152.703.24 1.03l.008.026c.025.074.096.245.235.398.142.157.356.301.716.301.34 0 .537-.111.66-.222.137-.123.216-.277.26-.385l.012-.036c.03-.094.063-.263.101-.478.018-.1.04-.221.063-.312.009-.035.03-.123.075-.208.013-.026.082-.165.242-.263.097-.06.24-.109.408-.088.142.017.248.078.319.135l.028.023.049.046C12.6 3.575 15 5.996 15 10"/></svg>',
+        newChat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>',
         // Git logomark, from the official asset. `fill="currentColor"` rather
         // than one of the three published fixed-colour variants: the button
         // already carries the accent token, which has a light and a dark value
@@ -3462,6 +3461,7 @@
             // DOM at all — the pill is built lazily by createAIPanel() if the
             // reader later opens and minimizes the panel.
             _applyPanelTriggerVisibility('idle');
+            _bindChats();
             _followStoredJobs();
         }
     }
@@ -10728,11 +10728,8 @@
         window.addEventListener('focus', _schedulePinnedPageContextShelfRefresh);
     }
 
-    function _savePinnedPageContexts() {
-        if (!_persistEnabled()) {
-            _ssDel(_PINNED_PAGE_CONTEXT_KEY);
-            return;
-        }
+    /** The pinned pages of the open chat as they are stored. */
+    function _pinnedPagesToKeep() {
         var total = 0;
         var items = [];
         _pinnedPageContexts.slice(0, _PINNED_PAGE_CONTEXT_MAX_ITEMS).forEach(function (item) {
@@ -10750,10 +10747,23 @@
                 pinnedAt: item.pinnedAt || Date.now()
             });
         });
+        return items;
+    }
+
+    function _savePinnedPagesInTab() {
+        if (!_persistEnabled()) {
+            _ssDel(_PINNED_PAGE_CONTEXT_KEY);
+            return;
+        }
         _ssSet(_PINNED_PAGE_CONTEXT_KEY, JSON.stringify({
             schemaVersion: _PINNED_PAGE_CONTEXT_SCHEMA,
-            items: items
+            items: _pinnedPagesToKeep()
         }));
+    }
+
+    function _savePinnedPageContexts() {
+        _savePinnedPagesInTab();
+        _keepOpenChat();
     }
 
     function _pageContextPinRevision(sourceUrl) {
@@ -16970,7 +16980,7 @@
      * Written by _buildFeedbackBlock submit handler when the user rates an answer.
      * Read by export functions (JSON/HTML) and by _shareAnswer to enrich payloads.
      *
-     * Cleared by clearConversation() alongside _feedbackGivenSet.
+     * It belongs to the open chat, as _feedbackGivenSet does.
      *
      * Schema per entry includes canonical feedbackId + schema-v5 lineage, the
      * rating fields, optional note, originating Q&A/model context, and timestamp.
@@ -17152,53 +17162,50 @@
         return _conversationId;
     }
 
-    var _TRANSCRIPT_PERSIST_PERMISSION_KEY = 'ai-assistant-remember-conversation-this-tab-v1';
     var _TRANSCRIPT_RESTORE_MAX_ENTRIES = 200;
     var _TRANSCRIPT_RESTORE_MAX_TEXT_CHARS = 100000;
     var _TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS = 2000000;
 
-    function _rememberConversationPermission() {
-        var cfg = _cfg();
-        try {
-            var stored = sessionStorage.getItem(_TRANSCRIPT_PERSIST_PERMISSION_KEY);
-            if (stored === 'true') return true;
-            if (stored === 'false') return false;
-            // No explicit reader choice in this tab yet: use the Sphinx site
-            // default.  Default-on preserves a conversation while navigating
-            // documentation pages in the same tab; tab close still clears it.
-            return cfg.panelRememberConversation !== false;
-        } catch (_) {
-            // If sessionStorage is inaccessible we cannot persist safely.
-            return false;
-        }
+    // ── Where chats are kept ─────────────────────────────────────────────────
+    //
+    // The reader chooses, the site sets the first choice:
+    //
+    //   device  in the database of this browser, for some weeks
+    //   tab     in the storage of the tab, until it is closed
+    //   none    in the memory of the page
+    //
+    // With "device" and "tab" the open chat goes along to the next page.
+
+    var _CHAT_PLACES = ['device', 'tab', 'none'];
+    var _CHAT_PLACE_KEY = 'ai-assistant-keep-chats-v1';
+    /** The choice, for a browser that stores none. */
+    var _chatPlaceChosen = null;
+    /** This browser has refused its database. */
+    var _deviceRefused = false;
+
+    /** The places from which readers of this site can choose. */
+    function _chatPlacesOffered() {
+        var offered = _cfg().panelKeepChatsChoices;
+        return _CHAT_PLACES.filter(function (place) { return !Array.isArray(offered) || offered.indexOf(place) >= 0; });
     }
 
-    /**
-     * Conversation persistence requires site feature availability plus either
-     * the configured initial state or the reader's explicit per-tab choice.
-     */
-    function _persistEnabled() {
-        var cfg = _cfg();
-        return cfg.panelPersist !== false && _rememberConversationPermission();
+    /** Where chats are kept now. */
+    function _chatPlace() {
+        var offered = _chatPlacesOffered(), chosen = _chatPlaceChosen;
+        try { chosen = localStorage.getItem(_CHAT_PLACE_KEY) || chosen; } catch (_) {}
+        if (offered.indexOf(chosen) < 0) chosen = _cfg().panelKeepChats || 'tab';
+        if (chosen === 'device' && _deviceRefused) chosen = 'tab';
+        return offered.indexOf(chosen) < 0 ? 'none' : chosen;
     }
 
-    function _setRememberConversationInTab(enabled) {
-        var cfg = _cfg();
-        var allow = cfg.panelPersist !== false && !!enabled;
-        try {
-            // Store both outcomes so an explicit OFF choice is distinguishable
-            // from "no choice yet" when the site default is ON.
-            if (cfg.panelPersist !== false) {
-                sessionStorage.setItem(_TRANSCRIPT_PERSIST_PERMISSION_KEY, allow ? 'true' : 'false');
-            } else {
-                sessionStorage.removeItem(_TRANSCRIPT_PERSIST_PERMISSION_KEY);
-            }
-        } catch (_) { allow = false; }
-        if (allow) {
-            // If this document has not hydrated its pinned-page shelf yet,
-            // restore it now before saving.  This prevents enabling Remember
-            // conversation from overwriting an existing same-tab pin set with
-            // a transient empty in-memory array.
+    /** Whether the open chat goes along to the next page of the tab. */
+    function _persistEnabled() { return _chatPlace() !== 'none'; }
+
+    /** Bring the storage of the tab in line with the choice. */
+    function _syncTabStorage() {
+        if (_persistEnabled()) {
+            if (!_tabIsRead) return;
+            // This page may not have read the pinned pages of the tab yet.
             _loadPinnedPageContexts(false);
             _loadCurrentPageContextExclusions(false);
             _saveTranscript();
@@ -17207,17 +17214,11 @@
             _saveCurrentPageContextExclusions();
             if (_conversationId) _ssSet(_CONVERSATION_ID_KEY, _conversationId);
         } else {
-            _ssDel(_TRANSCRIPT_KEY);
-            _unkeepAnswerFiles(_answerFileKeys(_transcript)); _ssDel(_TRANSCRIPT_COUNT_KEY);
-            _ssDel(_CONVERSATION_ID_KEY);
-            _ssDel(_DRAFT_KEY);
-            _ssDel(_FEEDBACK_STATE_KEY);
-            _ssDel(_PINNED_PAGE_CONTEXT_KEY);
-            _ssDel(_CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY);
-            _ssDel('ai-assistant-active-contribution-review-v1');
+            [_TRANSCRIPT_KEY, _TRANSCRIPT_COUNT_KEY, _CONVERSATION_ID_KEY, _OPEN_CHAT_KEY, _DRAFT_KEY, _FEEDBACK_STATE_KEY,
+                _PINNED_PAGE_CONTEXT_KEY, _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY, _ACTIVE_CONTRIBUTION_REVIEW_KEY,
+                _ACTIVE_FEEDBACK_REVIEW_KEY].forEach(_ssDel);
+            _unkeepAnswerFiles(_answerFileKeys(_transcript));
         }
-        var toggle = document.getElementById('ai-assistant-remember-conversation-toggle');
-        if (toggle) toggle.setAttribute('aria-checked', allow ? 'true' : 'false');
         _renderComposerAttachments();
     }
 
@@ -17293,36 +17294,46 @@
         _restoreDraft();
     }
 
-    /** Persist `_transcript` if persistence is enabled.
+    /**
+     * The messages of the open chat as they are stored.
      *
-     * Live turns may own hundreds of resource rows. Session persistence keeps
-     * exact manifest totals but only the first 24 sanitized rows so a long
-     * remembered conversation cannot amplify attachment metadata into megabytes.
+     * Files and previews live in the memory of the page only. A message can have
+     * hundreds of files; the totals and the first 24 names are kept, so that a long
+     * chat does not grow to megabytes.
      */
+    function _messagesToKeep() {
+        return _transcript.map(function (entry) {
+            var row = Object.assign({}, entry || {});
+            if (row.role === 'user') {
+                var compact = _compactTurnResourceManifest(row.resources || row.attachments);
+                if (compact.totalCount) row.resources = compact;
+                else delete row.resources;
+                delete row.attachments;
+            }
+            delete row.resourceRuntime;
+            return row;
+        });
+    }
+
+    /** Keep the open chat: in this tab, and on the device when chats are kept there. */
     function _saveTranscript() {
+        _noteOpenChat();
+        _saveTranscriptInTab();
+        _keepOpenChat();
+    }
+
+    function _saveTranscriptInTab() {
         if (!_persistEnabled()) return;
         try {
-            var persisted = _transcript.map(function (entry) {
-                var row = Object.assign({}, entry || {});
-                if (row.role === 'user') {
-                    var resourceSource = row.resources || row.attachments;
-                    var compact = _compactTurnResourceManifest(resourceSource);
-                    if (compact.totalCount) row.resources = compact;
-                    else delete row.resources;
-                    delete row.attachments;
-                }
-                // File/Blob handles and preview strings are page-memory-only.
-                delete row.resourceRuntime;
-                return row;
-            });
-            var stored = _ssSet(_TRANSCRIPT_KEY, JSON.stringify(persisted));
-            if (stored) {
+            var persisted = _messagesToKeep();
+            if (_ssSet(_TRANSCRIPT_KEY, JSON.stringify(persisted))) {
                 // An integrity marker, not a duplicate of the data. On reload,
                 // a transcript shorter than its own marker says means the
                 // browser dropped turns -- which otherwise looks exactly like
                 // a complete conversation and is the more dangerous of the two
                 // failures, because nothing about it appears wrong.
                 _ssSet(_TRANSCRIPT_COUNT_KEY, String(persisted.length));
+                _saveOpenChat();
                 _persistenceReportHealthy();
             } else {
                 _persistenceReportUnavailable('quota');
@@ -17372,8 +17383,8 @@
         return missing > 0 ? missing : 0;
     }
 
-    function _saveFeedbackState() {
-        if (!_persistEnabled()) return;
+    /** The ratings of the open chat as they are stored. */
+    function _ratingsToKeep() {
         var out = {};
         Object.keys(_feedbackStore).slice(0, _TRANSCRIPT_RESTORE_MAX_ENTRIES).forEach(function (key) {
             var fb = _feedbackStore[key];
@@ -17394,16 +17405,27 @@
                 feedbackId: String(fb.feedbackId).slice(0, 256)
             };
         });
-        _ssSet(_FEEDBACK_STATE_KEY, JSON.stringify(out));
+        return out;
+    }
+
+    function _saveRatingsInTab() { if (_persistEnabled()) _ssSet(_FEEDBACK_STATE_KEY, JSON.stringify(_ratingsToKeep())); }
+
+    function _saveFeedbackState() {
+        _saveRatingsInTab();
+        _keepOpenChat();
     }
 
     function _loadFeedbackState() {
+        var raw = _persistEnabled() && _transcript.length ? _ssGet(_FEEDBACK_STATE_KEY) : null, ratings = {};
+        if (raw === null) _ssDel(_FEEDBACK_STATE_KEY);
+        else if (raw.length <= 500000) { try { ratings = JSON.parse(raw); } catch (_) {} }
+        _takeRatings(ratings);
+    }
+
+    /** Give the open chat the ratings that were stored with it, as far as they fit its answers. */
+    function _takeRatings(parsed) {
         _feedbackStore = {}; _feedbackGivenSet = new Set();
-        if (!_persistEnabled() || !_transcript.length) { _ssDel(_FEEDBACK_STATE_KEY); return; }
-        var raw = _ssGet(_FEEDBACK_STATE_KEY);
-        if (!raw || raw.length > 500000) return;
         try {
-            var parsed = JSON.parse(raw);
             if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid feedback state');
             Object.keys(parsed).slice(0, _TRANSCRIPT_RESTORE_MAX_ENTRIES).forEach(function (key) {
                 var idx = Number(key); var fb = parsed[key];
@@ -17459,18 +17481,34 @@
      * Defensive: any malformed entry is dropped, never thrown.
      */
     function _loadTranscript() {
-        if (!_persistEnabled()) {
-            _ssDel(_TRANSCRIPT_KEY); _ssDel(_CONVERSATION_ID_KEY); _ssDel(_TRANSCRIPT_COUNT_KEY);
+        _tabIsRead = true;
+        var raw = _persistEnabled() ? _ssGet(_TRANSCRIPT_KEY) : '', restored = null;
+        if (raw === null) return;
+        if (raw && raw.length <= _TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS) { try { restored = _messagesFrom(JSON.parse(raw)); } catch (_) {} }
+        if (!restored) {
+            [_TRANSCRIPT_KEY, _CONVERSATION_ID_KEY, _TRANSCRIPT_COUNT_KEY, _OPEN_CHAT_KEY].forEach(_ssDel);
             return;
         }
-        var raw = _ssGet(_TRANSCRIPT_KEY);
-        if (!raw) return;
-        if (raw.length > _TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS) {
-            _ssDel(_TRANSCRIPT_KEY); _ssDel(_CONVERSATION_ID_KEY); _ssDel(_TRANSCRIPT_COUNT_KEY);
-            return;
+        _transcript = restored;
+        _loadOpenChat();
+        // A truncated restore looks exactly like a complete conversation,
+        // which is why it is the failure worth naming. Reported once, and
+        // only when the marker proves turns are missing.
+        var missing = _persistenceRestoredShortfall(restored.length);
+        if (missing) {
+            showNotification(
+                missing + ' earlier turn' + (missing === 1 ? '' : 's') +
+                ' could not be restored \u2014 browser storage dropped ' +
+                (missing === 1 ? 'it' : 'them') + '. What is shown above is incomplete.', true);
         }
+    }
+
+    /**
+     * Read messages as they were stored. One that is damaged, or was changed by
+     * somebody else, makes the whole chat unreadable: then null.
+     */
+    function _messagesFrom(arr) {
         try {
-            var arr = JSON.parse(raw);
             if (!Array.isArray(arr) || arr.length > _TRANSCRIPT_RESTORE_MAX_ENTRIES) throw new Error('invalid transcript bounds');
             var restored = [];
             for (var i = 0; i < arr.length; i++) {
@@ -17507,21 +17545,8 @@
                     file: e.role === 'assistant' ? _answerFileMeta(e.file) : undefined
                 });
             }
-            _transcript = restored;
-            // A truncated restore looks exactly like a complete conversation,
-            // which is why it is the failure worth naming. Reported once, and
-            // only when the marker proves turns are missing.
-            var missing = _persistenceRestoredShortfall(restored.length);
-            if (missing) {
-                showNotification(
-                    missing + ' earlier turn' + (missing === 1 ? '' : 's') +
-                    ' could not be restored \u2014 browser storage dropped ' +
-                    (missing === 1 ? 'it' : 'them') + '. What is shown above is incomplete.', true);
-            }
-        } catch (_) {
-            _transcript = [];
-            _ssDel(_TRANSCRIPT_KEY); _ssDel(_CONVERSATION_ID_KEY); _ssDel(_TRANSCRIPT_COUNT_KEY);
-        }
+            return restored;
+        } catch (_) { return null; }
     }
 
     /**
@@ -17619,71 +17644,561 @@
         _saveTranscript();
     }
 
+    // ── Chats ────────────────────────────────────────────────────────────────
+    //
+    // To start a new chat or to open an earlier one deletes nothing: the chat that
+    // was open is put away. A chat is a head, for the list, and a body:
+    //
+    //   head  id, site, title, named (by the reader), page {title, url}, began,
+    //         changed, questions, files (names of those on the device), waits (for a
+    //         video), rev, until
+    //   body  id, messages, ratings, pages (pinned)
+    //
+    // On the device the open chat is written after every message, because a tab
+    // that closes writes nothing. `rev` counts the writes: a tab that has seen an
+    // older one does not write over what another tab added. A deleted chat leaves
+    // {id, site, gone, until} there, so that no other tab writes it again.
+    //
+    // The list shows the chats of all three places. So a chat that could not be
+    // moved, or that was kept under an older setting of the site, is not hidden.
+
+    var _OPEN_CHAT_KEY = 'ai-assistant-open-chat-v1';
+    var _CHATS_KEY = 'ai-assistant-chats-v1';
+    var _CHATS_CHANGED_KEY = 'ai-assistant-chats-changed-v1';
+    var _CHATS_MAX = 1000;
+    var _CHAT_TITLE_CHARS = 100;
+    var _DAY_MS = 24 * 60 * 60 * 1000;
+
+    /** What the list says about the open chat beside its messages, or null before the first one. */
+    var _openChat = null;
+    /** Whether this page has read the open chat of the tab. Before, it must not write one: the panel was never opened here. */
+    var _tabIsRead = false;
+    /** The last revision of each chat that this page wrote or read. */
+    var _seenRevs = Object.create(null);
+
+    function _chatDays() { return _safeInt(_cfg().panelKeepChatsDays, 1, 3650, 90); }
+
+    /** Several documentations can share the storage of one address. Each shows its own chats. */
+    function _chatSite() { return _storageScope || String(_cfg().project || ''); }
+
+    /** One line for the list, without what looks like a key. */
+    function _chatTitle(text) {
+        var letters = Array.from(_redactSecrets(String(text || '')).text.replace(/\s+/g, ' ').trim());
+        if (letters.length <= _CHAT_TITLE_CHARS) return letters.join('') || 'Chat without words';
+        return letters.slice(0, _CHAT_TITLE_CHARS).join('').replace(/\s+\S*$/, '') + '\u2026';
+    }
+
+    /** Give the open chat its title, its page and its beginning, with its first message. */
+    function _noteOpenChat() {
+        if (_openChat || !_transcript.length) return;
+        var first = _transcript[0];
+        _openChat = {
+            title: _chatTitle(first.displayText || first.text), named: false, began: first.ts || Date.now(), rev: 0,
+            page: { title: _currentContextPageTitle(), url: _currentContextPageUrl() }
+        };
+    }
+
+    function _saveOpenChat() { if (_persistEnabled()) _ssSet(_OPEN_CHAT_KEY, JSON.stringify(_openChat)); }
+
+    /** Read what the tab knows about the open chat. */
+    function _loadOpenChat() {
+        var kept = null;
+        try { kept = JSON.parse(_ssGet(_OPEN_CHAT_KEY)); } catch (_) {}
+        if (!_transcript.length || !kept || typeof kept.title !== 'string') return;
+        _openChat = kept;
+        _seenRevs[_getConversationId()] = kept.rev;
+    }
+
+    /** The head of the open chat, or null when nothing was said yet. */
+    function _openChatHead() {
+        _noteOpenChat();
+        return _openChat && {
+            id: _getConversationId(), site: _chatSite(), title: _openChat.title, named: _openChat.named === true, page: _openChat.page,
+            began: _openChat.began, changed: Math.max.apply(null, _transcript.map(function (one) { return one.ts || 0; })),
+            questions: _transcript.filter(function (one) { return one.role === 'user'; }).length,
+            files: _answerFileKeys(_transcript), waits: _transcript.some(_waitsForFile), rev: _openChat.rev || 0
+        };
+    }
+
+    /** The open chat as it is kept beside the others, or null. What looks like a key stays out. */
+    function _openChatRecord() {
+        var head = _openChatHead();
+        return head && {
+            head: head,
+            body: {
+                id: head.id, ratings: _ratingsToKeep(), pages: _pinnedPagesToKeep(),
+                messages: _messagesToKeep().map(function (one) {
+                    one.text = _redactSecrets(one.text).text;
+                    if (one.displayText) one.displayText = _redactSecrets(one.displayText).text;
+                    return one;
+                })
+            }
+        };
+    }
+
+    // The tab and the page.
+
+    /** The memory of the page, used like the storage of a tab. */
+    var _pageMemory = (function () {
+        var held = Object.create(null);
+        return {
+            getItem: function (key) { return key in held ? held[key] : null; },
+            setItem: function (key, value) { held[key] = value; },
+            removeItem: function (key) { delete held[key]; }
+        };
+    }());
+
+    /** Chats that are put away in *storage*, that of the tab or the memory of the page. */
+    function _chatShelf(storage) {
+        function heads() {
+            try {
+                return JSON.parse(storage.getItem(_CHATS_KEY) || '[]').filter(function (head) { return head && typeof head.title === 'string'; });
+            } catch (_) { return []; }
+        }
+        function set(rows) {
+            if (rows.length) storage.setItem(_CHATS_KEY, JSON.stringify(rows));
+            else storage.removeItem(_CHATS_KEY);
+        }
+        function remove(ids) {
+            try {
+                ids.forEach(function (id) { storage.removeItem(_CHATS_KEY + ':' + id); });
+                set(heads().filter(function (head) { return ids.indexOf(head.id) < 0; }));
+            } catch (_) {}
+        }
+        return {
+            heads: heads,
+            remove: remove,
+            read: function (id) {
+                var head = heads().filter(function (one) { return one.id === id; })[0], body = null;
+                try { body = JSON.parse(storage.getItem(_CHATS_KEY + ':' + id)); } catch (_) {}
+                return head && body ? { head: head, body: body } : null;
+            },
+            /** Keep a chat; the oldest ones make room for it. False when it has no room even alone: then they stay. */
+            put: function (chat) {
+                var others = heads().filter(function (head) { return head.id !== chat.head.id; }), gone = [];
+                for (;;) {
+                    try {
+                        storage.setItem(_CHATS_KEY + ':' + chat.head.id, JSON.stringify(chat.body));
+                        set([chat.head].concat(others));
+                        return true;
+                    } catch (_) {
+                        var oldest = others.pop(), key = oldest && _CHATS_KEY + ':' + oldest.id;
+                        if (!oldest) break;
+                        gone.push([key, storage.getItem(key)]);
+                        storage.removeItem(key);
+                    }
+                }
+                remove([chat.head.id]);
+                try { gone.forEach(function (one) { storage.setItem(one[0], one[1]); }); } catch (_) {}
+                return false;
+            },
+            change: function (id, change) {
+                try { set(heads().map(function (head) { return head.id === id ? Object.assign(head, change) : head; })); } catch (_) {}
+            }
+        };
+    }
+    var _tabShelf = _chatShelf(sessionStorage || _pageMemory), _pageShelf = _chatShelf(_pageMemory);
+
+    // The device.
+
+    /** Other tabs look at their open chat again when this value changes. */
+    function _tellOtherTabs() {
+        try { localStorage.setItem(_CHATS_CHANGED_KEY, Date.now() + ' ' + Math.floor(performance.now() * 1000)); } catch (_) {}
+    }
+
+    /** The heads of the chats of this site that are on the device. */
+    async function _headsOnDevice() {
+        var rows = await _onDevice(['heads'], 'readonly', function (db) { return db.heads.getAll(); });
+        return rows.filter(function (head) { return !head.gone && head.site === _chatSite(); });
+    }
+
     /**
-     * R3 — Clear the conversation WITHOUT a page refresh.
-     * Resets the single source of truth and rebuilds the body to its
-     * initial welcome/suggestions state.
+     * Write a chat to the device. When another tab has gone on with it, that
+     * version stays, and this one is written as a chat of its own.
      *
-     * Notes
-     * -----
-     * Developer: The speak banner lives on the panel element (not the body),
-     *   so body.innerHTML = '' does NOT remove it.  However _dismissSpeakBanner()
-     *   sets banner.style.display = 'none' when the user sends their first message.
-     *   That inline style persists across resets, leaving the banner invisible on
-     *   a fresh conversation.  We must explicitly restore it here so the banner
-     *   reappears every time the user starts a new chat session.
+     * @returns {Promise<object|null>} The head as it was written; null when the
+     *     chat was deleted in another tab.
      */
-    function clearConversation() {
+    async function _writeToDevice(chat) {
+        var seen = _seenRevs[chat.head.id] || chat.head.rev;
+        var head = Object.assign({}, chat.head, { rev: seen + 1, until: Date.now() + _chatDays() * _DAY_MS });
+        var there = await _onDevice(['heads', 'bodies'], 'readwrite', function (db) {
+            var asked = db.heads.get(head.id);
+            asked.onsuccess = function () {
+                var found = asked.result;
+                if (found && (found.gone || found.rev !== seen)) return;
+                // It may have got its name in another tab.
+                if (found && found.named) Object.assign(head, { title: found.title, named: true });
+                db.heads.put(head);
+                db.bodies.put(chat.body);
+            };
+            return asked;
+        });
+        if (there && there.gone) return null;
+        // A tab that the reader copied has the same chats: nothing to add.
+        if (there && there.rev !== seen && there.changed === head.changed) head = there;
+        else if (there && there.rev !== seen) {
+            var id = _newConversationId();
+            return _writeToDevice({ head: Object.assign({}, chat.head, { id: id, rev: 0 }), body: Object.assign({}, chat.body, { id: id }) });
+        }
+        _seenRevs[head.id] = head.rev;
+        _deviceMark(true);
+        return head;
+    }
+
+    var _deviceFailureSaid = false;
+
+    /** The device has not taken a chat. Said once; the chat goes on in the tab. */
+    function _sayDeviceFails() {
+        if (_deviceFailureSaid) return;
+        _deviceFailureSaid = true;
+        showNotification((_deviceRefused ? 'This browser keeps nothing for this site.' : 'There is no more room on this device.') +
+            ' This chat stays until you close the tab.', true);
+    }
+
+    var _openChatWaits = false;
+
+    /** Bring the device up to date with the open chat, when chats are kept there. */
+    function _keepOpenChat() {
+        if (_openChatWaits || _chatPlace() !== 'device' || !_transcript.length) return;
+        _openChatWaits = true;
+        _inTurn(async function () {
+            _openChatWaits = false;
+            var chat = _chatPlace() === 'device' && _openChatRecord();
+            if (!chat) return;
+            var head = await _writeToDevice(chat);
+            if (!head || _conversationId !== chat.head.id) return;      // deleted, or another chat is open by now
+            if (head.id !== _conversationId) {
+                _conversationId = head.id;
+                if (_persistEnabled()) _ssSet(_CONVERSATION_ID_KEY, _conversationId);
+                showNotification('You went on with this chat in another tab. Here it is a chat of its own from now on.');
+            }
+            Object.assign(_openChat, { title: head.title, named: head.named, rev: head.rev });
+            _saveOpenChat();
+            _tellOtherTabs();
+        }).catch(_sayDeviceFails);
+    }
+
+    // What the reader does with them.
+
+    /** Keep a chat beside the open one, where chats are kept. */
+    function _putAway(chat) {
+        function here() { if (_chatPlace() === 'none' || !_tabShelf.put(chat)) _pageShelf.put(chat); }
+        if (_chatPlace() !== 'device') { here(); return; }
+        _inTurn(function () { return _writeToDevice(chat); }).catch(function () { _sayDeviceFails(); here(); });
+    }
+
+    /** All chats but the open one, the last one first. */
+    async function _otherChats() {
+        await _deviceWork;
+        var rows = _tabShelf.heads().concat(_pageShelf.heads()), found = Object.create(null);
+        try { if (_deviceMayHold()) rows = rows.concat(await _headsOnDevice()); } catch (_) {}
+        rows.forEach(function (head) {
+            if (head.site !== _chatSite() || (_transcript.length && head.id === _conversationId)) return;
+            if (!found[head.id] || found[head.id].changed < head.changed) found[head.id] = head;
+        });
+        return Object.keys(found).map(function (id) { return found[id]; }).sort(function (a, b) { return b.changed - a.changed; });
+    }
+
+    /** Return {head, body} of a chat that is put away, or null. */
+    async function _readChat(id) {
+        await _deviceWork;
+        var found = [_tabShelf.read(id), _pageShelf.read(id)];
+        try {
+            found.push(_deviceMayHold() && await _onDevice(['heads', 'bodies'], 'readonly', function (db) {
+                var head = db.heads.get(id), body = db.bodies.get(id);
+                return function () { return head.result && !head.result.gone && body.result ? { head: head.result, body: body.result } : null; };
+            }));
+        } catch (_) {}
+        return found.filter(Boolean).sort(function (a, b) { return b.head.changed - a.head.changed; })[0] || null;
+    }
+
+    /** Make *chat* the open one. *messages* are its messages after the check. */
+    function _takeChat(chat, messages) {
+        var head = chat.head;
+        _transcript = messages;
+        _conversationId = head.id;
+        _openChat = { title: head.title, named: head.named, began: head.began, rev: head.rev, page: head.page };
+        _seenRevs[head.id] = head.rev;
+        _takeRatings(chat.body.ratings);
+        _pinnedPageContexts = _mergePinnedPageContextSets(Array.isArray(chat.body.pages) ? chat.body.pages : [], []);
+        _pinnedPageContextsLoaded = true;
+        if (_persistEnabled()) _ssSet(_CONVERSATION_ID_KEY, head.id);
+        _saveTranscriptInTab();
+        _saveRatingsInTab();
+        _savePinnedPagesInTab();
+        _drawOpenChat();
+    }
+
+    /** Draw the open chat, or the greeting when there is none, and say so to the other views. */
+    function _drawOpenChat() {
+        _renderComposerAttachments();
+        _dispatchAssistantEvent(new CustomEvent('ai-assistant-conversation-reset', { detail: { conversationId: _getConversationId() } }));
+        var body = document.getElementById('ai-assistant-panel-body');
+        if (!body) return;
+        body.innerHTML = '';
+        if (_transcript.length) { _replayTranscript(body); return; }
+        _renderWelcome(body);
+        body.scrollTop = 0;
+    }
+
+    /**
+     * Empty the panel. Its chat is put away, or with *forget* deleted. What the
+     * reader has typed and not sent stays in the field, with the files added to it.
+     */
+    function _closeOpenChat(forget) {
         _setQuestionWaits(false);
-        _endRunningAnswer('conversation-cleared', 'Stopped because the conversation was cleared');
+        // The field may hold a question of this chat that is being changed.
+        _finishEditing();
+        _endRunningAnswer(forget ? 'conversation-cleared' : 'superseded', 'Stopped because another chat was opened');
         _panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;
+        if (forget) _forgetAnswerFiles(_transcript);
+        else if (_transcript.length) _putAway(_openChatRecord());
         _generatedArtifactLedger = Object.create(null);
         _generatedArtifactRefs = Object.create(null);
         _pageContextConversationGeneration += 1;
         _pagesReviewed = { key: null, action: '' };
         _pageContextPinRevisions = Object.create(null);
         _releaseAllTurnResourceRuntime();
-        _forgetAnswerFiles(_transcript);
-        _transcript       = [];
+        _transcript = [];
+        _openChat = null;
         _feedbackGivenSet = new Set();
-        _feedbackStore    = {};                  // v2 — clears all submitted ratings
+        _feedbackStore = {};
         _pinnedPageContexts = [];
         _pinnedPageContextsLoaded = true;
-        _ssDel(_PINNED_PAGE_CONTEXT_KEY);
         _currentPageContextExclusions = [];
         _currentPageContextExclusionsLoaded = true;
-        _ssDel(_CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY);
         _currentPageContextCache = null;
-        _clearComposerAttachments();
-        _renderComposerAttachments();
+        [_PINNED_PAGE_CONTEXT_KEY, _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY, _TRANSCRIPT_KEY, _TRANSCRIPT_COUNT_KEY, _FEEDBACK_STATE_KEY,
+            _OPEN_CHAT_KEY].forEach(_ssDel);
+        _rotateConversationId();
+        _composerAfterAnswer();
+    }
+
+    /** Start a new chat. The one that was open is under "Go on with". */
+    function _startNewChat() {
+        _closeOpenChat(false);
+        _startFresh();
+    }
+
+    /** Show the empty panel as at first, ready for a question. */
+    function _startFresh() {
         if (_currentPageContextActive()) {
             _prepareCurrentPageContextItem(false).then(function () { _renderComposerAttachments(); }).catch(function () {});
         }
-        var attachMenuReset = document.getElementById('ai-assistant-panel-attach-menu');
-        var attachBtnReset = document.getElementById('ai-assistant-panel-attach');
-        if (attachMenuReset) { attachMenuReset.hidden = true; attachMenuReset.setAttribute('data-open', 'false'); }
-        if (attachBtnReset) attachBtnReset.setAttribute('aria-expanded', 'false');
-        _ssDel(_TRANSCRIPT_KEY);
-        _ssDel(_FEEDBACK_STATE_KEY);
-        var nextConversationId = _rotateConversationId();
-        // Share panels are panel-lifetime DOM.  Tell them immediately that any
-        // session/permanent/global link UI belongs to the old conversation so
-        // it cannot remain visible after New chat / Clear conversation.
-        try {
-            _dispatchAssistantEvent(new CustomEvent(
-                'ai-assistant-conversation-reset',
-                { detail: { conversationId: nextConversationId } }
-            ));
-        } catch (_e) {}
-        var body = document.getElementById('ai-assistant-panel-body');
-        if (!body) return;
-        body.innerHTML = '';
-        _renderWelcome(body);
-        // Restore the speak hint. `_dismissSpeakBanner()` collapses the row when
-        // the reader sends a message; a cleared conversation is a fresh start,
-        // so it expands again exactly as on first load. The inline display is
-        // also cleared, for a hint put away by the older code path before this
-        // panel was rebuilt.
+        _drawOpenChat();
+        _expandSpeakHint();
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (input) input.focus();
+    }
+
+    /** Open an earlier chat; the one that was open is put away. Resolves to whether it could be read. */
+    async function _openKeptChat(id) {
+        if (_transcript.length && id === _conversationId) return true;
+        var chat = await _readChat(id), messages = chat && _messagesFrom(chat.body.messages);
+        if (!messages) {
+            showNotification(chat ? 'This chat is damaged and cannot be opened.' : 'This chat is not here any more.', true);
+            return false;
+        }
+        _closeOpenChat(false);
+        _takeChat(chat, messages);
+        // It is the open one now.
+        _tabShelf.remove([id]);
+        _pageShelf.remove([id]);
+        return true;
+    }
+
+    /** The messages of those of *heads* that have files; the open chat has its own. */
+    async function _messagesWithFiles(heads) {
+        var made = heads.filter(function (head) { return head.files && head.files.length && head.id !== _conversationId; }), messages = [];
+        for (var i = 0; i < made.length; i++) {
+            var chat = await _readChat(made[i].id);
+            if (chat) messages = messages.concat(_messagesFrom(chat.body.messages) || []);
+        }
+        return messages;
+    }
+
+    /** Remove the files of deleted messages, and stop a video that nobody will see. The open chat keeps what it shows. */
+    function _forgetFilesOf(messages) {
+        var shown = _answerFileKeys(_transcript);
+        _forgetAnswerFiles(messages.filter(function (one) { return !one.file || shown.indexOf(one.file.key) < 0; }));
+    }
+
+    /** Delete the chats of *heads*, wherever they are, in every tab. */
+    async function _deleteChats(heads) {
+        var ids = heads.map(function (head) { return head.id; }), messages = await _messagesWithFiles(heads);
+        if (_transcript.length && ids.indexOf(_conversationId) >= 0) {
+            _closeOpenChat(true);
+            _startFresh();
+        }
+        _tabShelf.remove(ids);
+        _pageShelf.remove(ids);
+        if (_deviceMayHold()) {
+            await _inTurn(function () {
+                return _onDevice(['heads', 'bodies'], 'readwrite', function (db) {
+                    ids.forEach(function (id) {
+                        db.bodies.delete(id);
+                        db.heads.put({ id: id, site: _chatSite(), gone: Date.now(), until: Date.now() + _chatDays() * _DAY_MS });
+                    });
+                });
+            });
+            _tellOtherTabs();
+        }
+        _forgetFilesOf(messages);
+    }
+
+    /** The device forgets the chats of this site, and which were deleted: they are kept elsewhere from now on. */
+    async function _leaveDevice() {
+        await _deviceWork;
+        var messages;
+        try { messages = await _messagesWithFiles(await _headsOnDevice()); } catch (error) {
+            if (_deviceMark()) throw error;
+            return;         // a browser that refuses its database holds nothing
+        }
+        await _inTurn(function () {
+            return _onDevice(['heads', 'bodies'], 'readwrite', function (db) {
+                var asked = db.heads.getAll();
+                asked.onsuccess = function () {
+                    asked.result.forEach(function (head) {
+                        if (head.site !== _chatSite()) return;
+                        db.heads.delete(head.id);
+                        db.bodies.delete(head.id);
+                    });
+                };
+            });
+        });
+        _forgetFilesOf(messages);
+    }
+
+    /** Change what the list says about a chat. */
+    async function _changeHead(id, change) {
+        _tabShelf.change(id, change);
+        _pageShelf.change(id, change);
+        if (!_deviceMayHold()) return;
+        await _inTurn(function () {
+            return _onDevice(['heads'], 'readwrite', function (db) {
+                var asked = db.heads.get(id);
+                asked.onsuccess = function () { if (asked.result && !asked.result.gone) db.heads.put(Object.assign(asked.result, change)); };
+            });
+        });
+    }
+
+    /** Give a chat another name. */
+    function _renameChat(head, name) {
+        var change = { title: _chatTitle(name), named: true };
+        if (head.id === _conversationId && _openChat) {
+            Object.assign(_openChat, change);
+            _saveOpenChat();
+        }
+        return _changeHead(head.id, change);
+    }
+
+    /** Letters to compare: without case and accents. */
+    function _plainLetters(text) {
+        return String(text || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+    }
+
+    /** Those of *heads* in which every word of *text* occurs: in the title, the page or what was said. */
+    async function _chatsWith(text, heads) {
+        var words = _plainLetters(text).split(/\s+/).filter(Boolean), found = Object.create(null), byId = Object.create(null);
+        function look(head, body) {
+            if (!head || !body || found[head.id]) return;
+            var said = Array.isArray(body.messages) ? body.messages.map(function (one) { return one && one.text; }) : [];
+            var all = _plainLetters([head.title, head.page && head.page.title].concat(said).join('\n'));
+            if (words.every(function (word) { return all.indexOf(word) >= 0; })) found[head.id] = true;
+        }
+        heads.forEach(function (head) {
+            byId[head.id] = head;
+            [_tabShelf, _pageShelf].forEach(function (shelf) { look(head, (shelf.read(head.id) || {}).body); });
+        });
+        if (_transcript.length) look(byId[_conversationId], { messages: _transcript });
+        if (_deviceMayHold()) {
+            try {
+                await _onDevice(['bodies'], 'readonly', function (db) {
+                    var cursor = db.bodies.openCursor();
+                    cursor.onsuccess = function () {
+                        if (!cursor.result) return;
+                        look(byId[cursor.result.key], cursor.result.value);
+                        cursor.result.continue();
+                    };
+                });
+            } catch (_) {}
+        }
+        return heads.filter(function (head) { return found[head.id]; });
+    }
+
+    /** Move the chats of this tab and page to where chats are kept now. */
+    function _moveChats() {
+        var place = _chatPlace();
+        [[_tabShelf, 'tab'], [_pageShelf, 'none']].forEach(function (from) {
+            if (from[1] === place) return;
+            from[0].heads().forEach(function (head) {
+                var chat = from[0].read(head.id);
+                from[0].remove([head.id]);
+                if (chat) _putAway(chat);
+            });
+        });
+    }
+
+    /** The reader chooses where chats are kept. Those on the device do not stay there when it is another place. */
+    async function _chooseChatPlace(place) {
+        _chatPlaceChosen = place;
+        _deviceRefused = _deviceFailureSaid = false;
+        try { localStorage.setItem(_CHAT_PLACE_KEY, place); } catch (_) {}
+        var failure = null;
+        if (place === 'device') {
+            // The browser may then not clear it when the disk is full. Firefox asks the reader.
+            try { navigator.storage.persist().catch(function () {}); } catch (_) {}
+        } else {
+            try { await _leaveDevice(); } catch (error) { failure = error; }
+        }
+        _moveChats();
+        _syncTabStorage();
+        await _deviceWork;
+        _tellOtherTabs();
+        if (failure) throw failure;
+    }
+
+    /**
+     * Another tab may have gone on with the open chat, or have deleted it. Look
+     * when this page is seen again, and when the other tab says so.
+     */
+    async function _lookAtOpenChat() {
+        // Before the panel is opened, the chat is only in the storage of the tab.
+        function open() { return _tabIsRead ? _transcript.length && _conversationId : _ssGet(_TRANSCRIPT_KEY) && _ssGet(_CONVERSATION_ID_KEY); }
+        var id = open(), there;
+        if (document.visibilityState === 'hidden' || _chatPlace() !== 'device' || !id) return;
+        await _deviceWork;
+        try { there = await _onDevice(['heads'], 'readonly', function (db) { return db.heads.get(id); }); } catch (_) { return; }
+        if (id !== open() || _answerRuns()) return;
+        if (there && there.gone) {
+            _closeOpenChat(true);
+            if (!_tabIsRead) return;
+            _drawOpenChat();
+            showNotification('This chat was deleted in another tab.');
+        } else if (!_tabIsRead) {
+            return;
+        } else if (there && there.rev > (_seenRevs[id] || 0)) {
+            var chat = await _readChat(id), messages = chat && _messagesFrom(chat.body.messages);
+            if (messages && id === _conversationId && !_answerRuns()) _takeChat(chat, messages);
+        } else if (!there || there.changed < _openChatHead().changed) {
+            _keepOpenChat();        // the page before this one was left before it could write
+        }
+    }
+
+    /** "Back" shows a page as it was left. The tab may have gone on with the chat since, or have begun another. */
+    function _readTabAgain() {
+        if (!_tabIsRead || !_persistEnabled() || (_ssGet(_CONVERSATION_ID_KEY) === _conversationId &&
+                Number(_ssGet(_TRANSCRIPT_COUNT_KEY)) === _transcript.length)) return;
+        _transcript = [];
+        _openChat = _conversationId = null;
+        _loadTranscript();
+        _loadFeedbackState();
+        _drawOpenChat();
+    }
+
+    /** Show the hint about speaking in full again: _dismissSpeakBanner() put it away with the first question. */
+    function _expandSpeakHint() {
         var speakRowEl = document.querySelector('.ai-assistant-panel-speak-row');
         if (speakRowEl) {
             speakRowEl.setAttribute('data-collapsed', 'false');
@@ -17696,11 +18211,6 @@
         }
         var banner = document.getElementById('ai-assistant-panel-speak-banner');
         if (banner) { banner.style.display = ''; }
-        var input = document.getElementById('ai-assistant-panel-input');
-        _parkedDraft = null;
-        _updateEditNote();
-        if (input) { input.value = ''; _updateSendBtnState(); input.focus(); }
-        showNotification('Conversation cleared', false);
     }
 
     /**
@@ -20478,14 +20988,16 @@
         if (custom) return custom;
         var active = _getActiveModel(cfg);
         if (!cfg.panelApiEnabled || _stubUsesLocalFallback(cfg, active)) {
-            return 'Local chat. This conversation stays in this browser tab; this model reply makes no network request.';
+            return 'Local chat: this model makes no network request. ' + _chatPlaceText(_chatPlace()).stay;
         }
         // Once an endpoint can accept bounded history, the old sentence is no
         // longer the whole truth, and a privacy notice that understates what
         // leaves the browser is worse than none. What actually went with each
         // request is named per turn in that turn's activity receipt; this
         // notice states the boundary, the receipt states the instance.
-        return 'Privacy boundary: your message, selected page context, and — when the endpoint supports it — a bounded number of recent turns from this conversation may be sent to the configured AI endpoint. Each turn\u2019s activity panel names exactly what was sent. Retention and AI-training policies depend on that provider.';
+        return 'Privacy boundary: your message, selected page context, and — when the endpoint supports it — a bounded number of recent turns from this conversation may be sent to the configured AI endpoint. Each turn\u2019s activity panel names exactly what was sent. Retention and AI-training policies depend on that provider.' +
+            // The next person at this device should know, too.
+            (_chatPlace() === 'device' ? ' Your chats are kept on this device for ' + _chatDays() + ' days.' : '');
     }
 
     /** Build the compact DuckDuckGo-inspired status row shown once chat starts. */
@@ -20532,7 +21044,7 @@
 
     /**
      * Render the initial welcome + quick-suggestion chips into the body.
-     * Extracted so clearConversation() can rebuild without duplicating logic.
+     * Also drawn anew when a new chat is started.
      * @param {HTMLElement} body
      */
     function _renderWelcome(body) {
@@ -20602,6 +21114,7 @@
             });
             body.appendChild(suggestionsEl);
         }
+        _offerEarlierChats(body);
     }
 
     /**
@@ -24852,24 +25365,6 @@
         }
         chatSub.appendChild(streamToggle.row);
 
-        var rememberDefaultOn = _cfg().panelRememberConversation !== false;
-        var rememberToggle = _buildExtToggleRow(
-            'Remember conversation in this tab',
-            (rememberDefaultOn ? 'ON' : 'OFF') + ' by site default. When enabled, the transcript, the question you are still writing, explicitly pinned documentation-page Markdown snapshots, and bounded current-page include/exclude preferences are stored only in sessionStorage for this tab so same-tab page changes and reloads can restore the conversation context. Images made with your own key are kept in this browser for at most a day, or until you clear the conversation. The automatic current-page PAGE item is live and is not stored as a snapshot unless you pin it. Your explicit choice is remembered only for this tab. Same-origin page scripts can read sessionStorage, so turn this off on pages you do not fully trust.',
-            _persistEnabled(),
-            'ai-assistant-remember-conversation-toggle'
-        );
-        rememberToggle.pill.setAttribute('aria-label', 'Remember conversation in this tab');
-        if (_cfg().panelPersist === false) {
-            rememberToggle.pill.disabled = true;
-            rememberToggle.pill.title = 'Conversation persistence is disabled by site configuration.';
-        } else {
-            rememberToggle.pill.addEventListener('click', function () {
-                _setRememberConversationInTab(!_persistEnabled());
-            });
-        }
-        chatSub.appendChild(rememberToggle.row);
-
         var currentPageDefaultOn = _cfg().panelCurrentPageContext !== false;
         var currentPageToggle = _buildExtToggleRow(
             'Use current page as context',
@@ -26616,17 +27111,21 @@
 
         add(body, 'h4', 'What stays in this browser');
         var list = add(body, 'ul');
-        add(list, 'li', _persistEnabled()
-            ? 'Until this tab closes: the conversation and a question you have not sent. \u201cStart a new chat\u201d deletes both.'
-            : 'The conversation, until you reload or leave the page.');
-        if (_persistEnabled() && _answerFileMark()) {
-            add(list, 'li', 'Images, audio and videos you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
+        var place = _chatPlace(), kept = _chatPlaceText(place);
+        add(list, 'li', 'Your chats. ' + [kept.stay, kept.more].filter(Boolean).join(' ') + ' In \u201cChats\u201d you delete them and choose where they are kept.');
+        if (place !== 'none') {
+            add(list, 'li', 'Until you close this tab: a question you have not sent.');
+            if (_deviceMark()) {
+                add(list, 'li', 'Images, audio and videos you made: ' + (place === 'device' ? 'as long as their chat.'
+                    : 'until you delete their chat, or until the assistant is opened more than a day later.'));
+            }
         }
         add(list, 'li', 'Until you remove it: bookmarks, endpoint profiles, models you added, and your choices in the menus.');
         if (rows.some(function (one) { return one.id === 'share'; })) {
             add(list, 'li', 'The key for deleting a public link, if you ticked the box: until the link ends or you delete it.');
         }
         add(list, 'li', 'Copies and downloads you make.');
+        add(body, 'p', 'Everybody who uses this browser, and every script of this site, can read what stays here.');
 
         add(body, 'h4', 'Warnings about sensitive data');
         add(body, 'p', 'Before a question, a shared conversation or a contribution is sent, the assistant looks for keys, personal ' +
@@ -27971,17 +28470,15 @@
     //
     // A model of the reader's own key may answer with an image, speech or a video.
     // Making one costs the reader money, so it must not be lost to a click on
-    // the next page: while the conversation is remembered, its files are kept
-    // in this browser (IndexedDB), under a random name that only this
-    // conversation knows. They go with the conversation, or when they are a day
-    // old.
+    // the next page: unless nothing is to be kept, its file is in the database of
+    // this browser, under a random name that only its chat knows. It goes with the
+    // chat, or when it is a day old and in no chat that is kept on the device.
 
     /** Characters that take about as long to say as three letters. */
     var _WIDE_CHARS_RE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff01-\uff60\uffe0-\uffe6]/g;
 
-    // The name is from when images were the only kind. A new one would leave the
-    // files that readers have now without anybody who removes them.
-    var _ANSWER_FILE_DB = 'ai-assistant-images';
+    /** What stays in this browser: chats that the reader keeps here, and files of answers. */
+    var _DEVICE_DB = 'ai-assistant-v1';
     var _ANSWER_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
     var _ANSWER_FILE_MAX_BYTES = 17 * 1024 * 1024;   // or ``maxBytes`` of the kind
     /** key -> {blob, url}: the files this page has open. */
@@ -28052,57 +28549,126 @@
         return entries.filter(function (entry) { return entry && entry.file; }).map(function (entry) { return entry.file.key; });
     }
 
-    /** Run *work* on the store of files and return what its request gave. */
-    function _answerFileStore(mode, work) {
+    /**
+     * Run *work* on the database of this browser, in one transaction.
+     *
+     * @param {string[]} names  Of ``heads`` and ``bodies`` (chats) and ``files`` (of answers).
+     * @param {string} mode  ``readonly`` or ``readwrite``.
+     * @param {Function} work  Gets {name: store}. Returns the request whose
+     *     result is wanted, or a function that gives the result at the end.
+     */
+    function _onDevice(names, mode, work) {
         return new Promise(function (resolve, reject) {
-            var open = window.indexedDB.open(_ANSWER_FILE_DB, 1);
-            open.onupgradeneeded = function () { open.result.createObjectStore('images', { keyPath: 'key' }); };
-            open.onerror = function () { reject(open.error); };
+            var open;
+            function refuse(error) { _deviceRefused = true; reject(error); }
+            try { open = window.indexedDB.open(_DEVICE_DB, 1); } catch (error) { refuse(error); return; }
+            open.onupgradeneeded = function () {
+                open.result.createObjectStore('heads', { keyPath: 'id' });
+                open.result.createObjectStore('bodies', { keyPath: 'id' });
+                open.result.createObjectStore('files', { keyPath: 'key' });
+            };
+            open.onerror = function () { refuse(open.error); };
             open.onsuccess = function () {
-                var db = open.result, request, tx;
+                var db = open.result, stores = {}, wanted, tx;
                 try {
-                    tx = db.transaction('images', mode);
-                    request = work(tx.objectStore('images'));
-                } catch (error) { db.close(); reject(error); return; }
-                tx.oncomplete = function () { db.close(); resolve(request ? request.result : undefined); };
+                    tx = db.transaction(names, mode);
+                    names.forEach(function (name) { stores[name] = tx.objectStore(name); });
+                    wanted = work(stores);
+                } catch (error) {
+                    if (tx) tx.abort();     // nothing of half a change stays
+                    db.close();
+                    reject(error);
+                    return;
+                }
+                tx.oncomplete = function () {
+                    db.close();
+                    resolve(typeof wanted === 'function' ? wanted() : wanted && wanted.result);
+                };
                 tx.onabort = function () { db.close(); reject(tx.error); };
             };
         });
     }
 
-    /** The mark that this browser holds files: true, false, or no argument to read it. */
-    function _answerFileMark(value) {
-        try {
-            if (value === undefined) return localStorage.getItem(_ANSWER_FILE_DB) === '1';
-            if (value) localStorage.setItem(_ANSWER_FILE_DB, '1');
-            else localStorage.removeItem(_ANSWER_FILE_DB);
-        } catch (_) {}
-        return !!value;
+    /** What is written to the device, or removed, goes in the order in which it was asked for. */
+    var _deviceWork = Promise.resolve();
+    function _inTurn(work) {
+        var done = _deviceWork.then(work);
+        _deviceWork = done.catch(function () {});
+        return done;
     }
 
-    /** Remove files that no conversation should need any more. */
-    function _sweepAnswerFiles() {
-        // The mark keeps pages of readers who never made a file out of the store.
-        if (!_answerFileMark()) return;
-        _answerFileStore('readwrite', function (store) {
-            var left = 0, cursor = store.openCursor();
-            cursor.onsuccess = function () {
-                var row = cursor.result;
-                if (!row) { if (!left) _answerFileMark(false); return; }
-                if (Date.now() - row.value.ts > _ANSWER_FILE_MAX_AGE_MS) row.delete();
-                else left += 1;
-                row.continue();
-            };
+    /** What this page marked, for a browser whose storage is full or switched off. */
+    var _deviceMarked = false;
+
+    /** The mark that this browser holds something: true, false, or no argument to read it. */
+    function _deviceMark(value) {
+        if (value !== undefined) _deviceMarked = value;
+        try {
+            if (value === undefined) return _deviceMarked || localStorage.getItem(_DEVICE_DB) === '1';
+            if (value) localStorage.setItem(_DEVICE_DB, '1');
+            else localStorage.removeItem(_DEVICE_DB);
+        } catch (_) {}
+        return _deviceMarked;
+    }
+
+    /** Whether to look on the device. Pages of readers who left nothing there stay out of the database. */
+    function _deviceMayHold() { return _deviceMark() || _chatPlace() === 'device'; }
+
+    /** The names of the files that the chats of *heads* show. */
+    function _filesOfChats(heads) {
+        var names = Object.create(null);
+        heads.forEach(function (head) { (head.files || []).forEach(function (name) { names[name] = true; }); });
+        return names;
+    }
+
+    /** Remove chats whose time is over, and files of a day ago that no chat on the device shows. */
+    function _tidyDevice() {
+        // Until 2026-12 the files had a database of their own. They were for a day.
+        try {
+            if (localStorage.getItem('ai-assistant-images')) {
+                window.indexedDB.deleteDatabase('ai-assistant-images');
+                localStorage.removeItem('ai-assistant-images');
+            }
+        } catch (_) {}
+        if (!_deviceMayHold()) return;
+        _inTurn(function () {
+            return _onDevice(['heads', 'bodies', 'files'], 'readwrite', function (db) {
+                var asked = db.heads.getAll(), now = Date.now(), latest = now + _chatDays() * _DAY_MS;
+                asked.onsuccess = function () {
+                    var stay = asked.result.filter(function (head) { return head.until > now; }).sort(function (a, b) {
+                        return (b.changed || b.gone || 0) - (a.changed || a.gone || 0);
+                    }).slice(0, _CHATS_MAX);
+                    var needed = _filesOfChats(stay), left = stay.length, cursor = db.files.openCursor();
+                    asked.result.forEach(function (head) {
+                        if (stay.indexOf(head) < 0) {
+                            db.heads.delete(head.id);
+                            db.bodies.delete(head.id);
+                        } else if (head.until > latest && head.site === _chatSite()) {
+                            // This site keeps chats for a shorter time than it did.
+                            db.heads.put(Object.assign(head, { until: latest }));
+                        }
+                    });
+                    cursor.onsuccess = function () {
+                        var row = cursor.result;
+                        if (!row) { if (!left) _deviceMark(false); return; }
+                        if (!needed[row.key] && now - row.value.ts > _ANSWER_FILE_MAX_AGE_MS) row.delete();
+                        else left += 1;
+                        row.continue();
+                    };
+                };
+            });
         }).catch(function () {});
     }
 
-    /** Keep a new file: in the page, and with a remembered conversation in this browser. */
+    /** Keep a new file: in the page, and unless nothing is to be kept, in this browser. */
     async function _keepAnswerFile(key, blob) {
         _answerFiles[key] = { blob: blob, url: URL.createObjectURL(blob) };
         if (!_persistEnabled()) return;
         try {
-            _answerFileMark(true);
-            await _answerFileStore('readwrite', function (store) { store.put({ key: key, blob: blob, ts: Date.now() }); });
+            _deviceMark(true);
+            await _inTurn(function () {
+                return _onDevice(['files'], 'readwrite', function (db) { db.files.put({ key: key, blob: blob, ts: Date.now() }); });
+            });
         } catch (_) {
             showNotification('This browser cannot keep the file. Download it before you leave the page.', true);
         }
@@ -28112,7 +28678,7 @@
     async function _answerFile(key) {
         if (_answerFiles[key]) return _answerFiles[key];
         var row = null;
-        try { row = await _answerFileStore('readonly', function (store) { return store.get(key); }); } catch (_) {}
+        try { row = await _onDevice(['files'], 'readonly', function (db) { return db.files.get(key); }); } catch (_) {}
         // Another caller may have been faster.
         if (!_answerFiles[key] && row && row.blob) {
             _answerFiles[key] = { blob: row.blob, url: URL.createObjectURL(row.blob) };
@@ -28135,10 +28701,18 @@
         _unkeepAnswerFiles(keys);
     }
 
-    /** Take files out of the browser's store. An open page still shows its own. */
+    /** Take files off the device, unless a chat that is kept there shows them. An open page still shows its own. */
     function _unkeepAnswerFiles(keys) {
-        if (!keys.length || !_answerFileMark()) return;
-        _answerFileStore('readwrite', function (store) { keys.forEach(function (key) { store.delete(key); }); }).catch(function () {});
+        if (!keys.length || !_deviceMayHold()) return;
+        _inTurn(function () {
+            return _onDevice(['heads', 'files'], 'readwrite', function (db) {
+                var asked = db.heads.getAll();
+                asked.onsuccess = function () {
+                    var needed = _filesOfChats(asked.result);
+                    keys.forEach(function (key) { if (!needed[key]) db.files.delete(key); });
+                };
+            });
+        }).catch(function () {});
     }
 
     /** Say above the text field which image the next description changes. */
@@ -28202,7 +28776,7 @@
         _answerFile(meta.key).then(function (file) {
             if (!file) {
                 view.remove();
-                about.textContent = 'This file is not kept any more. Files stay for a day, in the browser that made them.';
+                about.textContent = 'This file is not kept any more. It stays for a day in the browser that made it, or as long as a chat that is kept on that device.';
                 return;
             }
             view.addEventListener('error', function () {
@@ -28310,14 +28884,24 @@
         one.views = one.views.filter(function (view) { return view(meta); });
     }
 
+    /** Whether a message waits for a video that is being made. */
+    function _waitsForFile(entry) { return !!(entry.file && entry.file.job && !entry.file.job.ended); }
+
     /** A job is over: the message holds *meta* from now on. */
     function _endJob(one, meta) {
         _dropJob(one.meta.key);
         var mine = _transcript.filter(function (entry) { return entry.file && entry.file.key === meta.key; });
         mine.forEach(function (entry) { entry.file = meta; });
-        // Before the panel is opened, the conversation is only in the store: it
-        // must not be replaced, and learns of the file when it is read.
         if (mine.length) _saveTranscript();
+        else {
+            // The panel is closed, or the chat is put away. The chat learns of the
+            // file when it is opened; until then no page asks for it again.
+            _otherChats().then(function (heads) {
+                heads.forEach(function (head) {
+                    if (head.waits && head.files.indexOf(meta.key) >= 0) _changeHead(head.id, { waits: false }).catch(function () {});
+                });
+            });
+        }
         _tellJob(one, 'over', '', meta);
     }
 
@@ -28356,8 +28940,8 @@
             _endJob(one, { key: key, type: file.blob.type, size: file.blob.size });
             if (response) {
                 var body = document.getElementById('ai-assistant-panel-body');
-                if (body && body.getClientRects().length) showNotification('Your video is ready.');
-                else showNotification('Your video is ready. Open the AI Assistant to see it.', false, 10000);
+                if (!body || !body.getClientRects().length) showNotification('Your video is ready. Open the AI Assistant to see it.', false, 10000);
+                else showNotification(_answerFileKeys(_transcript).indexOf(key) >= 0 ? 'Your video is ready.' : 'Your video is ready. It is in an earlier chat: see \u201cChats\u201d.');
             }
         } catch (error) {
             if (_answerJobs[key] !== one) return;
@@ -28373,19 +28957,28 @@
     }
 
     /**
-     * Follow the jobs of the stored conversation on a page where the panel is
-     * not open: providers do not keep a video for long.
+     * Follow the videos that chats wait for, on a page where the panel is not
+     * open and for chats that are put away: a provider keeps a video for a short
+     * time, and it is paid.
      */
     function _followStoredJobs() {
         if (!_persistEnabled()) return;
+        function follow(messages) {
+            messages.forEach(function (entry) {
+                var meta = entry && entry.role === 'assistant' ? _answerFileMeta(entry.file) : null;
+                if (meta && _waitsForFile({ file: meta })) _followJob(meta);
+            });
+        }
         try {
             var stored = _ssGet(_TRANSCRIPT_KEY) || '';
-            if (stored.indexOf('"job":{') < 0) return;
-            JSON.parse(stored).forEach(function (entry) {
-                var meta = entry && entry.role === 'assistant' ? _answerFileMeta(entry.file) : null;
-                if (meta && meta.job && !meta.job.ended) _followJob(meta);
-            });
+            if (stored.indexOf('"job":{') >= 0) follow(JSON.parse(stored));
         } catch (_) {}
+        if (!_deviceMark() && !_tabShelf.heads().length) return;
+        _otherChats().then(function (heads) {
+            heads.forEach(function (head) {
+                if (head.waits) _readChat(head.id).then(function (chat) { if (chat) follow(chat.body.messages); });
+            });
+        });
     }
 
     /** Fill *figure* with how a job goes, and with its file when that is here. */
@@ -37185,6 +37778,264 @@
         return sheet;
     }
 
+    // ── The list of chats ─────────────────────────────────────────────────────
+
+    /** What a place means for the reader. */
+    function _chatPlaceText(place) {
+        if (place === 'device') {
+            return { name: 'On this device', stay: 'Kept on this device for ' + _chatDays() + ' days after you last used them.',
+                more: 'Everybody who uses this browser can read them. A browser may delete them earlier: Safari does after seven days of use without a visit to this site.' };
+        }
+        return place === 'tab' ? { name: 'In this tab', stay: 'Kept until you close this tab.' }
+            : { name: 'Nowhere', stay: 'There until you leave or reload this page.' };
+    }
+
+    function _chatPart(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) node.className = 'ai-assistant-panel-' + cls;
+        if (text) node.textContent = text;
+        if (tag === 'button') node.type = 'button';
+        return node;
+    }
+
+    /** A button of the list. */
+    function _chatButton(cls, text, press) {
+        var button = _chatPart('button', cls, text);
+        button.addEventListener('click', press);
+        return button;
+    }
+
+    /** Open an earlier chat and give the keyboard to the question field. */
+    async function _goOnWith(id) {
+        if (!await _openKeptChat(id)) return false;
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (input) input.focus();
+        return true;
+    }
+
+    /** Under the greeting, before what the site proposes to ask: the last chats, and how long they stay. */
+    async function _offerEarlierChats(body) {
+        var heads = await _otherChats();
+        // The reader may have asked something meanwhile, or opened a chat.
+        if (!heads.length || _transcript.length || !body.querySelector('.ai-assistant-panel-welcome')) return;
+        var before = body.querySelector('.ai-assistant-panel-earlier'), part = _chatPart('section', 'earlier');
+        part.setAttribute('aria-label', 'Earlier chats');
+        part.appendChild(_chatPart('p', '', 'Go on with'));
+        heads.slice(0, 3).forEach(function (head) {
+            part.appendChild(_chatButton('chip', head.title, function () { _goOnWith(head.id); }));
+        });
+        if (heads.length > 3) {
+            part.appendChild(_chatButton('chip', 'All ' + heads.length + ' chats', function (event) {
+                _dispatchAssistantEvent(new CustomEvent('ai-assistant-open-chats', { detail: { opener: event.currentTarget } }));
+            }));
+        }
+        var place = _chatPlace(), note = _chatPart('p', 'earlier-note', _chatPlaceText(place).stay);
+        if (place !== 'device' && !_deviceRefused && _chatPlacesOffered().indexOf('device') >= 0) {
+            note.append(' ', _chatButton('earlier-keep', 'Keep them on this device', async function (event) {
+                event.currentTarget.disabled = true;
+                await _chooseChatPlace('device');
+                _offerEarlierChats(body);
+            }));
+        }
+        part.appendChild(note);
+        if (before) before.replaceWith(part);
+        else body.querySelector('.ai-assistant-panel-welcome').after(part);
+    }
+
+    /** "14:03" for today, else the day. */
+    function _chatTime(ts) {
+        var then = new Date(ts), now = new Date();
+        if (then.toDateString() === now.toDateString()) return then.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return then.toLocaleDateString([], { day: 'numeric', month: 'short', year: then.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+    }
+
+    /** From this many chats on there is a field to search them. */
+    var _CHATS_TO_SEARCH = 8;
+
+    /** The sheet with all chats: open, rename, delete, search, and where they are kept. */
+    function _buildChatsSheet() {
+        var sheet = _chatPart('div', 'privacy');
+        sheet.classList.add('ai-assistant-panel-chats-sheet');
+        sheet.id = 'ai-assistant-panel-chats-sheet';
+        sheet.setAttribute('data-open', 'false');
+        var head = _chatPart('div', 'privacy-head'), menu = _buildSheetHamburgerBtn(sheet, 'chats');
+        var close = _createIconBtn('chats-close', 'Close Chats', ICONS.close);
+        close.addEventListener('click', function () { sheet.setAttribute('data-open', 'false'); });
+        if (menu) head.appendChild(menu);
+        head.append(_chatPart('strong', '', 'Chats'), close);
+
+        var body = _chatPart('div', 'privacy-body'), places = _chatPart('fieldset', 'chat-places'), about = _chatPart('p', 'chat-about');
+        var search = _chatPart('input', 'chat-search'), said = _chatPart('p', 'chat-about'), list = _chatPart('ul', 'chat-list');
+        var foot = _chatPart('div', 'chat-foot');
+        search.type = 'search';
+        search.placeholder = 'Search chats';
+        search.setAttribute('aria-label', 'Search chats');
+        said.setAttribute('role', 'status');
+        list.setAttribute('role', 'list');
+        body.append(places, about, search, said, list, foot);
+        sheet.append(head, body);
+
+        /** Ask in the place of *node* before something is deleted. Resolves to the answer. */
+        function ask(node, question, yes) {
+            return new Promise(function (resolve) {
+                var box = _chatPart('div', 'chat-ask');
+                box.setAttribute('role', 'group');
+                box.setAttribute('aria-label', question);
+                function answer(given) {
+                    return function () { box.remove(); node.hidden = false; resolve(given); };
+                }
+                var keep = _chatButton('ep-io-btn', 'Cancel', answer(false)), go = _chatButton('ep-io-btn', yes, answer(true));
+                go.classList.add('ai-assistant-panel-ep-io-btn--danger');
+                box.append(_chatPart('span', '', question), go, keep);
+                box.addEventListener('keydown', function (event) {
+                    if (event.key !== 'Escape') return;
+                    event.stopPropagation();
+                    keep.click();
+                });
+                node.hidden = true;
+                node.after(box);
+                keep.focus();
+            });
+        }
+
+        async function remove(heads) {
+            try {
+                await _deleteChats(heads);
+                showNotification(heads.length === 1 ? 'Chat deleted.' : heads.length + ' chats deleted.');
+            } catch (_) {
+                showNotification('This browser did not delete everything. Delete the data of this site in the settings of the browser.', true);
+            }
+        }
+
+        function row(one, at) {
+            var item = _chatPart('li', 'chat-row'), line = _chatPart('div', 'chat-line');
+            var isOpen = _transcript.length > 0 && one.id === _conversationId;
+            var open = _chatButton('chat-open', '', async function () {
+                if (await _goOnWith(one.id)) sheet.setAttribute('data-open', 'false');
+                else draw();
+            });
+            if (isOpen) open.setAttribute('aria-current', 'true');
+            open.append(_chatPart('span', 'chat-title', one.title), _chatPart('span', 'chat-about', [
+                isOpen ? 'Open now' : _chatTime(one.changed), one.questions + (one.questions === 1 ? ' question' : ' questions'),
+                one.page && one.page.title
+            ].filter(Boolean).join(' \u00b7 ')));
+            var rename = _createIconBtn('chat-rename-' + at, 'Rename: ' + one.title, ICONS.editAns);
+            var bin = _createIconBtn('chat-delete-' + at, 'Delete: ' + one.title, ICONS.trash);
+            rename.title = 'Rename';
+            bin.title = 'Delete';
+            rename.addEventListener('click', function () {
+                var form = _chatPart('form', 'chat-ask'), field = _chatPart('input', 'chat-search'), save = _chatPart('button', 'ep-io-btn', 'Save');
+                field.value = one.title;
+                field.maxLength = _CHAT_TITLE_CHARS;
+                field.setAttribute('aria-label', 'Name of this chat');
+                save.type = 'submit';
+                form.append(field, save);
+                form.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    if (field.value.trim()) await _renameChat(one, field.value);
+                    draw(at);
+                });
+                form.addEventListener('keydown', function (event) {
+                    if (event.key !== 'Escape') return;
+                    event.stopPropagation();
+                    draw(at);
+                });
+                line.replaceWith(form);
+                field.focus();
+                field.select();
+            });
+            bin.addEventListener('click', async function () {
+                if (!await ask(line, 'Delete \u201c' + one.title + '\u201d?', 'Delete')) { bin.focus(); return; }
+                await remove([one]);
+                draw(at);
+            });
+            line.append(open, rename, bin);
+            item.appendChild(line);
+            return item;
+        }
+
+        function drawPlaces(others) {
+            var place = _chatPlace(), offered = _chatPlacesOffered(), text = _chatPlaceText(place);
+            places.textContent = '';
+            places.hidden = offered.length < 2;
+            places.appendChild(_chatPart('legend', '', 'Keep my chats'));
+            offered.forEach(function (one) {
+                var label = _chatPart('label'), radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'ai-assistant-keep-chats';
+                radio.value = one;
+                radio.checked = one === place;
+                radio.addEventListener('change', async function () {
+                    var there = place === 'device' ? others.length : 0;
+                    var goes = !there || await ask(places, 'This deletes ' + (there === 1 ? 'the other chat' : there + ' other chats') +
+                        ' from this device.', 'Delete ' + (there === 1 ? 'it' : 'them'));
+                    if (goes) {
+                        try { await _chooseChatPlace(one); } catch (_) {
+                            showNotification('This browser did not delete everything. Delete the data of this site in the settings of the browser.', true);
+                        }
+                    }
+                    await draw();
+                    var now = places.querySelector('input:checked');
+                    if (now) now.focus();
+                });
+                label.append(radio, ' ' + _chatPlaceText(one).name);
+                places.appendChild(label);
+            });
+            about.textContent = [text.stay, text.more].filter(Boolean).join(' ');
+        }
+
+        var turn = 0, waits = 0;
+
+        /** Draw everything anew. *at*: the row that gets the keyboard, after a change to it. */
+        async function draw(at) {
+            var mine = ++turn, others = await _otherChats(), open = _openChatHead();
+            var heads = (open ? [open] : []).concat(others);
+            var found = search.value.trim() && heads.length >= _CHATS_TO_SEARCH ? await _chatsWith(search.value, heads) : heads;
+            if (mine !== turn) return;
+            drawPlaces(others);
+            search.hidden = heads.length < _CHATS_TO_SEARCH;
+            said.textContent = found === heads ? (others.length ? '' : 'Start a new chat, and this one waits here for you.')
+                : found.length + ' of ' + heads.length + ' chats';
+            said.hidden = !said.textContent;
+            list.replaceChildren.apply(list, found.map(row));
+            foot.textContent = '';
+            foot.appendChild(_chatButton('ep-io-btn', 'Start a new chat', function () {
+                sheet.setAttribute('data-open', 'false');
+                _startNewChat();
+            }));
+            if (heads.length > 1) {
+                foot.appendChild(_chatButton('ep-io-btn', 'Delete all', async function () {
+                    if (!await ask(foot, 'Delete all ' + heads.length + ' chats' + (open ? ', also the open one?' : '?'), 'Delete all')) return;
+                    await remove(heads);
+                    draw(0);
+                }));
+            }
+            if (at === undefined) return;
+            var rows = list.querySelectorAll('.ai-assistant-panel-chat-open');
+            (rows[Math.min(at, rows.length - 1)] || foot.firstChild).focus();
+        }
+
+        search.addEventListener('input', function () {
+            clearTimeout(waits);
+            waits = setTimeout(draw, 200);
+        });
+        sheet._beforeOpen = function () { search.value = ''; draw(); };
+        sheet._takePreferredFocus = function () { return list.querySelector('.ai-assistant-panel-chat-open') || foot.firstChild; };
+        return sheet;
+    }
+
+    /** Follow what other tabs do with the chats, and earlier or later pages of this tab. */
+    function _bindChats() {
+        window.addEventListener('storage', function (event) {
+            var key = String(event.key);
+            if (key.endsWith(_CHAT_PLACE_KEY)) { _moveChats(); _syncTabStorage(); }
+            else if (key.endsWith(_CHATS_CHANGED_KEY)) _lookAtOpenChat();
+        });
+        window.addEventListener('pageshow', function (event) { if (event.persisted) _readTabAgain(); });
+        document.addEventListener('visibilitychange', _lookAtOpenChat);
+        _moveChats();
+    }
+
     // ── Phase B: Terms of Service sheet (sibling of privacy sheet) ────────────
 
     /**
@@ -40566,11 +41417,9 @@
         // More disclosure) therefore has one unique, guessable key per row.
         { group: 'primary', section: 'config', icon: 'model',    label: 'Model Configuration',    key: 'M', hook: 'onModel' },
         { group: 'primary', section: 'config', icon: 'endpoint', label: 'Endpoint Configuration', key: 'E', hook: 'onEndpoints' },
+        { group: 'primary', section: 'conversation', icon: 'commentDiscussion', label: 'Chats',    key: 'H', hook: 'onChats' },
         { group: 'primary', section: 'conversation', icon: 'share', label: 'Share',               key: 'S', hook: 'onShare' },
         { group: 'primary', section: 'conversation', icon: 'dataset', label: 'Contribute',         key: 'C', hook: 'onContribute' },
-        { group: 'primary', section: 'conversation', icon: 'trash', label: 'Delete conversation', key: 'D', hook: 'onClear',
-          danger: true,
-          confirm: 'Clear this conversation? The transcript cannot be recovered.' },
 
         // More begins with M, already owned by Model Configuration. O is the
         // next strong mnemonic in “More”, so the disclosure is reachable too.
@@ -40621,8 +41470,7 @@
 
             var item = document.createElement('button');
             item.type = 'button';
-            item.className = 'ai-assistant-panel-hamburger-item' +
-                (spec.danger ? ' ai-assistant-panel-hamburger-item--danger' : '');
+            item.className = 'ai-assistant-panel-hamburger-item';
             item.setAttribute('role', 'menuitem');
             item.dataset.accel = spec.key || '';
 
@@ -40648,19 +41496,11 @@
             }
 
             /**
-             * Run the item's action, closing the menu first.
-             *
-             * Shared by the click handler and the accelerator handler so a
-             * key and a click cannot diverge — including the confirmation,
-             * which a destructive item must not be able to skip just because
-             * it was reached by keyboard.
+             * Run the item's action, closing the menu first. A key and a
+             * click do the same. No item deletes anything: what does, asks in
+             * its sheet, because an isolated panel cannot open a dialog.
              */
             function activate() {
-                if (spec.confirm) {
-                    var ok = false;
-                    try { ok = window.confirm(spec.confirm); } catch (_) { ok = false; }
-                    if (!ok) return;
-                }
                 if (typeof pop._resetMore === 'function') pop._resetMore();
                 pop.setAttribute('data-open', 'false');
                 handler();
@@ -41380,8 +42220,6 @@
         var cfg         = _cfg();
         var title       = cfg.panelTitle       || 'AI Assistant';
         var placeholder = _questionPlaceholder();
-        // Quick-suggestion chips are now built by _renderWelcome (shared with
-        // clearConversation) so they are no longer constructed here.
         var micSpaceShortcut = cfg.panelMicSpaceShortcut !== false; // default true
         var hasSpeech   = _canSpeak(cfg);
 
@@ -41458,11 +42296,11 @@
         closeBtn.setAttribute('aria-keyshortcuts', 'Escape');
         closeBtn.title = 'Close ' + _escapeHtml(title) + ' (Esc)';
 
-        // R3: clear conversation without page refresh ("Start a new chat").
-        var newChatBtn = _createIconBtn('new-chat', 'Start a new chat', ICONS.newChatCompose);
+        // The chat that is open is put away, not deleted.
+        var newChatBtn = _createIconBtn('new-chat', 'Start a new chat', ICONS.newChat);
         newChatBtn.title = 'Start a new chat';
         newChatBtn.addEventListener('pointerdown', function () { _hapticFeedback([8]); });
-        newChatBtn.addEventListener('click', clearConversation);
+        newChatBtn.addEventListener('click', _startNewChat);
 
         // R4 v3: multi-format export dropdown (JSON · HTML · TXT).
         // Download mode exports immediately. Share-link mode routes every live
@@ -41837,11 +42675,9 @@
 
         // Load any persisted conversation (single source of truth).  If it
         // is non-empty, replay it; otherwise show the welcome + suggestions.
-        // _renderWelcome is the SAME path used by clearConversation() so the
-        // welcome markup is defined exactly once (no duplication).
         _loadTranscript();
         _loadFeedbackState();
-        _sweepAnswerFiles();
+        _tidyDevice();
         if (_transcript.length > 0) {
             _replayTranscript(body);
         } else {
@@ -43380,6 +44216,8 @@
 
         var shortcutsSheet = _buildKeyboardShortcutsSheet();
         panel.appendChild(shortcutsSheet);
+        var chatsSheet = _buildChatsSheet();
+        panel.appendChild(chatsSheet);
 
         var termsSheet = (cfgRef.panelTerms !== false) ? _buildTermsSheet() : null;
         if (termsSheet) panel.appendChild(termsSheet);
@@ -43424,6 +44262,7 @@
             { key: 'privacy',            sheet: privacySheet,     toolbarId: 'privacy' },
             { key: 'usage-policy',       sheet: usagePolicySheet, toolbarId: 'usage-policy' },
             { key: 'contribution',       sheet: contributionSheet, toolbarId: 'contribution' },
+            { key: 'chats',              sheet: chatsSheet,       toolbarId: 'chats' },
             { key: 'shortcuts',          sheet: shortcutsSheet,   toolbarId: 'shortcuts' },
             { key: 'terms',              sheet: termsSheet,       toolbarId: 'terms' },
             { key: 'share-export',       sheet: shareSheet,       toolbarId: 'share' },
@@ -43612,6 +44451,7 @@
         }());
 
         privacyLink.addEventListener('click', function () { _openSheet(privacySheet); });
+        _assistantEvents.addEventListener('ai-assistant-open-chats', function (event) { _openSheet(chatsSheet, event.detail.opener); });
         (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document)
             .addEventListener('ai-assistant-open-privacy', function (event) {
                 var detail = (event && event.detail) || {};
@@ -43776,9 +44616,7 @@
                         openSheets.forEach(function (sheet) { _closeSheet(sheet); });
                     }
                 },
-                // Destructive, so the registry entry carries a confirm string;
-                // the menu enforces it for both click and accelerator.
-                onClear:     function () { clearConversation(); },
+                onChats:     function () { _openSheet(chatsSheet); },
             });
             panel.appendChild(hamburgerMenuEl);
             // Panel-wide, so the printed keys work from any sheet as well as
@@ -44239,11 +45077,11 @@
             // it belongs to the header of the conversation only.
             if (options.conversation) {
                 var newChat = _makeSheetOverflowAction(
-                    idSuffix, 'new-chat', 'Start a new chat', ICONS.newChatCompose,
+                    idSuffix, 'new-chat', 'Start a new chat', ICONS.newChat,
                     function () {
                         _closeSheetActionOverflow(entry, false);
                         _hapticFeedback([8]);
-                        clearConversation();
+                        _startNewChat();
                     });
                 menu.appendChild(newChat);
 
@@ -44669,6 +45507,7 @@
         _keepKeyboardIn(panel);
         document.body.appendChild(panel);
         _bindDraft();
+        _lookAtOpenChat();
 
         // Context Shelf mount contract: persistence hydration and DOM projection
         // happen only after the panel is connected. This removes the accidental
@@ -50625,6 +51464,8 @@
         if (suggestions) suggestions.remove();
         var pageHelp = body.querySelector('.ai-assistant-pagehelp');
         if (pageHelp) pageHelp.remove();
+        var earlier = body.querySelector('.ai-assistant-panel-earlier');
+        if (earlier) earlier.remove();
         if (firstRealMessage) _ensureFirstMessagePrivacyBanner(body);
 
         // Capture active model for assistant messages.

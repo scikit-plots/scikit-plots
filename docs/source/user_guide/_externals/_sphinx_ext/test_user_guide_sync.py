@@ -105,8 +105,9 @@ def test_documented_core_config_names_exist_in_source_registration() -> None:
             "ai_assistant_llms_txt_full_content",
             "ai_assistant_panel_api_enabled",
             "ai_assistant_panel_api_url",
-            "ai_assistant_panel_persist",
-            "ai_assistant_panel_remember_conversation",
+            "ai_assistant_panel_keep_chats",
+            "ai_assistant_panel_keep_chats_choices",
+            "ai_assistant_panel_keep_chats_days",
             "ai_assistant_isolation_origin",
         },
         "_sphinx_ai_learn": {

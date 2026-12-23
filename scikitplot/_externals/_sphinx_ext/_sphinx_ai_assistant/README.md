@@ -89,15 +89,25 @@ the server-side proxy's secret store.
 
 - **Mouse-resizable**: drag the top-left grip to resize (clamped to the
   viewport, size persisted per tab)
-- **Conversation persistence**: when `ai_assistant_panel_persist = True`, the
-  **Remember conversation in this tab** switch starts from the configurable
-  `ai_assistant_panel_remember_conversation` site default (**True** by default).
-  The reader can override it for the current tab; that explicit ON/OFF choice
-  survives same-tab page navigation but disappears when the tab closes. The
-  transcript stays in `sessionStorage` only, and invalid/oversized stored state
-  fails closed and is cleared.
-- **Start a new chat**: refresh-icon button clears the conversation without a
-  page reload
+- **Chats**: *Start a new chat* deletes nothing. The chat that was open is
+  offered under *Go on with* and is in the list *Chats* (menu, or the key H),
+  where a reader opens, renames, searches and deletes chats. What is typed and
+  not sent stays in the field
+- **Where chats are kept** is the choice of the reader; the site sets the first
+  one with `ai_assistant_panel_keep_chats`:
+
+  | Value | Chats are there | Stored in |
+  |---|---|---|
+  | `"tab"` (default) | until the tab is closed | `sessionStorage` |
+  | `"device"` | 90 days after they were last used (`…_keep_chats_days`) | the browser's database (IndexedDB) |
+  | `"none"` | until the page is left or loaded again | the memory of the page |
+
+  Nothing is written to the device before somebody chose it, and no chat is sent
+  anywhere to be kept. What looks like a key or a password is left out.
+  `ai_assistant_panel_keep_chats_choices = ["tab", "none"]` takes the device out
+  of the choice, for example on the computers of a school. A chat that is
+  deleted goes from every open tab. A chat that goes on in two tabs at once
+  becomes two chats; neither writes over the other
 - **Export as txt**: download the whole conversation as a plain-text file
 - **Copy this answer**: per-answer copy button under each assistant reply
 - **Feedback**: configurable quick + detailed local rating UI with synchronized
@@ -637,10 +647,11 @@ ai_assistant_panel_stub_models = True
 # "A model on the reader's computer".
 ai_assistant_panel_local_models = True
 
-# Conversation persistence capability and default. The transcript remains in
-# sessionStorage only; readers may change the switch for their current tab.
-ai_assistant_panel_persist = True
-ai_assistant_panel_remember_conversation = True
+# Where the chats of a reader are kept: "device", "tab" or "none". The reader can
+# choose another place under "Chats".
+ai_assistant_panel_keep_chats = "tab"
+ai_assistant_panel_keep_chats_choices = ["device", "tab", "none"]
+ai_assistant_panel_keep_chats_days = 90  # on the device, after the last use
 
 # Reader-facing privacy/runtime initial values. A stored reader choice wins.
 ai_assistant_panel_feedback_review_default = (
