@@ -6,7 +6,6 @@
   const WORKFLOW='learn.section-generation.v2';
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
-  const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=String(value??'');return el;};
   const readStorage=key=>{try{return localStorage.getItem(key);}catch{return null;}};
   const textRuntime=()=>window.AI_LEARN_TEXT_GENERATION_API||null;
 
@@ -23,10 +22,6 @@
     for(const key of ['skill','agent','model','generated_at','base_revision','audience','purpose','depth','request_id','edited_at'])if(p[key]!=null&&(typeof p[key]!=='string'||p[key].length>240))return null;
     for(const key of ['audiences','purposes','skills','roles'])if(p[key]!=null&&(!Array.isArray(p[key])||p[key].length>12||p[key].some(item=>typeof item!=='string'||item.length>120)))return null;
     return value;
-  }
-  function renderPlain(prose,body){
-    const blocks=String(body||'').split(/\n\s*\n/).map(v=>v.trim()).filter(Boolean);
-    prose.replaceChildren(...blocks.map(value=>{const p=text('p',value);p.className='learn-section-ai-paragraph';return p;}));
   }
   function contextFor(data,spec,section,originalBody){
     const subject=data.subject||{},rows=Array.isArray(data.search)?data.search:[],byId=new Map(rows.map(row=>[row.id,row]));
@@ -113,7 +108,7 @@
       const generate=one(section,'[data-generate]'),editButton=one(section,'[data-edit]'),discard=one(section,'[data-discard-ai]');
       const edit=one(section,'[data-ai-edit]'),panel=one(section,'[data-section-ai-panel]');
       const parent=section.closest('section'),titleNode=parent&&one(parent,':scope > h2, :scope > h3, :scope > h4');
-      const originalTitle=String(spec.title||id),originalBody=all(prose,':scope > p').map(p=>p.textContent||'').join('\n\n').trim();
+      const originalTitle=String(spec.title||id),originalBody=textRuntime()?.plainText?.(prose)||'',published=[...(prose?.childNodes||[])];
       const originalState=String(section.dataset.state||'empty'),originalStateLabel=stateLabel?stateLabel.textContent:'',originalReview=review?review.textContent:'';
       const legacyKey='learn-page:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':'+String(data.revision||'unknown')+':'+id;
       if(panel)window.AI_LEARN_GENERATION_UI?.bindPublicationCredit?.(panel,{storageKey:'learn-publication-credit:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':section:'+id});
@@ -129,12 +124,12 @@
       }
       function apply(){
         if(draft){
-          setTitle(draft.title);renderPlain(prose,draft.body);if(empty)empty.hidden=true;
+          setTitle(draft.title);textRuntime().renderText(prose,draft.body);if(empty)empty.hidden=true;
           section.dataset.state='ai-draft';if(stateLabel)stateLabel.textContent=draft.provenance.authorship==='ai-assisted'?'AI-assisted draft · review pending':'AI draft · review pending';
           if(review)review.textContent=provenanceText()+' · Published catalog text is unchanged.';
           if(generate)generate.textContent='Regenerate Now';const panelRun=one(panel,'[data-section-ai-run]');if(panelRun)panelRun.textContent='Regenerate Now';if(editButton)editButton.hidden=false;if(discard)discard.hidden=false;expanded(draft.expanded);
         }else{
-          setTitle(originalTitle);renderPlain(prose,originalBody);if(empty)empty.hidden=!!originalBody;section.dataset.state=originalState;if(stateLabel)stateLabel.textContent=originalStateLabel;if(review)review.textContent=originalReview;
+          setTitle(originalTitle);prose.replaceChildren(...published);if(empty)empty.hidden=!!originalBody;section.dataset.state=originalState;if(stateLabel)stateLabel.textContent=originalStateLabel;if(review)review.textContent=originalReview;
           if(generate)generate.textContent='Generate Now';const panelRun=one(panel,'[data-section-ai-run]');if(panelRun)panelRun.textContent='Generate Now';if(editButton)editButton.hidden=true;if(discard)discard.hidden=true;expanded(true);
         }
         const legacyNode=one(section,'[data-section-legacy-note]');if(legacyNode)legacyNode.hidden=!!draft||!legacy;

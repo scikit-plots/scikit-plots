@@ -347,6 +347,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.section-lists</code> (normal) A list is a list: published, in a draft, and after going back to the published text</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. → there are 5 of `[data-section=continue-learning] .learn-prose li`
+3. Press `[data-section=continue-learning] [data-generate]`
+4. Press `[data-section=continue-learning] [data-section-ai-run]`
+5. → `[data-section=continue-learning] [data-section-ai-status]` says `AI draft ready`
+6. Press `[data-section=continue-learning] [data-edit]`
+7. Type into `[data-section=continue-learning] [name=body]`: `- one
+- two
+
+End`
+8. Press `[data-section=continue-learning] [data-ai-edit] [type=submit]`
+9. → there are 2 of `[data-section=continue-learning] .learn-prose li`
+10. Choose `Published text` in `[data-section=continue-learning] .learn-drafts-shown select`
+11. → there are 5 of `[data-section=continue-learning] .learn-prose li`
+
+</details>
+
 <details><summary><code>learn.overview-draft</code> (normal) Write an overview of the whole topic</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model

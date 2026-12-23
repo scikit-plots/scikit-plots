@@ -4,10 +4,9 @@
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
   const readData=page=>{try{return JSON.parse(one(page,'.learn-page-data')?.textContent||'{}');}catch{return{};}};
-  const text=(tag,value)=>{const node=document.createElement(tag);node.textContent=String(value??'');return node;};
   const checked=(root,attr)=>all(root,`input[${attr}]:checked`).map(node=>String(node.getAttribute(attr)||'')).filter(Boolean);
   const api=()=>window.AI_LEARN_TEXT_GENERATION_API||null;
-  function renderPlain(root,value){const blocks=String(value||'').split(/\n\s*\n/).map(row=>row.trim()).filter(Boolean);root.replaceChildren(...blocks.map(row=>text('p',row)));}
+  const renderPlain=(root,value)=>api().renderText(root,value);
   function safeDraft(value){
     if(!value||typeof value!=='object'||value.contract!=='learn.page-overview-draft.v1')return null;
     if(typeof value.body!=='string'||!value.body.trim()||value.body.length>50000)return null;

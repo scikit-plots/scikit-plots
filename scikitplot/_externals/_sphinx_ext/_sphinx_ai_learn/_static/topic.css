@@ -869,7 +869,7 @@ html[data-theme="dark"] .learn-section-ai,body[data-theme="dark"] .learn-section
 .learn-section-ai-status[data-state="warning"] { border-left-color:var(--pst-color-warning,#a45b10); }
 .learn-section-ai-status[data-state="error"] { border-left-color:var(--pst-color-danger,#b42318); }
 .learn-section-ownership-note { margin-top:.8rem; }
-.learn-section-ai-paragraph { white-space:pre-line; }
+.learn-prose p, .learn-prose li, [data-overview-output] > * { white-space:pre-line; }
 @container learn-user-library (max-width:44rem) {
   .learn-section-ai-profile,.learn-generation-request-meta { grid-template-columns:1fr; }
   .learn-section-ai-heading { align-items:stretch; flex-direction:column; }

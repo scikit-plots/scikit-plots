@@ -635,6 +635,29 @@
    ]
   },
   {
+   "id": "learn.section-lists",
+   "title": "A list is a list: published, in a draft, and after going back to the published text",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "count | css: [data-section=continue-learning] .learn-prose li | 5",
+    "click | css: [data-section=continue-learning] [data-generate]",
+    "click | css: [data-section=continue-learning] [data-section-ai-run]",
+    "says | css: [data-section=continue-learning] [data-section-ai-status] | AI draft ready",
+    "click | css: [data-section=continue-learning] [data-edit]",
+    "fill | css: [data-section=continue-learning] [name=body] | - one\n- two\n\nEnd",
+    "click | css: [data-section=continue-learning] [data-ai-edit] [type=submit]",
+    "count | css: [data-section=continue-learning] .learn-prose li | 2",
+    "choose | css: [data-section=continue-learning] .learn-drafts-shown select | Published text",
+    "count | css: [data-section=continue-learning] .learn-prose li | 5"
+   ]
+  },
+  {
    "id": "learn.section-again",
    "title": "The same section again: the reader is asked, and both drafts stay",
    "kind": "edge",
