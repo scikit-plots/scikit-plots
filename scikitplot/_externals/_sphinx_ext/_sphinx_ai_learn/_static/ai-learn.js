@@ -274,7 +274,8 @@
             }
             const file = safeHref((config.files && config.files[id]) || "");
             if (file && (subject.kind === "audio" || subject.kind === "video")) {
-                const player = document.createElement(subject.kind);
+                // A word of the page never becomes the name of an element.
+                const player = document.createElement(subject.kind === "video" ? "video" : "audio");
                 player.controls = true; player.preload = "none"; player.src = file;
                 player.setAttribute("aria-label", subject.title);
                 content.append(player);
