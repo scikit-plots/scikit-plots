@@ -119,6 +119,19 @@
     "topics": "learn-ai/topics/index.html",
     "videos": "learn-ai/videos/index.html"
    }
+  },
+  "stores": {
+   "name": "the template with files in stores",
+   "url": "",
+   "extensions": [
+    "_sphinx_ai_learn"
+   ],
+   "pages": {
+    "videos": "learn-ai/videos/index.html",
+    "whiteboards": "learn-ai/whiteboards/index.html",
+    "a topic with files": "learn-ai/topics/20261001T080000Z-c44ebb8e6eb34ea7/index.html",
+    "a lost recording": "learn-ai/audios/20261002T080000Z-e27d68ab0b8833c0/index.html"
+   }
   }
  },
  "extensions": {

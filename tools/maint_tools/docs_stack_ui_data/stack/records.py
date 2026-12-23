@@ -5,6 +5,7 @@ Give a copy of the template many records, or none, for ``docs_stack_ui.py``.
 
     records.py many FOLDER     # 14 trees beside the template's own topics
     records.py empty FOLDER    # a site that its author has just begun
+    records.py stores FOLDER   # one topic, and all its files in stores
 
 A list is written in pages of twelve. With the template's two topics, *many*
 has sixteen: the last four, by identifier, are on the second page. They hold
@@ -13,14 +14,21 @@ what goes wrong there: the newest topic, a category that no other topic has
 make the other kinds of lists; one title is a word wider than a phone. The videos
 belong to the topic *Yew*.
 
+*stores* keeps its files outside the site, as ``ai_learn_media_store`` allows. The
+first place of its recordings and its picture does not exist, so they can come only
+from the copy; one recording is nowhere.
+
 The records are written by the extension itself, so they are always valid.
 Needs ``PYTHONPATH`` with the ``scikitplot`` package; FOLDER is changed.
 """
 
+import hashlib
 import importlib
+import io
 import re
 import shutil
 import sys
+import wave
 from pathlib import Path
 
 TREES = ("Alder", "Ash", "Beech", "Birch", "Cedar", "Elm", "Fir", "Hazel", "Larch", "Maple", "Oak", "Olive", "Pine", "Yew")
@@ -52,15 +60,21 @@ def records():
     return out
 
 
-def fill(folder):
-    """Write :func:`records` into the site at *folder* and switch videos on."""
+def _write(rows, folder):
+    """Let the extension write *rows* into the site at *folder*."""
     write = importlib.import_module(
         "scikitplot._externals._sphinx_ext._sphinx_ai_learn._materialize").canonical_record_json_files
-    for record in records():
+    for record in rows:
         for name, raw in write(record, ()).items():
             path = folder / "docs" / "learn-ai" / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(raw)
+
+
+def fill(folder):
+    """Write :func:`records` into the site at *folder* and switch videos on."""
+    _write(records(), folder)
+    for record in records():
         picture = record.get("media", {}).get("image")
         if picture:
             (folder / "docs" / picture[1:]).write_text(PICTURE, encoding="utf-8")
@@ -74,5 +88,52 @@ def clear(folder):
         shutil.rmtree(path.parent)
 
 
+#: ``../nowhere`` does not exist.
+STORES = {"audio": ["../nowhere", "/_static/media"], "video": ["/_static/media", "youtube"], "document": "/_static/media",
+          "image": ["../nowhere", "/_static/media"]}
+
+
+def tone(seconds=3):
+    """Return a sound that needs no file of anybody: a square wave."""
+    out = io.BytesIO()
+    with wave.open(out, "wb") as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(1)
+        sound.setframerate(8000)
+        sound.writeframes((b"\x60" * 9 + b"\xa0" * 9) * (8000 * seconds // 18))
+    return out.getvalue()
+
+
+def stored_files():
+    """Return the files of *stores* by the identifier of their record: ending and content."""
+    film = Path(__file__).with_name("clip.webm").read_bytes()
+    return {"audio-knock": ("wav", tone()), "audio-lost": ("wav", b"nobody has this"), "video-saw": ("webm", film),
+            "document-plank": ("md", b"# How to cut a plank\n\nMeasure twice.\n"), "whiteboard-grain": ("svg", PICTURE.encode())}
+
+
+def stored(folder):
+    """Give the site at *folder* one topic, and keep the files of its records elsewhere."""
+    clear(folder)
+    path_of = importlib.import_module("scikitplot._externals._sphinx_ext._sphinx_ai_learn._stores").file_path
+    titles = {"audio-knock": "Knock on wood", "audio-lost": "A lost recording", "video-saw": "Sawing", "document-plank": "How to cut a plank",
+              "whiteboard-grain": "The grain"}
+    rows = [{"kind": "topic", "id": "topic-wood", "title": "Wood", "summary": "What it is good for.", "created_at": "2026-10-01T08:00:00Z",
+             "domains": ["trees"], "related": [], "sections": []}]
+    for name, (ending, data) in stored_files().items():
+        kind = name.partition("-")[0]
+        path = path_of({"whiteboard": "image"}.get(kind, kind), hashlib.sha256(data).hexdigest(), ending)
+        rows.append({"kind": kind, "id": name, "title": titles[name], "summary": "", "created_at": "2026-10-02T08:00:00Z", "domains": ["trees"],
+                     "related": [] if name == "audio-lost" else ["topic-wood"], "sections": [],
+                     "media": {"path": path, "bytes": len(data), "made_with": "lab/model-1",
+                               **({"alt": "Lines in a plank"} if kind == "whiteboard" else {}), **({"duration_seconds": 3} if kind == "audio" else {})}})
+        if name != "audio-lost":
+            home = folder / "docs" / "_static" / "media" / path
+            home.parent.mkdir(parents=True, exist_ok=True)
+            home.write_bytes(data)
+    _write(rows, folder)
+    with (folder / "docs" / "conf.py").open("a", encoding="utf-8") as conf:
+        conf.write(f"\nai_learn_media_store = {STORES!r}\n")
+
+
 if __name__ == "__main__":
-    {"many": fill, "empty": clear}[sys.argv[1]](Path(sys.argv[2]))
+    {"many": fill, "empty": clear, "stores": stored}[sys.argv[1]](Path(sys.argv[2]))

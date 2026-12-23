@@ -1,0 +1,5 @@
+{# A film that is a file. Films on YouTube are placed by the youtube directive. #}
+<div class="learn-video-player" data-player>
+  <div class="learn-video-frame learn-film-frame"><video controls preload="none" playsinline aria-label="{{ subject.title|e }}">{% for place in places %}<source src="{{ place|e }}" type="{{ type|e }}">{% endfor %}</video></div>
+  {% include "learn/file-facts.html" %}
+</div>

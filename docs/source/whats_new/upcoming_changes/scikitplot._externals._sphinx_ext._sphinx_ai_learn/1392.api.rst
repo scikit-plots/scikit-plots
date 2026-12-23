@@ -1,0 +1,2 @@
+- The ``media`` of an AI Learn record names its file with ``src`` (in the site) or with ``path`` and ``bytes`` (in a store).
+  ``type`` and ``mime_type`` are gone, because the ending says both. ``made_with`` names the AI model that made it.

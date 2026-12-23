@@ -7,9 +7,9 @@
  * reader who only reads.
  *
  * A row is made from the empty one in the page: data-text, data-href, data-src,
- * data-alt and data-title name the field of the record that belongs there, and an
- * element with data-need goes when the record does not have that field. So the
- * templates alone decide what a row looks like.
+ * data-sources, data-copies, data-alt and data-title name the field of the record
+ * that belongs there, and an element with data-need goes when the record does not
+ * have that field. So the templates alone decide what a row looks like.
  *
  *   window.AI_LEARN_LISTS   pure functions
  *     find(records, wanted, now)           the records that were asked for, in order
@@ -127,6 +127,12 @@
       each('text', (element, value) => { element.textContent = element.dataset.text === 'created' ? value.slice(0, 10) : value; });
       each('href', (element, value) => { const link = safeHref(value, root); if (link) element.href = link; });
       each('src', (element, value) => { const link = safeHref(value, root); if (link) element.src = link; });
+      each('sources', (element, values = []) => element.append(...values.map(value => {
+        const source = document.createElement('source');
+        source.src = safeHref(value, root);
+        return source;
+      })));
+      each('copies', (element, values = []) => { element.dataset.copies = values.map(value => safeHref(value, root)).join(' '); });
       each('alt', (element, value) => { element.alt = value || ''; });
       each('title', (element, value) => { element.title = value; });
       nodes.set(record.id, node);

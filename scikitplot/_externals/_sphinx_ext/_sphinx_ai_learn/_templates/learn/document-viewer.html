@@ -1,10 +1,9 @@
-<div class="learn-document-viewer" data-document-viewer>
-  <p class="learn-kicker">Published document</p>
-  <p><strong>{{ subject.title|e }}</strong></p>
-  <p class="learn-meta">{{ media.mime_type|e }} · passive local asset</p>
+<div class="learn-document-viewer">
+  <p class="learn-meta">{{ words|e }}</p>
   <div class="learn-actions">
-    <a class="learn-button learn-primary" href="{{ media.src|e }}" target="_blank" rel="noopener">Open document</a>
-    <a class="learn-button" href="{{ media.src|e }}" download>Download</a>
+    <a class="learn-button learn-primary" href="{{ places[0]|e }}" target="_blank" rel="noopener noreferrer">Open document</a>
+    {# A browser saves only files of the site itself; from elsewhere it would open them. #}
+    {% if "://" not in places[0] %}<a class="learn-button" href="{{ places[0]|e }}" download>Download</a>{% endif %}
+    {% for place in places[1:] %}<a class="learn-button" href="{{ place|e }}" target="_blank" rel="noopener noreferrer">Copy{% if places|length > 2 %} {{ loop.index }}{% endif %}</a>{% endfor %}
   </div>
-  <p class="learn-meta">HTML documents are intentionally not published through this viewer; active content stays outside the Learn document contract.</p>
 </div>

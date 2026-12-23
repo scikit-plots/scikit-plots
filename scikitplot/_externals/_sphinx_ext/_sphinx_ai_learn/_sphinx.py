@@ -20,6 +20,7 @@ from sphinx import addnodes
 from sphinx.errors import ConfigError
 from sphinx.util import logging as logging_sphinx
 from sphinx.util.docutils import SphinxDirective
+from sphinx.util.osutil import relative_uri
 
 from .._search_variant import SEARCH_VARIANTS
 from . import __version__
@@ -27,6 +28,7 @@ from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
 from ._explorer import setup_explorer
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
+from ._media import addresses, files, not_in_the_site, without_a_store
 from ._models_page import ModelsDirective
 from ._pages import TEMPLATES, setup_pages
 from ._schema import (
@@ -36,6 +38,7 @@ from ._schema import (
     SECTION_PRESETS,
     LearnValidationError,
 )
+from ._stores import StoreError, media_stores
 
 logger_sphinx = logging_sphinx.getLogger(__name__)
 
@@ -202,6 +205,17 @@ def _resolve_routes(app, doctree, docname):
             for subject in root["payload"]["catalog"]["subjects"]
             if (target := _docname(app, subject)) and target in app.env.found_docs
         }
+        here = app.builder.get_target_uri(docname)
+        places = {
+            subject["id"]: addresses(app._ai_learn_stores, subject, row)
+            for subject in root["payload"]["catalog"]["subjects"]
+            if subject["kind"] in {"audio", "document", "video"}
+            for row in files(subject)
+        }
+        root["payload"]["files"] = {
+            name: found[0] if "://" in found[0] else relative_uri(here, found[0])
+            for name, found in places.items()
+        }
 
 
 def _append_unique_config_path(config, name, path):
@@ -283,6 +297,10 @@ def _configure(  # ruff: ignore[too-many-branches]
         app.add_js_file("endpoint-runtime.js", defer="defer", priority=605)
     if not isinstance(config.ai_learn_media, bool):
         raise ConfigError("ai_learn_media must be true or false")
+    try:
+        app._ai_learn_stores = media_stores(config.ai_learn_media_store)
+    except StoreError as exc:
+        raise ConfigError(f"ai_learn_media_store: {exc}") from exc
     app._ai_learn_buttons_ratings = _normalize_ai_learn_buttons_ratings(
         getattr(config, "ai_learn_buttons_ratings", None)
     )
@@ -345,6 +363,7 @@ def _configure(  # ruff: ignore[too-many-branches]
             "Unable to materialize AI Learn canonical JSON: " + str(exc),
         ) from exc
 
+    _check_files(app, tree.catalog["subjects"])
     app._ai_learn_catalog = tree.catalog
     app._ai_learn_routes = tree.routes
     app._ai_learn_prompts = tree.prompts
@@ -363,6 +382,19 @@ def _configure(  # ruff: ignore[too-many-branches]
     )
     _append_unique_config_path(config, "html_static_path", _ASSETS)
     _append_unique_config_path(config, "templates_path", TEMPLATES)
+
+
+def _check_files(app, records):
+    """Stop when nobody can know where a file is; warn when the site lacks one."""
+    lost = without_a_store(app._ai_learn_stores, records)
+    if lost:
+        raise ConfigError(
+            "ai_learn_media_store does not say where these files are kept: "
+            + "; ".join(lost)
+        )
+    folders = [Path(app.confdir, name) for name in app.config.html_static_path]
+    for problem in not_in_the_site(records, app._ai_learn_stores, folders):
+        logger_sphinx.warning("AI Learn: %s", problem, type="ai_learn", subtype="media")
 
 
 def _environment_signature(app):
@@ -481,6 +513,7 @@ def setup_extension(app):
     app.add_config_value("ai_learn_endpoint", {}, "html")
     app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")
     app.add_config_value("ai_learn_media", False, "env")
+    app.add_config_value("ai_learn_media_store", {}, "env")
     app.add_config_value(
         "ai_learn_buttons_ratings",
         dict(_AI_LEARN_BUTTONS_RATINGS_DEFAULT),

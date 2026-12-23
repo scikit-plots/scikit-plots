@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
 
 CATALOG_CONTRACT = "learn.catalog.v3"
@@ -28,6 +28,8 @@ MAX_SUBJECT_SECTIONS = 256
 MAX_SECTION_GENERATIONS = 32
 MAX_GENERATION_FEEDBACK = 256
 MAX_WHITEBOARD_IMAGES = 100
+#: Only against mistakes: a film of some hours is smaller.
+MAX_FILE_BYTES = 5 * 1024**3
 _ASCII_SPACE = 32
 _ASCII_DELETE = 127
 KINDS = (
@@ -49,6 +51,8 @@ FEEDBACK_EVENT_ID_PATTERN = re.compile(r"feedback-[0-9a-f]{48}\Z")
 # while preventing one hot generation from monopolizing build memory/files.
 MAX_REVIEWED_FEEDBACK_EVENTS = 4096
 from ._registry import TOPIC_SECTIONS_AFTER_INTERACTIONS, TOPIC_SECTIONS_BEFORE_PROMPTS
+from ._stores import KINDS as KINDS_OF_FILES
+from ._stores import StoreError, split_path
 
 SECTION_PRESETS = tuple(
     (row[0], row[1])
@@ -333,87 +337,128 @@ def _metrics(value, path="subject.metrics"):
     return result
 
 
-def _local_media_image(value, path):
-    """Validate one passive, local image used by a whiteboard gallery."""
-    _object(value, ("image", "alt", "caption"), ("image", "alt"), path)
-    image = _text(value["image"], path + ".image", 500)
+def _file(value, kind, own, path):
+    """
+    Validate where one file is: in the site itself, or in a store.
+
+    Parameters
+    ----------
+    value : dict
+        Holds either *own* or ``path`` and ``bytes``.
+    kind : str
+        A key of :data:`_stores.KINDS`.
+    own : str
+        The field for a file of the site, below ``/_static/``.
+    path : str
+        Where *value* stands, for the message.
+    """
+    if (own in value) == ("path" in value) or (own in value and "bytes" in value):
+        raise LearnValidationError(
+            f"{path}: name one file, either {own} for a file of this site or path "
+            "and bytes for a file in a store"
+        )
+    if own in value:
+        name, endings = (
+            _text(value[own], f"{path}.{own}", 500),
+            tuple(KINDS_OF_FILES[kind]),
+        )
+        if (
+            not re.fullmatch(rf"/_static/[a-zA-Z0-9_./-]+\.({'|'.join(endings)})", name)
+            or ".." in PurePosixPath(name).parts
+        ):
+            raise LearnValidationError(
+                f"{path}.{own}: expected a file of this site, such as "
+                f"/_static/name.{endings[0]}; its ending is one of {', '.join(endings)}"
+            )
+        return {own: name}
+    try:
+        found = split_path(value["path"])[0]
+    except StoreError as exc:
+        raise LearnValidationError(f"{path}.path: {exc}") from exc
+    if found != kind:
+        raise LearnValidationError(f"{path}.path: expected {kind}/…, not {found}/…")
+    size = value.get("bytes")
     if (
-        not re.fullmatch(r"/_static/[a-zA-Z0-9_./-]+\.(png|jpg|jpeg|webp|svg)", image)
-        or ".." in Path(image).parts
+        not isinstance(size, int)
+        or isinstance(size, bool)
+        or not 0 < size <= MAX_FILE_BYTES
     ):
-        raise LearnValidationError(f"{path}.image: expected a local /_static/ asset")
-    result = {
-        "image": image,
-        "alt": _text(value["alt"], path + ".alt", 1000),
-    }
+        raise LearnValidationError(f"{path}.bytes: expected the size of the file")
+    return {"path": value["path"], "bytes": size}
+
+
+def _picture(value, path):
+    """Validate one picture of a whiteboard with its description."""
+    _object(value, ("image", "path", "bytes", "alt", "caption"), ("alt",), path)
+    result = _file(value, "image", "image", path)
+    result["alt"] = _text(value["alt"], path + ".alt", 1000)
     if "caption" in value:
         result["caption"] = _text(value["caption"], path + ".caption", 1000, empty=True)
     return result
 
 
-def _local_media_audio(value, path="media"):
-    """Validate one passive, durable local audio asset for published Learn pages."""
-    _object(
-        value,
-        ("type", "src", "mime_type", "duration_seconds"),
-        ("type", "src", "mime_type"),
-        path,
-    )
-    if value["type"] != "audio":
-        raise LearnValidationError(f"{path}.type: expected audio")
-    src = _text(value["src"], path + ".src", 500)
-    if (
-        not re.fullmatch(r"/_static/[a-zA-Z0-9_./-]+\.(mp3|wav)", src)
-        or ".." in Path(src).parts
-    ):
-        raise LearnValidationError(
-            f"{path}.src: expected a local /_static/ .mp3 or .wav asset"
+def _pictures(value, path):
+    """Validate the pictures of a whiteboard: one, and more in ``images``."""
+    first = {key: item for key, item in value.items() if key != "images"}
+    result = _picture(first, path) if first else {}
+    rows = [
+        _picture(row, f"{path}.images[{index}]")
+        for index, row in enumerate(
+            _list(value.get("images", []), path + ".images", MAX_WHITEBOARD_IMAGES)
         )
-    mime = _text(value["mime_type"], path + ".mime_type", 100)
-    expected = "audio/mpeg" if src.lower().endswith(".mp3") else "audio/wav"
-    if mime != expected:
-        raise LearnValidationError(
-            f"{path}.mime_type: does not match the local audio asset"
-        )
-    result = {"type": "audio", "src": src, "mime_type": mime}
-    if "duration_seconds" in value:
-        duration = value["duration_seconds"]
-        if (
-            not isinstance(duration, (int, float))
-            or isinstance(duration, bool)
-            or duration <= 0
-            or duration > 86_400  # ruff: ignore[magic-value-comparison]
-        ):
-            raise LearnValidationError(
-                f"{path}.duration_seconds: expected a positive duration"
-            )
-        result["duration_seconds"] = float(duration)
+    ]
+    names = [
+        row.get("image") or row["path"] for row in ([result] if result else []) + rows
+    ]
+    if len(names) > MAX_WHITEBOARD_IMAGES:
+        raise LearnValidationError(f"{path}.images: too many pictures")
+    if len(names) != len(set(names)):
+        raise LearnValidationError(f"{path}.images: the same picture twice")
+    if "images" in value:
+        result["images"] = rows
     return result
 
 
-def _local_media_document(value, path="media"):
-    """Validate one passive local document asset; active HTML is not accepted."""
-    _object(value, ("type", "src", "mime_type"), ("type", "src", "mime_type"), path)
-    if value["type"] != "document":
-        raise LearnValidationError(f"{path}.type: expected document")
-    src = _text(value["src"], path + ".src", 500)
-    match = re.fullmatch(r"/_static/[a-zA-Z0-9_./-]+\.(md|rst|txt|pdf)", src)
-    if not match or ".." in Path(src).parts:
-        raise LearnValidationError(
-            f"{path}.src: expected a local /_static/ .md, .rst, .txt, or .pdf asset"
-        )
-    expected = {
-        "md": "text/markdown",
-        "rst": "text/x-rst",
-        "txt": "text/plain",
-        "pdf": "application/pdf",
-    }[match.group(1).lower()]
-    mime = _text(value["mime_type"], path + ".mime_type", 100)
-    if mime != expected:
-        raise LearnValidationError(
-            f"{path}.mime_type: does not match the local document asset"
-        )
-    return {"type": "document", "src": src, "mime_type": mime}
+#: What the ``media`` of a record may hold. A type is not among it: the ending says it.
+#: ``made_with`` names the AI model that made it; without it nothing is said.
+_MEDIA_FIELDS = {
+    "audio": ("src", "path", "bytes", "duration_seconds", "made_with"),
+    "document": ("src", "path", "bytes", "made_with"),
+    "video": ("youtube_id", "src", "path", "bytes", "duration_seconds", "made_with"),
+    "whiteboard": ("image", "path", "bytes", "alt", "caption", "images", "made_with"),
+}
+
+
+def _media(value, kind):
+    """Validate the file of a recording, a film or a document, or some pictures."""
+    path = "subject.media"
+    if kind not in _MEDIA_FIELDS:
+        raise LearnValidationError(f"{path}: a {kind} has no file")
+    _object(value, _MEDIA_FIELDS[kind], (), path)
+    result = {}
+    if "made_with" in value:
+        result["made_with"] = _text(value["made_with"], path + ".made_with", 200)
+    if kind == "whiteboard":
+        shown = {key: item for key, item in value.items() if key != "made_with"}
+        return {**result, **_pictures(shown, path)}
+    if "youtube_id" in value:
+        if not isinstance(value["youtube_id"], str) or not re.fullmatch(
+            r"[A-Za-z0-9_-]{11}", value["youtube_id"]
+        ):
+            raise LearnValidationError(f"{path}.youtube_id: expected 11 characters")
+        result["youtube_id"] = value["youtube_id"]
+    if kind != "video" or {"src", "path", "bytes"} & set(value):
+        result.update(_file(value, kind, "src", path))
+    if "duration_seconds" in value:
+        length = value["duration_seconds"]
+        if (
+            not isinstance(length, (int, float))
+            or isinstance(length, bool)
+            or not 0 < length <= 86_400  # ruff: ignore[magic-value-comparison]
+        ):
+            raise LearnValidationError(f"{path}.duration_seconds: expected a length")
+        result["duration_seconds"] = float(length)
+    return result
 
 
 def timestamp(value, path="created_at"):
@@ -631,71 +676,16 @@ def validate_subject(  # ruff: ignore[too-many-branches]
             raise LearnValidationError("subject.status: unknown status")
         result["status"] = value["status"]
     if "media" in value:
-        media = value["media"]
-        if value["kind"] == "audio":
-            result["media"] = _local_media_audio(media, "subject.media")
-        elif value["kind"] == "document":
-            result["media"] = _local_media_document(media, "subject.media")
-        else:
-            _object(
-                media,
-                ("youtube_id", "image", "alt", "caption", "images"),
-                (),
-                "subject.media",
-            )
-            if value["kind"] not in ("video", "whiteboard"):
-                raise LearnValidationError("subject.media: expected a media subject")
-            result["media"] = {}
-            if "youtube_id" in media:
-                if (
-                    value["kind"] != "video"
-                    or not isinstance(media["youtube_id"], str)
-                    or not re.fullmatch(r"[A-Za-z0-9_-]{11}", media["youtube_id"])
-                ):
-                    raise LearnValidationError(
-                        "media.youtube_id: invalid video identifier"
-                    )
-                result["media"]["youtube_id"] = media["youtube_id"]
-            if "image" in media:
-                primary_value = {"image": media["image"], "alt": media.get("alt")}
-                if "caption" in media:
-                    primary_value["caption"] = media["caption"]
-                primary = _local_media_image(primary_value, "media")
-                result["media"].update(primary)
-            elif "alt" in media or "caption" in media:
-                raise LearnValidationError("media.alt/caption: requires media.image")
-            if "images" in media:
-                if value["kind"] != "whiteboard":
-                    raise LearnValidationError(
-                        "media.images: additional images are only supported for whiteboards"
-                    )
-                images = [
-                    _local_media_image(row, f"media.images[{index}]")
-                    for index, row in enumerate(
-                        _list(media["images"], "media.images", MAX_WHITEBOARD_IMAGES)
-                    )
-                ]
-                paths = (
-                    [result["media"]["image"]] if "image" in result["media"] else []
-                ) + [row["image"] for row in images]
-                if len(paths) > MAX_WHITEBOARD_IMAGES:
-                    raise LearnValidationError(
-                        "media.images: whiteboard image limit exceeded"
-                    )
-                if len(paths) != len(set(paths)):
-                    raise LearnValidationError("media.images: duplicate image assets")
-                result["media"]["images"] = images
-    elif value["kind"] == "audio":
-        raise LearnValidationError(
-            "subject.media: audio records require local audio media"
-        )
-    elif value["kind"] == "document":
-        raise LearnValidationError(
-            "subject.media: document records require local document media"
-        )
+        result["media"] = _media(value["media"], value["kind"])
+    elif value["kind"] in ("audio", "document"):
+        raise LearnValidationError(f"subject.media: a {value['kind']} needs a file")
     if "created_at" in value:
         result["created_at"] = timestamp(value["created_at"])
-    if value["kind"] in ("source", "whiteboard", "video"):
+    # A film or a drawing without a file is only a link to a page elsewhere.
+    links = value["kind"] in ("source", "whiteboard", "video")
+    if links and (
+        "url" in value or value["kind"] == "source" or not result.get("media")
+    ):
         result["url"] = public_url(value.get("url"))
     elif "url" in value:
         raise LearnValidationError(
