@@ -64,6 +64,7 @@ ok(hostile.includedCount + hostile.localOnlyCount <= hostile.totalCount,'tampere
 // Canonical record/turn path carries the same manifest.
 globalThis._transcript=[{role:'user',text:'Question',ts:1,resources:live},{role:'assistant',text:'Answer',ts:2,model:null}];
 globalThis._feedbackStore={}; globalThis._sessionId='s';
+globalThis._answerTextToKeep = (entry) => entry.text;    // see test_answer_ends.mjs
 globalThis._buildExportRecords=(0,eval)('('+extract('_buildExportRecords')+')');
 globalThis._buildTurnsFromExportRecords=(0,eval)('('+extract('_buildTurnsFromExportRecords')+')');
 const records=_buildExportRecords('https://example.test/','s');

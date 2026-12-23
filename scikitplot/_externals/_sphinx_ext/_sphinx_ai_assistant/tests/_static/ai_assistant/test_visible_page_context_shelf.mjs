@@ -54,7 +54,7 @@ const assembled = assembleFn([
 ok(assembled.length <= 700,'runtime assembler respects the shared character budget');
 ok(assembled.includes('Current page · automatic') && assembled.includes('Pinned page · reader-selected'),'runtime assembler preserves both source labels');
 ok(assembled.includes('AAAA') && assembled.includes('BBBB'),'runtime assembler gives both long sources body budget');
-ok(submit.includes('_privacyPrepareDocumentationContext(cfg)'),'privacy preflight reviews the assembled multi-page context');
+ok(submit.includes('_privacyPrepareDocumentationContext(cfg, given && given.pages)'),'privacy preflight reviews the assembled multi-page context');
 ok(api.includes('_privacyPrepareDocumentationContext(cfg)'),'direct/internal API callers use the same assembler');
 ok(api.includes('_effectivePanelContextLimit(cfg)'),'assembler and final API path share the same context limit');
 ok(api.includes('documentation context visibly selected in the assistant panel'),'untrusted fence names the visible multi-source context');

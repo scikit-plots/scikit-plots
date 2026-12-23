@@ -75,6 +75,81 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>answer.long-answer-is-known</code> (normal) The next question can be about a long answer</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:fast`
+5. Press the key `Enter`
+6. Wait 9 s
+7. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+8. Type into the textbox **Your question**: `sample:recall`
+9. Press the key `Enter`
+10. Wait 3 s
+11. → `.ai-assistant-panel-bubble--assistant >> nth=-1` says `I know how the long answer ends.`
+
+</details>
+
+<details><summary><code>answer.cut-and-continued</code> (normal) An answer that was cut in the middle of a file goes on, and is one file</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Try a different model**
+5. Press the menuitem **demo/short…**
+6. Type into the textbox **Your question**: `sample:script`
+7. Press the key `Enter`
+8. Wait 2 s
+9. → `.ai-assistant-panel-answer-end` says `This answer reached the length limit.`
+10. → `.ai-assistant-panel-bubble--assistant button[aria-label^='Download']` is not visible
+11. Press the button **Continue**
+12. Wait 3 s
+13. → `.ai-assistant-panel-answer-end` is not visible
+14. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+15. → `.ai-assistant-panel-bubble--assistant` says `Run it with`
+16. Press `.ai-assistant-panel-bubble--assistant button[aria-label='Copy code']`
+17. → the clipboard holds `import csv
+import sys
+
+
+def fit(points):
+    """Return the slope`
+18. Reload the page
+19. Press the button **Open AI Assistant** if it is shown
+20. Wait 1 s
+21. → `.ai-assistant-panel-bubble--assistant` says `Run it with`
+22. → `.ai-assistant-panel-answer-end` is not visible
+
+</details>
+
+<details><summary><code>answer.stopped-keeps-the-text</code> (normal) Stop keeps what is written, and Continue writes the rest</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press the button **Stop current assistant response**
+8. Wait 0.5 s
+9. → `.ai-assistant-panel-answer-end` says `You stopped this answer.`
+10. → `.ai-assistant-panel-bubble--assistant` says `Step 1`
+11. → `.ai-assistant-panel-bubble--streaming` is not visible
+12. Press the button **Continue**
+13. Wait 5 s
+14. → `.ai-assistant-panel-answer-end` is not visible
+15. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+16. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+
+</details>
+
 <details><summary><code>answer.message-is-visible</code> (normal) A message of the panel is on top of the panel</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -301,6 +376,51 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>answer.continue-brings-nothing</code> (edge) A model that only repeats itself: the line says that nothing new came</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Try a different model**
+5. Press the menuitem **demo/short…**
+6. Type into the textbox **Your question**: `sample:stuck`
+7. Press the key `Enter`
+8. Wait 2 s
+9. → `.ai-assistant-panel-answer-end` says `This answer reached the length limit.`
+10. Press the button **Continue**
+11. Wait 3 s
+12. → `.ai-assistant-panel-answer-end` says `The model wrote nothing new.`
+13. → the button **Continue** is visible
+14. Reload the page
+15. Press the button **Open AI Assistant** if it is shown
+16. Wait 1 s
+17. → `.ai-assistant-panel-answer-end` says `This answer reached the length limit.`
+
+</details>
+
+<details><summary><code>answer.only-the-last-goes-on</code> (edge) After the next question, only the last answer can go on</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Try a different model**
+5. Press the menuitem **demo/short…**
+6. Type into the textbox **Your question**: `sample:script`
+7. Press the key `Enter`
+8. Wait 2 s
+9. → the button **Continue** is visible
+10. Type into the textbox **Your question**: `And now?`
+11. Press the key `Enter`
+12. Wait 2 s
+13. → there are 2 of `.ai-assistant-panel-answer-end`
+14. → there are 1 of `.ai-assistant-panel-answer-more`
+
+</details>
+
 <details><summary><code>answer.ask-again-keeps-draft</code> (edge) Asking again leaves the question that is being written</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -466,5 +586,72 @@ On learn the second press comes too late to be sent; the same code runs there.
 13. → the keyboard is in the menuitem **Change model for the next message**
 14. Press the key `Escape`
 15. → the keyboard is in the button **More actions**
+
+</details>
+
+<details><summary><code>answer.breaks-off</code> (failure) An answer that breaks off says so and can go on</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:lost`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → `.ai-assistant-panel-answer-end` says `The connection was lost before this answer was complete.`
+8. → `.ai-assistant-panel-bubble--assistant` says `Step 1`
+9. Press the button **Continue**
+10. Wait 5 s
+11. → `.ai-assistant-panel-answer-end` is not visible
+12. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+
+</details>
+
+<details><summary><code>answer.continue-fails-once</code> (failure) The rest cannot be had: the line says why, and the answer stays</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Try a different model**
+5. Press the menuitem **demo/short…**
+6. Type into the textbox **Your question**: `sample:script`
+7. Press the key `Enter`
+8. Wait 2 s
+9. Let the chat service answer `503`
+10. Press the button **Continue**
+11. Wait 1.5 s
+12. → `.ai-assistant-panel-answer-end` says `503`
+13. → `.ai-assistant-panel-bubble--assistant` says `Save this as a file`
+14. → there are 0 of `.ai-assistant-panel-bubble--error`
+15. Let every service answer normally again
+16. Press the button **Continue**
+17. Wait 3 s
+18. → `.ai-assistant-panel-answer-end` is not visible
+19. → `.ai-assistant-panel-bubble--assistant` says `Run it with`
+
+</details>
+
+<details><summary><code>answer.left-in-the-middle</code> (failure) Leaving the page keeps the answer so far, and it can go on</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Reload the page
+8. Press the button **Open AI Assistant** if it is shown
+9. Wait 1 s
+10. → `.ai-assistant-panel-answer-end` says `The page was left before this answer was complete.`
+11. → `.ai-assistant-panel-bubble--assistant` says `Step 1`
+12. Press the button **Continue**
+13. Wait 5 s
+14. → `.ai-assistant-panel-answer-end` is not visible
+15. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
 
 </details>

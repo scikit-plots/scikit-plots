@@ -40,7 +40,7 @@ ok(meta.includes("Current · Auto-selected") && meta.includes("Pinned page · sa
 ok(src.includes("Pages and files staged for the next message only"), 'composer tray accessibility names one-turn staging explicitly');
 ok(shelf.includes('_pageContextConsumed(currentUrl)'), 'current page disappears after one-turn consumption');
 ok(shelf.includes('_pageContextConsumed(sourceUrl)'), 'saved pinned pages also disappear after one-turn consumption');
-ok(privacyPages.includes('_pageContextConsumed(currentUrl)') && privacyPages.includes('_pageContextConsumed(sourceUrl)'), 'request preparation cannot silently reuse consumed pages');
+ok(privacyPages.includes('return pages ? pages.indexOf(url) >= 0 : !_pageContextConsumed(url);') && privacyPages.includes('wanted(currentUrl)') && privacyPages.includes('!wanted(sourceUrl)'), 'request preparation cannot silently reuse consumed pages');
 
 ok(src.includes('var _TURN_RESOURCE_LIVE_MAX_ITEMS = 512') && src.includes('var _TURN_RESOURCE_PERSIST_MAX_ITEMS = 24'), 'Run111 separates live resource completeness from compact persistence');
 ok(sanitize.includes("'page'") && sanitize.includes("'audio'") && sanitize.includes("'video'") && sanitize.includes("'data'"), 'turn metadata sanitizer accepts page plus first-class multimodal provenance explicitly');

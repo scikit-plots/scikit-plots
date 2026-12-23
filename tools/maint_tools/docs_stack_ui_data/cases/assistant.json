@@ -338,7 +338,7 @@
   },
   {
    "id": "assistant.no-text",
-   "title": "A model that only thinks does not leave an empty answer",
+   "title": "A model that only thinks says so, and the question can be asked again",
    "kind": "failure",
    "effect": "model",
    "steps": [
@@ -350,7 +350,11 @@
     "press | Enter",
     "wait | 1.5",
     "not-says | css: #ai-assistant-panel-body | null",
-    "says | css: #ai-assistant-panel-body | text"
+    "says | css: .ai-assistant-panel-answer-end | reached the length limit before it wrote an answer",
+    "see | button: Try a different model",
+    "click | button: Ask again",
+    "wait | 2",
+    "count | css: .ai-assistant-panel-bubble--user | 2"
    ]
   },
   {

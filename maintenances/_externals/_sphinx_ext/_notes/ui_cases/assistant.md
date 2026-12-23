@@ -629,7 +629,7 @@ On 2026-12-22 readers had to ask twice, and the second answer did not know the p
 
 </details>
 
-<details><summary><code>assistant.no-text</code> (failure) A model that only thinks does not leave an empty answer</summary>
+<details><summary><code>assistant.no-text</code> (failure) A model that only thinks says so, and the question can be asked again</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
@@ -641,7 +641,11 @@ On 2026-12-22 readers had to ask twice, and the second answer did not know the p
 6. Press the key `Enter`
 7. Wait 1.5 s
 8. → `#ai-assistant-panel-body` does not say `null`
-9. → `#ai-assistant-panel-body` says `text`
+9. → `.ai-assistant-panel-answer-end` says `reached the length limit before it wrote an answer`
+10. → the button **Try a different model** is visible
+11. Press the button **Ask again**
+12. Wait 2 s
+13. → there are 2 of `.ai-assistant-panel-bubble--user`
 
 </details>
 

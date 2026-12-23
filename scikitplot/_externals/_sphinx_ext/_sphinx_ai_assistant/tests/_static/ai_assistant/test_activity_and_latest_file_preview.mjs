@@ -22,7 +22,7 @@ const openLatest=extract('_generatedArtifactOpenLatest'), downloadLatest=extract
 const sync=extract('_syncExplicitCodeArtifacts'), changed=extract('_appendChangedFileSummary');
 const fence=extract('_parseCodeFenceInfo'), safePathSrc=extract('_generatedArtifactSafePath');
 const submit=extract('handleAIPanelSubmit'), clear=extract('clearConversation');
-const stopActive=extract('_stopActivePanelResponse'), ensureActive=extract('_panelTurnEnsureActive');
+const stopActive=extract('_stopActivePanelResponse'), endRunning=extract('_endRunningAnswer'), ensureActive=extract('_panelTurnEnsureActive');
 const apiCall=extract('_panelApiCall'), streamCall=extract('_panelApiCallStreaming');
 const delay=extract('_panelTurnDelay'), sessionBudget=extract('_generatedArtifactEnsureSessionBudget');
 const retentionUnavailable=extract('_generatedArtifactMakeRetentionUnavailable');
@@ -31,7 +31,7 @@ const fetchFallback=extract('_fetchWithReasoningFallback');
 ok(src.includes('_TURN_ACTIVITY_MAX_STEPS = 48')&&src.includes('_TURN_ACTIVITY_LABEL_MAX_CHARS = 180')&&src.includes('_TURN_ACTIVITY_DETAIL_MAX_CHARS = 2000'),'activity metadata has explicit bounded limits');
 ok(src.includes('_TURN_ACTIVITY_FILE_MAX_BYTES = 256 * 1024')&&src.includes('_TURN_ACTIVITY_FILE_TOTAL_MAX_BYTES = 1024 * 1024')&&src.includes('_TURN_ACTIVITY_FILE_SESSION_TOTAL_MAX_BYTES = 8 * 1024 * 1024')&&src.includes('_TURN_ACTIVITY_FILE_MAX_COUNT = 24'),'file previews have per-file/per-turn/session/count bounds');
 ok(start.includes('Hidden model reasoning is never displayed.'),'surface distinguishes public activity from hidden reasoning');
-ok(start.includes("stop.textContent = 'Stop'")&&start.includes('_stopActivePanelResponse()')&&stopActive.includes('controller.abort()')&&stopActive.includes("reader.cancel('AI_REQUEST_CANCELLED')"),'visible stop tears down fetch and stream reader');
+ok(start.includes("stop.textContent = 'Stop'")&&start.includes('_stopActivePanelResponse()')&&stopActive.includes("_endRunningAnswer('reader'")&&endRunning.includes('controller.abort()')&&endRunning.includes("reader.cancel('AI_REQUEST_CANCELLED')"),'visible stop tears down fetch and stream reader');
 ok(stopActive.includes('_panelUnlockComposerAfterCancel()'),'Stop immediately unlocks composer instead of waiting on transport teardown');
 ok(finish.includes('panelActivityAutoCollapse')&&finish.includes('_activitySetOpen(st, false)'),'completed activity auto-collapses');
 ok(completed.includes("st.state !== 'running'"),'late completion cannot overwrite stopped state');
@@ -39,10 +39,10 @@ ok(start.includes("panelActivityTimeline === false")&&start.includes("_activeTur
 ok(src.includes('_panelActiveRequestToken')&&ensureActive.includes('_panelActiveRequestToken !== token')&&submit.includes('requestToken = { id: ++_panelRequestTokenSeq'),'turn ownership is independent of AbortController and visualization');
 ok(delay.includes('_panelActiveRequestToken !== requestToken')&&delay.includes("activity.state === 'cancelled'"),'local slow work observes turn-owned cancellation');
 ok(apiCall.includes('requestController ? requestController.signal : undefined')&&!apiCall.includes('_fetchAbortController ? _fetchAbortController.signal'),'non-stream request uses captured controller, not replaceable global controller');
-ok(streamCall.includes('_panelActiveStreamOwner = { reader: reader, activity: activity }')&&streamCall.includes('_panelTurnEnsureActive(activity, requestController, requestToken)'),'stream reader is turn-owned and guarded before continuation');
-ok(streamCall.includes('streamBubble.parentNode.removeChild(streamBubble)')&&streamCall.includes("throw new Error('AI_STREAM_BROKEN_PIPE')"),'broken-pipe/reader fallback paths remove orphan provisional bubbles');
+ok(streamCall.includes('_panelActiveStreamOwner = { reader: reader, activity: activity, keep: keep }')&&streamCall.includes('_panelTurnEnsureActive(activity, requestController, requestToken)'),'stream reader is turn-owned and guarded before continuation');
+ok(streamCall.includes('streamBubble.parentNode.removeChild(streamBubble)')&&(streamCall.match(/dropBubble\(\);/g)||[]).length===7&&streamCall.includes("new Error('AI_STREAM_BROKEN_PIPE')"),'broken-pipe/reader fallback paths remove orphan provisional bubbles');
 ok(fetchFallback.includes('shouldContinue')&&fetchFallback.includes('ensureContinuation()'),'reasoning fallback cannot launch retry after turn cancellation');
-ok(clear.includes('_panelActiveRequestToken.cancelled = true')&&clear.includes("reader.cancel('AI_CONVERSATION_CLEARED')"),'conversation clear invalidates token and active reader');
+ok(clear.includes("_endRunningAnswer('conversation-cleared'")&&clear.includes('_panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;'),'conversation clear invalidates token and active reader');
 
 ok(wire.includes("kind === 'thinking'")&&wire.includes("kind === 'reasoning'")&&wire.includes("kind === 'chain_of_thought'")&&wire.includes("kind = 'summary'"),'reasoning-shaped kinds normalize to public summary');
 ok(wire.includes('_redactSecrets(String(payload.label')&&wire.includes('_redactSecrets(String(payload.detail'),'public activity is secret-redacted');

@@ -239,7 +239,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>panel.leave-while-answering</code> (failure) Leaving the page during an answer is not reported as a network failure</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -252,6 +252,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 9. Press the button **Open AI Assistant** if it is shown
 10. → `#ai-assistant-panel-body` says `Take your time`
 11. → `#ai-assistant-panel-body` does not say `could not reach the AI endpoint`
+12. → `.ai-assistant-panel-answer-end` says `The page was left before the answer began.`
+13. → the button **Ask again** is visible
 
 </details>
 

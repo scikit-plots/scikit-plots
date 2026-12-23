@@ -38,7 +38,7 @@ ok(src.includes("var _CONSUMED_PAGE_CONTEXT_KEY = 'ai-assistant-consumed-page-co
 ok(src.includes('var _CONSUMED_PAGE_CONTEXT_MAX_ITEMS = 64'), 'consumed page transport state is bounded');
 ok(shelf.includes('!_pageContextConsumed(currentUrl)'), 'current PAGE disappears from composer after its one-turn use');
 ok(shelf.includes('if (!sourceUrl || _pageContextConsumed(sourceUrl)) return'), 'saved pinned MD source stays stored but is not visibly armed after consumption');
-ok(prepare.includes('!_pageContextConsumed(currentUrl)') && prepare.includes('_pageContextConsumed(sourceUrl)'), 'outbound context uses the same consumed authority as visible UI');
+ok(prepare.includes('return pages ? pages.indexOf(url) >= 0 : !_pageContextConsumed(url);') && prepare.includes('wanted(currentUrl)') && prepare.includes('!wanted(sourceUrl)'), 'outbound context uses the same consumed authority as visible UI');
 ok(consume.includes('_setPageContextConsumed(item.sourceUrl, true, false)'), 'Send consumes every prepared PAGE/MD source');
 ok(setCurrent.includes('_stagePageContextForNextTurn(currentUrl, false)'), 'current-page setting stages the current source once instead of granting perpetual transport authority');
 ok(pin.includes('_stagePageContextForNextTurn(current.sourceUrl, false)'), 'pinning saves a source and stages exactly one use');
