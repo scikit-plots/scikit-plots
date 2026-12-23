@@ -22,6 +22,10 @@ short tone; and ``own/film-video``, which makes ``clip.webm`` as a job of three
 seconds (``sample:slow``: one that never ends). ``sample:decline``, ``sample:quota`` and ``sample:svg`` (a
 script in place of the file) in a text show what else happens.
 
+The addresses below ``/v1/`` also stand for a server on the reader's computer, such
+as Ollama: a page of this computer may ask them. To a page they stream: some
+reasoning, then the answer, which says how many messages came.
+
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
 that answer: Markdown, code or files, as real models write them.
 
@@ -113,10 +117,24 @@ class Provider(BaseHTTPRequestHandler):
         """Send JSON."""
         raw = json.dumps(body).encode()
         self.send_response(status)
+        self.allow()
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def allow(self):
+        """Let a page of this computer read the answer, as a local server does."""
+        origin = self.headers.get("Origin", "")
+        if self.path.startswith("/v1/") and origin.startswith(("http://127.0.0.1:", "http://localhost:")):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Headers", "authorization, content-type")
+
+    def do_OPTIONS(self):
+        """Say who may ask."""
+        self.send_response(204)
+        self.allow()
+        self.end_headers()
 
     def refused_key(self):
         """Refuse a wrong key of a reader, as every provider does."""
@@ -177,6 +195,18 @@ class Provider(BaseHTTPRequestHandler):
             return None
         JOBS.pop(self.path.rsplit("/", 1)[1], None)
         return self.answer({})
+
+    def stream(self, text):
+        """Think for a second, then answer, as a local server does."""
+        self.send_response(200)
+        self.allow()
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for delta in ({"reasoning": "Let me see."}, {"content": text}):
+            self.wfile.write(f"data: {json.dumps({'choices': [{'delta': delta}]})}\n\n".encode())
+            self.wfile.flush()
+            time.sleep(1)
+        self.wfile.write(b"data: [DONE]\n\n")
 
     def raw(self, data, kind):
         """Send a file."""
@@ -242,6 +272,8 @@ class Provider(BaseHTTPRequestHandler):
         if model == "demo/thinker":
             message = {"role": "assistant", "content": None, "reasoning_content": "thinking"}
             return self.answer({"choices": [{"message": message, "finish_reason": "length"}]})
+        if self.path.startswith("/v1/") and self.headers.get("Origin"):
+            return self.stream(f"Answer of {model} on this computer to {len(body['messages'])} messages.")
         title = f"Gradient descent, draft {COUNT['answers']}"
         if "JSON" in asked:
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))

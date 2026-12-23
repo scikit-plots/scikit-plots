@@ -15529,8 +15529,11 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     gap: 0.1rem;
 }
 
-/* A model with the reader's own key */
-.ai-assistant-panel-own-key { padding: 0.45rem 0.75rem; }
+/* A model with the reader's own key, or on the reader's computer */
+.ai-assistant-panel-own-key,
+.ai-assistant-panel-local-model { padding: 0.45rem 0.75rem; }
+.ai-assistant-panel-own-key + .ai-assistant-panel-local-model { padding-top: 0; }
+.ai-assistant-panel-local-model [hidden],
 .ai-assistant-panel-own-key[hidden],
 .ai-assistant-panel-own-key [hidden] { display: none; }
 .ai-assistant-panel-own-key-toggle {
@@ -15569,6 +15572,10 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6c757d));
 }
 .ai-assistant-panel-own-key-status:empty { display: none; }
+.ai-assistant-panel-local-command {
+    padding: 0.15rem 0.35rem;
+    overflow-wrap: anywhere;
+}
 .ai-assistant-panel-own-key-status.is-error { color: var(--pst-color-danger, #b02a37); }
 
 /* An answer that is a file: an image, or speech */

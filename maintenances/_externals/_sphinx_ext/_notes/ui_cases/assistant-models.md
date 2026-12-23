@@ -187,6 +187,37 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.local-answers</code> (normal) A model on this computer answers, and remembers the conversation</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use a model on this computer**
+7. Choose `Another server` in `#ai-assistant-local-server`
+8. Type into `#ai-assistant-local-address`: `127.0.0.1:9201`
+9. Press the button **Show its models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `models. Choose one`
+12. Type into `#ai-assistant-local-model`: `demo/writer`
+13. Press `.ai-assistant-panel-local-model button[type=submit]`
+14. Wait 0.5 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 1 s
+18. → `.ai-assistant-panel-bubble--assistant` says `Thinking`
+19. Wait 2.5 s
+20. → `.ai-assistant-panel-bubble--assistant` says `on this computer to 2 messages`
+21. Type into the textbox **Your question**: `And now?`
+22. Press the key `Enter`
+23. Wait 3.5 s
+24. → `.ai-assistant-panel-bubble--assistant >> nth=-1` says `on this computer to 4 messages`
+
+</details>
+
 <details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back with its place, by keyboard too</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -546,6 +577,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.local-server-stopped</code> (edge) After a failed question one press leads to the server's form</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use a model on this computer**
+7. Type into `#ai-assistant-local-address`: `localhost:9`
+8. Type into `#ai-assistant-local-model`: `demo/writer`
+9. Press `.ai-assistant-panel-local-model button[type=submit]`
+10. Wait 0.5 s
+11. Type into the textbox **Your question**: `Hello?`
+12. Press the key `Enter`
+13. Wait 1.5 s
+14. → `.ai-assistant-panel-bubble--error` says `No answer from the server on this computer`
+15. Press the button **Check the server**
+16. Wait 0.6 s
+17. → the keyboard is in `#ai-assistant-local-address`
+18. → `#ai-assistant-local-model` holds `demo/writer`
+
+</details>
+
 <details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
@@ -670,6 +726,24 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.local-server-is-off</code> (failure) A server that does not run is said at the form, with what to do</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use a model on this computer**
+7. → `.ai-assistant-panel-local-command` says `OLLAMA_ORIGINS=`
+8. Type into `#ai-assistant-local-address`: `localhost:9`
+9. Press the button **Show its models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `It may not be running`
+
+</details>
+
 <details><summary><code>models.own-key-image-is-no-script</code> (hostile) An SVG in place of the image is refused</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -744,5 +818,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 18. → `.ai-assistant-panel-answer-file` says `could not be read`
 19. → `.ai-assistant-panel-answer-file video` is not visible
 20. → the button **Check again** is visible
+
+</details>
+
+<details><summary><code>models.local-is-only-this-computer</code> (hostile) An address that is not this computer is refused before anything is sent</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use a model on this computer**
+7. Type into `#ai-assistant-local-address`: `https://evil.example`
+8. Press the button **Show its models**
+9. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `Only this computer`
+10. Type into `#ai-assistant-local-address`: `localhost.evil.example:11434`
+11. Press the button **Show its models**
+12. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `Only this computer`
+13. Type into `#ai-assistant-local-address`: `192.168.1.5:11434`
+14. Press the button **Show its models**
+15. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `Only this computer`
 
 </details>

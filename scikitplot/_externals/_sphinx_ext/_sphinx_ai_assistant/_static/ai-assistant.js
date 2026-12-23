@@ -524,6 +524,24 @@
         if (d.code === 'AI_OWN_KEY_FILES') {
             return 'Files cannot be sent with your own key yet. Remove them, or choose a model of this site.';
         }
+        if (d.code === 'AI_LOCAL_FILES') {
+            return 'Files cannot be sent to a model on this computer yet. Remove them, or choose a model of this site.';
+        }
+        if (d.code === 'AI_LOCAL_UNREACHABLE') {
+            return 'No answer from the server on this computer. It may not be running, or it does not allow this site: “Use a model on this computer” in the model settings shows how to allow it. Safari does not let web pages reach it at all; Chrome, Edge and Firefox do.';
+        }
+        if (d.code === 'AI_LOCAL_DENIED') {
+            return 'Your browser does not let this site reach programs on this computer. Allow it in the site settings, next to the address of this page, and try again.';
+        }
+        if (d.code === 'AI_LOCAL_KEY') {
+            return 'The server on this computer wants its API key, or the key is wrong.';
+        }
+        if (d.code === 'AI_LOCAL_MODEL') {
+            return 'The server on this computer does not have this model. “Show its models” in its form lists what it has.';
+        }
+        if (d.code === 'AI_LOCAL_FAILED') {
+            return 'The server on this computer could not answer. The model may be too large for the memory, or the page too long for it. The log of the server says more.';
+        }
         if (d.code === 'AI_IMAGE_TEXT_TOO_LONG') {
             return 'This description is too long. The limit is 12,000 characters.';
         }
@@ -7874,6 +7892,13 @@
                 safe.endpoint = '';   // always the proxy of this page
                 if (_isAnswerKind(m.answers)) safe.answers = m.answers;
                 if (m.answers === 'speech' && _isVoice(m.voice)) safe.voice = m.voice;
+            }
+            // Answered on the reader's computer. A damaged address stays '' and
+            // the model unusable: its questions must not go to the site instead.
+            if (m.local !== undefined) {
+                safe.local = _localServer(m.local);
+                safe.endpoint = '';
+                delete safe.own_key;
             }
             // Reader-defined UI metadata. Deliberately separate from request
             // parameters; no request builder reads this property.
@@ -26443,15 +26468,23 @@
         function row(id, when, what, to, after) { rows.push({ id: id, when: when, what: what, to: to, after: after || '' }); }
 
         var model = _getActiveModel(cfg);
-        var chat = cfg.panelApiEnabled ? host(_modelEndpoint(model, cfg)) : '';
+        var local = !!(model && model.local !== undefined);
+        var chat = cfg.panelApiEnabled && !local ? host(_modelEndpoint(model, cfg)) : '';
         var provider = model && model.own_key ? _providerNameOf(model.own_key)
             : model && !_isBuiltInStubModel(model) && model.provider && model.provider !== 'custom' ? _providerNameOf(model.provider) : '';
-        var service = chat || (_EP.hasProfiles() ? host(_EP.resolveEndpoint('chat')) : '');
+        var service = chat || (_EP.hasProfiles() ? host(_EP.resolveEndpoint('chat')) : '') ||
+            (local && cfg.panelApiEnabled ? host(_modelEndpoint(null, cfg)) : '');
         if (service) {
             row('open', 'Opening a page',
                 'The assistant asks the service what it offers now. Nothing you typed is part of that.', service);
         }
-        if (chat && model && model.own_key && _isAnswerKind(model.answers)) {
+        if (local && model.local && cfg.panelApiEnabled) {
+            row('question', 'Sending a question',
+                'The question, recent questions and answers of this conversation, and the text of this page and of pinned ' +
+                'pages when you use them as context.',
+                host(model.local) + ', a program on this computer',
+                'This page sends it nowhere else. What that program does with it, such as asking a cloud model, is up to its settings.');
+        } else if (chat && model && model.own_key && _isAnswerKind(model.answers)) {
             var speech = model.answers === 'speech', video = model.answers === 'video';
             row('question', speech ? 'Sending a text to be spoken' : 'Sending a description of ' + (video ? 'a video' : 'an image'),
                 (speech ? 'The text' : 'The description, and an image if you chose one') +
@@ -26670,6 +26703,14 @@
             enter.addEventListener('click', function (e) { e.stopPropagation(); _openOwnKeyForm(active); });
             actions.appendChild(enter);
         }
+        if (active && active.local !== undefined) {
+            var check = document.createElement('button');
+            check.type = 'button';
+            check.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-check-server';
+            check.textContent = 'Check the server';
+            check.addEventListener('click', function (e) { e.stopPropagation(); _openOwnKeyForm(active); });
+            actions.appendChild(check);
+        }
         if (_quickModelCandidates(_cfg()).length < 2) return;
         var choose = document.createElement('button');
         choose.type = 'button';
@@ -26868,6 +26909,9 @@
      * @returns {string} '' when the page has none.
      */
     function _modelEndpoint(model, cfg) {
+        if (model && model.local !== undefined) {
+            return model.local && cfg.panelLocalModels !== false ? model.local + '/v1/chat/completions' : '';
+        }
         return _readerServer(model) || String((model && model.endpoint) || '').trim() ||
             (_EP.hasProfiles() ? String(_EP.resolveEndpoint('chat') || '') : '') ||
             (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
@@ -27201,7 +27245,7 @@
             var stored = JSON.parse(_ssGet(_OWN_KEY_STORE) || '{}');
             Object.keys(stored).forEach(function (id) {
                 var row = stored[id];
-                if (/^[a-z0-9_-]{1,40}$/.test(id) && row && _OWN_KEY_RE.test(row.key) && typeof row.origin === 'string') {
+                if (/^[a-z0-9_-]{1,40}$/.test(id) && row && (id.indexOf('local-') === 0 ? _LOCAL_KEY_RE : _OWN_KEY_RE).test(row.key) && typeof row.origin === 'string') {
                     _ownKeys[id] = { key: row.key, origin: row.origin, kept: true };
                 }
             });
@@ -27238,6 +27282,7 @@
      * @throws {Error} ``AI_OWN_KEY_NEEDED`` when the page does not have the key.
      */
     function _ownKeyRequest(model, endpoint) {
+        if (model && model.local) return _localRequest(model.local);
         if (!model || !model.own_key) return { headers: {}, redirect: undefined };
         var key = _ownKeyFor(model.own_key, _capsOrigin(endpoint));
         if (!key) throw new Error('AI_OWN_KEY_NEEDED');
@@ -27281,12 +27326,13 @@
     /** Show the form, with the provider and the model of *model* filled in. */
     function _openOwnKeyForm(model) {
         var sheet = document.getElementById('ai-assistant-panel-model-sheet');
-        var section = sheet && sheet.querySelector('.ai-assistant-panel-own-key');
+        var section = sheet && sheet.querySelector(model.local === undefined
+            ? '.ai-assistant-panel-own-key' : '.ai-assistant-panel-local-model');
         if (!section || section.hidden) return;
         if (sheet.getAttribute('data-open') !== 'true') {
             sheet._takePreferredFocus = function () {
                 delete sheet._takePreferredFocus;
-                return section.querySelector('input[type="password"]');
+                return section.querySelector(model.local === undefined ? 'input[type="password"]' : 'input');
             };
             _dispatchAssistantEvent(new CustomEvent('ai-assistant-open-model-configuration',
                 { detail: { opener: document.getElementById('ai-assistant-panel-input') } }));
@@ -27298,6 +27344,29 @@
         document.querySelectorAll('.ai-assistant-panel-own-key').forEach(function (section) { section._sync(); });
     }
 
+    function _formElement(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+    }
+
+    function _formField(label, input, id) {
+        var row = _formElement('div', 'ai-assistant-panel-custom-field');
+        var text = _formElement('label', 'ai-assistant-panel-custom-label', label);
+        input.id = text.htmlFor = id;
+        row.append(text, input);
+        return row;
+    }
+
+    /** Use a model that a form just saved, and lead back to the question. */
+    function _useSavedModel(bodyEl, id, text) {
+        if (typeof bodyEl._refreshModelRow === 'function') bodyEl._refreshModelRow(id);
+        _selectQuickModel(id);
+        _dispatchAssistantEvent(new CustomEvent('ai-assistant-close-model-configuration'));
+        showNotification(text);
+    }
+
     /**
      * Build "Use your own key" for the model sheet.
      *
@@ -27305,19 +27374,8 @@
      * @param {HTMLElement} bodyEl The list of models.
      */
     function _appendOwnKeySection(scrollEl, bodyEl) {
-        function el(tag, className, text) {
-            var node = document.createElement(tag);
-            if (className) node.className = className;
-            if (text) node.textContent = text;
-            return node;
-        }
-        function field(label, input, name) {
-            var row = el('div', 'ai-assistant-panel-custom-field');
-            var text = el('label', 'ai-assistant-panel-custom-label', label);
-            input.id = text.htmlFor = 'ai-assistant-own-key-' + name;
-            row.append(text, input);
-            return row;
-        }
+        var el = _formElement;
+        function field(label, input, name) { return _formField(label, input, 'ai-assistant-own-key-' + name); }
 
         var section = el('div', 'ai-assistant-panel-own-key');
         var toggle = el('button', 'ai-assistant-panel-own-key-toggle', 'Use your own API key');
@@ -27541,15 +27599,11 @@
             });
             if (!saved.ok) { say(saved.error, true); return; }
             _setOwnKey(p.id, value, service.origin, keep.checked);
-            if (typeof bodyEl._refreshModelRow === 'function') bodyEl._refreshModelRow(saved.id);
-            _selectQuickModel(saved.id);
             model.value = voice.value = '';
             show();
             form.hidden = true;
             toggle.setAttribute('aria-expanded', 'false');
-            // As after a choice in the list: back to the question.
-            _dispatchAssistantEvent(new CustomEvent('ai-assistant-close-model-configuration'));
-            showNotification(name + (makes ? _ANSWER_KINDS[makes].next : ' answers your next question.'));
+            _useSavedModel(bodyEl, saved.id, name + (makes ? _ANSWER_KINDS[makes].next : ' answers your next question.'));
         });
         _assistantEvents.addEventListener('ai-assistant-model-edit', function (event) {
             var row = event.detail && event.detail.model;
@@ -27558,6 +27612,302 @@
 
         section._sync();
         // Above the list: a site may offer dozens of models.
+        scrollEl.insertBefore(section, bodyEl);
+    }
+
+    // ── A model on the reader's computer ─────────────────────────────────────
+    //
+    // Ollama, LM Studio and others answer in the format of OpenAI on a port of
+    // this computer. The proxy cannot reach them, so the page asks them itself:
+    //
+    //   * only this computer. Another address would make the page a way around
+    //     the rule that it talks to no AI provider;
+    //   * only after the reader pressed something. Browsers ask the reader before
+    //     a site may do this, and a page that looks for servers by itself is
+    //     what they protect against;
+    //   * the server has to allow this site (CORS), and its owner decides that.
+
+    var _LOCAL_KEY_RE = /^[!-~]{1,512}$/;
+    /** What the form offers. `{site}` in a command is the address of this site. */
+    var _LOCAL_SERVERS = [
+        { id: 'ollama', name: 'Ollama', port: 11434, keyless: true, help: 'https://docs.ollama.com/faq',
+            allow: 'Ollama has to allow this site. Quit it and start it with this command, or set the variable for the app:',
+            command: 'OLLAMA_ORIGINS={site} ollama serve' },
+        { id: 'lmstudio', name: 'LM Studio', port: 1234, help: 'https://lmstudio.ai/docs/developer/core/server/settings',
+            allow: 'Switch on \u201cEnable CORS\u201d in the server settings, or start the server with:',
+            command: 'lms server start --cors' },
+        { id: 'jan', name: 'Jan', port: 1337, help: 'https://jan.ai/docs/desktop/api-server',
+            allow: 'Start the Local API Server in its settings, with CORS switched on. It wants the API key that you set there.' },
+        { id: 'llamacpp', name: 'llama.cpp', port: 8080, help: 'https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md',
+            allow: 'Start the server with your model file:',
+            command: 'llama-server -m model.gguf --port 8080 --cors-origins {site}' },
+        { id: 'other', name: 'Another server', port: 8000,
+            allow: 'It has to offer /v1/chat/completions, as vLLM and most others do, and to allow this site (CORS).' }
+    ];
+
+    /**
+     * The origin of a server on this computer.
+     *
+     * @param {*} value What was typed or stored: ``localhost:1234``, or an
+     *     address with a path, which is dropped.
+     * @returns {string} '' for anything that is not on this computer.
+     */
+    function _localServer(value) {
+        var text = typeof value === 'string' ? value.trim() : '';
+        if (!text || text.length > 200) return '';
+        try {
+            var url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : 'http://' + text);
+            return /^https?:$/.test(url.protocol) && !url.username && !url.password &&
+                /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname) ? url.origin : '';
+        } catch (_) { return ''; }
+    }
+
+    /** Whether a model of the reader is on the server *origin*. */
+    function _isLocalServer(origin) {
+        return _MODEL_STORE.listCustom().some(function (model) { return !!model.local && model.local === origin; });
+    }
+
+    /** The name under which the key of a local server is kept; one for each port. */
+    function _localKeyName(local) {
+        var url = new URL(local);
+        return 'local-' + (url.port || (url.protocol === 'https:' ? '443' : '80'));
+    }
+
+    /** What a request to a local server needs besides its body, as ``_ownKeyRequest``. */
+    function _localRequest(local, typed) {
+        var key = typed || _ownKeyFor(_localKeyName(local), local);
+        return { headers: key ? { Authorization: 'Bearer ' + key } : {}, redirect: 'error' };
+    }
+
+    /**
+     * Say what is wrong with a local server.
+     *
+     * A browser gives the same bare error for "not running", "does not allow
+     * this site" and "the reader said no"; only the last one can be asked for.
+     *
+     * @param {Error} error
+     * @returns {Promise<Error>} One with a code of ``_requestFailureDisplayText``.
+     */
+    async function _localError(error) {
+        if (error && error.name === 'AbortError') return error;
+        var status = Number(error && error.status) || 0;
+        if (status) return new Error(status === 401 || status === 403 ? 'AI_LOCAL_KEY' : status === 404 ? 'AI_LOCAL_MODEL' : 'AI_LOCAL_FAILED');
+        // A page of this computer needs no permission.
+        var names = _localServer(location.origin) ? [] : ['loopback-network', 'local-network-access'];
+        for (var i = 0; i < names.length; i++) {
+            try {
+                if ((await navigator.permissions.query({ name: names[i] })).state === 'denied') return new Error('AI_LOCAL_DENIED');
+            } catch (_) { /* this browser has no such permission */ }
+        }
+        return new Error('AI_LOCAL_UNREACHABLE');
+    }
+
+    /** Ask a local server for the names of its models. */
+    async function _localModels(local, key) {
+        var response, asked = _localRequest(local, key);
+        try {
+            response = await _fetch(local + '/v1/models', {
+                method: 'GET', cache: 'no-store', credentials: 'omit', redirect: asked.redirect, headers: asked.headers
+            });
+        } catch (error) { throw await _localError(error); }
+        if (!response.ok) throw await _localError(await _responseFailureError(response));
+        var doc = await _readResponseJsonBounded(response, _CONTROL_RESPONSE_MAX_BYTES);
+        return (doc && Array.isArray(doc.data) ? doc.data : []).map(function (m) { return m && m.id; }).filter(function (id) {
+            // A model for search answers no question.
+            return typeof id === 'string' && _OWN_KEY_MODEL_RE.test(id) && !/embed/i.test(id);
+        });
+    }
+
+    /**
+     * Build "Use a model on this computer" for the model sheet.
+     *
+     * @param {HTMLElement} scrollEl
+     * @param {HTMLElement} bodyEl The list of models.
+     */
+    function _appendLocalModelSection(scrollEl, bodyEl) {
+        var cfg = _cfg(), el = _formElement;
+        if (!cfg.panelApiEnabled || cfg.panelLocalModels === false) return;
+        function field(label, input, name) { return _formField(label, input, 'ai-assistant-local-' + name); }
+        function textInput(type, limit) {
+            var input = el('input', 'ai-assistant-panel-custom-input');
+            input.type = type;
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.maxLength = limit;
+            return input;
+        }
+
+        var section = el('div', 'ai-assistant-panel-local-model');
+        var toggle = el('button', 'ai-assistant-panel-own-key-toggle', 'Use a model on this computer');
+        toggle.type = 'button';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', 'ai-assistant-local-form');
+        var form = el('form', 'ai-assistant-panel-custom-form ai-assistant-panel-own-key-form');
+        form.id = 'ai-assistant-local-form';
+        form.noValidate = true;
+        form.hidden = true;
+
+        var server = el('select', 'ai-assistant-panel-custom-select');
+        _LOCAL_SERVERS.forEach(function (one) {
+            var option = el('option', '', one.name);
+            option.value = one.id;
+            server.appendChild(option);
+        });
+        var address = textInput('text', 200);
+        address.inputMode = 'url';
+        var note = el('div', 'ai-assistant-panel-own-key-note');
+        var allow = el('span'), command = el('code', 'ai-assistant-panel-local-command');
+        var commandRow = el('div', 'ai-assistant-panel-own-key-row');
+        var copy = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Copy');
+        copy.type = 'button';
+        copy.setAttribute('aria-label', 'Copy the command');
+        commandRow.append(command, copy);
+        var help = el('a', '', '');
+        help.target = '_blank';
+        help.rel = 'noopener noreferrer';
+        note.append(allow, commandRow, help);
+        var key = textInput('password', 512);
+        key.placeholder = 'Only if your server wants one';
+        var keep = el('input');
+        keep.type = 'checkbox';
+        var keepLabel = el('label', 'ai-assistant-panel-own-key-keep');
+        keepLabel.append(keep, 'Keep the key until this tab closes');
+        var keyRow = field('API key (optional)', key, 'key'), keepRow = el('div', 'ai-assistant-panel-own-key-row');
+        keepRow.append(keepLabel);
+        var model = textInput('text', 200);
+        var known = el('datalist');
+        known.id = 'ai-assistant-local-models';
+        model.setAttribute('list', known.id);
+        var status = el('p', 'ai-assistant-panel-own-key-status');
+        status.setAttribute('role', 'status');
+        var list = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Show its models');
+        list.type = 'button';
+        var use = el('button', 'ai-assistant-panel-custom-add-btn', 'Use this model');
+        use.type = 'submit';
+        var buttons = el('div', 'ai-assistant-panel-custom-btn-row');
+        buttons.append(use, list);
+        form.append(field('Program', server, 'server'), field('Address', address, 'address'), note,
+            keyRow, keepRow, field('Model', model, 'model'), known, status, buttons);
+        section.append(toggle, form);
+
+        var asked = 0;
+
+        function say(text, bad, about) {
+            status.textContent = text;
+            status.classList.toggle('is-error', !!bad);
+            [address, key, model].forEach(function (input) { input.removeAttribute('aria-invalid'); });
+            if (about) { about.setAttribute('aria-invalid', 'true'); about.focus(); }
+        }
+        function chosen() { return _LOCAL_SERVERS.filter(function (one) { return one.id === server.value; })[0]; }
+        /** The list was of another server. */
+        function clearList() {
+            asked += 1;                       // an answer that is on its way is late
+            list.disabled = false;
+            known.textContent = '';
+        }
+        function show() {
+            var one = chosen();
+            allow.textContent = one.allow;
+            command.textContent = (one.command || '').replace('{site}', location.origin);
+            commandRow.hidden = !one.command;
+            help.hidden = !one.help;
+            keyRow.hidden = keepRow.hidden = !!one.keyless;
+            help.href = one.help || '#';
+            help.textContent = 'How to set up ' + one.name;
+            clearList();
+            say('');
+        }
+        /** The server and the key in the form; says what is wrong with them. */
+        function read() {
+            var local = _localServer(address.value), typed = key.value.trim();
+            if (!local) {
+                say('Only this computer: an address such as localhost:' + chosen().port + '.', true, address);
+                return null;
+            }
+            if (typed && !_LOCAL_KEY_RE.test(typed)) {
+                say('This is not a key: it has a space or a special letter.', true, key);
+                return null;
+            }
+            return { local: local, key: typed };
+        }
+
+        section._open = function (row) {
+            form.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+            if (row) {
+                var port = row.local ? Number(new URL(row.local).port) : 0;
+                server.value = (_LOCAL_SERVERS.filter(function (one) { return one.port === port; })[0] || { id: 'other' }).id;
+                show();
+                address.value = row.local;
+                model.value = row.model;
+            }
+            section.scrollIntoView({ block: 'nearest' });
+            (row ? address : server).focus();
+        };
+        toggle.addEventListener('click', function () {
+            if (form.hidden) { section._open(null); return; }
+            form.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+        });
+        server.addEventListener('change', function () {
+            address.value = 'localhost:' + chosen().port;
+            key.value = model.value = '';
+            show();
+        });
+        address.addEventListener('input', clearList);
+        copy.addEventListener('click', function () {
+            copyToClipboard(command.textContent, false, null, 'Command copied');
+        });
+        list.addEventListener('click', async function () {
+            var at = read(), turn;
+            if (!at) return;
+            clearList();
+            turn = asked;
+            list.disabled = true;
+            say('Asking ' + at.local.replace(/^https?:\/\//, '') + '\u2026 Your browser may ask you to allow this.');
+            try {
+                var ids = await _localModels(at.local, at.key);
+                if (turn !== asked) return;
+                ids.forEach(function (id) { var option = el('option'); option.value = id; known.appendChild(option); });
+                if (ids.length === 1 && !model.value) model.value = ids[0];
+                say(ids.length ? ids.length + (ids.length === 1 ? ' model.' : ' models.') + ' Choose one, or type a part of its name.'
+                    : 'The server runs, but has no model yet. Download one there first.', !ids.length);
+                model.focus();
+            } catch (error) {
+                if (turn === asked) say(_requestFailureDisplayText(error), true);
+            } finally {
+                if (turn === asked) list.disabled = false;
+            }
+        });
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var at = read(), name = model.value.trim();
+            if (!at) return;
+            if (!_OWN_KEY_MODEL_RE.test(name)) {
+                say(name ? 'This is not a model name.' : 'Choose or type a model.', true, model);
+                return;
+            }
+            var place = at.local.replace(/^https?:\/\//, ''), keyName = _localKeyName(at.local);
+            var saved = _MODEL_STORE.addModel(_ownKeyModelId(keyName, name), {
+                label: name.split('/').pop() + ' \u00b7 this computer', provider: 'custom', local: at.local, model: name,
+                description: 'Answered on this computer by ' + (server.value === 'other' ? 'the server' : chosen().name) + ' at ' + place + '.',
+                reasoning: false
+            });
+            if (!saved.ok) { say(saved.error, true); return; }
+            if (at.key) _setOwnKey(keyName, at.key, at.local, keep.checked);
+            model.value = key.value = '';
+            show();
+            form.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            _useSavedModel(bodyEl, saved.id, name + ' on this computer answers your next question.');
+        });
+        _assistantEvents.addEventListener('ai-assistant-model-edit', function (event) {
+            var row = event.detail && event.detail.model;
+            if (row && row.local !== undefined) section._open(row);
+        });
+
+        address.value = 'localhost:' + chosen().port;
+        show();
         scrollEl.insertBefore(section, bodyEl);
     }
 
@@ -29245,7 +29595,7 @@
      */
     async function _capsDiscover(endpoint) {
         var origin = _capsOrigin(endpoint);
-        if (!origin) return null;
+        if (!origin || _isLocalServer(origin)) return null;
 
         var cached = _capsCached(origin);
         if (cached !== null) return cached;
@@ -29546,7 +29896,7 @@
 
     async function _resourceTransportDiscover(endpoint, model) {
         var origin = _capsOrigin(endpoint);
-        if (!origin) return null;
+        if (!origin || _isLocalServer(origin)) return null;
         var globalKey = _CHAT_RESOURCE_KEY_PREFIX + origin;
         var modelKey = globalKey + '|' + String(model || '').slice(0, 256);
         var key = model ? modelKey : globalKey;
@@ -29623,7 +29973,7 @@
      */
     async function _chatContractDiscover(endpoint) {
         var origin = _capsOrigin(endpoint);
-        if (!origin) return { contract: '', history: null, workingFiles: null };
+        if (!origin || _isLocalServer(origin)) return { contract: '', history: null, workingFiles: null };
         var key = _CHAT_CONTRACT_KEY_PREFIX + origin;
         var cached = _ssGet(key);
         if (cached !== null && cached !== undefined && cached !== '') {
@@ -31810,6 +32160,7 @@
             // controls below it. Keep the add/edit/customize surface directly
             // after the list even when the site ships no built-in models.
             _appendOwnKeySection(scrollElEmpty, bodyEl);
+            _appendLocalModelSection(scrollElEmpty, bodyEl);
             _appendModelCustomSection(scrollElEmpty, bodyEl, _MODEL_RADIO_GROUP, null, '');
             _appendModelSheetSections(scrollElEmpty);
             return sheet;
@@ -32620,6 +32971,7 @@
         // Edit, + Add model, and Customize all target this one inline surface;
         // Effort / Thinking follow afterward as model behaviour settings.
         _appendOwnKeySection(scrollEl, bodyEl);
+        _appendLocalModelSection(scrollEl, bodyEl);
         _appendModelCustomSection(scrollEl, bodyEl, groupName, _buildModelRowV2, activeId);
         _appendModelSheetSections(scrollEl);
         return sheet;
@@ -34164,7 +34516,7 @@
         // direct reference would make the two construction orders load-bearing.
         (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant-model-edit', function (ev) {
             var d = ev && ev.detail;
-            if (!d || !d.model || d.model.own_key) return;   // that one has its own form
+            if (!d || !d.model || d.model.own_key || d.model.local !== undefined) return;   // these have their own forms
             _loadIntoForm(d.model, !d.isCustom);
         });
 
@@ -52085,7 +52437,7 @@
             modelName = activeModel.model || activeModel.id;
             // With the reader's own key, and on the reader's own server, there
             // is one protocol for all providers.
-            provider  = activeModel.own_key || _readerServer(activeModel) ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
+            provider  = activeModel.own_key || activeModel.local || _readerServer(activeModel) ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
         } else {
             // Legacy single-model path (ai_assistant_panel_api_url +
             // ai_assistant_panel_api_model).  Defaults to Anthropic so
@@ -52129,6 +52481,8 @@
         if (activeModel && activeModel.own_key && Array.isArray(rawResources) && rawResources.length) {
             throw new Error('AI_OWN_KEY_FILES');
         }
+        var local = !!(activeModel && activeModel.local);
+        if (local && Array.isArray(rawResources) && rawResources.length) throw new Error('AI_LOCAL_FILES');
         if (activeModel && activeModel.own_key && _isAnswerKind(activeModel.answers)) {
             await _ownKeyFile(question, activeModel, endpoint, ownKey, activity, requestController, requestToken);
             return;
@@ -52432,6 +52786,13 @@
                     { role: 'user',   content: question },
                 ],
             };
+            if (local) {
+                // Nobody checks the turns on the way, and nobody has to: they
+                // stay with the reader. No limit is sent: a server may refuse
+                // one that does not fit, and reasoning would count towards it.
+                delete bodyObj.max_tokens;
+                bodyObj.messages.splice.apply(bodyObj.messages, [1, 0].concat(_chatHistoryForRequest(null, true).turns));
+            }
         }
 
         // Preserve the provider-default body BEFORE optional reasoning is
@@ -52529,7 +52890,7 @@
                 signal:  requestController ? requestController.signal : undefined,
             }, reasoningFallbackBody, activeModel, function () {
                 return !(requestToken && (requestToken.cancelled || _panelActiveRequestToken !== requestToken));
-            });
+            }).catch(async function (error) { throw local ? await _localError(error) : error; });
         }
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
@@ -52539,7 +52900,7 @@
             // are never trusted or echoed; unknown shapes collapse to status.
             var responseError = await _responseFailureError(response);
             _panelTurnEnsureActive(activity, requestController, requestToken);
-            throw responseError;
+            throw local ? await _localError(responseError) : responseError;
         }
 
         _activityResponseStarted(activity, response);
@@ -52555,6 +52916,7 @@
     async function _panelApiCallStreaming(
             endpoint, bodyStr, provider, fallbackBodyStr, activeModel, activity, requestController, requestToken) {
         var ownKey = _ownKeyRequest(activeModel, endpoint);
+        async function failure(error) { return activeModel && activeModel.local ? _localError(error) : error; }
         var response = await _fetchWithReasoningFallback(endpoint, {
             method:  'POST',
             headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),
@@ -52563,14 +52925,14 @@
             signal:  requestController ? requestController.signal : undefined,
         }, fallbackBodyStr, activeModel, function () {
             return !(requestToken && (requestToken.cancelled || _panelActiveRequestToken !== requestToken));
-        });
+        }).catch(async function (error) { throw await failure(error); });
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
 
         if (!response.ok) {
             var streamResponseError = await _responseFailureError(response);
             _panelTurnEnsureActive(activity, requestController, requestToken);
-            throw streamResponseError;
+            throw await failure(streamResponseError);
         }
         _activityResponseStarted(activity, response);
 
@@ -52722,7 +53084,10 @@
                                 };
                             }
                             var delta = parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
-                            if (delta && typeof delta.content === 'string') {
+                            if (delta && !delta.content && !accumulated && (delta.reasoning || delta.reasoning_content)) {
+                                // It may think for a minute; an empty bubble looks broken.
+                                streamBubble.textContent = 'Thinking\u2026';
+                            } else if (delta && typeof delta.content === 'string') {
                                 accumulated += delta.content;
                                 // Stub diagnostics are small and security-sensitive. Buffer
                                 // them until identity validation so a stale mirror→echo reply
@@ -52832,6 +53197,7 @@
         }
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
+        if (!accumulated) streamBubble.textContent = '(no response)';
         streamBubble.classList.remove('ai-assistant-panel-bubble--streaming');
         // Collapsible sections applied ONCE here, post-completion — not on
         // every chunk during the loop above. See _makeSectionsCollapsible's

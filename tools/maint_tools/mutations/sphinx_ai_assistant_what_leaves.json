@@ -16,7 +16,7 @@
     {
       "label": "questions are listed on a site without an AI service",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "var chat = cfg.panelApiEnabled ? host(_modelEndpoint(model, cfg)) : '';",
+      "old": "var chat = cfg.panelApiEnabled && !local ? host(_modelEndpoint(model, cfg)) : '';",
       "new": "var chat = host(_modelEndpoint(model, cfg));"
     },
     {

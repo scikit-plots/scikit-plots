@@ -156,6 +156,29 @@ the server-side proxy's secret store.
 See [`_example_conf.py`](_example_conf.py) for every new option, its type,
 default, and rationale.
 
+### A model on the reader's computer
+
+**Model Configuration > Use a model on this computer** adds a model of Ollama, LM Studio, Jan,
+llama.cpp, vLLM or another server with an OpenAI-compatible `/v1/chat/completions`. The page asks
+that server itself; the question does not pass the proxy of the site and costs nobody anything.
+
+| Program | Usual address | It has to allow the site |
+|---|---|---|
+| Ollama | `localhost:11434` | `OLLAMA_ORIGINS=https://<your docs site> ollama serve` |
+| LM Studio | `localhost:1234` | "Enable CORS" in the server settings, or `lms server start --cors` |
+| Jan | `localhost:1337` | CORS in the settings of its Local API Server, which also wants an API key |
+| llama.cpp | `localhost:8080` | `llama-server -m model.gguf --port 8080 --cors-origins https://<your docs site>` |
+
+- Only `localhost`, `127.0.0.1` and `[::1]` are accepted. No other machine of the network.
+- Nothing is asked before the reader presses a button. Chrome and Edge then ask the reader once
+  whether this site may reach programs on the computer.
+- **Safari does not allow it** from a site with https.
+- The page text needs room: Ollama's usual context of about 4,000 tokens may cut a long page off
+  without a word. `OLLAMA_CONTEXT_LENGTH=16384` gives it more.
+- Files cannot be sent to such a model yet.
+- `ai_assistant_panel_local_models = False` removes this. A site with a Content-Security-Policy has
+  to name the addresses in `connect-src`.
+
 ### Optional separate-origin isolation
 
 For deployments that do not want documentation-origin scripts to have ambient
@@ -595,6 +618,10 @@ ai_assistant_panel_stub_models = True
 # Mirror is the advanced client→server request inspector: it decomposes user
 # text, one-turn file text, page context and controls, while redacting known
 # secret shapes from the displayed diagnostic answer.
+
+# Readers may add a model that runs on their own computer, see
+# "A model on the reader's computer".
+ai_assistant_panel_local_models = True
 
 # Conversation persistence capability and default. The transcript remains in
 # sessionStorage only; readers may change the switch for their current tab.

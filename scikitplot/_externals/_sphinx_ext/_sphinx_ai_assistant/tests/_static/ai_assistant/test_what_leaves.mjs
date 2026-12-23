@@ -65,11 +65,21 @@ function rows({ cfg = {}, model = { id: 'm', provider: 'nebius' }, profile = 'ht
   assert.doesNotMatch(image.what, /text of this page/);
 }
 
+// A model on this computer: the site's service is still asked at the start, the
+// question does not go there.
+{
+  const local = { id: 'l', local: 'http://localhost:11434', provider: 'custom' };
+  assert.equal(rows({ model: local }).question.to, 'localhost:11434, a program on this computer');
+  assert.match(rows({ model: local }).question.after, /nowhere else/);
+  assert.equal(rows({ model: local }).open.to, 'proxy.example.com');
+  assert.ok(!rows({ model: { ...local, local: '' } }).question, 'a damaged address sends nothing');
+}
+
 // Every request belongs to a row. A new address here needs a row there.
 {
   const rowOf = {
     '/v1/chat/completions': 'question', '/v1/own-key/models': 'question', '/v1/own-key/image': 'question', '/v1/own-key/speech': 'question', '/v1/own-key/video': 'question', '/v1/chat': 'question',
-    '/v1/feedback/review': 'review', '/v1/share': 'share', '/v1/contribute': 'contribution', '/health': 'open',
+    '/v1/models': 'question', '/v1/feedback/review': 'review', '/v1/share': 'share', '/v1/contribute': 'contribution', '/health': 'open',
   };
   const text = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
   const used = new Set([...text.matchAll(/_EP\.resolveEndpoint\('(\w+)'\)/g)].map((m) => m[1]));
@@ -88,4 +98,4 @@ function rows({ cfg = {}, model = { id: 'm', provider: 'nebius' }, profile = 'ht
 for (const promise of ['ratings stay local', 'zero network calls', 'runs no server', 'documentation owner\\u2019s proxy']) {
   assert.ok(!js.includes(promise), promise);
 }
-console.log('4 passed, 0 failed');  // the four blocks above; a wrong one ends the run
+console.log('5 passed, 0 failed');  // the five blocks above; a wrong one ends the run
