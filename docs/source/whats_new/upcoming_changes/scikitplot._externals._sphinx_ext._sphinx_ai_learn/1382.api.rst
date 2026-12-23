@@ -1,0 +1,2 @@
+- ``ai_learn_youtube_subscribe_url`` and its *Subscribe on YouTube* button are gone. Every video now has a **YouTube**
+  button that opens its own page there.

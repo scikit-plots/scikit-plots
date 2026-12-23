@@ -2,7 +2,7 @@
 <div class="learn-section-bar">
   <span class="learn-state" data-state-label>{{ state_label|e }}</span>
   <div class="learn-actions" data-enhanced hidden>
-    <button type="button" data-collapse aria-expanded="true" aria-controls="content-{{ subject.id|e }}-{{ spec.id|e }}">Hide content</button>
+    {% if filled %}<button type="button" data-collapse aria-expanded="true" aria-controls="content-{{ subject.id|e }}-{{ spec.id|e }}">Hide content</button>{% endif %}
     {% if spec.generation.mode|default('none') == 'chat' %}
     <button type="button" data-edit hidden>Edit section</button>
     <button type="button" data-discard-ai hidden>Delete AI draft…</button>

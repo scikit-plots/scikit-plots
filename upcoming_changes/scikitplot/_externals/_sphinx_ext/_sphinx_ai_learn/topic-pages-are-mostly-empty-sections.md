@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_learn: a topic page is mostly empty sections"
+title: "_sphinx_ai_learn: the frame around a text is larger than the text"
 status: open
 kind: "enhancement"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn"
@@ -10,61 +10,46 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_learn: a topic page is mostly empty sections
+# _sphinx_ai_learn: the frame around a text is larger than the text
 
 ## Summary
 
-A reader who opens a topic comes to read about it. The page gives them settings, empty cards and
-forms first, and the article last.
+A topic page is an article now: its texts first, what nobody has written yet as one list after them, the
+switches last, and the desk for writing once in the page. What is left is the frame. Around every text
+stand six lines about the text, the head of the page is a form, and nothing says that an AI wrote it.
 
 ## Current evidence
 
-Measured in Chrome on 2026-12-23, "Bayesian Regression" as the template publishes it (32 sections, 11 of
-them written):
-
-| What | Computer | Phone |
-|---|---|---|
-| Height of the page | 12,953 px (14 screens) | 20,126 px (24 screens) |
-| Where the first text of the article begins ("What is Bayesian regression?") | after 10,200 px, below *Tweets* and *HackerNews* | after 15,200 px |
+Seen in Chrome on 2026-12-23, "Bayesian Regression" as the template publishes it:
 
 | What the reader sees | Why it does not help |
 |---|---|
-| Video, audio, document, whiteboard, open problems, tweets: "Not available", "No one has generated ...", "No references attached · evidence review not applicable.", "Media generation belongs to its dedicated generation studio." | four lines say one thing |
-| **Hide content** on a section without content | nothing to hide |
-| **Subscribe on YouTube**, always disabled, with the name of a setting as its tooltip | a message for the site's owner, shown to readers |
-| "1 sources", "Evidence · 1 references" | grammar |
-| 18 switches for prompts and skills between the media and the texts | settings stand before the content |
-| Six lines around every text: state, "Hide content", contributor, review, rating, two buttons | the frame is larger than a short text |
+| Six lines around every text: state, "Hide content", contributor, review, rating, two buttons | the frame is larger than a short text; on a phone the rating alone takes five lines |
+| "Contributed by Anonymous" under a text that MiniMax-M3 wrote | the page holds `authorship: ai-generated` and the model, and does not say so |
+| "No references attached · evidence review not applicable.", "Evidence · 1 references", "1 sources", "Revision tree-ed5f2baf73feac68" | words of the authors, and grammar |
 | Five questions under *Continue Learning* | they are not links: the reader has to type them again somewhere |
+| *Generate AI Overview* at the head and *Generate Now* below the summary | two ways to write the same text: a published overview becomes the summary |
 
-## Root cause / current understanding
-
-Verified:
-
-- `_materialize.py` (`_render_record`) writes the sections in the order of `index.json`. New texts are
-  appended there, so the article stands behind the empty places that every topic starts with.
+The form for a detailed rating stands 11 times in the page: 60 of 312 KB.
 
 ## Expected behavior
 
-1. **The article comes first**: summary, the texts of the topic, then published media, then the texts from
-   prompts and skills, then questions to go on with, then the sources.
-2. **What is not written yet is one group at the end**, one line each, with one action. A place that a
-   reader cannot fill (open problems, tweets, HackerNews) is not shown while it is empty.
-3. The switches for prompts and skills are one closed group after the texts.
-4. **One quiet line below a text**: its sources, who wrote it, was it helpful, and a menu for the rest. A state
-   is shown only when it is not "published".
-5. A question under *Continue Learning* is one press away from an answer.
-6. A link to a section still opens it, also in the group.
-7. No action that cannot work is shown. One sentence for each state. Counts agree with their noun.
+1. **One quiet line below a text**: who wrote it (also "written by AI", with the model and the date), its sources
+   or that it has none, was it helpful, and a menu for the rest. A state is shown only when it is not
+   "published".
+2. The sources of a text are visible, numbered and with their place in the source.
+3. A question under *Continue Learning* is one press away from an answer.
+4. The head of a topic: what it is about, its contents, bookmark and reading state. No form.
+5. One way to write a summary.
+6. No action that cannot work is shown. One sentence for each state. Counts agree with their noun.
 
 ## Proposed direction
 
-One pull request each. The first one is done: the desk for writing a section is in the page once
-(#1379); it was there 25 times and made up 60 % of the page.
+One pull request each:
 
-1. The order and the group (1, 2, 3, 6).
-2. The line below a text, the questions and the sources (4, 5, 7). The form for a detailed rating stands 11
-   times in the page (60 of 312 KB) and can be a template too.
+1. The line, the sources and the questions (1, 2, 3, 6), with the form for a rating once in the page.
+2. The head, and one way to write a summary (4, 5): *Write a new summary* opens the desk of the summary, and
+   `overview-generation.js`, its desk (19 KB in every page) and `learn.page-overview-draft.v1` go.
 
 ## Affected paths and ownership
 
@@ -73,14 +58,13 @@ One pull request each. The first one is done: the desk for writing a section is 
 
 ## Edge cases to cover
 
-A topic with every text, with one and with none; a draft in a section of the group; two sections that generate
-at the same time; a link with a section's anchor; no JavaScript; no AI service; a page opened from the
-browser's back button; the own page of each section.
+A text without provenance, with several contributors, with twelve sources, changed since its review; a draft; a
+topic with one text; no assistant on the site; no JavaScript; a long model name on a phone; printing.
 
 ## Verification / acceptance criteria
 
-- UI cases on a topic with one text, with all texts and with none, on desktop and phone.
-- "Bayesian Regression": less than 250 KB, and the article begins on the second screen.
+- UI cases on desktop and phone.
+- "Bayesian Regression": less than 250 KB, and on a phone the frame of a text without sources is at most 90 px high.
 
 ## Release-note promotion
 

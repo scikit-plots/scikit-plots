@@ -367,7 +367,7 @@ class Provider(BaseHTTPRequestHandler):
         # The proxy puts the earlier conversation before the question.
         question = asked.rpartition("User question:")[2]
         title = f"Gradient descent, draft {COUNT['answers']}"
-        if "JSON" in asked:
+        if "Return JSON only" in asked:
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
         else:
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."

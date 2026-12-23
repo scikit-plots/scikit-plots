@@ -72,9 +72,6 @@ Important configuration
    * - ``ai_learn_media``
      - ``False``
      - Enables gallery/player dependencies and media presentation.
-   * - ``ai_learn_youtube_subscribe_url``
-     - ``""``
-     - Optional YouTube subscription destination used by Learn pages.
    * - ``ai_learn_buttons_ratings``
      - left/right balanced mapping
      - Controls reviewed-count placement in the compact Learn feedback buttons.

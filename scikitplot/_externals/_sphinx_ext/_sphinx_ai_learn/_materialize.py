@@ -32,7 +32,12 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from ._generation import section_generation_id
-from ._registry import detail_sections, topic_sections
+from ._registry import (
+    detail_sections,
+    linked_kinds,
+    reading_order,
+    topic_sections,
+)
 from ._schema import (
     CATALOG_CONTRACT,
     FEEDBACK_EVENT_ID_PATTERN,
@@ -2066,17 +2071,51 @@ def _section_rst_source(ref):
     return PurePosixPath(ref["source"]).with_suffix(".rst").as_posix()
 
 
+#: What stands above the parts that nobody has written yet.
+MISSING_ABOUT = (
+    "Nobody has made these parts yet. What you make stays in your browser until you "
+    "propose it for review."
+)
+
+
+def _included(subject, spec, source, adornment=None):
+    """Write one section of a record page: its label, its heading, and its text.
+
+    A section without a heading of its own (``adornment`` is None) keeps its label.
+    """
+    heading = [_heading(spec["title"], adornment).rstrip()] if adornment else []
+    return [
+        f".. _learn-{subject['id']}-{spec['id']}:",
+        "",
+        *heading,
+        f".. include:: {source}",
+        "   :start-after: .. ai-learn-fragment-start",
+        "",
+    ]
+
+
 def _render_record(
     subject,
     section_refs,
     *,
+    linked,
     add_toctree,
     hide_secondary_sidebar,
     prompts,
     skills,
 ):
-    specs = {spec["id"]: spec for spec in _record_specs(subject, prompts, skills)}
-    prefix = _secondary_sidebar_metadata(hide_secondary_sidebar)
+    """
+    Write the page of one record.
+
+    The article comes first, in the order of :func:`~._registry.reading_order`. What
+    nobody has written yet is one group after it, and the switches for prompts and
+    skills are the last part. What is not there and what a reader cannot make is on
+    its own page only.
+    """
+    sources = {ref["id"]: _section_rst_source(ref) for ref in section_refs}
+    known = {spec["id"]: spec for spec in _record_specs(subject, prompts, skills)}
+    specs = [known[identity] for identity in sources]
+    article, missing, controls, hidden = reading_order(subject, specs, linked)
     lines = [
         _heading(subject["title"]),
         f".. ai-topic-page:: {subject['id']}",
@@ -2088,43 +2127,32 @@ def _render_record(
 
     if add_toctree:
         children = [
-            PurePosixPath(_section_rst_source(ref)).with_suffix("").as_posix()
-            for ref in section_refs
+            PurePosixPath(sources[spec["id"]]).with_suffix("").as_posix()
+            for spec in (*article, *missing, *controls, *hidden)
         ]
         lines.append(_toctree(children, maxdepth=2).rstrip())
-        rendered = "\n".join(line for line in lines if line is not None).rstrip()
-        return prefix + rendered + "\n"
-
-    for ref in section_refs:
-        section_id = ref["id"]
-        spec = specs.get(section_id)
-        if spec is None:
-            section = next(
-                item for item in subject["sections"] if item["id"] == section_id
-            )
-            spec = {
-                "id": section_id,
-                "title": section["title"],
-                "level": 2,
-                "kind": "text",
-            }
-        adornment = (
-            "-"  # lint
-            if spec.get("level", 2) == 2  # ruff: ignore[magic-value-comparison]
-            else "~"
-        )
-        lines.extend(
-            [
-                f".. _learn-{subject['id']}-{section_id}:",
-                "",
-                _heading(spec["title"], adornment).rstrip(),
-                f".. include:: {_section_rst_source(ref)}",
-                "   :start-after: .. ai-learn-fragment-start",
-                "",
-            ]
-        )
-    rendered = "\n".join(line for line in lines if line is not None).rstrip()
-    return prefix + rendered + "\n"
+    else:
+        for spec in article:
+            # The overview is the head of the page, below its title.
+            adornment = None if spec["kind"] == "overview" else "-"
+            lines += _included(subject, spec, sources[spec["id"]], adornment)
+        for group, title, about, rows, adornment in (
+            ("missing", "Not written yet", MISSING_ABOUT, missing, "~"),
+            ("choices", "Prompts and skills", "", controls, None),
+        ):
+            if rows:
+                lines += [
+                    f".. _learn-{subject['id']}-{group}:",
+                    "",
+                    f".. rst-class:: learn-{group}",
+                    "",
+                    _heading(title, "-"),
+                    *([about, ""] if about else []),
+                ]
+                for spec in rows:
+                    lines += _included(subject, spec, sources[spec["id"]], adornment)
+    rendered = "\n".join(lines).rstrip()
+    return _secondary_sidebar_metadata(hide_secondary_sidebar) + rendered + "\n"
 
 
 def _render_section(
@@ -2236,11 +2264,13 @@ def render_materialized(  # ruff: ignore[too-many-branches]
             body,
             owned=skills_owned,
         )
+    linked = linked_kinds(tree.catalog["subjects"])
     for rel, wrapper in tree.records.items():
         out = rel.with_suffix(".rst")
         body = _render_record(
             wrapper["subject"],
             wrapper["section_refs"],
+            linked=linked[wrapper["subject"]["id"]],
             add_toctree=wrapper["add_toctree"],
             hide_secondary_sidebar=wrapper["hide_secondary_sidebar"],
             prompts=tree.prompts,

@@ -300,16 +300,6 @@ def test_optional_youtube_thumbnail_cache_path_and_url_are_revalidated():
     assert 'if not content_type.lower().startswith("image/")' in source
 
 
-def test_youtube_subscribe_config_rejects_malformed_and_nonstandard_authority():
-    source = (Path(__file__).resolve().parents[1] / "_sphinx.py").read_text(encoding="utf-8")
-    assert "_MAX_SUBSCRIBE_URL = 2048" in source
-    assert "ord(ch) < 32 or ord(ch) == 127" in source
-    assert "for ch in youtube_subscribe_url" in source
-    assert "except ValueError as exc:" in source
-    assert "port = parsed.port" in source
-    assert "or port not in (None, 443)" in source
-
-
 def test_ai_learn_buttons_ratings_config_is_strict_balanced_and_html_only():
     import ast
 

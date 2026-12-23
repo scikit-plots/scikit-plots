@@ -387,6 +387,81 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.topic-article-first</code> (normal) A topic is an article: its texts first, one list of what is missing last</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. → `:nth-match(article h2, 1)` says `Summary`
+3. → `:nth-match(article h2, 2)` says `What is Bayesian regression?`
+4. → the heading **Tweets…** is not visible
+5. → the heading **HackerNews…** is not visible
+6. → `.learn-missing` says `A short film that explains the topic.`
+7. → `.learn-missing` does not say `No one has generated`
+8. Press `.learn-contents a:has-text('Glossary')`
+9. → the address contains `glossary`
+10. → the heading **Glossary…** is inside the window and nothing covers it
+11. Press the link **Not written yet**
+12. → the heading **Not written yet…** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.topic-missing-written</code> (normal) Write a part that is missing: the draft stands in its place</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-section=conceptual-simplification] [data-generate]`
+3. Press `[data-section=conceptual-simplification] [data-section-ai-run]`
+4. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
+5. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft`
+6. Reload the page
+7. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
+8. Press the button **Delete AI draft…**
+9. → `[data-section=conceptual-simplification] .learn-empty` says `Rewrite the core ideas`
+10. → the keyboard is in `[data-section=conceptual-simplification] [data-generate]`
+
+</details>
+
+<details><summary><code>learn.topic-switches</code> (normal) Switch a prompt off and another on: the topic page follows, also the next time</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. → the heading **Feynman Explanation…** is not visible
+3. → `[data-prompt-toggle=feynman-explanation]` is not visible
+4. Press `details[data-prompt-controls] summary`
+5. → `details[data-prompt-controls] summary` says `5 of 13 shown`
+6. → the heading **Explain it Like I'm 14…** is visible
+7. Press `label:has([data-prompt-toggle=eli14])`
+8. → `details[data-prompt-controls] summary` says `4 of 13 shown`
+9. → the heading **Explain it Like I'm 14…** is not visible
+10. Press `label:has([data-prompt-toggle=feynman-explanation])`
+11. → `details[data-prompt-controls] summary` says `5 of 13 shown`
+12. → the heading **Feynman Explanation…** is visible
+13. Reload the page
+14. → the heading **Feynman Explanation…** is visible
+15. → the heading **Explain it Like I'm 14…** is not visible
+
+</details>
+
+<details><summary><code>learn.topic-video-on-youtube</code> (normal) Every video of a topic opens its own page on YouTube</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+YouTube keeps the videos; the catalog holds their numbers.
+
+1. Open the page *a topic with videos*
+2. → `.learn-topic-video-list` says `Planting a tree`
+3. → there are 1 of `.learn-topic-video-list a[href='https://www.youtube.com/watch?v=example-001']`
+4. → there are 1 of `.learn-topic-video-list a[href='https://www.youtube.com/watch?v=example-002']`
+5. → the link **Subscribe…** is not visible
+6. Press `.learn-topic-video-list h4 a`
+7. → `h1` says `Planting a tree`
+8. → the link **YouTube…** is visible
+
+</details>
+
 <details><summary><code>learn.section-draft</code> (normal) Write a new version of one section</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
@@ -467,17 +542,6 @@ End`
 7. Wait 1.5 s
 8. → 1 request(s) went to the publication service since the page was opened
 9. → what went to the publication service contains `Clear.`
-
-</details>
-
-<details><summary><code>learn.prompt-toggle</code> (normal) Switch a community prompt off</summary>
-
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
-
-1. Open the page *a topic*
-2. → the heading **Explain it Like I'm 14…** is visible
-3. Press `label:has([data-prompt-toggle])`
-4. → the heading **Explain it Like I'm 14…** is not visible
 
 </details>
 
@@ -638,6 +702,17 @@ End`
 4. → the text of `.learn-generation-action-bar button` is not cut off
 5. Open the page *new whiteboard*
 6. → the text of `.learn-generation-action-bar button` is not cut off
+
+</details>
+
+<details><summary><code>learn.topic-link-to-hidden</code> (edge) A link to a part that the reader has switched off still shows it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a part that is switched off*
+2. → the heading **Feynman Explanation…** is inside the window and nothing covers it
+3. Reload the page
+4. → the heading **Feynman Explanation…** is inside the window and nothing covers it
 
 </details>
 
