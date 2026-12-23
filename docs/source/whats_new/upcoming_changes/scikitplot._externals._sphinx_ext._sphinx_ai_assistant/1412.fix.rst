@@ -1,0 +1,4 @@
+- When GitHub refuses an AI Learn publication, the log of the documentation proxy names the variable whose key was used;
+  it named ``AI_LEARN_GITHUB_TOKEN`` also when one shared key serves every repository. An expired key is no longer called
+  a missing permission. The start names the key and the repositories it must reach, and the README has one table of what
+  one key needs on each.
