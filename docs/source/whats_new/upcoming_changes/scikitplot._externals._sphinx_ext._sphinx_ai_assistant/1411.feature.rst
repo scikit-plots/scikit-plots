@@ -1,0 +1,3 @@
+- The AI assistant changes a question where it stands. The new answer takes the
+  place of the old one, also with **Ask again**, and arrows at the question lead
+  back to the earlier versions until you leave the page.
