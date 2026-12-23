@@ -124,8 +124,8 @@
     {
       "label": "waiting uses up the questions",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        _own_key_job_rl if job else _chat_rl,",
-      "new": "        _chat_rl,"
+      "old": "        _own_key_job_rl,\n        _own_key_job_rl_lock,\n",
+      "new": "        _chat_rl,\n        _chat_rl_lock,\n"
     },
     {
       "label": "an expired job is waited for",

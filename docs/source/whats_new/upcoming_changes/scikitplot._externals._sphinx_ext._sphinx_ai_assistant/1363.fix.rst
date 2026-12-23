@@ -1,0 +1,2 @@
+- AI assistant: a reader who asks too often for a video that is being made is no
+  longer told that there were too many chat requests.

@@ -7574,25 +7574,42 @@ def _own_endpoint(request: Request) -> ModelEndpoint | None:
     return own
 
 
-async def _own_key_request(request: Request, *, job: bool = False) -> ModelEndpoint:
-    """Count a request with an own key and return whom it is for."""
-    allowed, _count = await _consume_rate_limit(
-        _own_key_job_rl if job else _chat_rl,
-        _own_key_job_rl_lock if job else _chat_rl_lock,
-        _client_ip(request),
-        limit=OWN_KEY_JOB_CHECKS_PER_HOUR if job else CHAT_RATE_LIMIT_PER_HOUR,
-        scope="own-key-job" if job else "chat",
-    )
+def _own_key_caller(request: Request, allowed: bool) -> ModelEndpoint:
+    """Return whom a counted request with an own key is for."""
     if not allowed:
         raise HTTPException(
             status_code=429,
-            detail="Rate limit exceeded for chat requests.",
+            detail="Rate limit exceeded for requests with an own key.",
             headers={"Retry-After": "3600"},
         )
     own = _own_endpoint(request)
     if own is None:
         raise HTTPException(status_code=400, detail="No provider and key were sent.")
     return own
+
+
+async def _own_key_request(request: Request) -> ModelEndpoint:
+    """Count a request with an own key as a question."""
+    allowed, _count = await _consume_rate_limit(
+        _chat_rl,
+        _chat_rl_lock,
+        _client_ip(request),
+        limit=CHAT_RATE_LIMIT_PER_HOUR,
+        scope="chat",
+    )
+    return _own_key_caller(request, allowed)
+
+
+async def _own_key_job_request(request: Request) -> ModelEndpoint:
+    """Count a look at a job, which is no question."""
+    allowed, _count = await _consume_rate_limit(
+        _own_key_job_rl,
+        _own_key_job_rl_lock,
+        _client_ip(request),
+        limit=OWN_KEY_JOB_CHECKS_PER_HOUR,
+        scope="own-key-job",
+    )
+    return _own_key_caller(request, allowed)
 
 
 def _own_key_answer(status: int, content: dict[str, Any]) -> JSONResponse:
@@ -7767,7 +7784,7 @@ async def _own_key_job(
     request: Request, job: str
 ) -> tuple[ModelEndpoint, JobInterface, str, dict[str, str]]:
     """Return whose job this is, how it is asked for, its address and the key."""
-    own = await _own_key_request(request, job=True)
+    own = await _own_key_job_request(request)
     interface = VIDEOS.providers.get(own.provider)
     if not isinstance(interface, JobInterface) or not JOB_ID.fullmatch(job):
         raise HTTPException(status_code=404, detail="There is no such job.")

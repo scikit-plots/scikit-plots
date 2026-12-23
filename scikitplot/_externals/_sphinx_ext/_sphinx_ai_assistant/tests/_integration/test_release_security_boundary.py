@@ -206,10 +206,12 @@ def test_forwarded_identity_is_default_deny_and_shared_helper(monkeypatch):
                 assert all(reads_client_ip(source) for source in sources), name
             else:
                 assert reads_client_ip(identity), name
-            scopes = [kw.value.value for kw in call.keywords if kw.arg == "scope"]
+            scopes = [kw.value for kw in call.keywords if kw.arg == "scope"]
             assert len(scopes) == 1, f"{name}: a rate-limit call names exactly one scope"
-            seen_scopes.add(scopes[0])
-    assert {"chat", "contribution", "share", "page-feedback", "feedback-review", "paid-requests"} <= seen_scopes
+            # Written out, so that this test can see every scope there is.
+            assert isinstance(scopes[0], ast.Constant), f"{name}: write the scope as plain text"
+            seen_scopes.add(scopes[0].value)
+    assert {"chat", "own-key-job", "contribution", "share", "page-feedback", "feedback-review", "paid-requests"} <= seen_scopes
     # The legacy Assistant-feedback route is retired, not renamed.
     assert "feedback" not in seen_scopes
 
