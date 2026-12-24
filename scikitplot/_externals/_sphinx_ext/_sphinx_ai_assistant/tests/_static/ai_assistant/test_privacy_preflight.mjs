@@ -72,7 +72,7 @@ ok(scan('a\u200Bb', 'a\u200Bb').flagged, 'and so is a hidden character');
   const c = vm.createContext({
     URL, AbortController, _CHAT_RESPONSE_MAX_BYTES: 8, _readResponseTextBounded: response => response.text(), setTimeout, clearTimeout, Promise,
     _pageUrl: () => 'https://docs.example/en/guide.html',
-    DOMParser: function () { this.parseFromString = html => ({ body: { textContent: html.replace(/<[^>]*>/g, ''), innerHTML: html } }); },
+    DOMParser: function () { this.parseFromString = html => ({ body: { textContent: 'Write\n  to us', innerHTML: html } }); },
     fetch: async (url, options) => {
       asked.push([url, options.credentials]);
       if (url.endsWith('gone.html')) return { ok: false, text: async () => 'Write to someone@site.org' };
