@@ -1,0 +1,143 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_why_not_reached or test_safe_error_diagnostics"
+ ],
+ "mutations": [
+  {
+   "label": "a question that may have arrived is sent again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var early = Date.now() - sentAt < 3000;",
+   "new": "var early = true;"
+  },
+  {
+   "label": "a refusal in words is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if ((_safeErrorDiagnostic(error) || {}).code !== 'AI_NETWORK_ERROR') return error;\n",
+   "new": ""
+  },
+  {
+   "label": "a lost question looks like a service that is off",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (await _serviceAnswers(endpoint, 'cors')) return error;\n",
+   "new": ""
+  },
+  {
+   "label": "offline is not told",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (navigator.onLine === false) return new Error('AI_OFFLINE');\n",
+   "new": ""
+  },
+  {
+   "label": "off looks like a refusal",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "there ? 'AI_SITE_REFUSED' : 'AI_SERVICE_OFF'",
+   "new": "'AI_SITE_REFUSED'"
+  },
+  {
+   "label": "a page from a disk is not told",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (there && /^file:/.test(_pageUrl())) return new Error('AI_PAGE_ON_DISK');\n",
+   "new": ""
+  },
+  {
+   "label": "a provider is asked twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (model && model.own_key) return error;\n        return _serviceError",
+   "new": "        return _serviceError"
+  },
+  {
+   "label": "a look goes on after the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (ended) ended.addEventListener('abort', end);\n        try",
+   "new": "        try"
+  },
+  {
+   "label": "a stopped question goes all the same",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "                if (ended.aborted) return false;\n",
+   "new": ""
+  },
+  {
+   "label": "it goes while still offline",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "for (var i = 0; code ? i < _SERVICE_WAITS.length : navigator.onLine === false; i++)",
+   "new": "for (var i = 0; code ? i < _SERVICE_WAITS.length : i < 1; i++)"
+  },
+  {
+   "label": "Stop is not heard",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            ended.addEventListener('abort', go);\n        });",
+   "new": "        });"
+  },
+  {
+   "label": "listeners stay",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "                window.removeEventListener('online', go);\n",
+   "new": ""
+  },
+  {
+   "label": "the card stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            root.remove();\n            if (activity.root)",
+   "new": "            if (activity.root)"
+  },
+  {
+   "label": "the steps stay hidden",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            if (activity.root) activity.root.hidden = false;\n",
+   "new": ""
+  },
+  {
+   "label": "the keyboard is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            if (pressed) document.getElementById('ai-assistant-panel-input').focus();\n",
+   "new": ""
+  },
+  {
+   "label": "Try now does nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            if (seconds) { count(left); card.press = go; }",
+   "new": "            if (seconds) { count(left); }"
+  },
+  {
+   "label": "no credit offers the same again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (_MODEL_FAILURE_RE.test(code) && _quick",
+   "new": "        if (code === 'x' && _quick"
+  },
+  {
+   "label": "Change model without another model",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": " && _quickModelCandidates(_cfg()).length > 1) {\n            return { name: 'Change model'",
+   "new": ") {\n            return { name: 'Change model'"
+  },
+  {
+   "label": "own servers although the site does not want them",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (code === 'AI_PAGE_ON_DISK' && _cfg().panelLocalModels !== false)",
+   "new": "if (code === 'AI_PAGE_ON_DISK')"
+  },
+  {
+   "label": "a later rating goes to the wrong answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        card.setAttribute('data-answer-row', String(_answerCount(body)));\n",
+   "new": ""
+  },
+  {
+   "label": "the whole text is the title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        var parts = /^(.+?[.!?])\\s+(\\S[\\s\\S]*)$/.exec(text) || [text, text, ''];",
+   "new": "        var parts = [text, text, ''];"
+  }
+ ]
+}

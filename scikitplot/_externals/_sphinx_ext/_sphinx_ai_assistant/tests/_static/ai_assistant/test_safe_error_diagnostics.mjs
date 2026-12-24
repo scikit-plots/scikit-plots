@@ -40,7 +40,7 @@ ok(!('stack' in remote), 'raw stack excluded');
 
 ok(_requestFailureDisplayText(new Error('AI request failed (HTTP 404).')).includes('Endpoint Configuration'), '404 gives actionable endpoint hint');
 ok(_requestFailureDisplayText(new Error('AI request failed (HTTP 429).')).includes('rate-limited'), '429 gives rate-limit hint');
-ok(_requestFailureDisplayText(vm.runInNewContext("new TypeError('Failed to fetch')")).includes('CORS'), 'network error gives network/CORS hint');
+ok(!/CORS|endpoint/i.test(_requestFailureDisplayText(vm.runInNewContext("new TypeError('Failed to fetch')"))), 'a service that does not answer is told in words of a reader');
 ok(_requestFailureDisplayText(new SyntaxError('private response fragment')).includes('valid JSON'), 'parse error never echoes response fragment');
 
 const secret = 'hf_abcdefghijklmnopqrstuvwxyz123456';

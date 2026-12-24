@@ -724,7 +724,7 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 8. Reload the page
 9. Press the button **Open AI Assistant** if it is shown
 10. → `#ai-assistant-panel-body` says `Take your time`
-11. → `#ai-assistant-panel-body` does not say `could not reach the AI endpoint`
+11. → `#ai-assistant-panel-body` does not say `The AI service does not answer`
 12. → `.ai-assistant-panel-answer-end` says `The page was left before the answer began.`
 13. → the button **Ask again** is visible
 
@@ -746,7 +746,7 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 10. → `#ai-assistant-panel-wait-note` is visible
 11. Let every service answer normally again
 12. Wait 1.5 s
-13. → `.ai-assistant-panel-bubble--error` is visible
+13. → `.ai-assistant-panel-failure` is visible
 14. → `#ai-assistant-panel-wait-note` is not visible
 15. → the textbox **Your question** holds `Second?`
 16. → 1 request(s) went to the chat service since the page was opened

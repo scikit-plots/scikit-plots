@@ -37,7 +37,7 @@ ok(same(replay([]), []), 'nothing to restore');
 const count = new Function('body', extract('_answerCount') + '\nreturn _answerCount(body);');
 ok(count({ querySelectorAll: s => (s === '[data-answer-row]' ? [1, 2] : []) }) === 2, 'answers are counted, not forms');
 ok(!src.includes("'.ai-assistant-panel-feedback').length"), 'nothing counts the rating forms any more');
-ok((src.match(/setAttribute\('data-answer-row'/g) || []).length === 1, 'an answer is shown in one place, which numbers it');
+ok((src.match(/setAttribute\('data-answer-row'/g) || []).length === 2, 'an answer is shown in one place, a failure in another, and both are numbered');
 
 // ── Its rating ─────────────────────────────────────────────────────────────
 const float = extract('_buildFbkFloat'), form = extract('_buildFeedbackBlock') + extract('_drawFeedbackBlock');

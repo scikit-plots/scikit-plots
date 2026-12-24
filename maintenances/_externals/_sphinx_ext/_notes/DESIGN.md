@@ -121,6 +121,7 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-24 | A reader asks about marked text; it goes with one question and never before **Send** (#1441). | `UI_DESIGN.md`, "The panel" |
 | 2026-12-24 | `_sphinx_rawfiles` stays in the tree. Its removal is put off (#1406). | this row |
 | 2026-12-24 | The check before sending asks about what the reader brings, not about what the site publishes itself. | `_publishedOnPages` in `ai-assistant.js` |
+| 2026-12-25 | A question that did not arrive waits and goes by itself. A failure is one card with one thing to do, not an answer with buttons. | `UI_DESIGN.md`, "An answer that did not come" |
 
 ## Not decided yet
 

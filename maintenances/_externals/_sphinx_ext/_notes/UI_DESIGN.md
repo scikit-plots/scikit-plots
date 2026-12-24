@@ -55,6 +55,14 @@ this way and never stands in it.
   goes when it closes: a long conversation has many answers and nobody opens most of these menus.
 - No entry for something that is not there yet. *Home* was in every answer and only said that it is not set up.
 
+### An answer that did not come
+
+- What went wrong stands on one card with one thing to do (`_failureCard`). It is no answer: no thumbs, no
+  copy, no **More**. The first sentence says what happened, the second one more.
+- Where the reader has nothing to decide, there is nothing to press. Without a connection, and while a
+  service starts, the question waits and goes by itself (`_waitForService`, a minute). It is sent again
+  without asking only when it did not arrive: an answer is never paid twice.
+
 ### Code and files
 
 **Chosen by the maintainer from a picture on 2026-12-24.**

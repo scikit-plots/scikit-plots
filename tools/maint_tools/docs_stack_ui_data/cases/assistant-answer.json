@@ -414,7 +414,7 @@
     "wait | 1.5",
     "says | css: .ai-assistant-panel-answer-end | 503",
     "says | css: .ai-assistant-panel-bubble--assistant | Save this as a file",
-    "count | css: .ai-assistant-panel-bubble--error | 0",
+    "count | css: .ai-assistant-panel-failure | 0",
     "answer-normally",
     "click | button: Continue",
     "wait | 3",
@@ -768,11 +768,11 @@
     "answer | chat | offline",
     "click | button: Ask this question again…",
     "wait | 2",
-    "see | css: .ai-assistant-panel-bubble--error",
+    "see | css: .ai-assistant-panel-failure",
     "count | css: .ai-assistant-panel-bubble--assistant | 0",
     "click | button: Earlier version, now 2 of 2",
     "says | css: .ai-assistant-panel-bubble--assistant | of the test model.",
-    "not-see | css: .ai-assistant-panel-bubble--error"
+    "not-see | css: .ai-assistant-panel-failure"
    ],
    "windows": [
     "desktop",

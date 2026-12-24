@@ -535,7 +535,7 @@
     "wait | 0.5",
     "fill | label: Your question | What is a ROC curve?",
     "click | button: Send question",
-    "says | css: #ai-assistant-panel-body | could not reach the AI endpoint"
+    "says | css: #ai-assistant-panel-body | The AI service does not answer"
    ],
    "hosts": [
     "alpha.example.com"

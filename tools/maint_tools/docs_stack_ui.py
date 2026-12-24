@@ -179,8 +179,8 @@ SERVICES = {
     "any": "",
 }
 #: What ``answer`` can make a service do: no connection, an answer that gets lost
-#: on the way back, or no answer at all.
-ANSWERS = ("offline", "lost", "silent")
+#: on the way back, no answer at all, or one that this site may not read.
+ANSWERS = ("offline", "lost", "silent", "refused")
 #: Where a press lands: how far from its middle a button is still hit, and
 #: whether another button lies over a part of it. A hidden button has no area.
 _PRESS_AREA = """(button, [width, height]) => {
@@ -989,6 +989,8 @@ class Reader:
             # A link to another site: what counts is where it leads.
             return route.fulfill(status=200, content_type="text/html", body="<title>another site</title>")
         answer = self.answers.get(service) if writes else None
+        if f":{PROXY_PORT}/" in request.url:
+            answer = answer or self.answers.get("any")
         if answer == "offline":
             return route.abort("internetdisconnected")
         if answer == "lost":
@@ -997,6 +999,9 @@ class Reader:
         if answer == "silent":
             self.unanswered.append(route)
             return None
+        if answer == "refused":
+            # Without the header Playwright would add one that allows the site.
+            return route.fulfill(status=200, headers={"access-control-allow-origin": "https://another.example"})
         if answer:
             return route.fulfill(status=int(answer), content_type="application/json",
                                  headers={"access-control-allow-origin": "*"},

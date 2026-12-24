@@ -217,7 +217,7 @@
   },
   {
    "id": "models.failed-answer-offers-a-choice",
-   "title": "A failed answer offers the other models",
+   "title": "A failed answer offers one thing to do, and another model answers the same question",
    "kind": "edge",
    "effect": "model",
    "steps": [
@@ -229,10 +229,17 @@
     "fill | textbox: Your question | Hello?",
     "press | Enter",
     "wait | 2.5",
-    "click | button: Choose another model",
+    "count | css: .ai-assistant-panel-failure button | 1",
+    "not-see | css: .ai-assistant-panel-bubble-action--more-toggle",
+    "click | button: Try a different model",
     "click | menuitem: demo/short…",
     "says | css: .ai-assistant-panel-inline-model-picker | demo/short",
-    "sent | chat | 1"
+    "sent | chat | 1",
+    "click | button: Try again",
+    "wait | 2",
+    "not-see | css: .ai-assistant-panel-failure",
+    "count | css: .ai-assistant-panel-bubble--user | 1",
+    "says | css: .ai-assistant-panel-bubble--assistant | of the test model."
    ],
    "windows": [
     "desktop",
@@ -489,7 +496,7 @@
     "fill | textbox: Your question | Hello?",
     "press | Enter",
     "wait | 2",
-    "says | css: .ai-assistant-panel-bubble--error | needs your own key",
+    "says | css: .ai-assistant-panel-failure | needs your own key",
     "click | button: Enter your key",
     "wait | 0.6",
     "focus-in | css: #ai-assistant-own-key-key",
@@ -519,8 +526,10 @@
     "fill | textbox: Your question | Hello?",
     "press | Enter",
     "wait | 2",
-    "says | css: .ai-assistant-panel-bubble--error | Your account at the provider has no credit left",
-    "whole | button: Choose another model"
+    "says | css: .ai-assistant-panel-failure | Your account at the provider has no credit left",
+    "whole | button: Change model",
+    "click | button: Change model",
+    "see | menuitem: demo/short…"
    ],
    "windows": [
     "desktop",
@@ -619,7 +628,7 @@
     "fill | textbox: Your question | sample:quota",
     "press | Enter",
     "wait | 2",
-    "says | css: .ai-assistant-panel-bubble--error | Waiting does not help"
+    "says | css: .ai-assistant-panel-failure | Waiting does not help"
    ],
    "windows": [
     "desktop",
@@ -648,7 +657,7 @@
     "fill | textbox: Your question | sample:svg",
     "press | Enter",
     "wait | 2",
-    "says | css: .ai-assistant-panel-bubble--error | could not be read",
+    "says | css: .ai-assistant-panel-failure | could not be read",
     "not-see | css: .ai-assistant-panel-answer-file"
    ],
    "windows": [
@@ -746,7 +755,7 @@
     "fill | textbox: Your question | 語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語",
     "press | Enter",
     "wait | 1",
-    "says | css: .ai-assistant-panel-bubble--error | takes too long to say",
+    "says | css: .ai-assistant-panel-failure | takes too long to say",
     "not-see | css: .ai-assistant-panel-answer-file"
    ],
    "windows": [
@@ -775,7 +784,7 @@
     "fill | textbox: Your question | sample:svg",
     "press | Enter",
     "wait | 2",
-    "says | css: .ai-assistant-panel-bubble--error | could not be read",
+    "says | css: .ai-assistant-panel-failure | could not be read",
     "not-see | css: .ai-assistant-panel-answer-file"
    ],
    "windows": [
@@ -1037,7 +1046,7 @@
     "fill | textbox: Your question | Hello?",
     "press | Enter",
     "wait | 1.5",
-    "says | css: .ai-assistant-panel-bubble--error | No answer from the server on this computer",
+    "says | css: .ai-assistant-panel-failure | No answer from the server on this computer",
     "click | button: Check the server",
     "wait | 0.6",
     "focus-in | css: #ai-assistant-local-address",

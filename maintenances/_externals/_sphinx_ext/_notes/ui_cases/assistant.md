@@ -573,6 +573,125 @@ On 2026-12-22 readers had to ask twice, and the second answer did not know the p
 
 </details>
 
+<details><summary><code>assistant.no-internet</code> (failure) Without a connection the question waits and goes by itself</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+The reader has nothing to decide. A question that is sent twice would be paid twice.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Switch the internet connection off
+5. Type into the field **Your question**: `Hello?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `Your question goes as soon as you are back.`
+9. → every text in `.ai-assistant-panel-failure` stands out from its ground (contrast 4.5, large text 3)
+10. → 0 request(s) went to the chat service since the page was opened
+11. Switch the internet connection on
+12. Wait 2 s
+13. → `.ai-assistant-panel-failure` is not visible
+14. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+15. → 1 request(s) went to the chat service since the page was opened
+16. → there are 1 of `.ai-assistant-panel-bubble--user`
+
+</details>
+
+<details><summary><code>assistant.no-internet-cancel</code> (failure) A question that waits for the connection can be taken back</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+Later the reader may not want it any more.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Switch the internet connection off
+5. Type into the field **Your question**: `Hello?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. Press the button **Cancel**
+9. → `.ai-assistant-panel-failure` is not visible
+10. → `.ai-assistant-panel-answer-end` says `You stopped this before the answer began.`
+11. Switch the internet connection on
+12. Wait 1.5 s
+13. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>assistant.service-is-off</code> (failure) The panel waits for a service that starts</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+It may only be asleep; then the reader need not press anything.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the any service answer `offline`
+5. Type into the field **Your question**: `Hello?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `It may be starting. Trying again in`
+9. → the button **Stop this answer** is visible
+10. Let every service answer normally again
+11. Wait 4 s
+12. → `.ai-assistant-panel-failure` is not visible
+13. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+14. → there are 1 of `.ai-assistant-panel-bubble--user`
+
+</details>
+
+<details><summary><code>assistant.service-refuses-the-site</code> (failure) A service that does not know this site</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+A copy of the documentation at another address: only the owner of the service can help.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the any service answer `refused`
+5. Type into the field **Your question**: `Hello?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `it does not know 127.0.0.1`
+9. Let every service answer normally again
+10. Press the button **Try now**
+11. Wait 1.5 s
+12. → `.ai-assistant-panel-failure` is not visible
+13. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+
+</details>
+
+<details><summary><code>assistant.connection-broke</code> (failure) A question that may have arrived is not sent again without asking</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+The answer may be paid for already.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `offline`
+5. Type into the field **Your question**: `Hello?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `Your question may have arrived.`
+9. → a finger hits each `.ai-assistant-panel-failure button` on an area of at least 24x24 px, and never the button beside it
+10. → `.ai-assistant-panel-bubble-action--more-toggle` is not visible
+11. Reload the page
+12. Press the button **Open AI Assistant** if it is shown
+13. → `.ai-assistant-panel-failure` says `Your question may have arrived.`
+14. Let every service answer normally again
+15. Press the button **Try again**
+16. Wait 2 s
+17. → `.ai-assistant-panel-failure` is not visible
+18. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+
+</details>
+
 <details><summary><code>assistant.server-error</code> (failure) The service fails, and the next question works</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model

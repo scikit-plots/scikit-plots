@@ -1019,7 +1019,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 11. Wait 1.5 s
 12. → `.ai-assistant-panel-answer-end` says `503`
 13. → `.ai-assistant-panel-bubble--assistant` says `Save this as a file`
-14. → there are 0 of `.ai-assistant-panel-bubble--error`
+14. → there are 0 of `.ai-assistant-panel-failure`
 15. Let every service answer normally again
 16. Press the button **Continue**
 17. Wait 3 s
@@ -1097,10 +1097,10 @@ On learn the second press comes too late to be sent; the same code runs there.
 8. Let the chat service answer `offline`
 9. Press the button **Ask this question again…**
 10. Wait 2 s
-11. → `.ai-assistant-panel-bubble--error` is visible
+11. → `.ai-assistant-panel-failure` is visible
 12. → there are 0 of `.ai-assistant-panel-bubble--assistant`
 13. Press the button **Earlier version, now 2 of 2**
 14. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
-15. → `.ai-assistant-panel-bubble--error` is not visible
+15. → `.ai-assistant-panel-failure` is not visible
 
 </details>

@@ -1,0 +1,3 @@
+- A question asked without a connection, or while the AI service still starts, waits and
+  goes by itself; it is never sent twice without asking. Any other failure is one card
+  that says what happened, in plain words, and offers one thing to do.
