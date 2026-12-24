@@ -1,0 +1,3 @@
+- Links to other pages of the site work in an answer. They were plain text, because
+  the page went to the model with addresses such as ``../guide.html``. They open in
+  the same tab; a link to a section on a phone makes the panel small, to show it.
