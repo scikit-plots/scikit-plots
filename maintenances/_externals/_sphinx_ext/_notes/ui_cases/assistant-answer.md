@@ -310,6 +310,60 @@ The answer was as wide as its text and the name 0 px (until 24 December 2026).
 
 </details>
 
+<details><summary><code>answer.short-code-has-no-card</code> (normal) The buttons of a piece of code stand at the code, and there is no second card for it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:steps`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → there are 0 of `.ai-assistant-panel-bubble--assistant .ai-md-artifact-card`
+8. → there are 6 of `.ai-assistant-panel-bubble--assistant .ai-md-code-toolbar button`
+9. → `.ai-assistant-panel-bubble--assistant button[aria-label='Copy code'] >> nth=-1` is inside the window and nothing covers it
+10. → a finger hits each `.ai-assistant-panel-bubble--assistant .ai-md-code-toolbar button` on an area of at least 26x26 px, and never the button beside it
+11. Press `.ai-assistant-panel-bubble--assistant .ai-md-code-more-btn >> nth=-1`
+12. Wait 0.4 s
+13. → the keyboard is in `[role=menuitem]:has-text('Open in a sheet')`
+14. Press the key `End`
+15. → the keyboard is in `[role=menuitem]:has-text('Download all code')`
+16. Press the key `Escape`
+17. Wait 0.3 s
+18. → the keyboard is in `.ai-assistant-panel-bubble--assistant .ai-md-code-more-btn >> nth=-1`
+19. → `.ai-assistant-panel--open` is visible
+20. Press `.ai-assistant-panel-bubble--assistant .ai-md-code-more-btn >> nth=-1`
+21. Wait 0.3 s
+22. Press `[role=menuitem]:has-text('Download all code')`
+23. Wait 0.4 s
+24. → a file named `snippets-*.zip` was saved
+
+</details>
+
+<details><summary><code>answer.long-code-has-a-card</code> (normal) Long code without a name gets a card, and both save it under one name</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:listing please`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → there are 1 of `.ai-assistant-panel-bubble--assistant .ai-md-artifact-card`
+8. Press `.ai-assistant-panel-bubble--assistant button.ai-md-artifact-download-label`
+9. Wait 0.3 s
+10. → a file named `sample-listing-please-1.py` was saved
+11. Press `.ai-assistant-panel-bubble--assistant button[aria-label='Download code'] >> nth=0`
+12. Wait 0.3 s
+13. → a file named `sample-listing-please-1.py` was saved
+14. Press `.ai-assistant-panel-bubble--assistant .ai-md-artifact-card`
+15. Wait 0.6 s
+16. → `.ai-assistant-attachment-preview-layer, .ai-assistant-panel-attachment-preview-layer, [role=dialog] >> visible=true >> nth=-1` says `n16 = 16`
+
+</details>
+
 <details><summary><code>answer.line-numbers</code> (normal) Number 1 stands beside line 1, and the last number beside the last line</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -775,7 +829,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.one-name-for-one-snippet</code> (edge) The same code has the same file name at the block and at its card</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/an-answer-has-too-many-controls.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

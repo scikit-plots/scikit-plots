@@ -77,6 +77,7 @@ SAMPLES = {
     "sample:inline": "Call `f(*args, **kwargs)`, then `x[i](n)`.",
     "sample:steps": "1. Install:\n\n```bash\npip install x\n```\n\n2. Import:\n\n```python\nimport x\n```\n\n3. Plot.",
     "sample:table": "| Name | Meaning |\n|:--|--:|\n| `ax` | an axis |",
+    "sample:listing": "The list:\n\n```python\n" + "".join(f"n{n} = {n}\n" for n in range(1, 17)) + "```\n\nAnd:\n\n```\nplain\n```",
     "sample:command": "Run this:\n\n```bash\npip install scikit-plots\n```",
     "sample:files": "Two files.\n\n```python file=src/app.py\na = 1\nb = 2\n```\n\n"
                     "```yaml file=conf/app.yaml\na: 1\n```",

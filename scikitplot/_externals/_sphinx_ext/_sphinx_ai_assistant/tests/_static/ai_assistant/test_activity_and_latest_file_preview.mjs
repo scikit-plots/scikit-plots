@@ -212,7 +212,6 @@ ok(/clip-path:\s*inset\(50%\)/.test(perFileIconOnlyCode)&&!/display:\s*none/.tes
 ok(/clip-path:\s*inset\(50%\)/.test(bulkIconOnlyCode)&&!/display:\s*none/.test(bulkIconOnlyCode),'bulk labels use the same accessible clipping contract');
 ok(/min-width:\s*2\.25rem/.test(perFileIconOnly),'an icon-only per-file button keeps a usable target size');
 // Safe only because the accessible name never depended on the visible label.
-ok(src.includes("dlBtn.setAttribute('aria-label', 'Download ' + filename)"),'the snippet download names its file regardless of width');
 ok(src.includes("download.setAttribute('aria-label', 'Download latest ' + entry.path"),'the file download names its file regardless of width');
 const deco = extract('_decorateIconButton');
 ok(deco.includes("glyph.setAttribute('aria-hidden', 'true')"),'the glyph is decoration: removing it changes nothing announced');
@@ -284,7 +283,7 @@ ok(!menu.includes("'keydown'") && !closer.includes("'keydown'"),'the file menu h
 ok(extract('_closeFileMenu').includes('_fileMenuOpen = null;'),'only one file menu can be open at a time');
 // One builder, two surfaces: the snippet card must not grow a second menu with
 // its own (and inevitably weaker) keyboard handling.
-ok(src.includes("'ai-md-artifact-overflow');"),'the snippet card uses the shared menu builder');
+ok(src.includes("'ai-md-code-more-btn');"),'a piece of code uses the shared menu builder');
 ok(!src.includes("className = 'ai-md-artifact-promote'"),'the snippet card no longer carries a second full-width button');
 ok((src.match(/function _bindMenuKeyboard\(/g) || []).length === 1,'there is exactly one menu keyboard implementation');
 const sheet = extract('_generatedArtifactOpenSheet');

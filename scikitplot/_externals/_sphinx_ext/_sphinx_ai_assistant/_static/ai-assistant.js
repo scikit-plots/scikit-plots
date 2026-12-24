@@ -2607,7 +2607,7 @@
             var path = open ? '' : _escapeHtml(parsed.path || '');
             pieces.push('<pre class="ai-md-pre"' + (open ? ' data-open="true"' : '') + (lang ? ' data-lang="' + lang + '"' : '') +
                 (path ? ' data-artifact-path="' + path + '"' : '') + '>' +
-                (lang ? '<span class="ai-md-code-lang">' + lang + '</span>' : '') +
+                '<span class="ai-md-code-lang">' + (lang || 'text') + '</span>' +
                 '<code>' + _escapeHtml(code) + '</code></pre>');
             return '\x00B' + (pieces.length - 1) + '\x00';
         }
@@ -3043,30 +3043,6 @@
         }
     }
 
-    /**
-     * Append Claude-artifact-style downloadable file cards after all of a
-     * bubble's content — one card per code block, not one per answer: an
-     * answer can mix unrelated languages (Python setup + a bash install
-     * command), so a single bundled download wouldn't make sense without
-     * adding a ZIP dependency this panel doesn't otherwise need.
-     *
-     * Deliberately reuses the exact same download mechanism as the inline
-     * per-block toolbar button (`_downloadBlob` + `_LANG_EXT`) rather than
-     * a second implementation — the card is a more prominent, end-of-
-     * answer *presentation* of the same action, not a different feature.
-     *
-     * Idempotent (guarded by `.ai-md-artifact-list` presence) and, like
-     * `_makeSectionsCollapsible`/`_typesetMath`, only ever called once
-     * after a stream finishes — not per chunk, so cards don't
-     * flicker/duplicate while an answer is still streaming in.
-     *
-     * When there's more than one code block, a "Download all" button is
-     * appended inside the same list, bundling every snippet into one
-     * .zip via _buildZipBlob (see its own doc comment for the format
-     * details and why it's vendored inline rather than a CDN library).
-     *
-     * @param {HTMLElement} root  Bubble element to scan (not the whole panel).
-     */
 
     // ── Contextual artifact naming ────────────────────────────────────────
     //
@@ -3112,16 +3088,13 @@
         return _artifactNameSlug(heading);
     }
 
-    /** Most recent user question in this conversation, slugified. */
-    function _artifactNameFromQuestion() {
-        try {
-            for (var i = _transcript.length - 1; i >= 0; i--) {
-                var entry = _transcript[i];
-                if (entry && entry.role === 'user' && typeof entry.text === 'string') {
-                    return _artifactNameSlug(entry.text);
-                }
-            }
-        } catch (_) {}
+    /** The question of this answer, slugified; while it is written, that is the last one. */
+    function _artifactNameFromQuestion(root) {
+        if (root && typeof root._asked === 'string') return _artifactNameSlug(root._asked);
+        for (var i = _transcript.length - 1; i >= 0; i--) {
+            var entry = _transcript[i];
+            if (entry && entry.role === 'user' && typeof entry.text === 'string') return _artifactNameSlug(entry.text);
+        }
         return '';
     }
 
@@ -3137,7 +3110,7 @@
      * @returns {string} A filename that is always non-empty and extension-correct.
      */
     function _artifactContextualFilename(root, wrap, lang, ext, index, total) {
-        var base = _artifactNameFromHeading(root, wrap) || _artifactNameFromQuestion();
+        var base = _artifactNameFromHeading(root, wrap) || _artifactNameFromQuestion(root);
         var langSlug = _artifactNameSlug(lang);
         if (!base) base = langSlug ? langSlug + '-snippet' : 'snippet';
         // Disambiguate only when the answer actually holds several unnamed
@@ -3258,162 +3231,115 @@
         return numbered;
     }
 
-    function _appendArtifactCards(root, activity) {
-        if (!root) { return []; }
-        var explicitKeys = _syncExplicitCodeArtifacts(root, activity);
-        if (root.querySelector('.ai-md-artifact-list')) { return explicitKeys; }   // already done
-        var wraps = root.querySelectorAll('.ai-md-pre-wrap');
-        if (!wraps.length) { return explicitKeys; }
+    // ── The buttons of a piece of code ────────────────────────────────────
+    //
+    // Copy, Download and ⋮ stand at the code. A piece without a name gets a card
+    // of its own below the answer only when it is long; what a card offered
+    // besides is in ⋮. A named file has a card and its menu under "Presented".
 
+    /** From this many lines on, code without a name is worth a card. */
+    var _CODE_CARD_MIN_LINES = 15;
+
+    /** The finished pieces of code in an answer that have no file name, in their order. */
+    function _unnamedCode(root) {
+        return Array.prototype.filter.call(root.querySelectorAll('.ai-md-pre-wrap'), function (wrap) {
+            var pre = wrap.querySelector('pre.ai-md-pre');
+            return !!pre && !!pre.querySelector('code') &&
+                !(root.hasAttribute('data-end') && pre.hasAttribute('data-open')) &&
+                !_generatedArtifactSafePath(pre.getAttribute('data-artifact-path') || '');
+        });
+    }
+
+    /**
+     * What a piece of code is called wherever it is saved.
+     *
+     * @param {HTMLElement} wrap  Its `.ai-md-pre-wrap`.
+     * @returns {{name: string, content: string, lang: string, type: string}}
+     */
+    function _codeFile(wrap) {
+        var root = wrap.closest('.ai-assistant-panel-bubble') || wrap.parentNode;
+        var pre = wrap.querySelector('pre.ai-md-pre'), all = _unnamedCode(root);
+        var lang = (pre.getAttribute('data-lang') || '').toLowerCase();
+        return {
+            name: _generatedArtifactSafePath(pre.getAttribute('data-artifact-path') || '') ||
+                _artifactContextualFilename(root, wrap, lang, _LANG_EXT[lang] || 'txt', Math.max(0, all.indexOf(wrap)), all.length),
+            content: pre.querySelector('code').textContent,
+            lang: lang,
+            type: lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : 'Text'
+        };
+    }
+
+    /** Save every piece of code without a name, as one zip. */
+    function _downloadAllCode(root) {
+        _downloadBlob(_buildZipBlob(_unnamedCode(root).map(_codeFile)), 'application/zip', 'snippets-' + _isoFileStamp() + '.zip');
+    }
+
+    /** Show a piece of code in the preview; *from* gets the keyboard back. */
+    function _previewCode(file, from, sheet) {
+        _openAttachmentPreview({
+            kind: 'text',
+            name: file.name,
+            previewText: file.content,
+            size: _utf8ByteLength(file.content),
+            lineCount: _attachmentLineCount(file.content),
+            status: file.type + ' \u00b7 answer snippet \u00b7 not a tracked file',
+            badge: 'SNIPPET',
+            sendEligible: false,
+            turnScoped: true,
+            sheet: sheet === true
+        }, from);
+    }
+
+    function _codeCard(file) {
+        var card = document.createElement('button'), icon = document.createElement('span'), info = document.createElement('span');
+        card.type = 'button';
+        card.className = 'ai-md-artifact-card';
+        card.title = 'Preview ' + file.name + ' \u2014 download is the button beside it';
+        card.setAttribute('aria-label', 'Preview ' + file.name);
+        icon.className = 'ai-md-artifact-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = ICONS.termsOfService;   // ICONS constant — safe.
+        info.className = 'ai-md-artifact-info';
+        [['name', file.name], ['type', file.type]].forEach(function (part) {
+            var line = info.appendChild(document.createElement('span'));
+            line.className = 'ai-md-artifact-' + part[0];
+            line.textContent = part[1];
+        });
+        card.append(icon, info);
+        card.addEventListener('click', function () { _previewCode(file, card); });
+        var save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'ai-md-artifact-download-label';
+        _decorateIconButton(save, ICONS.exportTxt, 'Download');
+        save.title = 'Download ' + file.name;
+        save.setAttribute('aria-label', save.title);
+        save.addEventListener('click', function () { _downloadBlob(file.content, 'text/plain', file.name); });
+        return _buildArtifactSegmentGroup(file.name, card, save);
+    }
+
+    /**
+     * Give the code of a finished answer its line numbers, menus and cards.
+     *
+     * Once for each time the answer is drawn, not while it is written: a fence
+     * that is still open would be wrapped again with every letter.
+     *
+     * @param {HTMLElement} root  The bubble of the answer.
+     * @returns {string[]}  The files the answer names.
+     */
+    function _finishCode(root, activity) {
+        var named = _syncExplicitCodeArtifacts(root, activity), old = root.querySelector('.ai-md-artifact-list');
+        if (old) old.remove();
+        _collapseArtifactPreBlocks(root);
+        _numberRemainingCodeBlocks(root);
         var list = document.createElement('div');
         list.className = 'ai-md-artifact-list';
-
-        // Collected alongside each card so "Download all" (below) can
-        // trigger the exact same per-file downloads in sequence, rather
-        // than a second, separate code path. Explicit file fences are owned by
-        // the latest-revision Changed files surface instead of this snippet list.
-        var files = [];
-
-        // Collapse complete files before the cards are built. Called here and
-        // only here: _appendArtifactCards runs once after the stream finishes,
-        // whereas the per-chunk sync would re-wrap a file on every chunk.
-        _collapseArtifactPreBlocks(root);
-        // Everything the collapse pass did not already put in a sheet.
-        _numberRemainingCodeBlocks(root);
-
-        // Blocks carrying an explicit `file=` path are owned by the File
-        // drafts surface, so the contextual namer only ever sees, and only
-        // ever counts, the unnamed remainder. Counting the full list here
-        // would number a lone snippet "-2" because a named file preceded it.
-        var unnamedTotal = 0;
-        function unfinished(pre) { return root.hasAttribute('data-end') && pre.hasAttribute('data-open'); }
-        wraps.forEach(function (wrap) {
-            var namedPre = wrap.querySelector('pre.ai-md-pre');
-            if (!namedPre || !namedPre.querySelector('code') || unfinished(namedPre)) return;
-            if (_generatedArtifactSafePath(namedPre.getAttribute('data-artifact-path') || '')) return;
-            unnamedTotal += 1;
+        _unnamedCode(root).forEach(function (wrap) {
+            var bar = wrap.querySelector('.ai-md-code-toolbar'), file = _codeFile(wrap);
+            if (bar && !bar.querySelector('.ai-md-code-more-btn')) bar.appendChild(_buildCodeMenu(root, file));
+            if (_attachmentLineCount(file.content) >= _CODE_CARD_MIN_LINES) list.appendChild(_codeCard(file));
         });
-        var unnamedIndex = 0;
-
-        wraps.forEach(function (wrap, i) {
-            var pre = wrap.querySelector('pre.ai-md-pre');
-            var codeEl = pre && pre.querySelector('code');
-            if (!codeEl || unfinished(pre)) { return; }
-            var artifactPath = _generatedArtifactSafePath(pre.getAttribute('data-artifact-path') || '');
-            if (artifactPath) { return; }
-
-            var lang = (pre.getAttribute('data-lang') || '').toLowerCase();
-            var ext = _LANG_EXT[lang] || 'txt';
-            var typeLabel = lang ? (lang.charAt(0).toUpperCase() + lang.slice(1)) : 'Text';
-            var filename = _artifactContextualFilename(root, wrap, lang, ext, unnamedIndex, unnamedTotal);
-            unnamedIndex += 1;
-
-            var card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'ai-md-artifact-card';
-
-            // Promotion control is built here and appended after the card, so a
-            // reader can give an anonymous fragment an identity at the moment
-            // they realise they want to keep working on it.
-            // Same shape as a tracked-file card: one card that downloads, one
-            // ⋮ for everything else. The snippet card previously carried a
-            // second full-width "Save as file…" button, which read as a peer
-            // of Download and made a two-snippet answer four buttons wide.
-            var snippetMenu = _buildSnippetOverflow(
-                root, card, codeEl ? codeEl.textContent : '', lang, filename, typeLabel);
-
-            var iconWrap = document.createElement('span');
-            iconWrap.className = 'ai-md-artifact-icon';
-            iconWrap.setAttribute('aria-hidden', 'true');
-            iconWrap.innerHTML = ICONS.termsOfService;   // document glyph, reused — ICONS constant, safe.
-            card.appendChild(iconWrap);
-
-            var info = document.createElement('span');
-            info.className = 'ai-md-artifact-info';
-            var nameEl = document.createElement('span');
-            nameEl.className = 'ai-md-artifact-name';
-            nameEl.textContent = filename;
-            var typeEl = document.createElement('span');
-            typeEl.className = 'ai-md-artifact-type';
-            typeEl.textContent = typeLabel;
-            info.appendChild(nameEl);
-            info.appendChild(typeEl);
-            card.appendChild(info);
-
-            // The big card previews; the small Download control downloads.
-            //
-            // Previously the whole card downloaded, so the only way to see what
-            // a snippet contained was to put a file on disk and open it. A
-            // quick check before committing to a download is what a reader
-            // wants most of the time, and it is the cheaper of the two actions
-            // to get wrong.
-            //
-            // Download is therefore a SIBLING button, not a span inside the
-            // card: a button nested in a button is invalid, and browsers
-            // resolve it by ignoring one of the two click targets -- which one
-            // varies. Siblings also give the download control its own focus
-            // stop and its own accessible name.
-            (function (codeText, fname, label) {
-                card.setAttribute('aria-label', 'Preview ' + fname);
-                card.title = 'Preview ' + fname + ' \u2014 download is the button beside it';
-                card.addEventListener('click', function () {
-                    _openAttachmentPreview({
-                        kind: 'text',
-                        name: fname,
-                        previewText: codeText,
-                        size: _utf8ByteLength(codeText || ''),
-                        lineCount: _attachmentLineCount(codeText),
-                        status: label + ' \u00b7 answer snippet \u00b7 not a tracked file',
-                        badge: 'SNIPPET',
-                        sendEligible: false,
-                        turnScoped: true
-                    }, card);
-                });
-            }(codeEl ? codeEl.textContent : '', filename, typeLabel));
-
-            var dlBtn = document.createElement('button');
-            dlBtn.type = 'button';
-            dlBtn.className = 'ai-md-artifact-download-label';
-            _decorateIconButton(dlBtn, ICONS.exportTxt, 'Download');
-            dlBtn.setAttribute('aria-label', 'Download ' + filename);
-            dlBtn.title = 'Download ' + filename;
-            (function (codeElRef, fname) {
-                dlBtn.addEventListener('click', function () {
-                    _downloadBlob(codeElRef.textContent, 'text/plain', fname);
-                });
-            }(codeEl, filename));
-            files.push({ filename: filename, content: codeEl.textContent });
-
-            var cardRow = document.createElement('span');
-            cardRow.className = 'ai-md-artifact-row';
-            // Preview and Download read as one control with a divider between
-            // them, not as two buttons that happen to sit together. They stay
-            // two real <button> elements -- a button inside a button is invalid
-            // and browsers drop one of the two click targets -- so the joining
-            // is presentational, and `role="group"` with a name is what tells
-            // assistive technology the two belong to the same artifact.
-            cardRow.appendChild(_buildArtifactSegmentGroup(filename, card, dlBtn));
-            cardRow.appendChild(snippetMenu);
-            list.appendChild(cardRow);
-        });
-
-        if (files.length > 1) {
-            var allBtn = document.createElement('button');
-            allBtn.type = 'button';
-            allBtn.className = 'ai-md-artifact-download-all-btn';
-            allBtn.setAttribute('aria-label', 'Download all ' + files.length + ' files as a zip');
-            _decorateIconButton(allBtn, ICONS.exportTxt, 'Download all');
-            allBtn.addEventListener('click', function () {
-                var zipBlob = _buildZipBlob(files.map(function (f) {
-                    return { name: f.filename, content: f.content };
-                }));
-                _downloadBlob(zipBlob, 'application/zip', 'snippets-' + _isoFileStamp() + '.zip');
-            });
-            list.appendChild(allBtn);
-        }
-
-        if (list.children.length) root.appendChild(list);
-        return explicitKeys;
+        if (list.firstChild) root.appendChild(list);
+        return named;
     }
 
     // ── Turndown 7.1.2: vendored inline ──────────────────────────────────────
@@ -19905,23 +19831,12 @@
                 dlBtn.setAttribute('aria-label', 'Download code');
                 dlBtn.title = 'Download code';
                 dlBtn.innerHTML = ICONS.exportTxt;   // ICONS constant — safe.
-                (function (codeElRef, preRef) {
+                (function (wrapRef) {
                     dlBtn.addEventListener('click', function () {
-                        var lang = (preRef.getAttribute('data-lang') || '').toLowerCase();
-                        var ext  = _LANG_EXT[lang] || 'txt';
-                        // Same resolver as the end-of-answer cards, so the
-                        // toolbar button and the card for one block never
-                        // disagree about what the file is called. An explicit
-                        // `file=` path still wins outright.
-                        var explicitPath = _generatedArtifactSafePath(
-                            preRef.getAttribute('data-artifact-path') || '');
-                        var wrapRef = preRef.parentNode;
-                        var rootRef = wrapRef && wrapRef.parentNode;
-                        _downloadBlob(codeElRef.textContent, 'text/plain',
-                            explicitPath || _artifactContextualFilename(
-                                rootRef, wrapRef, lang, ext, 0, 1));
+                        var file = _codeFile(wrapRef);
+                        _downloadBlob(file.content, 'text/plain', file.name);
                     });
-                }(codeEl, pre));
+                }(wrap));
                 toolbar.appendChild(dlBtn);
 
                 wrap.appendChild(toolbar);
@@ -22117,7 +22032,7 @@
             // and a twelve-item list ran off the bottom of the screen.
             wrapperSelector: [
                 '.ai-assistant-panel-changed-file-primary',
-                '.ai-md-artifact-row',
+                '.ai-md-code-toolbar',
                 '.ai-assistant-panel-inline-picker-wrapper',
                 '.ai-assistant-panel-attachment-preview-controls'
             ].join(','),
@@ -48733,7 +48648,9 @@
             _typesetMath(bubble);
             var bubbleActivity = turnMeta && turnMeta.activity ? turnMeta.activity : null;
             _showAnswerEnd(bubble, text, _answerEndMark(turnMeta && (turnMeta.end || (bubbleActivity && bubbleActivity.end))));
-            var bubbleChangedFiles = _appendArtifactCards(bubble, bubbleActivity);
+            var asked = question || _questionOf(_transcript.length - 1);
+            bubble._asked = asked ? String(asked.text || '') : '';
+            var bubbleChangedFiles = _finishCode(bubble, bubbleActivity);
             _appendChangedFileSummary(bubble, bubbleChangedFiles, bubbleActivity);
         } else if (role === 'user') {
             // Only the last answer can go on.
@@ -50155,12 +50072,17 @@
     // make the reader choose before they know which they need.
     var _fileMenuOpen = null;
 
+    var _menuNumber = 0;
+
     function _closeFileMenu() {
         if (!_fileMenuOpen) return;
         var rec = _fileMenuOpen;
         _fileMenuOpen = null;
         if (rec.menu && rec.menu.parentNode) rec.menu.parentNode.removeChild(rec.menu);
-        if (rec.btn) rec.btn.setAttribute('aria-expanded', 'false');
+        if (rec.btn) {
+            rec.btn.setAttribute('aria-expanded', 'false');
+            rec.btn.removeAttribute('aria-controls');
+        }
         document.removeEventListener('click', rec.onDocClick, true);
         if (rec.onReflow) {
             if (rec.scroller) rec.scroller.removeEventListener('scroll', rec.onReflow, true);
@@ -50287,7 +50209,11 @@
                     if (!menu.contains(e.target) && !btn.contains(e.target)) _closeFileMenu();
                 }
             };
-            btn.parentNode.appendChild(menu);
+            // The keyboard finds a menu by this name when it is not beside its button.
+            menu.id = 'ai-assistant-menu-' + (++_menuNumber);
+            btn.setAttribute('aria-controls', menu.id);
+            // A sheet of code cuts off what is inside it, also a menu.
+            (btn.closest('.ai-md-file-sheet') || btn).parentNode.appendChild(menu);
             menu.setAttribute('data-open', 'true');
             btn.setAttribute('aria-expanded', 'true');
             // Measured after insertion: the routine reads the rendered box, so
@@ -50332,7 +50258,7 @@
     }
 
     /**
-     * Build the answer-snippet overflow with the same workflow grammar as a
+     * Build the menu of a piece of code with the same workflow grammar as a
      * tracked file, without pretending an anonymous snippet already has a
      * repository path or patch base.
      *
@@ -50341,7 +50267,7 @@
      * promotion the same trigger resolves `_fileOverflowItems`, so the menu
      * itself graduates with the artifact instead of teaching a second model.
      */
-    function _buildSnippetOverflow(root, card, codeText, langTag, suggestedName, typeLabel) {
+    function _buildCodeMenu(root, file) {
         var promotedKey = null;
 
         function promotedEntry() {
@@ -50350,40 +50276,25 @@
         }
 
         function trackSnippet() {
-            var entry = _promoteSnippetToFile(root, codeText, langTag, suggestedName);
+            var entry = _promoteSnippetToFile(root, file.content, file.lang, file.name);
             if (entry) promotedKey = entry.key;
             return entry;
         }
 
-        function snippetPreviewItem() {
-            return {
-                kind: 'text',
-                name: suggestedName,
-                previewText: codeText,
-                size: _utf8ByteLength(codeText || ''),
-                lineCount: _attachmentLineCount(codeText),
-                status: typeLabel + ' \u00b7 answer snippet \u00b7 not a tracked file',
-                badge: 'SNIPPET',
-                sendEligible: false,
-                turnScoped: true,
-                sheet: true
-            };
-        }
-
-        return _buildOverflowMenu('More options for ' + suggestedName, function () {
+        var button = _buildOverflowMenu('More options for ' + file.name, function () {
             var entry = promotedEntry();
             if (entry) return _fileOverflowItems(entry.key);
             return [
                 { label: 'Open in a sheet', hint: 'Full view with line numbers', icon: ICONS.terms,
-                  run: function () { _openAttachmentPreview(snippetPreviewItem(), card); } },
+                  run: function () { _previewCode(file, button, true); } },
                 { label: 'Save as\u2026', hint: 'Download under a name you choose', icon: ICONS.exportTxt,
                   run: function () {
                       var raw = window.prompt(
                           'Download this snippet as\n\nThe name is used for the ' +
-                          'download only; nothing is tracked.', suggestedName);
+                          'download only; nothing is tracked.', file.name);
                       if (raw === null) return;
-                      var chosen = _artifactNameSlugPreservingExtension(raw) || suggestedName;
-                      _downloadBlob(codeText, 'text/plain', chosen);
+                      var chosen = _artifactNameSlugPreservingExtension(raw) || file.name;
+                      _downloadBlob(file.content, 'text/plain', chosen);
                   } },
                 { label: 'Track as file\u2026', hint: 'Add revisions, diffs and patch export', icon: ICONS.gitMark,
                   run: function () { trackSnippet(); } },
@@ -50392,8 +50303,12 @@
                       var tracked = trackSnippet();
                       if (tracked) _generatedArtifactContinueEditing(tracked.key);
                   } }
-            ];
-        }, 'ai-md-artifact-overflow');
+            ].concat(_unnamedCode(root).length > 1 ? [
+                { label: 'Download all code', hint: 'The pieces without a file name, as a zip', icon: ICONS.exportTxt,
+                  run: function () { _downloadAllCode(root); } }
+            ] : []);
+        }, 'ai-md-code-more-btn');
+        return button;
     }
 
     /** The tracked-file menu: everything the card no longer shows as a button. */

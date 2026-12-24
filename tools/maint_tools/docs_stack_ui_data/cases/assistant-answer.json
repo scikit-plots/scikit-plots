@@ -851,6 +851,70 @@
    ]
   },
   {
+   "id": "answer.short-code-has-no-card",
+   "title": "The buttons of a piece of code stand at the code, and there is no second card for it",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:steps",
+    "press | Enter",
+    "wait | 2",
+    "count | css: .ai-assistant-panel-bubble--assistant .ai-md-artifact-card | 0",
+    "count | css: .ai-assistant-panel-bubble--assistant .ai-md-code-toolbar button | 6",
+    "reachable | css: .ai-assistant-panel-bubble--assistant button[aria-label='Copy code'] >> nth=-1",
+    "pressable | css: .ai-assistant-panel-bubble--assistant .ai-md-code-toolbar button | 26x26",
+    "click | css: .ai-assistant-panel-bubble--assistant .ai-md-code-more-btn >> nth=-1",
+    "wait | 0.4",
+    "focus-in | css: [role=menuitem]:has-text('Open in a sheet')",
+    "press | End",
+    "focus-in | css: [role=menuitem]:has-text('Download all code')",
+    "press | Escape",
+    "wait | 0.3",
+    "focus-in | css: .ai-assistant-panel-bubble--assistant .ai-md-code-more-btn >> nth=-1",
+    "see | css: .ai-assistant-panel--open",
+    "click | css: .ai-assistant-panel-bubble--assistant .ai-md-code-more-btn >> nth=-1",
+    "wait | 0.3",
+    "click | css: [role=menuitem]:has-text('Download all code')",
+    "wait | 0.4",
+    "downloaded | snippets-*.zip"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.long-code-has-a-card",
+   "title": "Long code without a name gets a card, and both save it under one name",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:listing please",
+    "press | Enter",
+    "wait | 2",
+    "count | css: .ai-assistant-panel-bubble--assistant .ai-md-artifact-card | 1",
+    "click | css: .ai-assistant-panel-bubble--assistant button.ai-md-artifact-download-label",
+    "wait | 0.3",
+    "downloaded | sample-listing-please-1.py",
+    "click | css: .ai-assistant-panel-bubble--assistant button[aria-label='Download code'] >> nth=0",
+    "wait | 0.3",
+    "downloaded | sample-listing-please-1.py",
+    "click | css: .ai-assistant-panel-bubble--assistant .ai-md-artifact-card",
+    "wait | 0.6",
+    "says | css: .ai-assistant-attachment-preview-layer, .ai-assistant-panel-attachment-preview-layer, [role=dialog] >> visible=true >> nth=-1 | n16 = 16"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
    "id": "answer.line-numbers",
    "title": "Number 1 stands beside line 1, and the last number beside the last line",
    "kind": "normal",
@@ -953,7 +1017,6 @@
    "title": "The same code has the same file name at the block and at its card",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/an-answer-has-too-many-controls.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

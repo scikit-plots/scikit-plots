@@ -1530,20 +1530,6 @@ MUTANTS: list[dict[str, str]] = [
         "harness": "_static/ai_assistant/test_artifact_contextual_naming.mjs",
     },
     {
-        "id": "snippet-card-click-downloads-instead-of-previewing",
-        "why": "Clicking the big card should let a reader check a snippet before committing to a download. Downloading on card click is the behaviour this change removed.",
-        "find": "                card.setAttribute('aria-label', 'Preview ' + fname);",
-        "replace": "                card.setAttribute('aria-label', 'Download ' + fname);",
-        "harness": "_static/ai_assistant/test_artifact_contextual_naming.mjs",
-    },
-    {
-        "id": "snippet-card-bypasses-shared-capability-wrapper",
-        "why": "The snippet trigger must go through _buildSnippetOverflow so it gets the same menu mechanics and workflow grammar as Presented files. Bypassing that wrapper lets the two surfaces drift again.",
-        "find": "            var snippetMenu = _buildSnippetOverflow(\n                root, card, codeEl ? codeEl.textContent : '', lang, filename, typeLabel);",
-        "replace": "            var snippetMenu = _buildOverflowMenu('More options for ' + filename, [], 'ai-md-artifact-overflow');",
-        "harness": "_static/ai_assistant/test_snippet_file_menu_parity.mjs",
-    },
-    {
         "id": "file-menu-leaks-document-listeners",
         "why": "The menu registers capture-phase document listeners while open. Leaving them attached after close makes every later click and keypress run a handler for a menu that no longer exists.",
         "find": "        document.removeEventListener('click', rec.onDocClick, true);",
@@ -2216,8 +2202,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "snippet-menu-drops-open-in-sheet",
         "why": "Both file menus should begin with the same low-risk inspection action. Removing Open in a sheet makes snippets and Presented files teach different workflows again.",
-        "find": "                { label: 'Open in a sheet', hint: 'Full view with line numbers', icon: ICONS.terms,\n                  run: function () { _openAttachmentPreview(snippetPreviewItem(), card); } },",
-        "replace": "                { label: 'Preview details', hint: 'Full view with line numbers', icon: ICONS.terms,\n                  run: function () { _openAttachmentPreview(snippetPreviewItem(), card); } },",
+        "find": "                { label: 'Open in a sheet', hint: 'Full view with line numbers', icon: ICONS.terms,\n                  run: function () { _previewCode(file, button, true); } },",
+        "replace": "                { label: 'Preview details', hint: 'Full view with line numbers', icon: ICONS.terms,\n                  run: function () { _previewCode(file, button, true); } },",
         "harness": "_static/ai_assistant/test_snippet_file_menu_parity.mjs",
     },
     {
