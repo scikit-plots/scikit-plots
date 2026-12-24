@@ -1,0 +1,2 @@
+- A workflow copies the approved answers of readers, from the AI Assistant, page feedback and AI Learn, to a second repository on
+  GitHub, Hugging Face, GitLab, Bitbucket or Codeberg. It runs by hand, and every night once a maintainer switches it on.
