@@ -7,8 +7,31 @@
  * `page.document.keyboard` on, the focus is one that shows. Nothing is near or far here, so a test says with
  * `page.near = node => ...` what an IntersectionObserver would see, and with `page.scrolled()` that it may
  * have changed. `document.place = node => ({top, bottom})` says where something stands in the window.
+ *
+ * Time stands still while something is left to do. `setTimeout` is the one of this file: when all promises have
+ * settled, the timer that is due first fires, and no real time goes by. So `await wait(10)` comes after everything
+ * that takes less than 10 ms, on a busy computer as well.
  */
 'use strict';
+
+{  // Its names are its own.
+  const timers = new Map();
+  let now = 0, last = 0, ticking = false;
+  const tick = () => {
+    const [first] = [...timers].sort(([one, a], [other, b]) => a.at - b.at || one - other);
+    if (!first) { ticking = false; return; }
+    timers.delete(first[0]);
+    now = first[1].at;
+    setImmediate(tick);  // Comes after every promise that this one settles, and also when it throws.
+    first[1].act();
+  };
+  globalThis.setTimeout = (act, ms = 0, ...given) => {
+    timers.set(++last, {at: now + Math.max(1, Number(ms) || 0), act: () => act(...given)});
+    if (!ticking) { ticking = true; setImmediate(tick); }
+    return last;
+  };
+  globalThis.clearTimeout = timer => { timers.delete(timer); };
+}
 
 const VOID = new Set(['input', 'br', 'img', 'hr', 'meta', 'link', 'source']), RAW = new Set(['script', 'style', 'textarea']);
 const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0'};

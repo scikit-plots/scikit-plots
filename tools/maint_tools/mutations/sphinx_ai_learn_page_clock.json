@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__page_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "the time of the computer is back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "  globalThis.setTimeout = (act, ms = 0, ...given) => {",
+      "new": "  globalThis.never = (act, ms = 0, ...given) => {"
+    },
+    {
+      "label": "the last that was asked for comes first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "a.at - b.at || one - other",
+      "new": "a.at - b.at || other - one"
+    },
+    {
+      "label": "timers come as they were asked for",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "a.at - b.at || one - other",
+      "new": "one - other"
+    },
+    {
+      "label": "time does not go on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "    now = first[1].at;\n",
+      "new": ""
+    },
+    {
+      "label": "promises are not waited for",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "    setImmediate(tick);  // Comes",
+      "new": "    process.nextTick(tick);  // Comes"
+    },
+    {
+      "label": "a timer that was taken back fires",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "globalThis.clearTimeout = timer => { timers.delete(timer); };",
+      "new": "globalThis.clearTimeout = () => {};"
+    },
+    {
+      "label": "the clock stops for ever after a rest",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_page.js",
+      "old": "if (!first) { ticking = false; return; }",
+      "new": "if (!first) return;"
+    }
+  ]
+}
