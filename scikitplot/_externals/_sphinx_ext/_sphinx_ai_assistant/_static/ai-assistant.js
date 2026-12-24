@@ -17139,9 +17139,8 @@
         return _conversationId;
     }
 
-    var _TRANSCRIPT_RESTORE_MAX_ENTRIES = 200;
-    var _TRANSCRIPT_RESTORE_MAX_TEXT_CHARS = 100000;
-    var _TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS = 2000000;
+    /** The short form of a message, for a turn with attachments. */
+    var _DISPLAY_TEXT_MAX_CHARS = 100000;
 
     // ── Where chats are kept ─────────────────────────────────────────────────
     //
@@ -17300,18 +17299,17 @@
 
     function _saveTranscriptInTab() {
         if (!_persistEnabled()) return;
+        _tabIsBehind = true;
         try {
             var persisted = _messagesToKeep();
-            if (_ssSet(_TRANSCRIPT_KEY, JSON.stringify(persisted))) {
-                // An integrity marker, not a duplicate of the data. On reload,
-                // a transcript shorter than its own marker says means the
-                // browser dropped turns -- which otherwise looks exactly like
-                // a complete conversation and is the more dangerous of the two
-                // failures, because nothing about it appears wrong.
-                _ssSet(_TRANSCRIPT_COUNT_KEY, String(persisted.length));
+            _tabIsBehind = !_ssSet(_TRANSCRIPT_KEY, JSON.stringify(persisted));
+            // How many messages there are, also when the tab has no room for them:
+            // the next page can then say that some are missing.
+            _ssSet(_TRANSCRIPT_COUNT_KEY, String(persisted.length));
+            if (!_tabIsBehind) {
                 _saveOpenChat();
                 _persistenceReportHealthy();
-            } else {
+            } else if (_chatPlace() !== 'device') {
                 _persistenceReportUnavailable('quota');
             }
         } catch (_) {
@@ -17362,7 +17360,7 @@
     /** The ratings of the open chat as they are stored. */
     function _ratingsToKeep() {
         var out = {};
-        Object.keys(_feedbackStore).slice(0, _TRANSCRIPT_RESTORE_MAX_ENTRIES).forEach(function (key) {
+        Object.keys(_feedbackStore).forEach(function (key) {
             var fb = _feedbackStore[key];
             if (!fb || !fb.feedbackId) return;
             out[key] = {
@@ -17403,7 +17401,7 @@
         _feedbackStore = {}; _feedbackGivenSet = new Set();
         try {
             if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid feedback state');
-            Object.keys(parsed).slice(0, _TRANSCRIPT_RESTORE_MAX_ENTRIES).forEach(function (key) {
+            Object.keys(parsed).forEach(function (key) {
                 var idx = Number(key); var fb = parsed[key];
                 if (!Number.isInteger(idx) || idx < 0 || !fb || typeof fb !== 'object' || typeof fb.feedbackId !== 'string' || !fb.feedbackId) return;
                 // A restored feedback index must still point at a rendered assistant
@@ -17453,43 +17451,53 @@
     }
 
     /**
-     * Load any persisted transcript into `_transcript`.
-     * Defensive: any malformed entry is dropped, never thrown.
+     * Load any persisted transcript into `_transcript`. Never throws; a chat that
+     * cannot be read is removed from the tab, and the reader is told.
      */
     function _loadTranscript() {
         _tabIsRead = true;
         var raw = _persistEnabled() ? _ssGet(_TRANSCRIPT_KEY) : '', restored = null;
         if (raw === null) return;
-        if (raw && raw.length <= _TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS) { try { restored = _messagesFrom(JSON.parse(raw)); } catch (_) {} }
+        if (raw) { try { restored = _messagesFrom(JSON.parse(raw)); } catch (_) {} }
         if (!restored) {
             [_TRANSCRIPT_KEY, _CONVERSATION_ID_KEY, _TRANSCRIPT_COUNT_KEY, _OPEN_CHAT_KEY].forEach(_ssDel);
+            if (raw) showNotification('The chat of this tab was damaged and could not be opened.', true);
             return;
         }
         _transcript = restored;
+        _shortfallSaid = false;
         _loadOpenChat();
-        // A truncated restore looks exactly like a complete conversation,
-        // which is why it is the failure worth naming. Reported once, and
-        // only when the marker proves turns are missing.
-        var missing = _persistenceRestoredShortfall(restored.length);
-        if (missing) {
-            showNotification(
-                missing + ' earlier turn' + (missing === 1 ? '' : 's') +
-                ' could not be restored \u2014 browser storage dropped ' +
-                (missing === 1 ? 'it' : 'them') + '. What is shown above is incomplete.', true);
-        }
+        // The device may have what the tab had no room for: _lookAtOpenChat.
+        if (_chatPlace() !== 'device') _sayShortfall();
+    }
+
+    /**
+     * Say once that the end of the open chat was not kept. Without that it looks
+     * exactly like a complete one.
+     */
+    function _sayShortfall() {
+        var missing = _shortfallSaid ? 0 : _persistenceRestoredShortfall(_transcript.length);
+        if (!missing) return;
+        _shortfallSaid = true;
+        showNotification('The last ' + (missing === 1 ? 'message' : missing + ' messages') +
+            ' of this chat could not be kept: the storage of this browser was full.', true);
     }
 
     /**
      * Read messages as they were stored. One that is damaged, or was changed by
      * somebody else, makes the whole chat unreadable: then null.
+     *
+     * Only the form is checked, never the size: a limit here that is lower than what
+     * _messagesToKeep writes would lose a whole chat for one long answer. The browser
+     * limits what can be stored, _recordMessage how many messages there are.
      */
     function _messagesFrom(arr) {
         try {
-            if (!Array.isArray(arr) || arr.length > _TRANSCRIPT_RESTORE_MAX_ENTRIES) throw new Error('invalid transcript bounds');
+            if (!Array.isArray(arr)) throw new Error('invalid transcript');
             var restored = [];
             for (var i = 0; i < arr.length; i++) {
                 var e = arr[i];
-                if (!e || typeof e.text !== 'string' || e.text.length > _TRANSCRIPT_RESTORE_MAX_TEXT_CHARS ||
+                if (!e || typeof e.text !== 'string' ||
                         (e.role !== 'user' && e.role !== 'assistant' && e.role !== 'error')) {
                     throw new Error('invalid transcript entry');
                 }
@@ -17503,8 +17511,7 @@
                         model[key] = typeof value === 'string' ? value.slice(0, 1000) : null;
                     });
                 }
-                var displayText = (typeof e.displayText === 'string' &&
-                    e.displayText.length <= _TRANSCRIPT_RESTORE_MAX_TEXT_CHARS) ? e.displayText : null;
+                var displayText = typeof e.displayText === 'string' ? e.displayText : null;
                 var resources = _sanitizeTurnResourceManifest(
                     e.resources || e.attachments,
                     _TURN_RESOURCE_PERSIST_MAX_ITEMS
@@ -17571,7 +17578,7 @@
             model: (role === 'assistant' && modelInfo) ? modelInfo : null
         };
         if (typeof displayText === 'string' && displayText !== text) {
-            entry.displayText = displayText.slice(0, _TRANSCRIPT_RESTORE_MAX_TEXT_CHARS);
+            entry.displayText = displayText.slice(0, _DISPLAY_TEXT_MAX_CHARS);
         }
         if (role === 'assistant' && turnMeta && turnMeta.activity) {
             // Captured at record time, when the rows are final. Capturing
@@ -17649,6 +17656,15 @@
     var _openChat = null;
     /** Whether this page has read the open chat of the tab. Before, it must not write one: the panel was never opened here. */
     var _tabIsRead = false;
+    /**
+     * The tab had no room for the open chat as it is now: what it holds is older.
+     *
+     * It then also keeps the older revision. The next page sees that the device has
+     * a newer one and reads that, instead of writing the older one over it.
+     */
+    var _tabIsBehind = false;
+    /** The reader knows that the end of the open chat was not kept. */
+    var _shortfallSaid = false;
     /** The last revision of each chat that this page wrote or read. */
     var _seenRevs = Object.create(null);
 
@@ -17674,15 +17690,16 @@
         };
     }
 
-    function _saveOpenChat() { if (_persistEnabled()) _ssSet(_OPEN_CHAT_KEY, JSON.stringify(_openChat)); }
+    function _saveOpenChat() { if (_persistEnabled() && !_tabIsBehind) _ssSet(_OPEN_CHAT_KEY, JSON.stringify(_openChat)); }
 
     /** Read what the tab knows about the open chat. */
     function _loadOpenChat() {
-        var kept = null;
+        if (!_transcript.length) return;
+        var id = _getConversationId(), kept = null;         // also without a head: the device may know the chat
         try { kept = JSON.parse(_ssGet(_OPEN_CHAT_KEY)); } catch (_) {}
-        if (!_transcript.length || !kept || typeof kept.title !== 'string') return;
+        if (!kept || typeof kept.title !== 'string') return;
         _openChat = kept;
-        _seenRevs[_getConversationId()] = kept.rev;
+        _seenRevs[id] = kept.rev;
     }
 
     /** The head of the open chat, or null when nothing was said yet. */
@@ -17847,12 +17864,17 @@
             if (head.id !== _conversationId) {
                 _conversationId = head.id;
                 if (_persistEnabled()) _ssSet(_CONVERSATION_ID_KEY, _conversationId);
+                // The older revision was one of the other chat.
+                if (_tabIsBehind) _ssDel(_OPEN_CHAT_KEY);
                 showNotification('You went on with this chat in another tab. Here it is a chat of its own from now on.');
             }
             Object.assign(_openChat, { title: head.title, named: head.named, rev: head.rev });
             _saveOpenChat();
             _tellOtherTabs();
-        }).catch(_sayDeviceFails);
+        }).catch(function () {
+            if (_tabIsBehind) _persistenceReportUnavailable('quota');
+            else _sayDeviceFails();
+        });
     }
 
     // What the reader does with them.
@@ -17963,9 +17985,14 @@
         _setQuestionWaits(false);
         _endRunningAnswer(forget ? 'conversation-cleared' : 'superseded', 'Stopped because another chat was opened');
         _panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;
+        var chat = !forget && _openChatRecord();
+        // A tab may have no room for a long chat twice: it goes before it is put away.
+        [_PINNED_PAGE_CONTEXT_KEY, _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY, _TRANSCRIPT_KEY, _TRANSCRIPT_COUNT_KEY, _FEEDBACK_STATE_KEY,
+            _OPEN_CHAT_KEY].forEach(_ssDel);
+        _tabIsBehind = false;
         if (forget) _forgetAnswerFiles(_withVersions(_transcript));
-        else if (_transcript.length) {
-            _putAway(_openChatRecord());
+        else if (chat) {
+            _putAway(chat);
             _keepVersions();
         }
         _generatedArtifactLedger = Object.create(null);
@@ -17983,8 +18010,6 @@
         _currentPageContextExclusions = [];
         _currentPageContextExclusionsLoaded = true;
         _currentPageContextCache = null;
-        [_PINNED_PAGE_CONTEXT_KEY, _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY, _TRANSCRIPT_KEY, _TRANSCRIPT_COUNT_KEY, _FEEDBACK_STATE_KEY,
-            _OPEN_CHAT_KEY].forEach(_ssDel);
         _rotateConversationId();
         _composerAfterAnswer();
     }
@@ -18013,11 +18038,11 @@
             showNotification(chat ? 'This chat is damaged and cannot be opened.' : 'This chat is not here any more.', true);
             return false;
         }
-        _closeOpenChat(false);
-        _takeChat(chat, messages);
-        // It is the open one now.
+        // It is the open one now. A tab may have no room for it twice.
         _tabShelf.remove([id]);
         _pageShelf.remove([id]);
+        _closeOpenChat(false);
+        _takeChat(chat, messages);
         return true;
     }
 
@@ -18182,7 +18207,7 @@
         var id = open(), there;
         if (document.visibilityState === 'hidden' || _chatPlace() !== 'device' || !id) return;
         await _deviceWork;
-        try { there = await _onDevice(['heads'], 'readonly', function (db) { return db.heads.get(id); }); } catch (_) { return; }
+        try { there = await _onDevice(['heads'], 'readonly', function (db) { return db.heads.get(id); }); } catch (_) { _sayShortfall(); return; }
         if (id !== open() || _answerRuns()) return;
         if (there && there.gone) {
             _closeOpenChat(true);
@@ -18197,7 +18222,9 @@
                 _keepVersions();
                 _takeChat(chat, messages);
             }
-        } else if (!there || there.changed < _openChatHead().changed) {
+        } else {
+            _sayShortfall();        // the device has no more of it than the tab
+            if (there && there.changed >= _openChatHead().changed) return;
             _keepOpenChat();        // the page before this one was left before it could write
         }
     }
@@ -18211,6 +18238,7 @@
         _loadTranscript();
         _loadFeedbackState();
         _drawOpenChat();
+        _lookAtOpenChat();
     }
 
     /**

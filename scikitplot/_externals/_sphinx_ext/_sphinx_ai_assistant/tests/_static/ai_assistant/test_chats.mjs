@@ -18,12 +18,12 @@ function take(name) {
   return /\}$/.test(line) ? line + '\n' : js.slice(from, js.indexOf('\n    }\n', from) + 7);
 }
 const SOURCE = [
-  between('    var _TRANSCRIPT_RESTORE_MAX_ENTRIES', '    /** Safely read sessionStorage'), between('    // ── Chats ──', '    /**\n     * Build the flat ``records`` array'),
+  between('    // ── Where chats are kept ──', '    /** Safely read sessionStorage'), between('    // ── Chats ──', '    /**\n     * Build the flat ``records`` array'),
   between('    var _SECRET_PATTERNS = [', '\n    ];') + '\n    ];\n', between("    var _DEVICE_DB = '", '    var _ANSWER_FILE_MAX_BYTES'),
   between('    var _deviceWork = ', '    /** The mark that this browser holds something'), '    var _deviceMarked = false;\n',
   between("    var _CONVERSATION_ID_KEY = '", '    /**'), between('    var _CHATS_TO_SEARCH = ', '\n'), between('    var _KEEP_ASKED_KEY = ', '\n'),
   ...['_safeInt', '_redactSecrets', '_withoutEscapes', '_ssGet', '_ssSet', '_ssDel', '_newConversationId', '_getConversationId', '_rotateConversationId',
-    '_messagesToKeep', '_saveTranscript', '_saveTranscriptInTab', '_loadTranscript', '_messagesFrom', '_onDevice', '_deviceMark', '_deviceMayHold', '_filesOfChats',
+    '_messagesToKeep', '_saveTranscript', '_saveTranscriptInTab', '_loadTranscript', '_messagesFrom', '_persistenceRestoredShortfall', '_sayShortfall', '_onDevice', '_deviceMark', '_deviceMayHold', '_filesOfChats',
     '_tidyDevice', '_unkeepAnswerFiles', '_answerFileKeys', '_waitsForFile', '_chatPlaceText', '_bindChats', '_withVersions', '_askWhereToKeep'].map(take),
 ].join('\n');
 
@@ -56,7 +56,7 @@ function page(disk, tab = {}, options = {}) {
     _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY: 'left-out', _ACTIVE_CONTRIBUTION_REVIEW_KEY: 'given', _TURN_RESOURCE_PERSIST_MAX_ITEMS: 24,
     _transcript: [], _feedbackStore: {}, _feedbackGivenSet: new Set(), _pinnedPageContexts: [], _pageContextConversationGeneration: 0, running: false,
     _loadPinnedPageContexts() {}, _loadCurrentPageContextExclusions() {}, _saveCurrentPageContextExclusions() {}, _renderComposerAttachments() {}, _persistenceReportHealthy() {},
-    _persistenceReportUnavailable: (why) => said.push(why), _persistenceRestoredShortfall: () => 0, _compactTurnResourceManifest: () => ({ totalCount: 0 }), _sanitizeTurnResourceManifest: () => ({ totalCount: 0 }),
+    _persistenceReportUnavailable: (why) => said.push(why), _compactTurnResourceManifest: () => ({ totalCount: 0 }), _sanitizeTurnResourceManifest: () => ({ totalCount: 0 }),
     _activityRestoreSummary: () => null, _answerEndMark: (end) => end, _answerFileMeta: (file) => file, _currentContextPageTitle: () => options.page || 'Calibration', _currentContextPageUrl: () => 'https://docs.example/c.html',
     _setQuestionWaits() {}, _versions: new WeakMap(), _editedTexts: new WeakMap(), _composerAfterAnswer() {}, _releaseAllTurnResourceRuntime() {}, _currentPageContextActive: () => false,
     _answerRuns: () => c.running, _drawn: drawn,
@@ -310,6 +310,80 @@ disk = browser(); tab = {}; a = page(disk, tab, { panelKeepChats: 'device' }); a
 disk.last = new Promise(() => {}); a.say('Lost?'); disk.last = Promise.resolve();
 b = page(disk, tab, { panelKeepChats: 'device' }); await b.done();
 t('the next page writes what is missing', stored(disk).map((head) => head.questions), [2]);
+
+// ── What was kept can be read again, however large ───────────────────────
+/** A tab with room for *room* letters. */
+const tabFor = (room) => Object.defineProperty({}, 'room', { value: room, writable: true });
+const letters = (one) => one._transcript.map((entry) => [entry.role, entry.text.length]);
+for (const place of ['tab', 'device']) {
+  // One long answer, a chat of megabytes, more messages than usual, a text that JSON writes longer.
+  for (const [name, turns] of [['one letter', [['?', '!']]], ['a long answer', [['Short?', 'x'.repeat(100001)]]], ['a very long one', [['Short?', 'x'.repeat(3e6)]]],
+    ['a long question', [['x'.repeat(100001), 'Yes.']]], ['many long answers', Array(45).fill(['Again?', 'x'.repeat(5e4)])], ['301 questions', Array(301).fill(['?', '!'])],
+    ['quotes, lines and half a letter', [['"\n\\'.repeat(4e4), '\ud83d' + '\u0000\u2028'.repeat(6e4)]]]]) {
+    const disk = browser(), tab = {}, options = { panelKeepChats: place }, p = page(disk, tab, options);
+    p.say(...turns[0]); turns.slice(1).forEach(([text, answer]) => p._transcript.push({ role: 'user', text, ts: ++now }, { role: 'assistant', text: answer, ts: ++now }));
+    p._saveTranscript(); await p.done();
+    const whole = p.texts(), id = p._getConversationId(), there = page(disk, tab, options); await there.done();
+    t(`${place}, ${name}: the next page has it`, [there.texts().every((text, i) => text === whole[i]), there.texts().length], [true, whole.length]);
+    there._startNewChat(); await there.done();
+    t(`${place}, ${name}: put away and opened again it is whole`, [await there._openKeptChat(id), there.texts().length, there.said], [true, whole.length, []]);
+    t(`${place}, ${name}: also on the page after that`, letters(page(disk, tab, options)).length, whole.length);
+  }
+}
+
+// More than half of the room of a tab: a chat is never there twice.
+tab = tabFor(1e4); disk = browser(); a = page(disk, tab); a.say('Large', 'x'.repeat(7000)); const large = a._getConversationId(); a._startNewChat();
+t('a large chat that is put away is in the list of the next page', await page(disk, tab).titles(), ['Large']);
+a = page(disk, tab); await a._openKeptChat(large);
+t('and opened again it goes along to the page after', [letters(page(disk, tab)), a.said], [[['user', 5], ['assistant', 7000]], []]);
+
+// The tab is full, the device is not.
+const onDevice = { panelKeepChats: 'device' };
+tab = tabFor(1e4); disk = browser(); a = page(disk, tab, onDevice); a.say('One', 'x'.repeat(7000)); await a.done(); a.say('Two', 'y'.repeat(7000)); await a.done();
+t('a full tab is no news while the device keeps the chat', a.said, []);
+b = page(disk, tab, onDevice); await b.done();
+t('the next page has the messages that only the device holds', [letters(b).map((one) => one[1]), b.said], [[3, 7000, 3, 7000], []]);
+b.say('Three', 'z'); await b.done();
+t('and the next question adds to them, in the same chat', stored(disk).map((head) => [head.questions, disk.rows.bodies.get(head.id).messages.length]), [[3, 6]]);
+b.say('Four'); await b.done(); await b._renameChat(b._openChatHead(), 'Mine'); a = page(disk, tab, onDevice); await a.done();
+t('also after more of them and a new name', [a.texts().length, a._openChat.title, stored(disk).length], [8, 'Mine', 1]);
+{
+  // Two tabs went on with it; the one that is full gets a chat of its own.
+  const other = page(disk, {}, onDevice); await other._openKeptChat(a._conversationId);
+  a.document.visibilityState = 'hidden'; other.say('Other'); await other.done(); a.say('Mine', 'm'); await a.done();
+  const again = page(disk, tab, onDevice); await again.done();
+  t('a full tab whose chat became one of its own goes on with that one', [again._conversationId === a._conversationId, again.texts().at(-1), again.texts().length], [true, 'm', 10]);
+}
+tab = tabFor(1e4); disk = browser(); a = page(disk, tab, onDevice); a.say('One', 'x'.repeat(7000)); await a.done();
+b = page(disk, tab, onDevice); await b.done(); b.say('Two', 'y'.repeat(7000)); await b.done();
+a.on.pageshow({ persisted: true }); await a.done();
+t('"Back" shows them, too', [letters(a).map((one) => one[1]), a.said], [[3, 7000, 3, 7000], []]);
+tab = tabFor(1e4); disk = browser(); a = page(disk, tab, onDevice); a.say('One', 'x'.repeat(4000)); await a.done(); disk.full = true;
+a.say('Two', 'y'.repeat(3000)); await a.done();
+t('a full device: it stays in the tab', a.said, ['There is no more room on this device. This chat stays until you close the tab.']);
+a.say('Three', 'z'.repeat(3000)); await a.done();
+t('when the tab is full, too, that is said', a.said.slice(1), ['quota']);
+b = page(disk, tab, onDevice); await b.done();
+t('the newer one of both is read, and what is missing is said', [b.texts().length, b.said[0]], [5, 'The last message of this chat could not be kept: the storage of this browser was full.']);
+await b._lookAtOpenChat(); await b.done();
+t('once, and that the device is still full', b.said.slice(1), ['There is no more room on this device. This chat stays until you close the tab.']);
+tab = tabFor(1e4); disk = browser(); a = page(disk, tab, onDevice); disk.full = true; a.say('One', 'x'.repeat(2e4)); await a.done();
+t('no room anywhere: nobody is told that it stays until the tab is closed', a.said, ['quota']);
+
+// The tab is full, and there is no device.
+tab = tabFor(1e4); a = page(browser(), tab); a._getConversationId(); a.say('One', 'x'.repeat(7000)); a.say('Two', 'y'.repeat(7000));
+t('a full tab is said', a.said, ['quota']);
+b = page(browser(), tab);
+t('the next page says how many messages are missing', [b.texts().length, b.said], [3, ['The last message of this chat could not be kept: the storage of this browser was full.']]);
+a.on.pageshow({ persisted: true });
+t('"Back" to the page that still has them keeps them', a.texts().length, 4);
+
+// Damaged.
+for (const bad of ['{"half":', '{}', '[{"role":"system","text":"x"}]', '[{"role":"user"}]', '[null]']) {
+  tab = { transcript: bad, 'ai-assistant-conversation-id': 'x', 'ai-assistant-open-chat-v1': '{"title":"Old","page":{},"rev":1}' }; a = page(browser(), tab);
+  t('a damaged chat of the tab goes, and that is said: ' + bad, [a.texts(), Object.keys(tab).filter((key) => key !== 'ai-assistant-conversation-id').length, a.said], [[], 0, ['The chat of this tab was damaged and could not be opened.']]);
+}
+t('an empty tab is no damage', page(browser(), {}).said, []);
 
 // A video that is still being made.
 disk = browser(); a = page(disk, {}, { panelKeepChats: 'device' }); a.say('A film', 'Video', { file: { key: 'film', job: { id: 'j' } } }); a._startNewChat(); await a.done();

@@ -423,6 +423,55 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>chats.long-answer</code> (edge) A chat with a very long answer is there after a reload, and after a new chat</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `What does this page cover?`
+4. Press the key `Enter`
+5. → `#ai-assistant-panel-body` says `of the test model.`
+6. Type into the field **Your question**: `Write the module sample:whole`
+7. Press the key `Enter`
+8. → `#ai-assistant-panel-body` says `The end of the file.`
+9. Reload the page
+10. Press the button **Open AI Assistant** if it is shown
+11. → `#ai-assistant-panel-body` says `The end of the file.`
+12. → there are 2 of `.ai-assistant-panel-bubble--user`
+13. Press the button **Start a new chat**
+14. Press `.ai-assistant-panel-earlier .ai-assistant-panel-chip >> nth=0`
+15. → `#ai-assistant-panel-body` says `The end of the file.`
+16. → there are 2 of `.ai-assistant-panel-bubble--user`
+
+</details>
+
+<details><summary><code>chats.long-answer-on-this-device</code> (edge) Kept on this device, a chat with a very long answer opens in another tab</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `What does this page cover?`
+4. Press the key `Enter`
+5. → `#ai-assistant-panel-body` says `of the test model.`
+6. Press the button **Keep it**
+7. Type into the field **Your question**: `Write the module sample:whole`
+8. Press the key `Enter`
+9. → `#ai-assistant-panel-body` says `The end of the file.`
+10. Reload the page
+11. Press the button **Open AI Assistant** if it is shown
+12. → `#ai-assistant-panel-body` says `The end of the file.`
+13. → there are 2 of `.ai-assistant-panel-bubble--user`
+14. Open guide in another tab and go on there
+15. Go to the tab that was in front before
+16. Close this tab
+17. Press the button **Open AI Assistant**
+18. Press `.ai-assistant-panel-earlier .ai-assistant-panel-chip >> nth=0`
+19. → `#ai-assistant-panel-body` says `The end of the file.`
+
+</details>
+
 <details><summary><code>chats.asked-and-no</code> (edge) No is an answer: nobody is asked again</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -481,6 +530,42 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>chats.full-tab</code> (failure) When the tab is full, the chat that the device keeps goes on whole</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `What does this page cover?`
+4. Press the key `Enter`
+5. → there are 1 of `.ai-assistant-panel-bubble--user`
+6. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+7. Press the button **Keep it**
+8. Let the browser refuse to store entries that begin with `ai-assistant-transcript` from the next page on, as when it is full
+9. Wait 0.8 s
+10. Reload the page
+11. Press the button **Open AI Assistant** if it is shown
+12. → there are 1 of `.ai-assistant-panel-bubble--user`
+13. Type into the field **Your question**: `Which options are there?`
+14. Press the key `Enter`
+15. → there are 2 of `.ai-assistant-panel-bubble--user`
+16. → there are 2 of `.ai-assistant-panel-bubble--assistant`
+17. Wait 0.8 s
+18. Reload the page
+19. Press the button **Open AI Assistant** if it is shown
+20. → there are 2 of `.ai-assistant-panel-bubble--user`
+21. Type into the field **Your question**: `And in colour?`
+22. Press the key `Enter`
+23. → there are 3 of `.ai-assistant-panel-bubble--user`
+24. → there are 3 of `.ai-assistant-panel-bubble--assistant`
+25. Wait 0.8 s
+26. Reload the page
+27. Press the button **Open AI Assistant** if it is shown
+28. → there are 3 of `.ai-assistant-panel-bubble--user`
+29. → `#ai-assistant-panel-body` says `Which options are there?`
+
+</details>
+
 <details><summary><code>chats.hostile-title</code> (hostile) A question that holds a script is only text in the list</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -495,6 +580,22 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Press the button **Open menu**
 9. Press the menuitem **Chats, shortcut H**
 10. → `#ai-assistant-panel-chats-sheet` says `<img src=x onerror=window.__canary=1>`
+
+</details>
+
+<details><summary><code>chats.damaged-in-the-tab</code> (hostile) A damaged open chat says so instead of leaving an empty panel without a word</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `What does this page cover?`
+4. Press the key `Enter`
+5. → `#ai-assistant-panel-body` says `of the test model.`
+6. Put `[{"role":"system","text":"<script>window.__canary=1</script>"}]` into the browser storage entry `ai-assistant-transcript…` (`name…`: into every entry that begins so; there must be one)
+7. Reload the page
+8. Press the button **Open AI Assistant** if it is shown
+9. → `.ai-assistant-notifications` says `The chat of this tab was damaged and could not be opened.`
 
 </details>
 

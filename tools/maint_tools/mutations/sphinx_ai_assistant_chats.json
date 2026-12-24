@@ -17,7 +17,7 @@
     {
       "label": "a new chat deletes the open one",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            _putAway(_openChatRecord());\n            _keepVersions();\n",
+      "old": "            _putAway(chat);\n            _keepVersions();\n",
       "new": "            _keepVersions();\n"
     },
     {
@@ -209,8 +209,8 @@
     {
       "label": "a new chat loses the other versions of a question",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            _putAway(_openChatRecord());\n            _keepVersions();\n",
-      "new": "            _putAway(_openChatRecord());\n"
+      "old": "            _putAway(chat);\n            _keepVersions();\n",
+      "new": "            _putAway(chat);\n"
     },
     {
       "label": "a chat that is opened again does not get its versions",
@@ -259,6 +259,78 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "            part.remove();\n            await _chooseChatPlace('tab');\n",
       "new": "            part.remove();\n"
+    },
+    {
+      "label": "a long answer loses its chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!e || typeof e.text !== 'string' ||",
+      "new": "if (!e || typeof e.text !== 'string' || e.text.length > 100000 ||"
+    },
+    {
+      "label": "a chat of megabytes is not read back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (raw) { try {",
+      "new": "        if (raw && raw.length <= 2000000) { try {"
+    },
+    {
+      "label": "more messages than usual are not read back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!Array.isArray(arr)) throw",
+      "new": "if (!Array.isArray(arr) || arr.length > 200) throw"
+    },
+    {
+      "label": "a full tab claims the newest revision, and its older chat is written over the one on the device",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_persistEnabled() && !_tabIsBehind) _ssSet(_OPEN_CHAT_KEY",
+      "new": "if (_persistEnabled()) _ssSet(_OPEN_CHAT_KEY"
+    },
+    {
+      "label": "a full tab keeps the revision of another chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (_tabIsBehind) _ssDel(_OPEN_CHAT_KEY);\n",
+      "new": ""
+    },
+    {
+      "label": "a full tab alarms although the device has the chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            } else if (_chatPlace() !== 'device') {\n                _persistenceReportUnavailable('quota');",
+      "new": "            } else {\n                _persistenceReportUnavailable('quota');"
+    },
+    {
+      "label": "a chat is said to stay in a tab that has no room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_tabIsBehind) _persistenceReportUnavailable('quota');\n            else _sayDeviceFails();",
+      "new": "            _sayDeviceFails();"
+    },
+    {
+      "label": "missing messages are said to be there before the device was asked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_chatPlace() !== 'device') _sayShortfall();",
+      "new": "        _sayShortfall();"
+    },
+    {
+      "label": "nobody hears that a damaged chat was removed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (raw) showNotification('The chat of this tab",
+      "new": "            if (false) showNotification('The chat of this tab"
+    },
+    {
+      "label": "a long chat needs its room twice to be put away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        // A tab may have no room for a long chat twice: it goes before it is put away.\n        [_PINNED_PAGE_CONTEXT_KEY, _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY, _TRANSCRIPT_KEY,",
+      "new": "        [_PINNED_PAGE_CONTEXT_KEY, _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY,"
+    },
+    {
+      "label": "a long chat needs its room twice to be opened",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _tabShelf.remove([id]);\n        _pageShelf.remove([id]);\n        _closeOpenChat(false);\n        _takeChat(chat, messages);\n",
+      "new": "        _closeOpenChat(false);\n        _takeChat(chat, messages);\n        _tabShelf.remove([id]);\n        _pageShelf.remove([id]);\n"
+    },
+    {
+      "label": "Back shows the older chat of a full tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _drawOpenChat();\n        _lookAtOpenChat();\n",
+      "new": "        _drawOpenChat();\n"
     }
   ]
 }

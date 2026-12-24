@@ -118,10 +118,9 @@ for (const name of ['api[_-]?key','access[_-]?token','authorization','client[_-]
 // Where chats are kept, and that nothing is without a choice: test_chats.mjs.
 ok(extract('_persistEnabled').includes("_chatPlace() !== 'none'"),'the open chat is restored unless nothing is to be kept');
 const loadFn=extract('_loadTranscript');
-ok(loadFn.includes('_TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS'),'transcript restore bounds raw storage');
 const readFn=extract('_messagesFrom');
-ok(readFn.includes('_TRANSCRIPT_RESTORE_MAX_ENTRIES'),'transcript restore bounds entry count');
-ok(readFn.includes('_TRANSCRIPT_RESTORE_MAX_TEXT_CHARS'),'transcript restore bounds message text');
+// The browser bounds the size; a lower bound here lost whole chats (test_chats.mjs).
+ok(readFn.includes("throw new Error('invalid transcript entry')"),'transcript restore checks the form of every message');
 ok(/\[_TRANSCRIPT_KEY, [^\]]*\]\.forEach\(_ssDel\)/.test(loadFn),'invalid/off transcript state is destructively cleared');
 
 ok(src.includes("sessionStorage.getItem('ai-assistant-mic-device-id')"),'microphone device preference is session-scoped');

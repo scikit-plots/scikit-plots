@@ -1623,7 +1623,7 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "truncated-restore-reported-as-complete",
         "why": "A transcript the browser truncated looks exactly like a complete one. Without the marker comparison the reader is shown a partial conversation with nothing indicating anything is missing.",
-        "find": "        var missing = _persistenceRestoredShortfall(restored.length);",
+        "find": "        var missing = _shortfallSaid ? 0 : _persistenceRestoredShortfall(_transcript.length);",
         "replace": "        var missing = 0;",
         "harness": "_static/ai_assistant/test_persistence_honesty.mjs",
     },

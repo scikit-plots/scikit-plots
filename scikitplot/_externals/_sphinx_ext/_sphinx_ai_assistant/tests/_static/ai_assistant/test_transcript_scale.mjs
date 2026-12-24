@@ -39,11 +39,10 @@ const elide = new Function('_parseCodeFenceInfo','_generatedArtifactSafePath','_
   extract('_elideFileBodiesForRaw') + '\nreturn _elideFileBodiesForRaw;')(
   fenceInfo, safePath, '\u27e6ai-assistant:file-body ', '\u27e7', 2000);
 
-// Read the ceilings from the source so this cannot drift from what it defends.
+// Read the ceiling from the source so this cannot drift from what it defends.
 const maxTurns = Number((src.match(/_TRANSCRIPT_MAX_TURNS_DEFAULT\s*=\s*(\d+)/) || [])[1]);
-const maxStorage = Number((src.match(/_TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS\s*=\s*(\d+)/) || [])[1]);
+const maxStorage = 5 * 1024 * 1024; // what browsers give a tab
 ok(maxTurns === 200, 'the transcript ceiling is the value this harness sizes against');
-ok(maxStorage === 2000000, 'the storage ceiling is the value this harness sizes against');
 
 const prose = 'This paragraph explains the change in reasonable detail, with a `code span` and a [link](https://example.invalid/docs).\n\n';
 const bigFile = Array.from({length:600},(_,i)=>'.. line '+i+' of the reStructuredText source').join('\n')+'\n';

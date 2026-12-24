@@ -105,7 +105,7 @@ ok(src.includes('if (restoredEl) body.appendChild(restoredEl);'),'the restored s
 // a feature that stored nothing, because no assertion ever ran _recordMessage
 // with an activity object. This drives the real function.
 const transcript = [];
-const record = new Function('_transcript','_cfg','_activityPersistSummary','_TRANSCRIPT_RESTORE_MAX_TEXT_CHARS','_buildTurnResourceRuntime','_sanitizeTurnResourceManifest','_TURN_RESOURCE_PERSIST_MAX_ITEMS','_TURN_RESOURCE_LIVE_MAX_ITEMS','_saveTranscript',
+const record = new Function('_transcript','_cfg','_activityPersistSummary','_DISPLAY_TEXT_MAX_CHARS','_buildTurnResourceRuntime','_sanitizeTurnResourceManifest','_TURN_RESOURCE_PERSIST_MAX_ITEMS','_TURN_RESOURCE_LIVE_MAX_ITEMS','_saveTranscript',
   extract('_answerEndMark') + '\nvar _ANSWER_ENDS = { length: 1, stopped: 1 };\n' + extract('_recordMessage') + '\nreturn _recordMessage;')(
   transcript,
   () => ({ panelMaxTranscriptTurns: 200 }),
