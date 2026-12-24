@@ -105,6 +105,49 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.ask-about-marked-text</code> (normal) Marked text goes with the next question, and only with that one</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Mark the text of `article p >> nth=0` with the mouse
+3. Press the button **Ask about this**
+4. Wait 0.8 s
+5. → there are 2 of `#ai-assistant-panel-pages .ai-assistant-panel-page-chip`
+6. → the button **Ask about this** is not visible
+7. → the keyboard is in the textbox **Your question**
+8. → 0 request(s) went to the chat service since the page was opened
+9. Type into the textbox **Your question**: `What does it mean?`
+10. Press the key `Enter`
+11. Wait 2 s
+12. → what went to the chat service contains `asks about it:\n\nplot_roc draws one line per class.`
+13. → there are 1 of `#ai-assistant-panel-pages .ai-assistant-panel-page-chip`
+14. → `.ai-assistant-panel-bubble--user` says `“plot_roc draws one line per class”`
+
+</details>
+
+<details><summary><code>panel.ask-about-marked-code</code> (normal) Marked code keeps its lines, and can be taken away before it is sent</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: browser
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Mark the text of `article pre >> nth=0` with the mouse
+5. Press the button **Ask about this**
+6. Wait 0.5 s
+7. → there are 2 of `#ai-assistant-panel-pages .ai-assistant-panel-page-chip`
+8. Press `#ai-assistant-panel-pages .ai-assistant-panel-page-chip >> nth=1 >> css=.ai-assistant-panel-page-chip-name`
+9. Wait 0.6 s
+10. → `.ai-assistant-panel-attachment-preview-dialog, [role=dialog]` is visible
+11. Press the key `Escape`
+12. Wait 0.4 s
+13. Press `#ai-assistant-panel-pages .ai-assistant-panel-page-chip >> nth=1 >> css=.ai-assistant-panel-page-chip-leave`
+14. Wait 0.3 s
+15. → there are 1 of `#ai-assistant-panel-pages .ai-assistant-panel-page-chip`
+
+</details>
+
 <details><summary><code>panel.model-name</code> (normal) The name of the model can be read</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -493,6 +536,31 @@ The buttons stood in two or three rows, and on its side a phone showed two lines
 14. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
 15. → `#ai-assistant-panel` stands at the bottom edge of the window (left, right, top or bottom)
 16. → the button **Send question** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>panel.shortcut-takes-marked-text</code> (edge) Opening the panel with the keyboard takes the marked text along</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: browser
+
+1. Open the page *guide*
+2. Mark the text of `article p >> nth=0` with the mouse
+3. → the button **Ask about this** is visible
+4. Press the key `Escape`
+5. → the button **Ask about this** is not visible
+6. Press the key `Alt+Shift+A`
+7. Wait 0.8 s
+8. → there are 2 of `#ai-assistant-panel-pages .ai-assistant-panel-page-chip`
+
+</details>
+
+<details><summary><code>panel.marked-outside-the-content</code> (edge) Text that is marked in the menu of the site is not offered</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: browser
+
+1. Open the page *guide*
+2. Mark the text of `.bd-header .navbar-nav a >> nth=1` with the mouse
+3. → the button **Ask about this** is not visible
 
 </details>
 

@@ -20,7 +20,7 @@ function page(kept, { width = 1280, height = 900, cfg = {} } = {}) {
   };
   const c = shipped(js, ['_panelState', '_panelComesAlong', '_syncOpenPanel', '_openAIPanel', 'minimizeAIPanel', 'closeAIPanel', '_hidePanelAfter'], {
     _cfg: () => cfg, _aiPanelEl: null, _panelHideTimer: null, _panelOpener: null, _aiTriggerEl: null,
-    createAIPanel: () => { did.push('built'); return panel; }, _refreshModelCatalog() {}, _closeAttachmentPreview() {}, _stopListening() {}, _giveKeyboard() {}, _applyPanelTriggerVisibility() {},
+    _takeMarkedText() {}, createAIPanel: () => { did.push('built'); return panel; }, _refreshModelCatalog() {}, _closeAttachmentPreview() {}, _stopListening() {}, _giveKeyboard() {}, _applyPanelTriggerVisibility() {},
     _autoResizeInput: () => did.push('draft in full height'),
     _ssGet: (k) => (k in kept ? kept[k] : null), _ssSet: (k, v) => { kept[k] = v; }, _ssDel: (k) => { delete kept[k]; },
     window: { matchMedia: (q) => ({ matches: [...q.matchAll(/\(min-(width|height): (\d+)px\)/g)].every(([, side, n]) => (side === 'width' ? width : height) >= +n) && /min-width/.test(q) }) },

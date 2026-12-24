@@ -6738,6 +6738,10 @@ def add_ai_assistant_context(
         "panelPageHelp": _cfg_bool(app.config, "ai_assistant_panel_page_help", True),
         # An open panel comes along to the next page of the same tab.
         "panelStayOpen": _cfg_bool(app.config, "ai_assistant_panel_stay_open", True),
+        # "Ask about this" beside text that the reader marks on the page.
+        "panelAskAboutMarked": _cfg_bool(
+            app.config, "ai_assistant_panel_ask_about_marked", True
+        ),
         # "Speak with your assistant" microphone banner / button.
         # When True (default) and the browser supports Web Speech API the
         # panel shows a dismissable "Speak with your assistant" pill above
@@ -7566,6 +7570,11 @@ def setup(app: Sphinx) -> dict[str, Any]:
     #     Closing or minimising it ends that. Never on a small screen, where
     #     the panel would cover the page.
     app.add_config_value("ai_assistant_panel_stay_open", True, "html")
+    # ``ai_assistant_panel_ask_about_marked`` (bool, default True)
+    #     Offer "Ask about this" beside text that the reader marks on the page.
+    #     The text goes with the next question, like a file, and can be taken
+    #     away before. Set False to show nothing and to read no marked text.
+    app.add_config_value("ai_assistant_panel_ask_about_marked", True, "html")
     app.add_config_value("ai_assistant_panel_trigger_toggle", True, "html")
     app.add_config_value("ai_assistant_panel_reasoning", False, "html")
     app.add_config_value("ai_assistant_panel_effort_levels", [], "html")

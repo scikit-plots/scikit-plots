@@ -24,7 +24,7 @@ function reader() {
   const page = { activeElement: 'opener' };
   const context = vm.createContext({
     _aiPanelEl: panel, createAIPanel: () => panel, _refreshModelCatalog() {}, _closeAttachmentPreview() {},
-    _PANEL_OPEN_KEY: 'open', _ssSet: (k, v) => { state.kept[k] = v; }, _ssDel: (k) => { delete state.kept[k]; },
+    _takeMarkedText() {}, _PANEL_OPEN_KEY: 'open', _ssSet: (k, v) => { state.kept[k] = v; }, _ssDel: (k) => { delete state.kept[k]; },
     _stopListening() { state.listens = false; }, _autoResizeInput() {},
     _applyPanelTriggerVisibility: (s) => { state.pill = s; },
     document: { getElementById: (name) => (name === 'ai-assistant-panel-input' ? { focus: () => { state.focused++; page.activeElement = 'in the panel'; } } : null), get activeElement() { return page.activeElement; }, body: 'body' },

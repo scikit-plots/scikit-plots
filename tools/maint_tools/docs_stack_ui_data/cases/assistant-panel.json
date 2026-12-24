@@ -544,6 +544,90 @@
    ]
   },
   {
+   "id": "panel.ask-about-marked-text",
+   "title": "Marked text goes with the next question, and only with that one",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "mark | css: article p >> nth=0",
+    "click | button: Ask about this",
+    "wait | 0.8",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 2",
+    "not-see | button: Ask about this",
+    "focus-in | textbox: Your question",
+    "sent | chat | 0",
+    "fill | textbox: Your question | What does it mean?",
+    "press | Enter",
+    "wait | 2",
+    "sent-text | chat | asks about it:\\n\\nplot_roc draws one line per class.",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 1",
+    "says | css: .ai-assistant-panel-bubble--user | “plot_roc draws one line per class”"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.ask-about-marked-code",
+   "title": "Marked code keeps its lines, and can be taken away before it is sent",
+   "kind": "normal",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "mark | css: article pre >> nth=0",
+    "click | button: Ask about this",
+    "wait | 0.5",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 2",
+    "click | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip >> nth=1 >> css=.ai-assistant-panel-page-chip-name",
+    "wait | 0.6",
+    "see | css: .ai-assistant-panel-attachment-preview-dialog, [role=dialog]",
+    "press | Escape",
+    "wait | 0.4",
+    "click | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip >> nth=1 >> css=.ai-assistant-panel-page-chip-leave",
+    "wait | 0.3",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 1"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.shortcut-takes-marked-text",
+   "title": "Opening the panel with the keyboard takes the marked text along",
+   "kind": "edge",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "mark | css: article p >> nth=0",
+    "see | button: Ask about this",
+    "press | Escape",
+    "not-see | button: Ask about this",
+    "press | Alt+Shift+A",
+    "wait | 0.8",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 2"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.marked-outside-the-content",
+   "title": "Text that is marked in the menu of the site is not offered",
+   "kind": "edge",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "mark | css: .bd-header .navbar-nav a >> nth=1",
+    "not-see | button: Ask about this"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
    "id": "panel.row-while-listening",
    "title": "The buttons keep their place while the microphone listens",
    "kind": "edge",

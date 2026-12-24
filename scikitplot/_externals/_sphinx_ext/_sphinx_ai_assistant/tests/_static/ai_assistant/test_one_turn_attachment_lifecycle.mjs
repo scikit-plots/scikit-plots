@@ -81,7 +81,7 @@ ok(src.split('_splitQuestionWithAttachments(entry.text)').length === 3, 'Ask aga
 // Execute the resource snapshot helpers together so page/file status cannot
 // drift even when source-level strings still look correct.
 const factory = new Function(`
-  var _TURN_RESOURCE_LIVE_MAX_ITEMS = 512;
+  var _TURN_RESOURCE_LIVE_MAX_ITEMS = 512, _MARKED_NAME = 'Marked text - ';
   var _ATTACHMENT_MAX_PREVIEW_BYTES = 512 * 1024;
   function _attachmentSafeName(v) { return String(v || 'file').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').trim().slice(0,240) || 'file'; }
   function _attachmentExtension(v) { var n=_attachmentSafeName(v); var d=n.lastIndexOf('.'); return d>0 ? n.slice(d+1).replace(/[^A-Za-z0-9+-]/g,'').slice(0,10).toUpperCase() || 'FILE' : 'FILE'; }

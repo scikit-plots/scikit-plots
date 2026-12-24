@@ -293,6 +293,7 @@ def _make_config(**overrides: Any) -> MagicMock:
     cfg.ai_assistant_panel_api_enabled = False
     cfg.ai_assistant_panel_page_help = True
     cfg.ai_assistant_panel_stay_open = True
+    cfg.ai_assistant_panel_ask_about_marked = True
 
     # Modern AI-assistant defaults.  Keep these concrete: a missing attribute
     # on MagicMock becomes another MagicMock, which is intentionally rejected

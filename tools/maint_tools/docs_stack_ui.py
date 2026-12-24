@@ -104,6 +104,7 @@ VERBS = {
     "click-then": (2, 2, "Press {0} and at once the button **{1}**"),
     "hold": (2, 2, "Hold {0} down for {1} s, then let go"),
     "drag": (3, 3, "Drag {0} by {1} px to the right and {2} px down (less than 0: left, up)"),
+    "mark": (1, 1, "Mark the text of {0} with the mouse"),
     "point": (1, 1, "Put the mouse pointer on {0} and leave it there"),
     "click-here": (0, 0, "Press the mouse button without moving the pointer"),
     "press": (1, 1, "Press the key `{0}`"),
@@ -155,7 +156,7 @@ VERBS = {
 }
 #: Verbs whose first argument is a target.
 AIMED = (
-    "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
+    "see", "not-see", "click", "mark", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
     "reachable", "readable", "pressable", "whole", "beside", "near", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
     "play", "comes-from",
 )
@@ -1085,6 +1086,19 @@ class Reader:
         self.page.wait_for_timeout(500)
         if found.count():
             self._use(target).click()
+
+    def do_mark(self, target):
+        # From the first letter to the last one, as a reader does it.
+        ends = self._use(target).evaluate("""el => {
+            const range = document.createRange(); range.selectNodeContents(el);
+            const lines = range.getClientRects(), first = lines[0], last = lines[lines.length - 1];
+            return [first.left + 1, first.top + first.height / 2, last.right - 1, last.top + last.height / 2]; }""")
+        mouse = self.page.mouse
+        mouse.move(ends[0], ends[1])
+        mouse.down()
+        mouse.move(ends[2], ends[3], steps=6)
+        mouse.up()
+        self.page.wait_for_timeout(400)
 
     def do_click_then(self, target, name):
         # In one task of the page: a step of its own would come after the animation.

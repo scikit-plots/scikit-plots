@@ -139,6 +139,9 @@ the server-side proxy's secret store.
 - **From page to page**: an open panel is open on the next page of the same tab
   too, in its place and with its conversation (`ai_assistant_panel_stay_open`,
   default `True`; never on a phone, where it would cover the page)
+- **Ask about marked text**: a reader marks a part of the page and presses *Ask about
+  this*; the text goes with the next question and can be taken away before
+  (`ai_assistant_panel_ask_about_marked`, default `True`)
 - **Privacy & Responsibility sheet**: a built-in, fully customizable in-panel
   explainer that clearly separates the extension's responsibilities from the
   integrated model's

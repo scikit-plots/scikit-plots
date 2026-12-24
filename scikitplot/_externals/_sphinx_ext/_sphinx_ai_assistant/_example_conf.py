@@ -925,6 +925,14 @@ ai_assistant_panel_stay_open = True
 # Type:    bool
 # Default: True
 #
+# A button "Ask about this" stands beside text that a reader marks on the page.
+# The text goes with the next question, like a file. Opening the panel while text
+# is marked does the same. Nothing is sent before the reader presses Send.
+ai_assistant_panel_ask_about_marked = True
+
+# Type:    bool
+# Default: True
+#
 # Whether readers may permanently show or hide the floating trigger pill
 # themselves.  When True (default) the "AI Assistant" row in the dropdown
 # carries a two-state switch, built exactly like the PDF method switch and the
