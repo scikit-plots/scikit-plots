@@ -52,7 +52,7 @@ const c = vm.createContext({
   _saveTranscript() { c.saved = c._transcript.map((one) => one.text).join(' '); }, _saveFeedbackState() {}, _forgetAnswerFiles: (some) => { c.forgotten = some.length; },
   handleAIPanelSubmit: (request) => { sent.push(request); return new Promise((ok, no) => { finish = { ok, no }; }); },
 });
-vm.runInContext(`var _transcript = [], _feedbackStore = {}, _feedbackGivenSet = new Set(), _panelActiveRequestToken = null, _questionOnItsWay = null;
+vm.runInContext(`var _transcript = [], _feedbackStore = {}, _feedbackGivenSet = new Set(), _unsavedComments = {}, _panelActiveRequestToken = null, _questionOnItsWay = null;
   var _answerRuns = () => Boolean(_panelActiveRequestToken && !_panelActiveRequestToken.cancelled);
   var _askingAgain = null, _versions = new WeakMap(), _questionBubbles = new WeakMap(), _editedTexts = new WeakMap();\n` +
   ['_withVersions', '_takeTurns', '_setVersionAside', '_showVersion', '_appendVersionButtons', '_askAgain', '_editQuestion'].map(take).join('\n'), c);
@@ -75,11 +75,13 @@ const arrow = (entry, step) => rowOf(entry).querySelector(`[data-version-step="$
 // ── Versions ─────────────────────────────────────────────────────────────
 const one = say('Q1', 'A1'), two = say('Q2', 'A2'), three = say('Q3', 'A3');
 c._feedbackStore[0] = 'first'; c._feedbackStore[1] = 'second'; c._feedbackGivenSet.add(0); c._feedbackGivenSet.add(1);
+c._unsavedComments[0] = 'to A1'; c._unsavedComments[1] = 'to A2';
 let set = c._setVersionAside(two);
 t('the old answer and all after it leave the conversation', list() === 'Q1 A1');
 t('and the page', page() === 'Q1 A1');
 t('the later question is not lost silently', /later question went with the earlier version/.test(notes.at(-1)));
 t('the next answer does not inherit the rating of the old one', !(1 in c._feedbackStore) && !c._feedbackGivenSet.has(1));
+t('and no comment that was typed for it', Object.keys(c._unsavedComments).join() === '0');
 t('the answer before keeps its rating', c._feedbackStore[0] === 'first' && c._feedbackGivenSet.has(0));
 const again = say('Q2b', 'A2b', set);
 t('the question says which version it is', rowOf(again).textContent.includes('2 / 2'));
@@ -89,7 +91,7 @@ c._feedbackStore[1] = 'new'; c._feedbackGivenSet.add(1);
 arrow(again, -1).press('click');
 t('back: the conversation is the old one, whole', list() === 'Q1 A1 Q2 A2 Q3 A3' && page() === 'Q1 A1 Q2 A2 Q3 A3');
 t('that is what is stored', c.saved === list());
-t('with its own rating', c._feedbackStore[1] === 'second');
+t('with its own rating and typed comment', c._feedbackStore[1] === 'second' && c._unsavedComments[1] === 'to A2' && c._unsavedComments[0] === 'to A1');
 t('the old question has the arrows too', rowOf(two).textContent.includes('1 / 2'));
 t('the keyboard goes on from there', focused === arrow(two, 1));
 arrow(two, 1).press('click');

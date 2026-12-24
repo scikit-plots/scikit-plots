@@ -64,8 +64,8 @@
     {
       "label": "a new answer inherits the old rating",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            delete _feedbackStore[index];\n        });\n        version.given",
-      "new": "        });\n        version.given"
+      "old": "            delete _feedbackStore[index];\n        });\n        Object.keys(_unsavedComments)",
+      "new": "        });\n        Object.keys(_unsavedComments)"
     },
     {
       "label": "the old rating does not come back",

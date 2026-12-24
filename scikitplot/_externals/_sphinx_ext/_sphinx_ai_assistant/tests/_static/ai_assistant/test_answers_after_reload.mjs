@@ -40,9 +40,9 @@ ok(!src.includes("'.ai-assistant-panel-feedback').length"), 'nothing counts the 
 ok((src.match(/setAttribute\('data-answer-row'/g) || []).length === 1, 'an answer is shown in one place, which numbers it');
 
 // ── Its rating ─────────────────────────────────────────────────────────────
-const float = extract('_buildFbkFloat'), form = extract('_buildFeedbackBlock');
+const float = extract('_buildFbkFloat'), form = extract('_buildFeedbackBlock') + extract('_drawFeedbackBlock');
 ok(!/_feedbackGivenSet\.has\(answerIndex\)\) return null/.test(float + form), 'a rated answer keeps its controls');
 ok(float.includes("given.ratingMode === 'quick' && Number(given.ratingValue) === opt.value ? 'true' : 'false'"), 'the given rating is shown as pressed');
-ok(form.includes('_showFeedbackThanks(rated, answerIndex, answerText, questionText, cfg);'), 'a rated answer can still be changed');
+ok(form.includes('_showFeedbackThanks(container, answerIndex, answerText, questionText, _cfg());'), 'a rated answer can still be changed');
 
 console.log(`${n} passed, ${f} failed`); if (f) process.exit(1);

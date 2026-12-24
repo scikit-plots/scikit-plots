@@ -46,14 +46,14 @@
     {
       "label": "phones are forgotten",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (document.visibilityState === 'hidden') _saveDraft();\n",
+      "old": "            if (document.visibilityState === 'hidden') _saveTyped();\n",
       "new": ""
     },
     {
       "label": "every change of visibility writes",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (document.visibilityState === 'hidden') _saveDraft();\n",
-      "new": "            _saveDraft();\n"
+      "old": "            if (document.visibilityState === 'hidden') _saveTyped();\n",
+      "new": "            _saveTyped();\n"
     },
     {
       "label": "Back is forgotten",
