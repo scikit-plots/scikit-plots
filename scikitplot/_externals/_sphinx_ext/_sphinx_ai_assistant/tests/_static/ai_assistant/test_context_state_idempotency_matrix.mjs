@@ -22,7 +22,7 @@ const pinRevisionSrc = extract('_pageContextPinRevision');
 const invalidatePinSrc = extract('_invalidatePageContextPin');
 const pinSrc = extract('_pinCurrentPageContext');
 const removePinSrc = extract('_removePinnedPageContext');
-const clearSrc = extract('clearConversation');
+const clearSrc = extract('_closeOpenChat');
 
 ok(src.includes('var _currentPageContextPermissionMemory = null'), 'current-page preference has an in-memory fallback');
 ok(enabledSrc.includes('_currentPageContextPermissionMemory'), 'current-page enabled resolver consults the in-memory fallback');
@@ -68,23 +68,23 @@ storedValue = 'false';
 ok(enabledFn() === false, 'when storage becomes readable, explicit stored tab preference becomes authoritative');
 }
 
-// ----- Remember ON/OFF authority and idempotency -----
+// ----- What the tab keeps, when the reader wants something kept and when not -----
 {
-  const rememberSrc = extract('_setRememberConversationInTab');
+  const syncSrc = extract('_syncTabStorage');
   const storage = new Map([['ctx-pref','false']]);
   var sessionStorage = {
     setItem(k,v){ storage.set(k,String(v)); },
     removeItem(k){ storage.delete(k); },
     getItem(k){ return storage.has(k) ? storage.get(k) : null; }
   };
-  var _TRANSCRIPT_PERSIST_PERMISSION_KEY = 'remember-pref';
+  var _OPEN_CHAT_KEY='open', _ACTIVE_CONTRIBUTION_REVIEW_KEY='given', _ACTIVE_FEEDBACK_REVIEW_KEY='review', keeps=true, _tabIsRead=true;
   var _CONVERSATION_ID_KEY='conv';
   var _TRANSCRIPT_KEY='transcript', _DRAFT_KEY = 'ai-assistant-draft', _FEEDBACK_STATE_KEY = 'feedback';
   var _TRANSCRIPT_COUNT_KEY = 'ai-assistant-transcript-count';
   var _PINNED_PAGE_CONTEXT_KEY='pins', _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY='exclusions';
   var _conversationId='conv-live';
   let loads=0, saves=0, deletes=[];
-  function _cfg(){ return {panelPersist:true}; }
+  function _persistEnabled(){ return keeps; }
   function _loadPinnedPageContexts(){ loads++; return [{sourceUrl:'A'}]; }
   function _loadCurrentPageContextExclusions(){ loads++; return []; }
   function _saveTranscript(){ saves++; }
@@ -96,28 +96,22 @@ ok(enabledFn() === false, 'when storage becomes readable, explicit stored tab pr
   function _ssDel(k){ storage.delete(k); deletes.push(k); }
   var document={getElementById(){return null;}};
   function _renderComposerAttachments(){}
-  const setRememberFn=eval('('+rememberSrc+')');
-  setRememberFn(true);
-  ok(storage.get('remember-pref')==='true', 'Remember OFF→ON stores explicit ON permission');
-  ok(loads===2 && saves===4, 'Remember ON reads the pins and the pages left out before it saves');
-  ok(storage.get('ctx-pref')==='false', 'Remember toggle does not mutate independent current-page ON/OFF preference');
-  const savesAfterFirstOn=saves;
-  setRememberFn(true);
-  ok(storage.get('remember-pref')==='true' && saves===savesAfterFirstOn+4, 'repeated Remember ON is state-idempotent and safely refreshes persistence');
-  setRememberFn(false);
-  ok(storage.get('remember-pref')==='false', 'Remember ON→OFF stores explicit OFF permission');
-  ok(!storage.has('pins') && !storage.has('exclusions'), 'Remember OFF removes the pins and the pages left out');
-  ok(storage.get('ctx-pref')==='false', 'Remember OFF leaves current-page preference untouched');
-  const deleteCount=deletes.length;
-  setRememberFn(false);
-  // Eight: the unsent question goes too. The transcript integrity marker is pruned with the
-  // transcript it describes. A marker left behind would make the next restore
-  // compare a fresh conversation against a stale expected length and report a
-  // shortfall that never happened.
-  ok(storage.get('remember-pref')==='false' && deletes.length===deleteCount+8 && deletes.includes('ai-assistant-draft'), 'repeated Remember OFF remains state-idempotent while pruning persisted conversation state');
-  ok(deletes.includes('ai-assistant-transcript-count'), 'the transcript integrity marker is pruned alongside the transcript');
-  setRememberFn(true);
-  ok(storage.get('remember-pref')==='true', 'Remember OFF→ON can be re-enabled after repeated OFF without corrupting control state');
+  const sync=eval('('+syncSrc+')');
+  sync();
+  ok(loads===2 && saves===4, 'something is kept: the pins and the pages left out are read before anything is saved');
+  sync();
+  ok(saves===8 && deletes.length===0, 'a second time is harmless');
+  ok(storage.get('ctx-pref')==='false', 'the choice about the page itself is another one');
+  ['pins','exclusions','transcript','open','given','review'].forEach(k=>storage.set(k,'x'));
+  keeps=false; sync();
+  ok([...storage.keys()].join()==='ctx-pref', 'nothing is kept: all that belongs to the chat leaves the tab, the codes to take something back too');
+  // A marker that stays would make the next chat look as if messages were lost.
+  ok(deletes.includes('ai-assistant-transcript-count') && deletes.includes('ai-assistant-draft'), 'with the count of its messages and the unsent question');
+  keeps=true; _tabIsRead=false; sync();
+  ok(saves===8, 'a page that has not read the chat of the tab does not write over it');
+  keeps=false;
+  const before=deletes.length; sync();
+  ok(deletes.length===before*2 && saves===8, 'a second time is harmless here too');
 }
 
 function norm(v){ return String(v || '').split('#')[0].split('?')[0]; }

@@ -92,12 +92,16 @@ Core configuration
    * - ``ai_assistant_panel_api_url``
      - ``""``
      - Proxy endpoint used by the live panel.
-   * - ``ai_assistant_panel_persist``
-     - ``True``
-     - Permit same-tab conversation persistence.
-   * - ``ai_assistant_panel_remember_conversation``
-     - ``True``
-     - Initial state of the per-tab remember switch.
+   * - ``ai_assistant_panel_keep_chats``
+     - ``"tab"``
+     - Where the chats of a reader are kept until the reader chooses:
+       ``"device"``, ``"tab"`` or ``"none"``.
+   * - ``ai_assistant_panel_keep_chats_choices``
+     - ``["device", "tab", "none"]``
+     - What a reader can choose from. With one entry no choice is shown.
+   * - ``ai_assistant_panel_keep_chats_days``
+     - ``90``
+     - On the device, a chat is deleted so many days after it was last used.
    * - ``ai_assistant_isolation_origin``
      - ``""``
      - Optional distinct HTTPS origin for the isolated assistant frame.
@@ -144,13 +148,51 @@ If separate-origin isolation is enabled, use a distinct HTTPS origin.  The
 isolation mode is designed to fail closed rather than silently fall back to the
 same-origin assistant runtime.
 
-Conversation persistence
+Where chats are kept
 ----------------------------------------------------------------------
 
-When panel persistence is enabled, remembered conversation state is scoped to
-``sessionStorage`` and therefore to the current browser tab.  The reader can
-override the site's initial remember setting.  Invalid or oversized stored
-state is cleared rather than trusted.
+*Start a new chat* deletes nothing.  The chat that was open is offered under
+*Go on with*, and all chats are in the list *Chats*: open, rename, search,
+delete.  The reader chooses how long they stay:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Choice
+     - Setting
+     - A chat is there
+   * - On this device
+     - ``"device"``
+     - for 90 days after it was last used, in the database of this browser
+   * - In this tab
+     - ``"tab"``
+     - until the tab is closed
+   * - Nowhere
+     - ``"none"``
+     - until the page is left
+
+Chats are never sent anywhere to be kept, and nothing is written to the device
+before somebody chose it: the reader, or you in ``conf.py``.  For computers that
+many people share, leave the device out of the choice::
+
+   ai_assistant_panel_keep_chats_choices = ["tab", "none"]
+
+Good to know:
+
+* On the device everybody who uses the same browser profile can read the chats.
+  The assistant says so where the choice is made, and under the first question.
+* What looks like a key or a password is left out of a chat that is kept.
+* A browser may delete what a site stored.  Safari does so after seven days of
+  use without a visit to the site
+  (`WebKit 276998 <https://bugs.webkit.org/show_bug.cgi?id=276998>`__), others
+  when the disk is full.  When a reader chooses the device, the assistant asks
+  the browser to spare it
+  (`MDN <https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria>`__);
+  Firefox then asks the reader.
+* A browser that opens a closed tab again brings back what was kept in it.
+* Several documentations on one address, such as projects of one GitHub Pages
+  site, share the storage of the browser.  Each shows the chats of its own
+  ``project``.
 
 Feedback ownership
 ----------------------------------------------------------------------

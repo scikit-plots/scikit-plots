@@ -64,10 +64,10 @@ marker.set('ai-assistant-transcript-count','0');
 ok(shortfall(0) === 0,'a zero marker makes no claim');
 
 // ── Wiring ────────────────────────────────────────────────────────────────
-ok(src.includes('var stored = _ssSet(_TRANSCRIPT_KEY, JSON.stringify(persisted));'),'the transcript save checks its own result');
+ok(src.includes('if (_ssSet(_TRANSCRIPT_KEY, JSON.stringify(persisted))) {'),'the transcript save checks its own result');
 ok(src.includes("_persistenceReportUnavailable('serialization');"),'a serialization failure is distinguished from a quota failure');
 ok(src.includes('_ssSet(_TRANSCRIPT_COUNT_KEY, String(persisted.length));'),'the marker is written only after a successful save');
 ok(src.includes('var missing = _persistenceRestoredShortfall(restored.length);'),'restore compares against the marker');
-ok((src.match(/_ssDel\(_TRANSCRIPT_COUNT_KEY\)/g) || []).length >= 4,'the marker is pruned everywhere the transcript is');
+ok((src.match(/\[[^\]]*_TRANSCRIPT_KEY,[^\]]*\]\.forEach\(_ssDel\)/g) || []).filter((list) => list.includes('_TRANSCRIPT_COUNT_KEY')).length === 3,'the marker is pruned everywhere the transcript is');
 
 console.log(`${n} passed, ${f} failed`); if(f) process.exit(1);

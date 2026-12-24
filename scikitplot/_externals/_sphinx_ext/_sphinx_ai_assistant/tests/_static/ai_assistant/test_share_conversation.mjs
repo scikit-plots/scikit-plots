@@ -11,7 +11,7 @@ const outer=extract('_buildConversationShareSheet');
 const panel=extract('_buildFmtSharePanel');
 const openSheet=extract('_openSheet');
 const openShare=extract('_openConversationShare');
-const clearConversation=extract('clearConversation');
+const closeChat=extract('_closeOpenChat'), drawChat=extract('_drawOpenChat');
 const downloadFormat=extract('_saveConversationFile');
 const saveGlobalSS=extract('_buildConversationShareSheet').slice(extract('_buildConversationShareSheet').indexOf('function _saveGlobalSS('), extract('_buildConversationShareSheet').indexOf('_globalShareState = _loadGlobalSS();'));
 
@@ -108,7 +108,7 @@ t('dedicated contribution sheet exists outside Share',src.includes("id = 'ai-ass
 
 // Conversation identity and async race protection.
 t('explicit conversation ID infrastructure remains',src.includes("var _CONVERSATION_ID_KEY = 'ai-assistant-conversation-id';"));
-t('clear rotates conversation id',clearConversation.includes('var nextConversationId = _rotateConversationId();'));
+t('a new chat has a new identity',closeChat.includes('_rotateConversationId();'));
 t('Share binds to explicit conversation id',outer.includes('var boundConversationId = _getConversationId();'));
 t('Share captures operation conversation id',outer.includes('var opConversationId = boundConversationId;'));
 t('async review verifies conversation id',outer.includes('opConversationId !== _getConversationId()'));

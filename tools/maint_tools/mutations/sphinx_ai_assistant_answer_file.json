@@ -50,10 +50,10 @@
       "new": "< 0) row.delete();"
     },
     {
-      "label": "kept although nothing is remembered",
+      "label": "kept although nothing is to be kept",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_persistEnabled()) return;\n        try {\n            _answerFileMark(true);",
-      "new": "        try {\n            _answerFileMark(true);"
+      "old": "        if (!_persistEnabled()) return;\n        try {\n            _deviceMark(true);",
+      "new": "        try {\n            _deviceMark(true);"
     },
     {
       "label": "a failure to keep it is silent",
@@ -64,8 +64,8 @@
     {
       "label": "every page opens the store",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_answerFileMark()) return;\n        _answerFileStore('readwrite', function (store) {\n            var left",
-      "new": "        _answerFileStore('readwrite', function (store) {\n            var left"
+      "old": "        if (!_deviceMayHold()) return;\n        _inTurn(function () {\n            return _onDevice(['heads', 'bodies', 'files'], 'readwrite'",
+      "new": "        _inTurn(function () {\n            return _onDevice(['heads', 'bodies', 'files'], 'readwrite'"
     },
     {
       "label": "the page is named under the question",

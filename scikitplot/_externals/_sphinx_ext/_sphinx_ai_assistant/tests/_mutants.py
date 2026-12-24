@@ -707,15 +707,15 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "first-message-orphans-the-toggle",
         "why": "Hiding the banner leaves the collapse toggle behind on its own: a control whose only purpose is to show and hide something no longer there, and expanding it yields an empty row.",
-        "find": "            row.setAttribute('data-collapsed', 'true');",
-        "replace": "            row.querySelector('#ai-assistant-panel-speak-banner').style.display = 'none';",
+        "find": "        row.setAttribute('data-collapsed', collapsed ? 'true' : 'false');",
+        "replace": "        row.querySelector('#ai-assistant-panel-speak-banner').hidden = collapsed;",
         "harness": "_static/ai_assistant/test_speak_hint_collapse.mjs",
     },
     {
-        "id": "cleared-conversation-leaves-the-hint-collapsed",
-        "why": "A cleared conversation is a fresh start and the hint should return as it was on first load. Leaving it collapsed means the reader never sees the shortcut again in that session.",
-        "find": "            speakRowEl.setAttribute('data-collapsed', 'false');",
-        "replace": "            void speakRowEl;",
+        "id": "a-new-chat-shows-the-speak-hint-again",
+        "why": "A reader who has asked something knows the button. Opening the hint again with every new or deleted chat covers the list of earlier chats, and has to be put away each time.",
+        "find": "        _drawOpenChat();\n        var input = ",
+        "replace": "        _drawOpenChat();\n        _setSpeakHint(document.querySelector('.ai-assistant-panel-speak-row'), false);\n        var input = ",
         "harness": "_static/ai_assistant/test_speak_hint_collapse.mjs",
     },
     {
@@ -753,15 +753,15 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "speak-hint-collapse-not-remembered",
         "why": "Without applying the stored state at build time the hint reopens expanded after every answer, so a reader who collapsed it collapses it again and again.",
-        "find": "            _applySpeakCollapsed(_ssGet(_SPEAK_HINT_COLLAPSED_KEY) === '1');",
-        "replace": "            _applySpeakCollapsed(false);",
+        "find": "            _setSpeakHint(speakRow, _ssGet(_SPEAK_HINT_COLLAPSED_KEY) === '1');",
+        "replace": "            _setSpeakHint(speakRow, false);",
         "harness": "_static/ai_assistant/test_speak_hint_collapse.mjs",
     },
     {
         "id": "speak-toggle-label-states-only-its-state",
         "why": "A control announcing its current state leaves a screen-reader user guessing what activating it does. The label must name the action the next press performs.",
-        "find": "                    collapsed ? 'Show the speak hint' : 'Collapse the speak hint');",
-        "replace": "                    collapsed ? 'Speak hint hidden' : 'Speak hint shown');",
+        "find": "collapsed ? 'Show the speak hint' : 'Collapse the speak hint');",
+        "replace": "collapsed ? 'Speak hint hidden' : 'Speak hint shown');",
         "harness": "_static/ai_assistant/test_speak_hint_collapse.mjs",
     },
     {

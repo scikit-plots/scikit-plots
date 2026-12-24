@@ -1,0 +1,4 @@
+- The AI assistant no longer writes an old state over newer messages when a
+  reader goes back to a page that the browser kept alive, a new chat does not
+  stop a video that is paid for, a chat can be deleted in an isolated panel, too,
+  and the hint about speaking stays small after a new or deleted chat.

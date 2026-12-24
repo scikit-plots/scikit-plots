@@ -1,0 +1,264 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test___init__.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_chats or WhereChatsAreKept"
+  ],
+  "mutations": [
+    {
+      "label": "a new chat deletes the open one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _putAway(_openChatRecord());\n            _keepVersions();\n",
+      "new": "            _keepVersions();\n"
+    },
+    {
+      "label": "a chat on the device without a choice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "chosen = _cfg().panelKeepChats || 'tab';",
+      "new": "chosen = 'device';"
+    },
+    {
+      "label": "a place that the site took out of the choice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return offered.indexOf(chosen) < 0 ? 'none' : chosen;",
+      "new": "        return chosen;"
+    },
+    {
+      "label": "one tab writes over the other",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (found && (found.gone || found.rev !== seen)) return;",
+      "new": "if (found && found.gone) return;"
+    },
+    {
+      "label": "a deleted chat comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (found && (found.gone || found.rev !== seen)) return;",
+      "new": "if (found && !found.gone && found.rev !== seen) return;"
+    },
+    {
+      "label": "a key is kept with the chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    one.text = _redactSecrets(one.text).text;\n",
+      "new": ""
+    },
+    {
+      "label": "a key is kept in the title",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Array.from(_redactSecrets(String(text || '')).text.replace",
+      "new": "Array.from(String(text || '').replace"
+    },
+    {
+      "label": "the list shows the chats of another documentation",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return !head.gone && head.site === _chatSite(); });",
+      "new": "return !head.gone; });"
+    },
+    {
+      "label": "leaving the device deletes the chats of another documentation",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        if (head.site !== _chatSite()) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a name given in another tab is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (found && found.named) Object.assign(head, { title: found.title, named: true });\n",
+      "new": ""
+    },
+    {
+      "label": "a chat without room costs the others",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                try { gone.forEach(function (one) { storage.setItem(one[0], one[1]); }); } catch (_) {}\n",
+      "new": ""
+    },
+    {
+      "label": "a file of a kept chat goes after a day",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!needed[row.key] && now - row.value.ts",
+      "new": "if (now - row.value.ts"
+    },
+    {
+      "label": "a chat stays for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return head.until > now; })",
+      "new": "return true; })"
+    },
+    {
+      "label": "a file that another chat shows is deleted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!needed[key]) db.files.delete(key);",
+      "new": "db.files.delete(key);"
+    },
+    {
+      "label": "\"Back\" shows an old state, and the next question writes it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (event.persisted) _readTabAgain();",
+      "new": "return;"
+    },
+    {
+      "label": "what the page before could not write is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _keepOpenChat();        // the page before this one was left before it could write\n",
+      "new": ""
+    },
+    {
+      "label": "a browser that refuses is asked for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_deviceRefused = true; reject(error);",
+      "new": "reject(error);"
+    },
+    {
+      "label": "a copied tab doubles its chats",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "there.rev !== seen && there.changed === head.changed) head = there;",
+      "new": "there.rev !== seen && false) head = there;"
+    },
+    {
+      "label": "only titles are searched",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ".concat(said).join(",
+      "new": ".join("
+    },
+    {
+      "label": "the open chat is in the list twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (head.site !== _chatSite() || (_transcript.length && head.id === _conversationId)) return;",
+      "new": "if (head.site !== _chatSite()) return;"
+    },
+    {
+      "label": "a tab in the background is changed under the eyes of nobody",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (document.visibilityState === 'hidden' || _chatPlace() !== 'device' || !id) return;",
+      "new": "if (_chatPlace() !== 'device' || !id) return;"
+    },
+    {
+      "label": "nowhere means in the tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "    function _persistEnabled() { return _chatPlace() !== 'none'; }",
+      "new": "    function _persistEnabled() { return true; }"
+    },
+    {
+      "label": "a page whose panel is closed empties the chat of its tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_persistEnabled()) {\n            if (!_tabIsRead) return;\n",
+      "new": "        if (_persistEnabled()) {\n"
+    },
+    {
+      "label": "a setting that is not read any more is ignored in silence",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        if getattr(config, name, None) is not None:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a first place outside of the choice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    elif place not in offered:\n",
+      "new": "    elif False:\n"
+    },
+    {
+      "label": "half a change stays in the database",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    if (tx) tx.abort();     // nothing of half a change stays\n",
+      "new": ""
+    },
+    {
+      "label": "a shorter time does not hold for older chats",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        } else if (head.until > latest && head.site === _chatSite()) {",
+      "new": "                        } else if (false) {"
+    },
+    {
+      "label": "a site shortens the time of its neighbour",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        } else if (head.until > latest && head.site === _chatSite()) {",
+      "new": "                        } else if (head.until > latest) {"
+    },
+    {
+      "label": "without the mark the chats on the device are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "    function _deviceMayHold() { return _deviceMark() || _chatPlace() === 'device'; }",
+      "new": "    function _deviceMayHold() { return _deviceMark(); }"
+    },
+    {
+      "label": "a deletion that failed is not said",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (failure) throw failure;\n",
+      "new": ""
+    },
+    {
+      "label": "a browser without a database fails to delete",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_deviceMark()) throw error;\n",
+      "new": "            throw error;\n"
+    },
+    {
+      "label": "a damaged chat stops the search",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            var said = Array.isArray(body.messages) ? body.messages",
+      "new": "            var said = true ? body.messages"
+    },
+    {
+      "label": "a new chat loses the other versions of a question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _putAway(_openChatRecord());\n            _keepVersions();\n",
+      "new": "            _putAway(_openChatRecord());\n"
+    },
+    {
+      "label": "a chat that is opened again does not get its versions",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _takeVersions(head.id, messages);\n",
+      "new": ""
+    },
+    {
+      "label": "a version goes to a question that another tab has changed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!entry || entry.ts !== one.ts) return;",
+      "new": "            if (!entry) return;"
+    },
+    {
+      "label": "the files of versions stay when their chat is deleted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_forgetFilesOf(messages.concat(_dropVersions(ids)));",
+      "new": "_forgetFilesOf(messages);"
+    },
+    {
+      "label": "the files of versions stay when the open chat is deleted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (forget) _forgetAnswerFiles(_withVersions(_transcript));",
+      "new": "if (forget) _forgetAnswerFiles(_transcript);"
+    },
+    {
+      "label": "the question where to keep chats comes again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            localStorage.setItem(_KEEP_ASKED_KEY, '1');\n",
+      "new": ""
+    },
+    {
+      "label": "a reader who has chosen is asked where to keep chats",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (localStorage.getItem(_CHAT_PLACE_KEY) || localStorage.getItem(_KEEP_ASKED_KEY)) return;",
+      "new": "if (localStorage.getItem(_KEEP_ASKED_KEY)) return;"
+    },
+    {
+      "label": "the device is offered where the site does not allow it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_chatPlaceChosen || _deviceRefused || _chatPlacesOffered().indexOf('device') < 0) return;",
+      "new": "_chatPlaceChosen || _deviceRefused) return;"
+    },
+    {
+      "label": "No is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            part.remove();\n            await _chooseChatPlace('tab');\n",
+      "new": "            part.remove();\n"
+    }
+  ]
+}

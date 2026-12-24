@@ -319,8 +319,11 @@ def _make_config(**overrides: Any) -> MagicMock:
     cfg.ai_assistant_panel_model_discovery = True
     cfg.ai_assistant_panel_local_models = True
     cfg.ai_assistant_panel_model_editing = True
-    cfg.ai_assistant_panel_persist = True
-    cfg.ai_assistant_panel_remember_conversation = True
+    cfg.ai_assistant_panel_keep_chats = "tab"
+    cfg.ai_assistant_panel_keep_chats_choices = ["device", "tab", "none"]
+    cfg.ai_assistant_panel_keep_chats_days = 90
+    cfg.ai_assistant_panel_persist = None
+    cfg.ai_assistant_panel_remember_conversation = None
     cfg.ai_assistant_panel_current_page_context = True
     cfg.ai_assistant_panel_shortcut = "Alt+Shift+A"
     cfg.ai_assistant_panel_mic_space_shortcut = True

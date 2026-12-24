@@ -40,7 +40,7 @@ One area is one unit of work. Several people can work at once, because areas do 
 | `assistant-voice` | microphone, hold to record, speak hint, read aloud | `_sphinx_ai_assistant` |
 | `assistant-page-tools` | Copy page and its menu, search field, floating button | `_sphinx_ai_assistant` |
 | `assistant-skill-generator` | every step of the skill generator | `_sphinx_ai_assistant` |
-| `assistant-memory` | bookmarks, history, reload, two tabs, full or changed browser storage | `_sphinx_ai_assistant` |
+| `assistant-memory` | earlier chats and where they are kept, bookmarks, reload, two tabs, full or changed browser storage | `_sphinx_ai_assistant` |
 | `learn-catalogue` | AI Learn home, lists, filters, collections | `_sphinx_ai_learn` |
 | `learn-record` | a topic page: sections, bookmark, section feedback, prompts, skills | `_sphinx_ai_learn` |
 | `learn-text-studios` | new topic, open problem, source, skill, topic prompt | `_sphinx_ai_learn` |

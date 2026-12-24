@@ -3029,6 +3029,93 @@ def _validate_base_url(url: str) -> str:
 
 COPY_MODES = ("browser", "static")
 
+#: Where the browser can keep the chats of a reader, the longest first: in its
+#: database, in the storage of the tab, or in the memory of the page.
+CHAT_PLACES = ("device", "tab", "none")
+#: The two settings that ``ai_assistant_panel_keep_chats`` has replaced.
+_RETIRED_CHAT_SETTINGS = (
+    "ai_assistant_panel_persist",
+    "ai_assistant_panel_remember_conversation",
+)
+
+
+def _resolve_chat_places(config: Any) -> dict[str, Any]:
+    """Read where the chats of a reader are kept.
+
+    Parameters
+    ----------
+    config : Any
+        Sphinx configuration.
+
+    Returns
+    -------
+    dict
+        ``panelKeepChats``, the place until the reader chooses another one,
+        ``panelKeepChatsChoices``, the places to choose from, and
+        ``panelKeepChatsDays``.
+
+    Raises
+    ------
+    ExtensionError
+        For a place that does not exist, a first place that is not among the
+        choices, or a number of days that is not between 1 and 3650.
+
+    Notes
+    -----
+    User note: with ``["tab", "none"]`` as choices nothing that a reader asks is
+    ever written to the device, for example on the computers of a school.
+
+    Examples
+    --------
+    >>> class _Cfg:
+    ...     ai_assistant_panel_keep_chats = "tab"
+    ...     ai_assistant_panel_keep_chats_choices = ["none", "tab"]
+    >>> _resolve_chat_places(_Cfg())["panelKeepChatsChoices"]
+    ['tab', 'none']
+    """
+    place = _cfg_str(config, "ai_assistant_panel_keep_chats") or "tab"
+    offered = _cfg_str_list(config, "ai_assistant_panel_keep_chats_choices") or [place]
+    days = _cfg_int(config, "ai_assistant_panel_keep_chats_days", 90)
+    wrong = [name for name in [place, *offered] if name not in CHAT_PLACES]
+    problem = ""
+    if wrong:
+        problem = f"{wrong[0]!r} is not one of {CHAT_PLACES!r}"
+    elif place not in offered:
+        problem = f"{place!r} is not among ai_assistant_panel_keep_chats_choices"
+    elif not 1 <= days <= 3650:  # ruff: ignore[magic-value-comparison]
+        problem = f"ai_assistant_panel_keep_chats_days is {days}, not 1 to 3650"
+    if problem:
+        from sphinx.errors import (  # ruff: ignore[import-outside-top-level]
+            ExtensionError,
+        )
+
+        raise ExtensionError(f"ai_assistant_panel_keep_chats: {problem}")
+    return {
+        "panelKeepChats": place,
+        "panelKeepChatsChoices": [name for name in CHAT_PLACES if name in offered],
+        "panelKeepChatsDays": days,
+    }
+
+
+def _check_chat_settings(_app: Any, config: Any) -> None:
+    """Refuse wrong settings of chats, and name those that are not read any more.
+
+    Notes
+    -----
+    Developer note: a site that kept nothing of its readers must notice that its
+    old switch has no effect. Ignored in silence, it would keep their chats.
+    """
+    _resolve_chat_places(config)
+    for name in _RETIRED_CHAT_SETTINGS:
+        if getattr(config, name, None) is not None:
+            _get_logger().warning(
+                "%s is not read any more. Set ai_assistant_panel_keep_chats to one of %s.",
+                name,
+                ", ".join(CHAT_PLACES),
+                type="ai_assistant",
+                subtype="retired_setting",
+            )
+
 
 def _validate_copy_mode(value):
     """Validate the configured default Copy representation.
@@ -6728,15 +6815,10 @@ def add_ai_assistant_context(
         # Each maps 1:1 to a window.AI_ASSISTANT_CONFIG.* read in
         # ai-assistant.js.  Keys use the JS camelCase the reader expects.
         #
-        # R-persist: sessionStorage transcript capability (default True).
-        "panelPersist": _cfg_bool(app.config, "ai_assistant_panel_persist", True),
-        # Initial state of the reader-facing "Remember conversation in this tab"
-        # switch.  This is only the site default for a tab with no explicit
-        # reader choice yet; once the reader toggles it, the per-tab
-        # sessionStorage preference wins until that tab is closed.
-        "panelRememberConversation": _cfg_bool(
-            app.config, "ai_assistant_panel_remember_conversation", True
-        ),
+        # Where the chats of a reader are kept. Several documentations can share
+        # the storage of one address: the name of the project tells them apart.
+        **_resolve_chat_places(app.config),
+        "project": _cfg_str(app.config, "project") or "",
         # Visible automatic current-page context. The reader may override this
         # per tab; pinned pages are a separate explicit context source.
         "panelCurrentPageContext": _cfg_bool(
@@ -7497,20 +7579,21 @@ def setup(app: Sphinx) -> dict[str, Any]:
     # class of defect documented as BUG-1 / C-1).
     # -----------------------------------------------------------------------
 
-    # ``ai_assistant_panel_persist`` (bool, default True)
-    #     Master capability switch for sessionStorage transcript persistence.
-    #     False disables the reader-facing remember switch and forces
-    #     in-memory-only conversations.
-    app.add_config_value("ai_assistant_panel_persist", True, "html")
-
-    # ``ai_assistant_panel_remember_conversation`` (bool, default True)
-    #     Initial state of "Remember conversation in this tab" for a new tab
-    #     that has no explicit reader choice yet.  True keeps the conversation
-    #     across same-tab documentation page changes/reloads via sessionStorage.
-    #     The reader can still turn it off; that explicit per-tab choice wins
-    #     until the tab is closed.  No transcript is sent over the network by
-    #     this setting.
-    app.add_config_value("ai_assistant_panel_remember_conversation", True, "html")
+    # ``ai_assistant_panel_keep_chats`` (str, default "tab")
+    #     Where the chats of a reader are kept until the reader chooses: in the
+    #     browser of this device ("device"), in the tab ("tab") or only on the
+    #     page ("none"). Chats are never sent anywhere to be kept.
+    # ``ai_assistant_panel_keep_chats_choices`` (list, default all three)
+    #     What the reader can choose from. One entry: no choice is shown.
+    # ``ai_assistant_panel_keep_chats_days`` (int, default 90)
+    #     On the device a chat is deleted so many days after it was last used.
+    app.add_config_value("ai_assistant_panel_keep_chats", "tab", "html")
+    app.add_config_value(
+        "ai_assistant_panel_keep_chats_choices", list(CHAT_PLACES), "html"
+    )
+    app.add_config_value("ai_assistant_panel_keep_chats_days", 90, "html")
+    for name in _RETIRED_CHAT_SETTINGS:
+        app.add_config_value(name, None, "html")
 
     # ``ai_assistant_panel_current_page_context`` (bool, default True)
     #     Initial state of the visible "Use current page as context" control.
@@ -8041,6 +8124,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     )  # recommended **{"defer": "defer"}
 
     # ---- Event hooks -------------------------------------------------------
+    app.connect("config-inited", _check_chat_settings)
     app.connect("html-page-context", add_ai_assistant_context)
     app.connect("build-finished", generate_isolation_policy)
     app.connect("build-finished", generate_markdown_files)

@@ -44,9 +44,9 @@ const t = (name, got, want) => {
 // ── the registry ───────────────────────────────────────────────────────────
 t('every requested item is present', _MENU_ITEMS.length >= 9, true);
 t('registry order matches primary then More reading order',
-  _MENU_ITEMS.map((m) => m.key).join(''), 'MESCDOLGUPTK');
+  _MENU_ITEMS.map((m) => m.key).join(''), 'MEHSCOLGUPTK');
 t('primary order is configuration then conversation',
-  _MENU_ITEMS.filter((m) => m.group === 'primary').map((m) => m.key).join(''), 'MESCD');
+  _MENU_ITEMS.filter((m) => m.group === 'primary').map((m) => m.key).join(''), 'MEHSC');
 t('More disclosure uses the collision-safe O mnemonic',
   _MENU_ITEMS.filter((m) => m.group === 'disclosure').map((m) => m.key).join(''), 'O');
 t('More order is links, tools, policy group, shortcuts',
@@ -97,6 +97,7 @@ t('More order is links, tools, policy group, shortcuts',
 for (const [label, key] of [
   ['Model Configuration', 'M'],
   ['Endpoint Configuration', 'E'],
+  ['Chats', 'H'],
   ['Share', 'S'],
   ['Contribute', 'C'],
   ['More', 'O'],
@@ -122,19 +123,15 @@ for (const [label, key] of [
     /hamburgerMenuEl\.setAttribute\('data-anchor', 'right'\)/.test(src), true);
 }
 
-// ── the destructive item ───────────────────────────────────────────────────
+// ── nothing is lost by a key ───────────────────────────────────────────────
 {
-  const del = _MENU_ITEMS.find((m) => m.key === 'D');
-  t('clear-conversation item exists', !!del, true);
-  t('clear item is marked destructive', del.danger, true);
-  // A destructive action reached by a single keypress, with focus placed on
-  // the menu automatically, is one stray keystroke away from losing the
-  // transcript. It must confirm.
-  t('clear item confirms first', typeof del.confirm === 'string', true);
-  t('confirmation says what is lost',
-    /cannot be recovered/i.test(del.confirm), true);
-  t('clear item is wired to clearConversation',
-    /onClear:\s*function \(\) \{ clearConversation\(\); \}/.test(src), true);
+  // A single letter is one stray key away from the reader's work. What deletes
+  // something is in a sheet, which asks there: an isolated panel cannot open a
+  // dialog of the browser, so a question with confirm() was answered with "no".
+  t('no entry of the menu deletes anything',
+    _MENU_ITEMS.some((m) => m.danger || m.confirm || /delete|clear/i.test(m.label)), false);
+  t('no dialog of the browser is used', /window\.confirm\(/.test(src), false);
+  t('Chats opens its sheet', /onChats:\s*function \(\) \{ _openSheet\(chatsSheet\); \}/.test(src), true);
 }
 
 // ── the accelerator actually runs ──────────────────────────────────────────
@@ -149,14 +146,10 @@ for (const [label, key] of [
   t('More O reveals the hamburger before opening an otherwise invisible submenu',
     /pop\.getAttribute\('data-open'\) !== 'true'[\s\S]*?pop\.setAttribute\('data-open', 'true'\)[\s\S]*?setMoreOpen\(true, true\)/.test(menu), true);
 
-  // Click and key must run the SAME function, or the confirmation can be
-  // skipped by whichever path forgot it.
+  // Click and key run the same function.
   t('click and key share one activation path',
     (menu.match(/function activate\(\)/g) || []).length, 1);
   t('click uses it', /item\.addEventListener\('click', activate\)/.test(menu), true);
-  t('the confirmation lives inside the shared path',
-    /function activate\(\)[\s\S]*?spec\.confirm/.test(menu), true);
-
 }
 
 // ── accelerators reach every sheet, not just the menu ──────────────────────

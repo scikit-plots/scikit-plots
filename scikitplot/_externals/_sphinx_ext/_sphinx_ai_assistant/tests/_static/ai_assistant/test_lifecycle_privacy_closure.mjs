@@ -115,19 +115,14 @@ for (const name of ['api[_-]?key','access[_-]?token','authorization','client[_-]
   ok(endpointSecret.includes(name),`credential-query detector covers ${name}`);
 }
 
-const rememberFn=extract('_rememberConversationPermission');
-ok(rememberFn.includes("stored === 'true'"),'remember preference honors explicit ON');
-ok(rememberFn.includes("stored === 'false'"),'remember preference honors explicit OFF');
-ok(rememberFn.includes('cfg.panelRememberConversation !== false'),'missing tab choice falls back to site default');
-const rememberSetFn=extract('_setRememberConversationInTab');
-ok(rememberSetFn.includes("allow ? 'true' : 'false'"),'explicit OFF is persisted instead of erased');
-const persistFn=extract('_persistEnabled');
-ok(persistFn.includes('_rememberConversationPermission()'),'transcript restore respects the configured default or explicit per-tab choice');
+// Where chats are kept, and that nothing is without a choice: test_chats.mjs.
+ok(extract('_persistEnabled').includes("_chatPlace() !== 'none'"),'the open chat is restored unless nothing is to be kept');
 const loadFn=extract('_loadTranscript');
 ok(loadFn.includes('_TRANSCRIPT_RESTORE_MAX_STORAGE_CHARS'),'transcript restore bounds raw storage');
-ok(loadFn.includes('_TRANSCRIPT_RESTORE_MAX_ENTRIES'),'transcript restore bounds entry count');
-ok(loadFn.includes('_TRANSCRIPT_RESTORE_MAX_TEXT_CHARS'),'transcript restore bounds message text');
-ok(loadFn.includes('_ssDel(_TRANSCRIPT_KEY)'),'invalid/off transcript state is destructively cleared');
+const readFn=extract('_messagesFrom');
+ok(readFn.includes('_TRANSCRIPT_RESTORE_MAX_ENTRIES'),'transcript restore bounds entry count');
+ok(readFn.includes('_TRANSCRIPT_RESTORE_MAX_TEXT_CHARS'),'transcript restore bounds message text');
+ok(/\[_TRANSCRIPT_KEY, [^\]]*\]\.forEach\(_ssDel\)/.test(loadFn),'invalid/off transcript state is destructively cleared');
 
 ok(src.includes("sessionStorage.getItem('ai-assistant-mic-device-id')"),'microphone device preference is session-scoped');
 ok(!src.includes("localStorage.getItem('ai-assistant-mic-device-id')"),'microphone device ID is not read from persistent localStorage');

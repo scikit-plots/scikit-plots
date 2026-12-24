@@ -13,7 +13,6 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4f | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
 | 4 | `_sphinx_ai_learn/topic-pages-are-mostly-empty-sections.md` | the questions at the end of a topic cannot be asked, and *Research* in its search box does nothing |
-| 5 | `_sphinx_ai_assistant/new-chat-deletes-at-once.md` | one press on a small icon deletes the conversation for good |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
 | 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
@@ -21,7 +20,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | a reader cannot store what a studio made; nothing makes copies by itself |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |
 | 12 | `_sphinx_ai_assistant/a-shared-link-ends-with-the-server.md` | every restart ends all shared links and forgets who may take back what |
-| 13 | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` | no list of earlier chats; one press or a closed tab ends them |
+| 13 | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` | kept chats cannot go to another device; withdrawal codes and bookmarks do not go with their chat |
 | 14 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md`, steps 8-10 | the form does not say that an answer becomes public; nothing prepares a store |
 | 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | ratings and given chats of all sites in one dataset |
 | 16 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |

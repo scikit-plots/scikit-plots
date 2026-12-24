@@ -57,7 +57,7 @@ t('fit controller supports per-header compact attribute',
 t('fit controller accounts for explicit main menu and close controls',
   sync.includes('entry.leadingMenu') && sync.includes('entry.close'), true);
 t('main compact menu gets same canonical New/Export/Min/Resize actions',
-  overflow.includes('clearConversation();') &&
+  overflow.includes('_startNewChat();') &&
   overflow.includes('_buildExportDropdownBtn({') &&
   overflow.includes("'minimize', 'Minimize panel'") &&
   overflow.includes("'maximize', 'Maximize panel'") &&

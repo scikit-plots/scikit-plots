@@ -74,7 +74,7 @@ function page({ touch = false, language = 'en-US', takesTrack = true, secure = t
   const api = new Function('window', 'document', 'navigator', 'setTimeout', 'clearTimeout', 'Event', 'showNotification',
     'micBtnEl', 'panel', 'shown', 'opened', `
     var hasSpeech = true, micSpaceShortcut = true, _micHoldMode = ${hold}, _micDeviceId = '${chosen}';
-    function _hapticFeedback() {} function _syncMicDeviceUI() {} function _dismissSpeakBanner() {}
+    function _hapticFeedback() {} function _syncMicDeviceUI() {}
     function _setMicActiveState(active) { shown.push(active); }
     function _setMicPopupOpen(open) { shown.push('options'); }
     function _connectWebAudio(stream) { opened.push('level of ' + stream.getTracks()[0].name); }

@@ -58,7 +58,7 @@ t('overflow menu height is bounded from live panel and trigger rects',
 t('overflow menu scrolls on short panels',
   /\.ai-assistant-panel-sheet-overflow-menu\s*\{[\s\S]*?overflow-y:\s*auto;/.test(css), true);
 t('compact menu owns canonical new chat action',
-  buildOverflow.includes('clearConversation();'), true);
+  buildOverflow.includes('_startNewChat();'), true);
 t('compact export reuses canonical export dropdown builder',
   buildOverflow.includes("_buildExportDropdownBtn({") && buildOverflow.includes("triggerLabel: 'Export conversation'"), true);
 t('export builder supports optional visible trigger label without changing wide callers',
