@@ -1,0 +1,3 @@
+- The panel of the assistant can be moved: drag its head, use the arrow keys on
+  the handle, or choose *Move to the other side* in the menu. It stays inside the
+  window, and in its place for the tab. A double press on the head brings it back.
