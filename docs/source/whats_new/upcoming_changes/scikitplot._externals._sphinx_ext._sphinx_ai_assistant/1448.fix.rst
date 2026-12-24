@@ -1,0 +1,3 @@
+- A comment typed below an answer of the assistant is no longer lost when a thumb
+  is pressed, the page is loaded again or the feedback center is opened. A thumb
+  changes the rating and keeps the comment.
