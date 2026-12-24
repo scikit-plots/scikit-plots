@@ -66,6 +66,18 @@ class PageFeedbackService:
                 for site_id, page_id, revision in config.page_authority
             }
         )
+        # The settings may have been written on another system: "C:\\feedback" is a
+        # relative path on Linux, and "/srv/feedback" depends on the drive on Windows.
+        for _route_id, targets in config.route_probes:
+            for target in targets:
+                if (
+                    target.provider == "git"
+                    and not Path(target.repository_path).is_absolute()
+                ):
+                    raise FeedbackServiceConfigError(
+                        f"git repository_path {target.repository_path!r} is not "
+                        "absolute on this system"
+                    )
         # Custom adapters are imported once, at start, so a typo in a factory
         # path stops the service instead of failing the first submission. Neither a
         # factory nor its options may hold a placeholder, so a probe stands for all.
