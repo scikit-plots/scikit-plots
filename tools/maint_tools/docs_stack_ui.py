@@ -175,6 +175,7 @@ SERVICES = {
     "publication": "/v1/learn",
     "feedback": "/v1/feedback",
     "share": "/v1/share",
+    "contribution": "/v1/contribute",
     "any": "",
 }
 #: What ``answer`` can make a service do: no connection, an answer that gets lost
