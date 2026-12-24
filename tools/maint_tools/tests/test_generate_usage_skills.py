@@ -410,7 +410,7 @@ class CanonicalTextTests(unittest.TestCase):
         self.assertEqual(MODULE._annotation(typing.Optional[int]), "int | None")
         self.assertEqual(MODULE._annotation(typing.Union[None, int, str]), "int | str | None")
         if sys.version_info >= (3, 10):
-            self.assertEqual(MODULE._annotation(eval("int | None")), "int | None")  # noqa: S307
+            self.assertEqual(MODULE._annotation(int | None), "int | None")
 
     def test_a_path_default_names_no_platform_class(self):
         import pathlib

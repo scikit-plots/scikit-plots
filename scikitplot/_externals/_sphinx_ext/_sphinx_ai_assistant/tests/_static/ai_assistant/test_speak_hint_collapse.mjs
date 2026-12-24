@@ -5,6 +5,7 @@
 // way back short of a new session. A hint that can only ever be destroyed is
 // one a reader will not risk putting away.
 import fs from 'node:fs';
+import { shipped } from './_shipped.mjs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 const css = fs.readFileSync(process.argv[3], 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 function extract(name){const st=src.indexOf('function '+name+'(');if(st<0)throw new Error('missing '+name);
@@ -20,11 +21,8 @@ ok(!/speakRow\.remove\(\)/.test(src),'the row is never removed from the panel');
 ok(src.includes("if (hasSpeech) {\n            speakBannerEl = "),'and it is always built, so it can always be restored');
 
 // ── The toggle says which way the next press goes ────────────────────────
-ok(src.includes("speakToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');"),'the control reports the hint state it owns');
-ok(src.includes("collapsed ? 'Show the speak hint' : 'Collapse the speak hint'"),'its label names the action, not just the state');
 ok(src.includes('ev.stopPropagation();'),'collapsing does not also start speech recognition');
-ok(src.includes("_ssSet(_SPEAK_HINT_COLLAPSED_KEY, collapsed ? '0' : '1');"),'the choice is remembered for the session');
-ok(src.includes("_applySpeakCollapsed(_ssGet(_SPEAK_HINT_COLLAPSED_KEY) === '1');"),'and applied when the panel is built');
+ok(src.includes("_setSpeakHint(speakRow, _ssGet(_SPEAK_HINT_COLLAPSED_KEY) === '1');"),'the stored state is applied when the panel is built');
 
 // A sibling button: a button inside a button is invalid and browsers drop one
 // of the two click targets.
@@ -49,24 +47,20 @@ ok(!/\[data-collapsed="true"\][^{]*\{[^}]*justify-content:\s*right/.test(css),'e
 // screen-reader reading order are the same in both states.
 ok(src.indexOf('speakRow.appendChild(speakBannerEl);') < src.indexOf('speakRow.appendChild(speakToggle);'),'the banner still precedes the toggle in the DOM in both states');
 
-// ── The automatic path and the manual one reach the same state ───────────
-//
-// `_dismissSpeakBanner` used to hide the banner element with display:none.
-// Since the banner sits in a row alongside a collapse toggle, that left the
-// toggle behind on its own -- a control whose only purpose was to show and
-// hide something no longer there. Expanding it produced an empty row.
-const dismiss = extract('_dismissSpeakBanner');
-ok(dismiss.includes("row.setAttribute('data-collapsed', 'true');"),'sending a message collapses the row, it does not hide half of it');
-ok(dismiss.includes("querySelector('.ai-assistant-panel-speak-row')"),'it acts on the row, not on the banner element inside it');
-ok(dismiss.indexOf('return;') < dismiss.indexOf("banner.style.display = 'none'"),'the element fallback runs only when there is no row');
-ok(dismiss.includes("toggle.setAttribute('aria-expanded', 'false');"),'the toggle is told the state it now controls');
-ok(dismiss.includes("toggle.setAttribute('aria-label', 'Show the speak hint');"),'and its label names the way back');
-
-// Either path must be undoable by the other: the reader's toggle and the
-// automatic collapse now write the same attribute.
-ok(src.includes("speakRowEl.setAttribute('data-collapsed', 'false');"),'clearing the conversation expands the hint again');
-ok(src.includes("speakToggleEl.setAttribute('aria-label', 'Collapse the speak hint');"),'with the toggle relabelled to match');
-ok(!/_dismissSpeakBanner[\s\S]{0,400}?\.remove\(\)/.test(src),'nothing removes the row, so expanding always has something to expand');
+// ── One function for every way ───────────────────────────────────────────
+const attributes = () => { const all = {}; return { all, setAttribute: (name, value) => { all[name] = value; } }; };
+const kept = {}, toggle = attributes(), row = { ...attributes(), querySelector: () => toggle };
+const set = shipped(src, ['_setSpeakHint'], { _SPEAK_HINT_COLLAPSED_KEY: 'k', _ssSet(key, value) { kept[key] = value; } })._setSpeakHint;
+const state = () => JSON.stringify([row.all['data-collapsed'], toggle.all['aria-expanded'], toggle.all['aria-label'], toggle.title, kept.k]);
+set(row, true);
+ok(state() === JSON.stringify(['true', 'false', 'Show the speak hint', 'Show hint', '1']),'small: the toggle names the way back, and the next page of the tab knows it');
+set(row, false);
+ok(state() === JSON.stringify(['false', 'true', 'Collapse the speak hint', 'Collapse hint', '0']),'in full: the same the other way round');
+// The first question makes it small. Nothing but the press of the reader and the
+// stored state may show it in full: not a new chat, not a deleted one.
+ok(src.includes('if (speakRow) _setSpeakHint(speakRow, true);'),'the first question makes it small');
+ok((src.match(/_setSpeakHint\(/g) || []).length === 4,'and only the toggle and the building of the panel use it beside that');
+ok(!/'data-collapsed', 'false'/.test(src),'no other place shows it in full');
 
 // ── Collapsed, the row stops costing a row ───────────────────────────────
 //

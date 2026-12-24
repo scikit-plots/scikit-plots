@@ -1202,15 +1202,17 @@ offers it, so nothing has to be set in `conf.py`. The panel
 **Images and speech.** The form asks "It answers with" when the provider can make more than text.
 A model for images gets the reader's description only, never the page. **Use this image** sends
 that image along with the next description, to change it or to begin a video with it. A model for speech gets the text only and says it word
-for word. While "Remember conversation in this tab" is on, these files are kept in the browser (IndexedDB) so that the next page still has them. They are deleted with the
-conversation, or when the assistant is opened more than a day later. Exports and shared links hold
-the text, not the file.
+for word. Unless chats are kept "nowhere", these files are kept in the browser (IndexedDB) so that
+the next page still has them: as long as their chat when it is kept on the device, else until the
+assistant is opened more than a day later. Who deletes a chat deletes its files. Exports and shared
+links hold the text, not the file.
 
 **Videos.** A video is a job at the provider. Its message appears at once and is filled when the video
 is done; until then the reader can go on, reload or change the page. The panel asks every 10 to 60
 seconds, also on a page where it is not open, and stops after an hour until the reader presses
-**Check again**. It never starts a video twice. If the page has lost the key, it asks for it. **Stop**
-and a new chat end the job where the provider can do that (Google).
+**Check again**. It never starts a video twice. If the page has lost the key, it asks for it. A new
+chat does not stop a video: it comes into the chat that asked for it. **Stop**, or deleting the chat,
+ends the job where the provider can do that (Google).
 
 Files as a source still need a model of the site.
 

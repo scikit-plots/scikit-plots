@@ -62,10 +62,10 @@
       "new": ""
     },
     {
-      "label": "the switch leaves the text behind",
+      "label": "the choice to keep nothing leaves the text behind",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            _ssDel(_DRAFT_KEY);\n            _ssDel(_FEEDBACK_STATE_KEY);\n",
-      "new": "            _ssDel(_FEEDBACK_STATE_KEY);\n"
+      "old": "_OPEN_CHAT_KEY, _DRAFT_KEY, _FEEDBACK_STATE_KEY,\n",
+      "new": "_OPEN_CHAT_KEY, _FEEDBACK_STATE_KEY,\n"
     }
   ]
 }

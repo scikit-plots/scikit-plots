@@ -1,9 +1,10 @@
 // Run 100 regression — adaptive Skill Studio, advanced bundle anatomy, roles and idempotency.
 import fs from 'node:fs';
+import { extract as cut, shipped } from './_shipped.mjs';
 const src=fs.readFileSync(process.argv[2],'utf8');
 const css=fs.readFileSync(process.argv[3],'utf8');
 let passed=0,failed=0; function ok(c,n){if(c)passed++;else{failed++;console.error('FAIL '+n);}}
-function extract(name){const i=src.indexOf('function '+name+'(');if(i<0)throw new Error('missing '+name);let d=0,start=false;for(let j=i;j<src.length;j++){if(src[j]==='{'){d++;start=true;}else if(src[j]==='}'){d--;if(start&&d===0)return src.slice(i,j+1);}}throw new Error('unbalanced '+name);}
+const extract = (name) => cut(src, name);
 
 ok(src.includes("advanced.textContent = 'Advanced'") && src.includes("data-skill-mode"), 'studio has progressive Quick/Guide/Advanced depth');
 ok(src.includes("'api-library'") && src.includes("'data-science'") && src.includes("'model-evaluation'") && src.includes("'rag-llm'"), 'workflow lenses cover API, data science, evaluation and RAG/LLM work');
@@ -76,8 +77,8 @@ ok(autoProfile==='mlops','auto lens detects MLOps intent');
 const desc=rt._skillSuggestedDescription({name:'rag-review',title:'RAG Review',profile:'rag-llm',triggers:'retrieval quality\nprompt grounding',nonGoals:'generic copywriting'},[]);
 ok(desc.startsWith('Use this skill') && desc.includes('retrieval quality') && desc.length<=1024,'description helper is trigger-oriented and bounded');
 
-const _crc32=eval('('+extract('_crc32')+')');
-const _buildZipBlob=eval('('+extract('_buildZipBlob')+')');
+// `instanceof` asks for the class of the caller, so the space gets the one of this test.
+const {_buildZipBlob}=shipped(src,['_crc32','_buildZipBlob'],{TextEncoder,Uint8Array,Blob});
 const zip1=_buildZipBlob([{name:'skill/SKILL.md',content:'hello'},{name:'skill/assets/raw.bin',bytes:new Uint8Array([0,255,1,254])}]);
 const zip2=_buildZipBlob([{name:'skill/SKILL.md',content:'hello'},{name:'skill/assets/raw.bin',bytes:new Uint8Array([0,255,1,254])}]);
 const z1=new Uint8Array(await zip1.arrayBuffer()), z2=new Uint8Array(await zip2.arrayBuffer());

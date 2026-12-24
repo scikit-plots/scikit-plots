@@ -18,7 +18,7 @@ const state = src.slice(src.indexOf('    var _CURRENT_PAGE_CONTEXT_PERMISSION_KE
 const names = ['_normalizeContextPageUrl', '_currentContextPageUrl', '_currentPageContextEnabled',
   '_loadCurrentPageContextExclusions', '_saveCurrentPageContextExclusions', '_isCurrentPageContextExcluded',
   '_setCurrentPageContextExcluded', '_currentPageContextActive', '_setCurrentPageContextInTab',
-  '_sanitizePinnedPageContext', '_mergePinnedPageContextSets', '_loadPinnedPageContexts', '_savePinnedPageContexts',
+  '_sanitizePinnedPageContext', '_mergePinnedPageContextSets', '_loadPinnedPageContexts', '_pinnedPagesToKeep', '_savePinnedPagesInTab', '_savePinnedPageContexts',
   '_pageContextPinRevision', '_invalidatePageContextPin', '_findPinnedPageContext', '_removePinnedPageContext',
   '_leavePageOut', '_currentPageContextPlaceholder', '_prepareCurrentPageContextItem', '_pinCurrentPageContext',
   '_contextShelfItems', '_effectivePanelContextLimit', '_assembleDocumentationContextSources',
@@ -36,6 +36,7 @@ function load(storage, page, { remember = true, cfg = {}, text = 'Text of ' + pa
     function _ssSet(k, v) { sessionStorage.setItem(k, v); return true; }
     function _ssDel(k) { sessionStorage.removeItem(k); }
     function _persistEnabled() { return remember; }
+    function _keepOpenChat() {}
     function _cfg() { return cfg; }
     function _pageUrl() { return location.href; }
     function _currentContextPageTitle() { return page; }

@@ -154,7 +154,7 @@ Three things answer "what is this, and is it still there?". None of them needs a
 | Page feedback | rules 1 to 5, 7, 11 and 12; an answer is one file with a random name, reviewed | the form does not say that an answer becomes public (rule 10); no command prepares a new store | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` |
 | Ratings and conversations given to the assistant's maintainers | one dataset and one copy for all sites together | rule 2; rule 4; receipts live in the memory of the server | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` |
 | Shared links | in the memory of the server | a restart ends every link | `_sphinx_ai_assistant/a-shared-link-ends-with-the-server.md` |
-| Chats | in the tab | closing the tab ends the chat; there is no list of earlier ones | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` |
+| Chats | on the device or in the tab, as the reader chooses; deleted by themselves after 90 days | a file that takes them to another device; withdrawal codes and bookmarks go with their chat | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` |
 
 A chat and a shared link are private or can be taken back, so rule 9 keeps them out of Git. Their place is
 the device of the reader, and a store that can forget.

@@ -1196,15 +1196,19 @@ ai_assistant_panel_injection_notice = True
 # in sessionStorage.  No config needed — it is always available except when
 # the panel is maximized or on very small screens.
 
-# ── Conversation persistence ──────────────────────────────────────────────
-# Type:    bool
-# Default: True
-# True  → the conversation is stored in sessionStorage so it survives
-#         navigation between pages of the same docs site, and is cleared on
-#         tab close or when the user presses "Start a new chat".
-# False → in-memory only (any navigation loses the conversation).
-# User note: sessionStorage is per-tab and never leaves the browser.
-ai_assistant_panel_persist = True
+# ── Where chats are kept ──────────────────────────────────────────────────
+# Type:    str, one of "device", "tab", "none"
+# Default: "tab"
+# "device" → in this browser, for ai_assistant_panel_keep_chats_days after they
+#            were last used. Everybody who uses the browser can read them.
+# "tab"    → until the tab is closed. A chat goes along from page to page.
+# "none"   → until the page is left.
+# This is the first choice. A reader can take another one under "Chats"; the
+# list of choices is yours. Without "device" in it nothing that a reader asks is
+# written to the device. Chats are never sent anywhere to be kept.
+ai_assistant_panel_keep_chats = "tab"
+ai_assistant_panel_keep_chats_choices = ["device", "tab", "none"]
+ai_assistant_panel_keep_chats_days = 90
 
 # ── R7: keyboard shortcut ─────────────────────────────────────────────────
 # Type:    str
@@ -1623,7 +1627,6 @@ ai_assistant_panel_inline_model_picker = True
 ai_assistant_panel_feedback_review_default = True      # offer "Send to the maintainers" under a rating
 ai_assistant_panel_page_integration_default = False    # keep lifecycle events private by default
 ai_assistant_panel_streaming_default = True            # initial Streaming responses preference
-ai_assistant_panel_remember_conversation = True        # same-tab sessionStorage only
 
 # ── ai_assistant_panel_api_streaming ─────────────────────────────────────────
 # Type:    bool

@@ -2,26 +2,17 @@
 // machine across Remember/current-page toggles, navigation hydration, multiple
 // pins, duplicate current-page identity, capacity bounds, and malformed storage.
 import fs from 'node:fs';
+import { extract as cut, shipped } from './_shipped.mjs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 let passed = 0, failed = 0;
 function ok(cond, name) { if (cond) passed++; else { failed++; console.error('FAIL ' + name); } }
-function extract(name) {
-  const i = src.indexOf('function ' + name + '(');
-  if (i < 0) throw new Error('missing ' + name);
-  let d = 0, started = false;
-  for (let j = i; j < src.length; j++) {
-    if (src[j] === '{') { d++; started = true; }
-    else if (src[j] === '}') { d--; if (started && d === 0) return src.slice(i, j + 1); }
-  }
-  throw new Error('unbalanced ' + name);
-}
+const extract = (name) => cut(src, name);
 
 const mergeSrc = extract('_mergePinnedPageContextSets');
 const loadSrc = extract('_loadPinnedPageContexts');
-const shelfSrc = extract('_contextShelfItems');
 const refreshSrc = extract('_refreshPinnedPageContextShelf');
-const rememberSrc = extract('_setRememberConversationInTab');
-const clearSrc = extract('clearConversation');
+const syncSrc = extract('_syncTabStorage');
+const clearSrc = extract('_closeOpenChat');
 
 ok(mergeSrc.includes('(memoryItems || []).forEach(addUnique)'), 'reconciliation gives live explicit pins first capacity priority');
 ok(mergeSrc.includes('(restoredItems || []).forEach(addUnique)'), 'persisted pins fill remaining reconciliation capacity');
@@ -31,13 +22,11 @@ ok(mergeSrc.includes('_PINNED_PAGE_CONTEXT_TOTAL_CHARS'), 'reconciliation reappl
 ok(loadSrc.includes('var memory = _pinnedPageContexts.slice()'), 'hydration snapshots live pins before reading persistence');
 ok(loadSrc.includes('_mergePinnedPageContextSets(restored, (force && wasLoaded) ? [] : memory)'), 'first hydration reconciles live state while forced refresh rejects stale BFCache memory');
 ok(refreshSrc.includes('_loadPinnedPageContexts(true)'), 'navigation/tab refresh still force-reads persisted state');
-ok(rememberSrc.includes('_loadPinnedPageContexts(false)') && rememberSrc.includes('_savePinnedPageContexts()'), 'Remember enable hydrates/reconciles before first save');
-ok(clearSrc.includes('_pinnedPageContexts = []') && clearSrc.includes('_ssDel(_PINNED_PAGE_CONTEXT_KEY)'), 'New Chat clears both memory and persisted pin planes');
+ok(syncSrc.includes('_loadPinnedPageContexts(false)') && syncSrc.includes('_savePinnedPageContexts()'), 'the pins of the tab are read before they are saved');
+ok(clearSrc.includes('_pinnedPageContexts = []') && /\[_PINNED_PAGE_CONTEXT_KEY, [^\]]*\]\.forEach\(_ssDel\)/.test(clearSrc), 'New Chat clears both memory and persisted pin planes');
 
 // ----- Actual reconciliation helper runtime -----
-var _PINNED_PAGE_CONTEXT_MAX_ITEMS = 6;
-var _PINNED_PAGE_CONTEXT_MAX_CHARS = 24000;
-var _PINNED_PAGE_CONTEXT_TOTAL_CHARS = 96000;
+const _PINNED_PAGE_CONTEXT_MAX_CHARS = 24000;
 function _normalizeContextPageUrl(value) { return String(value || '').split('#')[0].split('?')[0]; }
 function _attachmentLineCount(text) { return String(text || '').split('\n').length; }
 function _sanitizePinnedPageContext(raw) {
@@ -54,7 +43,18 @@ function _sanitizePinnedPageContext(raw) {
     pinnedAt: Math.max(0, Number(raw.pinnedAt) || 1), localOnly: false
   };
 }
-const mergeFn = eval('(' + mergeSrc + ')');
+let persist = false;
+let storageRaw = null;
+let deleted = 0;
+const known = () => ({
+  _PINNED_PAGE_CONTEXT_MAX_ITEMS: 6, _PINNED_PAGE_CONTEXT_MAX_CHARS, _PINNED_PAGE_CONTEXT_TOTAL_CHARS: 96000,
+  _PINNED_PAGE_CONTEXT_KEY: 'ai-assistant-pinned-page-contexts-v1', _PINNED_PAGE_CONTEXT_SCHEMA: 1,
+  _pinnedPageContexts: [], _pinnedPageContextsLoaded: false,
+  _normalizeContextPageUrl, _sanitizePinnedPageContext,
+  _persistEnabled: () => persist, _ssGet: () => storageRaw, _ssDel() { storageRaw = null; deleted++; },
+});
+const c = shipped(src, ['_mergePinnedPageContextSets', '_loadPinnedPageContexts'], known());
+const mergeFn = c._mergePinnedPageContextSets, loadFn = c._loadPinnedPageContexts;
 function page(name, n, chars = 32, suffix = '') {
   return { name, title: name, sourceUrl: `https://docs.test/${name}${suffix}.html`, text: name[0].repeat(chars), pinnedAt: n };
 }
@@ -77,40 +77,27 @@ ok(merged.reduce((n,x)=>n+x.text.length,0) <= 96000, 'matrix: merged Markdown ne
 ok(merged.every(x=>x.text.length <= 24000), 'matrix: merged Markdown keeps per-page cap');
 
 // ----- Actual loader transition runtime -----
-var _PINNED_PAGE_CONTEXT_KEY = 'ai-assistant-pinned-page-contexts-v1';
-var _PINNED_PAGE_CONTEXT_SCHEMA = 1;
-var _pinnedPageContexts = [];
-var _pinnedPageContextsLoaded = false;
-let persist = false;
-let storageRaw = null;
-let deleted = 0;
-function _persistEnabled(){ return persist; }
-function _ssGet(){ return storageRaw; }
-function _ssDel(){ storageRaw = null; deleted++; }
-const _mergePinnedPageContextSets = mergeFn;
-const loadFn = eval('(' + loadSrc + ')');
-
-_pinnedPageContexts = [_sanitizePinnedPageContext(page('A', 10))];
-_pinnedPageContextsLoaded = false;
+c._pinnedPageContexts = [_sanitizePinnedPageContext(page('A', 10))];
+c._pinnedPageContextsLoaded = false;
 persist = false;
 let loaded = loadFn(false);
 ok(loaded.length === 1 && loaded[0].name === 'A', 'matrix: Remember OFF keeps current-document pin in memory');
-ok(_pinnedPageContextsLoaded === false, 'matrix: Remember OFF does not poison loader as hydrated-empty');
+ok(c._pinnedPageContextsLoaded === false, 'matrix: Remember OFF does not poison loader as hydrated-empty');
 
 persist = true;
 storageRaw = null;
 loaded = loadFn(false);
 ok(loaded.length === 1 && loaded[0].name === 'A', 'matrix: OFF → pin A → ON preserves A before first persistence save');
-ok(_pinnedPageContextsLoaded === true, 'matrix: successful ON hydration marks loader complete');
+ok(c._pinnedPageContextsLoaded === true, 'matrix: successful ON hydration marks loader complete');
 
-_pinnedPageContexts = [_sanitizePinnedPageContext(page('A', 10))];
-_pinnedPageContextsLoaded = false;
+c._pinnedPageContexts = [_sanitizePinnedPageContext(page('A', 10))];
+c._pinnedPageContextsLoaded = false;
 storageRaw = JSON.stringify({schemaVersion:1,items:[page('B',5)]});
 loaded = loadFn(false);
 ok(loaded.map(x=>x.name).join(',') === 'B,A', 'matrix: enabling/restoring merges previous persisted B with live A');
 
-_pinnedPageContexts = [_sanitizePinnedPageContext(page('A', 10))];
-_pinnedPageContextsLoaded = false;
+c._pinnedPageContexts = [_sanitizePinnedPageContext(page('A', 10))];
+c._pinnedPageContextsLoaded = false;
 storageRaw = '{broken json';
 deleted = 0;
 loaded = loadFn(false);
@@ -119,19 +106,20 @@ ok(deleted === 1, 'matrix: malformed persisted payload is quarantined by deletio
 
 // ----- Shelf projection combinations -----
 function shelfFor({currentOn, currentUrl='https://docs.test/C.html', pins=[], files=[]}) {
-  _pinnedPageContexts = pins.map(x => _sanitizePinnedPageContext(x));
-  _pinnedPageContextsLoaded = true;
-  function _loadPinnedPageContexts(){ return _pinnedPageContexts; }
-  function _currentPageContextEnabled(){ return currentOn; }
-  function _answerKind(){ return ''; }
-  function _currentPageContextActive(){ return currentOn; }
-  function _currentContextPageUrl(){ return currentUrl; }
-  var _currentPageContextCache = null;
-  function _currentPageContextPlaceholder(){ return {kind:'page', contextRole:'current', name:'CURRENT', sourceUrl:currentUrl, text:'', loading:true}; }
-  function _findPinnedPageContext(url){ return _pinnedPageContexts.find(x=>_normalizeContextPageUrl(x.sourceUrl)===_normalizeContextPageUrl(url)) || null; }
-  function _pageContextConsumed(){ return false; }
-  var _composerAttachments = files.slice();
-  return eval('(' + shelfSrc + ')')();
+  const same = (a, b) => _normalizeContextPageUrl(a) === _normalizeContextPageUrl(b);
+  const s = shipped(src, ['_contextShelfItems'], {
+    _pinnedPageContexts: pins.map(x => _sanitizePinnedPageContext(x)),
+    _loadPinnedPageContexts: () => s._pinnedPageContexts,
+    _normalizeContextPageUrl,
+    _answerKind: () => '',
+    _currentPageContextActive: () => currentOn,
+    _currentContextPageUrl: () => currentUrl,
+    _currentPageContextCache: null,
+    _currentPageContextPlaceholder: () => ({kind:'page', contextRole:'current', name:'CURRENT', sourceUrl:currentUrl, text:'', loading:true}),
+    _findPinnedPageContext: (url) => s._pinnedPageContexts.find(x=>same(x.sourceUrl, url)) || null,
+    _composerAttachments: files.slice(),
+  });
+  return s._contextShelfItems();
 }
 
 let shelf = shelfFor({currentOn:false,pins:[]});

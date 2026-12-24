@@ -2,10 +2,11 @@
 // returning to an already-live browser tab. `pageshow` alone is insufficient
 // because ordinary tab switching uses visibilitychange/focus.
 import fs from 'node:fs';
+import { extract as cut, shipped } from './_shipped.mjs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 let passed=0, failed=0;
 function ok(cond,name){if(cond){passed++;}else{failed++;console.error('FAIL '+name);}}
-function extract(name){const i=src.indexOf('function '+name+'(');if(i<0)throw new Error('missing '+name);let d=0,started=false;for(let j=i;j<src.length;j++){if(src[j]==='{'){d++;started=true;}else if(src[j]==='}'){d--;if(started&&d===0)return src.slice(i,j+1);}}throw new Error('unbalanced '+name);}
+const extract = (name) => cut(src, name);
 
 const bindSrc = extract('_bindPinnedPageContextLifecycle');
 const scheduleSrc = extract('_schedulePinnedPageContextShelfRefresh');
@@ -28,10 +29,7 @@ ok(!createPanel.includes('_aiAssistantPinnedPageShelfPageshowBound'), 'obsolete 
 // Runtime event simulation. Both visibilitychange and focus may fire during one
 // activation; they should yield one refresh. A later activation must refresh
 // again, proving the coalescing flag resets rather than suppressing future tabs.
-var _pinnedPageContextLifecycleBound = false;
-var _pinnedPageContextRefreshQueued = false;
 let refreshes = 0;
-function _refreshPinnedPageContextShelf(){ refreshes++; }
 const windowListeners = {};
 const documentListeners = {};
 const window = { addEventListener(type, fn){ (windowListeners[type] ||= []).push(fn); } };
@@ -40,11 +38,14 @@ const document = {
   addEventListener(type, fn){ (documentListeners[type] ||= []).push(fn); }
 };
 const pending = [];
-function queueMicrotask(fn){ pending.push(fn); }
 function flush(){ while(pending.length) pending.shift()(); }
-const scheduleFn = eval('(' + scheduleSrc + ')');
-const _schedulePinnedPageContextShelfRefresh = scheduleFn;
-const bindFn = eval('(' + bindSrc + ')');
+const c = shipped(src, ['_schedulePinnedPageContextShelfRefresh', '_bindPinnedPageContextLifecycle'], {
+  _pinnedPageContextLifecycleBound: false, _pinnedPageContextRefreshQueued: false,
+  _refreshPinnedPageContextShelf() { refreshes++; },
+  queueMicrotask(fn) { pending.push(fn); },
+  window, document,
+});
+const bindFn = c._bindPinnedPageContextLifecycle;
 bindFn();
 bindFn();
 ok((windowListeners.pageshow||[]).length === 1, 'runtime: pageshow listener is bound once');

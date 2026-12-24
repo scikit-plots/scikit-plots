@@ -2,6 +2,7 @@
 // bring a useful leading slice of the inline form into the PANEL body viewport.
 // It must never scroll the host page or blindly center a tall form.
 import fs from 'node:fs';
+import { extract as cut, shipped } from './_shipped.mjs';
 
 const src = fs.readFileSync(process.argv[2], 'utf8');
 let pass = 0, fail = 0;
@@ -9,19 +10,7 @@ function t(name, got, want=true) {
   if (got === want) pass++;
   else { fail++; console.log(`FAIL ${name}\n  got: ${JSON.stringify(got)}\n want: ${JSON.stringify(want)}`); }
 }
-function extract(name) {
-  const i = src.indexOf('function ' + name + '(');
-  if (i < 0) throw new Error('not found: ' + name);
-  let depth = 0, started = false;
-  for (let j = i; j < src.length; j++) {
-    if (src[j] === '{') { depth++; started = true; }
-    else if (src[j] === '}') {
-      depth--;
-      if (started && depth === 0) return src.slice(i, j + 1);
-    }
-  }
-  throw new Error('unbalanced: ' + name);
-}
+const extract = (name) => cut(src, name);
 
 const revealSrc = extract('_revealDetailedFeedbackInPanelBody');
 const fbkSrc = extract('_buildFbkFloat');
@@ -43,7 +32,6 @@ t('feedback block exposes group semantics', blockSrc.includes("wrap.setAttribute
 t('feedback block is labelled by its visible question', blockSrc.includes("wrap.setAttribute('aria-labelledby', q.id)") && blockSrc.includes("q.id = 'ai-assistant-panel-feedback-question-' + answerIndex"));
 
 // Runtime geometry probe for the helper itself.
-const reveal = eval('(' + revealSrc + ')');
 function runCase({ bodyRect, blockRect, scrollTop=0, scrollHeight=1000, clientHeight=300, reduced=false }) {
   const calls = [];
   let focused = 0;
@@ -61,10 +49,12 @@ function runCase({ bodyRect, blockRect, scrollTop=0, scrollHeight=1000, clientHe
     scrollTo(opts) { calls.push(['scrollTo', opts.top, opts.behavior]); this.scrollTop = opts.top; }
   };
   const raf = [];
-  globalThis.document = { getElementById(id) { return id === 'ai-assistant-panel-body' ? body : null; } };
-  globalThis.window = { matchMedia() { return { matches: reduced }; } };
-  globalThis.requestAnimationFrame = (fn) => { raf.push(fn); return raf.length; };
-  reveal(block, true);
+  const page = shipped(src, ['_revealDetailedFeedbackInPanelBody'], {
+    document: { getElementById(id) { return id === 'ai-assistant-panel-body' ? body : null; } },
+    window: { matchMedia() { return { matches: reduced }; } },
+    requestAnimationFrame: (fn) => { raf.push(fn); return raf.length; },
+  });
+  page._revealDetailedFeedbackInPanelBody(block, true);
   while (raf.length) raf.shift()();
   return { calls, body, focused };
 }

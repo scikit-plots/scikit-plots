@@ -1,0 +1,5 @@
+- ``ai_assistant_panel_keep_chats``, ``ai_assistant_panel_keep_chats_choices`` and
+  ``ai_assistant_panel_keep_chats_days`` say where the chats of readers are kept.
+  They replace ``ai_assistant_panel_persist`` and
+  ``ai_assistant_panel_remember_conversation``; a build that still sets one of
+  these two gives a warning.

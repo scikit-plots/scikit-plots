@@ -2661,7 +2661,6 @@ ai_assistant_panel_speak_banner = True
 ai_assistant_panel_trigger_label = "Ask AI"
 ai_assistant_panel_start_minimized = True
 ai_assistant_panel_trigger_toggle = True
-ai_assistant_panel_persist = True
 ai_assistant_panel_shortcut = "Alt+Shift+A"
 
 # Reasoning/effort is capability-gated. False means the UI may expose the

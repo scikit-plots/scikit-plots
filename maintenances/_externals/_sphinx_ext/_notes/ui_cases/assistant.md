@@ -411,20 +411,6 @@ On 2026-12-22 the models of one provider seemed to be gone as soon as a second p
 
 </details>
 
-<details><summary><code>assistant.new-chat</code> (edge) A new chat must not destroy the old one at once</summary>
-
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/new-chat-deletes-at-once.md`
-
-1. Open the page *guide*
-2. Press the button **Open AI Assistant**
-3. Type into the field **Your question**: `What does this page cover?`
-4. Press the key `Enter`
-5. → `#ai-assistant-panel-body` says `of the test model.`
-6. Press the button **Start a new chat**
-7. → the button **Undo** is visible
-
-</details>
-
 <details><summary><code>assistant.menu-escape</code> (edge) Escape closes the menu, not the panel</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
