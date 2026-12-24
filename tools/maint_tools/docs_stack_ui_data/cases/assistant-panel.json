@@ -373,6 +373,86 @@
    ]
   },
   {
+   "id": "panel.moved-by-its-head",
+   "title": "Drag the panel away from what it covers; it stays there on the next page",
+   "kind": "normal",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "near | css: #ai-assistant-panel | right",
+    "drag | css: .ai-assistant-panel-header-brand | -5000 | 0",
+    "near | css: #ai-assistant-panel | left",
+    "see | label: Your question",
+    "reload",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "near | css: #ai-assistant-panel | left",
+    "double-click | css: .ai-assistant-panel-header-brand",
+    "wait | 0.5",
+    "near | css: #ai-assistant-panel | right",
+    "near | css: #ai-assistant-panel | bottom"
+   ]
+  },
+  {
+   "id": "panel.moved-without-dragging",
+   "title": "Move the panel with the menu and with the arrow keys",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Open menu",
+    "wait | 0.3",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.3",
+    "click | menuitem: Move to the other side, shortcut V",
+    "wait | 0.6",
+    "near | css: #ai-assistant-panel | left",
+    "focus-in | css: #ai-assistant-panel-hamburger",
+    "press | Shift+Tab",
+    "focus-in | css: .ai-assistant-panel-mover",
+    "press | Home",
+    "wait | 0.6",
+    "near | css: #ai-assistant-panel | right",
+    "press | Enter",
+    "wait | 0.6",
+    "near | css: #ai-assistant-panel | left"
+   ]
+  },
+  {
+   "id": "panel.moved-out-of-the-window",
+   "title": "The panel cannot be dragged out of the window, and a smaller window does not cut it",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "drag | css: .ai-assistant-panel-header-brand | -5000 | -5000",
+    "near | css: #ai-assistant-panel | left",
+    "near | css: #ai-assistant-panel | top",
+    "reachable | button: Send question",
+    "drag | css: .ai-assistant-panel-header-brand | 5000 | 5000",
+    "near | css: #ai-assistant-panel | right",
+    "near | css: #ai-assistant-panel | bottom",
+    "drag | css: .ai-assistant-panel-header-brand | -5000 | 0",
+    "window | 700 | 500",
+    "wait | 0.5",
+    "near | css: #ai-assistant-panel | left",
+    "near | css: #ai-assistant-panel | bottom",
+    "reachable | button: Send question"
+   ]
+  },
+  {
    "id": "panel.row-while-listening",
    "title": "The buttons keep their place while the microphone listens",
    "kind": "edge",

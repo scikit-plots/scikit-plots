@@ -24,7 +24,7 @@ where the problem is, the question and its context are ready, and the page stays
 | What GitHub does | Our panel today | What we do |
 |---|---|---|
 | **Explain error** stands beside the failed step. The chat opens with the question and the job (P, D). | "Explain this page" and "Ask AI" know the page, not the place on it. Selected text is used only for exports. | Later: "Ask about this" for a code block or selected text. The question is filled in, not sent (rule 8). |
-| The panel can be moved: a handle in the head (P). | It cannot. Dragging the head selects the text of the page behind it. | `the-panel-cannot-be-moved.md` |
+| The panel can be moved: a handle in the head (P). | The same, also with the arrow keys and with **Move to the other side** in the menu. | Keep. The window of a file preview is next: `the-panel-cannot-be-moved.md`. |
 | The head shows the title of the chat; the name of the product is not there (P). | The head says "AI Assistant" in every chat. | Belongs to the list of chats, `a-chat-ends-with-its-tab.md`. |
 | Head: handle, title, new, full page, smaller, more, close (P). | Menu, new, export with an arrow, smaller, larger, close: more than our own rule of four. | Export goes into the menu. A step of its own, after the list of chats. |
 | Work is one folded line: "Thought and used 2 tools" (P). | The same: "Worked for 2s", and inside what was sent to whom. | Keep. |

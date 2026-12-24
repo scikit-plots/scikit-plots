@@ -1763,6 +1763,9 @@
      */
     var ICONS = {
         minimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        // Six dots: "this can be dragged".
+        grip: '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></svg>',
+        moveAcross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg>',
         maximize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
         restore:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 3 3 3 3 8"/><polyline points="21 8 21 3 16 3"/><polyline points="3 16 3 21 8 21"/><polyline points="16 21 21 21 21 16"/></svg>',
         // Lucide "minimize-2" — inward-pointing diagonal arrows, the visual
@@ -21222,170 +21225,224 @@
         return _parseShortcut(spec) ? spec : '';
     }
 
-    // ── R1: mouse resize (top-left grip) ──────────────────────────────────────
+    // ── The size and the place of the panel ───────────────────────────────────
 
-    /** sessionStorage key for the persisted manual panel size. */
-    var _PANEL_SIZE_KEY = 'ai-assistant-panel-size';
+    /** What this tab remembers: ``width``, ``height``, ``right``, ``bottom`` in px. */
+    var _PANEL_BOX_KEY = 'ai-assistant-panel-box';
 
     /**
-     * Attach a top-left resize grip to the panel.  Width grows leftwards and
-     * height upwards (because the panel is anchored bottom-right), clamped to
-     * the viewport, and persisted.  Pointer events so mouse + touch + pen all
-     * work with one code path.
+     * Give *panel* a size or a place.
+     *
+     * The numbers go to the stylesheet as ``--ai-panel-…``. The stylesheet
+     * keeps the panel inside the window, whatever becomes of the window, and
+     * ignores them on a phone and while the panel fills the window.
+     *
+     * @param {HTMLElement} panel
+     * @param {Object}      change  Numbers in px; ``null`` takes one back.
+     * @param {boolean}     [keep]  Remember it for this tab.
+     */
+    function _setPanelBox(panel, change, keep) {
+        var box = panel._box = Object.assign({}, panel._box, change);
+        Object.keys(change).forEach(function (side) {
+            if (box[side] === null) delete box[side];
+            if (box[side] === undefined) panel.style.removeProperty('--ai-panel-' + side);
+            else panel.style.setProperty('--ai-panel-' + side, box[side] + 'px');
+        });
+        if (keep) _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
+    }
+
+    /** The size and the place this tab remembers; anything else in there is left out. */
+    function _restorePanelBox(panel) {
+        var saved = null;
+        try { saved = JSON.parse(_ssGet(_PANEL_BOX_KEY)); } catch (_) {}
+        var box = {};
+        ['width', 'height', 'right', 'bottom'].forEach(function (side) {
+            if (saved && isFinite(saved[side]) && saved[side] !== null) box[side] = Number(saved[side]);
+        });
+        _setPanelBox(panel, box);
+    }
+
+    /**
+     * Follow a pointer that is pressed on *host* until it is let go.
+     *
+     * A press without a movement stays a press. Escape puts everything back.
+     *
+     * @param {HTMLElement} host
+     * @param {string}      name   Class of the page while it moves, for the pointer's look.
+     * @param {function(PointerEvent): (function(number, number)|null)} begin
+     *     Called with the press. Returns what to do with each distance from
+     *     there, or null to leave this press alone.
+     * @param {function(boolean)} end  Called with true to keep the result.
+     */
+    function _followPointer(host, name, begin, end) {
+        host.addEventListener('pointerdown', function (press) {
+            if (press.button !== 0 || !press.isPrimary) return;
+            var move = begin(press);
+            if (!move) return;
+            var moves = false;
+            function onMove(event) {
+                if (event.pointerId !== press.pointerId) return;
+                var right = event.clientX - press.clientX, down = event.clientY - press.clientY;
+                if (!moves) {
+                    if (Math.abs(right) + Math.abs(down) < 4) return;
+                    moves = true;
+                    // From here on nothing else gets the pointer, a frame in the page neither.
+                    try { host.setPointerCapture(press.pointerId); } catch (_) {}
+                    document.body.classList.add('ai-assistant-dragging', name);
+                }
+                move(right, down);
+            }
+            function stop(keep) {
+                document.removeEventListener('dragstart', noDrag, true);
+                document.removeEventListener('pointermove', onMove);
+                document.removeEventListener('pointerup', onEnd);
+                document.removeEventListener('pointercancel', onEnd);
+                document.removeEventListener('keydown', onKey, true);
+                document.body.classList.remove('ai-assistant-dragging', name);
+                if (!moves) return;
+                if (!keep) move(0, 0);
+                end(keep);
+                // Letting go is no click on what is below the pointer.
+                function noClick(event) { event.stopPropagation(); event.preventDefault(); }
+                window.addEventListener('click', noClick, true);
+                setTimeout(function () { window.removeEventListener('click', noClick, true); }, 0);
+            }
+            // The panel leaves, and a link of the page is where the press began:
+            // the browser would drag that link and take the pointer away.
+            function noDrag(event) { event.preventDefault(); }
+            function onEnd(event) {
+                if (event.pointerId === press.pointerId) stop(event.type === 'pointerup');
+            }
+            function onKey(event) {
+                if (event.key !== 'Escape' || !moves) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                stop(false);
+            }
+            document.addEventListener('dragstart', noDrag, true);
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onEnd);
+            document.addEventListener('pointercancel', onEnd);
+            document.addEventListener('keydown', onKey, true);
+        });
+    }
+
+    /** The window, the free edge around the panel, and the panel in it, in px. */
+    function _panelRoom(panel) {
+        var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        return {
+            width: document.documentElement.clientWidth, height: window.innerHeight,
+            edge: 0.3 * rem, top: 0.7 * rem, box: panel.getBoundingClientRect()
+        };
+    }
+
+    function _between(least, value, most) { return Math.round(Math.max(least, Math.min(most, value))); }
+
+    /**
+     * Edges that change the size of the panel. The opposite edge stays where it is.
      *
      * @param {HTMLElement} panel
      */
     function _attachResizer(panel) {
-        var grip = document.createElement('div');
-        grip.className = 'ai-assistant-panel-resizer';
-        grip.setAttribute('aria-hidden', 'true');
-        grip.title = 'Drag to resize';
-        panel.appendChild(grip);
-
-        // Restore persisted size (only in default, non-maximized state).
-        var saved = _ssGet(_PANEL_SIZE_KEY);
-        if (saved) {
-            try {
-                var s = JSON.parse(saved);
-                if (s && s.w && s.h) {
-                    panel.style.width  = s.w + 'px';
-                    panel.style.height = s.h + 'px';   /* height (not maxHeight) so panel fills to saved value */
-                }
-            } catch (_) {}
-        }
-
-        var dragging = false, startX = 0, startY = 0, startW = 0, startH = 0;
         var MIN_W = 300, MIN_H = 320;
-
-        grip.addEventListener('pointerdown', function (e) {
-            if (panel.getAttribute('data-maximized') === 'true') return;
-            dragging = true;
-            startX = e.clientX; startY = e.clientY;
-            var rect = panel.getBoundingClientRect();
-            startW = rect.width; startH = rect.height;
-            document.body.classList.add('ai-assistant-resizing', 'ai-assistant-resizing-xy');
-            grip.setPointerCapture(e.pointerId);
-            e.preventDefault();
+        [
+            ['', 'left', 'top', 'xy'], ['-left', 'left', '', 'x'], ['-top', '', 'top', 'y'],
+            ['-right', 'right', '', 'x'], ['-bottom', '', 'bottom', 'y']
+        ].forEach(function (edge) {
+            var grip = document.createElement('div');
+            grip.className = 'ai-assistant-panel-resizer' + edge[0];
+            grip.setAttribute('aria-hidden', 'true');
+            grip.title = 'Drag to resize';
+            panel.appendChild(grip);
+            _followPointer(grip, 'ai-assistant-resizing-' + edge[3], function () {
+                var room = _panelRoom(panel), box = room.box;
+                return function (right, down) {
+                    var change = {};
+                    if (edge[1] === 'left') {
+                        change.width = _between(MIN_W, box.width - right, box.right - room.edge);
+                    } else if (edge[1]) {
+                        change.width = _between(MIN_W, box.width + right, room.width - box.left - room.edge);
+                        change.right = Math.round(room.width - box.left) - change.width;
+                    }
+                    if (edge[2] === 'top') {
+                        change.height = _between(MIN_H, box.height - down, box.bottom - room.top);
+                    } else if (edge[2]) {
+                        change.height = _between(MIN_H, box.height + down, room.height - box.top - room.edge);
+                        change.bottom = Math.round(room.height - box.top) - change.height;
+                    }
+                    _setPanelBox(panel, change);
+                };
+            }, function () { _setPanelBox(panel, {}, true); });
         });
+    }
 
-        grip.addEventListener('pointermove', function (e) {
-            if (!dragging) return;
-            var dw = startX - e.clientX;
-            var dh = startY - e.clientY;
-            var maxW = window.innerWidth  - 32;
-            var maxH = window.innerHeight - 32;
-            var newW = Math.max(MIN_W, Math.min(maxW, startW + dw));
-            var newH = Math.max(MIN_H, Math.min(maxH, startH + dh));
-            panel.style.width  = newW + 'px';
-            /* Use height (not maxHeight): maxHeight only sets a ceiling — the
-               panel never actually grows past its content height unless an
-               explicit height is set on the fixed-position flex container. */
-            panel.style.height = newH + 'px';
-        });
-
-        function _endDrag(e) {
-            if (!dragging) return;
-            dragging = false;
-            document.body.classList.remove(
-                'ai-assistant-resizing', 'ai-assistant-resizing-xy',
-                'ai-assistant-resizing-x', 'ai-assistant-resizing-y'
-            );
-            try { grip.releasePointerCapture(e.pointerId); } catch (_) {}
-            var rect = panel.getBoundingClientRect();
-            _ssSet(_PANEL_SIZE_KEY, JSON.stringify({
-                w: Math.round(rect.width), h: Math.round(rect.height),
-            }));
+    /**
+     * Let the reader put the panel somewhere else: by its head, with the arrow
+     * keys on the handle, or to the other side with one press (WCAG 2.2, 2.5.7).
+     *
+     * @param {HTMLElement} panel
+     * @param {HTMLElement} header  The head of the conversation; it gets the handle.
+     */
+    function _attachMover(panel, header) {
+        /** On a phone, and when it fills the window, the panel has no other place. */
+        function fixed() {
+            return panel.getAttribute('data-maximized') === 'true' || window.matchMedia('(max-width: 480px)').matches;
         }
-        grip.addEventListener('pointerup', _endDrag);
-        grip.addEventListener('pointercancel', _endDrag);
 
-        // ── Left-edge grip (X / width only) ───────────────────────────────────
-        var gripLeft = document.createElement('div');
-        gripLeft.className = 'ai-assistant-panel-resizer-left';
-        gripLeft.setAttribute('aria-hidden', 'true');
-        gripLeft.title = 'Drag to resize width';
-        panel.appendChild(gripLeft);
-
-        var draggingL = false, startXL = 0, startWL = 0;
-
-        gripLeft.addEventListener('pointerdown', function (e) {
-            if (panel.getAttribute('data-maximized') === 'true') return;
-            draggingL = true;
-            startXL = e.clientX;
-            startWL = panel.getBoundingClientRect().width;
-            document.body.classList.add('ai-assistant-resizing', 'ai-assistant-resizing-x');
-            gripLeft.setPointerCapture(e.pointerId);
-            e.preventDefault();
-        });
-
-        gripLeft.addEventListener('pointermove', function (e) {
-            if (!draggingL) return;
-            var dw   = startXL - e.clientX;
-            var maxW = window.innerWidth - 32;
-            var newW = Math.max(MIN_W, Math.min(maxW, startWL + dw));
-            panel.style.width = newW + 'px';
-        });
-
-        function _endDragLeft(e) {
-            if (!draggingL) return;
-            draggingL = false;
-            document.body.classList.remove(
-                'ai-assistant-resizing', 'ai-assistant-resizing-x'
-            );
-            try { gripLeft.releasePointerCapture(e.pointerId); } catch (_) {}
-            var rect = panel.getBoundingClientRect();
-            _ssSet(_PANEL_SIZE_KEY, JSON.stringify({
-                w: Math.round(rect.width),
-                /* Preserve current height in the saved key so the corner grip's
-                   persisted h value is not lost when only width changes. */
-                h: Math.round(rect.height),
-            }));
+        /** Put the panel *right* and *bottom* px from the corner, never outside the window. */
+        function put(right, bottom, keep) {
+            var room = _panelRoom(panel);
+            _setPanelBox(panel, {
+                right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
+                bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
+            }, keep);
         }
-        gripLeft.addEventListener('pointerup', _endDragLeft);
-        gripLeft.addEventListener('pointercancel', _endDragLeft);
+        panel._moveHome = function () { if (!fixed()) _setPanelBox(panel, { right: null, bottom: null }, true); };
+        panel._moveAcross = function () {
+            var room = _panelRoom(panel);
+            var isLeft = room.box.left + room.box.right < room.width;
+            // More than any window is wide: at the left edge, also in a wider window.
+            _setPanelBox(panel, { right: isLeft ? 0 : 1e5 }, true);
+        };
 
-        // ── Top-edge grip (Y / height only) ───────────────────────────────────
-        var gripTop = document.createElement('div');
-        gripTop.className = 'ai-assistant-panel-resizer-top';
-        gripTop.setAttribute('aria-hidden', 'true');
-        gripTop.title = 'Drag to resize height';
-        panel.appendChild(gripTop);
-
-        var draggingT = false, startYT = 0, startHT = 0;
-
-        gripTop.addEventListener('pointerdown', function (e) {
-            if (panel.getAttribute('data-maximized') === 'true') return;
-            draggingT = true;
-            startYT = e.clientY;
-            startHT = panel.getBoundingClientRect().height;
-            document.body.classList.add('ai-assistant-resizing', 'ai-assistant-resizing-y');
-            gripTop.setPointerCapture(e.pointerId);
-            e.preventDefault();
+        var handle = document.createElement('button');
+        handle.type = 'button';
+        handle.className = 'ai-assistant-panel-mover';
+        handle.setAttribute('aria-label', 'Move the panel to the other side. The arrow keys move it step by step, Home brings it back');
+        handle.title = 'Drag to move the panel, press twice on the head to bring it back';
+        handle.innerHTML = ICONS.grip;
+        handle.addEventListener('click', panel._moveAcross);
+        handle.addEventListener('keydown', function (event) {
+            var step = event.shiftKey ? 96 : 24;
+            var way = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+            if (event.key === 'Home') panel._moveHome();
+            else if (way) {
+                var room = _panelRoom(panel), box = panel._box || {};
+                // Where it goes, not where it is: it may still be on its way there.
+                put(Math.min(box.right || room.edge, room.width - room.box.width - room.edge) + way[0],
+                    Math.min(box.bottom || room.edge, room.height - room.box.height - room.top) + way[1], true);
+            } else return;
+            event.preventDefault();
+            event.stopPropagation();
         });
+        header.insertBefore(handle, header.firstChild);
 
-        gripTop.addEventListener('pointermove', function (e) {
-            if (!draggingT) return;
-            var dh   = startYT - e.clientY;
-            var maxH = window.innerHeight - 32;
-            var newH = Math.max(MIN_H, Math.min(maxH, startHT + dh));
-            panel.style.height = newH + 'px';
-        });
-
-        function _endDragTop(e) {
-            if (!draggingT) return;
-            draggingT = false;
-            document.body.classList.remove(
-                'ai-assistant-resizing', 'ai-assistant-resizing-y'
-            );
-            try { gripTop.releasePointerCapture(e.pointerId); } catch (_) {}
-            var rect = panel.getBoundingClientRect();
-            _ssSet(_PANEL_SIZE_KEY, JSON.stringify({
-                w: Math.round(rect.width),
-                h: Math.round(rect.height),
-            }));
+        /** The head of the conversation or of a sheet, but not a control in it. */
+        function headOf(event) {
+            var head = event.target.closest('.ai-assistant-panel-header, .ai-assistant-panel-privacy-head');
+            var control = event.target.closest('button, a, input, select, textarea, [role="menu"]');
+            return head && (!control || control === handle) && !fixed();
         }
-        gripTop.addEventListener('pointerup', _endDragTop);
-        gripTop.addEventListener('pointercancel', _endDragTop);
+        _followPointer(panel, 'ai-assistant-moving', function (press) {
+            if (!headOf(press)) return null;
+            var room = _panelRoom(panel);
+            return function (right, down) {
+                put(room.width - room.box.right - right, room.height - room.box.bottom - down);
+            };
+        }, function () { _setPanelBox(panel, {}, true); });
+        panel.addEventListener('dblclick', function (event) {
+            if (headOf(event) && !event.target.closest('button')) panel._moveHome();
+        });
     }
 
     // ── R5: feedback block ────────────────────────────────────────────────────
@@ -41402,6 +41459,7 @@
 
         // Secondary “More” disclosure: lower-frequency reference/help actions.
         // Project Links uses L so Privacy can keep the stronger P mnemonic.
+        { group: 'more', section: 'panel',   icon: 'moveAcross', label: 'Move to the other side',   key: 'V', hook: 'onMove' },
         { group: 'more', section: 'project', icon: 'github',     label: 'Project Links',            key: 'L', hook: 'onLinks' },
         { group: 'more', section: 'tools',   icon: 'sparkle',    label: 'Skill Generator',          key: 'G', hook: 'onSkillGenerator' },
         { group: 'more', section: 'policy',  icon: 'errorAlert', label: 'Usage Policy',             key: 'U', hook: 'onUsagePolicy' },
@@ -41448,6 +41506,7 @@
             item.className = 'ai-assistant-panel-hamburger-item';
             item.setAttribute('role', 'menuitem');
             item.dataset.accel = spec.key || '';
+            item.dataset.hook = spec.hook;
 
             var ic = document.createElement('span');
             ic.className = 'ai-assistant-panel-hamburger-item-icon';
@@ -44576,6 +44635,7 @@
                     }
                 },
                 onChats:     function () { _openSheet(chatsSheet); },
+                onMove:      function () { panel._moveAcross(); _giveKeyboard([hamburgerBtn]); },
             });
             panel.appendChild(hamburgerMenuEl);
             // Panel-wide, so the printed keys work from any sheet as well as
@@ -44619,7 +44679,9 @@
         });
 
         // R1: top-left resize grip (also restores any persisted size).
+        _restorePanelBox(panel);
         _attachResizer(panel);
+        _attachMover(panel, header);
 
         // ResizeObserver: toggle data-narrow on the panel root when the panel
         // is narrower than the breakpoint so CSS collapses the subbar clusters
@@ -44741,63 +44803,19 @@
         var _extraMaxPairs = [];
 
         /**
-         * Enter or leave the maximized state.
+         * Let the panel fill the window, or bring it back to its size and place.
+         * The stylesheet does both; here only the buttons change, in the head
+         * and in every sheet.
          *
-         * Sizing itself is entirely CSS-driven via the pre-existing
-         * `.ai-assistant-panel[data-maximized="true"]` rule in
-         * ai-assistant.css (updated separately to fill the full viewport
-         * edge-to-edge). This function only owns: the attribute that rule
-         * keys off of, clearing any inline width/height left over from a
-         * manual resize-grip drag (inline styles otherwise outrank the
-         * stylesheet and would keep the panel pinned to its pre-maximize
-         * size), and swapping which of maximizeBtn / collapseBtn is shown
-         * — for the main header AND every sheet-toolbar copy in
-         * _extraMaxPairs.
-         *
-         * @param {boolean} maximize  True to maximize, false to restore.
+         * @param {boolean} maximize
          */
         function _setMaximized(maximize) {
-            if (maximize) {
-                // ── Maximize ───────────────────────────────────────────────
-                // Clear any inline width/height set by the resize grips so
-                // the CSS [data-maximized="true"] rule can take full control
-                // of both dimensions — otherwise the inline values win in
-                // the cascade.
-                panel.style.width  = '';
-                panel.style.height = '';
-                panel.setAttribute('data-maximized', 'true');
-                maximizeBtn.style.display = 'none';
-                collapseBtn.style.display = '';
-                _extraMaxPairs.forEach(function (p) {
-                    p.max.style.display = 'none';
-                    p.col.style.display = '';
-                });
-            } else {
-                // ── Restore ────────────────────────────────────────────────
-                panel.removeAttribute('data-maximized');
-                // Re-apply any manually-saved size so the panel returns to
-                // exactly where the user left it before maximizing.
-                var saved = _ssGet(_PANEL_SIZE_KEY);
-                if (saved) {
-                    try {
-                        var s = JSON.parse(saved);
-                        if (s && s.w && s.h) {
-                            panel.style.width  = s.w + 'px';
-                            panel.style.height = s.h + 'px';
-                        }
-                    } catch (_) {}
-                } else {
-                    // No saved size: clear inline styles so CSS defaults apply.
-                    panel.style.width  = '';
-                    panel.style.height = '';
-                }
-                collapseBtn.style.display = 'none';
-                maximizeBtn.style.display = '';
-                _extraMaxPairs.forEach(function (p) {
-                    p.col.style.display = 'none';
-                    p.max.style.display = '';
-                });
-            }
+            if (maximize) panel.setAttribute('data-maximized', 'true');
+            else panel.removeAttribute('data-maximized');
+            [{ max: maximizeBtn, col: collapseBtn }].concat(_extraMaxPairs).forEach(function (pair) {
+                pair.max.style.display = maximize ? 'none' : '';
+                pair.col.style.display = maximize ? '' : 'none';
+            });
         }
 
         maximizeBtn.addEventListener('click', function () {
@@ -48133,7 +48151,7 @@
     function _fitRoom(panel) {
         var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
         var most = Math.min(parseFloat(window.getComputedStyle(panel).maxHeight) || Infinity,
-            parseFloat(panel.style.height) || Infinity) / rem;
+            (panel._box && panel._box.height) || Infinity) / rem;
         var room = most < 18 ? 'least' : most < 36 ? 'low' : '';
         if ((panel.getAttribute('data-room') || '') === room) return;
         if (room) panel.setAttribute('data-room', room);

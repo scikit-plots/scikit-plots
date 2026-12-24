@@ -15,7 +15,7 @@ const rules = (selector) => css.split(/\n(?=\S)/).filter((r) => r.startsWith(sel
 // -- how much room the panel has
 function panel(max, { height = '', rem = 16 } = {}) {
   const input = { rows: 2, resized: 0 }, root = {};
-  const node = { style: { height }, attrs: {}, max,
+  const node = { _box: { height: parseFloat(height) }, attrs: {}, max,
     getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
   const run = new Function('window', 'document', '_autoResizeInput', `${extract('_fitRoom')} return _fitRoom;`)(
     { getComputedStyle: (e) => (e === root ? { fontSize: rem + 'px' } : { maxHeight: node.max }) },

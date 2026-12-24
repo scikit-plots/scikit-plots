@@ -22,14 +22,14 @@
     {
       "label": "a panel that was dragged small is not noticed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            parseFloat(panel.style.height) || Infinity) / rem;",
+      "old": "            (panel._box && panel._box.height) || Infinity) / rem;",
       "new": "            Infinity) / rem;"
     },
     {
       "label": "large text does not count",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            parseFloat(panel.style.height) || Infinity) / rem;",
-      "new": "            parseFloat(panel.style.height) || Infinity) / 16;"
+      "old": "            (panel._box && panel._box.height) || Infinity) / rem;",
+      "new": "            (panel._box && panel._box.height) || Infinity) / 16;"
     },
     {
       "label": "the field keeps two lines",

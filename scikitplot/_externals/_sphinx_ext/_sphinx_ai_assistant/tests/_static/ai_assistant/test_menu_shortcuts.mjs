@@ -44,13 +44,13 @@ const t = (name, got, want) => {
 // ── the registry ───────────────────────────────────────────────────────────
 t('every requested item is present', _MENU_ITEMS.length >= 9, true);
 t('registry order matches primary then More reading order',
-  _MENU_ITEMS.map((m) => m.key).join(''), 'MEHSCOLGUPTK');
+  _MENU_ITEMS.map((m) => m.key).join(''), 'MEHSCOVLGUPTK');
 t('primary order is configuration then conversation',
   _MENU_ITEMS.filter((m) => m.group === 'primary').map((m) => m.key).join(''), 'MEHSC');
 t('More disclosure uses the collision-safe O mnemonic',
   _MENU_ITEMS.filter((m) => m.group === 'disclosure').map((m) => m.key).join(''), 'O');
-t('More order is links, tools, policy group, shortcuts',
-  _MENU_ITEMS.filter((m) => m.group === 'more').map((m) => m.key).join(''), 'LGUPTK');
+t('More order is place, links, tools, policy group, shortcuts',
+  _MENU_ITEMS.filter((m) => m.group === 'more').map((m) => m.key).join(''), 'VLGUPTK');
 
 {
   // A duplicate letter leaves one item permanently unreachable by keyboard,
@@ -101,6 +101,7 @@ for (const [label, key] of [
   ['Share', 'S'],
   ['Contribute', 'C'],
   ['More', 'O'],
+  ['Move to the other side', 'V'],
   ['Project Links', 'L'],
   ['Skill Generator', 'G'],
   ['Usage Policy', 'U'],
