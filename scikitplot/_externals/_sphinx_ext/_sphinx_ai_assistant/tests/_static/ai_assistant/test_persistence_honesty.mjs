@@ -31,14 +31,13 @@ ok(!/catch \(_\) \{ \/\* ignore \*\/ \}\s*\n\s*\}\s*\n\s*function _ssDel/.test(s
 
 // ── Notification fires once per condition, not per keystroke ──────────────
 const notes = [];
-const health = new Function('showNotification',
+const health = new Function('showProblem',
   ['var _persistenceUnavailableNotified = false;',
    extract('_persistenceReportHealthy'), extract('_persistenceReportUnavailable'),
    'return {up:_persistenceReportHealthy, down:_persistenceReportUnavailable, count:function(){return _persistenceUnavailableNotified;}};'
-  ].join('\n'))((m,isErr)=>notes.push({m,isErr}));
+  ].join('\n'))((m)=>notes.push({m}));
 health.down('quota'); health.down('quota'); health.down('serialization');
 ok(notes.length === 1,'the unavailable warning is reported once, not per save');
-ok(notes[0].isErr === true,'it is surfaced as a problem, not a passing remark');
 ok(/will not\s+survive a reload/.test(notes[0].m),'it names the actual consequence');
 // Precise: the message may DESCRIBE storage as disabled -- that is the actual
 // condition -- but must not INSTRUCT the reader to go change something, since

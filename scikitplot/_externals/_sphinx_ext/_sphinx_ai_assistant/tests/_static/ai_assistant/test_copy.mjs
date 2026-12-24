@@ -24,7 +24,7 @@ function browser({ api, old, share } = {}) {
   b.btn = { disabled: false, querySelector: () => label }; b.label = () => label.textContent;
   const own = ['_copyText', '_copyBySelection', '_copyAndSay', '_shareAnswer', 'copyAnswer', 'handleCopyMarkdown'];
   b.run = shipped(src, own, { navigator, document, setTimeout() {}, location: { href: 'https://docs.example.org/' }, _transcript: [], _feedbackStore: {},
-    showNotification: (text, bad) => b.said.push((bad ? 'red: ' : '') + text), _cfg: () => ({}), _pageUrl: () => 'https://docs.example.org/', _bubbleRawText: (_, text) => text, _log() {},
+    showNotification: (text) => b.said.push(text), showProblem: (text) => b.said.push('red: ' + text), _cfg: () => ({}), _pageUrl: () => 'https://docs.example.org/', _bubbleRawText: (_, text) => text, _log() {},
     _copyMode: () => 'browser', convertToMarkdown: () => Promise.resolve('# Page'), closeDropdown() {}, showInlineSuccessState() { b.inline = true; } });
   return b;
 }

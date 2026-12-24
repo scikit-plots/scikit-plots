@@ -30,8 +30,8 @@ panel.rect = { top: 12, left: 916, width: 358, height: 880 };
 talk.rect = { top: 97, left: 916, width: 358, height: 600 };
 const timers = [];
 const api = new Function('document','setTimeout','_aiPanelEl',
-  'var _notificationRegions = null;\n' + ['_notificationRegion','_placeNotifications','_notificationDuration','showNotification'].map(extract).join('\n') +
-  '\nreturn { show: showNotification, duration: _notificationDuration };')(
+  'var _notificationRegions = null;\n' + ['_notificationRegion','_placeNotifications','_notificationDuration','_showMessage','showNotification','showProblem'].map(extract).join('\n') +
+  '\nreturn { show: showNotification, problem: showProblem, duration: _notificationDuration };')(
   { body: page, createElement: () => new El(), getElementById: id => (id === 'ai-assistant-panel-body' ? talk : null) },
   (fn, ms) => timers.push([ms, fn]), panel);
 const run = until => { timers.sort((a, b) => a[0] - b[0]); while (timers.length && timers[0][0] <= until) timers.shift()[1](); };
@@ -44,11 +44,11 @@ ok(good.children.length === 0, 'the region is there before its text');
 ok(host.style.top === '105px' && host.style.left === '928px' && host.style.width === '334px' && 'data-in-panel' in host.attrs, 'inside the open panel, below its head');
 run(20);
 ok(good.children.length === 1 && good.children[0].textContent === 'Copied', 'then the text');
-api.show('It failed', true); run(20);
+api.problem('It failed'); run(20);
 ok(page.children.length === 1 && bad.children.length === 1 && good.children.length === 1, 'an error joins, nothing is replaced');
-api.show('It failed', true); run(20);
+api.problem('It failed'); run(20);
 ok(bad.children.length === 1, 'the same message again takes the place of the first');
-api.show('It failed again', true); run(20);
+api.problem('It failed again'); run(20);
 ok(bad.children.length === 2, 'another one joins');
 talk.rect = { top: 0, left: 0, width: 0, height: 0 };
 api.show('x');

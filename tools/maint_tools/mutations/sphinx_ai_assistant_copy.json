@@ -52,7 +52,7 @@
     {
       "label": "nobody hears that nothing was copied",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (!copied) {\n                showNotification(",
+      "old": "            if (!copied) {\n                showProblem(",
       "new": "            if (!copied) {\n                (function () {})("
     },
     {

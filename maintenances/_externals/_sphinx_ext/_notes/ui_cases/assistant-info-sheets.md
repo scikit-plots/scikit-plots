@@ -244,10 +244,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Press the menuitem **Skill Generator…**
 9. Wait 0.8 s
 10. Press the button **Generate draft**
-11. Wait 1 s
-12. Press the button **Copy SKILL.md**
-13. → `.ai-assistant-notification:not(.error)` says `SKILL.md copied`
-14. → the clipboard holds `description:`
+11. → `.ai-assistant-notification:not(.error)` says `Skill draft generated`
+12. Wait 1 s
+13. Press the button **Copy SKILL.md**
+14. → `.ai-assistant-notification:not(.error)` says `SKILL.md copied`
+15. → the clipboard holds `description:`
 
 </details>
 

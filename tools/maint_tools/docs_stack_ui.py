@@ -257,11 +257,18 @@ COPYING = {
 #: What ``microphone`` can give: one that works, two of them, or one that the
 #: browser refuses to the page.
 MICROPHONES = ("works", "two", "blocked")
-#: What ``attach`` can add to a question: name, type and bytes of the file.
+#: A ZIP that holds ``a.txt``. Its first bytes alone are one that cannot be read.
+_ARCHIVE = base64.b64decode(
+    "UEsDBBQAAAAAAAAAIQCGphA2BQAAAAUAAAAFAAAAYS50eHRoZWxsb1BLAQIUAxQAAAAAAAAAIQCGphA2BQAAAAUAAAAFAAAA"
+    "AAAAAAAAAACAAQAAAABhLnR4dFBLBQYAAAAAAQABADMAAAAoAAAAAAA=")
+#: What ``attach`` can add to a question: name, type and bytes of each file.
 FILES = {
-    "text": ("notes.txt", "text/plain", b"The whale in this file is blue."),
-    "picture": ("dot.png", "image/png", base64.b64decode(
-        "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC")),
+    "text": [("notes.txt", "text/plain", b"The whale in this file is blue.")],
+    "archive": [("files.zip", "application/zip", _ARCHIVE)],
+    "broken archive": [("broken.zip", "application/zip", _ARCHIVE[:20])],
+    "260 files": [(f"note-{number}.txt", "text/plain", b"x") for number in range(260)],
+    "picture": [("dot.png", "image/png", base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC"))],
 }
 #: Stands in for the speech recognition of the browser, which needs a service of
 #: its maker. It behaves like the one of Chrome: it takes only one start at a
@@ -1196,8 +1203,8 @@ class Reader:
         self._use(target).select_option(label=text)
 
     def do_attach(self, file):
-        name, mime, data = FILES[file]
-        self.page.set_input_files("#ai-assistant-panel-file-input", {"name": name, "mimeType": mime, "buffer": data})
+        self.page.set_input_files("#ai-assistant-panel-file-input", [
+            {"name": name, "mimeType": mime, "buffer": data} for name, mime, data in FILES[file]])
         self.page.wait_for_timeout(500)
 
     def do_wait(self, seconds):

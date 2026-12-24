@@ -71,7 +71,7 @@ function page({ touch = false, language = 'en-US', takesTrack = true, secure = t
     const name = what.audio.deviceId ? what.audio.deviceId.exact : 'system'; opened.push(name);
     const track = { kind: 'audio', name, stop() { opened.push(name + ' closed'); } };
     return refuse ? Promise.reject({ name: refuse }) : Promise.resolve({ getAudioTracks: () => [track], getTracks: () => [track] }); } } };
-  const api = new Function('window', 'document', 'navigator', 'setTimeout', 'clearTimeout', 'Event', 'showNotification',
+  const api = new Function('window', 'document', 'navigator', 'setTimeout', 'clearTimeout', 'Event', 'showProblem',
     'micBtnEl', 'panel', 'shown', 'opened', `
     var hasSpeech = true, micSpaceShortcut = true, _micHoldMode = ${hold}, _micDeviceId = '${chosen}';
     function _hapticFeedback() {} function _syncMicDeviceUI() {}

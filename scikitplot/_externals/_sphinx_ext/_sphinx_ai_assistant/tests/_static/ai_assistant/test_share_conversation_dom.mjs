@@ -69,7 +69,7 @@ globalThis._probeGlobalShareStatus=(url,cb)=>cb({status:globalStatus,ok:globalSt
 globalThis._buildModelInfo=()=>({}); globalThis._postTrainingContribution=()=>{}; globalThis._remotePost=()=>{};
 globalThis._conversationArtifactFilename=(0,eval)('('+extract('_conversationArtifactFilename')+')');
 globalThis._saveConversationFile=(0,eval)('(async '+extract('_saveConversationFile')+')');
-globalThis.showNotification=(msg,err)=>notices.push({msg,err}); globalThis._copyAndSay=v=>copied.push(v);
+globalThis.showNotification=(msg)=>notices.push({msg,err:false}); globalThis.showProblem=(msg)=>notices.push({msg,err:true}); globalThis._copyAndSay=v=>copied.push(v);
 globalThis._createIconBtn=(suffix,label,icon)=>{const b=makeNode('button');b.id='x-'+suffix;b.setAttribute('aria-label',label);b.innerHTML=icon;return b};globalThis._buildSheetHamburgerBtn=()=>null;
 const _EXPORT_FORMATS=(0,eval)('('+extractArray('_EXPORT_FORMATS')+')');globalThis._EXPORT_FORMATS=_EXPORT_FORMATS;globalThis._getExportFormat=(0,eval)('('+extract('_getExportFormat')+')');globalThis._buildFmtSharePanel=(0,eval)('('+extract('_buildFmtSharePanel')+')');globalThis._buildConversationShareSheet=(0,eval)('('+extract('_buildConversationShareSheet')+')');
 let pass=0,fail=0;function t(n,g,w=true){if(g===w)pass++;else{fail++;console.log(`  FAIL ${n}\n       got  ${JSON.stringify(g)}\n       want ${JSON.stringify(w)}`)}}

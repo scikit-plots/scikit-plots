@@ -97,7 +97,7 @@ const menuOf = (opts) => { const all = walk(build(opts)); return { trigger: all.
     _buildConversationSnapshot: (o) => (empty ? null : { made: o }), _buildConvJsonString: JSON.stringify,
     _getConversationId: () => chat, _privacyPreflightReview: async (v, o) => { asked = o; return review(v); },
     _conversationArtifactFilename: (_r, f) => 'chat.' + f, _downloadBlob: (c, _m, n) => files.push(n + ' ' + c),
-    showNotification: (m) => said.push(m), _utf8ByteLength: (x) => x.length, _registerManagedConversationArtifact: (a) => ({ id: 1, ...a }),
+    showNotification: (m) => said.push(m), showProblem: (m) => said.push(m), _utf8ByteLength: (x) => x.length, _registerManagedConversationArtifact: (a) => ({ id: 1, ...a }),
   });
   globalThis._conversationContentPreset = (0, eval)('(' + extract('_conversationContentPreset') + ')');
   const save = (0, eval)('(async ' + extract('_saveConversationFile') + ')');

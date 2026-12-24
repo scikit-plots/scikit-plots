@@ -1,0 +1,71 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_messages_tell_problems or test_import_backpressure"
+  ],
+  "mutations": [
+    {
+      "label": "a problem sounds like news",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "function showProblem(message) { _showMessage(message, true); }",
+      "new": "function showProblem(message) { _showMessage(message, false); }"
+    },
+    {
+      "label": "news sounds like a problem",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_showMessage(message, false, duration); }",
+      "new": "_showMessage(message, true, duration); }"
+    },
+    {
+      "label": "a broken ZIP is good news",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "showProblem('ZIP browsing was blocked",
+      "new": "showNotification('ZIP browsing was blocked"
+    },
+    {
+      "label": "a ZIP that was read is a problem",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "showNotification('ZIP inventory ready.",
+      "new": "showProblem('ZIP inventory ready."
+    },
+    {
+      "label": "a bare false is back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "showNotification('Preview removed')",
+      "new": "showNotification('Preview removed', false)"
+    },
+    {
+      "label": "a bare true is back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "showProblem('Nothing to share yet')",
+      "new": "showProblem('Nothing to share yet', true)"
+    },
+    {
+      "label": "a file that could not be added is good news",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "showProblem('One or more files could not",
+      "new": "showNotification('One or more files could not"
+    },
+    {
+      "label": "files that are left out are no problem when others went along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(skipped ? showProblem : showNotification)(parts",
+      "new": "(skipped && !added ? showProblem : showNotification)(parts"
+    },
+    {
+      "label": "a skill without some of its sources is complete",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(validationResult.errors.length || skipped ? showProblem",
+      "new": "(validationResult.errors.length ? showProblem"
+    }
+  ]
+}

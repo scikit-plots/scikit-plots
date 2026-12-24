@@ -1744,8 +1744,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "run8-self-contained-removal-overclaims-revocation",
         "why": "A self-contained URL already copied elsewhere cannot be revoked; removal copy must never imply remote deletion.",
-        "find": "                showNotification('Removed from this list. Copies you have sent cannot be taken back.', false);",
-        "replace": "                showNotification('Link deleted everywhere and revoked.', false);",
+        "find": "                showNotification('Removed from this list. Copies you have sent cannot be taken back.');",
+        "replace": "                showNotification('Link deleted everywhere and revoked.');",
         "harness": "_static/ai_assistant/test_share_conversation_dom.mjs",
     },
     {

@@ -311,8 +311,8 @@
     {
       "label": "nobody hears that a damaged chat was removed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (raw) showNotification('The chat of this tab",
-      "new": "            if (false) showNotification('The chat of this tab"
+      "old": "            if (raw) showProblem('The chat of this tab",
+      "new": "            if (false) showProblem('The chat of this tab"
     },
     {
       "label": "a long chat needs its room twice to be put away",

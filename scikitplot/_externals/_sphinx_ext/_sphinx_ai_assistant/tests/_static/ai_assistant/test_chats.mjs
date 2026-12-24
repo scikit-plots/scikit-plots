@@ -51,7 +51,7 @@ function page(disk, tab = {}, options = {}) {
     sessionStorage: storage(tab, () => tab.room || Infinity),
     document: { visibilityState: 'visible', getElementById: () => null, addEventListener: (name, f) => { on[name] = f; } },
     _cfg: () => ({ project: 'docs', panelKeepChats: 'tab', ...options }), _storageScope: options.scope || '', _sessionId: 'S' + (++page.count),
-    showNotification: (text) => said.push(text), CustomEvent: class { constructor(name, more) { Object.assign(this, { name }, more); } }, _dispatchAssistantEvent: (event) => sent.push(event.detail.conversationId),
+    showNotification: (text) => said.push(text), showProblem: (text) => said.push(text), CustomEvent: class { constructor(name, more) { Object.assign(this, { name }, more); } }, _dispatchAssistantEvent: (event) => sent.push(event.detail.conversationId),
     _TRANSCRIPT_KEY: 'transcript', _TRANSCRIPT_COUNT_KEY: 'count', _DRAFT_KEY: 'draft', _FEEDBACK_STATE_KEY: 'ratings', _PINNED_PAGE_CONTEXT_KEY: 'pages', _ACTIVE_FEEDBACK_REVIEW_KEY: 'review',
     _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY: 'left-out', _ACTIVE_CONTRIBUTION_REVIEW_KEY: 'given', _TURN_RESOURCE_PERSIST_MAX_ITEMS: 24,
     _transcript: [], _feedbackStore: {}, _feedbackGivenSet: new Set(), _pinnedPageContexts: [], _pageContextConversationGeneration: 0, running: false,

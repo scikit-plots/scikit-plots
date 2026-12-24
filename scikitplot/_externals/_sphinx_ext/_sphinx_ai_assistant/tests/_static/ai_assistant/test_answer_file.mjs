@@ -26,7 +26,7 @@ function page(disk, options = {}) {
     window: { indexedDB: browserStore(disk, options.broken) }, setTimeout, Date, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     localStorage: { getItem: (k) => local[k] ?? null, setItem: (k, v) => { local[k] = v; }, removeItem: (k) => { delete local[k]; } },
     document: { getElementById: () => null }, crypto: globalThis.crypto, _persistEnabled: () => options.remember !== false,
-    _safeInt: (v, min, max, other) => (Number.isInteger(v) && v >= min && v <= max ? v : other), showNotification: (m) => said.push(m),
+    _safeInt: (v, min, max, other) => (Number.isInteger(v) && v >= min && v <= max ? v : other), showNotification: (m) => said.push(m), showProblem: (m) => said.push(m),
     _panelTurnEnsureActive() {}, _activityAddStep() {}, _capsOrigin: (u) => new URL(u).origin, _responseFailureError: async (r) => Object.assign(new Error('refused'), { code: r.code }),
     FileReader: class { readAsDataURL(b) { this.result = 'data:' + b.name; later(() => this.onload()); } },
     createImageBitmap: async (b) => { if (b.bad) throw new Error('bad'); return { width: 4, height: 3, close() {} }; },

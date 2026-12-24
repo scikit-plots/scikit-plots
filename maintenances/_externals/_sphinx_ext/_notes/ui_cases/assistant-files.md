@@ -156,6 +156,20 @@ One entry only answered that it is off, and a phone was told to press Alt and U 
 
 </details>
 
+<details><summary><code>files.archive-is-read</code> (normal) A ZIP that can be read is good news</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `archive`
+5. Press the button **Details files.zip**
+6. Press the button **Inspect contents**
+7. → `.ai-assistant-notification:not(.error)` says `ZIP inventory ready.`
+
+</details>
+
 <details><summary><code>pages.left-out</code> (edge) A page that was left out is not sent, also after a reload, until it is added again</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -258,6 +272,18 @@ A draft of AI Learn is on the page, but the site did not publish it. Asked every
 
 </details>
 
+<details><summary><code>files.more-than-fit</code> (edge) Files that do not fit any more are told as a problem</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `260 files`
+5. → `.ai-assistant-notification.error` says `Only the first 256 selected file(s) were added.`
+
+</details>
+
 <details><summary><code>pages.picture-the-model-cannot-read</code> (failure) A picture that the model cannot read: the reader learns why, and can ask without it</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -281,6 +307,20 @@ It said only “Please retry”, and to try again never helps here (until 23 Dec
 15. Wait 1.5 s
 16. → `.ai-assistant-panel-bubble--assistant >> nth=-1` says `of the test model.`
 17. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>files.archive-is-broken</code> (failure) A ZIP that cannot be read is told as a problem</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `broken archive`
+5. Press the button **Details broken.zip**
+6. Press the button **Inspect contents**
+7. → `.ai-assistant-notification.error` says `ZIP browsing was blocked`
 
 </details>
 
