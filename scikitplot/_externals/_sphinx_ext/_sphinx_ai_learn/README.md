@@ -110,11 +110,28 @@ extension-owned RST, prunes only stale extension-owned RST, and records the
 semantic content digest for Sphinx environment invalidation.
 
 Every line of a list in *Continue Learning* is a question that a reader can press (`answer.js`). The answer opens
-in a view of its own, at `#ask=<the question>` on the same page, because the model reads the texts and the source
-notes of this page. A press on the page asks the model; an address that somebody opens, shares or reloads shows
+in a view of its own, at `#ask=<the question>` on the same page, because the model reads the texts of this page, its
+sources and the records about the question. A press on the page asks the model; an address that somebody opens, shares or reloads shows
 the kept answer or a button. Answers are entries of the reader's drafts, on this device. A reader can also type a
 question, ask on below an answer, save it as Markdown and bookmark it. Without an AI service the questions can be
 copied. A site needs no setting and no file for it.
+
+*Explore a topic* stands above every record (`explore.js`). **Search** takes a word, a question in ordinary words or
+the address of a source, and shows the records that are about it, the best one first, and then what the best one is
+linked to. It runs in the page and asks no model. It knows no subject: what counts is how rare a word is among the
+records of the site, so it works for owls and fire drills as for regression. A record with less than half of the
+question is only offered as near, and words that no record has are named.
+
+- **Research** opens the best record and has the answer written there, from the page, its sources and the other
+  records about the question. They are numbered below the answer. Where no model can answer, there is only *Search*.
+- **Nothing found** gives no answer. The reader can start the topic, or add the source, with the question or the
+  address filled in (`#idea=`, `#address=`), if the site has that page, or search the whole site.
+- **Recent** opens with the empty field: the questions that were answered on this device, each with its page. A search
+  leaves nothing behind.
+
+The records come from `_static/learn-records.js`, written at the end of a build with the texts of all records and read
+once, when somebody searches. The small words of a question (how, which) come from the search of Sphinx for the
+language of the site, and a list of English ones in `_explorer.py`.
 
 Below the questions a reader can have 1 to 100 more written (`questions.js`), in groups of 5 or 10 because a model
 cuts a long reply. One skill makes them for every topic, `NEXT_QUESTIONS` in `_registry.py`; the section draft of

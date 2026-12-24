@@ -680,6 +680,49 @@ End`
 
 </details>
 
+<details><summary><code>learn.explore-question</code> (normal) Ask in ordinary words, read what is found, have the answer written, find it again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. Type into the field **Explore a topic**: `How do Gaussian processes give uncertainty?`
+3. Press the button **Explore →**
+4. → `[data-topic-search]` says `Gaussian Processes`
+5. → `[data-topic-search]` says `records found.`
+6. → 0 request(s) went to the chat service since the page was opened
+7. Press the button **Research this question**
+8. → `.learn-answer h1` is visible
+9. → the address contains `#ask=`
+10. → `.learn-answer` says `Records used`
+11. → 1 request(s) went to the chat service since the page was opened
+12. Reload the page
+13. → `.learn-answer h1` is visible
+14. → 1 request(s) went to the chat service since the page was opened
+15. Open the page *a topic*
+16. Press the field **Explore a topic**
+17. → `[data-recent]` says `How do Gaussian processes give uncertainty?`
+18. → `[data-recent]` says `Gaussian Processes`
+19. → `[data-recent]` is inside the window and nothing covers it
+20. Press `[data-recent] a`
+21. → `.learn-answer h1` is visible
+22. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.explore-research</code> (normal) Research goes to the best record at once</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Type into the field **Explore a topic**: `How do Gaussian processes give uncertainty?`
+3. Choose `Research` in the field **Mode**
+4. Press the button **Explore →**
+5. → `.learn-answer h1` is visible
+6. → `.learn-answer` says `Back to Gaussian Processes`
+7. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
 <details><summary><code>learn.answer</code> (normal) Press a question, read its answer, ask on, and come back</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
@@ -1053,6 +1096,51 @@ The public template has no AI service.
 11. Press `[data-overview-generate]`
 12. → `[data-overview] .learn-drafts-shown` says `Draft 1`
 13. → `[data-overview-result]` is visible
+
+</details>
+
+<details><summary><code>learn.explore-nothing</code> (edge) Nothing is found: no answer is made up, and a new topic can be started</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. Type into the field **Explore a topic**: `What is a volcano?`
+3. Choose `Research` in the field **Mode**
+4. Press the button **Explore →**
+5. → `[data-topic-search]` says `AI Learn has nothing about this yet`
+6. → `[data-topic-search]` says `No record has “volcano”`
+7. → 0 request(s) went to the chat service since the page was opened
+8. Press the link **Create a topic**
+9. → `[data-record-brief]` holds `What is a volcano?`
+10. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.explore-empty</code> (edge) An empty field is refused, and Escape closes the list of questions</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Press the button **Explore →**
+3. → there are 0 of `[data-topic-search] .learn-explore-title`
+4. Type into the field **Explore a topic**: `bayesian`
+5. Press the key `Enter`
+6. → `[data-topic-search]` says `Bayesian Regression`
+
+</details>
+
+<details><summary><code>learn.explore-no-service</code> (edge) Without an AI service there is only the search</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+The public template has no AI service.
+
+1. Open the page *a topic*
+2. → the field **Mode** is not visible
+3. Type into the field **Explore a topic**: `How do Gaussian processes give uncertainty?`
+4. Press the button **Explore →**
+5. → `[data-topic-search]` says `Gaussian Processes`
+6. → the button **Research this question** is not visible
 
 </details>
 

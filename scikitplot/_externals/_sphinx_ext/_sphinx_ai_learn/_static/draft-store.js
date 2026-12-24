@@ -183,6 +183,17 @@
       onChange: listener => { listeners.add(listener); return () => listeners.delete(listener); },
     };
   }
+  /**
+   * What the reader keeps of one sort on all pages of a site, newest first: a scope is
+   * `site:record:sort`, and `about` is the record. Rejected where the browser stores nothing.
+   */
+  async function across(site, sort) {
+    const begins = `${site}:`, ends = `:${sort}`, db = await database();
+    const rows = await asked(db.transaction(STORE).objectStore(STORE).getAll());
+    return rows.filter(row => readable(row) && row.scope.startsWith(begins) && row.scope.endsWith(ends))
+      .map(row => ({...row, stored: true, about: row.scope.slice(begins.length, -ends.length)}))
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  }
   const dateOf = row => {
     try { return new Date(row.created_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}); } catch { return ''; }
   };
@@ -230,5 +241,5 @@
       select.value = id; label.hidden = !rows.length;
     };
   }
-  window.AI_LEARN_DRAFTS = {open, dateOf, notStored, bindAgain, bindShown, MAX_ROWS};
+  window.AI_LEARN_DRAFTS = {open, across, dateOf, notStored, bindAgain, bindShown, MAX_ROWS};
 })();

@@ -1386,6 +1386,111 @@
    ]
   },
   {
+   "id": "learn.explore-question",
+   "title": "Ask in ordinary words, read what is found, have the answer written, find it again",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "fill | label: Explore a topic | How do Gaussian processes give uncertainty?",
+    "click | button: Explore →",
+    "says | css: [data-topic-search] | Gaussian Processes",
+    "says | css: [data-topic-search] | records found.",
+    "sent | chat | 0",
+    "click | button: Research this question",
+    "see | css: .learn-answer h1",
+    "address | #ask=",
+    "says | css: .learn-answer | Records used",
+    "sent | chat | 1",
+    "reload",
+    "see | css: .learn-answer h1",
+    "sent | chat | 1",
+    "open | a topic",
+    "click | label: Explore a topic",
+    "says | css: [data-recent] | How do Gaussian processes give uncertainty?",
+    "says | css: [data-recent] | Gaussian Processes",
+    "reachable | css: [data-recent]",
+    "click | css: [data-recent] a",
+    "see | css: .learn-answer h1",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.explore-research",
+   "title": "Research goes to the best record at once",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "fill | label: Explore a topic | How do Gaussian processes give uncertainty?",
+    "choose | label: Mode | Research",
+    "click | button: Explore →",
+    "see | css: .learn-answer h1",
+    "says | css: .learn-answer | Back to Gaussian Processes",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.explore-nothing",
+   "title": "Nothing is found: no answer is made up, and a new topic can be started",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "fill | label: Explore a topic | What is a volcano?",
+    "choose | label: Mode | Research",
+    "click | button: Explore →",
+    "says | css: [data-topic-search] | AI Learn has nothing about this yet",
+    "says | css: [data-topic-search] | No record has “volcano”",
+    "sent | chat | 0",
+    "click | link: Create a topic",
+    "holds | css: [data-record-brief] | What is a volcano?",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.explore-empty",
+   "title": "An empty field is refused, and Escape closes the list of questions",
+   "kind": "edge",
+   "steps": [
+    "open | a topic",
+    "click | button: Explore →",
+    "count | css: [data-topic-search] .learn-explore-title | 0",
+    "fill | label: Explore a topic | bayesian",
+    "press | Enter",
+    "says | css: [data-topic-search] | Bayesian Regression"
+   ]
+  },
+  {
+   "id": "learn.explore-no-service",
+   "title": "Without an AI service there is only the search",
+   "kind": "edge",
+   "sites": [
+    "many"
+   ],
+   "why": "The public template has no AI service.",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "not-see | label: Mode",
+    "fill | label: Explore a topic | How do Gaussian processes give uncertainty?",
+    "click | button: Explore →",
+    "says | css: [data-topic-search] | Gaussian Processes",
+    "not-see | button: Research this question"
+   ]
+  },
+  {
    "id": "learn.answer",
    "title": "Press a question, read its answer, ask on, and come back",
    "kind": "normal",

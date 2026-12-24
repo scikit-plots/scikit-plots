@@ -1317,7 +1317,12 @@ def resolve(  # ruff: ignore[too-many-branches]
         return
     catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
     for marker in doctree.findall(PageMarker):
-        marker["payload"]["search"] = [
+        subject = marker["subject"]
+        used = {c["source_id"] for s in subject["sections"] for c in s["citations"]}
+        used.update(subject["related"])
+        # Only what the drafts of this page name. All records are in learn-records.js: a copy
+        # in every page made a site grow with the square of its records.
+        marker["payload"]["records"] = [
             {
                 "id": s["id"],
                 "title": s["title"],
@@ -1329,6 +1334,7 @@ def resolve(  # ruff: ignore[too-many-branches]
                 "href": record_href(app, docname, s),
             }
             for s in catalog.values()
+            if s["id"] in used
         ]
     for image in doctree.findall(nodes.image):
         if image.get("learn_place"):
@@ -1671,6 +1677,7 @@ def setup_pages(app):
     # studios (615-619), which read its answers.
     app.add_js_file("studio-status.js", defer="defer", priority=614)
     app.add_js_file("media-generation.js", defer="defer", priority=615)
+    app.add_js_file("explore.js", defer="defer", priority=615)
     app.add_js_file("answer.js", defer="defer", priority=616)
     app.add_js_file("questions.js", defer="defer", priority=617)
     app.add_js_file("record-generation.js", defer="defer", priority=619)

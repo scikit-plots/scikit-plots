@@ -18,7 +18,16 @@ def record(kind, name, day=1, **more):
     }
 
 
-def app(records, media=True, builder="html", images=None, pages=None, stores=None):
+class Environment(SimpleNamespace):
+    """Of the search index of Sphinx only the list of small words is used, so the index is empty."""
+
+    def __getattr__(self, name):
+        if name.startswith("_search_index_"):
+            return {}
+        raise AttributeError(name)
+
+
+def app(records, media=True, builder="html", images=None, pages=None, stores=None, language="en"):
     """
     What the lists use of Sphinx.
 
@@ -44,8 +53,8 @@ def app(records, media=True, builder="html", images=None, pages=None, stores=Non
             format="html", imagedir="_images", get_target_uri=target,
             get_relative_uri=lambda here, there: relative_uri(target(here), target(there)),
         ),
-        config=SimpleNamespace(ai_learn_content_root="learn-ai", ai_learn_media=media),
-        env=SimpleNamespace(found_docs=found, images=images or {}),
+        config=SimpleNamespace(ai_learn_content_root="learn-ai", ai_learn_media=media, language=language, html_search_language=None, html_search_options={}),
+        env=Environment(found_docs=found, images=images or {}, domains=None, version=None),
         _ai_learn_catalog={"subjects": records},
         _ai_learn_stores=media_stores(stores or {}),
         _ai_learn_routes=routes,

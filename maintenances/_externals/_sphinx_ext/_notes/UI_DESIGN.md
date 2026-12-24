@@ -77,11 +77,19 @@ asks for something else.
   play in its place (#1396) told nobody anything and was taken back.
 - The frame loads with the page, so rule 8 does not apply to it. An author who wants less tracking has `:privacy_mode:`.
 
+### Explore a topic
+
+- A search shows records and never an answer of a model. An answer is one more press, on the page of the best record.
+- Nothing found is said as it is, with the words that no record has. No unrelated list fills the place, and no answer
+  is written without a record: a gap is the start of a new topic.
+- An empty field is refused by the browser itself, in the language of the reader.
+- *Recent* opens with the empty field and goes with the first letter. It holds answered questions, no searches.
+
 ### A question of Continue Learning
 
 - A press opens the answer and starts it: no second button. Opening, sharing or reloading its address asks nobody.
-- The answer takes the place of the page, with a way back to the question. It has a title, headings, the sources of the
-  page, and says that nobody has checked it. Its last part names what the page does not say.
+- The answer takes the place of the page, with a way back to the question. It has a title, headings, the records it
+  was written from, and says that nobody has checked it. Its last part names what the page does not say.
 - New questions stand first in the reader's own list, each with its origin. The published ones stay above it, untouched.
 - A failure keeps the question and every answer above it, and offers *Try again*, another model, and a copy.
 

@@ -517,6 +517,21 @@ def test_a_list_leads_to_every_record_and_so_does_its_catalog(tmp_path, builder)
     assert len(rows) == 20 and all((out / row["href"] / ("" if row["href"].endswith(".html") else "index.html")).is_file() for row in rows)
     assert 'href="' + ("page-2.html" if builder == "html" else "page-2/") + '">Next page' in first.read_text(encoding="utf-8")
 
+    # Explore a topic, above every record: its file, and the page where a new topic starts.
+    record = first.parent / words(first, "a")[0][0]
+    record = record if builder == "html" else record / "index.html"
+    html = record.read_text(encoding="utf-8")
+    address = re.search(r'data-records="([^"?]+)\?v=([0-9a-f]{8})"', html)
+    raw = (record.parent / address[1]).resolve().read_bytes()
+    assert hashlib.sha256(raw).hexdigest()[:8] == address[2]
+    found = json.loads(raw.split(b"=", 1)[1].rstrip(b";\n"))["rows"]
+    assert len(found) == 20 and all(row["page"] and row["href"] in {row["href"] for row in rows} for row in found)
+    new = re.search(r'data-new-topic="([^"]+)"', html)[1]
+    assert (record.parent / new / ("" if builder == "html" else "index.html")).resolve().is_file()
+    assert 'data-new-source="#"' in html, "this site has no page that makes a source"
+    # A page holds the records that it names, not all of them.
+    assert json.loads(html.split('class="learn-page-data">', 1)[1].split("</script>", 1)[0])["records"] == []
+
 
 def test_vendored_namespace_fixture(tmp_path):
     result, _, _ = build(tmp_path, namespace="scikitplot._externals._sphinx_ext")

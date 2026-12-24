@@ -49,7 +49,7 @@ def page(revision="r1"):
                  f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>'
                  + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
-    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "search": [], "evidence_sources": []}
+    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "records": [], "evidence_sources": []}
     html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"]
     return "".join(html)
 

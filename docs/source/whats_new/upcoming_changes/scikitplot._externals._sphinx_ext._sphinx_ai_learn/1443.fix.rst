@@ -1,0 +1,2 @@
+- The page of a record holds the data of the records that it names, instead of those of the whole site. All pages of a site with 618 pages
+  carry 33 KB of them instead of 8.6 MB.

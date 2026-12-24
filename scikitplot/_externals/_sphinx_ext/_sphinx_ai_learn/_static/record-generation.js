@@ -46,6 +46,12 @@
       archive:(id,on)=>drafts.update(id,{state:on?'archived':drafts.rows().find(row=>row.id===id)?.message?'sent':'draft'}),remove:id=>deleteDraft(id)}})||null;
     ui()?.bindPublicationCredit?.(root,{storageKey:`learn-publication-credit:v1:${data.site_id||'default'}:record:${kind}`});
     const params=new URLSearchParams(location.search),attachment={subject_id:String(params.get('subject')||'').slice(0,64),section_id:String(params.get('section')||'').slice(0,64)};
+    // Explore a topic found nothing: the question, or the address of the source, comes along behind the #.
+    const brought=new URLSearchParams(String(location.hash||'').slice(1));
+    for(const [name,selector,most] of [['idea','[data-record-brief]',600],['address','[data-generation-context-url]',2048]]){
+      const field=one(root,selector),value=String(brought.get(name)||'').slice(0,most);
+      if(field&&value&&!field.value){field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));}
+    }
     function validGeneratedDraft(value){return !!(value&&typeof value==='object'&&!Array.isArray(value)&&typeof value.title==='string'&&value.title.length<=200&&((kind==='topic-prompt'&&value.contract==='learn.topic-prompt-draft.v1')||(kind==='skill'&&value.contract==='learn.skill-draft.v1')||(!['topic-prompt','skill'].includes(kind)&&value.contract==='learn.record-creation-draft.v1'&&value.kind===kind)));}
     const reviewed=one(root,'[data-record-metadata-reviewed]'),pubStatus=one(root,'[data-record-publication-status]'),pubLink=one(root,'[data-record-publication-link]'),unsent=pubStatus?.textContent||'';
     function openDraft(id,show){

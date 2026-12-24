@@ -125,14 +125,6 @@
       target.scrollIntoView();
     }
     window.addEventListener('hashchange',revealHash);revealHash();
-    const search=one(page,'[data-topic-search]'), results=one(search,'[data-search-results]');
-    search?.addEventListener('submit',event=>{
-      event.preventDefault();const query=search.elements.q.value.trim().toLowerCase();results?.replaceChildren();
-      if(search.elements.mode.value!=='search'){results.append(text('p','Research generation will be available when the AI connection is configured. Search remains available now.'));return;}
-      const matches=data.search.filter(s=>[s.id,s.title,s.summary,s.url,s.publisher,...s.domains].join(' ').toLowerCase().includes(query)).slice(0,10);
-      for(const match of matches){results.append(safeLink(match.title,match.href));}
-      if(!matches.length)results?.append(text('p','No matching topic in this snapshot. Create a custom topic from the Topics page.'));
-    });
     } catch (error) {
       console.error('AI Learn: detail-page interaction initialization failed.', error);
       const message=one(page,'.learn-message');

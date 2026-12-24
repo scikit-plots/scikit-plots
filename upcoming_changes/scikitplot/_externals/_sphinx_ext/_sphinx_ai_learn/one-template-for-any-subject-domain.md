@@ -59,9 +59,9 @@ code to become anything else.
   That is the materializer alone. The whole build, measured on 2026-12-23 with
   402 generated Sources of 5 files each: 285 s, a peak of 3.6 GiB, 2,171 pages,
   419 MiB. The content of the public Learn site, 50 records: 35 s, 0.5 GiB,
-  697 pages, 74 MiB. Every record page holds a search index of the whole
-  catalog, 149 of its 271 KiB with 402 Sources, so a site grows with the square
-  of its records.
+  697 pages, 74 MiB. Since then a record page holds only the records that it names: 33 KiB instead of 8.6 MiB for
+  all pages of the test site `many`. What *Explore a topic* searches is one file, loaded with the first search:
+  2.0 MB and 0.2 s for 1,000 records, 10 MB and 1 s for 5,000.
 - **The library holds the catalog too.** Bookmarks, Collections and the three collections each contain the whole catalog, about 270 bytes a
   record: 7.6 of 37 KiB with 28 records, 2.7 MiB with 10,000.
 - **Years of re-generation.** `MAX_SECTION_GENERATIONS` is 32 per section. A

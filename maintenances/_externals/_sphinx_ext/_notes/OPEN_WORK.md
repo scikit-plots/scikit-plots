@@ -14,7 +14,6 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents and refusals are misreported |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4f | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
-| 4 | `_sphinx_ai_learn/topic-pages-are-mostly-empty-sections.md` | the questions at the end of a topic cannot be asked, and *Research* in its search box does nothing |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
 | 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |

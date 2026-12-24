@@ -26,7 +26,7 @@
     return value;
   }
   function contextFor(data,spec,section,originalBody){
-    const subject=data.subject||{},rows=Array.isArray(data.search)?data.search:[],byId=new Map(rows.map(row=>[row.id,row]));
+    const subject=data.subject||{},rows=Array.isArray(data.records)?data.records:[],byId=new Map(rows.map(row=>[row.id,row]));
     const sourceRows=Array.isArray(data.evidence_sources)?data.evidence_sources:[],sourceMap=new Map(sourceRows.map(row=>[row.id,row]));
     const rawSections=Array.isArray(subject.sections)?subject.sections:[];
     const raw=rawSections.find(row=>row&&row.id===spec.id)||null;
