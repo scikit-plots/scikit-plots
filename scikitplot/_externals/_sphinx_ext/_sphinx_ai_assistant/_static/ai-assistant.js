@@ -1763,6 +1763,8 @@
      */
     var ICONS = {
         minimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        // Lines of text with a bar beside them: a passage.
+        marked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M9 7h11M9 12h11M9 17h6"/></svg>',
         // Six dots: "this can be dragged".
         grip: '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></svg>',
         moveAcross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg>',
@@ -3516,6 +3518,7 @@
             }
             _bindChats();
             _followStoredJobs();
+            _bindMarkedText();
             // "Back" can bring a page as it was left, with an older state.
             window.addEventListener('pageshow', function (event) { if (event.persisted) _syncOpenPanel(); });
         }
@@ -6715,6 +6718,15 @@
     /** Long enough to read: 3 seconds, more for a long text, 10 at most. */
     function _notificationDuration(message) {
         return Math.min(10000, Math.max(3000, String(message).length * 70));
+    }
+
+    /** Say what can be seen without a message. */
+    function _tellScreenReader(message) {
+        var region = _notificationRegion(false), el = document.createElement('span');
+        el.className = 'ai-assistant-visually-hidden';
+        el.textContent = message;
+        setTimeout(region.appendChild.bind(region, el), 0);
+        setTimeout(function () { el.remove(); }, 3000);
     }
 
     /**
@@ -12679,6 +12691,7 @@
                     name: name,
                     badge: _attachmentExtension(name),
                     kind: 'replay',
+                    sourceKind: name.indexOf(_MARKED_NAME) === 0 ? 'marked' : '',
                     size: 0,
                     lineCount: 0,
                     included: included,
@@ -16640,17 +16653,18 @@
         requestAnimationFrame(function () { if (st.search) st.search.focus(); });
     }
 
-    /** A page that goes, or went, with a question: a line with its name, which opens what goes of it. */
+    /** A page or a marked text that goes, or went, with a question: a line with its name, which opens what goes of it. */
     function _pageChip(page) {
-        var chip = document.createElement('span');
+        var chip = document.createElement('span'), marked = page.sourceKind === 'marked';
+        var name = marked ? '\u201c' + page.name.slice(_MARKED_NAME.length).replace(/\.md$/, '') + '\u201d' : page.name;
         chip.className = 'ai-assistant-panel-page-chip';
         var open = document.createElement('button');
         open.type = 'button';
         open.className = 'ai-assistant-panel-page-chip-name';
-        open.title = page.name;
+        open.title = name;
         open.setAttribute('aria-label', _attachmentInteractionAria(page));
-        open.innerHTML = page.contextRole === 'current' ? ICONS.terms : ICONS.pin;
-        open.appendChild(document.createElement('span')).textContent = page.name;
+        open.innerHTML = marked ? ICONS.marked : page.contextRole === 'current' ? ICONS.terms : ICONS.pin;
+        open.appendChild(document.createElement('span')).textContent = name;
         open.addEventListener('click', function () {
             if (!page.loading) { _openAttachmentPreview(page, open); return; }
             open.disabled = true;
@@ -16664,7 +16678,7 @@
         return chip;
     }
 
-    /** Show in the composer which pages go with the questions. */
+    /** Show in the composer which pages and marked texts go with the questions. */
     function _renderPageChips(pages) {
         var row = document.getElementById('ai-assistant-panel-pages');
         if (!row) return;
@@ -16674,14 +16688,15 @@
             var chip = _pageChip(page), leave = document.createElement('button');
             leave.type = 'button';
             leave.className = 'ai-assistant-panel-page-chip-leave';
-            leave.title = page.contextRole === 'current' ? 'Leave this page out' : 'Unpin this page';
+            var marked = page.sourceKind === 'marked';
+            leave.title = marked ? 'Leave this text out' : page.contextRole === 'current' ? 'Leave this page out' : 'Unpin this page';
             leave.setAttribute('aria-label', leave.title + ': ' + page.name);
             leave.innerHTML = ICONS.close;
             leave.addEventListener('click', function () {
                 _removeComposerResourceItem(page);
                 _renderComposerAttachments();
                 _renderAttachmentManagerList();
-                showNotification(page.contextRole === 'current'
+                if (!marked) showNotification(page.contextRole === 'current'
                     ? 'This page does not go with your questions any more. \u201c+\u201d adds it again.' : 'Unpinned.', false);
                 // The button that was pressed is gone.
                 var input = document.getElementById('ai-assistant-panel-input');
@@ -16692,12 +16707,16 @@
         });
     }
 
+    /** A page or a marked text is a line, everything else a card. */
+    function _hasChip(item) { return item.kind === 'page' || item.sourceKind === 'marked'; }
+
     function _renderComposerAttachments() {
         var tray = document.getElementById('ai-assistant-panel-attachments');
         if (!tray) return;
         var items = _contextShelfItems();
-        _renderPageChips(items.filter(function (item) { return item.kind === 'page'; }));
-        items = items.filter(function (item) { return item.kind !== 'page'; });
+        _renderPageChips(items.filter(_hasChip));
+        items = items.filter(function (item) { return !_hasChip(item); });
+        var files = _composerAttachments.filter(function (item) { return item && !_hasChip(item); });
         var previousCount = Number(tray.getAttribute('data-attachment-count') || 0);
         var previousScrollLeft = Math.max(0, tray.scrollLeft || 0);
         while (tray.firstChild) tray.removeChild(tray.firstChild);
@@ -16712,16 +16731,16 @@
         }
         tray.hidden = false;
         _bindAttachmentTrayScrolling(tray);
-        var largeBatch = _composerAttachments.length > _TURN_RESOURCE_VISIBLE_MAX_ITEMS;
+        var largeBatch = files.length > _TURN_RESOURCE_VISIBLE_MAX_ITEMS;
         var visibleComposer = largeBatch
-            ? _composerAttachments.slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS)
-            : _composerAttachments.slice();
-        var hiddenComposerCount = Math.max(0, _composerAttachments.length - visibleComposer.length);
+            ? files.slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS)
+            : files.slice();
+        var hiddenComposerCount = Math.max(0, files.length - visibleComposer.length);
 
         if (largeBatch) {
             var summary = document.createElement('div');
             summary.className = 'ai-assistant-panel-attachment-batch-summary';
-            var counts = _composerAttachments.reduce(function (acc, item) {
+            var counts = files.reduce(function (acc, item) {
                 if (!item) return acc;
                 if (item.kind === 'text') acc.text++;
                 if (item.rawEligible === true && item.kind !== 'text') acc.raw++;
@@ -16731,7 +16750,7 @@
             var summaryCopy = document.createElement('div');
             summaryCopy.className = 'ai-assistant-panel-attachment-batch-summary-copy';
             var summaryTitle = document.createElement('strong');
-            summaryTitle.textContent = _composerAttachments.length + ' staged';
+            summaryTitle.textContent = files.length + ' staged';
             var summaryMeta = document.createElement('span');
             summaryMeta.textContent = counts.text + ' text-context · ' + counts.raw + ' raw-resource' +
                 (counts.blocked ? ' · ' + counts.blocked + ' not transportable' : '');
@@ -16754,7 +16773,7 @@
             tray.appendChild(summary);
         }
 
-        var thumbnailBudget = _composerAttachments.length > _ATTACHMENT_LARGE_BATCH_THRESHOLD
+        var thumbnailBudget = files.length > _ATTACHMENT_LARGE_BATCH_THRESHOLD
             ? _ATTACHMENT_THUMBNAIL_LARGE_MAX
             : _ATTACHMENT_THUMBNAIL_NORMAL_MAX;
         var thumbnailsUsed = 0;
@@ -16829,7 +16848,7 @@
             tray.appendChild(tile);
         });
         if (hiddenComposerCount) {
-            _composerAttachments.slice(visibleComposer.length).forEach(function (item) {
+            files.slice(visibleComposer.length).forEach(function (item) {
                 if (item && item.kind === 'image' && _attachmentPreviewState.item !== item) {
                     _attachmentRevokeObjectUrl(item);
                 }
@@ -42982,7 +43001,7 @@
         pagesRow.id = 'ai-assistant-panel-pages';
         pagesRow.className = 'ai-assistant-panel-pages';
         pagesRow.setAttribute('role', 'group');
-        pagesRow.setAttribute('aria-label', 'Pages that go with your questions');
+        pagesRow.setAttribute('aria-label', 'What goes with your question');
         pagesRow.hidden = true;
         inputGroup.appendChild(pagesRow);
         inputGroup.appendChild(input);
@@ -45927,6 +45946,126 @@
         }
     }
 
+    // ── Marked text of the page ───────────────────────────────────────────────
+    //
+    // A reader marks the part of the page that a question is about. It goes with
+    // the next question like a file that was added: with the same limits, the
+    // same check for secrets, and gone after it. Nothing is sent before Send.
+
+    var _MARKED_NAME = 'Marked text - ';
+
+    /**
+     * What the reader has marked in the content of this page, or null.
+     *
+     * The text is the one on the screen. Text that a page hides does not come
+     * along, so the reader knows what the model gets.
+     *
+     * @returns {{name: string, text: string, range: Range}|null}
+     */
+    function _markedText() {
+        var picked = window.getSelection();
+        if (_cfg().panelAskAboutMarked === false || !picked || !picked.rangeCount || picked.isCollapsed) return null;
+        var range = picked.getRangeAt(0), content = _resolveContentElement();
+        // The end may be past the content: three quick presses on the last
+        // paragraph mark up to the beginning of what follows.
+        var from = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+        if (!content || !from || !content.contains(from) ||
+                from.closest('[contenteditable], [class*="ai-assistant-"]') ||
+                /^(?:INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return null;
+        var text = picked.toString().replace(/^\s*\n|\s+$/g, '');
+        if (text.trim().length < 2) return null;
+        var heading = null;
+        content.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(function (one) {
+            if (one.compareDocumentPosition(from) & (Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_CONTAINED_BY)) heading = one;
+        });
+        var section = heading ? heading.textContent.replace(/\s*[\u00b6#]\s*$/, '').replace(/\s+/g, ' ').trim() : '';
+        var title = _currentContextPageTitle();
+        var fence = (text.match(/`{3,}/g) || []).concat('``').sort().pop() + '`';
+        var start = text.replace(/\s+/g, ' ').trim();
+        return {
+            range: range,
+            name: _MARKED_NAME + (start.length > 60 ? start.slice(0, 60).trim() + '\u2026' : start.replace(/\.$/, '')) + '.md',
+            text: 'The reader marked this on the page \u201c' + title + '\u201d' +
+                (section && section !== title ? ', section \u201c' + section + '\u201d' : '') + ', and asks about it:\n\n' +
+                (from.closest('pre') ? fence + '\n' + text + '\n' + fence : text) + '\n'
+        };
+    }
+
+    /** Put the marked text to the next question. Returns whether there was some. */
+    function _takeMarkedText() {
+        var marked = _markedText();
+        _hideMarkedOffer();
+        if (!marked) return false;
+        window.getSelection().removeAllRanges();
+        var file = new File([marked.text], marked.name, { type: 'text/markdown' });
+        var known = _composerAttachments.some(function (item) {
+            return item && item.sourceKind === 'marked' && item.name === _attachmentSafeName(marked.name) && item.size === file.size;
+        });
+        if (!known) _queueComposerFiles([{ file: file, sourceKind: 'marked' }]);
+        // Its line above the question shows it to everybody else.
+        _tellScreenReader('The marked text goes with your next question.');
+        return true;
+    }
+
+    var _markedOffer = null;       // the button beside the marked text
+
+    function _hideMarkedOffer() {
+        if (_markedOffer) _markedOffer.hidden = true;
+    }
+
+    /** Offer "Ask about this" below the end of the marked text. */
+    function _offerMarkedText() {
+        var marked = _markedText();
+        if (!marked) { _hideMarkedOffer(); return; }
+        if (!_markedOffer) {
+            _markedOffer = document.createElement('button');
+            _markedOffer.type = 'button';
+            _markedOffer.className = 'ai-assistant-marked-offer';
+            _markedOffer.innerHTML = ICONS.sparkleRight2NovaUpDown;     // ICONS constant — safe.
+            _markedOffer.appendChild(document.createElement('span')).textContent = 'Ask about this';
+            // A press would take the mark away before the click arrives.
+            _markedOffer.addEventListener('pointerdown', function (event) { event.preventDefault(); });
+            _markedOffer.addEventListener('mousedown', function (event) { event.preventDefault(); });
+            _markedOffer.addEventListener('click', function () { _hapticFeedback([8]); _openAIPanel(); });
+            document.body.appendChild(_markedOffer);
+        }
+        _markedOffer.hidden = false;
+        var lines = marked.range.getClientRects(), last = lines[lines.length - 1] || marked.range.getBoundingClientRect();
+        var wide = _markedOffer.offsetWidth, high = _markedOffer.offsetHeight;
+        // A finger needs room for the marks of the system at the end of the text.
+        var gap = window.matchMedia('(pointer: coarse)').matches ? 32 : 6;
+        var top = last.bottom + gap + high < window.innerHeight ? last.bottom + gap : last.top - gap - high;
+        top = Math.max(8, Math.min(top, window.innerHeight - high - 8));
+        var left = Math.max(8, Math.min(last.left, document.documentElement.clientWidth - wide - 8));
+        // Beside the open panel, not below it.
+        var panel = _aiPanelEl && _panelState() === 'open' ? _aiPanelEl.getBoundingClientRect() : null;
+        if (panel && left < panel.right && left + wide > panel.left && top < panel.bottom && top + high > panel.top) {
+            left = panel.left - wide - 8 >= 8 ? panel.left - wide - 8 : panel.right + 8;
+        }
+        _markedOffer.style.left = window.scrollX + left + 'px';
+        _markedOffer.style.top = window.scrollY + top + 'px';
+    }
+
+    function _bindMarkedText() {
+        // Isolated, the panel is a page of its own and does not see the text.
+        if (_cfg().panelAskAboutMarked === false || window.AI_ASSISTANT_ISOLATION_BRIDGE) return;
+        var timer = 0, pressed = false;
+        function later() {
+            clearTimeout(timer);
+            if (!pressed) timer = setTimeout(_offerMarkedText, 200);
+        }
+        document.addEventListener('selectionchange', later);
+        document.addEventListener('pointerdown', function (event) {
+            if (_markedOffer && _markedOffer.contains(event.target)) return;
+            pressed = true;
+            _hideMarkedOffer();
+        }, true);
+        ['pointerup', 'pointercancel'].forEach(function (name) {
+            document.addEventListener(name, function () { pressed = false; later(); }, true);
+        });
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape') _hideMarkedOffer(); });
+    }
+
     // ── The panel from page to page ───────────────────────────────────────────
 
     /** Set while the reader has the panel open in this tab. */
@@ -45992,6 +46131,7 @@
         // Do NOT remove this line — it is the canonical iOS Safari animation fix.
         void _aiPanelEl.offsetHeight; // eslint-disable-line no-void
         _aiPanelEl.classList.add('ai-assistant-panel--open');
+        if (!again) _takeMarkedText();
 
         var inp = document.getElementById('ai-assistant-panel-input');
         if (inp && again) _autoResizeInput(inp);
@@ -48608,17 +48748,20 @@
                 turnResourceRuntime || turnResourceSource
             );
             var turnPages = turnResourceManifest.items.filter(function (item) { return item.kind === 'page'; });
-            var turnFileCount = turnResourceManifest.totalCount - turnPages.length;
+            var turnMarked = turnResourceManifest.items.filter(function (item) { return item.sourceKind === 'marked'; });
+            var turnFileCount = turnResourceManifest.totalCount - turnPages.length - turnMarked.length;
             var turnAttachments = turnResourceManifest.items
-                .filter(function (item) { return item.kind !== 'page'; }).slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS);
+                .filter(function (item) { return !_hasChip(item); }).slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS);
             // The pages are named again only when they are not those of the question before.
             var earlierBubbles = body.querySelectorAll('.ai-assistant-panel-bubble--user');
             var earlierBubble = earlierBubbles[earlierBubbles.length - 1];
             bubble.setAttribute('data-pages', turnPages.map(function (item) { return item.sourceUrl; }).join(' '));
-            if (turnPages.length && !(earlierBubble && earlierBubble.getAttribute('data-pages') === bubble.getAttribute('data-pages'))) {
+            var turnChips = (earlierBubble && earlierBubble.getAttribute('data-pages') === bubble.getAttribute('data-pages')
+                ? [] : turnPages).concat(turnMarked);
+            if (turnChips.length) {
                 var pagesRow = document.createElement('div');
                 pagesRow.className = 'ai-assistant-panel-pages';
-                turnPages.forEach(function (item) { pagesRow.appendChild(_pageChip(item)); });
+                turnChips.forEach(function (item) { pagesRow.appendChild(_pageChip(item)); });
                 bubble.appendChild(pagesRow);
             }
             if (turnFileCount) {

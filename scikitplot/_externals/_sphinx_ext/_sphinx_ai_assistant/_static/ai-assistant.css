@@ -14106,6 +14106,7 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
   #ai-assistant-container,
   .ai-assistant-container,
   .ai-assistant-panel,
+  .ai-assistant-marked-offer,
   .ai-assistant-trigger,
   .ai-assistant-backdrop,
   .ai-assistant-dropdown,
@@ -17648,6 +17649,34 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
     line-height: 1.25;
     letter-spacing: 0.035em;
 }
+
+/* ── "Ask about this" beside marked text ─────────────────────────────────── */
+.ai-assistant-marked-offer {
+    z-index: 1021;
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.8rem;
+    border: 1px solid var(--pst-color-border, var(--color-foreground-border, #d8dce1));
+    border-radius: 999px;
+    background: var(--pst-color-surface, var(--color-background-secondary, #f6f8fa));
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #1f2328));
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.ai-assistant-marked-offer[hidden] { display: none; }
+.ai-assistant-marked-offer:hover { border-color: currentColor; }
+.ai-assistant-marked-offer:focus-visible { outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9)); }
+.ai-assistant-marked-offer svg { flex: none; width: 1rem; height: 1rem; }
+@media (pointer: coarse) { .ai-assistant-marked-offer { min-height: 2.75rem; } }
 
 /* The pages that go with the questions: always there, so a line for each and not a card. */
 .ai-assistant-panel-pages {

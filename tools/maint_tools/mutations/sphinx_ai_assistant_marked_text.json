@@ -1,0 +1,167 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_marked_text"
+ ],
+ "mutations": [
+  {
+   "label": "the setting does nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_cfg().panelAskAboutMarked === false || !picked",
+   "new": "!picked"
+  },
+  {
+   "label": "a menu of the site is offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "!content || !from || !content.contains(from) ||",
+   "new": "!content || !from ||"
+  },
+  {
+   "label": "our own controls are offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "from.closest('[contenteditable], [class*=\"ai-assistant-\"]') ||",
+   "new": ""
+  },
+  {
+   "label": "a text that is being written is offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "/^(?:INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')",
+   "new": "false"
+  },
+  {
+   "label": "one letter is offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (text.trim().length < 2) return null;",
+   "new": "if (!text.trim().length) return null;"
+  },
+  {
+   "label": "code loses its first indent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "replace(/^\\s*\\n|\\s+$/g, '');\n        if (text.trim()",
+   "new": "trim();\n        if (text.trim()"
+  },
+  {
+   "label": "code is no code",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(from.closest('pre') ? fence + '\\n' + text + '\\n' + fence : text)",
+   "new": "text"
+  },
+  {
+   "label": "a fence ends the code early",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(text.match(/`{3,}/g) || []).concat('``').sort().pop() + '`'",
+   "new": "'```'"
+  },
+  {
+   "label": "the section is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(section && section !== title ? ',",
+   "new": "(false ? ',"
+  },
+  {
+   "label": "the name of the page twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "section && section !== title ?",
+   "new": "section ?"
+  },
+  {
+   "label": "the name has no end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "start.length > 60 ? start.slice(0, 60)",
+   "new": "start.length > 60 ? start"
+  },
+  {
+   "label": "the mark stays and goes again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        window.getSelection().removeAllRanges();\n        var file",
+   "new": "        var file"
+  },
+  {
+   "label": "the same text twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (!known) _queueComposerFiles",
+   "new": "_queueComposerFiles"
+  },
+  {
+   "label": "a marked text is a card",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "item.kind === 'page' || item.sourceKind === 'marked'; }",
+   "new": "item.kind === 'page'; }"
+  },
+  {
+   "label": "the button is shown during the movement",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (!pressed) timer = setTimeout(_offer",
+   "new": "timer = setTimeout(_offer"
+  },
+  {
+   "label": "the button stays without a mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (!marked) { _hideMarkedOffer(); return; }",
+   "new": "if (!marked) return;"
+  },
+  {
+   "label": "the button hides itself",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (_markedOffer && _markedOffer.contains(event.target)) return;",
+   "new": ""
+  },
+  {
+   "label": "a press takes the mark away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_markedOffer.addEventListener('mousedown', function (event) { event.preventDefault(); });",
+   "new": "_markedOffer.addEventListener('mousedown', function () {});"
+  },
+  {
+   "label": "the marks of the system lie over it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": ".matches ? 32 : 6;",
+   "new": ".matches ? 6 : 6;"
+  },
+  {
+   "label": "no room below",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "last.bottom + gap + high < window.innerHeight ? last.bottom + gap : last.top - gap - high",
+   "new": "last.bottom + gap"
+  },
+  {
+   "label": "it stands outside the window at the right",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "Math.min(last.left, document.documentElement.clientWidth - wide - 8)",
+   "new": "last.left"
+  },
+  {
+   "label": "the panel lies over it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            left = panel.left - wide - 8 >= 8 ? panel.left - wide - 8 : panel.right + 8;\n",
+   "new": ""
+  },
+  {
+   "label": "a panel at the left lies over it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "panel.left - wide - 8 >= 8 ? panel.left - wide - 8 : panel.right + 8",
+   "new": "panel.left - wide - 8"
+  },
+  {
+   "label": "Escape does not hide it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (event.key === 'Escape') _hideMarkedOffer();",
+   "new": ""
+  },
+  {
+   "label": "the panel of the last page takes a mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (!again) _takeMarkedText();",
+   "new": "_takeMarkedText();"
+  }
+ ]
+}

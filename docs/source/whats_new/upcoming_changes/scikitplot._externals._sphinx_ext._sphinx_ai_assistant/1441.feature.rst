@@ -1,0 +1,3 @@
+- Readers can ask about a part of the page: mark it and press *Ask about this*. The
+  text stands above the question, goes with that one question and can be taken away
+  before. ``ai_assistant_panel_ask_about_marked = False`` switches it off.

@@ -3805,6 +3805,7 @@ class TestV03ConfigPlumbing:
         "panelTriggerLabel",
         "panelStartMinimized",
         "panelStayOpen",
+        "panelAskAboutMarked",
         "panelTriggerToggle",
         "panelReasoning",
         "panelInjectionNotice",
@@ -3850,6 +3851,7 @@ class TestV03ConfigPlumbing:
         assert cfg["panelModelEditing"] is True
         assert cfg["panelStartMinimized"] is True
         assert cfg["panelStayOpen"] is True
+        assert cfg["panelAskAboutMarked"] is True
 
     def test_v03_config_json_serialisable(self, sphinx_app):
         import json
