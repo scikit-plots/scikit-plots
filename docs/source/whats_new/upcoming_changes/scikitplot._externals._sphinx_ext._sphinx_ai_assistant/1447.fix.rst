@@ -1,0 +1,3 @@
+- The menu *More* of an answer holds four actions that work. *Retry* is only at the
+  question, where its versions are, and *Home*, which only said that it is not set up,
+  is gone. Long conversations are lighter: the menu is built when it is opened.
