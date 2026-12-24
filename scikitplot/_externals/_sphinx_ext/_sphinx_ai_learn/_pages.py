@@ -121,10 +121,6 @@ def render(translator, template, context):
         **context,
         "studio_nav": _studio_navigation(),
         "ai_learn_buttons_ratings": dict(buttons_ratings),
-        # Without a service there is nobody to send an answer to.
-        "can_send": (
-            getattr(getattr(app, "config", None), "ai_learn_runtime", "none") != "none"
-        ),
     }
     return translator.builder.templates.render("learn/" + template, merged)
 

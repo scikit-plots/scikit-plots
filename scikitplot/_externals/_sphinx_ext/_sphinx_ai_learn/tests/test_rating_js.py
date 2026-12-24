@@ -27,18 +27,18 @@ SPECS = [{"id": name, "title": name.title(), "generation": {"mode": "chat"}} for
 SIDES = {"left_button_rating": "left", "right_button_rating": "right"}
 
 
-def page(ratings=(), sides=SIDES, can_send=True, generations=()):
+def page(ratings=(), sides=SIDES, generations=()):
     """The end of two sections, written by the real templates."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     html = ['<div class="learn-page" data-learn-page>']
     for spec in SPECS:
         # `section-end.html` closes what `section-start.html` opens.
         html += [f'<section><div class="learn-section" data-section="{spec["id"]}">', env.get_template("learn/section-end.html").render(
-            subject=SUBJECT, spec=spec, citations=[], review=None, filled=True, byline={}, studio={}, source_creation_href="#", can_send=can_send,
+            subject=SUBJECT, spec=spec, citations=[], review=None, filled=True, byline={}, studio={}, source_creation_href="#",
             generation_id=f"generation-{spec['id']}", feedback_section_id=spec["id"], ai_learn_buttons_ratings=sides, generations=list(generations),
             votes=_votes({"rating": rating} for rating in ratings)), "</section>"]
     payload = json.dumps({"site_id": "site", "revision": "tree-0123456789abcdef", "subject": SUBJECT, "sections": SPECS})
-    return "".join([*html, env.get_template("learn/page-data.html").render(payload=payload, has_desk=False, can_send=can_send), "</div>"])
+    return "".join([*html, env.get_template("learn/page-data.html").render(payload=payload, has_desk=False), "</div>"])
 
 
 HARNESS = r"""
@@ -208,20 +208,26 @@ def test_a_press_on_a_thumb_does_not_throw_a_typed_text_away():
     assert out["post"] == [[1, "Half a thought"]]
 
 
-@pytest.mark.parametrize(("doc", "endpoint", "says", "is_open"), [
-    ("{...OPEN, enabled: false}", "'https://ai.example/v1/learn'", "This site cannot receive answers at the moment. Nothing was sent.", False),
-    ("OPEN", "''", "This site cannot receive answers at the moment. Nothing was sent.", False),
+NOBODY = "This site cannot receive answers at the moment. Nothing was sent."
+
+
+@pytest.mark.parametrize(("doc", "endpoint", "says"), [
+    ("{...OPEN, enabled: false}", "'https://ai.example/v1/learn'", NOBODY),
+    # A site without an AI service, such as the public template.
+    ("OPEN", "''", NOBODY),
     # The service does not know, or it is just starting: the reader may try.
-    ("{}", "'https://ai.example/v1/learn'", "", True),
-    ("null", "'https://ai.example/v1/learn'", "", True),
-    ("{...OPEN, mode: 'stub'}", "'https://ai.example/v1/learn'", "This site is in test mode: nothing is sent.", True),
+    ("{}", "'https://ai.example/v1/learn'", ""),
+    ("null", "'https://ai.example/v1/learn'", ""),
+    ("{...OPEN, mode: 'stub'}", "'https://ai.example/v1/learn'", "This site is in test mode: nothing is sent."),
 ])
-def test_the_form_opens_only_where_somebody_can_receive_the_answer(doc, endpoint, says, is_open):
-    out = run(f"place = {doc}; service = async () => {{ throw new TypeError('nobody'); }}; const t = await tab({endpoint}); await t.press(MORE); const form = [t.says(), t.form()];"
-              " await t.rate(1, 'pitfalls'); return {form, quick: [t.says('pitfalls'), t.chosen('pitfalls')]};")
-    assert out["form"] == [says, is_open]
-    # A press says the same when nobody is there, and it is not taken for an answer.
-    assert out["quick"] == ([UNCERTAIN, 1] if is_open else [says, 0])
+def test_a_site_says_when_nobody_can_receive_an_answer(doc, endpoint, says):
+    out = run(f"place = {doc}; service = async () => {{ throw new TypeError('nobody'); }}; const t = await tab({endpoint}); await t.press(MORE); const opened = t.says();"
+              " await t.face(5); t.write('Good.'); await t.press(SEND); const sent = [t.says(), t.form(), t.text(), t.chosen()];"
+              " await t.rate(1, 'pitfalls'); return {opened, sent, quick: [t.says('pitfalls'), t.chosen('pitfalls')]};")
+    assert out["opened"] == says
+    # A press says the same when nobody is there, and it is not taken for an answer. The text stays.
+    assert out["sent"] == ([NOBODY, True, "Good.", 0] if says == NOBODY else [UNCERTAIN, True, "Good.", 1])
+    assert out["quick"] == ([NOBODY, 0] if says == NOBODY else [UNCERTAIN, 1])
 
 
 def test_a_site_in_test_mode_sends_nothing_and_keeps_no_answer():
@@ -276,12 +282,3 @@ def test_the_words_agree_with_the_number():
     assert '"Not helpful: 1 reader"' in one
     assert "1 rating<" in one
     assert 'data-tone="negative"' in one
-
-
-def test_a_site_without_a_service_has_nothing_to_press():
-    assert "learn-rating" not in page(can_send=False)
-    versions = [{"by_ai": False, "names": [], "date": "2026-12-01", "votes": _votes(()), "published": first, "blocks": [("text", 0, ["Words."])]} for first in (True, False)]
-    html = page(can_send=False, generations=versions)
-    # What was there before can be read on every site.
-    assert html.count("Accepted generations · 2") == 2
-    assert "data-rat" not in html
