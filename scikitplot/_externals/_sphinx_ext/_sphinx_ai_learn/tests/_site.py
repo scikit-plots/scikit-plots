@@ -18,7 +18,7 @@ def record(kind, name, day=1, **more):
     }
 
 
-def app(records, media=True, builder="html", images=None, pages=None, stores=None, video_load="press"):
+def app(records, media=True, builder="html", images=None, pages=None, stores=None):
     """
     What the lists use of Sphinx.
 
@@ -44,7 +44,7 @@ def app(records, media=True, builder="html", images=None, pages=None, stores=Non
             format="html", imagedir="_images", get_target_uri=target,
             get_relative_uri=lambda here, there: relative_uri(target(here), target(there)),
         ),
-        config=SimpleNamespace(ai_learn_content_root="learn-ai", ai_learn_media=media, video_load=video_load),
+        config=SimpleNamespace(ai_learn_content_root="learn-ai", ai_learn_media=media),
         env=SimpleNamespace(found_docs=found, images=images or {}),
         _ai_learn_catalog={"subjects": records},
         _ai_learn_stores=media_stores(stores or {}),

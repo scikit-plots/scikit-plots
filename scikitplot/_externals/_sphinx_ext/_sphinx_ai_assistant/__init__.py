@@ -586,15 +586,14 @@ CONVERSION_RULES = (
     },
     {
         "name": "video-embed",
-        "selector": "iframe[src], a.sk-player",
+        "selector": "iframe[src]",
         "kind": "video",
         "label": "Video",
         "status": "implemented",
         "evidence": (
             "_sphinxcontrib_youtube/tests/test_build/{youtube,vimeo,peertube}.html "
             "render div.video_wrapper > iframe[src]; the embed-to-watch mapping "
-            "comes from that submodule's own youtube.py/peertube.py. A video that "
-            "loads after a press is a link, a.sk-player (_sphinx_collection/player.py)"
+            "comes from that submodule's own youtube.py/peertube.py"
         ),
     },
     {
@@ -1128,12 +1127,7 @@ def _rewrite_by_rules(soup, root, rules):  # noqa: PLR0912
                 href = (el.get("src") or el.get("href") or "").strip()
                 if not href:
                     continue
-                if kind == "video" and el.get("data-frame"):
-                    # It leads to the video already, and it has its name.
-                    name = el.select_one(".sk-player-title")
-                    label = _video_link(el["data-frame"])[0]
-                    label = f"{name.get_text(strip=True)} ({label})" if name else label
-                elif kind == "video":
+                if kind == "video":
                     label, href = _video_link(href)
                 else:
                     label = rule.get("label") or "Link"

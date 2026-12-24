@@ -1,0 +1,1 @@
+- A video shows the player of its platform, with picture and title, when the page opens, as the original extension does.

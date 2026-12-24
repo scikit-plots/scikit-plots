@@ -7,11 +7,9 @@ fmt = formatter.HTMLFormatter(indent=2, void_element_close_prefix=" /")
 
 
 # -- HTML related tests --------------------------------------------------------
-# scikit-plots local patch: upstream describes a player that loads with the page.
-# The one that loads after a press, our default, is tested in test_player.py.
 
 
-@pytest.mark.sphinx(testroot="video", confoverrides={"video_load": "page"})
+@pytest.mark.sphinx(testroot="video")
 def test_youtube_html(app, status, warning, file_regression):
     """Test a youtube video in html build."""
     app.builder.build_all()
@@ -22,7 +20,7 @@ def test_youtube_html(app, status, warning, file_regression):
     file_regression.check(video, basename="youtube", extension=".html")
 
 
-@pytest.mark.sphinx(testroot="video", confoverrides={"video_load": "page"})
+@pytest.mark.sphinx(testroot="video")
 def test_vimeo_html(app, status, warning, file_regression):
     """Test a vimeo video in html build."""
     app.builder.build_all()
@@ -33,7 +31,7 @@ def test_vimeo_html(app, status, warning, file_regression):
     file_regression.check(video, basename="vimeo", extension=".html")
 
 
-@pytest.mark.sphinx(testroot="video", confoverrides={"video_load": "page"})
+@pytest.mark.sphinx(testroot="video")
 def test_peertube_html(app, status, warning, file_regression):
     """Test a peertube video in html build."""
     app.builder.build_all()

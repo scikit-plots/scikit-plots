@@ -1,3 +1,0 @@
-- ``youtube-gallery`` shows players for any number of videos, because a player waits for a press. A gallery of 400 videos
-  opened with 400 pictures from YouTube and now asks for none. ``youtube_catalog_max_embeds`` counts only where players
-  load with the page (``video_load``, or ``:video-load:`` for one gallery).

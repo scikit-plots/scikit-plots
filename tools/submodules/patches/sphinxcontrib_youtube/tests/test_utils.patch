@@ -1,9 +1,9 @@
 diff --git a/tests/test_utils.py b/tests/test_utils.py
 new file mode 100644
-index 0000000..b4c7737
+index 00000000..de531bfa
 --- /dev/null
 +++ b/tests/test_utils.py
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,88 @@
 +"""Tests for ``utils.visit_video_node_html``: its arguments and their defaults."""
 +
 +from __future__ import annotations
@@ -11,7 +11,6 @@ index 0000000..b4c7737
 +import inspect
 +
 +import pytest
-+from docutils import nodes
 +
 +from .. import utils
 +
@@ -41,9 +40,9 @@ index 0000000..b4c7737
 +        "platform_url": "https://embed.example/",
 +        "platform_url_privacy": "https://private.example/",
 +        "title": None,
-+        "load": "page",
 +    }
-+    return nodes.Element(**{**node, **over})
++    node.update(over)
++    return node
 +
 +
 +def _iframe(translator):

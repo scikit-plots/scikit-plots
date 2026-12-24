@@ -290,48 +290,6 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer.html",
       "old": " data-show-more=\"{{ show_more|e }}\"",
       "new": ""
-    },
-    {
-      "label": "a video of a list loads with the page",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-      "old": "if waits and \"embed\" in row:",
-      "new": "if False:"
-    },
-    {
-      "label": "in a new tab a video leaves the site",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-      "old": "moved.get(\"href\", row[\"embed\"]),",
-      "new": "row[\"embed\"],"
-    },
-    {
-      "label": "a list does not know that its videos wait",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-      "old": "waits = app.config.video_load == \"press\"",
-      "new": "waits = False"
-    },
-    {
-      "label": "a video that is moved loads again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "      if (window.SK_PLAYER) window.SK_PLAYER.stop(node);\n",
-      "new": ""
-    },
-    {
-      "label": "a video ends although the browser can move it",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "      if (node.parentNode === host && host.moveBefore) { host.moveBefore(node, before); return; }\n",
-      "new": ""
-    },
-    {
-      "label": "a new row is moved as if it were there",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "node.parentNode === host && host.moveBefore",
-      "new": "host.moveBefore"
-    },
-    {
-      "label": "a video that is loaded later leaves the site in a new tab",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "href: safeHref(record.href, root) || value,",
-      "new": "href: value,"
     }
   ]
 }

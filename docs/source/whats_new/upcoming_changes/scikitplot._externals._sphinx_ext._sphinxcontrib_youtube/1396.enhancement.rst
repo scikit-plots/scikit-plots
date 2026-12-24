@@ -1,3 +1,0 @@
-- A video of ``youtube``, ``vimeo`` or ``peertube`` loads after the reader presses it. Until then it is a link that names
-  the video and its server, and nothing is asked from there. ``video_load = "page"`` brings back players that load with
-  the page, ``:load:`` decides for one video. Two videos never play at the same time.

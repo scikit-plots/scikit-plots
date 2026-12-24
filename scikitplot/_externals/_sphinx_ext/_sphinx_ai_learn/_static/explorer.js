@@ -140,19 +140,11 @@
       each('copies', (element, values = []) => { element.dataset.copies = values.map(value => safeHref(value, root)).join(' '); });
       each('alt', (element, value) => { element.alt = value || ''; });
       each('title', (element, value) => { element.title = value; });
-      each('embed', (element, value) => element.replaceWith(window.SK_PLAYER.link({
-        player: value, href: safeHref(record.href, root) || value, title: record.title, source: 'YouTube', told: true, style: 'width: 100%; height: 100%',
-      })));
       nodes.set(record.id, node);
       return node;
     }
 
-    // Rows that stay are not moved. A video runs on in a row that the browser can move as it is; otherwise it ends.
-    function move(node, before) {
-      if (node.parentNode === host && host.moveBefore) { host.moveBefore(node, before); return; }
-      if (window.SK_PLAYER) window.SK_PLAYER.stop(node);
-      host.insertBefore(node, before);
-    }
+    // Rows that stay are not moved: a player that is moved loads again.
     function place(ids, records) {
       const wantedIds = new Set(ids);
       nodes.forEach((node, id) => { node.hidden = !wantedIds.has(id); });
@@ -160,7 +152,7 @@
       ids.forEach((id, index) => {
         const node = nodes.get(id) || make(records[index]);
         while (at && at !== node && at.hidden) at = at.nextElementSibling;
-        if (at === node) at = at.nextElementSibling; else move(node, at);
+        if (at === node) at = at.nextElementSibling; else host.insertBefore(node, at);
       });
     }
 

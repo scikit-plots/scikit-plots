@@ -187,7 +187,7 @@ You may also configure a default source:
 
 ```python
 youtube_catalog_path = "_data/youtube.yaml"
-youtube_catalog_max_embeds = 24  # only where players load with the page
+youtube_catalog_max_embeds = 24
 ```
 
 Then use `.. youtube-gallery::` without a path or inline body. Input precedence
@@ -345,9 +345,8 @@ records removed by build-time filters, limits, or offsets. `list` is deliberatel
 static: combining `:mode: list` with `:searchable:`, `:interactive:`, or their
 reader-control options is a located configuration error instead of being silently
 ignored. Reset restores the build order and any source `grid-reverse` layout.
-A player loads after a press on its link. It ends when a filter hides its card.
-Sorting lets it play on where the browser can move it as it is, and ends it
-elsewhere: see "A video loads after a press" in the README of `_sphinx_collection`.
+Filtering hides a player without pausing it. Sorting may reload a player in
+browsers that cannot preserve iframe state while moving DOM nodes.
 
 Only metadata fields named by live filter, sort, or search options are embedded
 for the browser controls. The full input record is never serialized into HTML.
@@ -661,8 +660,8 @@ a video ID, a video/Short/live URL, a bare channel ID, an @handle, a channel URL
 playlist URL, or a YouTube post URL, plus an optional title. Recognized `http://` and
 scheme-less YouTube links are normalized to canonical `https://` URLs before use. Additions live in a separate Your additions
 section. Channel cards keep only the title visible and retain the published gallery's
-invisible stretched link so the whole card is clickable. Direct videos get their
-card immediately; the player loads after a press, as in every card. Channel sections and playlists **resolve first** to one exact
+invisible stretched link so the whole card is clickable. Direct videos insert their
+iframe immediately. Channel sections and playlists **resolve first** to one exact
 video ID and only then use the same single-video renderer; an unresolved source never
 creates a cosmetic card. The cards participate in search, counts and sorting.
 Visitor-added records still have no authored tags or facet metadata, so metadata
@@ -694,8 +693,9 @@ sharing one mixed runtime card:
 - **Channel additions** render with only the card title visible, while keeping the
   same invisible stretched link used by published channel cards so the whole card
   remains clickable. For a modern handle, the default title keeps the leading `@`.
-- **Direct video additions** render immediately as the same card as a published
-  video: its title and the link that a press turns into the player.
+- **Direct video additions** render immediately as the same `video_wrapper` +
+  YouTube iframe structure used by published video cards. No extra source badge,
+  note, external link, or play button is inserted into the card.
 - **Channel-section and playlist additions in a video gallery** are not another
   card type. They resolve to one exact current video ID first, then render through
   that same direct-video path. While resolution is pending, feedback stays in the
