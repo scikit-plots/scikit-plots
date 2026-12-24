@@ -14,6 +14,7 @@ function extract(name) {
 }
 function section(a,b){const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<0)throw new Error('missing section '+a);return src.slice(i,j)}
 
+{const a=src.indexOf('var _REVIEW_CONTENT = {');globalThis._REVIEW_CONTENT=(0,eval)('('+src.slice(a+22,src.indexOf('    };',a)+5)+')');}
 globalThis._reviewContentPreset=(0,eval)('('+extract('_reviewContentPreset')+')');
 globalThis._applyContributionContentOptions=(0,eval)('('+extract('_applyContributionContentOptions')+')');
 globalThis._applyFeedbackReviewContentOptions=(0,eval)('('+extract('_applyFeedbackReviewContentOptions')+')');

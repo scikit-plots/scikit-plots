@@ -83,11 +83,26 @@ The shared **Feedback & contribution** workspace has separate **Feedback**, **Da
 - **Whole conversation** — one ordered `recordType="conversation"` record with
   `messages[]`; it is not fragmented into unrelated turns.
 
-When **Ratings and feedback** is included, Q&A contribution rows and rated assistant
+When **Ratings** is included, Q&A contribution rows and rated assistant
 messages carry the same bounded schema-v5 feedback lineage used by the Feedback
 control plane (`feedbackId`, `feedbackChainId`, `prevFeedbackId`,
-`prevFeedbackIds[]`, `editCount`). Disabling **Ratings and feedback** removes both the
+`prevFeedbackIds[]`, `editCount`). Disabling **Ratings** removes both the
 rating signal and those lineage identifiers, avoiding a hidden cross-link.
+
+**Content & privacy** decides what goes along. The sheet says in words what is sent, and reads it
+from the request itself.
+
+| Box | Minimal | Standard (default) | Complete |
+|---|:---:|:---:|:---:|
+| Conversation / Q&A content | yes | yes | yes |
+| Model and provider | | yes | yes |
+| Ratings | | yes | yes |
+| Comments and notes | | yes | yes |
+| Timestamps | | | yes |
+| Safe source page | | | yes |
+
+Error messages and the session identifier are never sent. A comment belongs to its rating and goes
+only with it.
 
 Before submission the reader can:
 

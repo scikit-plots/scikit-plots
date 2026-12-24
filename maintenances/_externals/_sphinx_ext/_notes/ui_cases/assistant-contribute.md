@@ -278,7 +278,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>contribute.description-follows-options</code> (edge) What the sheet says is sent follows the options</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contribution-options-and-their-description-disagree.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -288,10 +288,46 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 6. Wait 2 s
 7. Press the button **Contribute conversation…**
 8. Wait 0.5 s
-9. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
-10. Wait 0.3 s
-11. → `#ai-assistant-panel-contribution-preview-json` does not say `demo/writer`
-12. → `.ai-assistant-panel-contribution-included` does not say `model metadata`
+9. → `.ai-assistant-panel-contribution-included` says `the name of the model`
+10. → `#ai-assistant-panel-contribution-preview-json` does not say `guide.html`
+11. → `.ai-assistant-panel-contribution-included` does not say `the address`
+12. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=2`
+13. → `#ai-assistant-panel-contribution-preview-json` says `guide.html`
+14. → `.ai-assistant-panel-contribution-included` says `the address of this page`
+15. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
+16. → `#ai-assistant-panel-contribution-preview-json` does not say `demo/writer`
+17. → `.ai-assistant-panel-contribution-included` says `Nothing else.`
+18. → `.ai-assistant-panel-contribution-note textarea >> nth=0` is not visible
+
+</details>
+
+<details><summary><code>contribute.rating-setting-after-reload</code> (edge) What is left out of ratings stays left out after a reload</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+8. Wait 0.5 s
+9. Press the button **Feedback options**
+10. Press the button **Open feedback center…**
+11. Wait 0.6 s
+12. Type into `.ai-assistant-panel-feedback-note textarea`: `It misses the units.`
+13. Press `#ai-assistant-panel-feedback-workspace-pane-feedback .ai-assistant-conv-share-preset >> nth=1`
+14. Reload the page
+15. Wait 1.5 s
+16. Press the button **Feedback options**
+17. Press the button **Show detailed feedback form**
+18. Wait 0.6 s
+19. Press the button **Send to the maintainers**
+20. Wait 1 s
+21. → 1 request(s) went to the feedback service since the page was opened
+22. → what went to the feedback service does not contain `It misses the units.`
+23. → what went to the feedback service does not contain `guide.html`
 
 </details>
 
