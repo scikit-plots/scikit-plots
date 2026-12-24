@@ -28,8 +28,8 @@ ok(!/\.ai-assistant-panel-changed-file-download\s*\{[^}]*width:\s*100%/s.test(cs
 // Responsive Presented-files heading follows the component width, not viewport width.
 const container35=blockAfter('@container ai-artifact-surface (max-width: 35rem)');
 ok(container35.includes('.ai-assistant-panel-changed-files-head'),'Presented heading has a component-width responsive rule');
-ok(/flex-direction:\s*column/.test(container35),'narrow Presented heading stacks vertically');
-ok(/text-align:\s*left/.test(container35),'narrow Presented heading secondary copy remains readable');
+ok(/flex-wrap:\s*wrap/.test(container35)&&!/flex-direction/.test(container35),'narrow Presented heading keeps the arrow beside its title');
+ok(/changed-files-hint\s*\{[^}]*flex:\s*1 0 100%[^}]*text-align:\s*start/.test(container35),'only the hint goes to a line of its own');
 ok(!container35.includes('changed-file-download'),'35rem heading rule does not mutate segmented Download geometry');
 
 // Every grid/flex ancestor in the card path is allowed to shrink on small devices.

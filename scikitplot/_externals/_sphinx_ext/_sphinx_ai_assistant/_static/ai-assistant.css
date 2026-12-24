@@ -19021,10 +19021,11 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
 .ai-assistant-panel-changed-files-head {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: .75rem;
+    justify-content: flex-start;
+    gap: 0;
     min-width: 0;
 }
+.ai-assistant-panel-changed-files-hint { margin-inline-start: auto; }
 .ai-assistant-panel-changed-files-head strong { font-size: .72rem; font-weight: 700; }
 .ai-assistant-panel-changed-files-head span {
     min-width: 0;
@@ -19107,6 +19108,7 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
 }
 [data-theme="dark"] { --ai-diff-add-rgb: 45, 212, 191; --ai-diff-del-rgb: 248, 113, 113; }
 .ai-assistant-panel-diff-stat {
+    direction: ltr;  /* "+1", not "1+", on a page from right to left */
     display: inline-flex;
     align-items: baseline;
     gap: .3rem;
@@ -19282,6 +19284,14 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     container-type: inline-size;
     container-name: ai-artifact-surface;
 }
+/* A container has no width of its own: `inline-size` makes it count as 0 px
+   when its parent asks how wide it wants to be. A bubble is as wide as what it
+   holds, so an answer "Two files." was as wide as these two words, and the
+   cards in it had no room for a name. An answer with cards takes the width. */
+.ai-assistant-panel-bubble--assistant:has(.ai-assistant-panel-changed-files, .ai-md-artifact-list) {
+    align-self: stretch;
+    max-width: none;
+}
 
 /* T95 — Presented-file responsiveness follows the component, not the viewport.
    Older CSS made the Download segment `width:100%` at <=560px, which was only
@@ -19290,12 +19300,16 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
    The group now keeps the same [preview | separator | download] geometry at
    every width; only labels compact via the artifact-surface queries below. */
 @container ai-artifact-surface (max-width: 35rem) {
-    .ai-assistant-panel-changed-files-head {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: .15rem;
+    /* The arrow stays beside the title; only the hint goes below. */
+    .ai-assistant-panel-changed-files-head { flex-wrap: wrap; gap: .15rem 0; }
+    .ai-assistant-panel-changed-files-head .ai-assistant-panel-changed-files-hint {
+        flex: 1 0 100%;
+        text-align: start;
     }
-    .ai-assistant-panel-changed-files-head span { text-align: left; }
+}
+/* The smallest panel: the picture is the same on every card, the name is not. */
+@container ai-artifact-surface (max-width: 16rem) {
+    .ai-assistant-panel-bubble--assistant .ai-md-artifact-icon { display: none; }
 }
 .ai-assistant-panel-changed-files-footer {
     display: flex;
@@ -19619,18 +19633,29 @@ button.ai-md-artifact-download-label:focus-visible {
     gap: .1rem;
     min-width: 0;
 }
-/* Long repository paths truncate from the START: the filename at the end is
-   what identifies the file, and clipping it leaves every row reading
-   "scikit-plots/user_guide/impute/…". */
-.ai-assistant-panel-changed-file-preview .ai-md-artifact-name > :first-child,
-.ai-assistant-panel-changed-file-preview .ai-md-artifact-name {
+/* Long repository paths are shortened in the MIDDLE: the filename at the end
+   is what identifies the file, and clipping it leaves every row reading
+   "scikit-plots/user_guide/impute/…". The folders give way first; the
+   filename only when it is longer than the card. */
+.ai-md-artifact-path {
+    /* A path reads from left to right, also on a page that does not. */
     direction: ltr;
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
 }
-.ai-assistant-panel-changed-file-preview .ai-md-artifact-name {
+.ai-md-artifact-folder,
+.ai-md-artifact-file {
+    unicode-bidi: isolate;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.ai-md-artifact-folder { flex: 0 1 auto; min-width: 0; }
+.ai-md-artifact-file { flex: 0 0 auto; max-width: 100%; }
+.ai-assistant-panel-changed-file-preview .ai-md-artifact-name > .ai-assistant-panel-diff-stat { flex: 0 0 auto; }
+/* The badge begins a line of its own, so it stands below the name. */
+.ai-assistant-panel-changed-file-preview .ai-assistant-panel-changed-file-badge { margin-inline-start: 0; }
 /* Footer: the bulk pair reads as the wide version of a file row. */
 .ai-assistant-panel-changed-files-footer > .ai-md-artifact-group { flex: 1 1 100%; }
 .ai-md-artifact-group > .ai-assistant-panel-changed-files-download-all {

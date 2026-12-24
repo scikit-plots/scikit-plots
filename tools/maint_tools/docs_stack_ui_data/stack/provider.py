@@ -78,6 +78,15 @@ SAMPLES = {
     "sample:files": "Two files.\n\n```python file=src/app.py\na = 1\nb = 2\n```\n\n"
                     "```yaml file=conf/app.yaml\na: 1\n```",
 }
+#: Names that are hard to show: many folders, a filename wider than the card, one letter, right to left.
+SAMPLES["sample:paths"] = "Files.\n\n" + "\n\n".join(f"```text file={path}\nx\n```" for path in (
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_grid.py",
+    "docs/a_filename_that_is_much_longer_than_a_card_of_the_panel_can_ever_be.py",
+    "a",
+    "docs/\u05e9\u05dc\u05d5\u05dd.txt",
+))
+SAMPLES["sample:many"] = "Files.\n\n" + "\n\n".join(
+    f"```python file=src/part_{n}.py\nn = {n}\n```" for n in range(1, 25))
 SAMPLES["sample:script"] = '''Save this as a file:
 
 ```python file=tools/fit.py

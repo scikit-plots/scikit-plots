@@ -1,0 +1,2 @@
+- The cards of generated files show the names of the files. An answer with cards takes the width of the panel, and a long
+  path is shortened at its folders, not at the name of the file.

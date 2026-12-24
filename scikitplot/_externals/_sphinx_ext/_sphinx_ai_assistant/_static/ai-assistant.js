@@ -50321,6 +50321,26 @@
     }
     var _FILE_DISCLOSURE_SEQ = 0;
 
+    // Folder and filename are two elements, so that a long path can lose the
+    // end of its folders and keep its filename. Together they are the path,
+    // letter by letter: a reader who marks and copies it gets it whole.
+    function _appendPathParts(el, path) {
+        var cut = path.lastIndexOf('/');
+        var whole = document.createElement('span');
+        whole.className = 'ai-md-artifact-path';
+        if (cut > 0) {
+            var folder = document.createElement('span');
+            folder.className = 'ai-md-artifact-folder';
+            folder.textContent = path.slice(0, cut);
+            whole.appendChild(folder);
+        }
+        var file = document.createElement('span');
+        file.className = 'ai-md-artifact-file';
+        file.textContent = cut > 0 ? path.slice(cut) : path;
+        whole.appendChild(file);
+        el.appendChild(whole);
+    }
+
     function _appendChangedFileSummary(root, keys, st) {
         if (!root || _cfg().panelGeneratedFilePreview === false) return;
         if (root.querySelector('.ai-assistant-panel-changed-files')) return;
@@ -50350,6 +50370,7 @@
         title.textContent = 'Presented ' + combined.length +
             (combined.length === 1 ? ' file' : ' files');
         var hint = document.createElement('span');
+        hint.className = 'ai-assistant-panel-changed-files-hint';
         hint.textContent = 'drafts, not applied \u00b7 links open the latest revision';
         head.appendChild(headCaret); head.appendChild(title); head.appendChild(hint);
         section.appendChild(head);
@@ -50407,7 +50428,7 @@
             copy.className = 'ai-md-artifact-info';
             var name = document.createElement('span');
             name.className = 'ai-md-artifact-name';
-            name.textContent = entry.path;
+            _appendPathParts(name, entry.path);
             // The revision/state line the ledger keeps up to date at click
             // time; it sits where a snippet card shows its type.
             var typeLine = document.createElement('span');
