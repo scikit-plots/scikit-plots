@@ -25,6 +25,7 @@ function page() {
     }
     get isConnected() { return this === body || Boolean(this.parentElement && this.parentElement.isConnected); }
     get shown() { return !this.hidden && (this === body || Boolean(this.parentElement && this.parentElement.shown)); }
+    closest() { return null; }
     getClientRects() { return this.isConnected && this.shown ? [1] : []; }
     contains(el) { for (; el; el = el.parentElement) { if (el === this) return true; } return false; }
     matches() { return this.control; }

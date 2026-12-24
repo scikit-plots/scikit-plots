@@ -183,6 +183,36 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>info.keyboard-stays-in-the-sheet</code> (normal) The Tab key goes round in an open sheet, and Escape closes it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Open menu**
+5. Wait 0.4 s
+6. Press the menuitem **More, shortcut O**
+7. Wait 0.4 s
+8. Press the menuitem **Keyboard shortcuts…**
+9. Wait 0.6 s
+10. → the keyboard is in `#ai-assistant-panel-shortcuts-sheet`
+11. Press the key `Shift+Tab`
+12. → the keyboard is in `#ai-assistant-panel-shortcuts-sheet .ai-assistant-panel-privacy-body`
+13. Press the key `Tab`
+14. → the keyboard is in `#ai-assistant-panel-shortcuts-sheet`
+15. Press the key `Tab`
+16. Press the key `Tab`
+17. Press the key `Tab`
+18. Press the key `Tab`
+19. → the keyboard is in `#ai-assistant-panel-shortcuts-sheet .ai-assistant-panel-privacy-body`
+20. Press the key `Escape`
+21. Wait 0.5 s
+22. → `#ai-assistant-panel-shortcuts-sheet` is not visible
+23. → the keyboard is in `#ai-assistant-panel`
+
+</details>
+
 <details><summary><code>info.escape-is-explained</code> (normal) The list says in words what Escape does</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none

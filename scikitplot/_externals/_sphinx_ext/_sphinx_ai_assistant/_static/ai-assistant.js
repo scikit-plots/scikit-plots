@@ -5826,17 +5826,7 @@
                     finish('cancel', value);
                     return;
                 }
-                if (e.key === 'Tab') {
-                    var focusables = [backBtn, redactBtn, continueBtn];
-                    var idx = focusables.indexOf(document.activeElement);
-                    if (e.shiftKey && (idx <= 0)) {
-                        e.preventDefault();
-                        continueBtn.focus();
-                    } else if (!e.shiftKey && idx === focusables.length - 1) {
-                        e.preventDefault();
-                        backBtn.focus();
-                    }
-                }
+                _keepTabIn(e, dialog);
             }
             document.addEventListener('keydown', onKey, true);
             backBtn.addEventListener('click', function () { finish('cancel', value); });
@@ -13312,12 +13302,7 @@
         layer.addEventListener('pointerdown', function (e) { if (e.target === layer && !st.busy) _attachmentImportAdvance(true); });
         layer.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && !st.busy) { e.preventDefault(); _attachmentImportAdvance(true); return; }
-            if (e.key !== 'Tab' || layer.hidden) return;
-            var focusable = Array.prototype.slice.call(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-            if (!focusable.length) { e.preventDefault(); dialog.focus(); return; }
-            var first = focusable[0], last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            _keepTabIn(e, dialog);
         });
         search.addEventListener('input', function () { st.page = 0; _renderAttachmentImportList(); });
         filter.addEventListener('change', function () { st.page = 0; _renderAttachmentImportList(); });
@@ -15282,12 +15267,7 @@
         layer.addEventListener('pointerdown', function (e) { if (e.target === layer) _closeZipEditLayer(true); });
         layer.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { e.preventDefault(); _closeZipEditLayer(true); return; }
-            if (e.key !== 'Tab' || layer.hidden) return;
-            var focusable = Array.prototype.slice.call(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-            if (!focusable.length) return;
-            var first = focusable[0], last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            _keepTabIn(e, dialog);
         });
         search.addEventListener('input', _renderZipEditList); filter.addEventListener('change', _renderZipEditList);
         instruction.addEventListener('input', function () { st.selectionRevision++; if (st.proposals.length) _zipEditInvalidateProposal('Instruction changed. Ask the model again before applying anything.'); else { _zipEditRefreshActions(); _renderZipEditList(); } });
@@ -15785,6 +15765,7 @@
 
         var body = document.createElement('div');
         body.className = 'ai-assistant-panel-attachment-preview-body';
+        body.setAttribute('tabindex', '0');  // scrolled with the keys
         dialog.appendChild(body);
         layer.appendChild(dialog);
         document.body.appendChild(layer);
@@ -15807,25 +15788,7 @@
                 _closeAttachmentPreview(true);
                 return;
             }
-            if (e.key === 'Tab') {
-                var focusable = Array.prototype.slice.call(dialog.querySelectorAll(
-                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-                )).filter(function (el) { return !el.hidden && el.getAttribute('aria-hidden') !== 'true'; });
-                if (!focusable.length) {
-                    e.preventDefault();
-                    dialog.focus();
-                    return;
-                }
-                var first = focusable[0];
-                var last = focusable[focusable.length - 1];
-                if (e.shiftKey && document.activeElement === first) {
-                    e.preventDefault();
-                    last.focus();
-                } else if (!e.shiftKey && document.activeElement === last) {
-                    e.preventDefault();
-                    first.focus();
-                }
-            }
+            _keepTabIn(e, dialog);
         });
 
         // Same promotion pattern as the draggable microphone popup: the dialog
@@ -16567,18 +16530,7 @@
                 _closeAttachmentManager(true);
                 return;
             }
-            if (e.key !== 'Tab') return;
-            var focusable = Array.prototype.slice.call(dialog.querySelectorAll(
-                'button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'
-            )).filter(function (el) { return !el.hidden; });
-            if (!focusable.length) return;
-            var first = focusable[0];
-            var last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault(); last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault(); first.focus();
-            }
+            _keepTabIn(e, dialog);
         });
         search.addEventListener('input', function () { st.page = 0; _renderAttachmentManagerList(); });
         filter.addEventListener('change', function () { st.page = 0; _renderAttachmentManagerList(); });
@@ -43451,6 +43403,38 @@
         panel._focusOpenSheet = _focusOpenSheet;
 
         /**
+         * Only what can be seen can have the keyboard.
+         *
+         * An open sheet covers the conversation, so everything it covers is
+         * inert; so is every closed sheet. The menu and the edges that change
+         * the size of the panel stay usable: they are above the sheet.
+         */
+        var _besideSheets = [header, subbar, body, speakBannerEl, footer].filter(Boolean);
+        function _syncSheets() {
+            var open = false;
+            _allPanelSheets().forEach(function (sheet) {
+                var shown = sheet.getAttribute('data-open') === 'true';
+                sheet.inert = !shown;
+                open = open || shown;
+                // A sheet that is only text is scrolled with the keys.
+                var text = shown && sheet.querySelector('.ai-assistant-panel-privacy-body');
+                if (text && !text.querySelector('button, a[href], input, select, textarea, summary')) {
+                    text.setAttribute('tabindex', '0');
+                }
+            });
+            _besideSheets.forEach(function (part) { part.inert = open; });
+        }
+        // Some sheets close themselves, so their state is followed, not the calls.
+        var sheetObserver = new MutationObserver(_syncSheets);
+        _allPanelSheets().forEach(function (sheet) {
+            sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['data-open'] });
+        });
+        _syncSheets();
+        panel.addEventListener('keydown', function (event) {
+            if (body.inert) _keepTabIn(event, panel);
+        });
+
+        /**
          * Open exactly one sheet at a time.  Pass null to close all.
          * @param {HTMLElement|null} target
          */
@@ -43489,6 +43473,7 @@
             _allPanelSheets().forEach(function (sheet) {
                 sheet.setAttribute('data-open', (sheet === target) ? 'true' : 'false');
             });
+            _syncSheets();
 
             // Update aria-expanded on the sub-bar model trigger.
             if (modelLink) {
@@ -43545,6 +43530,7 @@
         function _closeSheet(sheet) {
             if (!sheet) return;
             sheet.setAttribute('data-open', 'false');
+            _syncSheets();
             // Reset aria-expanded on both model triggers.
             if (modelLink) modelLink.setAttribute('aria-expanded', 'false');
             if (inlinePicker && typeof inlinePicker.setAttribute === 'function') {
@@ -44755,8 +44741,9 @@
 
     /** Whether *el* is on the screen and can take the keyboard now. */
     function _canTakeKeyboard(el) {
-        return !!el && el.isConnected && !el.disabled && el.getClientRects().length > 0 &&
-            window.getComputedStyle(el).visibility !== 'hidden';
+        return !!el && el.isConnected && !el.disabled &&
+            !el.closest('[inert], details:not([open]) > :not(summary)') &&
+            el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden';
     }
 
     /**
@@ -44773,6 +44760,37 @@
             }
         }
         return false;
+    }
+
+    /**
+     * Let Tab go round inside *root* instead of leaving it for the page behind.
+     *
+     * The browser keeps its own order; only the step past the last control and
+     * the step before the first one are taken over. A group of radio buttons is
+     * one stop, as it is for the browser: the chosen one, or else the first.
+     *
+     * @param {KeyboardEvent} event  A keydown inside *root*.
+     * @param {HTMLElement}   root   An open dialog.
+     */
+    function _keepTabIn(event, root) {
+        if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        var all = Array.prototype.slice.call(root.querySelectorAll(
+            'button, a[href], input, select, textarea, summary, audio[controls], video[controls], [tabindex]'
+        )).filter(function (el) { return el.tabIndex >= 0 && _canTakeKeyboard(el); });
+        function stopOf(el) {
+            if (!el || el.type !== 'radio' || !el.name) return el;
+            var group = all.filter(function (other) {
+                return other.type === 'radio' && other.name === el.name && other.form === el.form;
+            });
+            return group.filter(function (other) { return other.checked; })[0] || group[0] || el;
+        }
+        var stops = all.filter(function (el) { return stopOf(el) === el; });
+        var active = stopOf(document.activeElement);
+        var side = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+        var goesOn = root.contains(active) && stops.some(function (el) { return active.compareDocumentPosition(el) & side; });
+        if (goesOn) return;
+        event.preventDefault();
+        (stops[event.shiftKey ? stops.length - 1 : 0] || root).focus();
     }
 
     /**
