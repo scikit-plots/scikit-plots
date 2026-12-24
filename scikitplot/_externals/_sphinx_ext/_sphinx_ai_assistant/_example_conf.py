@@ -917,6 +917,14 @@ ai_assistant_panel_start_minimized = True
 # Type:    bool
 # Default: True
 #
+# An open panel stays open on the next page of the same tab, in its place and
+# with its conversation. Closing or minimising it ends that. On a phone it is
+# always closed on a new page, because it would cover the page.
+ai_assistant_panel_stay_open = True
+
+# Type:    bool
+# Default: True
+#
 # Whether readers may permanently show or hide the floating trigger pill
 # themselves.  When True (default) the "AI Assistant" row in the dropdown
 # carries a two-state switch, built exactly like the PDF method switch and the

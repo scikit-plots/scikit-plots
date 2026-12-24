@@ -363,13 +363,89 @@
     "fits | css: .ai-assistant-panel-footer-actions",
     "high | css: #ai-assistant-panel-body | 110",
     "reload",
-    "click | button: Open AI Assistant",
+    "click-if | button: Open AI Assistant",
     "wait | 0.8",
     "fits | css: .ai-assistant-panel-footer-actions",
     "high | css: #ai-assistant-panel-body | 110",
     "fill | label: Your question | One line after the other, as somebody writes who has a lot to say and does not stop before the field is full of it.",
     "fits | css: .ai-assistant-panel-footer-actions",
     "high | css: #ai-assistant-panel-body | 80"
+   ]
+  },
+  {
+   "id": "panel.stays-open-on-the-next-page",
+   "title": "An open panel is open on the next page, with its conversation, and the keyboard belongs to the page",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "fill | textbox: Your question | half a question",
+    "open | contact",
+    "wait | 0.6",
+    "see | css: .ai-assistant-panel--open",
+    "see | css: .ai-assistant-panel-bubble--assistant",
+    "holds | textbox: Your question | half a question",
+    "fetched | :8901/ | 0",
+    "press | Tab",
+    "focus-in | link: Skip to main content"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.closed-stays-closed",
+   "title": "A panel that was closed or made small stays so on the next page",
+   "kind": "normal",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "press | Escape",
+    "wait | 0.6",
+    "not-see | css: .ai-assistant-panel--open",
+    "open | contact",
+    "wait | 0.6",
+    "not-see | css: .ai-assistant-panel--open",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "open | guide",
+    "wait | 0.6",
+    "see | css: .ai-assistant-panel--open",
+    "click | css: .ai-assistant-panel [aria-label^='Minimize panel']",
+    "wait | 0.6",
+    "open | contact",
+    "wait | 0.6",
+    "not-see | css: .ai-assistant-panel--open",
+    "see | button: Open AI Assistant"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.closed-on-the-next-page-of-a-phone",
+   "title": "On a phone the next page is not covered by the panel",
+   "kind": "edge",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "see | css: .ai-assistant-panel--open",
+    "open | contact",
+    "wait | 0.6",
+    "not-see | css: .ai-assistant-panel--open",
+    "see | button: Open AI Assistant"
+   ],
+   "windows": [
+    "phone"
    ]
   },
   {
@@ -388,7 +464,7 @@
     "near | css: #ai-assistant-panel | left",
     "see | label: Your question",
     "reload",
-    "click | button: Open AI Assistant",
+    "click-if | button: Open AI Assistant",
     "wait | 0.8",
     "near | css: #ai-assistant-panel | left",
     "double-click | css: .ai-assistant-panel-header-brand",

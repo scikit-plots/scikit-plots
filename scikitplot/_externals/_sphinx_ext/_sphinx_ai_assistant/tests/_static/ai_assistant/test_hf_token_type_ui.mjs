@@ -13,7 +13,7 @@ ok(/Server-managed · auto-discovered/.test(src), 'token role is clearly server-
 ok(/data-token-type/.test(src), 'token roles use structured status chips');
 ok(/_renderSimpleTokenType/.test(src), 'simple token role has a single renderer');
 ok(/info\.tokenType/.test(src), 'simple role uses discovered server posture');
-ok(/_fetchProxyDatasetInfo\(canonicalBase/.test(src), 'service discovery drives simple token posture');
+ok(/_askServiceInfo\(canonicalBase/.test(src), 'service discovery drives simple token posture');
 ok(/if \(normalizedConfigured\) \{ return; \}/.test(src), 'dataset override does not block token discovery');
 ok(/Inference token type/.test(src), 'advanced view expands inference token role');
 ok(/Dataset write token type/.test(src), 'advanced view expands dataset write token role');

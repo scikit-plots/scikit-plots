@@ -136,6 +136,9 @@ the server-side proxy's secret store.
 - **Keyboard shortcut**: toggle the panel with a configurable chord
   (`ai_assistant_panel_shortcut`, default `Alt+Shift+A`; a modifier is
   required, a bare key is rejected)
+- **From page to page**: an open panel is open on the next page of the same tab
+  too, in its place and with its conversation (`ai_assistant_panel_stay_open`,
+  default `True`; never on a phone, where it would cover the page)
 - **Privacy & Responsibility sheet**: a built-in, fully customizable in-panel
   explainer that clearly separates the extension's responsibilities from the
   integrated model's

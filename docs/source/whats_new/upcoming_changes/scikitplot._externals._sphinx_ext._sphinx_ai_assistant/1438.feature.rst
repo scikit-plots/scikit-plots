@@ -1,0 +1,3 @@
+- An open panel stays open on the next page of the same tab, in its place and with
+  its conversation; the keyboard stays with the page. Not on a phone, where it would
+  cover the page. ``ai_assistant_panel_stay_open = False`` switches it off.

@@ -100,8 +100,8 @@
     {
       "label": "the microphone goes on behind the minimised panel",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_aiPanelEl) return;\n        _stopListening();\n",
-      "new": "        if (!_aiPanelEl) return;\n"
+      "old": "        _ssDel(_PANEL_OPEN_KEY);\n        _stopListening();\n",
+      "new": "        _ssDel(_PANEL_OPEN_KEY);\n"
     },
     {
       "label": "the touch keyboard covers the conversation",

@@ -3508,9 +3508,16 @@
             // demand inside the apply path, so a "hidden" resolution costs no
             // DOM at all — the pill is built lazily by createAIPanel() if the
             // reader later opens and minimizes the panel.
-            _applyPanelTriggerVisibility('idle');
+            if (_panelComesAlong()) {
+                // The page first: a long conversation takes a moment to draw.
+                requestAnimationFrame(function () { setTimeout(_syncOpenPanel, 0); });
+            } else {
+                _applyPanelTriggerVisibility('idle');
+            }
             _bindChats();
             _followStoredJobs();
+            // "Back" can bring a page as it was left, with an older state.
+            window.addEventListener('pageshow', function (event) { if (event.persisted) _syncOpenPanel(); });
         }
     }
 
@@ -25689,6 +25696,34 @@
             }
         }
 
+        /**
+         * What the service at *proxyBase* says about its dataset, asked once.
+         *
+         * The sheet is built with the panel, on every page, and shows this in two
+         * places. A good answer is kept for some minutes in the tab, like the
+         * list of models, and two that ask at once share one request.
+         *
+         * @param {string} proxyBase
+         * @param {function(Object)} cb  Always called later, see _fetchProxyDatasetInfo.
+         * @param {boolean} [again]  Ask even when a recent answer is known.
+         */
+        function _askServiceInfo(proxyBase, cb, again) {
+            var key = _SERVICE_INFO_KEY + proxyBase, waiting = _serviceInfoAsked[proxyBase], kept = null;
+            if (waiting) { waiting.push(cb); return; }
+            try { kept = again ? null : JSON.parse(_ssGet(key)); } catch (_) {}
+            if (kept && kept.v && Date.now() - kept.t <= _MODEL_CATALOG_TTL_MS && kept.t <= Date.now()) {
+                Promise.resolve(kept.v).then(cb);
+                return;
+            }
+            _serviceInfoAsked[proxyBase] = [cb];
+            _fetchProxyDatasetInfo(proxyBase, function (info) {
+                var all = _serviceInfoAsked[proxyBase];
+                delete _serviceInfoAsked[proxyBase];
+                if (!info.error) _ssSet(key, JSON.stringify({ t: Date.now(), v: info }));
+                all.forEach(function (tell) { tell(info); });
+            });
+        }
+
         /** Render one dataset link card (anchor). Uses textContent only (XSS-safe). */
         /**
          * Render one dataset link card (anchor).
@@ -25976,7 +26011,7 @@
         }
 
         /** Orchestrate discovery / config, then render links + token posture. */
-        function _buildDatasetSection(statusRow, linksWrap, tokenRow) {
+        function _buildDatasetSection(statusRow, linksWrap, tokenRow, again) {
             var cfg = _cfg();
 
             // P0: active profile dataset override. Dataset belongs to the
@@ -26029,7 +26064,7 @@
             loadTxt.textContent = 'Querying proxy\u2026';
             statusRow.appendChild(spinner); statusRow.appendChild(loadTxt);
 
-            _fetchProxyDatasetInfo(proxyBase, function (info) {
+            _askServiceInfo(proxyBase, function (info) {
                 _renderFeedbackReviewServerInfo(info);
                 // New provider-neutral manifest wins when available. It contains
                 // already-resolved public links for HF/GitHub/GitLab/Bitbucket.
@@ -26053,7 +26088,7 @@
                     _renderDatasetLinks(statusRow, linksWrap, discoveredRepo, 'discovered');
                 }
                 if (tokenRow && !info.error) { _renderTokenRow(tokenRow, info); }
-            });
+            }, again);
         }
 
         var datasetSub = document.createElement('div');
@@ -26089,7 +26124,7 @@
         datasetRefreshBtn.textContent = '\u21BB  Refresh';
         datasetRefreshBtn.setAttribute('aria-label', 'Refresh dataset discovery');
         datasetRefreshBtn.addEventListener('click', function () {
-            _buildDatasetSection(datasetStatusRow, datasetLinksWrap, datasetTokenRow);
+            _buildDatasetSection(datasetStatusRow, datasetLinksWrap, datasetTokenRow, true);
         });
         datasetSub.appendChild(datasetRefreshBtn);
 
@@ -26376,10 +26411,10 @@
                     : (confDatasetRepo ? 'Configured in conf.py' : 'Local preference'))
                 : (canonicalBase ? 'Auto-discovering…' : 'Not configured');
             _renderSimpleTokenType(null, !!canonicalBase);
-            if (canonicalBase && typeof _fetchProxyDatasetInfo === 'function') {
+            if (canonicalBase) {
                 var seq = ++_simpleDiscoverySeq;
                 var discoverKey = activeKey;
-                _fetchProxyDatasetInfo(canonicalBase, function (info) {
+                _askServiceInfo(canonicalBase, function (info) {
                     if (seq !== _simpleDiscoverySeq || !_epSafe || _epSafe.getActive() !== discoverKey) { return; }
                     _renderSimpleTokenType(info, false);
                     // Dataset discovery only fills the dataset resource when no
@@ -27432,6 +27467,8 @@
     var _MODEL_CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
     var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v6:';
     var _MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
+    var _SERVICE_INFO_KEY = 'ai-assistant-service-info:';
+    var _serviceInfoAsked = Object.create(null);     // address: who waits for its answer
     /** Added models of one provider; the list has a search, pages and a provider filter. */
     var _MODEL_CATALOG_MAX_ADDED = 64;
     /** Models of one provider in the short menus; the full list is one step away. */
@@ -45890,8 +45927,36 @@
         }
     }
 
-    /** Slide the panel in (shared by toggleAIPanel and restoreAIPanel). */
-    function _openAIPanel() {
+    // ── The panel from page to page ───────────────────────────────────────────
+
+    /** Set while the reader has the panel open in this tab. */
+    var _PANEL_OPEN_KEY = 'ai-assistant-panel-open';
+
+    /**
+     * Whether an open panel comes along to the next page.
+     *
+     * Not on a small screen, a phone in either direction: there the panel lies
+     * over the page that the reader has just asked for.
+     */
+    function _panelComesAlong() {
+        return _cfg().panelStayOpen !== false && _ssGet(_PANEL_OPEN_KEY) === '1' &&
+            window.matchMedia('(min-width: 768px) and (min-height: 481px)').matches;
+    }
+
+    /** Show or hide the panel as the reader left it on the last page of this tab. */
+    function _syncOpenPanel() {
+        var want = _panelComesAlong();
+        if (want === (_panelState() === 'open')) return;
+        if (want) _openAIPanel(true); else closeAIPanel();
+    }
+
+    /**
+     * Slide the panel in (shared by toggleAIPanel and restoreAIPanel).
+     *
+     * @param {boolean} [again]  It was open on the last page. It stands there at
+     *     once, and the keyboard stays with the page.
+     */
+    function _openAIPanel(again) {
         clearTimeout(_panelHideTimer);
         _panelHideTimer = null;
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
@@ -45905,6 +45970,13 @@
         _applyPanelTriggerVisibility('open');
         _aiPanelEl.removeAttribute('data-minimized');
         _aiPanelEl.style.display = 'flex';
+        _ssSet(_PANEL_OPEN_KEY, '1');
+        if (again) {
+            _aiPanelEl.style.transition = 'none';
+            _aiPanelEl.classList.add('ai-assistant-panel--open');
+            void _aiPanelEl.offsetHeight; // eslint-disable-line no-void
+            _aiPanelEl.style.transition = '';
+        }
 
         // iOS Safari fix (BUG-1): A single requestAnimationFrame is coalesced
         // with the display:flex assignment into ONE paint frame on iOS Safari.
@@ -45922,7 +45994,8 @@
         _aiPanelEl.classList.add('ai-assistant-panel--open');
 
         var inp = document.getElementById('ai-assistant-panel-input');
-        if (inp) setTimeout(function () {
+        if (inp && again) _autoResizeInput(inp);
+        else if (inp) setTimeout(function () {
             if (_panelHideTimer !== null) return;   // closed again meanwhile
             // A sheet that was open covers the question: it gets the keyboard.
             if (!_aiPanelEl._focusOpenSheet || !_aiPanelEl._focusOpenSheet()) inp.focus();
@@ -45938,6 +46011,7 @@
      */
     function minimizeAIPanel() {
         if (!_aiPanelEl) return;
+        _ssDel(_PANEL_OPEN_KEY);
         _stopListening();
         _closeAttachmentPreview(false);
         if (typeof _aiPanelEl._resetAttachmentDropUi === 'function') _aiPanelEl._resetAttachmentDropUi();
@@ -45961,6 +46035,7 @@
     /** Fully close the panel (slide out animation). */
     function closeAIPanel() {
         if (!_aiPanelEl) return;
+        _ssDel(_PANEL_OPEN_KEY);
         _closeAttachmentPreview(false);
         if (typeof _aiPanelEl._resetAttachmentDropUi === 'function') _aiPanelEl._resetAttachmentDropUi();
         _aiPanelEl.classList.remove('ai-assistant-panel--open');

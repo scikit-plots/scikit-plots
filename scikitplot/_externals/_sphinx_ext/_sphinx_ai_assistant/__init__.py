@@ -6736,6 +6736,8 @@ def add_ai_assistant_context(
         # subject). The user reviews and sends. Set False to hide it. The JS
         # also honours a legacy ``panelLucky`` key as a fallback opt-out.
         "panelPageHelp": _cfg_bool(app.config, "ai_assistant_panel_page_help", True),
+        # An open panel comes along to the next page of the same tab.
+        "panelStayOpen": _cfg_bool(app.config, "ai_assistant_panel_stay_open", True),
         # "Speak with your assistant" microphone banner / button.
         # When True (default) and the browser supports Web Speech API the
         # panel shows a dismissable "Speak with your assistant" pill above
@@ -7558,6 +7560,12 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("ai_assistant_panel_mic_space_shortcut", True, "html")
     app.add_config_value("ai_assistant_panel_trigger_label", "Ask AI", "html")
     app.add_config_value("ai_assistant_panel_start_minimized", True, "html")
+    # ``ai_assistant_panel_stay_open`` (bool, default True)
+    #     A reader who leaves a page with the panel open finds it open on the
+    #     next page of the same tab, in its place and with its conversation.
+    #     Closing or minimising it ends that. Never on a small screen, where
+    #     the panel would cover the page.
+    app.add_config_value("ai_assistant_panel_stay_open", True, "html")
     app.add_config_value("ai_assistant_panel_trigger_toggle", True, "html")
     app.add_config_value("ai_assistant_panel_reasoning", False, "html")
     app.add_config_value("ai_assistant_panel_effort_levels", [], "html")

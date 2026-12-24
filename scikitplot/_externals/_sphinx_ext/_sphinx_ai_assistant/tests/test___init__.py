@@ -2474,6 +2474,12 @@ class TestSetupExtended:
         missing = new_required - names
         assert not missing, f"Missing config values: {missing}"
 
+    def test_an_open_panel_comes_along_by_default(self, app):
+        """The setting exists, and a site can switch it off."""
+        _mod.setup(app)
+        defaults = {c[0][0]: c[0][1] for c in app.add_config_value.call_args_list}
+        assert defaults["ai_assistant_panel_stay_open"] is True
+
     def test_panel_page_help_registered_default_true(self, app):
         """The "Explain this page" button flag is registered and defaults True."""
         _mod.setup(app)
@@ -3798,6 +3804,7 @@ class TestV03ConfigPlumbing:
         # trigger pill UX keys (v0.2/v0.3 boundary)
         "panelTriggerLabel",
         "panelStartMinimized",
+        "panelStayOpen",
         "panelTriggerToggle",
         "panelReasoning",
         "panelInjectionNotice",
@@ -3842,6 +3849,7 @@ class TestV03ConfigPlumbing:
         assert cfg["panelInjectionNotice"] is True
         assert cfg["panelModelEditing"] is True
         assert cfg["panelStartMinimized"] is True
+        assert cfg["panelStayOpen"] is True
 
     def test_v03_config_json_serialisable(self, sphinx_app):
         import json
