@@ -64,8 +64,6 @@ ok(/_advInputs\[_ofd\.key\]\.readOnly = !canEditSimple/.test(src), 'runtime Adva
 ok(/_epSafe\.resolveEndpointFor\(_sf, key\)/.test(src), 'Expanded conf.py snippet emits complete resolved routes');
 
 
-ok(/function _buildEndpointResolutionTable/.test(src), 'shared endpoint-resolution table renderer exists');
-ok((src.match(/_buildEndpointResolutionTable\(/g) || []).length >= 3, 'shared resolution renderer powers active and per-profile URL surfaces');
 ok(/_makeEndpointTableShell/.test(src), 'endpoint table shell is centralized');
 ok(/_refreshAdvancedEffectiveEndpoints/.test(src), 'Advanced routing previews effective endpoints');
 ok(/inp\.addEventListener\('input', function \(\) \{ _renderAdvancedEffectiveCell/.test(src), 'Advanced per-route effective endpoint updates live');

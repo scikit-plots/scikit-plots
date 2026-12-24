@@ -10,10 +10,6 @@ const ok = (cond, name) => {
 
 ok(/var _FEATURE_DEFS = \[[\s\S]*capLabel: 'Learn'[\s\S]*suffix: '\/v1\/learn'/.test(js), 'canonical endpoint registry carries display and route metadata');
 ok(/function _makeEndpointTableShell/.test(js), 'shared semantic endpoint table shell exists');
-ok(/function _buildEndpointResolutionTable/.test(js), 'shared resolution table renderer exists');
-ok((js.match(/_buildEndpointResolutionTable\(/g) || []).length >= 3, 'resolution renderer is reused by active and profile URL views');
-ok(/Feature'[\s\S]*Configuration'[\s\S]*Health'[\s\S]*Endpoint'[\s\S]*Actions'/.test(js), 'active resolved endpoint table separates configuration and health before endpoint/actions');
-ok(/\\u2713 Configured/.test(js) && !/\\u2713 Ready/.test(js.slice(js.indexOf('function _makeEndpointStatus'), js.indexOf('function _makeEndpointActionGroup'))), 'configured status does not overclaim runtime health');
 ok(/Advanced endpoint routing/.test(js) && /Configured value/.test(js) && /Effective endpoint/.test(js), 'Advanced routing uses the table vocabulary');
 ok(/_FEATURE_DEFS\.map\(function \(fd\)/.test(js), 'Add Custom Profile Advanced fields derive from canonical endpoint registry');
 ok(/for \(var _ci = 0; _ci < _FEATURE_DEFS\.length; _ci\+\+\)/.test(js), 'capability chips derive from canonical endpoint registry');

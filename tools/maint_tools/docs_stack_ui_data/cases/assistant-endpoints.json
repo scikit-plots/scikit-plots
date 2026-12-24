@@ -29,6 +29,32 @@
    ]
   },
   {
+   "id": "endpoints.list-fits-the-panel",
+   "title": "Every service shows its address and its buttons without scrolling sideways",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Endpoint Configuration…",
+    "wait | 0.6",
+    "count | css: #ai-assistant-panel-ep-active-routes li | 8",
+    "whole | css: #ai-assistant-panel-ep-active-routes a",
+    "click | css: #ai-assistant-panel-ep-active-routes .ai-assistant-panel-ep-health-btn >> nth=0",
+    "says | css: #ai-assistant-panel-ep-active-routes li >> nth=0 | Reachable",
+    "reachable | css: #ai-assistant-panel-ep-active-routes button >> nth=0",
+    "not-says | css: #ai-assistant-panel-ep-active-routes | P0"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
    "id": "endpoints.simple-save-keeps-routes",
    "title": "Saving in the simple view keeps the addresses of single features",
    "kind": "edge",

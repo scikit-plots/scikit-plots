@@ -22902,14 +22902,14 @@
         // Keep display metadata here so a future route addition cannot silently
         // drift between multiple hand-maintained UI lists.
         var _FEATURE_DEFS = [
-            { key: 'chat',        label: 'Chat',                 capLabel: 'Chat',  suffix: '/v1/chat/completions', priority: 'P0' },
-            { key: 'share',       label: 'Share',                capLabel: 'Share', suffix: '/v1/share',            priority: 'P1' },
-            { key: 'training',    label: 'Dataset contribution', capLabel: 'Data',  suffix: '/v1/contribute',       priority: 'P2' },
-            { key: 'image',       label: 'Image generation',     capLabel: 'Image', suffix: '/v1/image',            priority: 'P3' },
-            { key: 'video',       label: 'Video generation',     capLabel: 'Video', suffix: '/v1/video',            priority: 'P3' },
-            { key: 'audio',       label: 'Audio generation',     capLabel: 'Audio', suffix: '/v1/audio',            priority: 'P3' },
-            { key: 'document',    label: 'Document generation',  capLabel: 'Doc',   suffix: '/v1/document',         priority: 'P3' },
-            { key: 'publication', label: 'AI Learn publication', capLabel: 'Learn', suffix: '/v1/learn',            priority: 'P1' },
+            { key: 'chat',        label: 'Chat',                 capLabel: 'Chat',  suffix: '/v1/chat/completions' },
+            { key: 'share',       label: 'Share',                capLabel: 'Share', suffix: '/v1/share' },
+            { key: 'training',    label: 'Dataset contribution', capLabel: 'Data',  suffix: '/v1/contribute' },
+            { key: 'image',       label: 'Image generation',     capLabel: 'Image', suffix: '/v1/image' },
+            { key: 'video',       label: 'Video generation',     capLabel: 'Video', suffix: '/v1/video' },
+            { key: 'audio',       label: 'Audio generation',     capLabel: 'Audio', suffix: '/v1/audio' },
+            { key: 'document',    label: 'Document generation',  capLabel: 'Doc',   suffix: '/v1/document' },
+            { key: 'publication', label: 'AI Learn publication', capLabel: 'Learn', suffix: '/v1/learn' },
         ];
         var _MAX_LABEL   = 100;
         var _MAX_CUSTOM  = (_epSafe && _epSafe.MAX_CUSTOM_PROFILES) ? _epSafe.MAX_CUSTOM_PROFILES : 20;
@@ -22973,25 +22973,12 @@
             var meta = document.createElement('span');
             meta.className = 'ai-assistant-panel-ep-route-feature-meta';
             if (fd) {
-                meta.textContent = fd.priority + (defaultSuffix ? ' · Default ' + fd.suffix : '');
+                meta.textContent = defaultSuffix ? 'Default ' + fd.suffix : '';
             } else {
                 meta.textContent = defaultSuffix || '';
             }
             if (meta.textContent) { cell.appendChild(meta); }
             return cell;
-        }
-
-        function _makeEndpointStatus(url, label) {
-            var configured = !!url;
-            var status = document.createElement('span');
-            status.className = 'ai-assistant-panel-ep-route-status ' +
-                (configured ? 'ai-assistant-panel-ep-route-status--on' : 'ai-assistant-panel-ep-route-status--off');
-            // Presence means the route is configured, not that a health check
-            // has proven it reachable. Keep topology and liveness semantics
-            // distinct so the sheet never overstates runtime readiness.
-            status.textContent = configured ? '\u2713 Configured' : '\u2014 Missing';
-            status.setAttribute('aria-label', label + ': ' + (configured ? 'configured' : 'not configured'));
-            return status;
         }
 
         function _setEndpointActionGroupEnabled(actions, enabled) {
@@ -23040,69 +23027,51 @@
             return { scroll: scroll, table: table, tbody: tbody };
         }
 
-        function _buildEndpointResolutionTable(profileKey, ariaLabel, compact, healthController) {
-            var columns = [
-                { key: 'feature', label: 'Feature' },
-                { key: 'status', label: 'Configuration' },
-            ];
-            if (healthController) { columns.push({ key: 'health', label: 'Health' }); }
-            columns.push(
-                { key: 'endpoint', label: 'Endpoint' },
-                { key: 'actions', label: 'Actions' }
-            );
-            var shell = _makeEndpointTableShell(
-                ariaLabel,
-                'ai-assistant-panel-ep-route-table--resolution' +
-                    (compact ? ' ai-assistant-panel-ep-route-table--compact' : '') +
-                    (healthController ? ' ai-assistant-panel-ep-route-table--health' : ''),
-                columns
-            );
-            for (var i = 0; i < _FEATURE_DEFS.length; i++) {
-                (function (fd) {
-                    var url = _resolveFeatureEndpoint(fd, profileKey);
-                    var row = document.createElement('tr');
-                    row.className = 'ai-assistant-panel-ep-route-row' +
-                        (url ? ' ai-assistant-panel-ep-route-row--on' : ' ai-assistant-panel-ep-route-row--off');
-                    row.appendChild(_makeEndpointFeatureCell(fd, '', false));
-
-                    var statusCell = document.createElement('td');
-                    statusCell.className = 'ai-assistant-panel-ep-route-td ai-assistant-panel-ep-route-td--status';
-                    statusCell.appendChild(_makeEndpointStatus(url, fd.label));
-                    row.appendChild(statusCell);
-
-                    if (healthController) {
-                        var healthCell = document.createElement('td');
-                        healthCell.className = 'ai-assistant-panel-ep-route-td ai-assistant-panel-ep-route-td--health';
-                        healthCell.appendChild(healthController.makeStatus(url, fd.label));
-                        row.appendChild(healthCell);
-                    }
-
-                    var urlCell = document.createElement('td');
-                    urlCell.className = 'ai-assistant-panel-ep-route-td ai-assistant-panel-ep-route-td--endpoint';
-                    urlCell.appendChild(_makeEndpointValue(url, fd.label, 'ai-assistant-panel-ep-route-url'));
-                    row.appendChild(urlCell);
-
-                    var actionsCell = document.createElement('td');
-                    actionsCell.className = 'ai-assistant-panel-ep-route-td ai-assistant-panel-ep-route-td--actions';
-                    if (url) {
-                        actionsCell.appendChild(_makeEndpointActionGroup(
-                            function () { return url; },
-                            fd.label,
-                            !!healthController,
-                            healthController ? healthController.makeHooks(url, fd.label) : null
-                        ));
-                    } else {
-                        var none = document.createElement('span');
-                        none.className = 'ai-assistant-panel-ep-route-actions-empty';
-                        none.textContent = '\u2014';
-                        none.setAttribute('aria-hidden', 'true');
-                        actionsCell.appendChild(none);
-                    }
-                    row.appendChild(actionsCell);
-                    shell.tbody.appendChild(row);
-                }(_FEATURE_DEFS[i]));
-            }
-            return shell.scroll;
+        /**
+         * Every service of a profile: its name, its address, what can be done with it.
+         *
+         * A list and not a table, so that nothing is hidden at the side of a
+         * narrow panel. A service without an address says so and has nothing to
+         * press. With *healthController* each one shows what its last test found.
+         */
+        function _buildEndpointList(profileKey, ariaLabel, healthController) {
+            var list = document.createElement('ul');
+            list.className = 'ai-assistant-panel-ep-services';
+            list.setAttribute('role', 'list');  // Safari forgets it without bullets
+            list.setAttribute('aria-label', ariaLabel);
+            _FEATURE_DEFS.forEach(function (fd) {
+                var url = _resolveFeatureEndpoint(fd, profileKey);
+                var item = document.createElement('li');
+                item.className = 'ai-assistant-panel-ep-service';
+                var name = document.createElement('span');
+                name.className = 'ai-assistant-panel-ep-service-name';
+                name.textContent = fd.label;
+                item.appendChild(name);
+                if (!url) {
+                    var missing = document.createElement('span');
+                    missing.className = 'ai-assistant-panel-ep-route-health';
+                    missing.textContent = 'Not configured';
+                    item.appendChild(missing);
+                } else {
+                    if (healthController) { item.appendChild(healthController.makeStatus(url, fd.label)); }
+                    var address = _makeEndpointValue(url, fd.label, 'ai-assistant-panel-ep-service-url');
+                    address.textContent = '';
+                    // A long address breaks after a slash, not inside a word.
+                    url.match(/^https?:\/\/[^/]*\/?|[^/]*\/+|[^/]+$/g).forEach(function (part, at) {
+                        if (at) { address.appendChild(document.createElement('wbr')); }
+                        address.appendChild(document.createTextNode(part));
+                    });
+                    item.appendChild(address);
+                    item.appendChild(_makeEndpointActionGroup(
+                        function () { return url; },
+                        fd.label,
+                        !!healthController,
+                        healthController ? healthController.makeHooks(url, fd.label) : null
+                    ));
+                }
+                list.appendChild(item);
+            });
+            return list;
         }
 
         // Endpoint disclosure launcher — same compact visual language as the
@@ -23755,11 +23724,10 @@
             };
         }
 
-        function _renderEndpointHealthStatus(el, state, label, hasUrl) {
-            var kind = !hasUrl ? 'missing' : ((state && state.kind) || 'idle');
+        function _renderEndpointHealthStatus(el, state, label) {
+            var kind = (state && state.kind) || 'idle';
             var text = 'Not tested';
-            if (kind === 'missing') { text = '\u2014 N/A'; }
-            else if (kind === 'checking') { text = 'Checking\u2026'; }
+            if (kind === 'checking') { text = 'Checking\u2026'; }
             else if (kind === 'ok') { text = '\u2713 Reachable'; }
             else if (kind === 'timeout') { text = '! Timeout'; }
             else if (kind === 'error') { text = '\u00d7 Unreachable'; }
@@ -23779,7 +23747,7 @@
             _connectionHealthCache[url] = state;
             var bindings = _connectionHealthBindings[url] || [];
             for (var i = 0; i < bindings.length; i++) {
-                _renderEndpointHealthStatus(bindings[i].el, state, bindings[i].label, true);
+                _renderEndpointHealthStatus(bindings[i].el, state, bindings[i].label);
             }
         }
 
@@ -23788,7 +23756,7 @@
             delete _connectionHealthCache[url];
             var bindings = _connectionHealthBindings[url] || [];
             for (var i = 0; i < bindings.length; i++) {
-                _renderEndpointHealthStatus(bindings[i].el, null, bindings[i].label, true);
+                _renderEndpointHealthStatus(bindings[i].el, null, bindings[i].label);
             }
         }
 
@@ -23843,13 +23811,9 @@
         var _activeHealthController = {
             makeStatus: function (url, label) {
                 var el = document.createElement('span');
-                if (!url) {
-                    _renderEndpointHealthStatus(el, null, label, false);
-                    return el;
-                }
                 if (!_connectionHealthBindings[url]) { _connectionHealthBindings[url] = []; }
                 _connectionHealthBindings[url].push({ el: el, label: label });
-                _renderEndpointHealthStatus(el, _connectionHealthCache[url] || null, label, true);
+                _renderEndpointHealthStatus(el, _connectionHealthCache[url] || null, label);
                 return el;
             },
             makeHooks: function (url, label) {
@@ -26199,10 +26163,9 @@
                 ? _epSafe.resolveBaseFor(activeKey) : chatBase;
 
             if (activeProfile) {
-                _urlDisplay.appendChild(_buildEndpointResolutionTable(
+                _urlDisplay.appendChild(_buildEndpointList(
                     activeKey,
                     'Resolved endpoints and connection health for ' + (activeProfile.label || activeKey || 'active profile'),
-                    false,
                     _activeHealthController
                 ));
             } else {
@@ -26381,11 +26344,7 @@
                 ftd.setAttribute('scope', 'row');
                 var ftdLbl = document.createElement('span');
                 ftdLbl.textContent = _gfd.label;
-                var ftdPri = document.createElement('span');
-                ftdPri.className   = 'ai-assistant-panel-ep-grid-priority';
-                ftdPri.textContent = _gfd.priority;
                 ftd.appendChild(ftdLbl);
-                ftd.appendChild(ftdPri);
                 grow.appendChild(ftd);
 
                 for (var _gp = 0; _gp < allProfiles.length; _gp++) {
@@ -26600,11 +26559,7 @@
                 detailToggle.textContent = _isOpen ? 'Show URLs' : 'Hide URLs';
                 detailToggle.setAttribute('aria-expanded', _isOpen ? 'false' : 'true');
                 if (!_isOpen && !detailWrap.firstChild) {
-                    detailWrap.appendChild(_buildEndpointResolutionTable(
-                        key,
-                        'Endpoint URLs for ' + label,
-                        true
-                    ));
+                    detailWrap.appendChild(_buildEndpointList(key, 'Endpoint URLs for ' + label, null));
                 }
             });
             content.appendChild(detailToggle);

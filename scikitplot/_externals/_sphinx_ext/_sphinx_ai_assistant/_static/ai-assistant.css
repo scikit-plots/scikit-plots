@@ -9814,21 +9814,72 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 /* ═══════════════════════════════════════════════════════════════════════════
    §I  Endpoint resolution host
    ---------------------------------------------------------------------------
-   The active endpoint list is rendered by the shared semantic route table in
-   §I.1.  This host keeps spacing only; the legacy row/dot renderer is retired.
+   This host keeps spacing only.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .ai-assistant-panel-ep-url-display {
     margin-top: 0.5rem;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   §I.1  Shared endpoint route tables
-   ---------------------------------------------------------------------------
-   One semantic table language now serves profile URL disclosure, the active
-   resolved-endpoint view, and Advanced routing.  The first column stays visible
-   while horizontally scrolling; action controls remain visible on touch.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* The services of a profile. Two lines each in the panel, one line where there
+   is room; the address breaks and is never cut. */
+ul.ai-assistant-panel-ep-services {  /* "ul": or the margin of a list in a text wins */
+    container-type: inline-size;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
+    border-radius: 7px;
+    background: var(--pst-color-surface, var(--color-background-primary, #fff));
+    font-size: 0.72rem;
+}
+
+.ai-assistant-panel-ep-service {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.6rem 0.7rem;
+}
+
+.ai-assistant-panel-ep-service + .ai-assistant-panel-ep-service {
+    border-top: 1px solid var(--pst-color-border, var(--color-foreground-border, #e8eaed));
+}
+
+.ai-assistant-panel-ep-service-name {
+    font-weight: 600;
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #1f2937));
+}
+
+.ai-assistant-panel-ep-service-url {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+}
+
+.ai-assistant-panel-ep-service > .ai-assistant-panel-ep-route-actions {
+    grid-column: 2;
+    justify-self: end;
+}
+
+.ai-assistant-panel-ep-service > .ai-assistant-panel-ep-route-health { justify-self: end; }
+
+@container (width < 14.75rem) {
+    .ai-assistant-panel-ep-service-url,
+    .ai-assistant-panel-ep-service > .ai-assistant-panel-ep-route-actions { grid-column: 1 / -1; }
+}
+
+@container (min-width: 40rem) {
+    .ai-assistant-panel-ep-service {
+        grid-template-columns: 10rem minmax(0, 1fr) 6.5rem auto;
+        grid-auto-flow: dense;
+    }
+    .ai-assistant-panel-ep-service-url { grid-column: 2; }
+    .ai-assistant-panel-ep-service > .ai-assistant-panel-ep-route-health { grid-column: 3; justify-self: start; }
+    .ai-assistant-panel-ep-service > .ai-assistant-panel-ep-route-actions { grid-column: 4; }
+}
+
+/* The table where a site's editor writes its own routes: "Advanced". The first
+   column stays visible while the rest is scrolled sideways. */
 
 .ai-assistant-panel-ep-route-scroll {
     width: 100%;
@@ -9849,17 +9900,11 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     font-size: 0.72rem;
 }
 
-.ai-assistant-panel-ep-route-table--compact {
-    min-width: 32rem;
-}
 
 .ai-assistant-panel-ep-route-table--advanced {
     min-width: 48rem;
 }
 
-.ai-assistant-panel-ep-route-table--health {
-    min-width: 45rem;
-}
 
 .ai-assistant-panel-ep-route-th,
 .ai-assistant-panel-ep-route-td,
@@ -9886,16 +9931,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-ep-route-th--feature,
 .ai-assistant-panel-ep-route-feature {
     width: 8.75rem;
-}
-
-.ai-assistant-panel-ep-route-th--status,
-.ai-assistant-panel-ep-route-td--status {
-    width: 7.2rem;
-}
-
-.ai-assistant-panel-ep-route-th--health,
-.ai-assistant-panel-ep-route-td--health {
-    width: 7.4rem;
 }
 
 .ai-assistant-panel-ep-route-th--actions,
@@ -9954,61 +9989,30 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 
 .ai-assistant-panel-ep-route-url {
     display: block;
-    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.ai-assistant-panel-ep-route-url,
+.ai-assistant-panel-ep-service-url {
+    min-width: 0;
     font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
     font-size: 0.67rem;
     color: var(--pst-color-text-base, var(--color-foreground-primary, #2a2a2a));
     text-decoration: none;
 }
 
-a.ai-assistant-panel-ep-route-url:hover,
-a.ai-assistant-panel-ep-route-url:focus-visible {
+a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):is(:hover, :focus-visible) {
     color: var(--pst-color-primary, var(--color-brand-primary, #2563eb));
     text-decoration: underline;
     text-underline-offset: 0.14em;
 }
 
-a.ai-assistant-panel-ep-route-url:focus-visible {
+a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2563eb));
     outline-offset: 2px;
     border-radius: 2px;
-}
-
-.ai-assistant-panel-ep-route-row--off .ai-assistant-panel-ep-route-url {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #8c9198));
-    font-style: italic;
-}
-
-.ai-assistant-panel-ep-route-status {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.35rem;
-    padding: 0.08rem 0.38rem;
-    border-radius: 999px;
-    font-size: 0.62rem;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.ai-assistant-panel-ep-route-status--on {
-    color: #166534;
-    background: rgba(34, 197, 94, 0.11);
-    border: 1px solid rgba(34, 197, 94, 0.22);
-}
-
-.ai-assistant-panel-ep-route-status--off {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #7a838f));
-    background: rgba(127, 127, 127, 0.07);
-    border: 1px solid rgba(127, 127, 127, 0.15);
-}
-
-[data-theme="dark"] .ai-assistant-panel-ep-route-status--on {
-    color: #86efac;
-    background: rgba(34, 197, 94, 0.12);
-    border-color: rgba(74, 222, 128, 0.23);
 }
 
 .ai-assistant-panel-ep-route-health {
@@ -10043,11 +10047,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: #b42318;
     background: rgba(239, 68, 68, 0.08);
     border-color: rgba(239, 68, 68, 0.18);
-}
-
-.ai-assistant-panel-ep-route-health--missing {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #8c9198));
-    font-weight: 600;
 }
 
 [data-theme="dark"] .ai-assistant-panel-ep-route-health--checking {
@@ -10106,10 +10105,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     }
 }
 
-.ai-assistant-panel-ep-route-actions-empty {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-
 .ai-assistant-panel-ep-route-invalid {
     display: inline-flex;
     align-items: center;
@@ -10149,11 +10144,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     margin-top: 0.6rem;
 }
 
-.ai-assistant-panel-ep-card-detail .ai-assistant-panel-ep-route-scroll {
-    margin-top: 0.05rem;
-    background: transparent;
-}
-
 .ai-assistant-panel-ep-advanced-intro {
     margin-bottom: 0.45rem;
 }
@@ -10162,14 +10152,8 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     .ai-assistant-panel-ep-route-table {
         min-width: 34rem;
     }
-    .ai-assistant-panel-ep-route-table--compact {
-        min-width: 30rem;
-    }
     .ai-assistant-panel-ep-route-table--advanced {
         min-width: 44rem;
-    }
-    .ai-assistant-panel-ep-route-table--health {
-        min-width: 41rem;
     }
     .ai-assistant-panel-ep-route-th,
     .ai-assistant-panel-ep-route-td,
@@ -10750,14 +10734,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 }
 
 /* Priority sub-label inside feature cell. */
-.ai-assistant-panel-ep-grid-priority {
-    display: block;
-    font-size: 0.62rem;
-    font-weight: 400;
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
-    margin-top: 0.05rem;
-}
-
 /* Active-profile data column highlight.
    Uses a hardcoded primary-colour tint (same strategy as ep-badge--active)
    because --pst-color-on-background resolves to secondary-grey in PST and
@@ -11347,8 +11323,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-ep-card-detail.ep-open {
     display: flex;
 }
-
-/* Profile URL details use the shared route table (§I.1). */
 
 /* Built-in profile badge (distinct from runtime / active). */
 .ai-assistant-panel-ep-badge--builtin {

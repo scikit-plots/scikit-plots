@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_endpoint_list"
+  ],
+  "mutations": [
+    {
+      "label": "a service without an address is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (!url) {\n                    var missing",
+      "new": "                if (!url) { return; }\n                if (!url) {\n                    var missing"
+    },
+    {
+      "label": "a service without an address looks like the others",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "missing.textContent = 'Not configured';",
+      "new": "missing.textContent = '';"
+    },
+    {
+      "label": "the last test is not shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (healthController) { item.appendChild(healthController.makeStatus(url, fd.label)); }",
+      "new": ""
+    },
+    {
+      "label": "the result of one test is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "healthController ? healthController.makeHooks(url, fd.label) : null\n                    ));",
+      "new": "null\n                    ));"
+    },
+    {
+      "label": "a card tests as well",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        !!healthController,",
+      "new": "                        true,"
+    },
+    {
+      "label": "an address breaks inside a word",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (at) { address.appendChild(document.createElement('wbr')); }",
+      "new": ""
+    },
+    {
+      "label": "a part of the address is missing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|[^/]+$/g).forEach(",
+      "new": "/g).forEach("
+    },
+    {
+      "label": "the address of another profile",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var url = _resolveFeatureEndpoint(fd, profileKey);\n                var item",
+      "new": "var url = _resolveFeatureEndpoint(fd, '');\n                var item"
+    },
+    {
+      "label": "the list has no name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "list.setAttribute('aria-label', ariaLabel);",
+      "new": ""
+    },
+    {
+      "label": "a long address runs out of the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    grid-column: 1;\n    overflow-wrap: anywhere;\n",
+      "new": "    grid-column: 1;\n"
+    }
+  ]
+}

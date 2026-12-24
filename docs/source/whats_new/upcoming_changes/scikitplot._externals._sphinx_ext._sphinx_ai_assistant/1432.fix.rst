@@ -1,0 +1,2 @@
+- The endpoint sheet of the assistant shows the address, the last test and the
+  buttons of every service without scrolling sideways, on a computer and on a phone.
