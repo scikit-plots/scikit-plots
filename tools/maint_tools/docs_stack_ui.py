@@ -727,7 +727,10 @@ def build(out, template, root=ROOT, python=sys.executable):
         shutil.rmtree(copy, ignore_errors=True)
         shutil.copytree(content, copy)
         subprocess.run([python, "-B", str(DATA / "stack" / "records.py"), name, str(copy)], env=env, check=True)
-        grown.append((name, copy / "docs", copy / "docs", "endpoint"))
+        if name == "many":  # It has no AI service, as the public template.
+            toml = copy / "site.toml"
+            toml.write_text(re.sub(r"(?m)^models = \[.*\]$", "models = []", toml.read_text(encoding="utf-8")), encoding="utf-8")
+        grown.append((name, copy / "docs", copy / "docs", "none" if name == "many" else "endpoint"))
     for name, source, conf, runtime in (("main", main_src, main_src, "none"),
                                         ("template", content / "docs", content / "docs", "endpoint"),
                                         *grown,
@@ -741,7 +744,7 @@ def build(out, template, root=ROOT, python=sys.executable):
         done = subprocess.run([python, "-m", "sphinx", "-q", "-E", "-c", str(conf), "-b", "html",
                                str(source), str(html), "-d", str(out / "_doctrees" / name)],
                               # Not the caller's folder: Python would import from there first.
-                              cwd=str(out), env={**env, "AI_LEARN_RUNTIME": runtime},
+                              cwd=str(out), env={**env, "AI_LEARN_RUNTIME": runtime, "AI_PROXY_BASE": "" if name == "many" else proxy},
                               capture_output=True, text=True, check=False)
         if done.returncode or not (html / "index.html").is_file():
             raise UIError(f"building {name} failed:\n{(done.stderr or done.stdout)[-3000:]}")

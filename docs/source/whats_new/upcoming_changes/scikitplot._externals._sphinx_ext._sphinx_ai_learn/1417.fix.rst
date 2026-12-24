@@ -1,0 +1,2 @@
+- "Was This Helpful?" is below the texts of AI Learn on every site again, also on one without an AI service. There a press says that
+  nobody can receive the answer, and a typed text stays in the form.

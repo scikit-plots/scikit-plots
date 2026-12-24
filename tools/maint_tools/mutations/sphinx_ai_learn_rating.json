@@ -137,7 +137,7 @@
   {
    "label": "a broken site asks to send again",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
-   "old": "else if ((await destination(true)).canPublish === false) { keep(before); refuse(); }",
+   "old": "else if ((await destination(true)).canPublish === false) { keep(before); say(NOBODY); }",
    "new": ""
   },
   {
@@ -183,12 +183,6 @@
    "new": ""
   },
   {
-   "label": "a page without a service has something to press",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
-   "old": "{% set ratable = can_send and generation_id|default('') %}",
-   "new": "{% set ratable = generation_id|default('') %}"
-  },
-  {
    "label": "the number of readers and its noun disagree",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
    "old": "{{ 'reader' if count == '1' else 'readers' }}",
@@ -207,10 +201,10 @@
    "new": "\"positive\" if balance < 0"
   },
   {
-   "label": "a site that cannot receive shows the form",
+   "label": "a site that cannot receive an answer says it only after the text is typed",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
-   "old": "if (place.canPublish === false) refuse();",
-   "new": "if (false) refuse();"
+   "old": "if (place.canPublish === false) say(NOBODY);",
+   "new": "if (false) say(NOBODY);"
   },
   {
    "label": "control characters go to the repository",
@@ -229,6 +223,12 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
    "old": "describePublication('answered', packet.body) : describePublication('unreachable');",
    "new": "describePublication('answered', packet.body) : describePublication('offline');"
+  },
+  {
+   "label": "an answer that nobody received looks given",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/rating.js",
+   "old": "{ keep(before); say(NOBODY); }",
+   "new": "say(NOBODY);"
   }
  ]
 }

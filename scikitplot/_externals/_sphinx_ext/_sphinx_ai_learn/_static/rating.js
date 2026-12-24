@@ -16,6 +16,7 @@
   const ID = /^feedback-[0-9a-f]{48}$/, KEY = 'learn-ai-rating:v1:';
   const ANSWERED = 'You have already answered this text. Thank you.';
   const UNCERTAIN = 'It is not certain that your answer arrived. Send it again: it counts once.';
+  const NOBODY = 'This site cannot receive answers at the moment. Nothing was sent.';
   // What the arrow offers after an answer, and what it asks: for a bad, a neutral and a good one.
   const WHY = {'-1': ['Say what was wrong…', 'What was wrong or missing?'], '0': ['Say why…', 'What should the maintainers know?'], '1': ['Say what helped…', 'What helped you?']};
   const one = (root, selector) => root.querySelector(selector);
@@ -101,13 +102,9 @@
       (answer.sent ? form.elements.comment : faces.children[5]).focus();
       const place = await destination();
       if (form.hidden) return;
-      if (place.canPublish === false) refuse();
+      if (place.canPublish === false) say(NOBODY);
       else if (place.state === 'test') say('This site is in test mode: nothing is sent.');
       else if (place.repository) one(form, '[data-rating-place]').textContent = ` in ${place.repository}`;
-    }
-    function refuse() {
-      close();
-      say('This site cannot receive answers at the moment. Nothing was sent.');
     }
 
     function submit() {
@@ -136,7 +133,7 @@
       } catch (error) {
         // A refusal is certain: nothing was stored. An ID from an earlier attempt stays.
         if (error.status >= 400 && error.status < 500 && error.status !== 408) { keep({...before, ...(answer.reason ? {reason: answer.reason} : {})}); say(`Not sent. ${error.message}`); }
-        else if ((await destination(true)).canPublish === false) { keep(before); refuse(); }
+        else if ((await destination(true)).canPublish === false) { keep(before); say(NOBODY); }
         else say(UNCERTAIN);
       } finally { sending = false; show(); }
     }

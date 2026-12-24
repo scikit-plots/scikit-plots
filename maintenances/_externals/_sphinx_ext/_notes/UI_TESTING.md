@@ -202,7 +202,7 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | `_ansi_sanitizer` |  |  |  | nothing: cleans console output at build time |
 | `_sphinx_llm` |  |  |  | nothing: frozen copy of a vendor's extension; no site loads it |
 
-Only on this computer: `many`, the template with forty-two topics; `empty`, the template without a record; `stores`, the template with files in stores.
+Only on this computer: `many`, the template with forty-two topics and without an AI service; `empty`, the template without a record; `stores`, the template with files in stores.
 
 ### Pages used by the cases
 

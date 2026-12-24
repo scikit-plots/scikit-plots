@@ -804,8 +804,31 @@
     "fill | label: Optional details… | sample:refuse",
     "click | button: Send feedback",
     "says | css: [data-section=summary] [data-rating-status] | This site cannot receive answers at the moment. Nothing was sent.",
-    "not-see | css: .learn-rating-form",
+    "see | css: .learn-rating-form",
     "count | css: [data-rate][aria-pressed=true] | 0"
+   ]
+  },
+  {
+   "id": "learn.rating-no-service",
+   "title": "A site without an AI service has the same bar, and says that nobody receives an answer",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "why": "The public template has no AI service.",
+   "steps": [
+    "open | a topic",
+    "says | css: [data-section=summary] .learn-rating | Was This Helpful?",
+    "click | css: [data-section=summary] [data-rate='1']",
+    "says | css: [data-section=summary] [data-rating-status] | This site cannot receive answers at the moment. Nothing was sent.",
+    "count | css: [data-rate][aria-pressed=true] | 0",
+    "click | css: [data-section=summary] [data-rating-more]",
+    "see | button: Very good (+4)",
+    "says | css: [data-section=summary] [data-rating-status] | Nothing was sent."
    ]
   },
   {

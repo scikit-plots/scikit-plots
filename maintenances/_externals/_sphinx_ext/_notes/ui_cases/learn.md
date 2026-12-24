@@ -847,6 +847,23 @@ End`
 
 </details>
 
+<details><summary><code>learn.rating-no-service</code> (edge) A site without an AI service has the same bar, and says that nobody receives an answer</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+The public template has no AI service.
+
+1. Open the page *a topic*
+2. → `[data-section=summary] .learn-rating` says `Was This Helpful?`
+3. Press `[data-section=summary] [data-rate='1']`
+4. → `[data-section=summary] [data-rating-status]` says `This site cannot receive answers at the moment. Nothing was sent.`
+5. → there are 0 of `[data-rate][aria-pressed=true]`
+6. Press `[data-section=summary] [data-rating-more]`
+7. → the button **Very good (+4)** is visible
+8. → `[data-section=summary] [data-rating-status]` says `Nothing was sent.`
+
+</details>
+
 <details><summary><code>learn.link-to-hidden-content</code> (edge) A link to a part whose text is hidden shows the text</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
@@ -1107,7 +1124,7 @@ End`
 4. Type into the field **Optional details…**: `sample:refuse`
 5. Press the button **Send feedback**
 6. → `[data-section=summary] [data-rating-status]` says `This site cannot receive answers at the moment. Nothing was sent.`
-7. → `.learn-rating-form` is not visible
+7. → `.learn-rating-form` is visible
 8. → there are 0 of `[data-rate][aria-pressed=true]`
 
 </details>

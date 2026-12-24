@@ -112,8 +112,9 @@ semantic content digest for Sphinx environment invalidation.
 Below every published text stands the bar "Was This Helpful?" (`rating.js`). It looks and works like the
 feedback at the end of a page (`_sphinx_feedback`). One press on a thumb sends that answer; it holds no text
 and no name. The arrow opens eleven faces, a text and a public name, which are sent together, and says that
-they become public and where. After a press on a thumb the arrow asks why, once. A site without an AI service
-(`ai_learn_runtime = "none"`) has nobody to send it to, so its pages have no bar.
+they become public and where. After a press on a thumb the arrow asks why, once. The bar is there on every
+site. Where nobody can receive an answer, such as with `ai_learn_runtime = "none"`, a press says so, no answer
+looks given, and a typed text stays in the form.
 
 `ai_learn_buttons_ratings` says on which side of a thumb the number of readers stands:
 `left_button_rating` for *Not helpful* and `right_button_rating` for *Helpful*, each `"left"` or
