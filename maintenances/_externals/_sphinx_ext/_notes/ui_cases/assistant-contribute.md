@@ -3,6 +3,22 @@
 Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-contribute.json`. Do not edit it.
 How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
+<details><summary><code>contribute.nothing-attached</code> (normal) Without an attached file the sheet does not speak of one</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. → `.ai-assistant-panel-contribution-attached` is not visible
+
+</details>
+
 <details><summary><code>contribute.says-public</code> (normal) The sheet says that a contribution becomes public</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-contribution-sheet-does-not-say-public.md`
@@ -119,9 +135,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>contribute.no-attached-text</code> (edge) A contribution with the setting Minimal does not hold the text of an attached file</summary>
+<details><summary><code>contribute.no-attached-text</code> (edge) A contribution never holds the text of an attached file, and the sheet says so</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-contribution-publishes-the-text-of-attached-files.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -132,10 +148,10 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. Wait 2 s
 8. Press the button **Contribute conversation…**
 9. Wait 0.5 s
-10. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
-11. Wait 0.3 s
-12. → `#ai-assistant-panel-contribution-preview-json` says `What color is it?`
-13. → `#ai-assistant-panel-contribution-preview-json` does not say `The whale in this file is blue.`
+10. Wait 0.3 s
+11. → `#ai-assistant-panel-contribution-preview-json` says `What color is it?`
+12. → `#ai-assistant-panel-contribution-preview-json` does not say `The whale in this file is blue.`
+13. → “What was attached to a question, such as a file, is not sent.” is visible
 
 </details>
 

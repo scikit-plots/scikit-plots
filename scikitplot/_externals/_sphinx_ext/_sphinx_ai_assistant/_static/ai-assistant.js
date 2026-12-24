@@ -9993,16 +9993,28 @@
             : '';
     }
 
+    /** What the reader wrote in a question. The text of attached files is never a part of it. */
+    function _questionWithoutFiles(entry) {
+        return _splitQuestionWithAttachments(entry && entry.text).question;
+    }
+
+    /** Whether something went to the AI with a question, such as a file. A page of the site does not count. */
+    function _hadAttachments(entry) {
+        var items = (entry && entry.resources && entry.resources.items) || [];
+        return !!_splitQuestionWithAttachments(entry && entry.text).attachmentContext ||
+            items.some(function (item) { return item && item.kind !== 'page'; });
+    }
+
     /** Return one transcript Q&A by rendered answer index. Error entries count for alignment. */
     function _contributionQaAtIndex(targetIndex) {
         var idx = Number(targetIndex);
         if (!Number.isInteger(idx) || idx < 0) return null;
         var answerIndex = 0;
-        var latestUser = '';
+        var latestUser = null;
         for (var i = 0; i < _transcript.length; i++) {
             var m = _transcript[i] || {};
             if (m.role === 'user') {
-                latestUser = typeof m.text === 'string' ? m.text : '';
+                latestUser = m;
                 continue;
             }
             if (m.role === 'assistant' || m.role === 'error') {
@@ -10010,7 +10022,8 @@
                     if (m.role !== 'assistant' || !m.text) return null;
                     return {
                         answerIndex: idx,
-                        query: latestUser,
+                        query: _questionWithoutFiles(latestUser),
+                        hadAttachments: _hadAttachments(latestUser),
                         answer: typeof m.text === 'string' ? m.text : '',
                         ts: m.ts || Date.now(),
                         model: m.model || null,
@@ -10020,6 +10033,17 @@
             }
         }
         return null;
+    }
+
+    /** Whether something was attached to one of the questions of a scope. */
+    function _contributionHadAttachments(scope, answerIndex) {
+        if (scope !== 'qa' && scope !== 'rated') {
+            return _transcript.some(function (entry) { return entry && entry.role === 'user' && _hadAttachments(entry); });
+        }
+        return (scope === 'qa' ? [answerIndex] : Object.keys(_feedbackStore)).some(function (index) {
+            var qa = _contributionQaAtIndex(index);
+            return !!qa && qa.hadAttachments;
+        });
     }
 
     function _contributionQaRecord(answerIndex, requireRating) {
@@ -10066,7 +10090,7 @@
         _transcript.forEach(function (m) {
             if (!m || typeof m.text !== 'string') return;
             if (m.role === 'user') {
-                messages.push({ role: 'user', content: m.text, ts: m.ts || null });
+                messages.push({ role: 'user', content: _questionWithoutFiles(m), ts: m.ts || null });
                 return;
             }
             if (m.role === 'assistant') {
@@ -12690,7 +12714,8 @@
         if (!value.endsWith(_ATTACHMENT_CANONICAL_SUFFIX)) {
             return { question: value, attachmentContext: '' };
         }
-        var idx = value.lastIndexOf(_ATTACHMENT_CANONICAL_PREFIX);
+        // The first one is ours. A file can hold more of them, such as a saved chat.
+        var idx = value.indexOf(_ATTACHMENT_CANONICAL_PREFIX);
         if (idx < 0) return { question: value, attachmentContext: '' };
         var start = idx + _ATTACHMENT_CANONICAL_PREFIX.length;
         var end = value.length - _ATTACHMENT_CANONICAL_SUFFIX.length;
@@ -35538,6 +35563,10 @@
         var excludedText = document.createElement('p');
         excludedText.textContent = 'Bearer/API credentials, endpoint tokens, Share edit/revoke capabilities, contribution management capabilities, browser storage keys, raw URL query strings, and raw URL fragments are structurally excluded.';
         excluded.appendChild(excludedTitle); excluded.appendChild(excludedText);
+        var attachedText = document.createElement('p');
+        attachedText.className = 'ai-assistant-panel-contribution-attached';
+        attachedText.textContent = 'What was attached to a question, such as a file, is not sent. If an answer quotes it, the quote is sent.';
+        excluded.appendChild(attachedText);
         reviewGrid.appendChild(excluded);
 
         var noteWrap = document.createElement('label');
@@ -36604,6 +36633,7 @@
             var bytes = _datasetContributionPayloadBytes(payload);
             _syncContributionInspectorSize(payload);
             _setIncludedText(payload);
+            attachedText.hidden = !_contributionHadAttachments(selectedScope, context.answerIndex);
 
             if (!payload) {
                 summary.textContent = selectedScope === 'rated'
