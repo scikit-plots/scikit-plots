@@ -71,6 +71,13 @@ __all__ = ["Result", "build", "main", "run"]
 #: Seconds allowed for one build, one installation or one test run.
 TIMEOUT = 1800
 
+#: How often ``uv`` repeats a download that failed. Its own default of 3 ends
+#: after two minutes without an answer from the index, and one such pause then
+#: counted as a fault of the distribution under test. ``uv`` repeats network
+#: faults only, so a requirement that cannot be met still fails at once, and it
+#: waits longer each time; all of it stays far below ``TIMEOUT``.
+DOWNLOAD_RETRIES = "8"
+
 #: Installed to run every part's test suite. Test tooling, not a dependency
 #: of any distribution; the floor is the root project's own (its ``test``
 #: extras). What a single part needs on top is in ``registry.Package``.
@@ -147,11 +154,20 @@ def _tail(text: str, lines: int = 12) -> str:
 
 
 def _clean_env() -> dict:
-    """Return the process environment without variables that redirect imports."""
+    """
+    Return the environment of every command that is started here.
+
+    Returns
+    -------
+    dict
+        The process environment without the variables that redirect imports.
+        ``UV_HTTP_RETRIES`` is ``DOWNLOAD_RETRIES`` unless the caller set it.
+    """
     env = dict(os.environ)
     for name in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "VIRTUAL_ENV"):
         env.pop(name, None)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env.setdefault("UV_HTTP_RETRIES", DOWNLOAD_RETRIES)
     return env
 
 

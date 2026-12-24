@@ -237,6 +237,15 @@ class TestSmallHelpers:
         assert "PYTHONPATH" not in env and "VIRTUAL_ENV" not in env
         assert env["PYTHONDONTWRITEBYTECODE"] == "1"
 
+    @pytest.mark.parametrize(("given", "used"), [(None, verify.DOWNLOAD_RETRIES), ("2", "2")])
+    def test_a_pause_of_the_index_is_waited_for(self, given, used, monkeypatch):
+        """More patience than uv has by itself, unless the caller says otherwise."""
+        monkeypatch.delenv("UV_HTTP_RETRIES", raising=False)
+        if given is not None:
+            monkeypatch.setenv("UV_HTTP_RETRIES", given)
+        assert verify._clean_env()["UV_HTTP_RETRIES"] == used
+        assert int(verify.DOWNLOAD_RETRIES) > 3
+
     def test_selected_keeps_declaration_order_and_accepts_any_spelling(self):
         chosen = verify._selected(["scikit_plots_mcp", "scikit-plots-rank_bm25"])
         assert [d.name for d in chosen] == ["scikit-plots-rank-bm25", "scikit-plots-mcp"]
