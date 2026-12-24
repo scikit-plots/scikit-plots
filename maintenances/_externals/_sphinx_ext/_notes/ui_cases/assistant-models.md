@@ -353,7 +353,7 @@ Most of the sheet below the list could not be used, and four lines said “Soon�
 
 </details>
 
-<details><summary><code>models.failed-answer-offers-a-choice</code> (edge) A failed answer offers the other models</summary>
+<details><summary><code>models.failed-answer-offers-a-choice</code> (edge) A failed answer offers one thing to do, and another model answers the same question</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
@@ -365,10 +365,17 @@ Most of the sheet below the list could not be used, and four lines said “Soon�
 6. Type into the textbox **Your question**: `Hello?`
 7. Press the key `Enter`
 8. Wait 2.5 s
-9. Press the button **Choose another model**
-10. Press the menuitem **demo/short…**
-11. → `.ai-assistant-panel-inline-model-picker` says `demo/short`
-12. → 1 request(s) went to the chat service since the page was opened
+9. → there are 1 of `.ai-assistant-panel-failure button`
+10. → `.ai-assistant-panel-bubble-action--more-toggle` is not visible
+11. Press the button **Try a different model**
+12. Press the menuitem **demo/short…**
+13. → `.ai-assistant-panel-inline-model-picker` says `demo/short`
+14. → 1 request(s) went to the chat service since the page was opened
+15. Press the button **Try again**
+16. Wait 2 s
+17. → `.ai-assistant-panel-failure` is not visible
+18. → there are 1 of `.ai-assistant-panel-bubble--user`
+19. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
 
 </details>
 
@@ -519,7 +526,7 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 15. Type into the textbox **Your question**: `Hello?`
 16. Press the key `Enter`
 17. Wait 2 s
-18. → `.ai-assistant-panel-bubble--error` says `needs your own key`
+18. → `.ai-assistant-panel-failure` says `needs your own key`
 19. Press the button **Enter your key**
 20. Wait 0.6 s
 21. → the keyboard is in `#ai-assistant-own-key-key`
@@ -662,7 +669,7 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 11. Type into the textbox **Your question**: `Hello?`
 12. Press the key `Enter`
 13. Wait 1.5 s
-14. → `.ai-assistant-panel-bubble--error` says `No answer from the server on this computer`
+14. → `.ai-assistant-panel-failure` says `No answer from the server on this computer`
 15. Press the button **Check the server**
 16. Wait 0.6 s
 17. → the keyboard is in `#ai-assistant-local-address`
@@ -737,8 +744,10 @@ Nothing was said, and after a reload the model was gone (until 23 December 2026)
 12. Type into the textbox **Your question**: `Hello?`
 13. Press the key `Enter`
 14. Wait 2 s
-15. → `.ai-assistant-panel-bubble--error` says `Your account at the provider has no credit left`
-16. → the text of the button **Choose another model** is not cut off
+15. → `.ai-assistant-panel-failure` says `Your account at the provider has no credit left`
+16. → the text of the button **Change model** is not cut off
+17. Press the button **Change model**
+18. → the menuitem **demo/short…** is visible
 
 </details>
 
@@ -762,7 +771,7 @@ Nothing was said, and after a reload the model was gone (until 23 December 2026)
 14. Type into the textbox **Your question**: `sample:quota`
 15. Press the key `Enter`
 16. Wait 2 s
-17. → `.ai-assistant-panel-bubble--error` says `Waiting does not help`
+17. → `.ai-assistant-panel-failure` says `Waiting does not help`
 
 </details>
 
@@ -786,7 +795,7 @@ Nothing was said, and after a reload the model was gone (until 23 December 2026)
 14. Type into the textbox **Your question**: `語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語`
 15. Press the key `Enter`
 16. Wait 1 s
-17. → `.ai-assistant-panel-bubble--error` says `takes too long to say`
+17. → `.ai-assistant-panel-failure` says `takes too long to say`
 18. → `.ai-assistant-panel-answer-file` is not visible
 
 </details>
@@ -863,7 +872,7 @@ Nothing was said, and after a reload the model was gone (until 23 December 2026)
 14. Type into the textbox **Your question**: `sample:svg`
 15. Press the key `Enter`
 16. Wait 2 s
-17. → `.ai-assistant-panel-bubble--error` says `could not be read`
+17. → `.ai-assistant-panel-failure` says `could not be read`
 18. → `.ai-assistant-panel-answer-file` is not visible
 
 </details>
@@ -888,7 +897,7 @@ Nothing was said, and after a reload the model was gone (until 23 December 2026)
 14. Type into the textbox **Your question**: `sample:svg`
 15. Press the key `Enter`
 16. Wait 2 s
-17. → `.ai-assistant-panel-bubble--error` says `could not be read`
+17. → `.ai-assistant-panel-failure` says `could not be read`
 18. → `.ai-assistant-panel-answer-file` is not visible
 
 </details>

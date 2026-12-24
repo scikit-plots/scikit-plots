@@ -133,6 +133,12 @@ the server-side proxy's secret store.
   revision without relying on network arrival order.
   Host-page lifecycle
   events remain independently permissioned.
+- **When the service is not reached**, the question waits and goes by itself:
+  as soon as the reader is online again, or when a service that starts answers,
+  for up to a minute. **Stop** ends it. A question that may have arrived is
+  never sent again without asking. If it stays like this, one card says why and
+  offers what helps. "It does not know docs.example.org" means that this
+  address is missing in the allowed origins of the proxy
 - **Keyboard shortcut**: toggle the panel with a configurable chord
   (`ai_assistant_panel_shortcut`, default `Alt+Shift+A`; a modifier is
   required, a bare key is rejected)

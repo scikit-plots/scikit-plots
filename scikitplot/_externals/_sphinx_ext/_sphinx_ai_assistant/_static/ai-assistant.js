@@ -629,7 +629,19 @@
             return 'The AI endpoint rejected the request (HTTP ' + d.status + '). Check model and proxy configuration.';
         }
         if (d.code === 'AI_NETWORK_ERROR') {
-            return 'The browser could not reach the AI endpoint. Check network access, CORS, and Endpoint Configuration.';
+            return 'The connection broke before an answer came. Your question may have arrived.';
+        }
+        if (d.code === 'AI_OFFLINE') {
+            return 'You are offline. The connection broke before an answer came.';
+        }
+        if (d.code === 'AI_SERVICE_OFF') {
+            return 'The AI service does not answer. It may still be starting.';
+        }
+        if (d.code === 'AI_SITE_REFUSED') {
+            return 'The AI service does not answer this site. It may still be starting, or its owner has to add ' + new URL(_pageUrl()).host + '.';
+        }
+        if (d.code === 'AI_PAGE_ON_DISK') {
+            return 'This page is opened from disk. The AI service answers web sites only.';
         }
         if (d.code === 'AI_ENDPOINT_NOT_CONFIGURED') {
             return 'API mode is enabled, but no AI proxy endpoint is configured. Open Endpoint Configuration and add one.';
@@ -1873,6 +1885,7 @@
         terms:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>',
         share:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
         menu:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+        offline:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 5-2.6M19 12.6a10 10 0 0 0-2-1.5M12 20h.01"/></svg>',
         info:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
         chevronDown: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
         // ── UI-improvement additions ──────────────────────────────────────────
@@ -17574,7 +17587,8 @@
                     model: model,
                     activity: restoredActivity || undefined,
                     end: e.role === 'assistant' ? _answerEndMark(e.end) : undefined,
-                    file: e.role === 'assistant' ? _answerFileMeta(e.file) : undefined
+                    file: e.role === 'assistant' ? _answerFileMeta(e.file) : undefined,
+                    failure: e.role === 'error' && /^[A-Z0-9_]{2,64}$/.test(e.failure) ? e.failure : undefined
                 });
             }
             return restored;
@@ -17638,6 +17652,7 @@
         }
         if (role === 'assistant' && turnMeta && turnMeta.file) entry.file = _answerFileMeta(turnMeta.file);
         if (role === 'assistant' && turnMeta && turnMeta.activity) entry.end = _answerEndMark(turnMeta.activity.end);
+        if (role === 'error' && turnMeta && turnMeta.failure) entry.failure = turnMeta.failure;
         var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
         if (continued && _transcript.indexOf(continued) >= 0) {
             // The same answer, longer. It stays where and when it was.
@@ -20813,7 +20828,8 @@
                     resourceRuntime: m.resourceRuntime || null,
                     restoredActivity: m.activity || null,
                     end: m.end,
-                    file: m.file
+                    file: m.file,
+                    failure: m.failure
                 }
             );
         });
@@ -26499,44 +26515,100 @@
         return preferred.id;
     }
 
+    /** Open the list of models at the text field. */
+    function _openModelChoice() {
+        var menu = document.querySelector('.ai-assistant-panel-inline-picker-more') ||
+            document.querySelector('.ai-assistant-panel-model-link');
+        if (menu) menu.click();
+    }
+
     /**
-     * Offer the models that can answer, under an answer that failed or stayed empty.
+     * Offer the models that can answer, under an answer that stayed empty.
      *
      * Another model is never tried by itself: the reader would not know who
      * answered, and may have to pay for it.
      */
     function _appendModelChoice(actions) {
-        // The buttons go to a second line of a narrow panel instead of out of it.
-        actions.classList.add('ai-assistant-panel-bubble-actions--choices');
-        var active = _getActiveModel(_cfg());
-        if (active && active.own_key && _ownKeyService()) {
-            var enter = document.createElement('button');
-            enter.type = 'button';
-            enter.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-enter-key';
-            enter.textContent = 'Enter your key';
-            enter.addEventListener('click', function (e) { e.stopPropagation(); _openOwnKeyForm(active); });
-            actions.appendChild(enter);
-        }
-        if (active && active.local !== undefined) {
-            var check = document.createElement('button');
-            check.type = 'button';
-            check.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-check-server';
-            check.textContent = 'Check the server';
-            check.addEventListener('click', function (e) { e.stopPropagation(); _openOwnKeyForm(active); });
-            actions.appendChild(check);
-        }
         if (_quickModelCandidates(_cfg()).length < 2) return;
+        // The button goes to a second line of a narrow panel instead of out of it.
+        actions.classList.add('ai-assistant-panel-bubble-actions--choices');
         var choose = document.createElement('button');
         choose.type = 'button';
         choose.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-choose-model';
         choose.textContent = 'Choose another model';
-        choose.addEventListener('click', function (e) {
-            e.stopPropagation();
-            var menu = document.querySelector('.ai-assistant-panel-inline-picker-more') ||
-                document.querySelector('.ai-assistant-panel-model-link');
-            if (menu) menu.click();
-        });
+        choose.addEventListener('click', function (e) { e.stopPropagation(); _openModelChoice(); });
         actions.appendChild(choose);
+    }
+
+    /** Failures that another model may not have. */
+    var _MODEL_FAILURE_RE = /^(?:PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
+
+    /**
+     * The one thing that helps after a failure.
+     *
+     * @param {string} [code]  Why it failed.
+     * @param {Object|null} asked  The question.
+     * @returns {{name: string, press: function}|null}
+     */
+    function _wayOut(code, asked) {
+        var active = _getActiveModel(_cfg());
+        if (/^AI_LOCAL_(?!FILES)/.test(code) && active && active.local !== undefined) {
+            return { name: 'Check the server', press: function () { _openOwnKeyForm(active); } };
+        }
+        if (/^(?:AI_OWN_KEY_NEEDED|OWN_KEY_REJECTED)$/.test(code) && active && active.own_key && _ownKeyService()) {
+            return { name: 'Enter your key', press: function () { _openOwnKeyForm(active); } };
+        }
+        if (code === 'AI_PAGE_ON_DISK' && _cfg().panelLocalModels !== false) {
+            return { name: 'Use a model on this computer', press: function () { _openOwnKeyForm({ local: '' }); } };
+        }
+        if (_MODEL_FAILURE_RE.test(code) && _quickModelCandidates(_cfg()).length > 1) {
+            return { name: 'Change model', press: _openModelChoice };
+        }
+        return asked ? { name: 'Try again', press: function () { _askAgain(asked); } } : null;
+    }
+
+    /**
+     * What stands in the conversation in place of an answer that did not come.
+     *
+     * It is no answer, so nothing here rates, copies or shares it: a line that
+     * says what happened, one that says more, and one thing to do.
+     *
+     * @param {string} title
+     * @param {string} [detail]
+     * @param {{name: string, press: function}|null} [way]
+     * @param {string} [kind]  'waits' or 'offline' for another sign.
+     * @returns {HTMLElement}
+     */
+    function _failureCard(title, detail, way, kind) {
+        var card = document.createElement('div');
+        card.className = 'ai-assistant-panel-failure';
+        card.setAttribute('role', 'status');
+        var sign = document.createElement('span');
+        sign.className = 'ai-assistant-panel-failure-sign';
+        if (kind) sign.setAttribute('data-kind', kind);
+        sign.setAttribute('aria-hidden', 'true');
+        if (kind !== 'waits') sign.innerHTML = kind ? ICONS.offline : ICONS.info;     // ICONS constants — safe.
+        var words = document.createElement('p');
+        words.appendChild(document.createElement('strong')).textContent = title;
+        if (detail) words.appendChild(document.createElement('small')).textContent = detail;
+        card.append(sign, words);
+        if (way) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = way.name;
+            button.addEventListener('click', function (e) { e.stopPropagation(); way.press(); });
+            card.appendChild(button);
+        }
+        return card;
+    }
+
+    /** Show a failure of the conversation. Its first sentence is the title. */
+    function _renderFailure(body, text, asked, code) {
+        var parts = /^(.+?[.!?])\s+(\S[\s\S]*)$/.exec(text) || [text, text, ''];
+        var card = _failureCard(parts[1], parts[2], _wayOut(code, asked));
+        // It counts as an answer for the ratings of those after it.
+        card.setAttribute('data-answer-row', String(_answerCount(body)));
+        body.appendChild(card);
     }
 
     /** Take back the reader's choice; the next question goes to the preferred model. */
@@ -27153,7 +27225,7 @@
             _dispatchAssistantEvent(new CustomEvent('ai-assistant-open-model-configuration',
                 { detail: { opener: document.getElementById('ai-assistant-panel-input') } }));
         }
-        section._open(model);
+        section._open(model.local === '' ? null : model);
     }
 
     function _syncOwnKeySections() {
@@ -27516,6 +27588,136 @@
             } catch (_) { /* this browser has no such permission */ }
         }
         return new Error('AI_LOCAL_UNREACHABLE');
+    }
+
+    /**
+     * Whether a service answers a small request.
+     *
+     * @param {string} endpoint  Where a question goes.
+     * @param {string} mode  'cors': it answers this site. 'no-cors': it is there.
+     * @param {AbortSignal} [ended]  Ends the wait, as 4 seconds do.
+     * @returns {Promise<boolean>}
+     */
+    async function _serviceAnswers(endpoint, mode, ended) {
+        var stop = new AbortController(), end = function () { stop.abort(); };
+        var timer = setTimeout(end, 4000);
+        if (ended) ended.addEventListener('abort', end);
+        try {
+            await _fetch(new URL(endpoint, _pageUrl()).origin + '/health', {
+                method: 'GET', mode: mode, cache: 'no-store', credentials: 'omit', signal: stop.signal
+            });
+            return true;
+        } catch (_) { return false; } finally {
+            clearTimeout(timer);
+            if (ended) ended.removeEventListener('abort', end);
+        }
+    }
+
+    /**
+     * Say why the AI service of the site was not reached.
+     *
+     * A browser gives the same bare error for no connection, for a service that
+     * is off and for one that does not allow this site. A request without
+     * reading the answer tells the last two apart: it arrives in one of them.
+     *
+     * ``notSent`` on the error means that the question did not arrive, so it may
+     * be sent again without asking the reader. A question that failed after a
+     * while may have been answered, and paid for, before the connection broke.
+     *
+     * @param {Error} error
+     * @param {string} endpoint  Where the question went.
+     * @param {number} sentAt  When it went.
+     * @returns {Promise<Error>} One with a code of ``_requestFailureDisplayText``.
+     */
+    async function _serviceError(error, endpoint, sentAt) {
+        if ((_safeErrorDiagnostic(error) || {}).code !== 'AI_NETWORK_ERROR') return error;
+        var early = Date.now() - sentAt < 3000;
+        if (await _serviceAnswers(endpoint, 'cors')) return error;
+        if (navigator.onLine === false) return new Error('AI_OFFLINE');
+        var there = await _serviceAnswers(endpoint, 'no-cors');
+        if (there && /^file:/.test(_pageUrl())) return new Error('AI_PAGE_ON_DISK');
+        return Object.assign(new Error(there ? 'AI_SITE_REFUSED' : 'AI_SERVICE_OFF'), { notSent: early });
+    }
+
+    /** The error of a request for an answer, with its reason. */
+    async function _answerError(error, endpoint, model, sentAt) {
+        if (model && model.local) return _localError(error);
+        // A provider that is asked with the reader's own key is asked for nothing else.
+        if (model && model.own_key) return error;
+        return _serviceError(error, endpoint, sentAt);
+    }
+
+    // ── Waiting for the service ──────────────────────────────────────────────
+    //
+    // Without a connection, and while a service starts, the reader has nothing
+    // to decide. The question waits and goes by itself. The wait is a part of
+    // the running answer: Stop, a new chat and leaving the page end it too.
+
+    /** Seconds between two looks at a service that does not answer: a minute together. */
+    var _SERVICE_WAITS = [4, 8, 12, 16, 20];
+
+    /** Wait *seconds* (0: without an end), for the connection, or for a press. */
+    function _pause(seconds, ended, card, count) {
+        return new Promise(function (resolve) {
+            var left = seconds, timer = seconds && setInterval(function () {
+                left -= 1;
+                if (left > 0) count(left); else go();
+            }, 1000);
+            function go() {
+                clearInterval(timer);
+                window.removeEventListener('online', go);
+                ended.removeEventListener('abort', go);
+                card.press = null;
+                resolve();
+            }
+            if (ended.aborted) { go(); return; }
+            if (seconds) { count(left); card.press = go; }
+            window.addEventListener('online', go);
+            ended.addEventListener('abort', go);
+        });
+    }
+
+    /**
+     * Wait until a question can go, and show that in the conversation.
+     *
+     * @param {string} [code]  Why it could not go; none for no connection.
+     * @param {string} endpoint
+     * @param {Object} activity  The running answer.
+     * @param {AbortSignal} ended  When the reader stops it.
+     * @returns {Promise<boolean>} Whether it can go now.
+     */
+    async function _waitForService(code, endpoint, activity, ended) {
+        var body = document.getElementById('ai-assistant-panel-body');
+        var card = {}, note = document.createElement('span');
+        note.setAttribute('aria-hidden', 'true');     // a count is not read aloud every second
+        var root = _failureCard(code ? 'The AI service does not answer yet.' : 'You are offline.',
+            !code ? 'Your question goes as soon as you are back.'
+                : code === 'AI_SITE_REFUSED' ? 'It may be starting, or it does not know ' + new URL(_pageUrl()).host + '. '
+                    : 'It may be starting. ',
+            code ? { name: 'Try now', press: function () { if (card.press) card.press(); } }
+                : { name: 'Cancel', press: _stopActivePanelResponse }, code ? 'waits' : 'offline');
+        root.querySelector('small').appendChild(note);
+        // "Working…" would not be true now. The steps are there again afterwards.
+        if (activity.root) activity.root.hidden = true;
+        _activityAddStep(activity, { id: 'waits', kind: 'network', state: 'running', label: code ? 'Waiting for the AI service' : 'Waiting for the connection' });
+        _keepEnd(body, function () { body.appendChild(root); });
+        function count(left) { note.textContent = 'Trying again in ' + left + ' s.'; }
+        try {
+            for (var i = 0; code ? i < _SERVICE_WAITS.length : navigator.onLine === false; i++) {
+                await _pause(code ? _SERVICE_WAITS[i] : 0, ended, card, count);
+                if (ended.aborted) return false;
+                if (!code) continue;
+                note.textContent = 'Trying now\u2026';
+                if (await _serviceAnswers(endpoint, 'cors', ended)) return true;
+            }
+            return !code;
+        } finally {
+            var pressed = root.contains(document.activeElement);
+            root.remove();
+            if (activity.root) activity.root.hidden = false;
+            _activityAddStep(activity, { id: 'waits', kind: 'network', state: 'done', label: code ? 'Waited for the AI service' : 'Waited for the connection' });
+            if (pressed) document.getElementById('ai-assistant-panel-input').focus();
+        }
     }
 
     /** Ask a local server for the names of its models. */
@@ -47787,6 +47989,10 @@
     }
 
     function _renderBubble(body, text, role, question, ts, canonicalText, turnMeta) {
+        if (role === 'error') {
+            _renderFailure(body, text, question !== undefined ? question : _questionOf(_transcript.length - 1), turnMeta && turnMeta.failure);
+            return;
+        }
         // An answer that was shown while it was written is in the page already.
         var grown = role === 'assistant' && turnMeta && turnMeta.bubble;
         var going = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues && turnMeta.activity.bubble;
@@ -48038,7 +48244,7 @@
             body.appendChild(userActs);
         }
 
-        if (role === 'assistant' || role === 'error') {
+        if (role === 'assistant') {
             // ── R6: action row — Copy + Share + Retry ─────────────────────────
             var actions = document.createElement('div');
             actions.className = 'ai-assistant-panel-bubble-actions';
@@ -48048,7 +48254,7 @@
             // Timestamp — prepended before Copy so information precedes action
             // (WCAG 1.3.2).  margin-right: auto in CSS pushes buttons right.
             actions.appendChild(_buildBubbleTimeEl(ts));
-            if (role === 'assistant' && !text) {
+            if (!text) {
                 // Where this model gave nothing, another one may do better.
                 if (/^(?:length|empty|filtered)$/.test(bubble.getAttribute('data-end'))) _appendModelChoice(actions);
                 body.appendChild(actions);
@@ -48090,7 +48296,6 @@
                 }, { hapticTap: null });
             }
             actions.appendChild(copyBtn);
-            if (role === 'error') _appendModelChoice(actions);
 
             // ── Quick-rate 👍 👎 (always visible — mobile-first, see CSS D4-c) ──
             // Row order: time | copy | 👎👍⌃ | more
@@ -50316,7 +50521,7 @@
             _activityAddStep(st, { id: 'request-error', kind: 'warning', state: 'error', label: 'Request did not complete' });
         }
         _activityRefreshSummary(st);
-        if (_cfg().panelActivityAutoCollapse !== false && st.state === 'done') _activitySetOpen(st, false);
+        if (_cfg().panelActivityAutoCollapse !== false && (st.state === 'done' || st.state === 'error')) _activitySetOpen(st, false);
         if (_activeTurnActivity === st) _activeTurnActivity = null;
     }
 
@@ -51540,13 +51745,26 @@
                 // A refusal that cost nothing does not end the turn: the same
                 // question, with the same page and files, goes to the next
                 // model. The reader sees that and does not ask twice.
-                for (var tried = {}, asked = activityModel; ;) {
+                // A question that did not arrive waits in the same way.
+                var ended = requestController ? requestController.signal : new AbortController().signal;
+                for (var tried = {}, asked = activityModel, waited = false; ;) {
                     try {
+                        var goesOut = asked && !asked.local && !_stubUsesLocalFallback(cfg, asked) && _modelEndpoint(asked, cfg);
+                        if (goesOut && navigator.onLine === false && !await _serviceAnswers(goesOut, 'no-cors', ended)) {
+                            await _waitForService('', goesOut, turnActivity, ended);
+                            _panelTurnEnsureActive(turnActivity, requestController, requestToken);
+                        }
                         await _panelApiCall(requestQuestion, cfg, preparedPageContext, rawResources, turnActivity, requestController, requestToken);
                         break;
                     } catch (refusal) {
                         var next = await _nextModelAfterRefusal(refusal, asked, tried);
                         _panelTurnEnsureActive(turnActivity, requestController, requestToken);
+                        if (!next && refusal.notSent && !waited) {
+                            waited = true;
+                            var ready = await _waitForService(refusal.message, _modelEndpoint(asked, cfg), turnActivity, ended);
+                            _panelTurnEnsureActive(turnActivity, requestController, requestToken);
+                            if (ready) continue;
+                        }
                         if (!next) throw refusal;
                         _activityAddStep(turnActivity, {
                             id: 'refused-' + asked.id, kind: 'warning', state: 'done',
@@ -51591,7 +51809,7 @@
                 _log('error', '[ai-assistant][request] AI request failed.', err);
                 failure = _requestFailureDisplayText(err);
                 if (!continues) {
-                    _appendPanelMessage(failure, 'error');
+                    _appendPanelMessage(failure, 'error', undefined, { failure: (_safeErrorDiagnostic(err) || {}).code });
                 }
             }
         } finally {
@@ -52187,7 +52405,7 @@
         }
 
         // ── 6. Non-streaming path ─────────────────────────────────────────
-        var response;
+        var response, sentAt = Date.now();
         _panelTurnEnsureActive(activity, requestController, requestToken);
         if (requestResources.length) {
             // Browser FormData owns the multipart boundary. Never set Content-Type
@@ -52198,7 +52416,7 @@
                 method: 'POST',
                 body: resourceForm,
                 signal: requestController ? requestController.signal : undefined
-            });
+            }).catch(async function (error) { throw await _answerError(error, endpoint, activeModel, sentAt); });
         } else {
             response = await _fetchWithReasoningFallback(endpoint, {
                 method:  'POST',
@@ -52208,7 +52426,7 @@
                 signal:  requestController ? requestController.signal : undefined,
             }, reasoningFallbackBody, activeModel, function () {
                 return !(requestToken && (requestToken.cancelled || _panelActiveRequestToken !== requestToken));
-            }).catch(async function (error) { throw local ? await _localError(error) : error; });
+            }).catch(async function (error) { throw await _answerError(error, endpoint, activeModel, sentAt); });
         }
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
@@ -52218,7 +52436,7 @@
             // are never trusted or echoed; unknown shapes collapse to status.
             var responseError = await _responseFailureError(response);
             _panelTurnEnsureActive(activity, requestController, requestToken);
-            throw local ? await _localError(responseError) : responseError;
+            throw await _answerError(responseError, endpoint, activeModel, sentAt);
         }
 
         _activityResponseStarted(activity, response);
@@ -52240,8 +52458,7 @@
 
     async function _panelApiCallStreaming(
             endpoint, bodyStr, provider, fallbackBodyStr, activeModel, activity, requestController, requestToken) {
-        var ownKey = _ownKeyRequest(activeModel, endpoint);
-        async function failure(error) { return activeModel && activeModel.local ? _localError(error) : error; }
+        var ownKey = _ownKeyRequest(activeModel, endpoint), sentAt = Date.now();
         var response = await _fetchWithReasoningFallback(endpoint, {
             method:  'POST',
             headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),
@@ -52250,14 +52467,14 @@
             signal:  requestController ? requestController.signal : undefined,
         }, fallbackBodyStr, activeModel, function () {
             return !(requestToken && (requestToken.cancelled || _panelActiveRequestToken !== requestToken));
-        }).catch(async function (error) { throw await failure(error); });
+        }).catch(async function (error) { throw await _answerError(error, endpoint, activeModel, sentAt); });
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
 
         if (!response.ok) {
             var streamResponseError = await _responseFailureError(response);
             _panelTurnEnsureActive(activity, requestController, requestToken);
-            throw await failure(streamResponseError);
+            throw await _answerError(streamResponseError, endpoint, activeModel, sentAt);
         }
         _activityResponseStarted(activity, response);
 

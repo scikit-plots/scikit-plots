@@ -491,6 +491,6 @@ The site ties its models to its own proxy. The reader chose another server; the 
 14. Wait 0.5 s
 15. Type into the field **Your question**: `What is a ROC curve?`
 16. Press the button **Send question**
-17. → `#ai-assistant-panel-body` says `could not reach the AI endpoint`
+17. → `#ai-assistant-panel-body` says `The AI service does not answer`
 
 </details>

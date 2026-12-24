@@ -169,6 +169,11 @@ asks for something else.
 - Phone: a menu near the lower edge opens as a sheet from below.
 - A message stands at the top of the conversation, where it covers no button that was just pressed, or in
   the corner of the page when the panel is closed. Errors stay longer than good news.
+- What went wrong stands on one card with one thing to do (`_failureCard`). It is no answer: no thumbs, no
+  copy, no **More**. The first sentence says what happened, the second one more.
+- Where the reader has nothing to decide, there is nothing to press. Without a connection, and while a
+  service starts, the question waits and goes by itself (`_waitForService`, a minute). It is sent again
+  without asking only when it did not arrive: an answer is never paid twice.
 
 ### Settings
 
