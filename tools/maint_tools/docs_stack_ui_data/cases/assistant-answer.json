@@ -773,10 +773,9 @@
   },
   {
    "id": "answer.line-numbers",
-   "title": "One line of code has one number",
+   "title": "Number 1 stands beside line 1, and the last number beside the last line",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/line-numbers-do-not-match-the-code.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -785,7 +784,37 @@
     "press | Enter",
     "wait | 2",
     "says | css: .ai-md-file-gutter | 1",
-    "not-says | css: .ai-md-file-gutter | 2"
+    "not-says | css: .ai-md-file-gutter | 2",
+    "beside | css: .ai-md-file-gutter .ai-md-code-lang | css: pre .ai-md-code-lang"
+   ],
+   "why": "The numbers began beside the name of the language and were one too many (until 24 December 2026).",
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.line-count",
+   "title": "A file of 24 lines says 24 lines, folded, open and in its sheet",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:lines",
+    "press | Enter",
+    "wait | 2",
+    "count | css: .ai-md-file-disclosure-head | 1",
+    "says | css: .ai-md-file-disclosure-meta | 24 lines",
+    "click | button: Preview src/folded.py, 24 lines…",
+    "says | css: .ai-md-file-disclosure-body .ai-md-file-gutter | 24",
+    "not-says | css: .ai-md-file-disclosure-body .ai-md-file-gutter | 25",
+    "beside | css: .ai-md-file-disclosure-body .ai-md-file-gutter .ai-md-code-lang | css: .ai-md-file-disclosure-body pre .ai-md-code-lang",
+    "click | css: [title^='Preview src/open.py']",
+    "wait | 0.5",
+    "says | css: .ai-assistant-panel-attachment-preview-sheet .ai-md-file-gutter | 23",
+    "not-says | css: .ai-assistant-panel-attachment-preview-sheet .ai-md-file-gutter | 24"
    ]
   },
   {

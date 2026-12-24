@@ -3313,7 +3313,7 @@
                         name: fname,
                         previewText: codeText,
                         size: _utf8ByteLength(codeText || ''),
-                        lineCount: codeText ? codeText.split(/\r?\n/).length : 0,
+                        lineCount: _attachmentLineCount(codeText),
                         status: label + ' \u00b7 answer snippet \u00b7 not a tracked file',
                         badge: 'SNIPPET',
                         sendEligible: false,
@@ -11811,9 +11811,12 @@
         return { files: out, directoryEntries: directoryEntries, skippedDirectories: skippedDirectories };
     }
 
+    // How many lines a text has, for every place that says or numbers them. A
+    // line break at the very end ends the last line and begins no new one, as in
+    // `wc -l` and in an editor.
     function _attachmentLineCount(text) {
         if (typeof text !== 'string' || !text.length) return 0;
-        return text.split(/\r\n|\r|\n/).length;
+        return text.replace(/(?:\r\n|\r|\n)$/, '').split(/\r\n|\r|\n/).length;
     }
 
     function _readAttachmentText(file, maxBytes) {
@@ -39420,8 +39423,7 @@
     }
 
     function _skillLineCount(text) {
-        var s = String(text || '');
-        return s ? s.split(/\r?\n/).length : 0;
+        return _attachmentLineCount(String(text || ''));
     }
 
     function _skillEstimateTokens(text) {
@@ -48947,7 +48949,7 @@
     }
 
     function _generatedArtifactPreviewItem(entry) {
-        var lines = entry.content ? entry.content.split(/\r?\n/).length : 0;
+        var lines = _attachmentLineCount(entry.content);
         return {
             kind: 'text',
             name: entry.path,
@@ -49210,7 +49212,7 @@
                 name: suggestedName,
                 previewText: codeText,
                 size: _utf8ByteLength(codeText || ''),
-                lineCount: codeText ? codeText.split(/\r?\n/).length : 0,
+                lineCount: _attachmentLineCount(codeText),
                 status: typeLabel + ' \u00b7 answer snippet \u00b7 not a tracked file',
                 badge: 'SNIPPET',
                 sendEligible: false,
@@ -50192,7 +50194,7 @@
      * @returns {HTMLElement} The sheet element containing gutter and pre.
      */
     function _buildLineNumberedSheet(pre, text, sheetCls) {
-        var lines = text ? String(text).split(/\r\n|\r|\n/).length : 0;
+        var lines = _attachmentLineCount(text);
         var sheet = document.createElement('div');
         sheet.className = sheetCls || 'ai-md-file-sheet';
         var gutter = document.createElement('div');
@@ -50201,6 +50203,16 @@
         var numbers = [];
         for (var ln = 1; ln <= lines; ln++) numbers.push(ln);
         gutter.textContent = numbers.join('\n');
+        // The language stands on a line of its own above the code. The numbers
+        // get the same line, empty: the same element with the same rules, so both
+        // are equally high at every size of the text.
+        var label = pre.querySelector('.ai-md-code-lang');
+        if (label) {
+            var above = document.createElement('span');
+            above.className = 'ai-md-code-lang';
+            above.textContent = '\u00a0';
+            gutter.insertBefore(above, gutter.firstChild);
+        }
         gutter.style.setProperty('--ai-gutter-digits', String(String(lines).length));
         var parent = pre.parentNode;
         var next = pre.nextSibling;
@@ -50243,7 +50255,7 @@
             // is usually the point of the answer, not a byproduct of it.
             if (!path) return;
             var text = code.textContent || '';
-            var lines = text ? text.split(/\r\n|\r|\n/).length : 0;
+            var lines = _attachmentLineCount(text);
             if (lines < _FILE_PREVIEW_COLLAPSE_MIN_LINES) return;
 
             var entry = _generatedArtifactLedger[path];

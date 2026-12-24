@@ -26,7 +26,7 @@ ok(css.includes('@media (pointer:coarse)') && css.includes('min-height:2.5rem'),
 ok(css.includes('@media (max-width: 520px)') && css.includes('grid-column:2 / -1'), 'advanced role selector stacks safely on narrow panels');
 
 const hs=src.indexOf('var _SKILL_GENERATOR_ASSET_MAX_BYTES'); const he=src.indexOf('function _buildSkillGeneratorSheet()',hs);
-const rt=new Function(src.slice(hs,he)+`\nreturn {_skillSlugify,_skillSafeResourceName,_skillInferProfile,_skillBuildBundle,_skillValidateBundle,_skillBundleTree,_skillSuggestedDescription};`)();
+const rt=new Function(extract('_attachmentLineCount')+src.slice(hs,he)+`\nreturn {_skillSlugify,_skillSafeResourceName,_skillInferProfile,_skillBuildBundle,_skillValidateBundle,_skillBundleTree,_skillSuggestedDescription};`)();
 
 const big=['# API Reference']; for(let i=0;i<340;i++){ if(i%40===0) big.push('## Section '+i); big.push('line '+i); }
 const state={

@@ -288,9 +288,11 @@ The answer was as wide as its text and the name 0 px (until 24 December 2026).
 
 </details>
 
-<details><summary><code>answer.line-numbers</code> (normal) One line of code has one number</summary>
+<details><summary><code>answer.line-numbers</code> (normal) Number 1 stands beside line 1, and the last number beside the last line</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/line-numbers-do-not-match-the-code.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+The numbers began beside the name of the language and were one too many (until 24 December 2026).
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -300,6 +302,7 @@ The answer was as wide as its text and the name 0 px (until 24 December 2026).
 6. Wait 2 s
 7. → `.ai-md-file-gutter` says `1`
 8. → `.ai-md-file-gutter` does not say `2`
+9. → `.ai-md-file-gutter .ai-md-code-lang` stands beside css: pre .ai-md-code-lang, at the same height
 
 </details>
 
@@ -635,6 +638,29 @@ On learn the second press comes too late to be sent; the same code runs there.
 6. Wait 3 s
 7. → there are 24 of `.ai-assistant-panel-changed-file-preview .ai-md-artifact-file`
 8. → the text of `.ai-md-artifact-file` is not cut off
+
+</details>
+
+<details><summary><code>answer.line-count</code> (edge) A file of 24 lines says 24 lines, folded, open and in its sheet</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:lines`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → there are 1 of `.ai-md-file-disclosure-head`
+8. → `.ai-md-file-disclosure-meta` says `24 lines`
+9. Press the button **Preview src/folded.py, 24 lines…**
+10. → `.ai-md-file-disclosure-body .ai-md-file-gutter` says `24`
+11. → `.ai-md-file-disclosure-body .ai-md-file-gutter` does not say `25`
+12. → `.ai-md-file-disclosure-body .ai-md-file-gutter .ai-md-code-lang` stands beside css: .ai-md-file-disclosure-body pre .ai-md-code-lang, at the same height
+13. Press `[title^='Preview src/open.py']`
+14. Wait 0.5 s
+15. → `.ai-assistant-panel-attachment-preview-sheet .ai-md-file-gutter` says `23`
+16. → `.ai-assistant-panel-attachment-preview-sheet .ai-md-file-gutter` does not say `24`
 
 </details>
 

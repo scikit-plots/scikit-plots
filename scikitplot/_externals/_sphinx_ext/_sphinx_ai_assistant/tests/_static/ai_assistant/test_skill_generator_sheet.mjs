@@ -34,7 +34,7 @@ ok(css.includes('@media (max-width: 420px)') && css.includes('.ai-assistant-pane
 // to remain artificially self-contained.
 const helperStart=src.indexOf('var _SKILL_GENERATOR_ASSET_MAX_BYTES');
 const helperEnd=src.indexOf('function _buildSkillGeneratorSheet()', helperStart);
-const runtime=new Function(src.slice(helperStart, helperEnd)+`
+const runtime=new Function(extract('_attachmentLineCount')+src.slice(helperStart, helperEnd)+`
 return { _skillSlugify, _skillYamlString, _skillSafeRefName, _skillBuildBundle };`)();
 const {_skillSlugify,_skillYamlString,_skillSafeRefName,_skillBuildBundle}=runtime;
 ok(_skillSlugify(' Bayesian  Inference!! ')==='bayesian-inference', 'slug normalization is deterministic');
