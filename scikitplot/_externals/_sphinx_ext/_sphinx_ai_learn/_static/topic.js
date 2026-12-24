@@ -184,6 +184,25 @@
       try {return {bookmark:localStorage.getItem(key('bookmark',record.id))==='true',reading:localStorage.getItem(key('reading',record.id))||'Unread'};}
       catch {return {bookmark:false,reading:'Unread'};}
     };
+    /** The answers that the reader marked (answer.js): they are no record of the site. */
+    function markedAnswers() {
+      const rows=[], begins=prefix+'answer:';
+      try {
+        for(const name of Object.keys(localStorage).filter(name=>name.startsWith(begins)).sort()){
+          let row=null;try {row=JSON.parse(localStorage.getItem(name));} catch {}
+          if(row&&typeof row.title==='string')rows.push({...row,name});
+        }
+      } catch {}
+      return rows;
+    }
+    function makeAnswer(row) {
+      const article=document.createElement('article');article.className='learn-library-item';
+      const title=safeLink(row.title,row.href);title.className='learn-library-title';
+      const meta=text('p','Answer'+(row.about?' · '+row.about:''));meta.className='learn-meta';
+      const actions=document.createElement('div'), remove=text('button','Remove bookmark');actions.className='learn-actions';remove.type='button';remove.setAttribute('aria-pressed','true');
+      remove.addEventListener('click',()=>{try{localStorage.removeItem(row.name);render();}catch{status.textContent='Browser storage is unavailable.';}});
+      actions.append(remove);article.append(title,meta,actions);return article;
+    }
     function makeItem(record) {
       const state=getState(record), article=document.createElement('article');article.className='learn-library-item';
       const title=safeLink(record.title,record.href);title.className='learn-library-title';article.append(title);
@@ -202,15 +221,15 @@
         for(const counter of all(library,'[data-collection-count-for]')){
           const name=counter.dataset.collectionCountFor;
           const matches=data.records.filter(record=>name==='Bookmarks'?getState(record).bookmark:getState(record).reading===name);
-          counter.textContent=String(matches.length);
+          counter.textContent=String(matches.length+(name==='Bookmarks'?markedAnswers().length:0));
         }
         status.textContent='Collection counts reflect this browser only.';
         return;
       }
       if(data.mode==='bookmarks'){
         const host=one(library,'[data-bookmarks-list]'), empty=one(library,'[data-bookmarks-empty]');host.replaceChildren();
-        const saved=data.records.filter(record=>getState(record).bookmark), visible=saved.slice(0,more.of(saved.length));
-        visible.forEach(record=>host.append(makeItem(record)));empty.hidden=saved.length>0;more.drawn(visible.length,saved.length);
+        const saved=[...data.records.filter(record=>getState(record).bookmark).map(record=>()=>makeItem(record)),...markedAnswers().map(row=>()=>makeAnswer(row))], visible=saved.slice(0,more.of(saved.length));
+        visible.forEach(item=>host.append(item()));empty.hidden=saved.length>0;more.drawn(visible.length,saved.length);
         status.textContent=saved.length+' bookmark'+(saved.length===1?'':'s')+' in this browser.';
         return;
       }

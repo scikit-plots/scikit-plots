@@ -33,6 +33,10 @@ STATIC = Path(__file__).resolve().parents[1] / "_static"
 
 #: ``(script, attribute, right-hand side)`` -> why the value is safe.
 SINKS = {
+    ("answer.js", "href", "`#${home()?.id || SECTION"): "a place on the same page, always after #",
+    ("answer.js", "href", "addressOf(question)"): "#ask= and the encoded question: the same page",
+    ("answer.js", "href", "href"): "webAddress(row.url): http(s) only, else no link",
+    ("answer.js", "href", "url"): "blob: URL from URL.createObjectURL (download)",
     ("ai-learn.js", "href", "url"): "blob: URL from URL.createObjectURL (draft download)",
     ("ai-learn.js", "href", "routeHref"): "safeHref(route)",
     ("ai-learn.js", "href", "url.href"): "this page's own URL with one query parameter set",
