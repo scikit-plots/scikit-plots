@@ -1,0 +1,2 @@
+- The line numbers beside code in an answer stand beside their lines. They began beside the name of the language, and
+  counted the line break at the end as one more line.

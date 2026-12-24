@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_line_numbers"
+  ],
+  "mutations": [
+    {
+      "label": "the last line break is a line again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "text.replace(/(?:\\r\\n|\\r|\\n)$/, '').split(",
+      "new": "text.split("
+    },
+    {
+      "label": "all empty lines at the end are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "text.replace(/(?:\\r\\n|\\r|\\n)$/, '')",
+      "new": "text.replace(/(?:\\r\\n|\\r|\\n)+$/, '')"
+    },
+    {
+      "label": "a file from Windows has a line more",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "text.replace(/(?:\\r\\n|\\r|\\n)$/, '')",
+      "new": "text.replace(/\\n$/, '')"
+    },
+    {
+      "label": "the numbers begin beside the language",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            gutter.insertBefore(above, gutter.firstChild);\n",
+      "new": ""
+    },
+    {
+      "label": "the empty line stands below the numbers",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "gutter.insertBefore(above, gutter.firstChild)",
+      "new": "gutter.insertBefore(above, null)"
+    },
+    {
+      "label": "the empty line has no height",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            above.textContent = '\\u00a0';\n",
+      "new": ""
+    },
+    {
+      "label": "a block without a language has the line too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (label) {\n            var above",
+      "new": "        if (true) {\n            var above"
+    },
+    {
+      "label": "a preview counts by itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var lines = _attachmentLineCount(entry.content);",
+      "new": "        var lines = entry.content ? entry.content.split(/\\r?\\n/).length : 0;"
+    }
+  ]
+}

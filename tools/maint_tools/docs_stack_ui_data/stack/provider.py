@@ -85,6 +85,12 @@ SAMPLES["sample:paths"] = "Files.\n\n" + "\n\n".join(f"```text file={path}\nx\n`
     "a",
     "docs/\u05e9\u05dc\u05d5\u05dd.txt",
 ))
+#: Blocks whose lines are easy to count wrongly: a file of 24 and one of 23, no language, empty lines at the end, nothing.
+SAMPLES["sample:lines"] = "Code.\n\n" + "\n\n".join((
+    "```python file=src/folded.py\n" + "".join(f"n = {n}\n" for n in range(1, 25)) + "```",
+    "```python file=src/open.py\n" + "".join(f"n = {n}\n" for n in range(1, 24)) + "```",
+    "```\nno language\n```", "```bash\nfirst\n\n\n```", "```python\n```",
+))
 SAMPLES["sample:many"] = "Files.\n\n" + "\n\n".join(
     f"```python file=src/part_{n}.py\nn = {n}\n```" for n in range(1, 25))
 SAMPLES["sample:script"] = '''Save this as a file:
