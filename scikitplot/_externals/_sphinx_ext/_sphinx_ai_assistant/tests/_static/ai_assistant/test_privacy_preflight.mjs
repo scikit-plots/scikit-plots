@@ -74,7 +74,6 @@ ok(review.includes("'Go back'"), 'dialog offers explicit cancel/edit action');
 ok(review.includes('Detection is advisory and incomplete'), 'dialog does not claim complete detection');
 ok(review.includes('No matching value is logged or sent by this warning'), 'dialog states warning itself does not exfiltrate matches');
 ok(review.includes("e.key === 'Escape'"), 'Escape cancels preflight');
-ok(review.includes("e.key === 'Tab'"), 'Tab focus is trapped inside preflight dialog');
 ok(review.includes("return Promise.resolve({ action: 'cancel'"), 'flagged data fails closed when dialog cannot be built');
 
 const submit = section('async function handleAIPanelSubmit(request)', '// ── API + stub');

@@ -6032,10 +6032,12 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     /* Hidden state */
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;  /* or Tab stops at buttons nobody sees */
     transform: translateX(6px) translateY(3px);
     transition:
         opacity    0.14s ease,
-        transform  0.14s ease;
+        transform  0.14s ease,
+        visibility 0s linear 0.14s;
 }
 
 /* Visible state — expand-button click (data-pinned="true") only.
@@ -6044,6 +6046,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 .ai-assistant-mic-popup[data-pinned="true"] {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition-delay: 0s;
     transform: translateX(0) translateY(0);
 }
 

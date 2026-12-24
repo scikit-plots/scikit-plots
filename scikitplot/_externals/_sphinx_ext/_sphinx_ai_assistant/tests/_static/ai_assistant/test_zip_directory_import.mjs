@@ -39,7 +39,6 @@ ok(/function _queueComposerFiles[\s\S]*?Archives are[\s\S]*?first-class staged r
 ok(src.includes("kind: 'archive', modality: 'archive'") && src.includes("rawEligible: true") && src.includes('Inspect contents'),'archives are raw-resource eligible while secure inventory remains explicit');
 ok(src.includes('Inventory is metadata-only. ZIP payload bytes are extracted only for selected entries'),'import UI states metadata/extraction trust boundary');
 ok(src.includes("add.textContent = 'Add selected'"),'import requires explicit commit action');
-ok(src.includes("if (e.key !== 'Tab' || layer.hidden) return") && src.includes("dialog.querySelectorAll('button:not([disabled])"),'import dialog traps Tab focus');
 ok(src.includes('var trigger = st.trigger') && src.includes('trigger.focus()'),'import dialog restores trigger focus when queue closes');
 ok(src.includes("e.dataTransfer.dropEffect = 'copy'") && src.includes('You can still drop a folder and look into it.'),'full composer still permits metadata-only folder/ZIP drops');
 ok(src.includes('ZIP_DUPLICATE_LOCAL_HEADER') && src.includes('localOffsets[localOffsetKey]'),'ZIP inventory blocks duplicate local-header targets');

@@ -258,6 +258,36 @@
    ]
   },
   {
+   "id": "info.keyboard-stays-in-the-sheet",
+   "title": "The Tab key goes round in an open sheet, and Escape closes it",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Keyboard shortcuts…",
+    "wait | 0.6",
+    "focus-in | css: #ai-assistant-panel-shortcuts-sheet",
+    "press | Shift+Tab",
+    "focus-in | css: #ai-assistant-panel-shortcuts-sheet .ai-assistant-panel-privacy-body",
+    "press | Tab",
+    "focus-in | css: #ai-assistant-panel-shortcuts-sheet",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "focus-in | css: #ai-assistant-panel-shortcuts-sheet .ai-assistant-panel-privacy-body",
+    "press | Escape",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-shortcuts-sheet",
+    "focus-in | css: #ai-assistant-panel"
+   ]
+  },
+  {
    "id": "info.escape-is-explained",
    "title": "The list says in words what Escape does",
    "kind": "normal",
