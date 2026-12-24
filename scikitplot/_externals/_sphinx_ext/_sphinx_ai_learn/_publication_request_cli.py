@@ -553,7 +553,11 @@ def _request_operation(root, request, review):  # noqa: PLR0912
             "body": body,
             "contributor": contributor,
             "created_at": _generation_created_at(draft, subject),
-            "provenance": draft_provenance(draft),
+            # Only a model makes such a draft, and its first versions did not say so.
+            "provenance": {
+                "authorship": "ai-generated",
+                **draft_provenance(draft),
+            },
         }
 
     if contract == SECTION_DRAFT_CONTRACT:

@@ -25,6 +25,7 @@ from _sphinx_ext._sphinx_ai_learn._publication import (
     suggested_artifact_id,
 )
 from _sphinx_ext._sphinx_ai_learn._publication_cli import main as publication_cli
+from _sphinx_ext._sphinx_ai_learn._publication_request_cli import plan_publication_request
 from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError, validate_subject
 
 
@@ -200,6 +201,21 @@ def test_a_new_prompt_and_a_new_skill_say_it_too(make, contract, files):
         made = make({**draft, "provenance": provenance}, **{name: "name-owls"}, author="Ada", order=10)
         (raw,) = files([made]).values()
         assert made.get("provenance") == json.loads(raw).get("provenance") == public
+
+
+def test_an_overview_that_is_published_says_that_ai_wrote_it(tmp_path):
+    """The overview of a page becomes a text of a part. Its draft names the model only."""
+    for relative, raw in canonical_record_json_files(new_record(topic_draft()), ()).items():
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_bytes(raw)
+    revision = load_content_tree(tmp_path).catalog["revision"]
+    draft = {"contract": "learn.page-overview-draft.v1", "body": "In short.", "model": "Small-1", "generated_at": "2026-12-25T08:00:00.000Z", "base_revision": revision,
+             "guidance": "A private wish."}
+    request = {"contract": "learn.publication-request.v1", "action": "publish", "draft": draft, "base_revision": revision, "subject_id": "topic-new",
+               "section_id": "summary", "section_title": "Summary", "contributor": {"display_name": "Bo"}}
+    (raw,) = plan_publication_request(tmp_path, request)["files"].values()
+    assert byline(json.loads(raw)["section"]) == {"by_ai": True, "edited": False, "model": "Small-1", "names": ["Bo"], "date": "2026-12-25"}
+    assert b"private" not in raw
 
 
 @pytest.mark.parametrize("bad", ["x", {"profile": {}}, {"model": 3}, {"model": "x" * 201}])

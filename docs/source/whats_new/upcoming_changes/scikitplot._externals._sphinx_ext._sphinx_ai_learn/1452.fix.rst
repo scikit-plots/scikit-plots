@@ -1,3 +1,3 @@
-- A new record, prompt or skill that a model wrote says so when it is published. Before, only a new version of an existing text did, and a
+- A new record, prompt, skill or overview that a model wrote says so when it is published. Before, only a new version of an existing text did, and a
   new topic was called a contribution of the person who had sent it. The page of a new source or open problem shows the summary of its
   draft, where it said that nobody had written this part yet.

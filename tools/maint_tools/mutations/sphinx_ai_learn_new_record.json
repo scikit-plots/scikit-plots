@@ -93,6 +93,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
       "old": "{% if byline.by_ai|default(false) %}",
       "new": "{% if true %}"
+    },
+    {
+      "label": "an overview does not say who wrote it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "                \"authorship\": \"ai-generated\",\n                **draft_provenance(draft),",
+      "new": "                **draft_provenance(draft),"
     }
   ]
 }
