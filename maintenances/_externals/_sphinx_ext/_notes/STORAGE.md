@@ -53,6 +53,16 @@ The words are the same everywhere: `github`, `huggingface:people`, `gitlab:lab/a
 are written: `ai_learn_media_store` in `conf.py`; `FEEDBACK_SITE` and `FEEDBACK_STORAGE`, or `site` and `storage`
 of a route, at the service.
 
+## The backup of what readers answer
+
+Rated answers of the assistant, page feedback and the ratings of AI Learn have one job for all sites:
+`.github/workflows/ci_feedback_backup.yml`, with the list in `.github/ci/feedback_backup.json`. A site keeps
+these answers in its own docs or in `<owner>/<site>-feedback`; the backup is `<owner>/<site>-feedback-backup` in both
+cases, on any of the five platforms. The job copies files, not a history, because a folder of a large repository is
+enough. A file that is gone at the source stays in the backup until somebody runs the job with *replace*, which
+writes a new history without it (rule 13). The night is off until a maintainer switches it on; by hand the job runs
+for any pair of places, and compares only until told otherwise.
+
 ## How a copy is filled
 
 From one Git platform to another, the main repository does it. It needs one key, which can write to the copy
