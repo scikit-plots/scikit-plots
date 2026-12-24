@@ -10,8 +10,7 @@
    "id": "contribute.question-in-maximized-panel",
    "title": "The privacy question can be answered in the maximized panel",
    "kind": "edge",
-   "effect": "none",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-privacy-question-is-behind-the-maximized-panel.md",
+   "effect": "model",
    "windows": [
     "desktop",
     "phone"
@@ -25,7 +24,44 @@
     "fill | textbox: Your question | Write to jane.roe@example.net",
     "press | Enter",
     "wait | 1",
-    "reachable | button: Send unchanged"
+    "reachable | button: Send unchanged",
+    "reachable | button: Edit message",
+    "focus-in | button: Edit message",
+    "click | button: Redact & continue",
+    "wait | 1.5",
+    "sent | chat | 1",
+    "not-sent-text | chat | jane.roe"
+   ]
+  },
+  {
+   "id": "contribute.asks-in-maximized-panel",
+   "title": "A contribution from the maximized panel asks above the panel, and Escape sends nothing",
+   "kind": "edge",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.5",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "fill | css: .ai-assistant-panel-contribution-note textarea >> nth=0 | Write to jane.roe@example.net",
+    "click | css: .ai-assistant-panel-contribution-consent input",
+    "click | css: .ai-assistant-panel-contribution-submit",
+    "wait | 0.6",
+    "reachable | button: Submit reviewed JSON",
+    "press | Escape",
+    "wait | 0.5",
+    "not-see | button: Submit reviewed JSON",
+    "sent | contribution | 0"
    ]
   },
   {
