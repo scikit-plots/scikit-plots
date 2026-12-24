@@ -342,7 +342,7 @@
    "id": "contribute.label-of-the-form",
    "title": "The button of the form does not say \"Send\" when it only saves",
    "kind": "normal",
-   "effect": "model",
+   "effect": "publish",
    "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-feedback-sends-nothing.md",
    "steps": [
     "open | guide",

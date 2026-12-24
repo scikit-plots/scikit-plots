@@ -22,7 +22,7 @@ The reader loses the right to take back what has just become a part of the train
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones.
 
 1. Send a rating. The review is merged.
 2. **Check review**: "REVIEWED · merged".

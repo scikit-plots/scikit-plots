@@ -22,7 +22,7 @@ Publishes twice. And a contribution that did arrive can no longer be taken back.
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones.
 
 1. **Submit for review** while the connection breaks after the request has arrived.
 2. **Outcome unknown**. Press **Submit for review** again: two reviews with the same content.

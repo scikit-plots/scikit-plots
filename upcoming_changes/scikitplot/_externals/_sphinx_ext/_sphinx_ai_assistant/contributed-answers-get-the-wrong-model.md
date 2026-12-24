@@ -22,7 +22,7 @@ The dataset says that a model wrote what another one wrote, with its rating. Nob
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 1. Ask with `demo/writer` and rate the answer.
 2. **Try a different model**, `demo/short`, and ask a second question.

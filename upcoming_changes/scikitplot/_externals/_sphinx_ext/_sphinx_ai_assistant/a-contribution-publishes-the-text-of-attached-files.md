@@ -22,7 +22,7 @@ Leaks data: the content of a private file goes to a public dataset and may be us
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 1. Attach `notes.txt` ("The whale in this file is blue.") and ask "What color is it?".
 2. **Contribute**, **Minimal**. The word "file" or "attached" stands nowhere above the preview.

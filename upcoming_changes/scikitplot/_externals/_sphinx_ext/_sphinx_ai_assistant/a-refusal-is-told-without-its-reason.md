@@ -22,7 +22,7 @@ Stops the reader without a next step. Who left a key in the text is not told, an
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 | The proxy says | The page says |
 |---|---|

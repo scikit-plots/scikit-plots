@@ -22,7 +22,7 @@ Loses data: what the reader gave first is overwritten with another conversation,
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones. Four ways, each ends with one review whose second revision is the other content:
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones. Four ways, each ends with one review whose second revision is the other content:
 
 1. **Submit for review**, and start a new chat before the reply arrives. In the new chat the button says **Update existing review**.
 2. The same with **Send to the maintainers**. The first answer of the new chat is shown as IN REVIEW, and **Send the change** replaces the rating of the old chat.

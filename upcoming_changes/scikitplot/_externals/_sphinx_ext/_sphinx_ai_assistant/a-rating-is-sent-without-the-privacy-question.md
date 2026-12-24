@@ -22,7 +22,7 @@ Leaks data: the rating becomes public. The switch **Maintainer feedback review**
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 1. Rate an answer with the comment "Write to jane.roe@example.net", **Send feedback**, **Send to the maintainers**.
 2. One request goes to `/v1/feedback/review`, and the proxy stores the address.

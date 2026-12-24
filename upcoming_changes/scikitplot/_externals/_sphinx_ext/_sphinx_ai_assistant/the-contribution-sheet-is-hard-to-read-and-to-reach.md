@@ -22,7 +22,7 @@ Hard for readers with low vision. A screen reader tells its user to press the ar
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn. Computer and phone.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. Computer and phone.
 
 | Text | Contrast | Needed |
 |---|---|---|

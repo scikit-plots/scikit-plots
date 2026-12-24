@@ -22,7 +22,7 @@ Loses what the reader typed. Who withdraws to correct a sentence has to write al
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones.
 
 1. Rate an answer with a long comment, **Send feedback**, **Send to the maintainers**.
 2. **Withdraw feedback**. The form is empty.

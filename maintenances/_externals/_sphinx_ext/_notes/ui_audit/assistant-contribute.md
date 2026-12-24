@@ -1,6 +1,6 @@
 # UI audit: assistant-contribute
 
-- Commit: `0971d7fc9b977ac10f68462986a987389414cd58`
+- Commit: `6634bfbfb2d3b796b0d6d9ba1d9eebd3fd27c36e`
 - Sites and windows: main, learn / desktop; main, learn / phone (layout, contrast, privacy question); main / phone (sending, withdrawing)
 - Controls: 40 in the code, 39 used
 

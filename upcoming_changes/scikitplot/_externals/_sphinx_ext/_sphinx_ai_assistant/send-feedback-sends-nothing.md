@@ -22,7 +22,7 @@ Confuses the reader: who stops at the thanks believes that the maintainers got t
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 1. **Feedback options**, **Show detailed feedback form**, a face, a comment.
 2. **Send feedback**. No request leaves the browser.

@@ -22,7 +22,7 @@ Loses what the reader typed.
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 1. Rate an answer with a thumb.
 2. **Feedback options**, **Open feedback center…**, type a note, leave the field.

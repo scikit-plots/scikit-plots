@@ -22,7 +22,7 @@ The reader cannot trust the summary, only the code view. Who takes out the note 
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 1. Rate an answer with the comment "COMMENT-X". **Contribute**, **Rated answers**.
 2. Take the tick from **Reviewer note**. The preview still holds "COMMENT-X".

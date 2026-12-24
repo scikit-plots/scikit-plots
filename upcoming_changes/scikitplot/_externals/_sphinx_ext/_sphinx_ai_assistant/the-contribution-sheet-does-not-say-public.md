@@ -22,7 +22,7 @@ The reader agrees to something else than what happens. This cannot be taken back
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn.
 
 - **Dataset contribution**: the word "public" stands nowhere in the sheet.
 - **Feedback**, the switch **Maintainer feedback review**: neither. It then sends every later rating, also after a reload.

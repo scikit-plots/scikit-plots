@@ -87,7 +87,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>contribute.label-of-the-form</code> (normal) The button of the form does not say "Send" when it only saves</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-feedback-sends-nothing.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-feedback-sends-nothing.md`
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

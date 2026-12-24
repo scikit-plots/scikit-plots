@@ -22,7 +22,7 @@ Stops the reader: **Send** does nothing. The keyboard is in the hidden dialog, s
 
 ## Current evidence
 
-Main commit `0971d7fc`, local build with the test proxy, Chrome. Seen on main and on learn. Computer and phone.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. Computer and phone.
 
 1. Open the Assistant, **Maximize panel**.
 2. Ask "Write to jane.roe@example.net" and press Enter.
