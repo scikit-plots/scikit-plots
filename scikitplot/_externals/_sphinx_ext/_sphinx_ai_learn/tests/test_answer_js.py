@@ -27,7 +27,7 @@ def page():
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     spec = {"id": "continue-learning", "title": "Continue Learning", "description": "", "generation": CHAT}
     context = {"subject": SUBJECT, "spec": spec, "filled": True, "byline": {}, "studio": {}, "source_creation_href": "#"}
-    payload = {"site_id": "site", "revision": "r1", "subject": SUBJECT, "sections": [spec], "search": [], "evidence_sources": SOURCES}
+    payload = {"site_id": "site", "revision": "r1", "subject": SUBJECT, "sections": [spec], "records": [], "evidence_sources": SOURCES}
     return "".join(['<div class="learn-page" data-learn-page><section id="next"><h2>Continue Learning</h2>', env.get_template("learn/section-start.html").render(**context),
                     '<div class="learn-section-content" id="content-topic-step-continue-learning"><div class="learn-prose"><p>Read on.</p><ul><li><p>One?</p></li><li><p>Two?</p></li></ul></div></div>',
                     env.get_template("learn/section-end.html").render(**context), "</section>", env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"])
@@ -166,7 +166,7 @@ def test_versions_bookmark_file_and_delete():
     """)
     assert out["versions"] == [2, ["Another"], 2]
     assert out["marks"] == [["learn-user:v1:site:answer:topic-step:One?", {"title": "One?", "about": "Step size", "href": "https://site.example/topic.html#ask=One%3F"}]]
-    assert out["file"].startswith("# Another\n\n> One?\n\ntext\n\n*Written by AI (small) from this page and 2 sources. Nobody has checked it.*")
+    assert out["file"].startswith("# Another\n\n> One?\n\ntext\n\n*Written by AI (small) from this page and 2 other records. Nobody has checked it.*")
     assert "1. The guide <https://docs.example/guide>\n2. The trap\n" in out["file"]
     assert (out["none"], out["one"], out["last"], out["asked"]) == (0, [["A short title"], 1], [0, True, 0], 2)
 

@@ -35,7 +35,7 @@ STATIC = Path(__file__).resolve().parents[1] / "_static"
 SINKS = {
     ("answer.js", "href", "`#${home()?.id || SECTION"): "a place on the same page, always after #",
     ("answer.js", "href", "addressOf(question)"): "#ask= and the encoded question: the same page",
-    ("answer.js", "href", "href"): "webAddress(row.url): http(s) only, else no link",
+    ("answer.js", "href", "href"): "webAddress(row.url): http(s), or the disk when this page is on it; else no link",
     ("answer.js", "href", "url"): "blob: URL from URL.createObjectURL (download)",
     ("ai-learn.js", "href", "url"): "blob: URL from URL.createObjectURL (draft download)",
     ("ai-learn.js", "href", "routeHref"): "safeHref(route)",
@@ -46,6 +46,8 @@ SINKS = {
     ("ai-learn.js", "src", '"https://www.youtube-nocookie.com/embed/" + videoId'): "fixed origin; id matches ^[a-zA-Z0-9_-]{11}$",
     ("ai-learn.js", "src", "file"): "safeHref(config.files[id])",
     ("ai-learn.js", "href", 'fragment(instance + "-" + id + "-" + section.id)'): "an encoded #fragment",
+    ("explore.js", "href", "href"): "safeHref(address), or safeHref(row.href, root) with #ask= and the encoded question",
+    ("explore.js", "src", "address"): "safeHref of the records of this site; the address is written by the build",
     ("explorer.js", "src", "address"): "the catalog of this site; its address is written by the build",
     ("explorer.js", "href", "link"): "safeHref(value, root)",
     ("explorer.js", "src", "link"): "safeHref(value, root)",
@@ -154,7 +156,7 @@ CASES = [
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
 def test_safe_href_refuses_every_non_http_scheme():
     names = [path.name for path in sorted(STATIC.glob("*.js")) if re.search(r"\bsafeHref\s*=|function\s+safeHref\b", path.read_text(encoding="utf-8"))]
-    assert {"ai-learn.js", "explorer.js", "topic.js"} <= set(names)
+    assert {"ai-learn.js", "explore.js", "explorer.js", "topic.js"} <= set(names)
     out = subprocess.run(
         [NODE, "-e", HARNESS, json.dumps([str(STATIC / name) for name in names]), json.dumps([c for c, _ in CASES])],
         capture_output=True, text=True, encoding="utf-8", timeout=60, check=True,

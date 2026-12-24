@@ -34,7 +34,7 @@
   {
    "label": "a script address becomes a link",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
-   "old": "['https:', 'http:'].includes(url.protocol)",
+   "old": "['https:', 'http:', window.location.protocol].includes(url.protocol)",
    "new": "url.href"
   },
   {

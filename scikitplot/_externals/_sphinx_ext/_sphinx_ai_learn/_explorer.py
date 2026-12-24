@@ -31,10 +31,12 @@ wherever a record has it. A detail that no record has stands nowhere.
 from __future__ import annotations
 
 import hashlib
+from collections import defaultdict
 from pathlib import Path
 from typing import ClassVar, NamedTuple
 
 from docutils.parsers.rst import directives
+from sphinx.search import IndexBuilder
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
@@ -42,11 +44,41 @@ from .._search_variant import resolve_search_variant, search_variant_option
 from .._sphinx_collection.show_more import setup_show_more, show_more_option, way_of
 from ._materialize import page_count, page_size
 from ._media import addresses, film, whiteboard_images
-from ._pages import Component, component, lookup, record_docname, safe_json
+from ._pages import (
+    Component,
+    PageMarker,
+    _generation_href,
+    component,
+    lookup,
+    record_docname,
+    safe_json,
+)
 
 #: The catalog in ``_static``. A script, not JSON: a browser loads it also for a
 #: page that was opened from a disk, where it refuses ``fetch``.
 CATALOG = "learn-catalog.js"
+
+#: What *Explore a topic* reads (``explore.js``): the records with their texts.
+#: A file of its own, because a list does not need the texts.
+RECORDS = "learn-records.js"
+
+#: Characters of one part of a record in :data:`RECORDS`.
+MAX_PART = 4000
+
+#: Words of an English question that name nothing. Sphinx has such a list for many
+#: languages, but without the words that ask (how, which) in its older versions.
+_SMALL_WORDS = """
+a about above after again all also am an and any are as at be because been
+before being below best better between both but by can could did do does doing
+down during each else few for from further get give good had has have having
+he help helps her here hers him his how i if in into is it its just know make
+makes me mean means more most much my need no nor not of off on once only or
+other our out over own please same say she should show so some such tell than
+that the their them then there these they this those through to too under
+until up us use used using very want was way we were what when where which
+while who whom why will with work works would you your
+"""
+SMALL_WORDS = frozenset(_SMALL_WORDS.split())
 
 
 class Detail(NamedTuple):
@@ -250,14 +282,90 @@ def catalog(app):
     return made
 
 
+def small_words(config, env):
+    """Return the words of the site's language that name nothing, and the English ones."""
+    language = config.html_search_language or config.language or "en"
+    index = IndexBuilder(env, language, config.html_search_options, None)
+    return sorted(SMALL_WORDS | set(index.lang.stopwords))
+
+
+def search_records(app):
+    """
+    Return what *Explore a topic* searches: every record with its texts and links.
+
+    Returns
+    -------
+    Catalog
+        Made once for a build. A row has the ``title``, the ``summary``, the
+        ``categories``, the texts (``parts``: title and body), the address of a
+        source (``url``) and of its ``page``, and the ids of the ``related``
+        records.
+
+    Notes
+    -----
+    **Developer note** -- Two records belong together when one names the other as
+    related or cites it. The browser sees the link from both sides.
+    """
+    made = getattr(app, "_ai_learn_search_records", None)
+    if made is None:
+        shown = {row["id"]: row for row in catalog(app).rows}
+        by_id = {r["id"]: r for r in app._ai_learn_catalog["subjects"]}
+        records = [by_id[identity] for identity in shown]
+        links = defaultdict(set)
+        for record in records:
+            cited = {c["source_id"] for s in record["sections"] for c in s["citations"]}
+            for other in cited.union(record["related"]) - {record["id"]}:
+                links[record["id"]].add(other)
+                links[other].add(record["id"])
+        rows = [
+            {
+                "id": record["id"],
+                "kind": record["kind"],
+                "called": KINDS[record["kind"]].one,
+                "title": record["title"],
+                "summary": record["summary"],
+                "categories": [spoken(name) for name in record["domains"]],
+                "url": record.get("url", ""),
+                "href": shown[record["id"]].get("href", ""),
+                "page": record_docname(app, record) in app.env.found_docs,
+                "related": sorted(links[record["id"]] & shown.keys()),
+                "parts": [
+                    [part["title"], part["body"][:MAX_PART]]
+                    for part in record["sections"]
+                    if part["body"].strip()
+                ],
+            }
+            for record in records
+        ]
+        found = {"small": small_words(app.config, app.env), "rows": rows}
+        text = f"window.AI_LEARN_RECORDS={safe_json(found)};\n"
+        version = hashlib.sha256(text.encode()).hexdigest()[:8]
+        made = app._ai_learn_search_records = Catalog(rows, text, version)
+    return made
+
+
 def write_catalog(app, exception):
-    """Write :data:`CATALOG` at the end of a build, if it has changed."""
+    """Write :data:`CATALOG` and :data:`RECORDS` at the end of a build, if they have changed."""
     if exception or app.builder.format != "html":
         return
-    target, raw = Path(app.outdir, "_static", CATALOG), catalog(app).text.encode()
-    if not target.is_file() or target.read_bytes() != raw:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(raw)
+    for name, made in ((CATALOG, catalog(app)), (RECORDS, search_records(app))):
+        target, raw = Path(app.outdir, "_static", name), made.text.encode()
+        if not target.is_file() or target.read_bytes() != raw:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+
+
+def explore_context(app, pagename, templatename, context, doctree):
+    """Give *Explore a topic* its addresses: the records, and where a new one is started."""
+    if doctree is None or not any(doctree.findall(PageMarker)):
+        return
+    here = app.builder.get_target_uri(pagename)
+    address = relative_uri(here, "_static/" + RECORDS)
+    context["learn_explore"] = {
+        "records": f"{address}?v={search_records(app).version}",
+        "topic": _generation_href(app, pagename, "topic"),
+        "source": _generation_href(app, pagename, "source"),
+    }
 
 
 class ExplorerDirective(SphinxDirective):
@@ -389,4 +497,6 @@ def setup_explorer(app):
     app.add_js_file("explorer.js", defer="defer", priority=611)
     app.add_directive("ai-topic-explorer", ExplorerDirective)
     app.connect("doctree-resolved", fill_lists)
+    # Before page_context (900), whose answer is the last one that Sphinx asks for.
+    app.connect("html-page-context", explore_context, priority=899)
     app.connect("build-finished", write_catalog)

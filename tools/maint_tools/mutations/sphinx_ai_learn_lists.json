@@ -204,8 +204,8 @@
     {
       "label": "the catalog is written after a failure",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-      "old": "if exception or app.builder.format != \"html\":\n        return\n    target",
-      "new": "if app.builder.format != \"html\":\n        return\n    target"
+      "old": "if exception or app.builder.format != \"html\":\n        return\n    for name",
+      "new": "if app.builder.format != \"html\":\n        return\n    for name"
     },
     {
       "label": "the catalog is written again each time",
