@@ -33,6 +33,28 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>answer.links-to-our-pages</code> (normal) A link to a page of the site opens that page in this tab</summary>
+
+`_sphinx_ai_assistant` · sites: main · windows: desktop, phone · effect: model
+
+1. Open the page *home*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:find Pictures`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → what went to the chat service contains `](/media.html)`
+8. → `.ai-assistant-panel-bubble--assistant a[href$='/media.html']:not([target])` is visible
+9. Press `.ai-assistant-panel-bubble--assistant a[href$='/media.html']`
+10. Wait 1 s
+11. → the address contains `/media.html`
+12. → the heading **Pictures and videos** is visible
+13. Press the button **Open AI Assistant** if it is shown
+14. Wait 0.8 s
+15. → `.ai-assistant-panel-bubble--assistant a[href$='/media.html']` is visible
+
+</details>
+
 <details><summary><code>answer.numbered-steps</code> (normal) Steps with code between them keep their numbers</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -434,6 +456,44 @@ The numbers began beside the name of the language and were one too many (until 2
 13. Press the button **Open AI Assistant** if it is shown
 14. Wait 0.8 s
 15. → there are 2 of `.ai-assistant-fbk-quick`
+
+</details>
+
+<details><summary><code>answer.links-in-a-folder</code> (edge) A link of a page that stands in a folder leads to the right page</summary>
+
+`_sphinx_ai_assistant` · sites: learn · windows: desktop · effect: model
+
+1. Open the page *learn home*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:find [Topics]`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-panel-bubble--assistant a[href$='/learn-ai/topics/index.html']`
+8. Wait 1 s
+9. → the address contains `/learn-ai/topics/index.html`
+
+</details>
+
+<details><summary><code>answer.links-to-a-section-on-a-phone</code> (edge) A link to a section of this page shows it, also where the panel covers the page</summary>
+
+`_sphinx_ai_assistant` · sites: main · windows: phone · effect: model
+
+1. Open the page *home*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:find Options`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-panel-bubble--assistant a[href$='/guide.html#options']`
+8. Wait 1 s
+9. → the address contains `/guide.html#options`
+10. Press the button **Open AI Assistant**
+11. Wait 0.8 s
+12. Press `.ai-assistant-panel-bubble--assistant a[href$='/guide.html#options']`
+13. Wait 0.8 s
+14. → the heading **Options** is inside the window and nothing covers it
+15. → the button **Open AI Assistant** is visible
 
 </details>
 

@@ -34,8 +34,8 @@
     {
       "label": "any address becomes a link",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "return /^https?:\\/\\//i.test(url) ? link(url, label) : label;",
-      "new": "return link(url, label);"
+      "old": "            if (!address) return label;\n",
+      "new": "            address = address || url;\n"
     },
     {
       "label": "an open file is offered",

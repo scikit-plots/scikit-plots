@@ -145,6 +145,85 @@
    ]
   },
   {
+   "id": "answer.links-to-our-pages",
+   "title": "A link to a page of the site opens that page in this tab",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | home",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:find Pictures",
+    "press | Enter",
+    "wait | 2",
+    "sent-text | chat | ](/media.html)",
+    "see | css: .ai-assistant-panel-bubble--assistant a[href$='/media.html']:not([target])",
+    "click | css: .ai-assistant-panel-bubble--assistant a[href$='/media.html']",
+    "wait | 1",
+    "address | /media.html",
+    "see | heading: Pictures and videos",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "see | css: .ai-assistant-panel-bubble--assistant a[href$='/media.html']"
+   ],
+   "sites": [
+    "main"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.links-in-a-folder",
+   "title": "A link of a page that stands in a folder leads to the right page",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | learn home",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:find [Topics]",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-panel-bubble--assistant a[href$='/learn-ai/topics/index.html']",
+    "wait | 1",
+    "address | /learn-ai/topics/index.html"
+   ],
+   "sites": [
+    "learn"
+   ]
+  },
+  {
+   "id": "answer.links-to-a-section-on-a-phone",
+   "title": "A link to a section of this page shows it, also where the panel covers the page",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | home",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:find Options",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-panel-bubble--assistant a[href$='/guide.html#options']",
+    "wait | 1",
+    "address | /guide.html#options",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | css: .ai-assistant-panel-bubble--assistant a[href$='/guide.html#options']",
+    "wait | 0.8",
+    "reachable | heading: Options",
+    "see | button: Open AI Assistant"
+   ],
+   "sites": [
+    "main"
+   ],
+   "windows": [
+    "phone"
+   ]
+  },
+  {
    "id": "answer.numbered-steps",
    "title": "Steps with code between them keep their numbers",
    "kind": "normal",
