@@ -45,6 +45,7 @@ from ._schema import (
     MAX_SUBJECT_SECTIONS,
     LearnValidationError,
     canonical_bytes,
+    checked_provenance,
     is_contained_relative_path,
     validate_catalog,
     validate_subject,
@@ -950,6 +951,7 @@ def _validate_definition(data, rel, *, contract, directory, label, optional=()):
             "default_enabled",
             "order",
             "hide_secondary_sidebar",
+            "provenance",
             *optional,
         ),
         where=str(rel),
@@ -991,6 +993,11 @@ def _validate_definition(data, rel, *, contract, directory, label, optional=()):
         )
     if author.casefold() not in {item.casefold() for item in authors}:
         raise LearnValidationError(f"AI Learn: {rel}.author must appear in authors")
+    made = {}
+    if "provenance" in data:
+        made["provenance"] = checked_provenance(
+            data["provenance"], f"AI Learn: {rel}.provenance"
+        )
     return {
         "id": definition_id,
         "title": _text(data["title"], f"{rel}.title", 200),
@@ -1004,6 +1011,7 @@ def _validate_definition(data, rel, *, contract, directory, label, optional=()):
         "default_enabled": data["default_enabled"],
         "order": data["order"],
         "hide_secondary_sidebar": hide_secondary_sidebar,
+        **made,
     }
 
 
@@ -1676,6 +1684,11 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
     )
 
 
+def _made(definition):
+    """Return who wrote a prompt or a skill, where that is known."""
+    return {key: definition[key] for key in ("provenance",) if definition.get(key)}
+
+
 def _canonical_definition_json_files(
     definitions, *, contract, directory, validator, label
 ):
@@ -1706,6 +1719,7 @@ def _canonical_definition_json_files(
                 "hide_secondary_sidebar",
                 True,
             ),
+            **_made(definition),
         }
         rel = Path(directory) / definition_id / "index.json"
         normalized = validator(payload, rel)
@@ -1756,6 +1770,7 @@ def canonical_skill_json_files(skills):
             "hide_secondary_sidebar": skill.get("hide_secondary_sidebar", True),
             "domains": list(skill.get("domains", [])),
             "related": list(skill.get("related", [])),
+            **_made(skill),
         }
         rel = Path("skills") / skill_id / "index.json"
         normalized = _validate_skill(payload, rel)

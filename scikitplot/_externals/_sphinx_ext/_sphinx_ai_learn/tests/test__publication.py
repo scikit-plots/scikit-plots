@@ -11,7 +11,8 @@ import pytest
 
 import _learn_site
 
-from _sphinx_ext._sphinx_ai_learn._materialize import load_content_tree
+from _sphinx_ext._sphinx_ai_learn._generation import byline
+from _sphinx_ext._sphinx_ai_learn._materialize import canonical_prompt_json_files, canonical_record_json_files, canonical_skill_json_files, load_content_tree
 from _sphinx_ext._sphinx_ai_learn._publication import (
     PUBLICATION_CONTRACT,
     _project_json_tree,
@@ -24,7 +25,7 @@ from _sphinx_ext._sphinx_ai_learn._publication import (
     suggested_artifact_id,
 )
 from _sphinx_ext._sphinx_ai_learn._publication_cli import main as publication_cli
-from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError
+from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError, validate_subject
 
 
 
@@ -132,6 +133,82 @@ def test_record_draft_maps_auxiliary_topic_fields_without_rst_interpretation():
     assert all(row["citations"] == [] for row in record["sections"])
 
 
+AI = {"authorship": "ai-generated", "model": "Small-1", "generated_at": "2026-12-24T20:00:00.000Z", "base_revision": "tree-0123456789abcdef",
+      "context_ids": ["topic-owl"], "profile": {"audiences": ["general"]}}
+
+
+def new_record(draft, **more):
+    return record_from_draft(draft, record_id="topic-new", created_at="2026-12-24T20:00:00Z", contributor="Ada", **more)
+
+
+@pytest.mark.parametrize("authorship", ["ai-generated", "ai-assisted"])
+def test_a_new_record_says_that_ai_wrote_it(authorship):
+    """Before, only a new version of an existing record did, and a new topic was "Contributed by Ada"."""
+    record = new_record({**topic_draft(), "provenance": {**AI, "authorship": authorship}})
+    known = {"by_ai": True, "edited": authorship == "ai-assisted", "model": "Small-1", "names": ["Ada"], "date": "2026-12-24"}
+    written = [row for row in record["sections"] if row["body"].strip()]
+    assert byline(record) == known and len(written) >= 3
+    assert all(byline(row) == known for row in written)
+    # Only what is meant for everybody becomes public.
+    assert record["provenance"] == {"authorship": authorship, "model": "Small-1"}
+    assert all(row["generations"][0]["provenance"] == record["provenance"] for row in written)
+    # The next version of a text stands beside this one, which is not taken for an old import.
+    assert all(section_generation_id(record, row) == row["generations"][0]["id"] for row in written)
+
+
+def test_a_new_record_with_a_model_of_endless_name_is_refused():
+    with pytest.raises(LearnValidationError, match="provenance.model: exceeds limit"):
+        new_record({**topic_draft(), "provenance": {**AI, "model": "x" * 201}})
+
+
+def test_what_a_person_wrote_is_not_called_ai():
+    for provenance in ({}, {"authorship": "human"}, {"model": "Small-1"}):
+        record = new_record({**topic_draft(), "provenance": provenance})
+        assert "provenance" not in record and not byline(record)["by_ai"]
+        assert all("generations" not in row for row in record["sections"])
+
+
+@pytest.mark.parametrize(("kind", "part", "more"), [
+    ("topic", "summary", {}), ("problem", "statement", {}), ("source", "overview", {"url": "https://example.com/owls", "requires_metadata_review": True})])
+def test_the_page_of_a_new_record_has_its_summary(kind, part, more):
+    """Before, the page of a new source said that nobody had written its first part."""
+    draft = {"contract": "learn.record-creation-draft.v1", "kind": kind, "title": "Owls", "summary": "All about owls.", "domains": [], **more}
+    first = new_record({**draft, "sections": [{"id": "scope", "title": "Scope", "body": "Owls."}]}, metadata_reviewed=True)["sections"][0]
+    assert (first["id"], first["title"], first["body"], first["contributors"]) == (part, part.title(), "All about owls.", ["Ada"])
+    # A draft that has this part keeps its own words, and an empty summary makes no part.
+    own = new_record({**draft, "sections": [{"id": part, "title": "Mine", "body": "My words."}]}, metadata_reviewed=True)["sections"]
+    assert [row["body"] for row in own if row["id"] == part] == ["My words."]
+    assert part not in [row["id"] for row in new_record({**draft, "summary": "", "sections": []}, metadata_reviewed=True)["sections"]]
+
+
+def test_a_new_record_is_written_and_read_again_with_its_author(tmp_path):
+    record = new_record({**topic_draft(), "provenance": AI})
+    for relative, raw in canonical_record_json_files(record, ()).items():
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_bytes(raw)
+    (read,) = load_content_tree(tmp_path).catalog["subjects"]
+    assert byline(read) == byline(record)
+    assert [byline(row) for row in read["sections"] if row["body"].strip()] == [byline(record)] * sum(bool(row["body"].strip()) for row in record["sections"])
+
+
+@pytest.mark.parametrize(("make", "contract", "files"), [
+    (prompt_from_draft, "learn.topic-prompt-draft.v1", canonical_prompt_json_files), (skill_from_draft, "learn.skill-draft.v1", canonical_skill_json_files)])
+def test_a_new_prompt_and_a_new_skill_say_it_too(make, contract, files):
+    draft = {"contract": contract, "kind": "topic-prompt" if make is prompt_from_draft else "skill", "title": "Name owls", "description": "Which owl is it?", "instruction": "Name it."}
+    name = "prompt_id" if make is prompt_from_draft else "skill_id"
+    for provenance, public in (({**AI}, {"authorship": "ai-generated", "model": "Small-1"}), ({"authorship": "human"}, None)):
+        made = make({**draft, "provenance": provenance}, **{name: "name-owls"}, author="Ada", order=10)
+        (raw,) = files([made]).values()
+        assert made.get("provenance") == json.loads(raw).get("provenance") == public
+
+
+@pytest.mark.parametrize("bad", ["x", {"profile": {}}, {"model": 3}, {"model": "x" * 201}])
+def test_who_wrote_it_is_checked_in_the_file_too(bad):
+    record = {**new_record(topic_draft()), "provenance": bad}
+    with pytest.raises(LearnValidationError, match="subject.provenance"):
+        validate_subject(record)
+
+
 def test_historical_numeric_section_ids_are_normalized_at_draft_boundary():
     draft = topic_draft()
     draft["sections"] = [
@@ -143,7 +220,8 @@ def test_historical_numeric_section_ids_are_normalized_at_draft_boundary():
         record_id="topic-numeric-sections-a1b2c3d4",
         created_at="2026-09-24T00:00:00Z",
     )
-    assert [row["id"] for row in record["sections"][:2]] == [
+    assert [row["id"] for row in record["sections"][:3]] == [
+        "summary",
         "section-1",
         "section-2",
     ]

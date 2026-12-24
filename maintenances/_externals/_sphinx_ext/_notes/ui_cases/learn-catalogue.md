@@ -82,6 +82,22 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 </details>
 
+<details><summary><code>catalogue.who-wrote-a-topic</code> (normal) A topic that a model wrote says so below its first text, and no other topic does</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+Before, a new topic said Contributed by Ada when Ada had only sent it.
+
+1. Open the page *topics*
+2. Press the link **Walnut**
+3. → `.learn-overview` says `Written by AI (Small-1), proposed by Ada`
+4. Open the page *topics*
+5. Press the link **Willow**
+6. → `.learn-overview` says `How to know the willow`
+7. → `.learn-overview` does not say `Written by`
+
+</details>
+
 <details><summary><code>catalogue.plain-words</code> (normal) A list uses the reader's words, not those of its storage</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none

@@ -115,6 +115,11 @@ asks for something else.
   Markdown for an AI and a page without styles have it as well. Ticking by a reader is not decided.
 - A model is told the marks in one sentence, `AI_LEARN_TEXT.MARKS`, so it writes what is shown.
 
+### Who wrote it
+
+- What a model wrote says so where it stands: a text of a part, the summary of a record, a prompt, a skill. The name of a
+  person beside it means that they proposed it. Where nobody knows, the page says nothing.
+
 ### Explore a topic
 
 - A search shows records and never an answer of a model. An answer is one more press, on the page of the best record.

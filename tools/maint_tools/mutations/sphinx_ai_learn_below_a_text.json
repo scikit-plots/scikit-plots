@@ -23,8 +23,8 @@
     {
       "label": "Anonymous is a name",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
-      "old": "if name != \"Anonymous\"]",
-      "new": "if name]"
+      "old": "if name != \"Anonymous\"\n",
+      "new": "if name\n"
     },
     {
       "label": "the line names the first version, not the published one",
@@ -58,7 +58,7 @@
     },
     {
       "label": "a text without a name says nothing",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/who.html",
       "old": "(row.names or ['Anonymous'])",
       "new": "row.names"
     },

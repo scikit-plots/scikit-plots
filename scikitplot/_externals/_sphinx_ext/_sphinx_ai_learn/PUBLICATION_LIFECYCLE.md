@@ -134,7 +134,8 @@ IDs, base revision, and future revision. It never emits RST.
 
 A transported request (`_publication_request_cli.plan_publication_request`, used
 by the repository workflow and by the template's offline `learn_content.py apply`)
-never duplicates a subject. A record draft whose subject already exists becomes
+never duplicates a subject. In a new record the summary is the first text of the
+kind's summary section, so the page shows it. A record draft whose subject already exists becomes
 `upsert-section` operations on that record: its summary becomes a generation of the
 kind's summary section (`summary`, `statement` or `overview`), and each section a
 generation of the section with the same ID, added when missing. A subject is one

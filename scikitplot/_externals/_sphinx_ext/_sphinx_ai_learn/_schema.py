@@ -225,6 +225,49 @@ def _public_credits(value, path, maximum=32):
     return credits
 
 
+#: What is known about who wrote a text, and the most characters of each fact.
+PROVENANCE = {
+    "authorship": 40,
+    "model": 200,
+    "workflow_id": 120,
+    "agent": 120,
+    "skill": 120,
+    "request_id": 200,
+}
+
+
+def checked_provenance(value, where):
+    """
+    Return who wrote a text, as far as it is known.
+
+    Parameters
+    ----------
+    value : dict
+        Some of the facts of :data:`PROVENANCE`.
+    where : str
+        Its place, for a message.
+
+    Returns
+    -------
+    dict
+        The same facts, checked.
+
+    Raises
+    ------
+    LearnValidationError
+        For another fact, or one that is no text or is too long.
+    """
+    if not isinstance(value, dict):
+        raise LearnValidationError(f"{where}: expected object")
+    if set(value) - set(PROVENANCE):
+        raise LearnValidationError(f"{where}: unexpected fields")
+    return {
+        key: _text(value[key], f"{where}.{key}", limit, empty=True)
+        for key, limit in PROVENANCE.items()
+        if key in value
+    }
+
+
 def _section_generations(value, path):
     """Validate immutable accepted section generations."""
     generations = []
@@ -284,35 +327,7 @@ def _section_generations(value, path):
                 "revision": _text(review["revision"], where + ".review.revision", 128),
             }
         if "provenance" in raw:
-            provenance = raw["provenance"]
-            if not isinstance(provenance, dict):
-                raise LearnValidationError(f"{where}.provenance: expected object")
-            allowed = {
-                "authorship",
-                "model",
-                "workflow_id",
-                "agent",
-                "skill",
-                "request_id",
-            }
-            if set(provenance) - allowed:
-                raise LearnValidationError(f"{where}.provenance: unexpected fields")
-            clean = {}
-            for key, limit in (
-                ("authorship", 40),
-                ("model", 200),
-                ("workflow_id", 120),
-                ("agent", 120),
-                ("skill", 120),
-                ("request_id", 200),
-            ):
-                if key in provenance:
-                    clean[key] = _text(
-                        provenance[key],
-                        where + ".provenance." + key,
-                        limit,
-                        empty=True,
-                    )
+            clean = checked_provenance(raw["provenance"], where + ".provenance")
             if clean:
                 item["provenance"] = clean
         generations.append(item)
@@ -525,6 +540,7 @@ def validate_subject(  # ruff: ignore[too-many-branches]
             "media",
             "authors",
             "metrics",
+            "provenance",
         ),
         ("id", "kind", "title"),
         "subject",
@@ -550,6 +566,10 @@ def validate_subject(  # ruff: ignore[too-many-branches]
         result["authors"] = _public_credits(value["authors"], "subject.authors", 32)
     if "metrics" in value:
         result["metrics"] = _metrics(value["metrics"])
+    if "provenance" in value:
+        result["provenance"] = checked_provenance(
+            value["provenance"], "subject.provenance"
+        )
     seen = set()
     for section in _list(
         value.get("sections", []),

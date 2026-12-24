@@ -388,7 +388,8 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "",
               "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
     cited = {"source_id": "source-hoerl", "locator": "p. 55"}
-    topic = {**_topic("Step size"), "id": "topic-b", "related": ["source-hoerl"], "sections": [
+    topic = {**_topic("Step size"), "id": "topic-b", "created_at": "2026-12-01T08:00:00Z", "related": ["source-hoerl"],
+             "authors": ["Ada"], "provenance": {"authorship": "ai-generated", "model": "lab/Small-1"}, "sections": [
         text("summary", version(1, "The first words."), version(2, "The words now.", cited)),
         # The older one of two texts is published.
         text("what-it-is", version(5, "A later try."), version(3, "A claim.")), text("continue-learning", version(4, "- Why?"))]}
@@ -419,6 +420,12 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
         return [" ".join(re.sub("<[^>]+>", " ", found).split()) for found in re.findall(pattern, parts[name], re.DOTALL)]
 
     line = r'<p class="learn-meta learn-byline">(.*?)</p>'
+    # A record that a model wrote says so below its first text, too.
+    # Where nobody knows, the page claims nothing.
+    pages = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.html")]
+    cards = [re.findall(r'<div class="learn-overview".*?</p>(.*?)<div class="learn-meta"><span>', page, re.DOTALL) for page in pages]
+    lines = [[re.sub("<[^>]+>", "", row) for row in re.findall(line, card)] for (card,) in filter(None, cards)]
+    assert sorted(lines) == [[], ["Written by AI (Small-1), proposed by Ada · 2026-12-01"]]
     assert said("summary", line) == ["Written by AI ( Small-1 ) · 2026-12-02"]
     review = r'<p class="learn-meta" data-review>(.*?)</p>'
     assert said("summary", review) == ["Evidence review pending · 1 reference attached."]

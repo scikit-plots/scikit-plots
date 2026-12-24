@@ -23,6 +23,9 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 from ._generation import (
+    AI_AUTHORSHIP,
+    draft_provenance,
+    first_generation,
     generation_identifier,
     project_section_v1_generation,
     section_generation_id,
@@ -43,6 +46,7 @@ from ._schema import (
     FEEDBACK_EVENT_ID_PATTERN,
     LearnValidationError,
     canonical_bytes,
+    checked_provenance,
     timestamp,
     validate_catalog,
 )
@@ -52,6 +56,8 @@ RECORD_DRAFT_CONTRACT = "learn.record-creation-draft.v1"
 PAGE_OVERVIEW_DRAFT_CONTRACT = "learn.page-overview-draft.v1"
 TOPIC_PROMPT_DRAFT_CONTRACT = "learn.topic-prompt-draft.v1"
 SKILL_DRAFT_CONTRACT = "learn.skill-draft.v1"
+#: The part of a page that shows the summary of a draft, for each kind of record.
+SUMMARY_SECTION = {"topic": "summary", "problem": "statement", "source": "overview"}
 MAX_OPERATIONS = 32
 MAX_SECTION_GENERATIONS = 32
 MAX_GENERATION_FEEDBACK = 256
@@ -91,36 +97,6 @@ def _bounded_string_list(value, *, path, maximum=20, limit=1000):
     result = []
     for index, item in enumerate(value):
         result.append(_bounded_text(item, path=f"{path}[{index}]", limit=limit))
-    return result
-
-
-def _generation_provenance(value, *, path="provenance"):
-    if value is None:
-        return {}
-    value = _require_object(value, path=path)
-    allowed = {
-        "authorship",
-        "model",
-        "workflow_id",
-        "agent",
-        "skill",
-        "request_id",
-    }
-    if set(value) - allowed:
-        raise LearnValidationError(f"{path}: unexpected fields")
-    result = {}
-    for key, limit in (
-        ("authorship", 40),
-        ("model", 200),
-        ("workflow_id", 120),
-        ("agent", 120),
-        ("skill", 120),
-        ("request_id", 200),
-    ):
-        if key in value:
-            result[key] = _bounded_text(
-                value[key], path=f"{path}.{key}", limit=limit, empty=True
-            )
     return result
 
 
@@ -252,6 +228,12 @@ def _append_list_section(sections, section_id, title, values):
     )
 
 
+def _written_by_ai(draft):
+    """Return the ``provenance`` of a draft that a model wrote, or nothing."""
+    made = draft_provenance(draft)
+    return {"provenance": made} if made.get("authorship") in AI_AUTHORSHIP else {}
+
+
 def record_from_draft(  # ruff: ignore[too-many-branches]
     draft,
     *,
@@ -269,7 +251,7 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     if draft.get("contract") != RECORD_DRAFT_CONTRACT:
         raise LearnValidationError("draft.contract: unsupported record draft")
     kind = _bounded_text(draft.get("kind"), path="draft.kind", limit=32)
-    if kind not in {"topic", "source", "problem"}:
+    if kind not in SUMMARY_SECTION:
         raise LearnValidationError("draft.kind: unsupported record publication kind")
     common_fields = {
         "contract",
@@ -328,6 +310,19 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     ]
     if len({row["id"] for row in sections}) != len(sections):
         raise LearnValidationError("draft.sections: duplicate section identifier")
+    # The page shows the summary where a later version of it will stand.
+    first = SUMMARY_SECTION[kind]
+    if summary and first not in {row["id"] for row in sections}:
+        sections.insert(
+            0,
+            {
+                "id": first,
+                "title": first.title(),
+                "body": summary,
+                "citations": [],
+                "links": [],
+            },
+        )
 
     subject = {
         "id": _bounded_text(record_id, path="record_id", limit=64),
@@ -409,6 +404,17 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     for section in subject["sections"]:
         section.setdefault("contributors", [subject["authors"][0]])
 
+    # The page says "Written by AI" where that is known. The contributor proposed the
+    # texts, and did not write them.
+    made = _written_by_ai(draft)
+    if made:
+        subject.update(made)
+        for section in subject["sections"]:
+            generation = first_generation(subject, section, made["provenance"])
+            if generation:
+                section["generations"] = [generation]
+                section["active_generation_id"] = generation["id"]
+
     probe = validate_catalog(
         {"contract": CATALOG_CONTRACT, "revision": "draft-probe", "subjects": [subject]}
     )
@@ -461,6 +467,7 @@ def prompt_from_draft(
         "empty_message": f"No one has generated a {title} result for this topic yet.",
         "default_enabled": default_enabled,
         "order": order,
+        **_written_by_ai(draft),
     }
 
 
@@ -509,6 +516,7 @@ def skill_from_draft(
         "order": order,
         "domains": [],
         "related": [],
+        **_written_by_ai(draft),
     }
 
 
@@ -671,8 +679,8 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
             if "created_at" in raw:
                 item["created_at"] = timestamp(raw["created_at"], f"{path}.created_at")
             if "provenance" in raw:
-                item["provenance"] = _generation_provenance(
-                    raw["provenance"], path=f"{path}.provenance"
+                item["provenance"] = checked_provenance(
+                    raw["provenance"], f"{path}.provenance"
                 )
             operations.append(item)
         elif op == "rate-section-generation":

@@ -463,7 +463,10 @@ Published state and evidence-review state are rendered separately. Record-level
 `authors` describe overall stewardship; accepted section generations carry their own
 `contributors`, provenance, creation time, and reviewed feedback events. Legacy
 `learn.section.v1` content is promoted lazily to the versioned generation ledger only
-when a reviewed update/feedback requires it. An answer to "Was This Helpful?" is `+1` or `-1` from a thumb,
+when a reviewed update/feedback requires it. A draft that a model wrote (`provenance.authorship` is
+`ai-generated` or `ai-assisted`) keeps its `provenance` when it is published, as a new record, a new version, a
+prompt or a skill, so the page says "Written by AI" with the model and names the contributor as the one who
+proposed it. Only the facts of `_schema.PROVENANCE` become public. An answer to "Was This Helpful?" is `+1` or `-1` from a thumb,
 or `-5` to `+5` with an optional text and an optional public name from the form. Its sign is the vote; a zero
 is none, and so a text that a reader adds to an answer counts as no second vote. What a
 page shows is counted from merged answers only. An answer has one random ID until its arrival is

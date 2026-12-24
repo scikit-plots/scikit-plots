@@ -605,6 +605,7 @@ class OverviewDirective(SphinxDirective):
             "overview.html",
             {
                 "subject": subject,
+                "byline": byline(subject),
                 "revision": self.env.app._ai_learn_catalog["revision"],
                 "sources": source_records(subject, catalog),
                 "related": related_records(subject, catalog),

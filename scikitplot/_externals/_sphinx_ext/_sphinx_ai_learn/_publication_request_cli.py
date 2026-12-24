@@ -43,6 +43,7 @@ import unicodedata
 from pathlib import Path
 
 from ._credentials import refusal
+from ._generation import draft_provenance
 from ._materialize import load_content_tree
 from ._publication import (
     MAX_OPERATIONS,
@@ -50,6 +51,7 @@ from ._publication import (
     PUBLICATION_CONTRACT,
     RECORD_DRAFT_CONTRACT,
     SKILL_DRAFT_CONTRACT,
+    SUMMARY_SECTION,
     TOPIC_PROMPT_DRAFT_CONTRACT,
     publication_plan,
     record_from_draft,
@@ -65,8 +67,6 @@ SECTION_DRAFT_CONTRACT = "learn.section-draft.v2"
 _MAX_REQUEST_BYTES = 60_000
 _TREE_REVISION = re.compile(r"tree-[0-9a-f]{16}")
 _MAX_CONTEXT_IDS = 64
-#: The section a record draft's summary becomes a generation of, per kind.
-_SUMMARY_SECTION = {"topic": "summary", "problem": "statement", "source": "overview"}
 
 
 def _load_request(path):
@@ -156,30 +156,6 @@ def _generation_created_at(draft, subject):
     return timestamp(subject.get("created_at"), "subject.created_at")
 
 
-def _generation_provenance(draft):
-    """Project only bounded public model/workflow provenance into canonical JSON."""
-    source = draft.get("provenance") if isinstance(draft, dict) else None
-    if not isinstance(source, dict):
-        source = draft if isinstance(draft, dict) else {}
-    result = {}
-    for key, limit in (
-        ("authorship", 40),
-        ("model", 200),
-        ("workflow_id", 120),
-        ("agent", 120),
-        ("skill", 120),
-        ("request_id", 200),
-    ):
-        if isinstance(source.get(key), str):
-            result[key] = _text(
-                source[key],
-                path="generation.provenance." + key,
-                limit=limit,
-                empty=True,
-            )
-    return result
-
-
 def _normalized_url(value):
     return str(value or "").strip().rstrip("/").casefold()
 
@@ -209,7 +185,7 @@ def _same_subject(tree, draft):
     """
     kind = draft.get("kind")
     key = _title_key(draft.get("title"))
-    if kind not in _SUMMARY_SECTION or not key:
+    if kind not in SUMMARY_SECTION or not key:
         return None
     candidates = [row for row in tree.catalog["subjects"] if row.get("kind") == kind]
     url = _normalized_url(draft.get("url")) if kind == "source" else ""
@@ -223,10 +199,9 @@ def _same_subject(tree, draft):
 def _generation_operations(draft, subject, *, contributor, metadata_reviewed):
     """Turn a record draft of an existing subject into section generations.
 
-    The draft is validated as a record first (the same rules as creating one);
-    its summary becomes a generation of the kind's summary section, and each
-    non-empty section a generation of the section with the same ID, added when
-    the record does not have it yet.
+    The draft becomes a record first (the same rules as creating one, so its
+    summary is a section too), and each non-empty section a generation of the
+    section with the same ID, added when the record does not have it yet.
     """
     probe = record_from_draft(
         draft,
@@ -236,17 +211,12 @@ def _generation_operations(draft, subject, *, contributor, metadata_reviewed):
         contributor=contributor,
     )
     created_at = _generation_created_at(draft, subject)
-    provenance = _generation_provenance(draft)
-    bodies = {}
-    summary_id = _SUMMARY_SECTION[subject["kind"]]
-    if probe["summary"].strip():
-        bodies[summary_id] = (
-            "Summary" if summary_id == "summary" else summary_id.title(),
-            probe["summary"],
-        )
-    for section in probe["sections"]:
-        if section.get("body", "").strip():
-            bodies[section["id"]] = (section["title"], section["body"])
+    provenance = draft_provenance(draft)
+    bodies = {
+        section["id"]: (section["title"], section["body"])
+        for section in probe["sections"]
+        if section.get("body", "").strip()
+    }
     if not bodies:
         raise LearnValidationError("publication request.draft: no content to publish")
     if len(bodies) > MAX_OPERATIONS:
@@ -583,7 +553,7 @@ def _request_operation(root, request, review):  # noqa: PLR0912
             "body": body,
             "contributor": contributor,
             "created_at": _generation_created_at(draft, subject),
-            "provenance": _generation_provenance(draft),
+            "provenance": draft_provenance(draft),
         }
 
     if contract == SECTION_DRAFT_CONTRACT:
@@ -608,7 +578,7 @@ def _request_operation(root, request, review):  # noqa: PLR0912
             "body": body,
             "contributor": contributor,
             "created_at": _generation_created_at(draft, subject),
-            "provenance": _generation_provenance(draft),
+            "provenance": draft_provenance(draft),
         }
 
     raise LearnValidationError("publication request.draft.contract: unsupported")
