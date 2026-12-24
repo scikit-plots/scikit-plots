@@ -152,7 +152,7 @@ def test_a_site_keeps_answers_in_its_docs_or_in_a_repository_of_their_own(forge,
         ),
         encoding="utf-8",
     )
-    inside, own = backup.read_config(root)["course"]
+    inside, own = backup.read_config(root / backup.CONFIG)["course"]
     assert str(inside.place) == "github:lab/course@main"
     assert str(own.place) == "github:lab/course-feedback@main"
     forge.put("github:lab/course", {"docs/_feedback/dev/1.json": "1", "docs/index.rst": "text"})
@@ -284,6 +284,26 @@ def test_a_backup_needs_a_key(monkeypatch, tmp_path):
     source = backup.Source("lab/x", "other", backup.name_place("github:lab/x"), ("**",))
     with pytest.raises(backup.BackupError, match="BACKUP_GITHUB_KEY is not set"):
         backup.copy(source, {"a": b""}, backup.name_place("github:lab/x-backup"), tmp_path)
+
+
+def test_a_copy_of_a_template_is_its_own_site(forge, tmp_path, monkeypatch, capsys):
+    path = tmp_path / "list.json"
+    store = {"page-feedback": {"files": ["docs/_feedback/**"]}}
+    path.write_text(
+        json.dumps({"contract": backup.CONTRACT, "sites": {"site": {"stores": store}}}),
+        encoding="utf-8",
+    )
+    command = ["--config", str(path), "run", "--to", "github"]
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    assert backup.main(command) == 2
+    assert "GITHUB_REPOSITORY" in capsys.readouterr().err
+    monkeypatch.setenv("GITHUB_REPOSITORY", "ada/my-course")
+    forge.put("github:ada/my-course", {"docs/_feedback/1.json": "1"})
+    forge.make("github:ada/my-course-feedback-backup")
+    assert backup.main(command) == 0
+    assert list(forge.read("github:ada/my-course-feedback-backup")) == [
+        "page-feedback/github/ada/my-course/docs/_feedback/1.json"
+    ]
 
 
 def test_the_workflow_offers_what_the_helper_knows():

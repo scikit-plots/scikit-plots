@@ -1,0 +1,1 @@
+- The feedback backup works in any repository, such as a copy of the documentation template, and the CI guide says how to switch it on.
