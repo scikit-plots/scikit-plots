@@ -478,7 +478,8 @@ certificate comes from a private CA is trusted by setting `SSL_CERT_FILE` (or
 default CA bundle, so it must also hold the CAs of every other host the service reaches
 (a GitHub or webhook target, say); certificate verification is never disabled. Review
 URLs must be on the forge's own host and under the configured repository. `git` needs an absolute `repository_path` that is the top of a
-working tree; commits use the identity `sphinx-feedback <sphinx-feedback@localhost>`,
+working tree; settings can be written on Windows for a Linux server and the other way
+round, and the service refuses at start a path that is not absolute on its own system; commits use the identity `sphinx-feedback <sphinx-feedback@localhost>`,
 whatever the server's own Git settings say, and leave pushing to you. `custom` options are short non-secret scalars; secrets come from
 `token_env`. The adapter contract is in `_service/_custom.py`.
 

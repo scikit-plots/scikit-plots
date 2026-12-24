@@ -1,0 +1,30 @@
+{
+  "tests": ["scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_storage_providers.py"],
+  "pytest_args": ["-x", "-q", "-p", "no:randomly", "--rootdir=.", "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests", "-k", "system or working_directory or places"],
+  "mutations": [
+    {
+      "label": "only the rules of this system count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "for flavour in (PurePosixPath, PureWindowsPath)",
+      "new": "for flavour in (Path,)"
+    },
+    {
+      "label": "any folder is taken",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "            flavour(path).is_absolute() for flavour",
+      "new": "            True for flavour"
+    },
+    {
+      "label": "the service starts with a folder of another system",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_core.py",
+      "old": "                    and not Path(target.repository_path).is_absolute()",
+      "new": "                    and False"
+    },
+    {
+      "label": "the check of the places does not say it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "        if not Path(target.repository_path).is_absolute():",
+      "new": "        if False:"
+    }
+  ]
+}

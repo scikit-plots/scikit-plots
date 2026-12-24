@@ -7,7 +7,7 @@ import math
 import os
 import re
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Mapping
 from urllib.parse import urlsplit
@@ -754,7 +754,11 @@ def _provider_extras(  # ruff: ignore[too-many-branches]
             for ch in path
         ):
             raise FeedbackServiceConfigError("git repository_path is invalid")
-        if not Path(path).is_absolute():
+        # By the rules of either system: "init" writes the settings on one machine
+        # for another. The service asks again, by the rules of its own, at start.
+        if not any(
+            flavour(path).is_absolute() for flavour in (PurePosixPath, PureWindowsPath)
+        ):
             raise FeedbackServiceConfigError(
                 "git repository_path must be absolute, so the target does not "
                 "depend on the server's working directory"

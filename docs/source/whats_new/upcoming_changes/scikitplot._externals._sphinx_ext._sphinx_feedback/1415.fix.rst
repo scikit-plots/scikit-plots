@@ -1,0 +1,2 @@
+- The settings of the page feedback service can be written on Windows for a Linux
+  server: a folder such as ``/srv/feedback`` is no longer refused there.

@@ -290,6 +290,8 @@ _PROBE_BRANCH = "feedback/" + "0" * 48
 def _local_target_check(target) -> tuple[str, str]:
     """Check a ``git`` working tree or a ``sqlite`` directory (no writes)."""
     if target.provider == "git":
+        if not Path(target.repository_path).is_absolute():
+            return "fail", f"not absolute on this system: {target.repository_path}"
         top = subprocess.run(  # noqa: S603 - fixed argv
             [  # noqa: S607
                 "git",

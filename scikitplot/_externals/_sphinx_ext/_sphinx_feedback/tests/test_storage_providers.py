@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,7 @@ import types
 import httpx
 import pytest
 
+from .._cli import _local_target_check
 from .._contracts import (
     FeedbackConflictError,
     build_feedback_event,
@@ -112,6 +114,35 @@ def test_webhook_url_rules():
     ):
         with pytest.raises(FeedbackServiceConfigError):
             hook(bad, **extra)
+
+
+#: Absolute, but on the other system than the one that runs this test.
+_ELSEWHERE = "/srv/feedback" if os.name == "nt" else r"C:\feedback"
+
+
+@pytest.mark.parametrize("path", ["/srv/feedback", r"C:\feedback", "D:/docs/feedback"])
+def test_settings_can_be_written_on_another_system(path):
+    """``init`` on a Windows computer writes the settings of a Linux server."""
+    assert load_service_config({"FEEDBACK_STORAGE": path}).all_targets[0].repository_path == path
+
+
+@pytest.mark.parametrize("path", ["rel", "C:rel", r"\rel", "./rel"])
+def test_a_folder_that_depends_on_the_working_directory_is_refused(path):
+    with pytest.raises(FeedbackServiceConfigError, match="absolute"):
+        parse_storage_targets(
+            [{"id": "git", "provider": "git", "role": "primary", "repository_path": path}]
+        )
+
+
+def test_the_service_refuses_a_folder_of_another_system():
+    """It stops at start, not at the first answer of a reader."""
+    with pytest.raises(FeedbackServiceConfigError, match="not absolute on this system"):
+        PageFeedbackService.from_env({"FEEDBACK_STORAGE": _ELSEWHERE})
+
+
+def test_the_check_of_the_places_says_so_too():
+    target = load_service_config({"FEEDBACK_STORAGE": _ELSEWHERE}).all_targets[0]
+    assert _local_target_check(target) == ("fail", f"not absolute on this system: {_ELSEWHERE}")
 
 
 def test_git_and_custom_target_rules(tmp_path):
