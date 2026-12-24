@@ -48,6 +48,10 @@
       "kind": "own",
       "why": "It deletes images; one at a time over all events."
     },
+    "ci_feedback_backup.yml": {
+      "kind": "own",
+      "why": "It writes to the backups of the feedback; one at a time over all events, and never stopped half-way."
+    },
     "ci_docs_stack.yml": {
       "kind": "own",
       "why": "It deploys the Space and opens pull requests in learn and the template; one at a time over all events."

@@ -1,0 +1,131 @@
+# Copy the approved answers of readers to a second repository.
+#
+# Three stores of each site: `assistant`, `page-feedback` and `learn-ratings`,
+# named in .github/ci/feedback_backup.json. tools/maint_tools/feedback_backup.py
+# does the work; its text explains names and keys. Names follow from the site:
+# the answers of lab/course are in its docs or in lab/course-feedback, and the
+# backup is lab/course-feedback-backup, on any platform.
+#
+# Every night, when the repository variable FEEDBACK_BACKUP_NIGHTLY is `true`:
+#   every store of every site, to the platforms in the variable BACKUP_TO.
+# By hand (Actions > "Backup 🗄️ Reader feedback" > Run workflow), always: any
+#   site, store or other source, to any platform. It only compares until "Only
+#   compare" is switched off.
+#
+# Setup (once):
+#   1. An empty repository for each site, such as scikit-plots/learn-feedback-backup.
+#   2. Settings > Environments > New environment `feedback-backup`, limited to
+#      the branch `main`, with
+#        variable BACKUP_TO           github        (or: github huggingface)
+#        secret   BACKUP_GITHUB_KEY   a key that writes to these repositories only
+#      Other platforms: BACKUP_HUGGINGFACE_KEY, BACKUP_GITLAB_KEY,
+#      BACKUP_BITBUCKET_KEY, BACKUP_CODEBERG_KEY. A private source needs a key
+#      that reads it: BACKUP_GITHUB_READ_KEY and so on.
+#   3. Run it by hand, compare first. Then set FEEDBACK_BACKUP_NIGHTLY to `true`
+#      in Settings > Secrets and variables > Actions > Variables.
+---
+name: "Backup 🗄️ Reader feedback"
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      site:
+        description: "Site"
+        type: choice
+        options: [all, scikit-plots, learn, sphinx-ai-learn-template]
+        default: all
+      store:
+        description: "Store"
+        type: choice
+        options: [all, assistant, page-feedback, learn-ratings]
+        default: all
+      from_platform:
+        description: "Another source (stores: as in feedback_backup.json)"
+        type: choice
+        options: [stores, github, huggingface, gitlab, bitbucket, codeberg]
+        default: stores
+      from_repository:
+        description: "Its owner/name (empty: the site's name with -feedback)"
+        type: string
+        default: ""
+      files:
+        description: "Files of the other source, for example docs/source/_feedback/**"
+        type: string
+        default: "**"
+      to_platform:
+        description: "The backup (preset: the variable BACKUP_TO)"
+        type: choice
+        options: [preset, github, huggingface, gitlab, bitbucket, codeberg]
+        default: preset
+      to_repository:
+        description: "Its owner/name-backup (empty: the site's name with -feedback-backup)"
+        type: string
+        default: ""
+      only_compare:
+        description: "Only compare, write nothing"
+        type: boolean
+        default: true
+      replace:
+        description: "Remove for good what the source does not have any more (an answer was taken back)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: feedback-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: "Copy"
+    # The code that sees the keys is the reviewed main.
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      && (github.event_name == 'workflow_dispatch' || vars.FEEDBACK_BACKUP_NIGHTLY == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: feedback-backup
+    permissions:
+      contents: read
+    steps:
+      - name: "📥 The helper and the list of stores"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci
+            tools/maint_tools
+
+      - name: "🗄️ Copy"
+        env:
+          BACKUP_TO: ${{ vars.BACKUP_TO }}
+          BACKUP_GITHUB_KEY: ${{ secrets.BACKUP_GITHUB_KEY }}
+          BACKUP_HUGGINGFACE_KEY: ${{ secrets.BACKUP_HUGGINGFACE_KEY }}
+          BACKUP_GITLAB_KEY: ${{ secrets.BACKUP_GITLAB_KEY }}
+          BACKUP_BITBUCKET_KEY: ${{ secrets.BACKUP_BITBUCKET_KEY }}
+          BACKUP_CODEBERG_KEY: ${{ secrets.BACKUP_CODEBERG_KEY }}
+          BACKUP_GITHUB_READ_KEY: ${{ secrets.BACKUP_GITHUB_READ_KEY }}
+          BACKUP_HUGGINGFACE_READ_KEY: ${{ secrets.BACKUP_HUGGINGFACE_READ_KEY }}
+          BACKUP_GITLAB_READ_KEY: ${{ secrets.BACKUP_GITLAB_READ_KEY }}
+          BACKUP_BITBUCKET_READ_KEY: ${{ secrets.BACKUP_BITBUCKET_READ_KEY }}
+          BACKUP_CODEBERG_READ_KEY: ${{ secrets.BACKUP_CODEBERG_READ_KEY }}
+          SITE: ${{ inputs.site || 'all' }}
+          STORE: ${{ inputs.store || 'all' }}
+          FROM_PLATFORM: ${{ inputs.from_platform || 'stores' }}
+          FROM_REPOSITORY: ${{ inputs.from_repository }}
+          FILES: ${{ inputs.files }}
+          TO_PLATFORM: ${{ inputs.to_platform || 'preset' }}
+          TO_REPOSITORY: ${{ inputs.to_repository }}
+          ONLY_COMPARE: ${{ inputs.only_compare || false }}
+          REPLACE: ${{ inputs.replace || false }}
+        run: |
+          set -euo pipefail
+          args=(--site "${SITE}" --store "${STORE}")
+          if [ "${FROM_PLATFORM}" != stores ]; then args+=(--from "${FROM_PLATFORM}${FROM_REPOSITORY:+:${FROM_REPOSITORY}}" --files "${FILES}"); fi
+          if [ "${TO_PLATFORM}" != preset ]; then args+=(--to "${TO_PLATFORM}${TO_REPOSITORY:+:${TO_REPOSITORY}}"); fi
+          if [ "${ONLY_COMPARE}" = true ]; then args+=(--dry-run); fi
+          if [ "${REPLACE}" = true ]; then args+=(--replace); fi
+          python3 -B tools/maint_tools/feedback_backup.py run "${args[@]}" | tee -a "${GITHUB_STEP_SUMMARY}"

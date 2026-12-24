@@ -57,7 +57,9 @@ The limits of each platform, with dates and sources, are in `STORAGE.md`. For Yo
 
 One pull request each, in this order. Each is of use alone.
 
-1. **A job for copies**: a workflow of the template and of `learn` that runs `check` and `copy` every night for each
+1. **A job for copies**, after the pattern of the feedback backup (`tools/maint_tools/feedback_backup.py`: names that follow
+   from the site, one workflow, any pair of platforms, off until switched on; it refuses large files, so the copying
+   itself is `_media_cli copy`): a workflow of the template and of `learn` that runs `check` and `copy` every night for each
    copy that the site names, and pushes. It needs one key that can write to the copies only.
 2. **The proxy stores**: one small interface, `put(path, file)` and `has(path)`. The feedback service writes to
    GitHub, GitLab, Bitbucket (each also on an own server) and to a folder already, through one engine

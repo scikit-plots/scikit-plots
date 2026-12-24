@@ -1,0 +1,26 @@
+{
+  "contract": "ci.feedback-backup.v1",
+  "about": "Where each site keeps the approved answers of its readers. tools/maint_tools/feedback_backup.py copies them, .github/workflows/ci_feedback_backup.yml runs it. Names follow from the site: github:lab/course has its answers in its own docs (no \"from\"), or in lab/course-feedback (\"from\": \"github\"), and its backup is always lab/course-feedback-backup. \"from\" may also name any other place, as platform:owner/name@branch.",
+  "sites": {
+    "scikit-plots": {
+      "site": "github:scikit-plots/scikit-plots",
+      "stores": {
+        "assistant": {"from": "huggingface:scikit-plots/ai-assistant-contributions", "files": ["**"]},
+        "page-feedback": {"files": ["docs/source/_feedback/**"]}
+      }
+    },
+    "learn": {
+      "site": "github:scikit-plots/learn",
+      "stores": {
+        "page-feedback": {"files": ["docs/source/_feedback/**"]},
+        "learn-ratings": {"files": ["docs/source/learn-ai/**/feedback/**"]}
+      }
+    },
+    "sphinx-ai-learn-template": {
+      "site": "github:scikit-plots/sphinx-ai-learn-template",
+      "stores": {
+        "learn-ratings": {"files": ["docs/learn-ai/**/feedback/**"]}
+      }
+    }
+  }
+}

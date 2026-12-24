@@ -34,8 +34,9 @@ does not answer, the proxy tries for 42 seconds and then forgets it.
 1. A site names its places in its profile, with the words of `STORAGE.md`: `"records": ["huggingface", "github"]`.
    The names follow from the site: `scikit-plots/learn-records`, `…-records-backup`.
 2. A site that names none uses the places of the proxy, as today.
-3. A job compares main place and copies once a day and fills what is missing. Records are files with a name made
-   from their content, so comparing is comparing two lists of names.
+3. Done: `ci_feedback_backup.yml` compares main place and copy and fills what is missing. When records move to a
+   place for each site, change its list `.github/ci/feedback_backup.json`, and take the retries of the proxy out.
+   The maintainer asked on 2026-12-24 for the names `<site>-feedback` and `<site>-feedback-backup`.
 4. What a reader takes back goes from every place. The job must not bring it back: what was withdrawn stays
    known by its checksum alone.
 

@@ -810,6 +810,17 @@ submodule. Tests:
 `tests/test_doctest_ratchet.py` (no build needed; it runs a small fake package
 through real child interpreters).
 
+## A backup of what readers answer (`feedback_backup.py`)
+
+Copies the approved answers of the AI Assistant, of page feedback and of AI Learn from the place of each site to
+`<owner>/<site>-feedback-backup`, on GitHub, Hugging Face, GitLab, Bitbucket or Codeberg. The workflow *Backup Reader
+feedback* runs it; the sites and stores are in `.github/ci/feedback_backup.json`.
+
+```bash
+python tools/maint_tools/feedback_backup.py list
+python tools/maint_tools/feedback_backup.py run --to github --dry-run     # needs BACKUP_GITHUB_KEY
+```
+
 ## The documentation sites, used like a reader (`docs_stack_ui.py`)
 
 Performs what readers do, in a real browser, on small local copies of the three sites with the real
