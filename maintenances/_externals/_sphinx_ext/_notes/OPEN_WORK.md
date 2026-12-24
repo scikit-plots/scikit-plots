@@ -45,7 +45,7 @@ in `_sphinx_collection/README.md`). Next, one pull request each, in this order:
    `list-controls-lose-the-keyboard`, `messages-are-overwritten-by-the-count`, `grid-buttons-do-nothing`.
 4. **Remove the first interface** (directive `ai-learn`) and `tests/_browser`: `code-that-no-site-and-no-test-uses.md`.
 5. **Scripts only where a page needs them**: `pages-carry-what-they-do-not-use.md`, in `html-page-context`, by the parts of the page.
-6. `--learn-…` variables on `:root`: `controls-outside-a-list-have-no-style.md`.
+6. **Done: the three shared colors hold on the whole page** (`topic.css`, `test__topic_colors.py`).
 7. Audits `learn-record`, `learn-publication`, then `gallery-video`, `site-frame`, `proxy-answers`, `same-everywhere`.
 
 For the test tool: `areas.json` watches the whole `_static` for every area, so each merge marks all of them as changed; name the files of each area.

@@ -1,5 +1,8 @@
 /* Uses theme tokens; all styles are scoped to learning components. */
-.learn-page,.learn-explorer,.learn-user-library { --learn-line:var(--pst-color-border,#d7dce2); --learn-soft:var(--pst-color-surface,#f5f7f9); --learn-accent:var(--pst-color-primary,#286b62); container-type:inline-size; container-name:learn-user-library; }
+/* The three colors that every part uses, here and nowhere else: a part that has not got
+   them draws no border at all. On the body too, as some themes name the dark one there. */
+:root,body { --learn-line:var(--pst-color-border,#d7dce2); --learn-soft:var(--pst-color-surface,#f5f7f9); --learn-accent:var(--pst-color-primary,#286b62); }
+.learn-page,.learn-explorer,.learn-user-library { container-type:inline-size; container-name:learn-user-library; }
 .learn-page [hidden],.learn-explorer [hidden],.learn-user-library [hidden] { display:none !important; }
 .learn-search { border:1px solid var(--learn-line); border-radius:16px; padding:1rem 1.2rem; margin:0 0 2rem; background:var(--learn-soft); }
 .learn-search>label { display:block; font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; margin-bottom:.5rem; }
@@ -117,7 +120,6 @@ label.learn-switch>span[aria-hidden] { display:grid; grid-template-columns:1fr 1
 label.learn-switch>span[aria-hidden]>span { box-sizing:border-box; min-width:0; padding:.28rem .48rem; font-size:.72rem; line-height:1.15; text-align:center; color:var(--pst-color-text-muted,#596573); }
 label.learn-switch>input:not(:checked)+span[aria-hidden]>span:first-child,label.learn-switch>input:checked+span[aria-hidden]>span:last-child { background:var(--learn-accent); color:var(--pst-color-on-background,#fff); }
 label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var(--learn-accent); outline-offset:3px; }
-.learn-prompt-library,.learn-skill-library { --learn-line:var(--pst-color-border,#d7dce2); --learn-soft:var(--pst-color-surface,#f5f7f9); --learn-accent:var(--pst-color-primary,#286b62); }
 .learn-prompt-intro { max-width:70ch; }
 .learn-prompt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; margin:1.4rem 0; }
 .learn-prompt-card { min-width:0; border:1px solid var(--learn-line); border-radius:12px; padding:1.1rem; background:var(--pst-color-background,#fff); box-shadow:0 1px 0 color-mix(in srgb,var(--learn-line) 72%,transparent); transition:border-color .14s ease,box-shadow .14s ease,transform .14s ease; }
@@ -134,7 +136,7 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 .learn-prompt-link { font-weight:600; text-decoration:none; }
 .learn-view-all-prompts { display:inline-flex; align-items:center; gap:.45rem; }
 .learn-view-all-prompts svg { flex:0 0 auto; }
-.learn-prompt-detail-page { --learn-line:var(--pst-color-border,#d7dce2); --learn-soft:var(--pst-color-surface,#f5f7f9); --learn-accent:var(--pst-color-primary,#286b62); border:1px solid var(--learn-line); border-radius:12px; padding:1.15rem; max-width:78ch; }
+.learn-prompt-detail-page { border:1px solid var(--learn-line); border-radius:12px; padding:1.15rem; max-width:78ch; }
 .learn-prompt-detail-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
 .learn-prompt-detail-heading h2 { margin-top:.2rem; }
 .learn-prompt-instruction { line-height:1.7; }
@@ -142,7 +144,6 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 
 
 /* Browser-local bookmarks and reading collections. */
-.learn-user-library { --learn-line:var(--pst-color-border,#d7dce2); --learn-soft:var(--pst-color-surface,#f5f7f9); --learn-accent:var(--pst-color-primary,#286b62); container-type:inline-size; container-name:learn-user-library; }
 .learn-library-intro { max-width:70ch; margin:0; }
 .learn-library-heading-row { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
 .learn-library-heading-actions { display:flex; flex:0 0 auto; align-items:center; justify-content:flex-end; gap:.7rem; flex-wrap:wrap; }
@@ -429,9 +430,6 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
    actions and status primitives while each modality keeps its own contract.
    Theme tokens are authoritative so the same shell works in light and dark. */
 .learn-generation-shell {
-  --learn-line:var(--pst-color-border,#d7dce2);
-  --learn-soft:var(--pst-color-surface,#f5f7f9);
-  --learn-accent:var(--pst-color-primary,#286b62);
   --learn-gen-bg:var(--pst-color-background,#fff);
   --learn-gen-surface:var(--pst-color-surface,#f5f7f9);
   --learn-gen-muted:var(--pst-color-text-muted,#596573);
@@ -762,7 +760,7 @@ html[data-theme="dark"] .learn-section-ai,body[data-theme="dark"] .learn-section
 .learn-section-ai-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:.45rem; }
 .learn-section-ai-heading h4 { margin:.1rem 0 0; }
 .learn-section-ai-heading .learn-kicker { margin:0; }
-.learn-section-ai-badge { display:inline-flex; align-items:center; min-height:1.7rem; padding:.22rem .55rem; border:1px solid color-mix(in srgb,var(--learn-accent) 45%,var(--learn-line)); border-radius:999px; color:var(--learn-accent); background:color-mix(in srgb,var(--learn-accent) 8%,var(--learn-section-ai-bg)); font-size:.7rem; font-weight:700; white-space:nowrap; }
+.learn-section-ai-badge { display:inline-flex; align-items:center; min-height:1.7rem; padding:.22rem .55rem; border:1px solid color-mix(in srgb,var(--learn-accent) 45%,var(--learn-line)); border-radius:999px; color:var(--learn-accent); background:color-mix(in srgb,var(--learn-accent) 4%,var(--learn-section-ai-bg,var(--pst-color-background,#fff))); font-size:.7rem; font-weight:700; white-space:nowrap; }
 .learn-section-ai-intro { max-width:72ch; margin:.3rem 0 .9rem; color:var(--learn-section-ai-muted); line-height:1.6; }
 .learn-section-ai-profile { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; margin:.8rem 0; }
 .learn-section-ai-profile label,.learn-section-ai-instructions { display:grid; gap:.35rem; font-size:.78rem; font-weight:650; }
