@@ -1,0 +1,3 @@
+- A text of a record shows its tables, check boxes, small headings, code, bold and slanted words, so an inventory or a checklist can be a
+  topic. A draft and an answer of an AI look the same as the text will look when it is published. HTML, links and pictures in a text are
+  still shown letter by letter.

@@ -40,26 +40,14 @@
   {
    "label": "a source that does not exist gets a mark",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
-   "old": "if (source) {",
-   "new": "if (number) {"
+   "old": "    if (!source) return part;",
+   "new": "    if (!/^\\[\\d+\\]$/.test(part)) return part;"
   },
   {
    "label": "the next question forgets the answers",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
    "old": "const before = again ? [] : talk.turns",
    "new": "const before = []"
-  },
-  {
-   "label": "a wrong table is shown as one",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
-   "old": "|| rows.some(row => row.length !== head.length)",
-   "new": ""
-  },
-  {
-   "label": "a comment in code is a heading",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
-   "old": "[ \\t]*```.*\\n(?:[\\s\\S]*?\\n)?[ \\t]*```[ \\t]*$|#{1,4}",
-   "new": "#{1,4}"
   },
   {
    "label": "a cut answer does not say so",

@@ -625,6 +625,24 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 </details>
 
+<details><summary><code>learn.section-table</code> (normal) A draft shows the table that the model wrote</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-generate]`
+3. Type into `[data-section-ai-instructions]`: `sample:table`
+4. Press `[data-section-ai-run]`
+5. → `[data-section-ai-status]` says `AI draft ready`
+6. → there are 2 of `.learn-section[data-state=ai-draft] .learn-table td`
+7. → every text in `.learn-section[data-state=ai-draft] .learn-prose` stands out from its ground (contrast 4.5, large text 3)
+8. → what went to the chat service contains `a table (cells between bars`
+9. Reload the page
+10. → there are 2 of `.learn-section[data-state=ai-draft] .learn-table td`
+11. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
 <details><summary><code>learn.section-desk</code> (normal) A section gets its desk when it is opened, and two can be written side by side</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
@@ -784,7 +802,7 @@ End`
 3. → 0 request(s) went to the chat service since the page was opened
 4. Type into the field **Your own question, or a direction for new questions**: `sample:table`
 5. Press the key `Enter`
-6. → there are 2 of `.learn-answer-table td`
+6. → there are 2 of `.learn-answer .learn-table td`
 7. → 1 request(s) went to the chat service since the page was opened
 
 </details>

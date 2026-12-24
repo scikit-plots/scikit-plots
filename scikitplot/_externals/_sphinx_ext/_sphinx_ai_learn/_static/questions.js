@@ -95,7 +95,7 @@
   /** The questions of a reply: its list, or its lines that end as one. */
   function read(reply) {
     const text = reply.replace(/^```.*$/gm, ''), found = [];
-    for (const [kind, , parts] of ai.textBlocks(text)) {
+    for (const [kind, , parts] of window.AI_LEARN_TEXT.blocks(text)) {
       for (const part of kind === 'text' ? parts[0].split('\n') : parts) {
         const question = answers.clean(part.replace(/^["“*_]+|["”*_]+$/g, ''));
         if (/[?\uff1f\u061f\u037e]$/.test(question)) found.push(question);

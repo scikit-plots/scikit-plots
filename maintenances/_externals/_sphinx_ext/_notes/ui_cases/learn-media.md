@@ -14,6 +14,26 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>media.inventory</code> (normal) An inventory is a table and a list of check boxes, also on a phone</summary>
+
+`_sphinx_ai_learn` · sites: stores · windows: desktop, phone · effect: none
+
+1. Open the page *a topic with files*
+2. → `.learn-section[data-section=stock] .learn-prose` says `Everything on Shelf A.`
+3. → there are 18 of `.learn-section[data-section=stock] .learn-prose .learn-table td`
+4. → `.learn-section[data-section=stock] .learn-prose .learn-table` says `<img src=x`
+5. → there are 2 of `.learn-section[data-section=stock] .learn-prose .learn-task`
+6. → there are 1 of `.learn-section[data-section=stock] .learn-prose [aria-label=Done]`
+7. → `.learn-section[data-section=stock] .learn-prose .rubric` says `To order`
+8. → `.learn-section[data-section=stock] .learn-prose pre` says `# a comment, no heading`
+9. → `.learn-section[data-section=stock] .learn-prose` does not say `**`
+10. → `.learn-section[data-section=stock] .learn-prose` does not say `|--`
+11. → every text in `.learn-section[data-section=stock] .learn-prose` stands out from its ground (contrast 4.5, large text 3)
+12. Turn the wheel over `.learn-section[data-section=stock] .learn-prose .learn-table td >> nth=1` by 200 px (less than 0: up)
+13. → `.learn-section[data-section=stock] .learn-prose .learn-task >> nth=1` is visible
+
+</details>
+
 <details><summary><code>media.lists</code> (normal) The lists show films and pictures of stores, also in rows that the browser makes</summary>
 
 `_sphinx_ai_learn` · sites: stores · windows: desktop, phone · effect: none

@@ -320,6 +320,23 @@ on for all topic pages. Every part keeps its label, and a link to a hidden or sw
 closed list *Content* in the first card is read from the finished page (`_contents()`), so it cannot disagree
 with it. A PDF and plain text have only what somebody has written, without switches (`_for_paper()`).
 
+### What a text can hold
+
+The `body` of a section, an instruction and a description are plain text with a few marks:
+
+| Written | Shown |
+|---|---|
+| a blank line | a new paragraph |
+| `- item`, `* item`, `1. item` | a list; it keeps its first number |
+| `- [ ] item`, `- [x] item` | an empty or a ticked box |
+| a line of cells between bars, a line of dashes (`--:` for numbers), the rows | a table |
+| `## Words` | a small heading inside the text |
+| `**bold**`, `*slanted*`, `` `code` `` | bold, slanted, code |
+| lines between two lines of three backticks | code, line by line |
+
+HTML, links and pictures are shown letter by letter; a link belongs to a source. An incomplete mark is text, so nothing
+is lost. `_text.py` is the rule and `_static/text.js` the same rule for drafts and answers in the browser.
+
 ### Default: include composition
 
 The record `index.rst` is the navigable page. It owns public headings/labels and

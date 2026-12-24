@@ -15,7 +15,6 @@ content is parsed as RST. No provider, retrieval or source-writing runs at build
 from __future__ import annotations
 
 import json
-import re
 from html import escape
 from pathlib import Path
 from typing import ClassVar
@@ -52,6 +51,14 @@ from ._registry import (
     detail_sections,
     page_order,
     topic_sections,
+)
+from ._text import (
+    check_html,
+    text_blocks,
+    text_check,
+    text_html,
+    text_task,
+    text_words,
 )
 
 TEMPLATES = Path(__file__).parent / "_templates"
@@ -129,6 +136,14 @@ class PageMarker(nodes.General, nodes.Element):
     """One marker per materialized page, used by the Jinja context hook."""
 
 
+class Check(nodes.Inline, nodes.Element):
+    """The check box of a list item. It shows a state and is no switch."""
+
+    def astext(self):
+        """Return its sign and the space behind it."""
+        return text_check(self["done"]) + " "
+
+
 class Component(nodes.General, nodes.Element):
     """Jinja wrapper around readable, searchable docutils child nodes."""
 
@@ -148,6 +163,24 @@ def visit_marker(translator, node):
             },
         )
     )
+    raise nodes.SkipNode
+
+
+def visit_check(translator, node):
+    translator.body.append(check_html(node["done"]))
+    raise nodes.SkipNode
+
+
+def visit_check_latex(translator, node):
+    translator.body.append("$\\boxtimes$ " if node["done"] else "$\\Box$ ")
+    raise nodes.SkipNode
+
+
+def visit_check_text(translator, node):
+    if hasattr(translator, "add_text"):
+        translator.add_text(node.astext())
+    else:
+        translator.body.append(node.astext())
     raise nodes.SkipNode
 
 
@@ -186,70 +219,87 @@ def component(start, context, end=None, replace=False):
     return result
 
 
-_LIST_LINE = re.compile(r"[ \t]{0,3}(?:[-*\u2022]|([1-9][0-9]{0,2})[.)])[ \t]+(\S.*)")
+def _inline(node, parts):
+    """Add the parts of ``text_words`` to a node."""
+    for mark, inner in parts:
+        if not mark:
+            node += nodes.Text(inner)
+        elif mark == "code":
+            node += nodes.literal(text=inner)
+        else:
+            node += _inline(
+                nodes.strong() if mark == "bold" else nodes.emphasis(), inner
+            )
+    return node
 
 
-def text_blocks(text):
+def _item(words):
+    """Return a list item, with its check box when it has one."""
+    done, rest = text_task(words)
+    para = nodes.paragraph()
+    if done is not None:
+        para += Check(done=done)
+    item = nodes.list_item("", _inline(para, text_words(rest)))
+    if done is not None:
+        item["classes"].append("learn-task")
+    return item
+
+
+def _table(sides, head, *rows):
     """
-    Split a plain text into paragraphs and lists.
+    Return a table that scrolls in itself when it is wider than the page.
 
-    The text of a catalog record and of an AI draft is plain text, but a list in
-    it is still a list. ``textBlocks`` in ``text-generation-ui.js`` follows the
-    same rule, so a draft looks as it will look when it is published;
-    ``test_text_blocks_js.py`` compares the two.
-
-    Parameters
-    ----------
-    text : str
-        Blank lines separate blocks. A line that begins with ``-``, ``*``, a
-        bullet or a number up to 999 is a list item; the lines below it belong
-        to it until the next item or blank line.
-
-    Returns
-    -------
-    list of tuple
-        ``("text", 0, [paragraph])``, ``("bullets", 0, items)`` or
-        ``("numbers", first, items)``. Blank lines between items do not end a
-        list.
+    Plain text needs a width for each column. Below a few letters the text writer of
+    Sphinx 5 never ends.
     """
-    blocks = []
-    for part in re.split(r"\n[ \t]*\n", text.replace("\r\n", "\n")):
-        fresh = True
-        for line in part.split("\n"):
-            if not line.strip():
-                continue
-            item = _LIST_LINE.fullmatch(line)
-            kind = "text" if not item else "numbers" if item[1] else "bullets"
-            last = blocks[-1] if blocks else None
-            if (
-                item
-                and last
-                and last[0] == kind
-                and (kind == "bullets" or int(item[1]) == last[1] + len(last[2]))
-            ):
-                last[2].append(item[2].strip())
-            elif item:
-                blocks.append((kind, int(item[1] or 0), [item[2].strip()]))
-            elif fresh or not last:
-                blocks.append(("text", 0, [line.strip()]))
-            else:
-                last[2][-1] += "\n" + line.strip()
-            fresh = False
-    return blocks
+    widths = [max(map(len, column)) for column in zip(head, *rows)]
+
+    def line(cells):
+        row = nodes.row()
+        for side, cell in zip(sides, cells):
+            entry = nodes.entry("", _inline(nodes.paragraph(), text_words(cell)))
+            if side:
+                entry["classes"].append(f"learn-{side}")
+            row += entry
+        return row
+
+    group = nodes.tgroup(
+        "",
+        *(nodes.colspec(colwidth=min(max(width, 8), 40)) for width in widths),
+        cols=len(head),
+    )
+    group += nodes.thead("", line(head))
+    group += nodes.tbody("", *(line(row) for row in rows))
+    return nodes.container(
+        "", nodes.table("", group, classes=["colwidths-auto"]), classes=["learn-table"]
+    )
 
 
 def paragraphs(container, text):
-    """Add a plain text to a node: its paragraphs and its lists."""
+    """
+    Add a text of a record to a node: what ``text_blocks`` finds in it, as nodes.
+
+    ``text_html`` and ``render`` of ``text.js`` show the same text as HTML.
+    """
     for kind, first, parts in text_blocks(text):
         if kind == "text":
-            container += nodes.paragraph(text=parts[0])
-            continue
-        items = [nodes.list_item("", nodes.paragraph(text=part)) for part in parts]
-        if kind == "bullets":
-            container += nodes.bullet_list("", *items, bullet="-")
+            container += _inline(nodes.paragraph(), text_words(parts[0]))
+        elif kind == "heading":
+            container += _inline(nodes.rubric(), text_words(parts[0]))
+        elif kind == "code":
+            container += nodes.literal_block(parts[0], parts[0], language="text")
+        elif kind == "table":
+            container += _table(*parts)
+        elif kind == "bullets":
+            container += nodes.bullet_list("", *map(_item, parts), bullet="-")
         else:
             container += nodes.enumerated_list(
-                "", *items, enumtype="arabic", prefix="", suffix=".", start=first
+                "",
+                *map(_item, parts),
+                enumtype="arabic",
+                prefix="",
+                suffix=".",
+                start=first,
             )
 
 
@@ -798,7 +848,7 @@ class SectionDirective(SphinxDirective):
                 **byline(row),
                 "votes": votes(row["id"]),
                 "published": row["id"] == generation_id,
-                "blocks": text_blocks(row["body"]),
+                "html": text_html(row["body"]),
             }
             for row in sorted(
                 content.get("generations", ()),
@@ -1665,6 +1715,8 @@ def setup_pages(app):
     # selector-scoped and no-op on pages without Learn markup.
     app.add_css_file("topic.css")
     app.add_js_file("generation-ui.js", defer="defer", priority=606)
+    # Before ai-learn.js, the first script that shows a text.
+    app.add_js_file("text.js", defer="defer", priority=599)
     app.add_js_file("text-generation-ui.js", defer="defer", priority=607)
     app.add_js_file("draft-store.js", defer="defer", priority=607)
     app.add_js_file("evidence-review.js", defer="defer", priority=608)
@@ -1690,6 +1742,14 @@ def setup_pages(app):
         latex=(skip, passthrough),
         man=(skip, passthrough),
         texinfo=(skip, passthrough),
+    )
+    app.add_node(
+        Check,
+        html=(visit_check, None),
+        latex=(visit_check_latex, None),
+        text=(visit_check_text, None),
+        man=(visit_check_text, None),
+        texinfo=(visit_check_text, None),
     )
     app.add_node(
         Component,

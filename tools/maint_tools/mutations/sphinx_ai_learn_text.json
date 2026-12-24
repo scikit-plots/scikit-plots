@@ -1,0 +1,234 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__text.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a year begins a list",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "([1-9][0-9]{0,2})[.)])[ \\t]+(\\S.*)\")",
+   "new": "([1-9][0-9]{0,3})[.)])[ \\t]+(\\S.*)\")"
+  },
+  {
+   "label": "a table needs no dashes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": " or not all(rules):",
+   "new": ":"
+  },
+  {
+   "label": "a table with too few dashes is one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "len(rules) != len(head) or ",
+   "new": ""
+  },
+  {
+   "label": "the last bar of a line makes a cell",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "for cell in found[:-1]]",
+   "new": "for cell in found]"
+  },
+  {
+   "label": "a bar after a backslash ends a cell",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "r\"((?:\\\\\\||[^|])*)(?:\\||$)\"",
+   "new": "r\"((?:[^|])*)(?:\\||$)\""
+  },
+  {
+   "label": "what is too much in a row is dropped",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "\" | \".join(row[width - 1 :]),",
+   "new": "row[width - 1] if len(row) >= width else \"\","
+  },
+  {
+   "label": "a short row stays short",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "*[\"\"] * (width - 1 - len(row)),",
+   "new": ""
+  },
+  {
+   "label": "a number stands on the left",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "(\"\", \":\"): \"right\"",
+   "new": "(\"\", \":\"): \"left\""
+  },
+  {
+   "label": "code ends at a shorter line of signs",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "if line.startswith(fence[1]) and not line.strip(fence[1][0]):",
+   "new": "if line.startswith(fence[1][0]) and not line.strip(fence[1][0]):"
+  },
+  {
+   "label": "a heading keeps its last signs",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": ".rstrip(\"#\").rstrip()",
+   "new": ""
+  },
+  {
+   "label": "what follows a table belongs to nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "            blocks.append(block)\n            fresh, at = True, end",
+   "new": "            blocks.append(block)\n            fresh, at = False, end"
+  },
+  {
+   "label": "a list ends at a blank line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "            and last[0] == kind\n",
+   "new": "            and last[0] == kind and not fresh\n"
+  },
+  {
+   "label": "another number goes on with the list",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "(kind == \"bullets\" or int(item[1]) == last[1] + len(last[2]))",
+   "new": "True"
+  },
+  {
+   "label": "a star that multiplies marks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "        inside = _BEFORE.match(before) or (sign == \"*\" and _AFTER.match(after))",
+   "new": "        inside = before and after and False"
+  },
+  {
+   "label": "a slanted word ends inside a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": " or (sign == \"*\" and _AFTER.match(after))",
+   "new": ""
+  },
+  {
+   "label": "bold words are slanted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "\"**\": \"bold\"",
+   "new": "\"**\": \"slanted\""
+  },
+  {
+   "label": "a check box is a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "if found else (None, item)",
+   "new": "if found and False else (None, item)"
+  },
+  {
+   "label": "a done item is open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "return (found[1] != \" \", found[2])",
+   "new": "return (found[1] == \" \", found[2])"
+  },
+  {
+   "label": "words of a text run as HTML",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "            found.append(escape(inner))\n",
+   "new": "            found.append(inner)\n"
+  },
+  {
+   "label": "a row has one cell",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "return f\"<tr>{''.join(found)}</tr>\"",
+   "new": "return f\"<tr>{''.join(found[:1])}</tr>\""
+  },
+  {
+   "label": "a list forgets its first number",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "start = f' start=\"{first}\"' if first > 1 else \"\"",
+   "new": "start = \"\""
+  },
+  {
+   "label": "browser: a table without dashes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": " || !rules.every(Boolean)",
+   "new": ""
+  },
+  {
+   "label": "browser: too many cells are dropped",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "row.slice(width - 1).join(' | ')",
+   "new": "row[width - 1] ?? ''"
+  },
+  {
+   "label": "browser: a number stands on the left",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "'-:': 'right'",
+   "new": "'-:': 'left'"
+  },
+  {
+   "label": "browser: a star that multiplies marks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "if (!isCode && (BEFORE.test(",
+   "new": "if (!isCode && false && (BEFORE.test("
+  },
+  {
+   "label": "browser: an open item is done",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "const done = task[1] !== ' '",
+   "new": "const done = true"
+  },
+  {
+   "label": "browser: a list forgets its first number",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "if (first > 1) list.setAttribute('start', first);",
+   "new": ""
+  },
+  {
+   "label": "browser: a heading of an answer is none",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "tag ? make(tag, '', inline(value)) : ",
+   "new": ""
+  },
+  {
+   "label": "browser: code looks for sources",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "mark === 'code' ? make('code', 'literal', [inner])",
+   "new": "mark === 'code' ? make('code', 'literal', plain(inner))"
+  },
+  {
+   "label": "page: a column is one letter wide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "colwidth=min(max(width, 8), 40)",
+   "new": "colwidth=min(max(width, 1), 40)"
+  },
+  {
+   "label": "page: a number stands on the left",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "                entry[\"classes\"].append(f\"learn-{side}\")\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "page: an item loses its check box",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "        para += Check(done=done)\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "page: a PDF says that all is done",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "\"$\\\\boxtimes$ \" if node[\"done\"] else \"$\\\\Box$ \"",
+   "new": "\"$\\\\boxtimes$ \""
+  },
+  {
+   "label": "page: plain text says that all is done",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "return text_check(self[\"done\"]) + \" \"",
+   "new": "return \"[x] \""
+  },
+  {
+   "label": "page: bold words are plain",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "nodes.strong() if mark == \"bold\" else nodes.emphasis()",
+   "new": "nodes.inline()"
+  },
+  {
+   "label": "code of a text runs as HTML",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_text.py",
+   "old": "<code class=\"literal\">{escape(inner)}</code>",
+   "new": "<code class=\"literal\">{inner}</code>"
+  }
+ ]
+}

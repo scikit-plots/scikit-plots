@@ -93,6 +93,18 @@ asks for something else.
   play in its place (#1396) told nobody anything and was taken back.
 - The frame loads with the page, so rule 8 does not apply to it. An author who wants less tracking has `:privacy_mode:`.
 
+### A text of a record
+
+- One rule says what a text can hold: paragraphs, lists, check boxes, tables, small headings, code, bold and slanted
+  words. A published text, an earlier version, a draft, an answer, plain text and a PDF all follow it. `_text.py` is the
+  rule, `text.js` the same for the browser, and `test__text.py` compares them. Nobody writes a second reader.
+- What is no mark is shown letter by letter: HTML, links, pictures, `x**2`, half a table. Nothing is dropped, and a row
+  with too many cells keeps them.
+- A table scrolls in itself, never the page. Its first column stays in sight, so a reader on a phone knows the row.
+- A check box shows the state that is written in the text, and is no switch. The sign stays in the page, so a copy, the
+  Markdown for an AI and a page without styles have it as well. Ticking by a reader is not decided.
+- A model is told the marks in one sentence, `AI_LEARN_TEXT.MARKS`, so it writes what is shown.
+
 ### Explore a topic
 
 - A search shows records and never an answer of a model. An answer is one more press, on the page of the best record.

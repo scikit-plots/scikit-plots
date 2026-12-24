@@ -437,6 +437,35 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     assert "learn-generations" not in parts["continue-learning"]
 
 
+@pytest.mark.parametrize("builder", ["html", "text", "latex"])
+def test_a_table_and_check_boxes_are_shown_in_every_format(tmp_path, builder):
+    """An inventory with a list of what to order: on a page, as plain text and in the source of a PDF."""
+    body = "All on **Shelf A**.\n\n| Item | In stock |\n|---|--:|\n| Drill <b> | 2 |\n\n- [x] six clamps\n- [ ] glasses\n\n```\n# x\n```"
+    topic = {**_topic("Workshop"), "id": "topic-b", "sections": [
+        {"id": "summary", "title": "Summary", "body": body, "citations": [], "links": [], "contributors": ["Anonymous"]}]}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic], builder=builder)
+    assert result.returncode == 0, result.stderr
+    if builder == "latex":
+        page = "\n".join(path.read_text(encoding="utf-8") for path in out.glob("*.tex"))
+        assert re.search(r"\\sphinxstylestrong\{Shelf A\}|\\textbf\{Shelf A\}", page)
+        assert re.search(r"\\(boxtimes)\$\s*six clamps[\s\S]+\\(Box)\$\s*glasses", page)
+        assert re.search(r"Drill \\textless\{\}b\\textgreater\{\}[^&]{0,60}&[^&]{0,60}2", page)
+        return
+    suffix = "txt" if builder == "text" else "html"
+    (page,) = [text for text in (path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob(f"*/index.{suffix}"))
+               if "Shelf A" in text]
+    if builder == "text":
+        assert re.search(r"\| Drill <b>\s+\| 2\s+\|", page)
+        assert re.search(r"\* \[x\] six clamps\s+\* \[ \] glasses", page)
+        return
+    assert "<strong>Shelf A</strong>" in page
+    table = re.search(r'<div class="learn-table[^"]*">.*?</table>', page, re.DOTALL)[0]
+    assert re.findall(r"<p>(.*?)</p>", table) == ["Item", "In stock", "Drill &lt;b&gt;", "2"]
+    assert len(re.findall(r'<t[hd][^>]*class="[^"]*learn-right', table)) == 2
+    assert re.findall(r'<li class="learn-task"><p><span class="learn-check" role="img" aria-label="([^"]+)">(.*?)</span> (.*?)</p>', page) == [
+        ("Done", "[x]", "six clamps"), ("Not done", "[ ]", "glasses")]
+
+
 class _Addresses(HTMLParser):
     """The addresses of a page (``all``) and its links with their text (``links``)."""
 

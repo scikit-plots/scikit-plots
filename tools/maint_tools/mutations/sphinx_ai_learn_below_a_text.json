@@ -77,8 +77,8 @@
     {
       "label": "an earlier text cannot be read",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "\"blocks\": text_blocks(row[\"body\"]),",
-      "new": "\"blocks\": (),"
+      "old": "\"html\": text_html(row[\"body\"]),",
+      "new": "\"html\": \"\","
     },
     {
       "label": "the published text is not the first one",

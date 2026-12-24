@@ -51,7 +51,7 @@
 }
 .skplt-learn-ai .la-card h3, .skplt-learn-ai .la-section h3 { margin-top: .3rem; }
 .skplt-learn-ai .la-card button { margin: .3rem; }
-.skplt-learn-ai .la-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; margin-block: 1rem; }
+.skplt-learn-ai .la-body { overflow-wrap: anywhere; line-height: 1.7; margin-block: 1rem; }
 .skplt-learn-ai .la-section-nav a, .skplt-learn-ai .la-related a { display: inline-block; margin: .3rem .8rem .3rem 0; }
 .skplt-learn-ai .la-citation { font-size: .9rem; }
 .skplt-learn-ai .la-editor { border: 2px solid var(--la-accent); border-radius: .6rem; padding: 1.2rem; margin-top: 1.5rem; }

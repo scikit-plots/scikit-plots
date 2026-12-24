@@ -31,7 +31,7 @@ from ._generation import feedback_outdated_documents
 from ._materialize import materialize
 from ._media import addresses, files, not_in_the_site, without_a_store
 from ._models_page import ModelsDirective
-from ._pages import TEMPLATES, setup_pages
+from ._pages import TEMPLATES, paragraphs, setup_pages
 from ._schema import (
     DOMAINS,
     ID_PATTERN,
@@ -55,7 +55,7 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
 _ASSETS = Path(__file__).parent / "_static"
 _ENV_SCHEMA_REVISION = "learn-json-materializer-v3"
 # Raise it when a template needs something new from `_pages.py`: a cached page holds what the older code gave it.
-_ENV_VERSION = 6
+_ENV_VERSION = 7
 
 
 class LearnRoot(nodes.General, nodes.Element):
@@ -149,8 +149,7 @@ class LearnDirective(SphinxDirective):
                     ids=[prefix + "-" + subject["id"] + "-" + content["id"]]
                 )
                 child += nodes.title(text=content["title"])
-                for body in content["body"].split("\n\n"):
-                    child += nodes.paragraph(text=body)
+                paragraphs(child, content["body"])
                 for citation in content["citations"]:
                     source = lookup[citation["source_id"]]
                     para = nodes.paragraph(text=citation["locator"] + " — ")
