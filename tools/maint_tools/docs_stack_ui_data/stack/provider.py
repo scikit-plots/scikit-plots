@@ -30,9 +30,10 @@ A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
 that answer: Markdown, code or files, as real models write them. ``sample:long``
 is a page of steps with code, written over some seconds; ``sample:fast`` is five
 times as much, as fast as this computer can. ``sample:recall`` says whether the end
-of such an answer came with the question. ``sample:script`` is a file, and
-``sample:lost`` breaks off in the middle without a word why. Asked for the rest,
-``sample:stuck`` only says its last line again. ``sample:find word`` answers with the
+of such an answer came with the question. ``sample:script`` is a file,
+``sample:whole`` one of more than 100,000 letters, and ``sample:lost`` breaks off
+in the middle without a word why. Asked for the rest, ``sample:stuck`` only says its
+last line again. ``sample:find word`` answers with the
 line of the documentation that holds the word, if it came with the question.
 
 Asked for the rest of an answer, every model repeats its last line and goes on to
@@ -140,6 +141,7 @@ print(rate)
 """
 for word, steps in (("sample:long", 30), ("sample:fast", 150)):
     SAMPLES[word] = "".join(STEP.format(n=n) for n in range(1, steps + 1)) + "The end of the long answer."
+SAMPLES["sample:whole"] = "The module.\n\n```python file=src/module.py\n" + "def step(value):\n    return value + 1\n\n" * 2700 + "```\n\nThe end of the file."
 SAMPLES["sample:lost"] = SAMPLES["sample:long"]
 SAMPLES["sample:stuck"] = SAMPLES["sample:script"]
 COUNT = {"answers": 0}

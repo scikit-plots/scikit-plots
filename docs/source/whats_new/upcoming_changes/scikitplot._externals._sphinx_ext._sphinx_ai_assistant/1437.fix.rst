@@ -1,0 +1,4 @@
+- A chat with a very long answer is no longer lost when the page is loaded again
+  or the chat is opened later. When the tab is full, a chat that is kept on the
+  device goes on whole, and the panel says when messages could not be kept or a
+  chat was damaged.

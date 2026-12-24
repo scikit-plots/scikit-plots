@@ -109,7 +109,10 @@ the server-side proxy's secret store.
   of the choice, for example on the computers of a school. A chat that is
   deleted goes from every open tab. A chat that goes on in two tabs at once
   becomes two chats; neither writes over the other. Other versions of a question
-  stay with their chat until the page is left
+  stay with their chat until the page is left.
+  The length of a chat has no limit but the room that the browser gives: about
+  five million letters for a tab, more on the device. When there is no room, the
+  panel says so
 - **Export as txt**: download the whole conversation as a plain-text file
 - **Copy this answer**: per-answer copy button under each assistant reply
 - **Feedback**: configurable quick + detailed local rating UI with synchronized
