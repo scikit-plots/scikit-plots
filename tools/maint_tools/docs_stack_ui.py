@@ -181,7 +181,7 @@ ANSWERS = ("offline", "lost", "silent")
 #: whether another button lies over a part of it. A hidden button has no area.
 _PRESS_AREA = """(button, [width, height]) => {
   if (!button.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return [];
-  button.scrollIntoView({ block: 'nearest' });
+  button.scrollIntoView({ block: 'center', behavior: 'instant' });
   const box = button.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
   const hits = (left, top) => button.contains(document.elementFromPoint(left, top));
   const way = (right, down) => { let step = 0; while (step < 400 && hits(x + right * (step + 1), y + down * (step + 1))) step += 1; return step; };
