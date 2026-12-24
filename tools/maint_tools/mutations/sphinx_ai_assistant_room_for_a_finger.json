@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_room_for_a_finger"
+  ],
+  "mutations": [
+    {
+      "label": "the area is lower than a finger",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "inset: min(0px, (100% - 2.75rem) / 2)",
+      "new": "inset: min(0px, (100% - 1.75rem) / 2)"
+    },
+    {
+      "label": "a button of its own size has a smaller area",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "inset: min(0px, (100% - 2.75rem) / 2)",
+      "new": "inset: calc((100% - 2.75rem) / 2)"
+    },
+    {
+      "label": "a button reaches over the next one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    .ai-assistant-panel-kbd-hint { --reach: 0.8rem; }",
+      "new": "    .ai-assistant-panel-kbd-hint { --reach: 8rem; }"
+    },
+    {
+      "label": "the row under the header clips the area",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-subbar-right { overflow: clip visible; }",
+      "new": ""
+    },
+    {
+      "label": "the lines of choices lie over each other",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    .ai-assistant-panel-bubble-actions--choices > .ai-assistant-panel-bubble-action { min-height: 2.75rem; }\n",
+      "new": ""
+    },
+    {
+      "label": "a button is misspelt",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "        .ai-assistant-fbk-expand-btn,\n        .ai-assistant-panel-speak-banner,",
+      "new": "        .ai-assistant-fbk-expander-btn,\n        .ai-assistant-panel-speak-banner,"
+    }
+  ]
+}

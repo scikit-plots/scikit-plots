@@ -15,24 +15,27 @@ towncrier_fragment: ""
 ## Summary
 
 Priority 3. With the conversation open, Tab goes on to controls of the page that the panel
-covers, and several of the panel's own controls are too small to press reliably. Open sheets
+covers, and some controls in the sheets are too small to press reliably. Open sheets
 and dialogs keep the keyboard, and closed ones and the closed microphone options never have it
-(`test_sheet_keyboard.mjs`).
+(`test_sheet_keyboard.mjs`). The buttons of the conversation and of every header have room for
+a finger on a touch screen (`panel.pressed-with-a-finger`).
 
 ## Current evidence
 
 Desktop, 1200 px: page controls under the panel (search, colour mode, "Copy page") had the
 keyboard and were not visible. WCAG 2.2, 2.4.11 *Focus not obscured*.
 
-Under 24 x 24 px: "Contribute" (73 x 18), "Remove" on a staged page (22 x 22), microphone
-"Copy" (40 x 10) and "Alternative" (296 x 12), the reasoning switch (32 x 18).
+Under 24 x 24 px with a mouse: "Contribute" (73 x 18), "Remove" on a staged page (22 x 22),
+microphone "Copy" (40 x 10) and "Alternative" (296 x 12), the reasoning switch (32 x 18).
+On a tablet, in the sheets: the filters of the model list (27 px high), "Show URLs" (21), the
+"Simple" and "Advanced" switch (27), the copy buttons beside an address (26 x 27).
 
 On a phone the panel suggests holding the *Space* key to speak.
 
 ## Expected behavior
 
-Focus stays visible: a page control that receives focus scrolls clear of the panel. Every target is at least 24 x 24 px. Keyboard hints appear only
-with a keyboard.
+Focus stays visible: a page control that receives focus scrolls clear of the
+panel. Every target is at least 24 x 24 px. Keyboard hints appear only with a keyboard.
 
 ## Affected paths and ownership
 
