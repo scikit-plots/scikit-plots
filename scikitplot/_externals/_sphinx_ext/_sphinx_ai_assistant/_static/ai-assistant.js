@@ -6307,7 +6307,8 @@
         var source = mode === 'static' ? fetchStaticMarkdown() : convertToMarkdown();
         source
             .then(function (markdown) {
-                copyToClipboard(markdown, showInlineConfirmation);
+                if (showInlineConfirmation) _copyAndSay(markdown, '', showInlineSuccessState);
+                else _copyAndSay(markdown, 'Page copied as Markdown');
                 closeDropdown();
             })
             .catch(function (err) {
@@ -6496,20 +6497,68 @@
 
     // ── Clipboard ─────────────────────────────────────────────────────────────
 
-    function copyToClipboard(text, showInlineConfirmation, onSuccess, message) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text)
-                .then(function () {
-                    showInlineConfirmation ? showInlineSuccessState() : showNotification(message || 'Markdown copied to clipboard!');
-                    if (typeof onSuccess === 'function') { onSuccess(); }
-                })
-                .catch(function (err) {
-                    _log('error', 'AI Assistant: Clipboard API failed:', err);
-                    fallbackCopy(text, showInlineConfirmation, onSuccess, message);
-                });
-        } else {
-            fallbackCopy(text, showInlineConfirmation, onSuccess, message);
-        }
+    /**
+     * Put *text* on the clipboard. The only place that does.
+     *
+     * A browser refuses, among others, when too much time went by since the press.
+     *
+     * @param {string} text
+     * @returns {Promise<boolean>}  Whether it is there. Never rejects.
+     */
+    function _copyText(text) {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text).then(
+                    function () { return true; },
+                    function () { return _copyBySelection(text); });
+            }
+        } catch (_) {}
+        return Promise.resolve(_copyBySelection(text));
+    }
+
+    /**
+     * The way without the Clipboard API: an address without HTTPS, or a page in a frame.
+     *
+     * `execCommand` does not throw when the browser refuses: it returns false.
+     */
+    function _copyBySelection(text) {
+        var before = document.activeElement;
+        var field = document.createElement('textarea');
+        var copied = false;
+        field.value = text;
+        field.readOnly = true;              // no keyboard on a phone
+        field.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(field);
+        try {
+            field.select();
+            copied = document.execCommand('copy') === true;
+        } catch (_) {}
+        field.remove();
+        if (before && before.focus) before.focus({ preventScroll: true });
+        return copied;
+    }
+
+    /**
+     * Copy *text* and say what was copied, or that nothing was.
+     *
+     * @param {string} text
+     * @param {string} message  Such as "Code copied". Empty: *onSuccess* shows it.
+     * @param {Function} [onSuccess]  Called only when the clipboard has the text.
+     * @returns {Promise<boolean>}
+     */
+    function _copyAndSay(text, message, onSuccess) {
+        // Nothing to copy: the clipboard keeps what the reader has in it.
+        if (!text) return Promise.resolve(false);
+        return _copyText(text).then(function (copied) {
+            if (!copied) {
+                showNotification('Not copied: your browser did not allow it. ' +
+                    'Press the button again, or select the text and copy it yourself.', true);
+                return false;
+            }
+            if (message) showNotification(message);
+            if (onSuccess) onSuccess();
+            return true;
+        });
     }
 
     function showInlineSuccessState() {
@@ -6528,24 +6577,6 @@
             textSpan.textContent = origText;
             mainButton.classList.remove('ai-assistant-button-success');
         }, 2000);
-    }
-
-    function fallbackCopy(text, showInlineConfirmation, onSuccess, message) {
-        var textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity  = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        try {
-            document.execCommand('copy');
-            showInlineConfirmation ? showInlineSuccessState() : showNotification(message || 'Markdown copied to clipboard!');
-            if (typeof onSuccess === 'function') { onSuccess(); }
-        } catch (err) {
-            _log('error', 'AI Assistant: Fallback copy failed:', err);
-            showNotification('Failed to copy to clipboard.', true);
-        }
-        document.body.removeChild(textarea);
     }
 
     // ── Utility ───────────────────────────────────────────────────────────────
@@ -6669,7 +6700,14 @@
         var el = document.createElement('div');
         el.className = 'ai-assistant-notification' + (isError ? ' error' : '');
         el.textContent = message;
-        setTimeout(function () { region.appendChild(el); }, 0);
+        setTimeout(function () {
+            // The same message again takes the place of the first. Two would cover the
+            // button that the reader presses again.
+            Array.prototype.slice.call(region.children).forEach(function (other) {
+                if (other.textContent === el.textContent) other.remove();
+            });
+            region.appendChild(el);
+        }, 0);
         setTimeout(function () { el.classList.add('show'); }, 20);
         setTimeout(function () {
             el.classList.remove('show');
@@ -19654,7 +19692,7 @@
     }
 
     function copyAnswer(text, bubbleEl, onSuccess) {
-        copyToClipboard(_bubbleRawText(bubbleEl, text), false, onSuccess);
+        _copyAndSay(_bubbleRawText(bubbleEl, text), 'Answer copied', onSuccess);
     }
 
     /**
@@ -19818,7 +19856,7 @@
                 copyBtnEl.innerHTML = ICONS.copyAns;   // ICONS constant — safe.
                 (function (codeElRef, btnRef) {
                     copyBtnEl.addEventListener('click', function () {
-                        copyToClipboard(codeElRef.textContent, false, function () {
+                        _copyAndSay(codeElRef.textContent, 'Code copied', function () {
                             _flashCopyBtnCopied(btnRef);
                         });
                     });
@@ -19999,8 +20037,8 @@
      * User: On mobile the native share sheet appears.  On desktop without Web
      *   Share API the payload is placed on the clipboard — paste to share.
      *
-     * Developer: AbortError / NotAllowedError from navigator.share are silently
-     *   swallowed (user cancelled share sheet — no error toast needed).
+     * Developer: AbortError from navigator.share is silent, the reader cancelled.
+     *   NotAllowedError is the browser that refused: the payload is copied instead.
      */
     function _shareAnswer(answerText, questionText, bubbleEl, btn, answerIndex) {
         var raw    = _bubbleRawText(bubbleEl, answerText);
@@ -20059,36 +20097,8 @@
             setTimeout(function () { lbl.textContent = orig; btn.disabled = false; }, 1600);
         }
 
-        // Tier 2b: textarea execCommand fallback (no Clipboard API).
-        function execCmdCopy() {
-            var ta = document.createElement('textarea');
-            ta.value = payload;
-            ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showNotification('Q \u0026 A copied \u2014 ready to share.');
-                flash('Copied!');
-            } catch (_) {
-                showNotification('Could not copy \u2014 please try again.', true);
-            }
-            document.body.removeChild(ta);
-        }
-
-        // Tier 2a: async Clipboard API (modern browsers, HTTPS / localhost).
-        function writeClipboard() {
-            if (typeof navigator !== 'undefined' &&
-                    navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(payload)
-                    .then(function () {
-                        showNotification('Q \u0026 A copied \u2014 ready to share.');
-                        flash('Copied!');
-                    })
-                    .catch(function () { execCmdCopy(); });
-            } else {
-                execCmdCopy();
-            }
+        function copyInstead() {
+            _copyAndSay(payload, 'Question and answer copied', function () { flash('Copied!'); });
         }
 
         // Tier 1: Web Share API — native share sheet (mobile + modern desktop).
@@ -20096,15 +20106,13 @@
             navigator.share({ title: questionText || aiName, text: payload })
                 .then(function () { flash('Shared!'); })
                 .catch(function (err) {
-                    // AbortError / NotAllowedError = user cancelled — stay silent.
-                    if (!err || (err.name !== 'AbortError' && err.name !== 'NotAllowedError')) {
-                        writeClipboard();
-                    }
+                    // AbortError: the reader cancelled. Anything else: the browser refused.
+                    if (!err || err.name !== 'AbortError') copyInstead();
                 });
             return;
         }
 
-        writeClipboard();
+        copyInstead();
     }
 
     // ── TTS: Text-to-Speech (Web Speech Synthesis API) ───────────────────────
@@ -24650,17 +24658,7 @@
                 setTimeout(function () { exportStatus.style.display = 'none'; }, 3000);
                 return;
             }
-            _fallbackCopy(json,
-                function () {
-                    exportStatus.textContent   = '✓ Copied to clipboard.';
-                    exportStatus.style.display = '';
-                    setTimeout(function () { exportStatus.style.display = 'none'; }, 2500);
-                },
-                function () {
-                    exportStatus.textContent   = '✗ Copy failed — see browser permissions.';
-                    exportStatus.style.display = '';
-                }
-            );
+            _copyAndSay(json, 'Endpoints copied as JSON');
         });
 
         exportFileBtn.addEventListener('click', function () {
@@ -25290,14 +25288,10 @@
         snippetCopyBtn.addEventListener('click', function () {
             // Rebuild at click time so a profile switch cannot leave stale text.
             _refreshSnippet();
-            _fallbackCopy(
-                snippetCode.textContent,
-                function () {
-                    snippetCopyStatus.textContent = '✓ Copied active profile';
-                    setTimeout(function () { snippetCopyStatus.textContent = ''; }, 2000);
-                },
-                function () { snippetCopyStatus.textContent = '✗ Copy failed'; }
-            );
+            _copyAndSay(snippetCode.textContent, '', function () {
+                snippetCopyStatus.textContent = '✓ Copied active profile';
+                setTimeout(function () { snippetCopyStatus.textContent = ''; }, 2000);
+            });
         });
 
         // ══════════════════════════════════════════════════════════════════════
@@ -26731,19 +26725,11 @@
                     ? source()
                     : (source && typeof source.value === 'string' ? source.value : '');
                 if (!val) { return; }
-                _fallbackCopy(
-                    val,
-                    function () {
-                        btn.textContent = '✓';
-                        clearTimeout(_cTimer);
-                        _cTimer = setTimeout(function () { btn.textContent = '⎘'; }, 1500);
-                    },
-                    function () {
-                        btn.textContent = '✗';
-                        clearTimeout(_cTimer);
-                        _cTimer = setTimeout(function () { btn.textContent = '⎘'; }, 1500);
-                    }
-                );
+                _copyAndSay(val, '', function () {
+                    btn.textContent = '✓';
+                    clearTimeout(_cTimer);
+                    _cTimer = setTimeout(function () { btn.textContent = '⎘'; }, 1500);
+                });
             });
             return btn;
         }
@@ -27004,43 +26990,6 @@
                 _finish({ ok: false, status: 'error' });
             }
             return _cancel;
-        }
-
-        /**
-         * Copy *text* to the clipboard; calls onSuccess or onFail.
-         * Tries navigator.clipboard.writeText first, falls back to
-         * document.execCommand('copy') via a temporary off-screen textarea.
-         *
-         * Parameters
-         * ----------
-         * text      : string
-         * onSuccess : Function
-         * onFail    : Function
-         */
-        function _fallbackCopy(text, onSuccess, onFail) {
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(onSuccess, function () {
-                        _execCopy(text, onSuccess, onFail);
-                    });
-                    return;
-                }
-            } catch (_) {}
-            _execCopy(text, onSuccess, onFail);
-        }
-
-        function _execCopy(text, onSuccess, onFail) {
-            try {
-                var ta = document.createElement('textarea');
-                ta.value    = text;
-                ta.style.cssText = 'position:absolute;left:-9999px;top:-9999px;opacity:0';
-                document.body.appendChild(ta);
-                ta.focus();
-                ta.select();
-                var ok = document.execCommand('copy');
-                document.body.removeChild(ta);
-                if (ok) { onSuccess(); } else { onFail(); }
-            } catch (_) { onFail(); }
         }
 
         /**
@@ -28478,7 +28427,7 @@
         });
         address.addEventListener('input', clearList);
         copy.addEventListener('click', function () {
-            copyToClipboard(command.textContent, false, null, 'Command copied');
+            _copyAndSay(command.textContent, 'Command copied');
         });
         list.addEventListener('click', async function () {
             var at = read(), turn;
@@ -36921,10 +36870,10 @@
                 var state = _feedbackWorkspacePayloadState();
                 if (!state.payload || state.issue) return;
                 if (feedbackInspectFormat === 'json') {
-                    _copyContributionText(JSON.stringify(state.payload, null, 2), 'Feedback review request JSON copied locally. Nothing was submitted.');
+                    _copyAndSay(JSON.stringify(state.payload, null, 2), 'Feedback review request JSON copied locally. Nothing was submitted.');
                     return;
                 }
-                _copyContributionText(_jsonlPreview(_feedbackSavedJsonStructure(state.payload)), 'Cloud-projection feedback-review JSONL copied locally. Nothing was submitted.');
+                _copyAndSay(_jsonlPreview(_feedbackSavedJsonStructure(state.payload)), 'Cloud-projection feedback-review JSONL copied locally. Nothing was submitted.');
             });
             feedbackDownloadBtn.addEventListener('click', function () {
                 var state = _feedbackWorkspacePayloadState();
@@ -37267,10 +37216,10 @@
             var payload = _currentPayload();
             if (!payload) return;
             if (contributionInspectFormat === 'json') {
-                _copyContributionText(JSON.stringify(payload, null, 2), 'Contribution request JSON copied locally. Nothing was submitted.');
+                _copyAndSay(JSON.stringify(payload, null, 2), 'Contribution request JSON copied locally. Nothing was submitted.');
                 return;
             }
-            _copyContributionText(_jsonlPreview(_contributionSavedJsonStructure(payload)), 'Contribution cloud projection JSONL copied locally. Nothing was submitted.');
+            _copyAndSay(_jsonlPreview(_contributionSavedJsonStructure(payload)), 'Contribution cloud projection JSONL copied locally. Nothing was submitted.');
         });
         downloadPayloadBtn.addEventListener('click', function () {
             var payload = _currentPayload();
@@ -37361,28 +37310,6 @@
                 if (raw.length > 6144) return null;
                 return _normalizeManagementReceipt(JSON.parse(raw));
             } catch (_) { return null; }
-        }
-
-        function _copyContributionText(textValue, successMessage, failureMessage) {
-            var value = String(textValue || '');
-            if (!value) return;
-            function ok() { showNotification(successMessage, false); }
-            function fail() { showNotification(failureMessage || 'Could not copy to clipboard.', true); }
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(value).then(ok, fail);
-                    return;
-                }
-            } catch (_) {}
-            try {
-                var ta = document.createElement('textarea');
-                ta.value = value;
-                ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
-                document.body.appendChild(ta); ta.focus(); ta.select();
-                var copied = document.execCommand && document.execCommand('copy');
-                document.body.removeChild(ta);
-                copied ? ok() : fail();
-            } catch (_) { fail(); }
         }
 
         function _supportReferenceText(res) {
@@ -37479,7 +37406,7 @@
                 var receipt = _managementReceiptObject(res, endpoint);
                 var code = receipt ? _encodeManagementCode(receipt) : '';
                 if (!code) { showNotification('Could not create a private withdrawal code.', true); return; }
-                _copyContributionText(code, 'Private withdrawal code copied. Store it securely and do not publish it.');
+                _copyAndSay(code, 'Private withdrawal code copied. Store it securely and do not publish it.');
             });
             privateActions.row.appendChild(copyPrivate);
 
@@ -37493,7 +37420,7 @@
 
             var copySupport = _contributionActionButton('⎘ Copy support reference', 'ai-assistant-panel-contribution-copy-support');
             copySupport.addEventListener('click', function () {
-                _copyContributionText(_supportReferenceText(res), 'Non-secret support reference copied.');
+                _copyAndSay(_supportReferenceText(res), 'Non-secret support reference copied.');
             });
             supportActions.row.appendChild(copySupport);
 
@@ -37501,7 +37428,7 @@
             copyRequest.title = 'Copy a ready-to-send maintainer removal request';
             copyRequest.setAttribute('aria-label', 'Copy maintainer removal request');
             copyRequest.addEventListener('click', function () {
-                _copyContributionText(_maintainerWithdrawalRequestText(res), 'Maintainer removal request copied.');
+                _copyAndSay(_maintainerWithdrawalRequestText(res), 'Maintainer removal request copied.');
             });
             supportActions.row.appendChild(copyRequest);
 
@@ -38259,7 +38186,7 @@
         (Array.isArray(cfg.panelShareTargets) ? cfg.panelShareTargets : []).forEach(function (t) {
             addTarget(t.id, t.label || t.id, function () {
                 if (t.id === 'copy_link' || !t.url_template) {
-                    copyToClipboard(address, false, null, 'Link copied');
+                    _copyAndSay(address, 'Link copied');
                 } else {
                     window.open(String(t.url_template)
                         .replace(/\{url\}/g, encodeURIComponent(address))
@@ -39575,7 +39502,7 @@
                 if (artifact.url && (artifact.kind === 'global' || artifact.kind === 'self_contained' || artifact.kind === 'local') && !terminalGlobal) {
                     var copyLink = document.createElement('button'); copyLink.type = 'button'; copyLink.className = 'ai-assistant-conv-share-action-btn';
                     copyLink.textContent = 'Copy link'; copyLink.disabled = !!artifact.busy;
-                    copyLink.addEventListener('click', function () { copyToClipboard(artifact.url, false); }); actions.appendChild(copyLink);
+                    copyLink.addEventListener('click', function () { _copyAndSay(artifact.url, 'Link copied'); }); actions.appendChild(copyLink);
                 }
                 if (artifact.url && artifact.kind !== 'download' && !terminalGlobal) {
                     var open = document.createElement('button'); open.type = 'button'; open.className = 'ai-assistant-conv-share-action-btn';
@@ -39708,7 +39635,7 @@
         }
 
         copyResultBtn.addEventListener('click', function () {
-            if (resultState && resultState.url) copyToClipboard(resultState.url, false);
+            if (resultState && resultState.url) _copyAndSay(resultState.url, 'Link copied');
         });
         openResultBtn.addEventListener('click', function () {
             var a = resultState ? _findArtifact(resultState.artifactId) : null; if (a) _openArtifact(a);
@@ -41094,7 +41021,7 @@
             finally { generate.removeAttribute('aria-busy'); updateStatus(); }
         });
         function currentSkillMd() { return preview.value || (lastBundle && lastBundle.skillMd) || ''; }
-        copyBtn.addEventListener('click', function () { var text = currentSkillMd(); if (!text) return; navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).then(function () { showNotification('SKILL.md copied.', true); }) : showNotification('Clipboard API unavailable.', false); });
+        copyBtn.addEventListener('click', function () { var text = currentSkillMd(); if (!text) return; _copyAndSay(text, 'SKILL.md copied'); });
         mdBtn.addEventListener('click', function () { if (!lastBundle) return; _downloadBlob(currentSkillMd(), 'text/markdown;charset=utf-8', 'SKILL.md'); });
         zipBtn.addEventListener('click', function () { if (!lastBundle) return; var files = lastBundle.files.map(function (f, i) { if (i === 0) return { name: f.name, content: currentSkillMd() }; return f; }); _downloadBlob(_buildZipBlob(files), 'application/zip', lastBundle.name + '.zip'); });
 
@@ -46837,15 +46764,10 @@
                 // Replace onclick each update so the closure captures the current URL
                 copyBtn.onclick = (function (url, btn) {
                     return function () {
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            navigator.clipboard.writeText(url).then(function () {
-                                var prev = btn.textContent;
-                                btn.textContent = '\u2713 Copied';
-                                setTimeout(function () { btn.textContent = prev; }, 1800);
-                            }).catch(function () { _selectSettingsUrl(urlCode); });
-                        } else {
-                            _selectSettingsUrl(urlCode);
-                        }
+                        _copyAndSay(url, '', function () {
+                            btn.textContent = '\u2713 Copied';
+                            setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+                        }).then(function (copied) { if (!copied) _selectSettingsUrl(urlCode); });
                     };
                 }(info.settingsUrl, copyBtn));
                 urlRowEl.style.display = '';
@@ -48855,7 +48777,7 @@
             userCopyBtn.appendChild(userCopyLbl);
             (function (questionText, btn) {
                 userCopyBtn.addEventListener('click', function () {
-                    copyToClipboard(questionText, false, function () {
+                    _copyAndSay(questionText, 'Question copied', function () {
                         _flashCopyBtnCopied(btn);
                     });
                 });

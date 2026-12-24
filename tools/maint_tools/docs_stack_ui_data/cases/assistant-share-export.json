@@ -231,7 +231,8 @@
     "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Link ready",
     "sent | share | 0",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Copy link')",
-    "copied | data:text/html;charset=utf-8;base64,"
+    "copied | data:text/html;charset=utf-8;base64,",
+    "says | css: .ai-assistant-notifications | Link copied"
    ]
   },
   {

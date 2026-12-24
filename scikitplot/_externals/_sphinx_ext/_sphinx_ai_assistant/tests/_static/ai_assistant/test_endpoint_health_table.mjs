@@ -25,7 +25,7 @@ ok(/btn\.setAttribute\('aria-busy', 'true'\)/.test(js) && /pointer-events: none/
 ok(!/_makeHealthBtn[\s\S]{0,2200}btn\.disabled = false/.test(js), 'health completion cannot re-enable an Advanced action invalidated while the probe is in flight');
 ok(/function _cancelConnectionRun\(restorePrevious\)/.test(js), 'bulk connection runs have explicit cancellation lifecycle');
 ok(/_connectionRunCancels\[i\]\(\)/.test(js), 'profile/rerun cancellation aborts outstanding transport work');
-ok(/return _cancel;/.test(js.slice(js.indexOf('function _pingUrl'), js.indexOf('function _fallbackCopy'))), 'low-level ping exposes cancellation instead of leaking background requests');
+ok(/return _cancel;/.test(js.slice(js.indexOf('function _pingUrl'), js.indexOf('function _relativeTime'))), 'low-level ping exposes cancellation instead of leaking background requests');
 ok(/if \(runId !== _connectionRunSeq\) \{ return; \}/.test(js), 'stale bulk callbacks cannot overwrite a newer profile or rerun');
 ok(/_connectionRunPrevious\[urls\[u\]\] = _connectionHealthCache\[urls\[u\]\] \|\| null/.test(js), 'bulk run snapshots stable health state before entering checking');
 ok(/_cancelConnectionRun\(true\);[\s\S]*_connectionHealthBindings = Object\.create\(null\)/.test(js), 'profile refresh cancels work and rebinds the table atomically');

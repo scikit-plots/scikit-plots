@@ -76,8 +76,8 @@
     {
       "label": "another address is copied than shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "copyToClipboard(address, false, null, 'Link copied')",
-      "new": "copyToClipboard(_pageUrl(), false, null, 'Link copied')"
+      "old": "_copyAndSay(address, 'Link copied')",
+      "new": "_copyAndSay(_pageUrl(), 'Link copied')"
     }
   ]
 }

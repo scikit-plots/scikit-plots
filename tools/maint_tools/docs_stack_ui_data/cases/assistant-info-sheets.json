@@ -325,6 +325,28 @@
     "wait | 0.6",
     "focus-in | css: #ai-assistant-panel-privacy"
    ]
+  },
+  {
+   "id": "info.skill-copy",
+   "title": "The skill made from the page is copied, and the message is not one of an error",
+   "kind": "normal",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Skill Generator…",
+    "wait | 0.8",
+    "click | button: Generate draft",
+    "wait | 1",
+    "click | button: Copy SKILL.md",
+    "says | css: .ai-assistant-notification:not(.error) | SKILL.md copied",
+    "copied | description:"
+   ]
   }
  ]
 }

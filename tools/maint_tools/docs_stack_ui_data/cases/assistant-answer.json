@@ -522,7 +522,6 @@
    "title": "Copying code reports code",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/copy-says-done-when-nothing-was-copied.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -532,7 +531,68 @@
     "wait | 2",
     "click | button: Copy code",
     "copied | pip install scikit-plots",
+    "says | css: .ai-assistant-notifications | Code copied",
     "not-says | css: .ai-assistant-notification | Markdown"
+   ]
+  },
+  {
+   "id": "answer.copy-refused",
+   "title": "A browser that refuses to copy: every copy button says so, and shows no check mark",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:command",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Copy this question",
+    "says | css: .ai-assistant-notifications | Question copied",
+    "copied | sample:command",
+    "copying | refused",
+    "wait | 6",
+    "click | button: Copy code",
+    "says | css: .ai-assistant-notifications | Not copied: your browser did not allow it.",
+    "see | button: Copy code",
+    "focus-in | button: Copy code",
+    "click | button: Copy this answer",
+    "wait | 0.5",
+    "see | button: Copy this answer",
+    "focus-in | button: Copy this answer",
+    "count | css: .ai-assistant-notification | 1",
+    "click | button: More actions",
+    "click | menuitem: Share this answer",
+    "wait | 0.5",
+    "not-says | css: .ai-assistant-notifications | copied.",
+    "not-says | css: .ai-assistant-notifications | answer copied",
+    "copied | sample:command"
+   ]
+  },
+  {
+   "id": "answer.copy-without-https",
+   "title": "On an address without HTTPS the copy buttons copy, and the keyboard stays on the button",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:command",
+    "press | Enter",
+    "wait | 2",
+    "copying | without HTTPS",
+    "click | button: Copy code",
+    "says | css: .ai-assistant-notifications | Code copied",
+    "copied | pip install scikit-plots",
+    "focus-in | css: .ai-md-code-copy-btn",
+    "click | button: Copy this question",
+    "says | css: .ai-assistant-notifications | Question copied",
+    "copied | sample:command"
    ]
   },
   {

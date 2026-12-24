@@ -312,6 +312,40 @@ class NoRoom(unittest.TestCase):
         self.assertEqual(json.loads(out), [{"mode": "dark"}, "QuotaExceededError"])
 
 
+class Copying(unittest.TestCase):
+    """A browser that does not copy, or copies the old way."""
+
+    def test_an_unknown_way_is_refused(self):
+        with self.assertRaisesRegex(UI.UIError, "unknown way 'loudly'"):
+            UI.split_step("copying | loudly")
+        for how in UI.COPYING:
+            self.assertEqual(UI.split_step(f"copying | {how}"), ("copying", [how]))
+
+    def test_the_page_cannot_write_and_the_reader_can_still_look(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not installed")
+        for how, write, old in (("refused", "NotAllowedError", False), ("without HTTPS", "none", True)):
+            done = []
+            reader = UI.Reader.__new__(UI.Reader)
+            reader.page = type("Page", (), {"evaluate": staticmethod(done.append)})()
+            reader.do_copying(how)
+            script = """
+              Object.defineProperty(globalThis, "navigator", {configurable: true, value: {
+                clipboard: {readText: async () => "kept", writeText: async () => {}}}});
+              globalThis.document = {execCommand: () => true};
+              (""" + done[0] + """)();
+              (async () => {
+                const board = navigator.clipboard; let wrote = "none";
+                if (board.writeText) wrote = await board.writeText("x").then(() => "wrote", (error) => error.name);
+                console.log(JSON.stringify([await board.readText(), wrote, document.execCommand("copy")]));
+              })();
+            """
+            with self.subTest(how):
+                out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
+                self.assertEqual(json.loads(out), ["kept", write, old])
+
+
 class Parts(unittest.TestCase):
     """The work of one computer among several, and the reports of all."""
 

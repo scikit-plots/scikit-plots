@@ -1,0 +1,3 @@
+- The copy buttons of the assistant say "copied" only when the text is on the
+  clipboard, and name what was copied. When the browser does not allow it, a
+  message says so and what helps.

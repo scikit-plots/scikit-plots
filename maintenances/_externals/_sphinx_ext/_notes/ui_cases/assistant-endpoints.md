@@ -407,6 +407,25 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>endpoints.copy</code> (failure) Copy an endpoint: a check mark when it is copied, a message when it is not</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Copy Chat endpoint**
+9. → the clipboard holds `http`
+10. Let the browser copy from now on, on this page: `refused`
+11. Press the button **Copy Share endpoint**
+12. → `.ai-assistant-notifications` says `Not copied: your browser did not allow it.`
+
+</details>
+
 <details><summary><code>endpoints.import-names-the-chat-address</code> (hostile) The notice of an import names the new chat address</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-notice-names-the-wrong-address.md`
