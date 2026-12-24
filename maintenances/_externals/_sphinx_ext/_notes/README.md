@@ -4,6 +4,10 @@ This directory contains **current-state developer notes only**. It is intentiona
 
 When a subsystem changes, update its corresponding file in place instead of adding another versioned Markdown report.
 
+## What we build, and why
+
+[`DESIGN.md`](DESIGN.md) comes first: what the product is, what stays true, how a change is made, and what is already decided.
+
 ## What to work on next
 
 [`OPEN_WORK.md`](OPEN_WORK.md) lists the open ledger notes in priority order.
@@ -34,6 +38,7 @@ when one fails.
 - [`SPHINX_COLLECTION.md`](SPHINX_COLLECTION.md) — shared collection browser, `gallery-grid`, YouTube core/gallery adapters, player directives, and search/status ownership.
 - [`SPHINX_FEEDBACK.md`](SPHINX_FEEDBACK.md) — privacy-minimal page feedback contracts, static UI, aggregation, service storage, and provider review.
 - [`SPHINX_EXTENSION_STACK.md`](SPHINX_EXTENSION_STACK.md) — local-development versus installed-release extension authority and cross-module import rules.
+- [`TEST_COVERAGE.md`](TEST_COVERAGE.md) — how much of the stack its tests run, with the day of the measurement.
 
 ## Source of truth
 

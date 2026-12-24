@@ -67,6 +67,14 @@ code to become anything else.
 - **Years of re-generation.** `MAX_SECTION_GENERATIONS` is 32 per section. A
   section re-made monthly is full in under three years, and nothing says what
   happens then.
+- **Tried on 2026-12-24** with a checklist, an inventory, an animal and a Turkish building as topics of a copy of the
+  template, made with `tools/learn_content.py new`:
+  - The records, categories of any name (`#safety`, `#birds`) and headings of their own work without a change of code.
+  - The page of the inventory has 18 headings in sight, and two of them have a text: *Topic* and *Shelf A*. Below them every
+    topic has *Compare models through explicit assumptions* and *Validate probability outputs before using them for
+    decisions*, also the barn owl.
+  - A book on a shelf is refused as a source: `error: a source needs --url`.
+  - A table and check boxes are shown as signs: `a-table-in-a-text-is-shown-as-signs.md`.
 
 ## Root cause / current understanding
 

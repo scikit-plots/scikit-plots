@@ -25,6 +25,10 @@ Maintenance of a submodule or the repository:
   (the map, the engineering rules, the fresh-chat handoff, the owning
   area's records and skill). Follow it; it is not repeated here.
 
+The docs stack (assistant, AI Learn, page feedback, collections, template):
+- `maintenances/_externals/_sphinx_ext/_notes/DESIGN.md` - what it is, what
+  stays true and what is already decided. Read it before you plan a change.
+
 Checking what readers see and press (UI, UX, pages, buttons):
 - `.claude/ui-audit-prompt.md` - the whole task for one area; several chats
   can work at once.
