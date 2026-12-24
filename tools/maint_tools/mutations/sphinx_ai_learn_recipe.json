@@ -14,7 +14,7 @@
     "--rootdir=.",
     "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
     "-k",
-    "recipe or becomes_public or did_not_fit or how_its_texts"
+    "recipe or becomes_public or did_not_fit or how_its_texts or pull_request_would or names_the_place"
   ],
   "mutations": [
     {
@@ -38,20 +38,14 @@
     {
       "label": "a guess when something was published since",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "if unchanged and name != own and name in records:",
-      "new": "if name != own and name in records:"
-    },
-    {
-      "label": "a version is claimed when something was published since",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "elif unchanged and name == own and read:",
-      "new": "elif name == own and read:"
+      "old": "mark = record_digest(known) if unchanged and known else noticed.get(name)",
+      "new": "mark = record_digest(known) if known else noticed.get(name)"
     },
     {
       "label": "the own record gets a mark that its text changes",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "if unchanged and name != own and name in records:",
-      "new": "if unchanged and name in records:"
+      "old": "        if name == own:\n            if read:\n",
+      "new": "        if name == own and read:\n            if read:\n"
     },
     {
       "label": "the wish of the author is published without a tick",
@@ -290,7 +284,7 @@
     {
       "label": "a tick stays for the next words",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "      if (asked !== agreed) tick.checked = false;\n",
+      "old": "      if (words !== agreed) tick.checked = false;\n",
       "new": ""
     },
     {
@@ -314,19 +308,19 @@
     {
       "label": "a record that did not fit is named",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
-      "old": "if(id&&at<limit)ids.add(id)",
-      "new": "if(id)ids.add(id)"
+      "old": "if(id&&at<limit){",
+      "new": "if(id){"
     },
     {
       "label": "a related record is not noted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "row.summary.slice(0,500):''),row.id))",
-      "new": "row.summary.slice(0,500):'')))"
+      "old": "row.summary.slice(0,500):''),row));",
+      "new": "row.summary.slice(0,500):'')));"
     },
     {
       "label": "the own record is not noted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "add('Record kind: '+String(subject.kind||''),subject.id);",
+      "old": "add('Record kind: '+String(subject.kind||''),{id:subject.id});",
       "new": "add('Record kind: '+String(subject.kind||''));"
     },
     {
@@ -334,6 +328,72 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
       "old": "context_ids: startState.given.ids, ",
       "new": ""
+    },
+    {
+      "label": "the draft is believed while the records can tell",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "mark = record_digest(known) if unchanged and known else noticed.get(name)",
+      "new": "mark = noticed.get(name) or (record_digest(known) if unchanged and known else None)"
+    },
+    {
+      "label": "any version is believed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "isinstance(said, str) and said in versions else \"\"",
+      "new": "isinstance(said, str) else \"\""
+    },
+    {
+      "label": "the version of today is claimed for a draft of yesterday",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "            if review[\"stale_base\"]:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "the state of a record is not noted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "context_marks: startState.given.marks, ",
+      "new": ""
+    },
+    {
+      "label": "the file holds the private wish",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const whole = requestFor(current)",
+      "new": "const whole = request(current, {display_name: 'Anonymous'})"
+    },
+    {
+      "label": "a cut draft goes out as a file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const why = current ? refusal() : 'There is no draft to save.';",
+      "new": "const why = '';"
+    },
+    {
+      "label": "a site that cannot publish offers it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "const unavailable=!draft||publication?.box?.blocked()===true;",
+      "new": "const unavailable=!draft;"
+    },
+    {
+      "label": "the place is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "      target.textContent = info ? ",
+      "new": "      target.textContent = false ? "
+    },
+    {
+      "label": "the place is asked for with every draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (ask && !asked && !box.closest",
+      "new": "if (ask && !box.closest"
+    },
+    {
+      "label": "the place is asked for before anybody wants to know",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (ask && !asked && !box.closest('[hidden]')) askAgain();\n",
+      "new": "if (ask && !asked) askAgain();\n"
+    },
+    {
+      "label": "the question names another place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "info?.canPublish ? info.detail : ",
+      "new": "false ? info.detail : "
     }
   ]
 }

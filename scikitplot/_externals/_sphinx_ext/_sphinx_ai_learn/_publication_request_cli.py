@@ -228,6 +228,13 @@ def _kept(tree, draft, review, own="", section_id=""):
     for section in subject.get("sections", ()):
         if section["id"] == section_id:
             read = section_generation_id(subject, section)
+            if review["stale_base"]:
+                versions = {
+                    read,
+                    *(row["id"] for row in section.get("generations", ())),
+                }
+                said = noted(draft).get("read_generation")
+                read = said if isinstance(said, str) and said in versions else ""
     recipe = recipe_of(
         draft, known, unchanged=not review["stale_base"], own=own, read=read
     )

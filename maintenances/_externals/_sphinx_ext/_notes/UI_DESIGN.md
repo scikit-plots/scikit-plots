@@ -125,8 +125,11 @@ asks for something else.
 
 ### Before a draft is sent
 
-- One box for a text, an overview and a new record stands below the draft: *What becomes public with this text*, the
-  name, the button. It shows the same facts in the same words as the page will. Without a draft there is no box.
+- One box for a text, an overview and a new record stands below the draft: *What is published with this text*, the
+  name, the two ways out. It shows the same facts in the same words as the page will. Without a draft there is no box.
+- The two ways out hold the same: **Open pull request**, and **Save as file** for a site without a service, on an intranet
+  or offline. The box names the place where this site publishes, and never says "public" of a place that it does not know.
+  Where a site cannot publish, the first button is off, the reason stands beside it, and the file is the main button.
 - The wish for the model is shown in it, unticked. Unticked, it does not leave the browser. A tick is for these words of
   this draft, and goes when either changes.
 

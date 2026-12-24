@@ -39,7 +39,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
@@ -50,14 +50,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-open-problem</code> (normal) Write an open problem draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-open-problem</code> (normal) Write an open problem draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -68,14 +68,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -86,14 +86,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -104,7 +104,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
@@ -1340,6 +1340,26 @@ The public template has no AI service.
 8. → the button **Open pull request** cannot be used
 9. → `[data-studio-status]` says `Refused`
 10. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.a-file-instead</code> (failure) GitHub refuses a text: the box says so, and the same text goes out as a file</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
+
+A person on a laptop and a team on an intranet had no way from a draft into their site.
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. Press `[data-section=summary] [data-section-ai-run]`
+4. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+5. → `[data-section=summary] [data-publication-target]` says `opens a`
+6. Type into `[data-section=summary] [data-publication-credit]`: `sample:refuse`
+7. Press `[data-section=summary] [data-section-ai-publish]`
+8. → `[data-section=summary] [data-publication-target]` says `Save the file: the owner of the site`
+9. → `[data-section=summary] [data-section-ai-publish]` cannot be used
+10. Press `[data-section=summary] [data-publication-save]`
+11. → a file named `.*-summary.json` was saved
 
 </details>
 

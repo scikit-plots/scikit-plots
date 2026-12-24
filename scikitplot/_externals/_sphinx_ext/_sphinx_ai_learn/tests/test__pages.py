@@ -176,10 +176,11 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     assert 'normalizePublicationCredit' in shared and 'bindPublicationCredit' in shared and 'publicationContributor' in shared
     assert shared.index('/[\\u0000-\\u001f\\u007f]/.test(value)') < shared.index("value = value.replace(/\\s+/g, ' ').trim()")
     assert 'localStorage.setItem(storageKey, value)' in shared
-    assert "publicationContributor?.(options.root)" in text_workflow
-    assert "publicationContributor?.(root)" in record_js
+    # Every request is made in the box, so the name, and what stays in the browser, is decided once.
+    assert "publicationContributor?.(root)" in (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js').read_text(encoding='utf-8')
+    assert "publicationContributor" not in text_workflow + record_js + overview_js
     assert 'bindPublicationCredit?.(panel' in overview_js
-    assert "buildRequest:(current,contributor)" in overview_js
+    assert "request:(sent,contributor)" in overview_js
 
 
 def test_compact_feedback_count_scale_and_rollover():
@@ -700,8 +701,7 @@ def test_page_ai_overview_is_record_aware_chat_backed_and_not_topic_ambiguous():
     assert "openButton.textContent='Review AI Overview'" in js
     assert "run.textContent='Regenerate AI Overview'" in js
     assert "restoreLensProfile?.(panel,'overview'" in js
-    assert "[data-overview-copy-result]" in js and "[data-overview-download]" in js
-    assert "new Blob([JSON.stringify(draft,null,2)]" in js
+    assert "[data-overview-copy-result]" in js
     assert 'contexts:contextState.contexts' in js and 'depth:contextState.depth' in js and 'guidance:contextState.guidance' in js
     assert '`Depth: ${depth}.`' in js
     assert "function maxTokens(depth){return depth==='concise'?900:depth==='deep'?2800:1800;}" in js
@@ -1051,7 +1051,7 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
         box = env.get_template('learn/publication-box.html').render(publication_scope=scope, publication_review=review)
         assert 'data-publication-box hidden' in box and box.count(f'data-{scope}-publish disabled>Open pull request') == 1
         assert f'data-{scope}-publication-status' in box and f'data-{scope}-publication-link hidden' in box
-        assert ('data-record-metadata-reviewed' in box) is bool(review) and ('data-record-publication-target' in box) is (scope == 'record')
+        assert ('data-record-metadata-reviewed' in box) is bool(review) and 'data-publication-save>Save as file' in box
     assert "if creation_kind == 'source' else ''" in record
     assert 'function submitPublication' in shared
     assert "resolveEndpoint('publication')" in shared

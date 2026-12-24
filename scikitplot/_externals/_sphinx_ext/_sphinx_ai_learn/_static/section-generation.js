@@ -24,6 +24,7 @@
     for(const key of ['skill','agent','model','generated_at','base_revision','audience','purpose','depth','request_id','edited_at'])if(p[key]!=null&&(typeof p[key]!=='string'||p[key].length>240))return null;
     for(const key of ['audiences','purposes','skills','roles'])if(p[key]!=null&&(!Array.isArray(p[key])||p[key].length>12||p[key].some(item=>typeof item!=='string'||item.length>120)))return null;
     if(p.context_ids!=null&&(!Array.isArray(p.context_ids)||p.context_ids.length>64||p.context_ids.some(item=>typeof item!=='string'||item.length>64)))return null;
+    if(p.context_marks!=null&&(typeof p.context_marks!=='object'||Array.isArray(p.context_marks)))return null;
     return value;
   }
   function contextFor(data,spec,section,originalBody){
@@ -32,8 +33,8 @@
     const rawSections=Array.isArray(subject.sections)?subject.sections:[];
     const raw=rawSections.find(row=>row&&row.id===spec.id)||null;
     // What the model is given, and which record each part is from.
-    const parts=[],add=(line,id='')=>{if(line)parts.push({line,id});};
-    add('Record kind: '+String(subject.kind||''),subject.id);
+    const parts=[],add=(line,row={})=>{if(line)parts.push({line,id:row.id,mark:row.mark});};
+    add('Record kind: '+String(subject.kind||''),{id:subject.id});
     for(const line of [
       'Record title: '+String(subject.title||''),
       subject.summary?'Record summary: '+String(subject.summary):'',
@@ -56,7 +57,7 @@
           if(row.url)bits.push('URL reference: '+row.url);
           if(item.assessment&&item.assessment!=='not-reviewed')bits.push('Human review assessment: '+item.assessment);
           if(item.note)bits.push('Human review note (untrusted commentary): '+String(item.note).slice(0,1000));
-          add(bits.join('\n'),row.id);
+          add(bits.join('\n'),row);
         });
       }
     }else{
@@ -64,13 +65,13 @@
       const sources=[...citationIds].map(id=>sourceMap.get(id)||byId.get(id)).filter(Boolean).slice(0,12);
       if(sources.length){
         add('Attached Source catalog context (references only; do not claim to have opened external URLs):');
-        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row.id);});
+        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row);});
       }
     }
     const related=(Array.isArray(subject.related)?subject.related:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,8);
     if(related.length){
       add('Related catalog records:');
-      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row.id));
+      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row));
     }
     if(raw&&Array.isArray(raw.citations)&&raw.citations.length){
       add('Target-section citation locators: '+raw.citations.map(c=>String(c.locator||'')).filter(Boolean).join(' | '));
@@ -207,7 +208,14 @@
       instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');
       section.append(copy);
       ui.bindAssistantAuthorities(panel);
-      const publicity = box.bind(panel, [subject, ...(data.evidence_sources || []), ...(data.records || [])]);
+      const publicity = box.bind(panel, {
+        records: [subject, ...(data.evidence_sources || []), ...(data.records || [])], ask: true, say: (value, state) => status(value, state),
+        refusal: () => workflow.refusal(), name: () => `${subject.title || record} ${id}`,
+        request: (sent, contributor) => ({
+          contract: 'learn.publication-request.v1', action: 'publish', draft: sent, base_revision: revision,
+          subject_id: String(subject.id || ''), section_id: id, section_title: built.title, contributor,
+        }),
+      });
       ui.bindPublicationCredit(panel, {storageKey: `learn-publication-credit:v1:${site}:${record}:section:${id}`});
 
       const status = (value, state = 'idle') => { statusNode.dataset.state = state; statusNode.textContent = String(value || ''); };
@@ -243,7 +251,7 @@
         status, stage: flow, generatingStage: 'draft', generatedStage: 'review', publishedStage: 'export',
         // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
         onSync: ({running}) => { editButton.disabled = running; },
-        captureRunState: () => ({instructions: instructions.value.trim(), given: contextFor(data, spec, section, built.body)}),
+        captureRunState: () => ({instructions: instructions.value.trim(), given: contextFor(data, spec, section, built.body), read: one(section, '[data-rating]')?.dataset.generation || ''}),
         buildRequest: (chosen, start) => ({
           contract: CHAT_CONTRACT, model: text.activeModel().model, user_message: userMessage(spec, chosen, start?.instructions ?? instructions.value.trim()),
           context: {page_text: (start?.given ?? contextFor(data, spec, section, built.body)).text, page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
@@ -253,17 +261,13 @@
           contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions,
           provenance: {
             authorship: 'ai-generated', workflow_id, skill, agent, model: response.model?.model || request.model, generated_at: new Date().toISOString(), base_revision: revision,
-            ...chosen, context_ids: startState.given.ids, request_id: typeof response.payload?.id === 'string' ? response.payload.id.slice(0, 200) : '',
+            ...chosen, context_ids: startState.given.ids, context_marks: startState.given.marks, read_generation: startState.read, request_id: typeof response.payload?.id === 'string' ? response.payload.id.slice(0, 200) : '',
           },
         }),
         saveDraft: (next, context) => keep(next, {request: context.wanted, cut: context.cut}),
         onGenerated() { announce(`AI draft generated for ${built.title}. Review it before export or publication.`); prose.scrollIntoView({block: 'nearest'}); },
         publication: {
-          statusNode: pubStatus, linkNode: pubLink,
-          buildRequest: (current, contributor) => ({
-            contract: 'learn.publication-request.v1', action: 'publish', draft: publicity.sent(current), base_revision: revision,
-            subject_id: String(subject.id || ''), section_id: id, section_title: built.title, contributor,
-          }),
+          statusNode: pubStatus, linkNode: pubLink, box: publicity,
         },
         messages: {
           copyModelMissing: 'Select an Assistant model before copying the generation request.',
@@ -275,7 +279,6 @@
           generated: 'AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.',
           generateFailed: ({error}) => `Unable to generate this section: ${error?.message || error}`,
           publishMissingDraft: 'Generate or restore this section draft before opening a pull request.',
-          publishConfirm: 'Send this reviewed section draft to the configured publication service for a JSON-only pull request?',
           publishing: 'Sending reviewed section for repository validation…',
           published: ({receipt}) => receipt.mode === 'stub' ? 'Publication validated in stub mode; no GitHub write occurred.' : 'Section queued for repository validation and human review.',
           publicationStatusFailed: ({error}) => `Publication failed; this section draft remains local. ${error?.message || error}`,
@@ -331,8 +334,9 @@
 
     generateButton.addEventListener('click', () => {
       if (!mayLeaveEdit()) return;
-      const {panel, flow} = openDesk();
+      const {panel, flow, publicity} = openDesk();
       panel.hidden = false;
+      publicity.show(draft, openId);
       flow(draft ? 'review' : 'context');
       one(panel, '[data-section-ai-instructions]').focus();
     });

@@ -78,8 +78,7 @@ code to become anything else.
 
 - **Done on 2026-12-25:** every published text, overview and new record keeps its recipe (rule 4 without the operations;
   `PUBLICATION_LIFECYCLE.md`, "The recipe of a text"). Left of it: videos, audios, documents and whiteboards name only
-  `made_with`, and a mark is missing when something was published between the draft and its publication.
-  `_publication_drift_cli` can already find the records as they were then.
+  `made_with`, and the instruction of a topic prompt is not among the records that a text was made from.
 
 ## Root cause / current understanding
 

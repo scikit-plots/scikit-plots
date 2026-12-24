@@ -221,11 +221,10 @@ Increments, one root cause each:
       (they showed a static strip), and no "Publishing: Separate step"
       claim on media pages that have no such step. Publishing is disabled,
       with the reason, when the proxy says the site cannot publish;
-   b. offline handoff: "Download handoff" saves the bare draft, which
-      `learn_content.py apply` refuses (`unsupported contract
-      'learn.record-creation-draft.v1'`), and "Copy request" needs a
-      selected model, so rule 8 does not hold yet. The download becomes the
-      `learn.publication-request.v1` the online route sends;
+   b. offline handoff. Done: **Save as file** in the box below every draft, also
+      of a section, saves the `learn.publication-request.v1` that the online
+      route sends, and `learn_content.py apply` takes it. Left of it: "Copy
+      request" needs a selected model;
    c. outcome tracking after dispatch;
    d. "How this works";
    e. draft-library grouping by settings. Done: every studio, section and overview

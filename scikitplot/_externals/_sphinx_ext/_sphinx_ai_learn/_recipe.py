@@ -66,12 +66,12 @@ def recipe_of(draft, records, *, unchanged, own="", read=""):
     records : dict of str to dict
         Everything that it can name, by identifier, as it is now.
     unchanged : bool
-        Whether nothing was published since the draft was made. Only then is known what
-        exactly the model was given.
+        Whether nothing was published since the draft was made. The marks are then made
+        from `records`; otherwise the draft itself says which state it was given.
     own : str, optional
         The record that the text belongs to.
     read : str, optional
-        The version that the text will replace.
+        The version of this very text that the model was given.
 
     Returns
     -------
@@ -88,14 +88,19 @@ def recipe_of(draft, records, *, unchanged, own="", read=""):
     if not isinstance(profile, dict):
         profile = facts
     recipe = {}
+    noticed = facts.get("context_marks")
+    if not isinstance(noticed, dict):
+        noticed = {}
     rows = []
     for name in facts.get("context_ids") or ():
-        row = {"id": name}
+        row, known = {"id": name}, records.get(name)
+        mark = record_digest(known) if unchanged and known else noticed.get(name)
         # Its own record changes with this very text, so its version is the mark.
-        if unchanged and name != own and name in records:
-            row["digest"] = record_digest(records[name])
-        elif unchanged and name == own and read:
-            row["generation"] = read
+        if name == own:
+            if read:
+                row["generation"] = read
+        elif mark:
+            row["digest"] = mark
         rows.append(row)
     if rows:
         recipe["from"] = rows

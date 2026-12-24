@@ -1,3 +1,5 @@
 - A text of AI Learn says how it was made: from which records, for whom, with which instruction, and which text it replaced. Before a draft
-  is sent, its author sees what becomes public. What the author wrote for the model stays in the browser until its author ticks a box.
+  leaves the browser, its author sees what is published with it and where. What the author wrote for the model stays in the browser until
+  its author ticks a box. **Save as file** saves what the pull request would hold, so a site without a service, on an intranet or offline can
+  publish too: ``learn_content.py apply`` of the template takes the file. It replaces **Download handoff**, whose file could not be used.
   Texts that were published before do not change.

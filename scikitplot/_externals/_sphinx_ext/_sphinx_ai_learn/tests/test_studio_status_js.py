@@ -25,7 +25,7 @@ const dir = process.argv[1], scenario = JSON.parse(process.argv[2]);
 const requests = [], timers = [], confirms = [], windowListeners = {};
 function node(extra) {
   const listeners = {};
-  return Object.assign({dataset: {}, textContent: '', title: '', hidden: false, disabled: false,
+  return Object.assign({dataset: {}, classList: {toggle() {}}, textContent: '', title: '', hidden: false, disabled: false,
     style: {}, value: '', querySelector: () => null, querySelectorAll: () => [],
     getAttribute: () => null, setAttribute() {}, removeAttribute() {}, replaceChildren() {},
     addEventListener(name, f) { (listeners[name] = listeners[name] || []).push(f); },
@@ -43,8 +43,9 @@ const list = node({bubblesTo: root,
   parentElement: {querySelector: s => s === '[data-studio-status-line]' ? line : null},
   querySelector: s => { const m = /data-studio-(\w+)\]/.exec(s); return (m && chips[m[1]]) || null; }});
 const data = node({textContent: JSON.stringify({site_id: 's', revision: 'tree-0123456789abcdef', topics: [], sources: []})});
+const words = node(), box = node({querySelector: s => ({'[data-publication-target]': target, '[data-publication-recipe]': node(), '[data-publication-instruction]': node({querySelector: q => q === 'input' ? node() : words})})[s] || null});
 root.querySelector = s => ({'[data-studio-status]': list, '[data-record-publish]': button,
-  '[data-record-publication-target]': target, '[data-record-publication-status]': pubStatus,
+  '[data-publication-box]': box, '[data-record-publication-status]': pubStatus,
   '.learn-record-generation-data': data})[s] || null;
 const models = []; let model = scenario.model === undefined ? 'openai/gpt-x' : scenario.model;
 const endpointApi = {resolveEndpoint: f => scenario.base ? scenario.base + ({publication: '/v1/learn', chat: '/v1/chat/completions'}[f] || '/v1/' + f) : '',
@@ -384,7 +385,7 @@ def test_a_site_that_cannot_publish_disables_the_button_and_sends_nothing():
     out = run(base=BASE, caps=caps(), learn=OFF, record=True, click=True)
     assert out["settled"]["button"] is True
     assert "turned off for this site" in out["settled"]["target"]
-    assert "copy or download" in out["settled"]["target"]
+    assert "Save the file: the owner of the site" in out["settled"]["target"]
     assert out["confirms"] == []
     assert not [r for r in out["requests"] if r.startswith("POST")]
 
@@ -407,7 +408,7 @@ def test_a_refused_publication_is_not_offered_again():
     assert out["drafts"] == [["T", "draft", ""]]
     assert out["clicked"]["button"] is True
     assert "refused this site's publishing key for owner/site" in out["clicked"]["target"]
-    assert "copy or download" in out["clicked"]["target"]
+    assert "Save the file: the owner of the site" in out["clicked"]["target"]
 
 
 @needs_node

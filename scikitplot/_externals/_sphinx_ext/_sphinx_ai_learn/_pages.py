@@ -44,7 +44,7 @@ from ._media import (
     mime_type,
     whiteboard_images,
 )
-from ._recipe import shown_recipe
+from ._recipe import record_digest, shown_recipe
 from ._registry import (
     RELATED_KINDS,
     SOURCE_SECTIONS,
@@ -564,6 +564,7 @@ class PageDirective(SphinxDirective):
                 "summary": source.get("summary", ""),
                 "publisher": source.get("publisher", ""),
                 "format": source.get("format", ""),
+                "mark": record_digest(source),
                 "sections": [
                     {
                         "id": row.get("id", ""),
@@ -734,6 +735,7 @@ class RecordGenerationDirective(SphinxDirective):
                 "summary": row.get("summary", ""),
                 "url": row.get("url", ""),
                 "domains": row.get("domains", []),
+                "mark": record_digest(row),
             }
             for row in catalog.values()
             if row["kind"] in {"topic", "source"}
@@ -1409,6 +1411,7 @@ def resolve(  # ruff: ignore[too-many-branches]
                 "publisher": s.get("publisher", ""),
                 "domains": s["domains"],
                 "href": record_href(app, docname, s),
+                "mark": record_digest(s),
             }
             for s in catalog.values()
             if s["id"] in used

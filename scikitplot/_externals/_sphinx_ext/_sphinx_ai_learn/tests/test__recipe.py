@@ -83,12 +83,26 @@ def test_what_the_author_told_the_model_stays_private_unless_the_author_says_oth
 
 
 def test_what_is_not_known_for_sure_is_left_out(tree):
-    """After another publication nobody can tell which text of a record the model was given."""
+    """After another publication only the draft can tell which text of a record the model was given."""
     late = part_draft(tree, minute=9)
     publish(tree, part_draft(tree), **HERE)
     plan = publish(tree, late, base=late["provenance"]["base_revision"], **HERE)
     assert plan["review"]["stale_base"] is True
     assert part_of(tree)["generations"][-1]["recipe"]["from"] == [{"id": "topic-owl"}, {"id": "source-book"}]
+    # A studio notes it, and so no publication of somebody else takes it away.
+    first, second = (row["id"] for row in part_of(tree)["generations"][:2])
+    noted = part_draft(tree, minute=12, context_marks={"source-book": "0123456789abcdef", "topic-owl": "f" * 16}, read_generation=first)
+    publish(tree, part_draft(tree, minute=13), **HERE)
+    publish(tree, noted, base=noted["provenance"]["base_revision"], **HERE)
+    assert part_of(tree)["generations"][-1]["recipe"]["from"] == [{"id": "topic-owl", "generation": first}, {"id": "source-book", "digest": "0123456789abcdef"}]
+    # A version that is not of this text, or no name at all, is not believed.
+    for wrong in ("g-of-another-text", ["x"], None):
+        late = {**noted, "body": f"Text {wrong}", "provenance": {**noted["provenance"], "read_generation": wrong}}
+        publish(tree, late, base=noted["provenance"]["base_revision"], **HERE)
+        assert part_of(tree)["generations"][-1]["recipe"]["from"][0] == {"id": "topic-owl"}
+    # While nothing else was published, the records themselves count, and not what a draft claims.
+    publish(tree, part_draft(tree, minute=14, context_marks={"source-book": "0" * 16}, read_generation=second), **HERE)
+    assert part_of(tree)["generations"][-1]["recipe"]["from"][1] == {"id": "source-book", "digest": record_digest(BOOK)}
     # A part that nobody had written, and a draft of a studio that did not yet note its records.
     publish(tree, part_draft(tree), **{**HERE, "section_id": "pitfalls"})
     assert part_of(tree, "pitfalls")["generations"][0]["recipe"]["from"][0] == {"id": "topic-owl"}

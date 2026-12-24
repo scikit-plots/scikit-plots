@@ -34,11 +34,11 @@
     const maxTokens=rawMaxTokens;
     return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:String(input.user_message||'').slice(0,20000),context:{page_text:String(context.page_text||'').slice(0,32000),page_descriptor:String(context.page_descriptor||'AI Learn text generation').slice(0,1000)},max_tokens:maxTokens,stream:false};
   }
-  /** Join what a model is given. `ids` are the records of it that still fit: a draft names them as what it was made from. */
+  /** Join what a model is given. `ids` are the records of it that still fit: a draft names them as what it was made from. `marks` say in which state. */
   function contextOf(parts,limit=32000){
-    let at=0;const ids=new Set();
-    for(const {line,id} of parts){if(id&&at<limit)ids.add(id);at+=line.length+2;}
-    return{text:parts.map(part=>part.line).join('\n\n').slice(0,limit),ids:[...ids]};
+    let at=0;const ids=new Set(),marks={};
+    for(const {line,id,mark} of parts){if(id&&at<limit){ids.add(id);if(mark)marks[id]=mark;}at+=line.length+2;}
+    return{text:parts.map(part=>part.line).join('\n\n').slice(0,limit),ids:[...ids],marks};
   }
   async function runRequest(input,{signal,model:knownModel,onSwitch}={}){
     const endpoint=chatEndpoint(),request=canonicalRequest(input);
@@ -85,7 +85,7 @@
       const draft=currentDraft();
       if(runButton)runButton.disabled=running||publishing;
       if(cancelButton)cancelButton.hidden=!(running&&controller);
-      const unavailable=!draft;
+      const unavailable=!draft||publication?.box?.blocked()===true;
       for(const button of publishButtons)button.disabled=running||publishing||unavailable;
       try{if(typeof options.onSync==='function')options.onSync({running,publishing,draft});}catch{}
     }
@@ -150,14 +150,18 @@
 
     function cancel(){if(controller)controller.abort();}
 
+    /** Why the draft that is shown cannot leave the browser as it is, or nothing. */
+    function refusal(){
+      if(!currentDraft())return workflowMessage(messages,'publishMissingDraft','Generate or restore a draft before opening a pull request.');
+      return options.drafts?.rows().find(row=>row.id===options.draftId?.())?.cut?'This draft is not sent: '+workflowMessage(messages,'cut','its end is missing.'):'';
+    }
+
     async function publish(){
       if(publishing||running)return false;
-      const draft=currentDraft();
-      if(!draft){status(workflowMessage(messages,'publishMissingDraft','Generate or restore a draft before opening a pull request.'),'warning');sync();return false;}
-      if(options.drafts?.rows().find(row=>row.id===options.draftId?.())?.cut){status('This draft is not sent: '+workflowMessage(messages,'cut','its end is missing.'),'warning');return false;}
-      if(!publication||typeof publication.buildRequest!=='function'){status('Publication workflow is unavailable.','error');return false;}
-      const confirmation=workflowMessage(messages,'publishConfirm','Send this reviewed draft to the configured publication service for a JSON-only pull request?',{draft});
-      if(confirmation&&!window.confirm(confirmation))return false;
+      const draft=currentDraft(),why=refusal();
+      if(why){status(why,'warning');sync();return false;}
+      if(!publication?.box){status('Publication workflow is unavailable.','error');return false;}
+      if(!window.confirm(publication.box.question()))return false;
       publishing=true;sync();
       const pubStatus=publication.statusNode||null,pubLink=publication.linkNode||null,sentId=options.draftId?.();
       // The reader may look at another draft meanwhile; the answer belongs to the one that was sent.
@@ -165,8 +169,7 @@
       if(pubStatus)pubStatus.textContent=workflowMessage(messages,'publishing','Sending reviewed draft for repository validation…',{draft});
       if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}
       try{
-        const ui=generationUi(),contributor=ui?.publicationContributor?.(options.root)||{display_name:'Anonymous'};
-        const publicationRequest=publication.buildRequest(draft,contributor);
+        const ui=generationUi(),publicationRequest=publication.box.request(draft);
         const receipt=await ui?.submitPublication?.(publicationRequest);
         if(!receipt)throw new Error('Publication transport is unavailable.');
         const answer=ui?.publicationReceiptMessage?.(receipt)||String(receipt.message||'Publication request completed.');
@@ -180,12 +183,14 @@
       }catch(error){
         if(pubStatus&&shown())pubStatus.textContent=workflowMessage(messages,'publicationStatusFailed','Publication failed; this draft remains local. '+String(error?.message||error),{draft,error});
         status(workflowMessage(messages,'publishFailed','Unable to open publication review: '+String(error?.message||error),{draft,error}),'error');
+        publication.box.askAgain();
         return false;
       }finally{publishing=false;sync();}
     }
 
+    publication?.box?.onPlace(sync);
     sync();
-    return{copyRequest,generate,cancel,publish,sync,request:()=>requestFor(readProfile()),isRunning:()=>running,isPublishing:()=>publishing};
+    return{copyRequest,generate,cancel,publish,refusal,sync,request:()=>requestFor(readProfile()),isRunning:()=>running,isPublishing:()=>publishing};
   }
 
   function openModelPicker(button){try{const api=modelApi();return !!(api&&typeof api.openPicker==='function'&&api.openPicker(button));}catch{return false;}}

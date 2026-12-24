@@ -23,7 +23,8 @@
     const pubStatus=one(panel,'[data-overview-publication-status]'),pubLink=one(panel,'[data-overview-publication-link]'),unsent=pubStatus?.textContent||'';
     const shown=window.AI_LEARN_DRAFTS.bindShown(result,{store,published:'No draft',revision,show:value=>show(value)});
     const again=window.AI_LEARN_DRAFTS.bindAgain(status,{open:value=>{show(value);announce('Nothing was sent.');result?.scrollIntoView({block:'nearest'});},make:()=>workflow?.generate(true)});
-    const publicity=window.AI_LEARN_PUBLICATION_BOX.bind(panel,[subject,...(data.evidence_sources||[]),...(data.records||[])]);
+    const publicity=window.AI_LEARN_PUBLICATION_BOX.bind(panel,{records:[subject,...(data.evidence_sources||[]),...(data.records||[])],ask:true,say:(value,state)=>announce(value,state),refusal:()=>workflow.refusal(),name:()=>`${subject.title||subject.id} summary`,
+      request:(sent,contributor)=>({contract:'learn.publication-request.v1',action:'publish',draft:sent,base_revision:String(data.revision||''),subject_id:String(subject.id||''),section_id:'summary',section_title:'Summary',contributor})});
     window.AI_LEARN_GENERATION_UI?.bindPublicationCredit?.(panel,{storageKey:'learn-publication-credit:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':overview'});
     function announce(value,state='idle'){if(status){status.dataset.state=state;status.textContent=String(value||'');}}
     function stage(value){window.AI_LEARN_GENERATION_UI?.setFlowStage?.(panel,'overview',['context','draft','review','handoff'],value);}
@@ -32,12 +33,12 @@
     function selectedContextState(){return{contexts:checked(panel,'data-overview-context'),source_ids:checked(panel,'data-overview-source'),depth:selectedDepth(),guidance:String(one(panel,'[data-overview-instructions]')?.value||'').slice(0,4000)};}
     function restoreSelections(value){if(!value||typeof value!=='object')return;window.AI_LEARN_GENERATION_UI?.restoreLensProfile?.(panel,'overview',value.profile||{});const setChecks=(attr,values)=>{if(!Array.isArray(values))return;const set=new Set(values.map(String));all(panel,`input[${attr}]`).forEach(node=>node.checked=set.has(String(node.getAttribute(attr)||'')));};setChecks('data-overview-context',value.contexts);setChecks('data-overview-source',value.source_ids);const depth=one(panel,'[data-overview-depth]');if(depth&&typeof value.depth==='string'&&[...depth.options].some(option=>option.value===value.depth))depth.value=value.depth;const guidance=one(panel,'[data-overview-instructions]');if(guidance&&typeof value.guidance==='string')guidance.value=value.guidance.slice(0,4000);}
     function buildContext(contextState=selectedContextState()){
-      const contexts=new Set(contextState.contexts||[]),selectedSources=new Set(contextState.source_ids||[]),parts=[],add=(line,id='')=>parts.push({line,id});
-      add(`Record kind: ${subject.kind||''}`,subject.id);add(`Record title: ${subject.title||''}`);
+      const contexts=new Set(contextState.contexts||[]),selectedSources=new Set(contextState.source_ids||[]),parts=[],add=(line,row={})=>parts.push({line,id:row.id,mark:row.mark});
+      add(`Record kind: ${subject.kind||''}`,{id:subject.id});add(`Record title: ${subject.title||''}`);
       if(contexts.has('summary')&&subject.summary)add('Published record summary:\n'+String(subject.summary).slice(0,4000));
       if(contexts.has('sections')){const sections=(Array.isArray(subject.sections)?subject.sections:[]).filter(row=>String(row.body||'').trim()).slice(0,20);if(sections.length){add('Selected published sections:');for(const row of sections)add(`## ${row.title||row.id}\n${String(row.body||'').slice(0,5000)}`);}}
-      const sources=(Array.isArray(data.evidence_sources)?data.evidence_sources:[]).filter(row=>selectedSources.has(row.id)).slice(0,16);if(sources.length){add('Selected catalog evidence. External URLs are references only and were not fetched by this browser:');for(const row of sources){const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,4000);add([`Source: ${row.title}`,row.summary?`Summary: ${String(row.summary).slice(0,1600)}`:'',bodies?`Catalog source notes: ${bodies}`:'',row.url?`URL reference: ${row.url}`:''].filter(Boolean).join('\n'),row.id);}}
-      if(contexts.has('related')){const byId=new Map((Array.isArray(data.records)?data.records:[]).map(row=>[row.id,row])),related=(Array.isArray(subject.related)?subject.related:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,10);if(related.length){add('Related catalog records:');for(const row of related)add(`- ${row.title}${row.summary?' — '+String(row.summary).slice(0,700):''}`,row.id);}}
+      const sources=(Array.isArray(data.evidence_sources)?data.evidence_sources:[]).filter(row=>selectedSources.has(row.id)).slice(0,16);if(sources.length){add('Selected catalog evidence. External URLs are references only and were not fetched by this browser:');for(const row of sources){const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,4000);add([`Source: ${row.title}`,row.summary?`Summary: ${String(row.summary).slice(0,1600)}`:'',bodies?`Catalog source notes: ${bodies}`:'',row.url?`URL reference: ${row.url}`:''].filter(Boolean).join('\n'),row);}}
+      if(contexts.has('related')){const byId=new Map((Array.isArray(data.records)?data.records:[]).map(row=>[row.id,row])),related=(Array.isArray(subject.related)?subject.related:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,10);if(related.length){add('Related catalog records:');for(const row of related)add(`- ${row.title}${row.summary?' — '+String(row.summary).slice(0,700):''}`,row);}}
       return api().contextOf(parts);
     }
     function maxTokens(depth){return depth==='concise'?900:depth==='deep'?2800:1800;}
@@ -76,13 +77,13 @@
       generatingStage:'draft',
       generatedStage:'review',
       publishedStage:'handoff',
-      createDraft:({response,profile,startState})=>{const contextState=startState||selectedContextState();return{contract:'learn.page-overview-draft.v1',body:response.reply,model:response.model.model,generated_at:new Date().toISOString(),base_revision:String(data.revision||''),profile,contexts:contextState.contexts,source_ids:contextState.source_ids,depth:contextState.depth,guidance:contextState.guidance,context_ids:buildContext(contextState).ids};},
+      createDraft:({response,profile,startState})=>{const contextState=startState||selectedContextState(),given=buildContext(contextState);return{contract:'learn.page-overview-draft.v1',body:response.reply,model:response.model.model,generated_at:new Date().toISOString(),base_revision:String(data.revision||''),profile,contexts:contextState.contexts,source_ids:contextState.source_ids,depth:contextState.depth,guidance:contextState.guidance,context_ids:given.ids,context_marks:given.marks};},
       saveDraft:(next,context)=>keep(next,context.wanted,context.cut),
       onGenerated:()=>result?.scrollIntoView({block:'nearest'}),
       publication:{
         statusNode:pubStatus,
         linkNode:pubLink,
-        buildRequest:(current,contributor)=>({contract:'learn.publication-request.v1',action:'publish',draft:publicity.sent(current),base_revision:String(data.revision||''),subject_id:String(subject.id||''),section_id:'summary',section_title:'Summary',contributor})
+        box:publicity
       },
       messages:{
         copySuccess:'AI overview request copied. No network request was sent.',
@@ -94,7 +95,6 @@
         cancelled:'Generation cancelled. No draft was changed.',
         generateFailed:({error})=>'Unable to generate overview: '+String(error?.message||error),
         publishMissingDraft:'Generate or restore an AI Overview before publication.',
-        publishConfirm:'Send this reviewed AI Overview to the configured publication service for a JSON-only pull request?',
         publishing:'Sending reviewed overview for repository validation…',
         published:({receipt})=>receipt.mode==='stub'?'Publication validated in stub mode; no GitHub write occurred.':'AI Overview queued for repository validation and human review.',
         publicationStatusFailed:({error})=>'Publication failed; this overview remains local. '+String(error?.message||error),
@@ -110,7 +110,6 @@
     run?.addEventListener('click',()=>workflowAction('generate'));
     cancel?.addEventListener('click',()=>workflowAction('cancel'));
     one(panel,'[data-overview-copy-result]')?.addEventListener('click',async()=>{if(!draft)return;try{await navigator.clipboard.writeText(draft.body);announce('AI overview copied.','success');stage('handoff');}catch{announce('Clipboard is unavailable.','warning');}});
-    one(panel,'[data-overview-download]')?.addEventListener('click',()=>{if(!draft)return;const blob=new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=String(subject.id||'record')+'-ai-overview.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);stage('handoff');announce('AI overview handoff downloaded.','success');});
     publishButtons.forEach(button=>button.addEventListener('click',()=>workflowAction('publish')));
     one(panel,'[data-overview-discard]')?.addEventListener('click',async()=>{if(!draft||!window.confirm('Delete this AI overview from this browser? It cannot be brought back.'))return;if(!await store.remove(openId)){announce('This browser did not delete the overview. Try again.','error');return;}show('');stage('context');announce('AI overview deleted. Published catalog text was unchanged.','warning');run?.focus();});
     renderDraft();

@@ -194,12 +194,20 @@ text: in the new generation of a section, or once in a record, prompt or skill t
 |---|---|
 | `generation` | the version of this very part that the model read |
 | `digest` | a mark of what a model reads of a record (`_recipe.record_digest`). When it is another one today, the record has changed since |
-| neither of them | something was published between the draft and its publication, so nobody can say for sure what was read |
+| where both come from | the records themselves while nothing was published since the draft was made; otherwise what the page noted when the draft was made (`context_marks`, `read_generation`). A version that the text never had is not believed |
+| neither of them | the draft is older than these notes, so nobody can say for sure what was read |
 | `instruction` | only from `public_instruction`, which the browser writes when the author ticks the box. `instructions` or `guidance` in a draft are never published |
 
 A recipe is no part of the identity of a generation: the same draft sent twice stays one generation with its
 first recipe. A record that a recipe names may be deleted later; the page then shows its identifier. A text
 without a recipe is valid, and the page says nothing about it.
+
+### Without a service
+
+**Save as file** in the box below a draft saves the same `learn.publication-request.v1` that **Open pull request**
+sends. `tools/learn_content.py apply FILE` of the template gives it to the planner of the workflow
+(`plan_publication_request`), so the site gets the same JSON. Applying a file twice changes nothing. A draft whose end
+is missing, a source that nobody reviewed, and a request above 60,000 bytes leave the browser in neither way.
 
 ### Definition fan-out
 

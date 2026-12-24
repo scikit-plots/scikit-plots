@@ -749,10 +749,10 @@ it sends the same request again (`drafts`, `again`) and marks a sent draft
 (`draftId`).
 Their common four-button lifecycle bar is rendered by
 `text-generation-actions.html`, and what becomes public, the name and **Open pull request** by
-`publication-box.html` with `publication-box.js`, for new records as well. Send a draft only as
-`AI_LEARN_PUBLICATION_BOX.bind(root, records).sent(draft)` returns it: the wish for the model stays in the
-browser unless its author ticked it. Build a request with `contextOf(parts)`, which says which records fit
-into it, and note them as `context_ids`; Overview-only result handoff actions remain in the
+`publication-box.html` with `publication-box.js`, for new records as well. A draft leaves the browser only
+as `AI_LEARN_PUBLICATION_BOX.bind(root, {...}).request(draft)` returns it, as a pull request or as a file: the wish
+for the model stays unless its author ticked it. Build the request to a model with `contextOf(parts)`, which says
+which records fit into it and in which state, and note them as `context_ids` and `context_marks`; Overview-only result handoff actions remain in the
 Overview template. Their visible private-generation lifecycle is rendered by
 `generation-private-flow.html` with the shared vocabulary **Choose context →
 Generate draft → Review → Handoff**.

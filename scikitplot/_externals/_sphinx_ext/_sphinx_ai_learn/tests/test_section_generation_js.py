@@ -29,7 +29,7 @@ SUBJECT = {
         {"id": "video", "title": "Video", "body": "", "citations": []},
     ],
 }
-RECORDS = [{"id": "topic-loss", "title": "Loss", "summary": "What is made small."}, {"id": "source-book", "title": "A Book", "summary": "On paper.", "url": "https://example.com/book"}]
+RECORDS = [{"id": "topic-loss", "title": "Loss", "summary": "What is made small.", "mark": "a" * 16}, {"id": "source-book", "title": "A Book", "summary": "On paper.", "url": "https://example.com/book"}]
 CHAT = {"mode": "chat", "workflow_id": "learn.section-generation.v2", "skill": "topic-synthesis", "agent": "learning-section-agent"}
 SPECS = [
     {"id": "summary", "title": "Summary", "description": "What it is.", "generation": CHAT},
@@ -57,13 +57,17 @@ def page(revision="r1"):
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], asked = [], stored = {};
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'section-generation', 'topic', 'lens-selection'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'section-generation', 'topic', 'lens-selection', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0, number = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
 const answer = (text, reason = 'stop') => reply({id: 'answer-1', choices: [{message: {content: text}, finish_reason: reason}]});
 // The AI service. A test changes what it answers.
 let service = async () => answer(`Text ${number += 1}`);
+// What it says about publishing, asked without a body. Files that the page saves.
+let where = () => { throw new TypeError('Failed to fetch'); };
+const saved = [];
+class Address extends URL { static createObjectURL(blob) { saved.push(blob); return 'blob:x'; } static revokeObjectURL() {} }
 async function tab({revision = 'r1', confirm = () => true} = {}) {
   const page = new Page(pages[revision]), {document} = page, heard = {};
   const localStorage = {getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }};
@@ -74,9 +78,9 @@ async function tab({revision = 'r1', confirm = () => true} = {}) {
     confirm: text => { asked.push(text); return confirm(text); }, setTimeout, clearTimeout, location: {href: 'https://site.example/topic.html'},
   };
   const ctx = {window, document, localStorage, navigator: {}, console, crypto: globalThis.crypto, location: window.location, Event: page.Event, CustomEvent: page.CustomEvent, HTMLImageElement: class {},
-    URL, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
+    URL: Address, Blob, Response, AbortController, DOMException, TextDecoder, TextEncoder, Promise, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
-    fetch: async (url, init) => { const body = JSON.parse(init.body); sent.push({url: String(url), body}); calls += 1; try { return await service(body, String(url)); } finally { calls -= 1; } }};
+    fetch: async (url, init) => { if (!init.body) return where(); const body = JSON.parse(init.body); sent.push({url: String(url), body}); calls += 1; try { return await service(body, String(url)); } finally { calls -= 1; } }};
   ctx.globalThis = ctx; vm.createContext(ctx); for (const code of scripts) vm.runInContext(code, ctx);
   await tick();
   const inside = (id, part) => `[data-section="${id}"] ${part}`;
@@ -243,6 +247,7 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
     assert rows.endswith("Made from Step size · A Book · Loss Written for General readers, to understand · balanced Skills and roles explain · explainer")
     # A draft names each record that the model was given, and no other.
     assert out["first"]["provenance"]["context_ids"] == ["topic-step", "source-book", "topic-loss"]
+    assert out["first"]["provenance"]["context_marks"] == {"topic-loss": "a" * 16}
     assert all(row["title"] in out["given"] for row in RECORDS)
     # The words for the model stay in this browser until their author ticks the box.
     assert out["quote"] == "For my son Ada."
@@ -262,6 +267,60 @@ def test_a_record_that_did_not_fit_into_the_request_is_not_named():
     code = "const window = {dispatchEvent() {}}; class CustomEvent {} " + (HERE.parent / "_static/text-generation-ui.js").read_text(encoding="utf-8")
     code += """
     const {contextOf} = window.AI_LEARN_TEXT_GENERATION_API;
-    process.stdout.write(JSON.stringify([contextOf([{line: 'abc', id: 'a'}, {line: 'defg'}, {line: 'h', id: 'b'}, {line: 'i', id: 'a'}], 11), contextOf([{line: 'abc', id: 'a'}, {line: 'defg', id: 'b'}], 5), contextOf([])]));"""
+    process.stdout.write(JSON.stringify([contextOf([{line: 'abc', id: 'a', mark: 'm'}, {line: 'defg'}, {line: 'h', id: 'b', mark: 'n'}, {line: 'i', id: 'a'}], 11), contextOf([{line: 'abc', id: 'a'}, {line: 'defg', id: 'b'}], 5), contextOf([])]));"""
     done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"]}, {"text": "abc\n\n", "ids": ["a"]}, {"text": "", "ids": []}]
+    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}}, {"text": "abc\n\n", "ids": ["a"], "marks": {}}, {"text": "", "ids": [], "marks": {}}]
+
+
+CAPABILITY = {"contract": "learn.publication-capability.v2", "site_id": "s", "enabled": True, "mode": "github", "ready": True, "repository": "lab/owls", "draft_pull_requests": False}
+
+
+def test_the_file_holds_what_the_pull_request_would_hold():
+    """One person, a team on an intranet and a site without a service get the same result."""
+    out = run("""
+      const t = await tab(), SAVE_FILE = '[data-publication-save]';
+      const whole = service; service = async () => answer('Half a sent', 'length');
+      await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', SAVE_FILE); const cut = [t.says('summary'), saved.length]; service = whole;
+      t.type('summary', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('summary', RUN);
+      t.type('summary', '[data-publication-credit]', 'Bo'); await t.press('summary', SAVE_FILE); const says = t.says('summary');
+      await t.press('summary', '[data-section-ai-publish]'); const online = sent[sent.length - 1].body;
+      t.find('summary', '[data-publication-instruction] input').checked = true; await t.press('summary', SAVE_FILE);
+      const files = await Promise.all(saved.map(async blob => JSON.parse(await blob.text())));
+      return {cut, says, online, files, places: sent.length};
+    """)
+    assert out["cut"][0].startswith("This draft is not sent")
+    assert out["cut"][1] == 0
+    assert out["says"] == "Saved as step-size-summary.json. It holds what a pull request would hold."
+    first, second = out["files"]
+    assert first == out["online"]
+    assert first["contributor"] == {"display_name": "Bo"}
+    assert "Ada" not in json.dumps(first)
+    assert second["draft"]["provenance"]["public_instruction"] == "For my son Ada."
+    # A file is made in the browser alone: two requests for a text, one for the pull request.
+    assert out["places"] == 3
+
+
+@pytest.mark.parametrize(("capability", "says", "can"), [
+    (CAPABILITY, "A reviewed draft opens a pull request in lab/owls.", True),
+    ({**CAPABILITY, "enabled": False, "reason": "site-publication-off"}, "Publishing is turned off for this site. Your drafts stay in this browser. Save the file: the owner of the site can check and add it.", False),
+    (None, "The AI service did not say where this site publishes.", True),
+])
+def test_the_box_names_the_place_where_this_site_publishes(capability, says, can):
+    out = run(f"""
+      let asks = 0; const capability = {json.dumps(capability)};
+      if (capability) where = () => {{ asks += 1; return reply(capability); }};
+      const t = await tab(); await t.press('summary', OPEN); const early = asks; await t.press('summary', RUN); await t.press('summary', RUN); await tick();
+      const button = t.find('summary', '[data-section-ai-publish]'), sentBefore = sent.length, asksBefore = asks;
+      if (!button.disabled) await t.press('summary', '[data-section-ai-publish]');
+      return {{early, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, question: asked[0] || '', sent: sent.length - sentBefore}};
+    """)
+    assert out["target"] == says
+    assert (out["disabled"], out["sent"]) == ((False, 1) if can else (True, 0))
+    # Without a pull request there is always the file.
+    assert not out["file"]
+    # Nobody is asked before there is something to publish, and then once.
+    assert out["early"] == 0
+    assert out["asks"] == (1 if capability else 0)
+    # After a failure the service is asked again: it may know the reason now.
+    assert out["again"] == out["asks"] + bool(capability and can)
+    assert out["question"].startswith(says if capability and can else "Send this reviewed draft to the AI service" if can else "")
