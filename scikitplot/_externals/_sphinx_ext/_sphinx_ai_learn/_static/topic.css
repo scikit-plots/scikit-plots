@@ -966,3 +966,30 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 }
 @media (prefers-reduced-motion:reduce) { [data-rating-more] svg { transition:none; } }
 @media (forced-colors:active) { .learn-page .learn-rating [aria-pressed=true] { border-color:Highlight; forced-color-adjust:none; background:Highlight; color:HighlightText; } }
+/* Continue Learning: the questions, and the answer that takes the place of the page. */
+.learn-page.learn-answering>:not(.learn-answer) { display:none; }
+.learn-answer { max-width:46rem; }
+.learn-answer-back { display:inline-block; margin-bottom:1rem; }
+.learn-answer-ask { display:flex; align-items:flex-end; gap:.6rem; margin:1rem 0; padding:.9rem 1rem; border:1px solid var(--learn-line); border-radius:12px; background:var(--learn-soft); }
+.learn-answer-ask[hidden] { display:none; }
+.learn-answer-ask label { flex:1; min-width:0; margin:0; font-size:.85rem; font-weight:600; }
+.learn-answer-ask textarea { display:block; box-sizing:border-box; width:100%; margin-top:.35rem; padding:.5rem .65rem; border:1px solid var(--learn-line); border-radius:7px; background:var(--pst-color-background,#fff); color:inherit; font:inherit; font-weight:400; resize:vertical; }
+.learn-answer-turn+.learn-answer-turn,.learn-answer-turn+.learn-answer-working { margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--learn-line); }
+.learn-answer h1.learn-answer-title { margin:1.5rem 0 .4rem; font-size:1.75rem; }
+.learn-answer h2 { margin:1.5rem 0 .5rem; font-size:1.2rem; }
+.learn-answer h2.learn-answer-title { font-size:1.4rem; }
+.learn-answer-title:focus { outline:none; }
+.learn-answer-question { margin:0; font-weight:600; }
+.learn-answer-source { margin-left:.1em; font-size:.8em; vertical-align:.2em; text-decoration:none; }
+.learn-answer-table { overflow-x:auto; }
+.learn-answer-table table { width:auto; margin:.8rem 0; border-collapse:collapse; }
+.learn-answer-table th,.learn-answer-table td { padding:.4rem .8rem; border:1px solid var(--learn-line); text-align:left; vertical-align:top; }
+.learn-answer-table th { background:var(--learn-soft); }
+.learn-answer-sources { margin-top:2rem; font-size:.9rem; }
+.learn-answer-working,.learn-answer-problem { margin:1.2rem 0; padding:1rem; border:1px solid var(--learn-line); border-radius:12px; }
+.learn-answer-problem { border-color:var(--pst-color-warning,#b45309); }
+.learn-answer-version { margin:0 0 0 auto; font-size:.85rem; }
+.learn-answer-says:empty { display:none; }
+.learn-answer>.learn-actions { margin:1.5rem 0; }
+@media(max-width:600px) { .learn-answer-ask { flex-direction:column; align-items:stretch; } .learn-answer-version { margin-left:0; } }
+@media print { .learn-answer-ask,.learn-answer-back { display:none; } }

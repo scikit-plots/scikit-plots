@@ -1384,6 +1384,137 @@
     "says | css: [data-section=summary] [data-rating-status] | looks like it holds a GitHub token",
     "holds | label: Optional details… | my key"
    ]
+  },
+  {
+   "id": "learn.answer",
+   "title": "Press a question, read its answer, ask on, and come back",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "sent | chat | 0",
+    "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",
+    "see | css: .learn-answer h1",
+    "says | css: .learn-answer | Nobody has checked it.",
+    "address | #ask=",
+    "sent | chat | 1",
+    "sent-text | chat | How is a prior distribution chosen",
+    "not-see | css: [data-section=summary]",
+    "fill | label: Ask the next question | What changes with little data?",
+    "click | css: :nth-match(.learn-answer .learn-answer-ask button, 2)",
+    "count | css: .learn-answer-turn | 2",
+    "sent | chat | 2",
+    "reload",
+    "count | css: .learn-answer-turn | 2",
+    "sent | chat | 2",
+    "click | link: ← Back to Bayesian Regression",
+    "see | css: [data-section=continue-learning] .learn-question",
+    "not-see | css: .learn-answer"
+   ]
+  },
+  {
+   "id": "learn.answer-keep",
+   "title": "Keep an answer: file, copy, bookmark, another version, delete",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",
+    "click | css: .learn-answer >> text=Markdown",
+    "downloaded | .*md",
+    "click | css: .learn-answer >> text=Copy text",
+    "copied | Nobody has checked it.",
+    "click | css: .learn-answer >> text=Write again",
+    "see | css: .learn-answer-version",
+    "sent | chat | 2",
+    "click | css: .learn-answer >> text=Bookmark",
+    "says | css: .learn-answer-says | It is in your bookmarks",
+    "open | bookmarks",
+    "click | link: How is a prior distribution chosen…",
+    "count | css: .learn-answer-turn | 1",
+    "click | css: .learn-answer >> text=Delete…",
+    "count | css: .learn-answer-turn | 1",
+    "click | css: .learn-answer >> text=Delete…",
+    "see | button: Write the answer",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.answer-own",
+   "title": "Ask a question of your own",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=continue-learning] .learn-answer-ask button",
+    "sent | chat | 0",
+    "fill | label: Ask your own question about this page | sample:table",
+    "press | Enter",
+    "count | css: .learn-answer-table td | 2",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.answer-fails",
+   "title": "No model answers: the question stays and can be asked again",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "answer | chat | 503",
+    "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",
+    "see | css: .learn-answer [role=alert]",
+    "click | css: .learn-answer >> text=Copy question",
+    "copied | How is a prior distribution chosen",
+    "answer-normally",
+    "click | button: Try again",
+    "see | css: .learn-answer h1"
+   ]
+  },
+  {
+   "id": "learn.answer-hostile",
+   "title": "What a model writes stays text",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=continue-learning] [data-generate]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
+    "click | menuitem: demo/hostile…",
+    "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",
+    "says | css: .learn-answer-turn | End of the answer.",
+    "count | css: .learn-answer-turn img | 0",
+    "count | css: .learn-answer-turn a | 0"
+   ]
+  },
+  {
+   "id": "learn.answer-no-service",
+   "title": "A site without an AI service: the question can be copied",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "why": "The public template has no AI service.",
+   "steps": [
+    "open | a topic",
+    "not-see | css: [data-section=continue-learning] .learn-answer-ask",
+    "click | css: :nth-match(.learn-question, 1)",
+    "says | css: .learn-answer | This site has no AI service",
+    "click | button: Copy question",
+    "copied | About this page: "
+   ]
   }
  ]
 }

@@ -54,6 +54,13 @@ asks for something else.
 - The lists of prompts and skills are open. What belongs to one press is below it.
 - A change is compared with the page as it was, side by side, on a desktop and on a phone.
 
+### A question of Continue Learning
+
+- A press opens the answer and starts it: no second button. Opening, sharing or reloading its address asks nobody.
+- The answer takes the place of the page, with a way back to the question. It has a title, headings, the sources of the
+  page, and says that nobody has checked it. Its last part names what the page does not say.
+- A failure keeps the question and every answer above it, and offers *Try again*, another model, and a copy.
+
 ### A rating
 
 - One bar for a text of AI Learn and for the end of a page: the question, two thumbs with their numbers, an arrow, the total.

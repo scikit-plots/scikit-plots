@@ -1,0 +1,107 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_answer_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a shared address asks a model",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (press && !talk.turns.length",
+   "new": "if (!talk.turns.length"
+  },
+  {
+   "label": "a new tab counts as a press",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.button) pressed",
+   "new": "pressed"
+  },
+  {
+   "label": "a kept answer is not looked for",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "choose(talk, rowsOf(question)[0]);\n    if (press",
+   "new": "if (press"
+  },
+  {
+   "label": "a script address becomes a link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "['https:', 'http:'].includes(url.protocol)",
+   "new": "url.href"
+  },
+  {
+   "label": "a source that does not exist gets a mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (source) {",
+   "new": "if (number) {"
+  },
+  {
+   "label": "the next question forgets the answers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "const before = again ? [] : talk.turns",
+   "new": "const before = []"
+  },
+  {
+   "label": "a wrong table is shown as one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "|| rows.some(row => row.length !== head.length)",
+   "new": ""
+  },
+  {
+   "label": "a comment in code is a heading",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "[ \\t]*```.*\\n(?:[\\s\\S]*?\\n)?[ \\t]*```[ \\t]*$|#{1,4}",
+   "new": "#{1,4}"
+  },
+  {
+   "label": "a cut answer does not say so",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (turn.cut) node.append",
+   "new": "if (false) node.append"
+  },
+  {
+   "label": "delete does not ask",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (!window.confirm(",
+   "new": "if (false && !window.confirm("
+  },
+  {
+   "label": "a damaged entry is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "row.draft.turns.every(turn =>",
+   "new": "[].every(turn =>"
+  },
+  {
+   "label": "the field is shown without a service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "own.hidden = !ai.chatEndpoint()",
+   "new": "own.hidden = false"
+  },
+  {
+   "label": "the title of the browser stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "view.hidden = true; page.classList.remove('learn-answering'); document.title = title;",
+   "new": "view.hidden = true; page.classList.remove('learn-answering');"
+  },
+  {
+   "label": "the section of questions is read as a text of the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "section?.id !== SECTION && ",
+   "new": ""
+  },
+  {
+   "label": "another version replaces the first",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "was = again ? null : store",
+   "new": "was = store"
+  }
+ ]
+}
