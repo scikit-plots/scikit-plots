@@ -712,7 +712,6 @@
    "title": "The card of a file shows its name",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/file-cards-hide-the-file-name.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -720,11 +719,56 @@
     "fill | textbox: Your question | sample:files",
     "press | Enter",
     "wait | 2",
-    "count | css: .ai-assistant-panel-changed-file-preview .ai-md-artifact-name | 2"
+    "count | css: .ai-assistant-panel-changed-file-preview .ai-md-artifact-name | 2",
+    "see | css: [title^='Preview src/app.py'] .ai-md-artifact-file",
+    "see | css: [title^='Preview conf/app.yaml'] .ai-md-artifact-file",
+    "whole | css: .ai-md-artifact-file",
+    "whole | css: .ai-md-artifact-folder"
    ],
    "windows": [
     "desktop",
     "phone"
+   ],
+   "why": "The answer was as wide as its text and the name 0 px (until 24 December 2026)."
+  },
+  {
+   "id": "answer.file-card-long-path",
+   "title": "A long path loses folders, not the name of the file, also in the smallest panel",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "window | 300 | 640",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:paths",
+    "press | Enter",
+    "wait | 2",
+    "see | css: [title^='Preview scikitplot/'] .ai-md-artifact-file",
+    "says | css: [title^='Preview scikitplot/'] .ai-md-artifact-file | /test_grid.py",
+    "whole | css: [title^='Preview scikitplot/'] .ai-md-artifact-file",
+    "see | css: [title^='Preview docs/a_filename'] .ai-md-artifact-file",
+    "see | css: [title^='Preview a —'] .ai-md-artifact-file"
+   ]
+  },
+  {
+   "id": "answer.many-files",
+   "title": "Twenty-four files: every card has its name",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:many",
+    "press | Enter",
+    "wait | 3",
+    "count | css: .ai-assistant-panel-changed-file-preview .ai-md-artifact-file | 24",
+    "whole | css: .ai-md-artifact-file"
    ]
   },
   {

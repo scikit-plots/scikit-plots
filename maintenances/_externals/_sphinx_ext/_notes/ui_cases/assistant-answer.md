@@ -270,7 +270,9 @@ def fit(points):
 
 <details><summary><code>answer.file-card-name</code> (normal) The card of a file shows its name</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/file-cards-hide-the-file-name.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+The answer was as wide as its text and the name 0 px (until 24 December 2026).
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -279,6 +281,10 @@ def fit(points):
 5. Press the key `Enter`
 6. Wait 2 s
 7. → there are 2 of `.ai-assistant-panel-changed-file-preview .ai-md-artifact-name`
+8. → `[title^='Preview src/app.py'] .ai-md-artifact-file` is visible
+9. → `[title^='Preview conf/app.yaml'] .ai-md-artifact-file` is visible
+10. → the text of `.ai-md-artifact-file` is not cut off
+11. → the text of `.ai-md-artifact-folder` is not cut off
 
 </details>
 
@@ -595,6 +601,40 @@ On learn the second press comes too late to be sent; the same code runs there.
 12. Wait 0.5 s
 13. Press the button **Edit your feedback submission** if it is shown
 14. → the textbox **Feedback details** holds `It misses the units.`
+
+</details>
+
+<details><summary><code>answer.file-card-long-path</code> (edge) A long path loses folders, not the name of the file, also in the smallest panel</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Make the window 300 px wide and 640 px high
+3. Press the button **Open AI Assistant**
+4. Wait 0.8 s
+5. Type into the textbox **Your question**: `sample:paths`
+6. Press the key `Enter`
+7. Wait 2 s
+8. → `[title^='Preview scikitplot/'] .ai-md-artifact-file` is visible
+9. → `[title^='Preview scikitplot/'] .ai-md-artifact-file` says `/test_grid.py`
+10. → the text of `[title^='Preview scikitplot/'] .ai-md-artifact-file` is not cut off
+11. → `[title^='Preview docs/a_filename'] .ai-md-artifact-file` is visible
+12. → `[title^='Preview a —'] .ai-md-artifact-file` is visible
+
+</details>
+
+<details><summary><code>answer.many-files</code> (edge) Twenty-four files: every card has its name</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:many`
+5. Press the key `Enter`
+6. Wait 3 s
+7. → there are 24 of `.ai-assistant-panel-changed-file-preview .ai-md-artifact-file`
+8. → the text of `.ai-md-artifact-file` is not cut off
 
 </details>
 

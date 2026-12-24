@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_file_card_name or test_presented_file_responsive"
+  ],
+  "mutations": [
+    {
+      "label": "the answer is as wide as its text again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ":has(.ai-assistant-panel-changed-files, .ai-md-artifact-list) {\n    align-self: stretch;\n",
+      "new": ":has(.ai-assistant-panel-changed-files, .ai-md-artifact-list) {\n"
+    },
+    {
+      "label": "an answer with snippets only stays narrow",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ":has(.ai-assistant-panel-changed-files, .ai-md-artifact-list) {",
+      "new": ":has(.ai-assistant-panel-changed-files) {"
+    },
+    {
+      "label": "the filename gives way like the folders",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-md-artifact-file { flex: 0 0 auto; max-width: 100%; }",
+      "new": ".ai-md-artifact-file { flex: 0 1 auto; max-width: 100%; }"
+    },
+    {
+      "label": "a long filename pushes the numbers out of the card",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-md-artifact-file { flex: 0 0 auto; max-width: 100%; }",
+      "new": ".ai-md-artifact-file { flex: 0 0 auto; }"
+    },
+    {
+      "label": "a path is turned round on a page from right to left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    direction: ltr;\n    display: flex;\n    flex: 0 1 auto;",
+      "new": "    display: flex;\n    flex: 0 1 auto;"
+    },
+    {
+      "label": "the slash between folder and filename is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "cut > 0 ? path.slice(cut) : path",
+      "new": "cut > 0 ? path.slice(cut + 1) : path"
+    },
+    {
+      "label": "a file in the first folder has an empty folder",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (cut > 0) {\n            var folder",
+      "new": "        if (cut >= 0) {\n            var folder"
+    },
+    {
+      "label": "the arrow leaves its title",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-changed-files-head { flex-wrap: wrap; gap: .15rem 0; }",
+      "new": ".ai-assistant-panel-changed-files-head { flex-direction: column; gap: .15rem 0; }"
+    }
+  ]
+}
