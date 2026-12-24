@@ -39,20 +39,12 @@ ok(b.slug('CON')==='','reserved device name rejected');
 ok(b.slug('a\u202eb')==='ab','bidi control stripped');
 ok(b.slug('!!!')==='','punctuation-only yields empty so caller falls back');
 ok(/^[a-z0-9.-]+$/.test(one),'output charset is filesystem-portable');
-ok(src.includes('_artifactContextualFilename(root, wrap, lang, ext, unnamedIndex, unnamedTotal)'),'answer cards use the shared resolver');
-ok(src.includes('explicitPath || _artifactContextualFilename('),'toolbar download uses the same resolver and yields to explicit file= paths');
 ok(!src.includes("'snippet-' + (i + 1) + '.' + ext"),'the positional snippet-N name is gone');
 ok(!src.includes("'snippet-' + stamp + '.' + ext"),'the timestamp snippet name is gone');
 ok(src.includes('rst: \'rst\'') && src.includes('restructuredtext: \'rst\''),'reStructuredText no longer falls back to .txt');
 ok(src.includes('pyx: \'pyx\'') && src.includes('pyi: \'pyi\''),'Cython and stub surfaces are mapped');
-// ── Snippet card: preview is the big target, download is its own button ────
+// ── A card: preview and download are one control. The rest: test_code_buttons.mjs
 //
-// The whole card used to download, so the only way to see what a snippet held
-// was to put a file on disk and open it. A quick check before committing to a
-// download is what a reader wants most of the time.
-ok(src.includes("card.setAttribute('aria-label', 'Preview ' + fname);"),'the card previews rather than downloads');
-ok(src.includes("badge: 'SNIPPET'")&&src.includes("turnScoped: true"),'the preview names it a snippet, not a tracked file');
-ok(src.includes("dlBtn.className = 'ai-md-artifact-download-label'")&&src.includes("dlBtn.type = 'button'"),'download is its own button, not a span inside the card');
 // Both segments now live in a role=group wrapper that draws them as one
 // control. The contract is unchanged -- neither is nested in the other -- so
 // assert that structurally rather than by adjacency, which was only ever a
@@ -61,17 +53,13 @@ ok(src.includes("dlBtn.className = 'ai-md-artifact-download-label'")&&src.includ
 // contract is asserted on the builder rather than on one call site.
 const segGroup = extract('_buildArtifactSegmentGroup');
 ok(segGroup.includes('group.appendChild(primary);')&&segGroup.includes('group.appendChild(secondary);'),'preview and download are siblings inside one group');
-ok(src.includes('_buildArtifactSegmentGroup(filename, card, dlBtn)'),'the snippet card uses the shared segmented control');
 ok((src.match(/className = 'ai-md-artifact-group'/g) || []).length === 1,'there is exactly one segmented-control implementation');
 // Stated against the builder, where the nesting could now actually happen.
 // The old form named one call site's variables and could not see a builder
 // that nested the segments for every surface at once.
 ok(!/primary\.appendChild\(secondary\)/.test(segGroup),'the builder never nests one segment inside the other');
-ok(!src.includes('card.appendChild(dlBtn)'),'the snippet call site never nests them either');
 ok(segGroup.includes("group.setAttribute('role', 'group')")&&segGroup.includes("group.setAttribute('aria-label', ariaLabel)"),'the group carries the relationship and a name for assistive technology');
 ok(segGroup.includes("sep.setAttribute('aria-hidden', 'true')"),'the divider is decorative');
-ok(src.includes("dlBtn.setAttribute('aria-label', 'Download ' + filename)"),'the download control has its own accessible name');
-ok(!/card\.addEventListener\('click', function \(\) \{\s*_downloadBlob/.test(src),'clicking the card no longer downloads');
 const naming_css = fs.readFileSync(process.argv[3], 'utf8');
 ok(/\.ai-md-artifact-group\s*\{[^}]*border:\s*1px/.test(naming_css),'the group owns the border, so the two segments read as one control');
 ok(/\.ai-md-artifact-group\s*>\s*\.ai-md-artifact-card[\s\S]{0,200}?border:\s*0/.test(naming_css),'each segment sheds its own chrome inside the group');

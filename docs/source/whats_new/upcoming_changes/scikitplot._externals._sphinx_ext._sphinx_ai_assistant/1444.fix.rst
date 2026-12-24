@@ -1,0 +1,4 @@
+- The buttons of a piece of code in an answer stand at the code and are always visible:
+  copy, download, and a menu for the rest. The second card below the answer is only
+  there for files and for code of 15 lines or more. A download from an older answer
+  has the name of its own question, not of the last one.

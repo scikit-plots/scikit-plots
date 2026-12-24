@@ -55,8 +55,14 @@ this way and never stands in it.
 
 ### Code and files
 
-- A code block: language at the left, **Copy** and **Download** at the right of the same line. Always visible.
-- A card only for a file the model named, or from 15 lines on: icon, **name**, type, size. Press to preview.
+**Chosen by the maintainer from a picture on 2026-12-24.**
+
+- A piece of code: its language at the left, **Copy**, **Download** and **⋮** at the right of the same line, never over the
+  code. Always visible. A piece without a language says "text".
+- **⋮** holds what is rare: a sheet, another name, tracking, going on with it, all pieces as a zip. A piece that the model gave
+  a file name has no ⋮ of its own, because the card of the file has one.
+- A card only for a file the model named, or from 15 lines on. Press to preview.
+- One name everywhere: `_codeFile` gives it, from the heading above the code or from the question of this answer.
 - A changed file offers **Download diff** (`git apply`), **Download commit** (`git am`), **Download file**.
 
 ### The page of a record in AI Learn

@@ -1,0 +1,113 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_code_buttons"
+ ],
+ "mutations": [
+  {
+   "label": "short code gets a card",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (_attachmentLineCount(file.content) >= _CODE_CARD_MIN_LINES) list",
+   "new": "list"
+  },
+  {
+   "label": "15 lines are not long",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var _CODE_CARD_MIN_LINES = 15;",
+   "new": "var _CODE_CARD_MIN_LINES = 16;"
+  },
+  {
+   "label": "a named file gets a second menu",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "pre.hasAttribute('data-open')) &&\n                !_generatedArtifactSafePath(pre.getAttribute('data-artifact-path') || '');",
+   "new": "pre.hasAttribute('data-open'));"
+  },
+  {
+   "label": "half a piece can be saved",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "                !(root.hasAttribute('data-end') && pre.hasAttribute('data-open')) &&\n",
+   "new": ""
+  },
+  {
+   "label": "drawn twice, two menus",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (bar && !bar.querySelector('.ai-md-code-more-btn')) bar",
+   "new": "if (bar) bar"
+  },
+  {
+   "label": "drawn twice, two lists",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (old) old.remove();\n",
+   "new": ""
+  },
+  {
+   "label": "an empty list",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (list.firstChild) root.appendChild(list);\n        return named;",
+   "new": "root.appendChild(list);\n        return named;"
+  },
+  {
+   "label": "every piece has the same number",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "Math.max(0, all.indexOf(wrap)), all.length)",
+   "new": "0, all.length)"
+  },
+  {
+   "label": "the name of the last question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (root && typeof root._asked === 'string') return _artifactNameSlug(root._asked);\n",
+   "new": ""
+  },
+  {
+   "label": "a named file loses its name",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            name: _generatedArtifactSafePath(pre.getAttribute('data-artifact-path') || '') ||\n                _artifact",
+   "new": "            name: _artifact"
+  },
+  {
+   "label": "the menu leaves the keyboard at the card",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_previewCode(file, button, true)",
+   "new": "_previewCode(file, null, true)"
+  },
+  {
+   "label": "nothing collects one piece",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_unnamedCode(root).length > 1 ? [",
+   "new": "_unnamedCode(root).length > 0 ? ["
+  },
+  {
+   "label": "the sheet cuts the menu off",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(btn.closest('.ai-md-file-sheet') || btn).parentNode.appendChild(menu);",
+   "new": "btn.parentNode.appendChild(menu);"
+  },
+  {
+   "label": "the keyboard does not find the menu",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(++_menuNumber);\n            btn.setAttribute('aria-controls', menu.id);\n",
+   "new": "(++_menuNumber);\n"
+  },
+  {
+   "label": "no line for the buttons",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "'<span class=\"ai-md-code-lang\">' + (lang || 'text') + '</span>' +",
+   "new": "(lang ? '<span class=\"ai-md-code-lang\">' + lang + '</span>' : '') +"
+  },
+  {
+   "label": "the buttons are only there for a mouse",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+   "old": "    top: 0.2rem;\n    right: 0.35rem;",
+   "new": "    top: 0.2rem;\n    right: 0.35rem;\n    opacity: 0;"
+  }
+ ]
+}

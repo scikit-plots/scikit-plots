@@ -4538,24 +4538,10 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     font-weight: 600;
 }
 
-/* ── Per-code-block "Copy code" button ──────────────────────────────────
- * Floats in the top-right corner of each fenced code block — `.ai-md-pre`
- * already has `position: relative` above, so this needs no wrapper element.
- * Uses the exact same copy/copied icon pair and confirmation color as the
- * bubble-level Copy button (ICONS.copyAns / ICONS.checkAns and the
- * .ai-assistant-panel-bubble-action--copied rule) so "copy succeeded" reads
- * identically everywhere it appears in the panel.
- *
- * Visibility differs from the bubble-level Copy button on purpose: that one
- * is icon-only-until-hover because it sits in a row of *other* always-
- * visible actions and text would be redundant most of the time. This
- * button is the ONLY control inside a code block, so hiding it entirely
- * until hover (rather than just collapsing a label) would mean touch users
- * — who have no hover — could never discover it at all. Hence the split
- * below: fades in on hover for devices that have one, stays fully visible
- * by default everywhere else (including touch).
- */
-.ai-md-code-copy-btn {
+/* ── The buttons of a piece of code ──────────────────────────────────────
+ * Copy, Download and ⋮, always visible, on the line of the language. That line
+ * is as high as they are, so they never lie over the code. */
+.ai-md-code-toolbar button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -4564,61 +4550,30 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     padding: 0;
     border: none;
     border-radius: 6px;
-    background: var(--pst-color-surface, var(--color-background-primary, #fff));
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
+    background: transparent;
+    color: var(--pst-color-text-muted, var(--color-foreground-muted, #57606a));
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
     touch-action: manipulation;
 }
-.ai-md-code-download-btn {
-    /* Same visual treatment as the copy button — one shared look for both
-     * toolbar actions, only the icon differs. */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    padding: 0;
-    border: none;
-    border-radius: 6px;
-    background: var(--pst-color-surface, var(--color-background-primary, #fff));
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-    touch-action: manipulation;
-}
-.ai-md-code-copy-btn svg,
-.ai-md-code-download-btn svg {
-    width: 0.85rem;
-    height: 0.85rem;
-}
-.ai-md-code-copy-btn:hover,
-.ai-md-code-download-btn:hover {
-    background: rgba(0, 0, 0, 0.08);
+.ai-md-code-toolbar button svg { width: 0.85rem; height: 0.85rem; }
+.ai-md-code-toolbar button:is(:hover, [aria-expanded="true"]) {
+    background: color-mix(in srgb, currentColor 14%, transparent);
     color: var(--pst-color-text-base, var(--color-foreground-primary, #24292f));
 }
-[data-theme="dark"] .ai-md-code-copy-btn:hover,
-[data-theme="dark"] .ai-md-code-download-btn:hover { background: rgba(255, 255, 255, 0.16); }
-.ai-md-code-copy-btn:focus,
-.ai-md-code-download-btn:focus         { outline: none; }
-.ai-md-code-copy-btn:focus-visible,
-.ai-md-code-download-btn:focus-visible {
+.ai-md-code-toolbar button:focus { outline: none; }
+.ai-md-code-toolbar button:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     outline-offset: 1px;
 }
-
-/* Toolbar — groups Copy + Download as one visual unit, positioned once
- * instead of positioning each button individually. Lives in .ai-md-pre-wrap
- * (see docstring on _enhanceCodeBlocks for why, not inside .ai-md-pre). */
+/* Outside the code, which scrolls sideways: there they would move along. */
 .ai-md-code-toolbar {
     position: absolute;
-    top: 0.45rem;
-    right: 0.5rem;
+    top: 0.2rem;
+    right: 0.35rem;
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    opacity: 0.85;
-    transition: opacity 0.15s ease;
+    gap: 0.15rem;
 }
 
 /* "Block X of Y" step marker — only present when a bubble has more than
@@ -4639,21 +4594,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     letter-spacing: 0.02em;
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
     margin: 0 0 0.25rem 0.15rem;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    /* Hover-capable devices: dim the toolbar until the code block itself is
-     * hovered or a button inside it gets keyboard focus, so a page full of
-     * answers doesn't show a dozen little icon pairs at once. The step
-     * marker stays visible regardless — it's informational, not an action,
-     * so hiding it would remove context rather than declutter. */
-    .ai-md-code-toolbar {
-        opacity: 0;
-    }
-    .ai-md-pre-wrap:hover .ai-md-code-toolbar,
-    .ai-md-code-toolbar:focus-within {
-        opacity: 0.85;
-    }
 }
 
 /* ── "Block X of Y" already covers multi-code-block sequencing above.
@@ -4799,10 +4739,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     white-space: pre;
 }
 /* ── Artifact download cards ──────────────────────────────────────────────
- * Claude-inspired: one compact card per code block, appended after all of
- * a bubble's content — see _appendArtifactCards() in ai-assistant.js.
- * The whole card is a <button> (matches the reference: a full-card click
- * target, not just a small Download label at the end of it). */
+ * One for each named file and each long piece of code, after the text of the
+ * answer: _finishCode() and _appendChangedFileSummary() in ai-assistant.js. */
 .ai-assistant-panel-bubble--assistant .ai-md-artifact-list {
     display: flex;
     flex-direction: column;
@@ -4874,40 +4812,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     padding: 0.25rem 0.6rem;
     border-radius: 999px;
     background: rgba(37, 99, 235, 0.08);
-}
-/* "Download all" — deliberately styled differently from the per-file
- * cards above it (centered, outline-style) rather than looking like one
- * more file row, since it's a summary action over all of them, not
- * another artifact of its own. */
-.ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    align-self: center;
-    margin-top: 0.15rem;
-    padding: 0.4rem 0.9rem;
-    border: 1px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    border-radius: 999px;
-    background: none;
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-.ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn svg {
-    width: 0.85rem;
-    height: 0.85rem;
-}
-.ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:hover {
-    background: rgba(37, 99, 235, 0.08);
-}
-.ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:focus         { outline: none; }
-.ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:focus-visible {
-    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    outline-offset: 1px;
 }
 
 /* Headers inside assistant bubbles */
@@ -19304,9 +19208,6 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
 }
 
 /* Snippet promotion and bulk patch export are secondary actions. */
-.ai-md-artifact-row { display: flex; align-items: stretch; gap: .35rem; min-width: 0; }
-.ai-md-artifact-row .ai-md-artifact-card { flex: 1 1 auto; min-width: 0; }
-.ai-md-artifact-promote,
 .ai-assistant-panel-changed-files-series {
     border: 1px dashed color-mix(in srgb, var(--pst-color-border, #d8dce1) 82%, transparent);
     border-radius: 8px;
@@ -19319,7 +19220,6 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     cursor: pointer;
     white-space: nowrap;
 }
-.ai-md-artifact-promote:hover, .ai-md-artifact-promote:focus-visible,
 .ai-assistant-panel-changed-files-series:hover,
 .ai-assistant-panel-changed-files-series:focus-visible {
     border-style: solid;
@@ -19688,33 +19588,10 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     overflow-wrap: anywhere;
 }
 
-/* Snippet card: one card that downloads, one ⋮ for everything else — the same
-   shape as a tracked-file card, so the two surfaces teach the same gesture. */
-.ai-md-artifact-row { position: relative; align-items: stretch; }
-.ai-md-artifact-overflow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 2rem;
-    border: 1px solid color-mix(in srgb, var(--pst-color-border, #d8dce1) 78%, transparent);
-    border-radius: 8px;
-    background: var(--pst-color-surface, #fff);
-    color: var(--pst-color-text-muted, #71717a);
-    cursor: pointer;
-}
-.ai-md-artifact-overflow:hover,
-.ai-md-artifact-overflow:focus-visible {
-    background: color-mix(in srgb, var(--pst-color-surface, #fff) 92%, #808080 8%);
-    color: inherit;
-}
-.ai-md-artifact-overflow svg { width: 1rem; height: 1rem; }
-
-/* Snippet row: preview card, then a distinct Download control, then ⋮.
+/* A card: preview, then a distinct Download control.
    Download was a span inside the card button. A button nested in a button is
    invalid and browsers drop one of the two click targets — which one varies —
    so it is a sibling now, with its own focus stop and accessible name. */
-.ai-md-artifact-row { display: flex; gap: .35rem; }
 .ai-md-artifact-card { flex: 1 1 auto; min-width: 0; cursor: pointer; }
 button.ai-md-artifact-download-label {
     flex: 0 0 auto;
@@ -20926,6 +20803,7 @@ button.ai-md-artifact-download-label:focus-visible,
         .ai-assistant-panel-chat-privacy-more,
         .ai-assistant-panel-page-chip > button,
         .ai-assistant-panel-bubble-action,
+        .ai-md-code-toolbar > button,
         .ai-assistant-panel-activity-toggle,
         .ai-assistant-fbk-quick-btn,
         .ai-assistant-fbk-expand-btn,
@@ -20948,6 +20826,8 @@ button.ai-md-artifact-download-label:focus-visible,
     .ai-assistant-panel-bubble-action,
     .ai-assistant-fbk-expand-btn { --reach: 0.17rem; }
     .ai-assistant-panel-subbar-right > button { --reach: 0.25rem; }
+    .ai-md-code-toolbar { gap: 0.6rem; }
+    .ai-md-code-toolbar > button { --reach: 0.3rem; }
     .ai-assistant-panel-header-menu { --reach: 0.5rem; }
     .ai-assistant-panel-kbd-hint { --reach: 0.8rem; }
     /* These clip what is outside them, to slide a button away. */

@@ -23,7 +23,7 @@ assert.match(part, /inset: min\(0px, \(100% - 2\.75rem\) \/ 2\) calc\(-1 \* var\
 
 // How far each reaches to its sides: known, and only for buttons of the list.
 const reach = [...part.matchAll(/\n    ([^{}]+?)\s*\{ --reach: ([^;]+); \}/g)].flatMap(([, names, size]) => names.split(',').map((n) => [n.trim(), size]));
-assert.equal(reach.length, 10);
+assert.equal(reach.length, 11);
 for (const [name, size] of reach) {
   assert.ok(buttons.includes(name) || name === '.ai-assistant-panel-header-menu', name);
   assert.ok(parseFloat(size) * (size.endsWith('rem') ? 16 : 1) <= 13, `${name}: ${size}`);

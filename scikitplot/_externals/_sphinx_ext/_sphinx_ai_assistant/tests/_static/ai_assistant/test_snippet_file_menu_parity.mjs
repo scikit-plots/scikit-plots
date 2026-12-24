@@ -3,11 +3,10 @@ import fs from 'node:fs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 let pass=0, fail=0; const ok=(c,m)=>c?pass++:(fail++,console.error('FAIL '+m));
 function extract(n){const st=src.indexOf('function '+n+'(');if(st<0)throw new Error('missing '+n);let d=0,b=false,q='',e=false,l=false,bl=false;for(let i=st;i<src.length;i++){const c=src[i],x=src[i+1];if(l){if(c==='\n')l=false;continue;}if(bl){if(c==='*'&&x==='/'){bl=false;i++;}continue;}if(q){if(e){e=false;continue;}if(c==='\\'){e=true;continue;}if(c===q)q='';continue;}if(c==='/'&&x==='/'){l=true;i++;continue;}if(c==='/'&&x==='*'){bl=true;i++;continue;}if(c==='"'||c==="'"||c==='`'){q=c;continue;}if(c==='{'){d++;b=true;}else if(c==='}'&&--d===0&&b)return src.slice(st,i+1);}throw new Error('unterminated '+n);}
-const snippet=extract('_buildSnippetOverflow');
+const snippet=extract('_buildCodeMenu');
 const tracked=extract('_fileOverflowItems');
 const promote=extract('_promoteSnippetToFile');
 const wrapper=extract('_buildFileOverflow');
-ok(src.includes("var snippetMenu = _buildSnippetOverflow(\n                root, card, codeEl ? codeEl.textContent : '', lang, filename, typeLabel);"),'snippet cards route through the shared capability wrapper');
 
 // Same workflow shape: inspect, save/export, lifecycle action, continue.
 ok(snippet.includes("label: 'Open in a sheet'") && tracked.includes("label: 'Open in a sheet'"),'both menus begin with Open in a sheet');
@@ -26,7 +25,7 @@ ok(wrapper.includes('return _fileOverflowItems(key);'),'Presented files use that
 ok((src.match(/function _buildOverflowMenu\(/g)||[]).length===1,'there is exactly one overflow-menu mechanics implementation');
 
 // Open-in-sheet is the same preview system, not a parallel viewer.
-ok(snippet.includes('sheet: true') && snippet.includes('_openAttachmentPreview(snippetPreviewItem(), card)'),'snippet Open in a sheet uses the attachment preview in sheet mode');
+ok(snippet.includes('_previewCode(file, button, true)') && extract('_previewCode').includes('_openAttachmentPreview('),'snippet Open in a sheet uses the attachment preview in sheet mode');
 
 // Continue needs stable identity; promotion returns it, then the standard continuation path is used.
 ok(snippet.includes('var tracked = trackSnippet();') && snippet.includes('_generatedArtifactContinueEditing(tracked.key);'),'snippet Continue editing tracks then uses the canonical continuation pipeline');
