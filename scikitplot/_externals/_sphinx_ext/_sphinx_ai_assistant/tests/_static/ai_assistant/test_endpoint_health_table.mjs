@@ -8,9 +8,6 @@ const ok = (cond, name) => {
   else { fail++; console.log('FAIL ' + name); }
 };
 
-ok(/if \(healthController\) \{ columns\.push\(\{ key: 'health', label: 'Health' \}\); \}/.test(js), 'Health is an optional column of the shared resolution-table renderer');
-ok(/key: 'status', label: 'Configuration'/.test(js), 'configuration state is named independently from transport health');
-ok(/ai-assistant-panel-ep-route-table--health/.test(js) && /ai-assistant-panel-ep-route-table--health/.test(css), 'active health table has deliberate geometry modifier');
 ok(/_activeHealthController/.test(js) && /makeStatus: function \(url, label\)/.test(js), 'active table receives one centralized health controller');
 ok(/_connectionHealthCache = Object\.create\(null\)/.test(js), 'health observations are ephemeral in-memory state');
 ok(!/localStorage[\s\S]{0,120}_connectionHealthCache/.test(js), 'health observations are not persisted as endpoint authority');
@@ -23,7 +20,6 @@ ok(!/ai-assistant-panel-ep-test-results/.test(css), 'legacy result-panel CSS is 
 ok(!/ai-assistant-panel-ep-health-result/.test(css), 'legacy per-result row CSS is retired');
 ok(/browser-level reachability only; they do not verify API semantics, credentials, or model capability/.test(js), 'connection UI states the limits of reachability evidence');
 ok(/Not tested/.test(js) && /Checking\\u2026|Checking\u2026/.test(js) && /Reachable/.test(js) && /Timeout/.test(js) && /Unreachable/.test(js), 'health column models idle/checking/reachable/timeout/unreachable states');
-ok(/_makeEndpointActionGroup\([\s\S]*!!healthController[\s\S]*healthController \? healthController\.makeHooks/.test(js), 'active route actions feed individual probes into the same table health state');
 ok(/_makeHealthBtn\(urlGetter, label, healthHooks\)/.test(js), 'shared action factory forwards health hooks rather than creating a second result model');
 ok(/btn\.setAttribute\('aria-busy', 'true'\)/.test(js) && /pointer-events: none/.test(css), 'per-row probe busy state blocks duplicate clicks without stealing validation disabled authority');
 ok(!/_makeHealthBtn[\s\S]{0,2200}btn\.disabled = false/.test(js), 'health completion cannot re-enable an Advanced action invalidated while the probe is in flight');
@@ -39,7 +35,6 @@ ok(/_testConnectionBtn\.disabled = unique\.length === 0/.test(js), 'Test connect
 ok(/checkedAt: Date\.now\(\)/.test(js) && /Checked ' \+ new Date\(state\.checkedAt\)\.toLocaleTimeString/.test(js), 'latest health observations retain a sheet-local check timestamp');
 ok(/_isEndpointUrlActive\(url\)/.test(js), 'late individual health callbacks cannot announce status for an unrelated active profile');
 ok(/var _resetTimer = null/.test(js) && /clearTimeout\(_resetTimer\)/.test(js) && /_resetTimer = setTimeout/.test(js), 'repeated per-row probes cannot let an older visual reset timer erase a newer result');
-ok(/\.ai-assistant-panel-ep-route-th--health,[\s\S]*width: 7\.4rem/.test(css), 'Health has a stable readable table column');
 ok(/\.ai-assistant-panel-ep-route-health--checking/.test(css) && /\.ai-assistant-panel-ep-route-health--ok/.test(css) && /\.ai-assistant-panel-ep-route-health--timeout/.test(css), 'table health states have dedicated visual semantics');
 ok(/@keyframes ep-pulse/.test(css), 'checking animation keyframes remain defined after retiring the old result list');
 ok(/\.ai-assistant-panel-ep-health-row--table-control[\s\S]*grid-template-columns: auto minmax\(0, 1fr\)/.test(css), 'bulk action and summary use compact table-control layout');

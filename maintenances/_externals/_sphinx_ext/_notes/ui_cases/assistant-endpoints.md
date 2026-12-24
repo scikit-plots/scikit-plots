@@ -3,6 +3,28 @@
 Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-endpoints.json`. Do not edit it.
 How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
+<details><summary><code>endpoints.list-fits-the-panel</code> (normal) Every service shows its address and its buttons without scrolling sideways</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Open menu**
+5. Wait 0.4 s
+6. Press the menuitem **More, shortcut O**
+7. Wait 0.4 s
+8. Press the menuitem **Endpoint Configuration…**
+9. Wait 0.6 s
+10. → there are 8 of `#ai-assistant-panel-ep-active-routes li`
+11. → the text of `#ai-assistant-panel-ep-active-routes a` is not cut off
+12. Press `#ai-assistant-panel-ep-active-routes .ai-assistant-panel-ep-health-btn >> nth=0`
+13. → `#ai-assistant-panel-ep-active-routes li >> nth=0` says `Reachable`
+14. → `#ai-assistant-panel-ep-active-routes button >> nth=0` is inside the window and nothing covers it
+15. → `#ai-assistant-panel-ep-active-routes` does not say `P0`
+
+</details>
+
 <details><summary><code>endpoints.delete-asks</code> (normal) A profile is deleted after a second press only</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
