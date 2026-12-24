@@ -1,0 +1,3 @@
+- *Explore a topic* finds records from an ordinary question, in any subject and language, and reads their texts as well. *Research* has the
+  question answered by AI on the page of the best record, and names the records that were used. When nothing fits, a new topic starts with
+  the question. The last questions with an answer are listed, on the device of the reader only.
