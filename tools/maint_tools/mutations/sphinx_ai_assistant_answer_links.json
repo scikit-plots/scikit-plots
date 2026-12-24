@@ -1,0 +1,119 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_answer_links"
+ ],
+ "mutations": [
+  {
+   "label": "a short address can leave the site",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "|| to.origin !== from.origin) return '';",
+   "new": ") return '';"
+  },
+  {
+   "label": "a file of the model becomes a link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return /^\\.{0,2}\\//.test(url) || /\\.html?$/.test(to.pathname) ? to.href : '';",
+   "new": "return to.href;"
+  },
+  {
+   "label": "a heading of the answer becomes a link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "document.getElementById(decodeURIComponent(url.slice(1))) ? to.href : '';",
+   "new": "true ? to.href : '';"
+  },
+  {
+   "label": "a section of another page is guessed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return from.href.split('#')[0] === location.href.split('#')[0] &&\n",
+   "new": "return true &&\n"
+  },
+  {
+   "label": "the name of a section is not decoded",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "document.getElementById(decodeURIComponent(url.slice(1)))",
+   "new": "document.getElementById(url.slice(1))"
+  },
+  {
+   "label": "an address is not a link when it is short",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            var address = _wholeAddress(_unescapeHtml(url), page);",
+   "new": "            var address = /^https?:/i.test(url) ? url : '';"
+  },
+  {
+   "label": "the signs of an address are written twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_wholeAddress(_unescapeHtml(url), page)",
+   "new": "_wholeAddress(url, page)"
+  },
+  {
+   "label": "the page of the question is ignored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            var address = _wholeAddress(_unescapeHtml(url), page);",
+   "new": "            var address = _wholeAddress(_unescapeHtml(url), _pageUrl());"
+  },
+  {
+   "label": "a page of this site opens a tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var here = !saved && _isOwnPage(address);",
+   "new": "var here = false;"
+  },
+  {
+   "label": "a saved file leads away in its own tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var here = !saved && _isOwnPage(address);",
+   "new": "var here = _isOwnPage(address);"
+  },
+  {
+   "label": "isolated, the panel leaves",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (window.AI_ASSISTANT_ISOLATION_BRIDGE) return false;\n        try { return new URL(address)",
+   "new": "        try { return new URL(address)"
+  },
+  {
+   "label": "another site counts as ours",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return new URL(address).origin === location.origin;",
+   "new": "return true;"
+  },
+  {
+   "label": "the pinned page comes first",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return item.contextRole === 'current'; })[0] || pages[0];",
+   "new": "return item.contextRole === 'pinned'; })[0] || pages[0];"
+  },
+  {
+   "label": "without a page of its own there is no page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return item.contextRole === 'current'; })[0] || pages[0];",
+   "new": "return item.contextRole === 'current'; })[0];"
+  },
+  {
+   "label": "a file counts as the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return item.kind === 'page' && item.sourceUrl; });\n        var own",
+   "new": "return item.sourceUrl; });\n        var own"
+  },
+  {
+   "label": "the name of the site stays in every link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            pageMarkdown = pageMarkdown.split(_site).join('](/');\n",
+   "new": ""
+  },
+  {
+   "label": "a site whose name begins alike loses its name",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "new URL(_pageUrl()).origin + '/';",
+   "new": "new URL(_pageUrl()).origin;"
+  }
+ ]
+}

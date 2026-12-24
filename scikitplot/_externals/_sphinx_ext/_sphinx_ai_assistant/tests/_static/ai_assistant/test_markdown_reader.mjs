@@ -7,9 +7,9 @@ const js = fs.readFileSync(process.argv[2], 'utf8');
 let pass = 0, fail = 0;
 function t(name, ok, got) { if (ok) { console.log('ok - ' + name); pass++; } else { console.error('not ok - ' + name + (got === undefined ? '' : '\n    ' + JSON.stringify(got))); fail++; } }
 function take(name) { const from = js.indexOf('    function ' + name + '('); return js.slice(from, js.indexOf('\n    }\n', from) + 7); }
-const context = vm.createContext({ _generatedArtifactSafePath: (p) => (p.includes('..') ? '' : p) });
+const context = vm.createContext({ URL, window: {}, location: { href: 'https://docs.example/a/guide.html', origin: 'https://docs.example' }, _pageUrl: () => 'https://docs.example/a/guide.html', document: { getElementById: (id) => id === 'options' }, _generatedArtifactSafePath: (p) => (p.includes('..') ? '' : p) });
 const fences = js.slice(js.indexOf('    var _MD_FENCE_RE'), js.indexOf('\n', js.indexOf('    var _MD_FENCE_RE')) + 1);
-vm.runInContext(fences + ['_escapeHtml', '_parseCodeFenceInfo', '_mdPlain', '_mdToHtml'].map(take).join('\n'), context);
+vm.runInContext(fences + ['_escapeHtml', '_parseCodeFenceInfo', '_mdPlain', '_unescapeHtml', '_isOwnPage', '_wholeAddress', '_mdToHtml'].map(take).join('\n'), context);
 const md = context._mdToHtml;
 // Without our classes and what only the page needs: the form the specification uses.
 const plain = (text) => md(text).replace(/ class="[^"]*"| scope="col"| data-lang="[^"]*"| target="_blank" rel="noopener noreferrer"/g, '')
@@ -78,7 +78,7 @@ t('every beginning of an answer can be shown', broken === 0, broken);
 
 // Nothing of the text becomes a tag or an attribute.
 const allowed = /^<\/?(?:p|br|hr|h[1-6]|ul|ol|li|blockquote|pre|code|span|a|em|strong|del|div|table|thead|tbody|tr|th|td|input)(?: (?:class|start|href|target|rel|type|aria-label|role|tabindex|scope|data-lang|data-open|data-artifact-path)="[^"<>]*"| disabled| checked)*>$/;
-const bits = ['<img src=x onerror=a>', '"', "'", '`', '``', '```', '~~~', '\n', '\n\n', '*', '**', '_', '~~', '[', ']', '(', ')', '](', 'https://x.y/', 'javascript:', '|', '|-|-|', '- ', '1. ', '> ', '# ', '\\', '\\(', '\\)', '\\[', '\\]', '\x00', '\x00P0\x00', '\x00E60\x00', '&', '&lt;', '<br>', ' ', 'a', '    ', '[x] ', 'file="a.py" ', '!'];
+const bits = ['<img src=x onerror=a>', '"', "'", '`', '``', '```', '~~~', '\n', '\n\n', '*', '**', '_', '~~', '[', ']', '(', ')', '](', 'https://x.y/', 'javascript:', '/b.html', '../', '#options', '|', '|-|-|', '- ', '1. ', '> ', '# ', '\\', '\\(', '\\)', '\\[', '\\]', '\x00', '\x00P0\x00', '\x00E60\x00', '&', '&lt;', '<br>', ' ', 'a', '    ', '[x] ', 'file="a.py" ', '!'];
 let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
 let bad = null;
 for (let i = 0; i < 20000 && !bad; i++) {

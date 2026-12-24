@@ -2199,6 +2199,43 @@
         return /^https?:\/\//i.test(url) || /^\/[^/]/.test(url) || url === '/';
     }
 
+    /** The text that _escapeHtml was given. */
+    function _unescapeHtml(text) {
+        var signs = { lt: '<', gt: '>', quot: '"', '#039': "'", amp: '&' };
+        return String(text).replace(/&(lt|gt|quot|#039|amp);/g, function (_, name) { return signs[name]; });
+    }
+
+    /** Whether *address* is on the site of the page that is on the screen. */
+    function _isOwnPage(address) {
+        // Isolated, the panel is a page of another site.
+        if (window.AI_ASSISTANT_ISOLATION_BRIDGE) return false;
+        try { return new URL(address).origin === location.origin; } catch (_) { return false; }
+    }
+
+    /**
+     * The address of a link in an answer, or '' when it is not one. A short
+     * address leads to a page of the same site, never to another one.
+     *
+     * A model names files (``app.py``) and the headings of its own answer
+     * (``#step-2``) in the same way. Those are not pages, and stay text.
+     *
+     * @param {string} url
+     * @param {string} page  The page it starts from.
+     * @returns {string}
+     */
+    function _wholeAddress(url, page) {
+        if (/^https?:\/\//i.test(url)) return url;
+        try {
+            var from = new URL(page), to = new URL(url, from);
+            if (!/^https?:$/.test(to.protocol) || to.origin !== from.origin) return '';
+            if (url.charAt(0) === '#') {
+                return from.href.split('#')[0] === location.href.split('#')[0] &&
+                    document.getElementById(decodeURIComponent(url.slice(1))) ? to.href : '';
+            }
+            return /^\.{0,2}\//.test(url) || /\.html?$/.test(to.pathname) ? to.href : '';
+        } catch (_) { return ''; }
+    }
+
     /**
      * Parse *val* as a bounded integer, returning *fallback* when the value is
      * absent, non-numeric, non-finite, or outside [min, max].  Never throws.
@@ -2544,11 +2581,15 @@
     // per match, and nesting is limited.
     //
     // @param {string} text  Raw markdown string from the AI model.
+    // @param {string} [page]  The page the question was about: a short address
+    //                       in the answer starts there. By default this page.
+    // @param {boolean} [saved]  For a file, which is read somewhere else.
     // @returns {string}     Safe HTML string for innerHTML assignment on a
     //                       trusted wrapper element (never on user-controlled
     //                       target attributes).
-    function _mdToHtml(text) {
+    function _mdToHtml(text, page, saved) {
         if (!text) return '';
+        if (page === undefined) page = _pageUrl();
 
         var MAX_DEPTH = 16;
         var pieces = [];                 // finished HTML
@@ -2649,7 +2690,11 @@
         function link(url, label) {
             // `url` is escaped; put back "\_" and the like.
             url = url.replace(/\x00E(\d+)\x00/g, function (_, n) { return unescaped(n); });
-            return keep('<a href="' + url + '" target="_blank" rel="noopener noreferrer">') + label + '</a>';
+            var address = _wholeAddress(_unescapeHtml(url), page);
+            if (!address) return label;
+            // A page of this site opens in this tab, like every other link of it.
+            var here = !saved && _isOwnPage(address);
+            return keep('<a href="' + _escapeHtml(address) + '"' + (here ? '>' : ' target="_blank" rel="noopener noreferrer">')) + label + '</a>';
         }
 
         function bare(url) {
@@ -2725,7 +2770,7 @@
                 function (all, image, label, url) {
                     if (url === undefined) return bare(all);
                     if (!label) { if (!image) return all; label = 'image'; }
-                    return /^https?:\/\//i.test(url) ? link(url, label) : label;
+                    return link(url, label);
                 });
             return emphasis(s).replace(/&lt;br ?\/?&gt;/gi, '<br>').replace(/\n/g, '<br>');
         }
@@ -5709,6 +5754,13 @@
         } catch (_e) {
             _log('debug', 'page-context Markdown conversion failed', _e);
         }
+        // An address without the name of the site: a list of 900 links would
+        // otherwise be longer than the text around it. _wholeAddress() puts the
+        // name back, and it means the same page from every other one.
+        try {
+            var _site = '](' + new URL(_pageUrl()).origin + '/';
+            pageMarkdown = pageMarkdown.split(_site).join('](/');
+        } catch (_e) { /* a page without an address, such as a preview */ }
         var _cleaned = _stripInvisibleChars(pageMarkdown);
         var _redacted = _redactSecrets(_cleaned.text);
         return {
@@ -6127,6 +6179,13 @@
         // invisible surface, where an instruction can hide in plain sight of
         // the model and out of sight of the human reviewing the page.
         _stripInvisibleNodes(cloned);
+
+        // "../guide.html" says nothing where the text is pasted or sent to.
+        [['a', 'href'], ['img', 'src'], ['iframe', 'src']].forEach(function (kind) {
+            cloned.querySelectorAll(kind[0] + '[' + kind[1] + ']').forEach(function (el) {
+                try { el.setAttribute(kind[1], new URL(el.getAttribute(kind[1]), _pageUrl()).href); } catch (_) {}
+            });
+        });
 
         var ts = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced', emDelimiter: '*' });
         _applyConfiguredRules(ts);
@@ -18678,7 +18737,7 @@
 
             var tsAI = r.ts ? _htmlTimeFmt(r.ts) : '';
             var rendered = r.role === 'assistant'
-                ? _mdToHtml(String(r.text || ''))
+                ? _mdToHtml(String(r.text || ''), pageUrl, true)
                 : _escapeHtml(String(r.text || ''));
 
             var modelBadge = '';
@@ -42705,6 +42764,12 @@
         var body = document.createElement('div');
         body.className = 'ai-assistant-panel-body';
         body.id = 'ai-assistant-panel-body';
+        body.addEventListener('click', function (event) {
+            var link = event.target.closest && event.target.closest('a[href]');
+            // A place on this page, behind a panel that leaves nothing to see of it.
+            if (link && link.hash && link.href.split('#')[0] === location.href.split('#')[0] &&
+                    !link.target && panel.offsetWidth > window.innerWidth * 0.8) minimizeAIPanel();
+        });
         // aria-live="polite" — screen readers announce new content (AI replies,
         // typing indicators) without interrupting the user's current speech.
         // "polite" is correct here; "assertive" would be intrusive.
@@ -48416,6 +48481,14 @@
         return index >= 0 ? _transcript[index] : null;
     }
 
+    /** The page that went along with a question; without one, this page. */
+    function _askedAbout(question) {
+        var sent = question && question.resources && question.resources.items || [];
+        var pages = sent.filter(function (item) { return item.kind === 'page' && item.sourceUrl; });
+        var own = pages.filter(function (item) { return item.contextRole === 'current'; })[0] || pages[0];
+        return own ? own.sourceUrl : _pageUrl();
+    }
+
     function _renderBubble(body, text, role, question, ts, canonicalText, turnMeta) {
         // An answer that was shown while it was written is in the page already.
         var grown = role === 'assistant' && turnMeta && turnMeta.bubble;
@@ -48436,7 +48509,7 @@
             // Render markdown for assistant replies — safe because _mdToHtml
             // escapes all text before applying pattern replacements and only
             // emits known-safe tags.  bubble is NOT user-controlled.
-            if (!grown) bubble.innerHTML = _mdToHtml(text);
+            if (!grown) bubble.innerHTML = _mdToHtml(text, _askedAbout(question));
             // Elided, not omitted: copy/share/export rehydrate through
             // _bubbleRawText, so fidelity is unchanged and the bytes are held once.
             bubble.setAttribute('data-raw', _elideFileBodiesForRaw(text));

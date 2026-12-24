@@ -8,8 +8,8 @@ let pass = 0, fail = 0;
 function t(name, got, want) { if (got === want) { console.log('ok - ' + name); pass++; } else { console.error('not ok - ' + name + '\n  got  ' + got + '\n  want ' + want); fail++; } }
 const cut = (start, end) => { const a = js.indexOf(start); if (a < 0) throw new Error('not found: ' + start); return js.slice(a, js.indexOf(end, a)); };
 const fn = (name) => cut(`    function ${name}(`, '\n    }\n') + '\n    }\n';
-const c = vm.createContext({ console, _generatedArtifactSafePath: (path) => path });
-vm.runInContext(fn('_escapeHtml') + fn('_parseCodeFenceInfo') + cut('    var _MD_FENCE_RE', '\n') + '\n' + fn('_mdOpenCode') + fn('_mdPlain') + fn('_mdSettled') + fn('_mdToHtml'), c);
+const c = vm.createContext({ console, URL, window: {}, location: { origin: '' }, _pageUrl: () => '', _generatedArtifactSafePath: (path) => path });
+vm.runInContext(fn('_escapeHtml') + fn('_unescapeHtml') + fn('_isOwnPage') + fn('_wholeAddress') + fn('_parseCodeFenceInfo') + cut('    var _MD_FENCE_RE', '\n') + '\n' + fn('_mdOpenCode') + fn('_mdPlain') + fn('_mdSettled') + fn('_mdToHtml'), c);
 
 // ── What is finished ────────────────────────────────────────────────────────
 

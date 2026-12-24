@@ -32,7 +32,7 @@ const fenceInfo = info => {
 };
 const safePath = v => String(v).includes('..') ? '' : String(v);
 const md = new Function('_escapeHtml','_parseCodeFenceInfo','_generatedArtifactSafePath','_highlightCode','_langLabel',
-  /^    var _MD_FENCE_RE = .*$/m.exec(src)[0] + extract('_mdPlain') + extract('_mdToHtml') + '\nreturn _mdToHtml;')(
+  /^    var _MD_FENCE_RE = .*$/m.exec(src)[0] + extract('_mdPlain') + 'var _pageUrl = () => "", window = {};' + extract('_unescapeHtml') + extract('_isOwnPage') + extract('_wholeAddress') + extract('_mdToHtml') + '\nreturn _mdToHtml;')(
   s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
   fenceInfo, safePath, c => c, l => l);
 const elide = new Function('_parseCodeFenceInfo','_generatedArtifactSafePath','_RAW_FILE_MARKER_PREFIX','_RAW_FILE_MARKER_SUFFIX','_RAW_ELIDE_MIN_CHARS',
