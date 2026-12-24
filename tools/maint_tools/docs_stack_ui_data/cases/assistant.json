@@ -360,7 +360,8 @@
     "see | button: Try a different model",
     "click | button: Ask again",
     "wait | 2",
-    "count | css: .ai-assistant-panel-bubble--user | 2"
+    "count | css: .ai-assistant-panel-bubble--user | 1",
+    "says | css: .ai-assistant-panel-answer-end | reached the length limit before it wrote an answer"
    ]
   },
   {
