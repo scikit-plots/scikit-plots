@@ -1,4 +1,5 @@
 {# "Was This Helpful?" One press on a thumb sends that answer. The arrow opens the form with eleven faces, a text and a name: rating.js. #}
+{% from "learn/who.html" import who %}
 {% macro thumb(value, label, count, side, path) %}
 {% set number %}<span class="learn-rating-count" data-side="{{ side }}" aria-hidden="true">{{ count }}</span>{% endset %}
 <button type="button" data-rate="{{ value }}" aria-pressed="false" aria-label="{{ label }}: {{ count }} {{ 'reader' if count == '1' else 'readers' }}" title="{{ label }}: one press sends this answer">{% if side == 'left' %}{{ number }}{% endif %}<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="{{ path }}"></path></svg><span class="learn-rating-word" aria-hidden="true">{{ label }}</span>{% if side == 'right' %}{{ number }}{% endif %}</button>

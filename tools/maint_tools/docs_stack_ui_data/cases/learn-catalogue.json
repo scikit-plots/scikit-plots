@@ -113,6 +113,23 @@
    ]
   },
   {
+   "id": "catalogue.who-wrote-a-topic",
+   "title": "A topic that a model wrote says so below its first text, and no other topic does",
+   "kind": "normal",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "why": "Before, a new topic said Contributed by Ada when Ada had only sent it.",
+   "steps": [
+    "open | topics",
+    "click | link: Walnut",
+    "says | css: .learn-overview | Written by AI (Small-1), proposed by Ada",
+    "open | topics",
+    "click | link: Willow",
+    "says | css: .learn-overview | How to know the willow",
+    "not-says | css: .learn-overview | Written by"
+   ]
+  },
+  {
    "id": "catalogue.newest-first",
    "title": "The newest topic of all stands first",
    "kind": "edge",

@@ -13,7 +13,10 @@ import copy
 import hashlib
 from decimal import ROUND_HALF_UP, Decimal
 
-from ._schema import canonical_bytes
+from ._schema import PROVENANCE, LearnValidationError, canonical_bytes
+
+#: Texts that a model wrote. A person may have changed one of the second kind.
+AI_AUTHORSHIP = frozenset({"ai-generated", "ai-assisted"})
 
 
 def generation_identifier(*, section_id, created_at, body, provenance=None):
@@ -36,13 +39,51 @@ def generation_identifier(*, section_id, created_at, body, provenance=None):
     return "generation-" + digest
 
 
-def project_section_v1_generation(subject, section):
-    """Project one current ``learn.section.v1`` section into generation history."""
+def draft_provenance(draft):
+    """
+    Return what a draft says about who wrote it.
+
+    Parameters
+    ----------
+    draft : dict
+        A draft of a studio. The facts stand in its ``provenance``, or in the draft
+        itself (the overview of a page).
+
+    Returns
+    -------
+    dict
+        The facts of ``_schema.PROVENANCE`` that it has. Everything else that a studio
+        noted stays out, because this becomes public.
+    """
+    source = draft.get("provenance")
+    if not isinstance(source, dict):
+        source = draft
+    result = {}
+    for key, limit in PROVENANCE.items():
+        if isinstance(source.get(key), str):
+            result[key] = source[key].strip()
+            if len(result[key]) > limit:
+                raise LearnValidationError(f"draft.provenance.{key}: exceeds limit")
+    return result
+
+
+def first_generation(subject, section, provenance):
+    """
+    Return the text of a section as the first entry of its history, or None without a text.
+
+    Parameters
+    ----------
+    subject : dict
+        The record. The text is as old as it is.
+    section : dict
+        A section without a history.
+    provenance : dict
+        Who wrote the text.
+    """
     body = str(section.get("body", ""))
     if not body.strip():
         return None
     created_at = subject.get("created_at") or "1970-01-01T00:00:00Z"
-    provenance = {"authorship": "legacy-import"}
     generation = {
         "id": generation_identifier(
             section_id=section["id"],
@@ -62,6 +103,11 @@ def project_section_v1_generation(subject, section):
     return generation
 
 
+def project_section_v1_generation(subject, section):
+    """Project one current ``learn.section.v1`` section into generation history."""
+    return first_generation(subject, section, {"authorship": "legacy-import"})
+
+
 def section_generation_id(subject, section):
     """Return one canonical feedback target, or ``""`` for no accepted text."""
     active = section.get("active_generation_id")
@@ -78,7 +124,7 @@ def byline(section):
     Parameters
     ----------
     section : dict
-        A section of a record, or one generation of it.
+        A section of a record, one generation of it, or the record itself.
 
     Returns
     -------
@@ -94,10 +140,14 @@ def byline(section):
     provenance = row.get("provenance", {})
     authorship = provenance.get("authorship", "")
     return {
-        "by_ai": authorship in {"ai-generated", "ai-assisted"},
+        "by_ai": authorship in AI_AUTHORSHIP,
         "edited": authorship == "ai-assisted",
         "model": provenance.get("model", ""),
-        "names": [name for name in row.get("contributors", ()) if name != "Anonymous"],
+        "names": [
+            name
+            for name in row.get("contributors", row.get("authors", ()))
+            if name != "Anonymous"
+        ],
         "date": row.get("created_at", "")[:10],
     }
 

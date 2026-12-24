@@ -1,0 +1,104 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+    "-k",
+    "new_ or person_wrote or who_wrote or publication or shows_its_sources"
+  ],
+  "mutations": [
+    {
+      "label": "a new record does not say who wrote it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "        subject.update(made)\n",
+      "new": ""
+    },
+    {
+      "label": "the texts of a new record do not say who wrote them",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "            if generation:\n                section[\"generations\"]",
+      "new": "            if False:\n                section[\"generations\"]"
+    },
+    {
+      "label": "everything is called AI",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "if made.get(\"authorship\") in AI_AUTHORSHIP else {}",
+      "new": "if True else {}"
+    },
+    {
+      "label": "a new record loses its summary",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "    if summary and first not in",
+      "new": "    if False and first not in"
+    },
+    {
+      "label": "the summary stands twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "if summary and first not in {row[\"id\"] for row in sections}:",
+      "new": "if summary:"
+    },
+    {
+      "label": "an empty summary makes a part",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "if summary and first not in",
+      "new": "if first not in"
+    },
+    {
+      "label": "the summary comes last",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "        sections.insert(\n            0,",
+      "new": "        sections.insert(\n            len(sections),"
+    },
+    {
+      "label": "what a studio noted becomes public",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+      "old": "    for key, limit in PROVENANCE.items():\n        if isinstance(source.get(key), str):",
+      "new": "    for key, limit in {**PROVENANCE, 'base_revision': 200}.items():\n        if isinstance(source.get(key), str):"
+    },
+    {
+      "label": "a fact of any length is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+      "old": "if len(result[key]) > limit:",
+      "new": "if False:"
+    },
+    {
+      "label": "any fact is accepted in a file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "    if set(value) - set(PROVENANCE):",
+      "new": "    if False:"
+    },
+    {
+      "label": "a prompt does not say who wrote it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        made[\"provenance\"] = checked_provenance(",
+      "new": "        made[\"other\"] = checked_provenance("
+    },
+    {
+      "label": "the page does not show who wrote a record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+      "old": "{% if byline.by_ai|default(false) %}",
+      "new": "{% if false %}"
+    },
+    {
+      "label": "the first card claims a person when nothing is known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+      "old": "{% if byline.by_ai|default(false) %}",
+      "new": "{% if true %}"
+    },
+    {
+      "label": "an overview does not say who wrote it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "                \"authorship\": \"ai-generated\",\n                **draft_provenance(draft),",
+      "new": "                **draft_provenance(draft),"
+    }
+  ]
+}

@@ -41,6 +41,8 @@ NEWEST = date(2026, 10, 14)
 OLIVE = {"title": "شجرة الزيتون", "summary": "شجرة دائمة الخضرة (Olea europaea) تعيش مئات السنين."}
 #: Every case fails when content of a page runs as a script.
 ASH = {"summary": "How to know the ash. </td></tr></table><img src=x onerror=\"window.__canary=1\">"}
+#: As a topic is published that a model wrote.
+WALNUT = {"authors": ["Ada"], "provenance": {"authorship": "ai-generated", "model": "lab/Small-1"}}
 LONG = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft"
 PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#486"/></svg>'
 
@@ -53,7 +55,7 @@ def records():
         text = {"title": name, "summary": f"How to know the {word} by its leaves, bark and fruit."}
         out.append({"kind": "topic", "id": f"topic-{word}", "created_at": f"{day}T08:00:00Z",
                     "domains": ["trees", "poisonous"] if name == "Yew" else ["trees"], "related": [],
-                    "sections": [], **text, **{"Ash": ASH, "Olive": OLIVE}.get(name, {})})
+                    "sections": [], **text, **{"Ash": ASH, "Olive": OLIVE, "Walnut": WALNUT}.get(name, {})})
     for number, title in enumerate(("Planting a tree", "Reading the rings"), 1):
         out.append({"kind": "video", "id": f"video-tree-{number}", "created_at": f"2026-10-0{number}T09:00:00Z",
                     "title": title, "summary": "A short film.", "domains": ["trees"], "related": ["topic-yew"], "sections": [],

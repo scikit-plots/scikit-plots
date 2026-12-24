@@ -57,7 +57,7 @@ next one. The engine must not know the subject.
 | 1 | The JSON in Git is the only source. Pages are made from it, and the same input gives the same files. | Anybody can check, copy and rebuild it, in ten years as well. | `test__materialize.py` |
 | 2 | A build asks no model and no server for content. | It works offline, costs nothing and cannot change by itself. | [`AI_LEARN.md`](AI_LEARN.md), "Safe editing rules" |
 | 3 | The site is complete without AI. A model adds something, it never carries something. | Services end, cost money and refuse. | `learn.rating-no-service`, `learn.offline` |
-| 4 | Nothing becomes public before a person has looked. What AI wrote says so. | A model can be wrong with confidence. | `test__publication.py`, `test__disclosure_markers.py` |
+| 4 | Nothing becomes public before a person has looked. What AI wrote says so. | A model can be wrong with confidence. | `test__publication.py`, `test__disclosure_markers.py`, `catalogue.who-wrote-a-topic` |
 | 5 | Nothing is made up. A gap, a failure and a missing source are said as they are, and an answer names its records. | One invented source costs the trust in all others. | `learn.cut-reply`, `learn.no-text` |
 | 6 | What somebody typed, made or paid for is not lost: not by a press, a reload, a second tab or a failure. | It cannot be made again. | `test_draft_store_js.py`, `learn.draft-after-reload` |
 | 7 | Nothing leaves the browser before a press that says so. Keys are at the proxy, never in a page, a record or a setting. | A page is public, and so is its source. | `test__credentials.py`, `learn.secret-in-draft` |

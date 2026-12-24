@@ -1,4 +1,4 @@
-{% macro who(row) %}{% if row.by_ai %}Written by AI{% if row.model %} (<span title="{{ row.model|e }}">{{ row.model.split('/')[-1]|e }}</span>){% endif %}{% if row.edited %} and edited by a person{% endif %}{% if row.names %}, proposed by {{ row.names|join(', ')|e }}{% endif %}{% else %}Contributed by {{ (row.names or ['Anonymous'])|join(', ')|e }}{% endif %}{% if row.date %} · <time datetime="{{ row.date|e }}">{{ row.date|e }}</time>{% endif %}{% endmacro %}
+{% from "learn/who.html" import who %}
 {% set writable = spec.generation.mode|default('none') == 'chat' %}
 {% set references = citations|length ~ ' reference' ~ ('' if citations|length == 1 else 's') ~ ' attached.' %}
 {% if citations %}{% include "learn/evidence-review.html" %}{% endif %}

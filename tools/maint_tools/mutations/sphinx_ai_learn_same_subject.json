@@ -15,7 +15,7 @@
     {
       "label": "identity rule disabled",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "    if kind not in _SUMMARY_SECTION or not key:\n        return None\n",
+      "old": "    if kind not in SUMMARY_SECTION or not key:\n        return None\n",
       "new": "    return None\n"
     },
     {
@@ -68,9 +68,9 @@
     },
     {
       "label": "source summary into wrong section",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "_SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"overview\"}\n",
-      "new": "_SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"summary\"}\n"
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"overview\"}\n",
+      "new": "SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"summary\"}\n"
     },
     {
       "label": "tree revision not validated",

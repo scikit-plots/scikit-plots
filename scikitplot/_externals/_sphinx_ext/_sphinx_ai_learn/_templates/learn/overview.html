@@ -1,6 +1,7 @@
 <div class="learn-overview" data-overview>
 <div class="learn-meta"><span>{{ subject.kind|capitalize|e }}</span>{% for tag in subject.domains %}<span class="learn-tag">#{{ tag|e }}</span>{% endfor %}</div>
 <p>{{ subject.summary|e }}</p>
+{% if byline.by_ai|default(false) %}{% from "learn/who.html" import who %}<p class="learn-meta learn-byline">{{ who(byline) }}</p>{% endif %}
 <div class="learn-meta"><span>{{ sources|length }} source{{ '' if sources|length == 1 else 's' }}</span><span>Revision {{ revision|e }}</span><span>Review source evidence per section</span></div>
 {% include "learn/overview-actions.html" %}
 {% if subject.url|default('') %}<p><a href="{{ subject.url|default('')|e }}" rel="noopener noreferrer" target="_blank">{{ 'Open original source' if subject.kind == 'source' else 'Open resource' }} ↗</a></p>{% endif %}
