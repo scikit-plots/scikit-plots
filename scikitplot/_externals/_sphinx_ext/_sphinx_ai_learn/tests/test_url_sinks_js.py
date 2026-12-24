@@ -51,6 +51,7 @@ SINKS = {
     ("explorer.js", "src", "address"): "the catalog of this site; its address is written by the build",
     ("explorer.js", "href", "link"): "safeHref(value, root)",
     ("explorer.js", "src", "link"): "safeHref(value, root)",
+    ("explorer.js", "href", "safeHref(url.href)"): "the list of another kind; its address is written by the build, and the question is a parameter",
     ("explorer.js", "src", "safeHref(value"): "safeHref(value, root)",
     ("generation-ui.js", "src", "address"): "blob: URL from URL.createObjectURL (the picture on a card)",
     ("generation-ui.js", "href", "href"): "safeWorkflowUrl(): https://github.com/<owner>/<repo>/actions/runs/<id> only",

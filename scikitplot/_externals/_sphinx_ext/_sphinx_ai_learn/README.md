@@ -33,7 +33,6 @@ extensions += ["_sphinx_ext._sphinx_ai_learn"]
 ai_learn_content_root = "learn-ai"
 ai_learn_site_id = "scikit-plots-learn"
 ai_learn_runtime = "assistant"  # or "none", or "endpoint" (below)
-ai_learn_explorer_search_variant = "pill-overflow"  # or "classic"
 ai_learn_show_more = (
     "press-then-scroll"  # or "press", "scroll", or one for each kind of list
 )
@@ -116,7 +115,9 @@ the kept answer or a button. Answers are entries of the reader's drafts, on this
 question, ask on below an answer, save it as Markdown and bookmark it. Without an AI service the questions can be
 copied. A site needs no setting and no file for it.
 
-*Explore a topic* stands above every record (`explore.js`). **Search** takes a word, a question in ordinary words or
+*Explore a topic* stands above every record, on the start page of AI Learn and, with the name of the list, above
+every list (`search.html`, `explore.js`). `.. ai-topic-search::` puts it on any other page, for example the first page
+of a site. **Search** takes a word, a question in ordinary words or
 the address of a source, and shows the records that are about it, the best one first, and then what the best one is
 linked to. It runs in the page and asks no model. It knows no subject: what counts is how rare a word is among the
 records of the site, so it works for owls and fire drills as for regression. A record with less than half of the
@@ -126,11 +127,16 @@ question is only offered as near, and words that no record has are named.
   records about the question. They are numbered below the answer. Where no model can answer, there is only *Search*.
 - **Nothing found** gives no answer. The reader can start the topic, or add the source, with the question or the
   address filled in (`#idea=`, `#address=`), if the site has that page, or search the whole site.
+- **An address** finds its source. The same page in another version (`/stable/` for `/1.9/`) is named as nearly the
+  same, so that nobody describes a source twice.
+- **A word that most records have**, like *data* on a site about data, makes a record fit only when it stands in the
+  title.
 - **Recent** opens with the empty field: the questions that were answered on this device, each with its page. A search
   leaves nothing behind.
 
 The records come from `_static/learn-records.js`, written at the end of a build with the texts of all records and read
-once, when somebody searches. The small words of a question (how, which) come from the search of Sphinx for the
+once, when somebody searches. With 5,000 records of 2.4 KB they are 12 MB, 4 MB as sent; the first search then takes
+0.6 seconds on a desktop computer, each further one 0.02. The small words of a question (how, which) come from the search of Sphinx for the
 language of the site, and a list of English ones in `_explorer.py`.
 
 Below the questions a reader can have 1 to 100 more written (`questions.js`), in groups of 5 or 10 because a model
@@ -176,28 +182,27 @@ Repository JSON uses five source contracts:
 `learn.catalog.v3` is only the validated normalized in-memory graph assembled
 from that JSON tree. There is no repository `catalog.json` input.
 
-### Shared index explorer mastheads
+### Heading of the prompt and skill libraries
 
-Index/library `learn.page.v1` documents may declare an `explorer_header` object
-with exactly two bounded plain-text fields, `kicker` and `title`. The materializer
+The page of all prompts and the page of all skills may declare an `explorer_header`
+object with exactly two bounded plain-text fields, `kicker` and `title`. The materializer
 projects that object to the shared `ai-index-explorer-header` directive. The
 renderer owns the Bookmarks/Collections routes, so canonical JSON cannot inject
-link targets and every supported index uses one responsive, accessible masthead
-contract. Create-action labels remain canonical through `create_label`.
+link targets. Create-action labels remain canonical through `create_label`, on every index.
 
 ```json
 {
-  "create_label": "Create a Topic",
+  "create_label": "Create a Skill",
   "explorer_header": {
-    "kicker": "Topic explorer",
-    "title": "Trending Topics"
+    "kicker": "Topic Skill",
+    "title": "Exploring Skills"
   }
 }
 ```
 
-`explorer_header` is accepted only on explorer/media-gallery/prompt-library/
-skill-library page views; unsupported views and unknown nested fields fail
-validation rather than being ignored.
+A list of records has a box that says what the list is, so it shows no such heading. The
+field may still stand in the JSON of a list until both sites have taken it out. Other views
+and unknown nested fields fail validation.
 
 ### Optional Sphinx-Design page grids
 
@@ -530,16 +535,20 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
   The kinds are those of `KINDS`, and `prompt`, `skill` and `library` (bookmarks and collections).
 - **A row** is written by `explorer-row.html` or `explorer-card.html`. The same template, empty, is what the browser
   fills for the other records; `test_the_browser_makes_the_rows_of_the_build` compares the two for every kind.
-- **A search** finds the records that have all its words, in any order and place: title, summary, category,
-  publisher, format, status. Capital letters and accents make no difference.
+- **The box** above the list is *Explore a topic* with the name of the list. What is found stands in the list: first
+  the records that have what was typed, also a part of a word, in any order and place (title, summary, category,
+  publisher, format, status, address of the source), then those whose texts are about it. Capital letters and accents
+  make no difference. A question is put in the order of the best match, until the reader chooses another order.
+- **Below the list** stand the lists of other kinds that have something, with their numbers, and what can be done next:
+  *Research*, start the topic or the open problem, add the source, make the missing video from its topic. If only a
+  filter hides a match, the list says so.
+- **Without the texts** (no connection) the list searches titles and summaries, says that, and claims no gap.
 - **The address** says what is shown and can be shared: `?find=`, `category`, `timeframe`, `sort`, `dir`. Not `q`:
   the search of Sphinx takes that name on every page. The older `q` is still read.
 - **A video** shows its film: on YouTube only where the site has `ai_learn_media = True`, as a file always.
   A whiteboard shows its first picture.
 
-`ai_learn_explorer_search_variant` chooses the look of the search field, `pill-overflow` (default) or `classic`;
-`classic` retains the rounded-rectangle field with a chevron. One `ai-topic-explorer` can choose its own with
-`:search-variant:`. Behavior is the same in both; do not add a second controller or a list for one kind.
+There is one box and one list for all kinds; do not add a second controller or a list for one kind.
 
 ### Shared generation context chooser
 

@@ -114,7 +114,6 @@ def test_documented_core_config_names_exist_in_source_registration() -> None:
             "ai_learn_content_root",
             "ai_learn_site_id",
             "ai_learn_runtime",
-            "ai_learn_explorer_search_variant",
             "ai_learn_show_more",
             "ai_learn_media",
             "ai_learn_buttons_ratings",

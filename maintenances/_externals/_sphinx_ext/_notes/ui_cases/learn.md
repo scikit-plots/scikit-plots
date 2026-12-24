@@ -8,9 +8,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *topics*
-2. Type into the searchbox **Search**: `gaussian`
+2. Type into the searchbox **Explore topics**: `gaussian`
 3. Press the key `Enter`
-4. → `section#topics` says `1 topic matches “gaussian”`
+4. → `section#topics` says `1 topic for “gaussian”`
 5. → `section#topics` says `Gaussian Processes`
 6. → `section#topics` does not say `Bayesian linear regression`
 
@@ -407,14 +407,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.filter</code> (normal) More search options: a category, then reset</summary>
+<details><summary><code>learn.filter</code> (normal) Filter and sort: a category, then reset</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
-2. Press the button **More search options**
+2. Press the button **Filter and sort**
 3. Choose `Machine Learning` in the field **Category…**
-4. Press `[data-explorer-search]`
+4. Press the button **Explore →**
 5. → the address contains `category=`
 6. Press the button **Clear search and filters**
 7. → `section#topics` says `Bayesian Regression`
@@ -738,6 +738,61 @@ End`
 5. → `.learn-answer h1` is visible
 6. → `.learn-answer` says `Back to Gaussian Processes`
 7. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.list-question</code> (normal) Ask a list in ordinary words, and go on to the list of another kind</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+A list is where a reader arrives with a question. Nothing but the search runs, and no model is asked.
+
+1. Open the page *topics*
+2. Type into the searchbox **Explore topics**: `How do Gaussian processes give uncertainty?`
+3. Press the button **Explore →**
+4. → `[data-explorer-status]` says `for “How do Gaussian processes give uncertainty?”`
+5. → `.learn-topic-row` says `Gaussian Processes`
+6. → `.learn-list-also` says `Also about this`
+7. → 0 request(s) went to the chat service since the page was opened
+8. Press `.learn-list-also a:has-text('source')`
+9. → the searchbox **Explore sources** holds `How do Gaussian processes give uncertainty?`
+10. → `.learn-topic-row` says `Gaussian Processes`
+11. Go back in the browser
+12. → the searchbox **Explore topics** holds `How do Gaussian processes give uncertainty?`
+13. → `.learn-topic-row` says `Gaussian Processes`
+
+</details>
+
+<details><summary><code>learn.list-research</code> (normal) Research from a list, then back to what the list found</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *topics*
+2. Type into the searchbox **Explore topics**: `How do Gaussian processes give uncertainty?`
+3. Choose `Research` in the field **Mode**
+4. → 0 request(s) went to the chat service since the page was opened
+5. Press the button **Explore →**
+6. → `.learn-answer h1` is visible
+7. → `.learn-answer` says `Back to Gaussian Processes`
+8. → 1 request(s) went to the chat service since the page was opened
+9. Open the page *topics*
+10. Press the searchbox **Explore topics**
+11. → `[data-recent]` says `How do Gaussian processes give uncertainty?`
+12. Press the key `Escape`
+13. → `[data-recent]` is not visible
+
+</details>
+
+<details><summary><code>learn.home-question</code> (normal) Ask on the start page of AI Learn</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *learn home*
+2. Type into the searchbox **Explore a topic**: `How do Gaussian processes give uncertainty?`
+3. Press the button **Explore →**
+4. → `[data-topic-search]` says `Gaussian Processes`
+5. Press `[data-topic-search] .learn-explore-title`
+6. → `h1` says `Gaussian Processes`
 
 </details>
 
@@ -1159,6 +1214,37 @@ The public template has no AI service.
 4. Press the button **Explore →**
 5. → `[data-topic-search]` says `Gaussian Processes`
 6. → the button **Research this question** is not visible
+
+</details>
+
+<details><summary><code>learn.list-nothing</code> (edge) Nothing is found in a list: the topic can be started with the question</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *topics*
+2. Type into the searchbox **Explore topics**: `What is a volcano?`
+3. → `[data-explorer-status]` says `No topic is about “What is a volcano?” yet.`
+4. → there are 0 of `.learn-topic-row`
+5. → the link **Create a topic** is inside the window and nothing covers it
+6. Press the link **Create a topic**
+7. → `[data-record-brief]` holds `What is a volcano?`
+
+</details>
+
+<details><summary><code>learn.list-address</code> (edge) The address of a source in another version, then one that is new</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+Nobody describes a source a second time because its address says stable instead of 1.9.
+
+1. Open the page *sources*
+2. Type into the searchbox **Explore sources**: `https://scikit-learn.org/stable/modules/linear_model.html`
+3. → `[data-explorer-status]` says `One source is nearly the same`
+4. → `.learn-topic-row` says `scikit-learn: Linear Models`
+5. Type into the searchbox **Explore sources**: `https://trees.example/oak`
+6. → `[data-explorer-status]` says `This address is not one of the sources yet.`
+7. Press the link **Create a source**
+8. → `[data-generation-context-url]` holds `https://trees.example/oak`
 
 </details>
 

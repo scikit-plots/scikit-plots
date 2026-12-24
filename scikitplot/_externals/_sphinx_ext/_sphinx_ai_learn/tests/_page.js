@@ -163,7 +163,9 @@ class Element extends withPlace(Parent) {
     else this.typed = String(value);
   }
   get elements() {
-    const fields = this.querySelectorAll('*').filter(node => ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(node.tagName));
+    // A field also belongs to the form that it names, wherever it stands.
+    const kinds = 'input, textarea, select, button', named = this.id ? this.ownerDocument.querySelectorAll(kinds).filter(node => node.getAttribute('form') === this.id) : [];
+    const fields = [...this.querySelectorAll(kinds).filter(node => !node.hasAttribute('form')), ...named];
     return Object.assign(fields, Object.fromEntries(fields.filter(node => node.name).map(node => [node.name, node])));
   }
   focus() { if (!this.disabled && !away(this)) this.ownerDocument.activeElement = this; }
