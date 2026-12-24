@@ -107,7 +107,6 @@
    "title": "A rating whose comment holds a mail address is not sent before the reader was asked",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-rating-is-sent-without-the-privacy-question.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -124,7 +123,22 @@
     "wait | 0.5",
     "click | button: Send to the maintainers",
     "wait | 1",
-    "sent | feedback | 0"
+    "sent | feedback | 0",
+    "reachable | button: Do not send",
+    "click | button: Do not send",
+    "wait | 0.5",
+    "sent | feedback | 0",
+    "click | button: Send to the maintainers",
+    "wait | 0.5",
+    "click | button: Redact & continue",
+    "wait | 1",
+    "sent | feedback | 1",
+    "not-sent-text | feedback | jane.roe",
+    "sent-text | feedback | What is an axis?"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
    ]
   },
   {

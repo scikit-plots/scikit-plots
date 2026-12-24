@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_rating_is_private"
+  ],
+  "mutations": [
+    {
+      "label": "sent although the reader said no",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (left || review.action === 'cancel') {",
+      "new": "if (left) {"
+    },
+    {
+      "label": "the redacted text is thrown away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Object.assign({}, payload, review.value)",
+      "new": "payload"
+    },
+    {
+      "label": "the comment is not looked at",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer: payload.answer, message: payload.message }",
+      "new": "answer: payload.answer }"
+    },
+    {
+      "label": "sent from a chat that was left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (left || review.action === 'cancel') {",
+      "new": "if (review.action === 'cancel') {"
+    },
+    {
+      "label": "a rating that was kept back is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_ratingsKeptBack.add(detail.feedbackId);\n                if (!left",
+      "new": "\n                if (!left"
+    },
+    {
+      "label": "a change opens a second review",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "payload, review.value), active,",
+      "new": "payload, review.value), null,"
+    },
+    {
+      "label": "the chat that is open now is drawn again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!left && typeof onResult",
+      "new": "if (typeof onResult"
+    },
+    {
+      "label": "a broken question is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_error({ status: 0, message: 'The check for private data failed. Nothing was sent.' });",
+      "new": ""
+    }
+  ]
+}

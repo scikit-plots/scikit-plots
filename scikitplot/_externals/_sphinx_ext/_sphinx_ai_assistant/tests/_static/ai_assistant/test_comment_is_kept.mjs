@@ -27,7 +27,7 @@ function page(tab = {}, { answers = 2, config = {} } = {}) {
     '_feedbackLineageFromPrior', '_ratingsToKeep', '_saveRatingsInTab', '_saveFeedbackState', '_loadFeedbackState', '_takeRatings', '_saveTyped'];
   p.run = shipped(src, names, { window: { crypto: { randomUUID: () => 'id-' + ++ids } }, _cfg: () => ({ panelFeedbackOptions: FACES, ...config }), Set,
     document: { createElement: (tag) => new Node(tag), querySelectorAll: () => [], querySelector: (what) => p.blocks[/index="(\d+)"/.exec(what)[1]] || null },
-    _feedbackStore: {}, _feedbackGivenSet: new Set(), _unsavedComments: {}, _commentWasTyped: false, _FEEDBACK_LINEAGE_MAX_IDS: 1000, _CONTRIBUTION_NOTE_MAX_CHARS: 2000, _FEEDBACK_STATE_KEY: 'ratings', _FEEDBACK_DEFAULTS: FACES,
+    _feedbackStore: {}, _feedbackGivenSet: new Set(), _unsavedComments: {}, _ratingsKeptBack: new Set(), _commentWasTyped: false, _FEEDBACK_LINEAGE_MAX_IDS: 1000, _CONTRIBUTION_NOTE_MAX_CHARS: 2000, _FEEDBACK_STATE_KEY: 'ratings', _FEEDBACK_DEFAULTS: FACES,
     _sessionId: 's', _transcript: [1], _persistEnabled: () => true, _ssGet: (k) => tab[k] ?? null, _ssSet: (k, v) => { tab[k] = v; return true; }, _ssDel: (k) => { delete tab[k]; },
     _redactSecrets: (text) => ({ text, findings: /sk-/.test(text) ? [1] : [] }), _contributionQaAtIndex: (i) => i < answers, _getConversationId: () => 'chat', _keepOpenChat: () => { p.kept++; }, _saveDraft() { p.drafted = true; },
     _deriveDefaultScale: () => [-1, 0, 1], _getFeedbackTier: () => 1, _buildModelInfo: () => null, _sanitizePage: (x) => x, _pageUrl: () => 'p', _dispatchFeedbackIntegrationEvent() {}, _getActiveFeedbackReview: () => null, _feedbackReviewEnabled: true,
