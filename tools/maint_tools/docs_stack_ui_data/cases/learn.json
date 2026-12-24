@@ -284,14 +284,83 @@
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "fill | css: [data-publication-credit] | sample:refuse",
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
+    "fill | css: [data-publication-credit] | sample:refuse",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | Publication failed; this draft is still local.",
     "disabled | button: Open pull request",
     "says | css: [data-studio-status] | Refused",
     "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.what-becomes-public",
+   "title": "Before a text is sent, its author sees what becomes public; the wish for the model is not, until the author says so",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "A wish can hold something private, and it went to the public pull request service without a word.",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-generate]",
+    "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
+    "not-see | css: [data-section=summary] [data-publication-box]",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section=summary] [data-publication-recipe] | Bayesian Regression",
+    "says | css: [data-section=summary] [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-section=summary] [data-publication-instruction] | For my sister Ada",
+    "readable | css: [data-section=summary] [data-publication-box]",
+    "click | css: [data-section=summary] [data-section-ai-publish]",
+    "says | css: [data-section=summary] [data-section-ai-publication-status] | Publication queued",
+    "sent-text | publication | context_ids",
+    "not-sent-text | publication | my sister",
+    "not-sent-text | publication | instruction",
+    "click | css: [data-section=summary] [data-publication-instruction] input",
+    "click | css: [data-section=summary] [data-section-ai-publish]",
+    "sent-text | publication | For my sister Ada"
+   ]
+  },
+  {
+   "id": "learn.what-becomes-public-of-a-record",
+   "title": "The same box for a new topic: the brief stays in the browser",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain it to my sister Ada",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "says | css: [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-publication-instruction] | Explain it to my sister Ada",
+    "click | button: Open pull request",
+    "says | css: [data-record-publication-status] | Publication queued",
+    "sent-text | publication | Gradient descent, draft",
+    "not-sent-text | publication | my sister"
+   ]
+  },
+  {
+   "id": "learn.what-becomes-public-of-an-overview",
+   "title": "The same box for an overview, with a name for the author",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-overview-generate]",
+    "fill | css: [data-overview-instructions] | For my sister Ada",
+    "click | css: [data-overview-run]",
+    "says | css: [data-overview-status] | AI overview ready",
+    "says | css: [data-overview] [data-publication-recipe] | Bayesian Regression",
+    "fill | css: [data-overview] [data-publication-credit] | Bo",
+    "click | css: [data-overview] [data-publication-instruction] input",
+    "click | css: [data-overview-publish]",
+    "says | css: [data-overview-publication-status] | Publication queued",
+    "sent-text | publication | \"display_name\":\"Bo\"",
+    "sent-text | publication | For my sister Ada"
    ]
   },
   {
@@ -1385,9 +1454,9 @@
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "fill | css: [data-publication-credit] | @TOKEN@",
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
+    "fill | css: [data-publication-credit] | @TOKEN@",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | looks like it holds a GitHub token",
     "says | css: [data-record-result] | Gradient descent, draft"

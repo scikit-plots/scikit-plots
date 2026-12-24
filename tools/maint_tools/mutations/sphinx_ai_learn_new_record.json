@@ -31,8 +31,8 @@
     {
       "label": "everything is called AI",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
-      "old": "if made.get(\"authorship\") in AI_AUTHORSHIP else {}",
-      "new": "if True else {}"
+      "old": "    if made[\"provenance\"].get(\"authorship\") not in AI_AUTHORSHIP:\n        return {}\n    return {**made",
+      "new": "    return {**made"
     },
     {
       "label": "a new record loses its summary",

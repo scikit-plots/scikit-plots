@@ -1,0 +1,339 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__recipe.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+    "-k",
+    "recipe or becomes_public or did_not_fit or how_its_texts"
+  ],
+  "mutations": [
+    {
+      "label": "the mark ignores the text of a part",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "for key in (\"id\", \"title\", \"body\")",
+      "new": "for key in (\"id\", \"title\")"
+    },
+    {
+      "label": "the mark ignores the address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "(\"title\", \"summary\", \"url\", \"description\", \"instruction\")",
+      "new": "(\"title\", \"summary\", \"description\", \"instruction\")"
+    },
+    {
+      "label": "parts without a text change the mark",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "        if row.get(\"body\", \"\").strip()\n",
+      "new": ""
+    },
+    {
+      "label": "a guess when something was published since",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "if unchanged and name != own and name in records:",
+      "new": "if name != own and name in records:"
+    },
+    {
+      "label": "a version is claimed when something was published since",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "elif unchanged and name == own and read:",
+      "new": "elif name == own and read:"
+    },
+    {
+      "label": "the own record gets a mark that its text changes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "if unchanged and name != own and name in records:",
+      "new": "if unchanged and name in records:"
+    },
+    {
+      "label": "the wish of the author is published without a tick",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "    if facts.get(\"public_instruction\"):\n        recipe[\"instruction\"] = facts[\"public_instruction\"]",
+      "new": "    if facts.get(\"public_instruction\") or facts.get(\"instructions\"):\n        recipe[\"instruction\"] = facts.get(\"public_instruction\") or facts[\"instructions\"]"
+    },
+    {
+      "label": "a tick publishes nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "    if facts.get(\"public_instruction\"):",
+      "new": "    if False:"
+    },
+    {
+      "label": "the choices of a record are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "    if not isinstance(profile, dict):\n        profile = facts\n",
+      "new": "    profile = facts\n"
+    },
+    {
+      "label": "the depth of an overview is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "    if profile.get(\"depth\") or facts.get(\"depth\"):\n        recipe[\"depth\"] = profile.get(\"depth\") or facts[\"depth\"]",
+      "new": "    if profile.get(\"depth\"):\n        recipe[\"depth\"] = profile[\"depth\"]"
+    },
+    {
+      "label": "a record that is gone stops the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "catalog.get(row[\"id\"], {}).get(\"title\", row[\"id\"])",
+      "new": "catalog[row[\"id\"]][\"title\"]"
+    },
+    {
+      "label": "the own record is not told apart",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "\"own\": row[\"id\"] == (own or {}).get(\"id\"),",
+      "new": "\"own\": False,"
+    },
+    {
+      "label": "the date of the text that was read is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "\"date\": versions.get(row.get(\"generation\"), \"\"),",
+      "new": "\"date\": \"\","
+    },
+    {
+      "label": "roles are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "        for key in (\"skills\", \"roles\")\n    ]\n    return {",
+      "new": "        for key in (\"skills\",)\n    ]\n    return {"
+    },
+    {
+      "label": "two readers are joined with a comma only",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "return \" and \".join(part for part in (\", \".join(words[:-1]), *words[-1:]) if part)",
+      "new": "return \", \".join(words)"
+    },
+    {
+      "label": "any field is a recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "(\"from\", *RECIPE_CHOICES, \"depth\", \"instruction\"), (), where)",
+      "new": "(\"from\", *RECIPE_CHOICES, \"depth\", \"instruction\", \"by\"), (), where)"
+    },
+    {
+      "label": "any text is a mark",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "re.fullmatch(r\"[0-9a-f]{16}\", row[\"digest\"])",
+      "new": "row[\"digest\"]"
+    },
+    {
+      "label": "a version of any name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "                _id(row[\"generation\"], place + \".generation\")\n",
+      "new": "                pass\n"
+    },
+    {
+      "label": "a record twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "        _ids([row[\"id\"] for row in rows], where + \".from\", MAX_RECIPE_RECORDS)\n",
+      "new": "        for row in rows:\n            _id(row[\"id\"], where)\n"
+    },
+    {
+      "label": "a choice of any words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "result[key] = _ids(value[key], f\"{where}.{key}\", _MAX_CHOICES)",
+      "new": "result[key] = list(value[key])"
+    },
+    {
+      "label": "an instruction without an end",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "value[\"instruction\"], where + \".instruction\", 6000, multiline=True",
+      "new": "value[\"instruction\"], where + \".instruction\", 60000, multiline=True"
+    },
+    {
+      "label": "a version in a file is not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "item[\"recipe\"] = checked_recipe(raw[\"recipe\"], where + \".recipe\")",
+      "new": "pass"
+    },
+    {
+      "label": "a record drops its recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "        result[\"recipe\"] = checked_recipe(value[\"recipe\"], \"subject.recipe\")\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "a prompt drops its recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        made[\"recipe\"] = checked_recipe(data[\"recipe\"], f\"AI Learn: {rel}.recipe\")\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "the file of a prompt drops its recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "for key in (\"provenance\", \"recipe\") if definition.get(key)",
+      "new": "for key in (\"provenance\",) if definition.get(key)"
+    },
+    {
+      "label": "what a person wrote gets a recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "    if made[\"provenance\"].get(\"authorship\") not in AI_AUTHORSHIP:\n        return {}\n",
+      "new": "    if made[\"provenance\"].get(\"authorship\") not in AI_AUTHORSHIP:\n        return {\"recipe\": recipe} if recipe else {}\n"
+    },
+    {
+      "label": "a new part drops its recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "                if operation.get(\"recipe\"):\n                    generation[\"recipe\"] = operation[\"recipe\"]\n                section = {",
+      "new": "                section = {"
+    },
+    {
+      "label": "a new version drops its recipe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "                if operation.get(\"recipe\"):\n                    generation[\"recipe\"] = operation[\"recipe\"]\n                if existing",
+      "new": "                if existing"
+    },
+    {
+      "label": "the second time is another version",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "                        \"provenance\",\n                    )\n                    if any(",
+      "new": "                        \"provenance\",\n                        \"recipe\",\n                    )\n                    if any("
+    },
+    {
+      "label": "an operation is not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "    return {\"recipe\": checked_recipe(operation[\"recipe\"], f\"{path}.recipe\")}",
+      "new": "    return {}"
+    },
+    {
+      "label": "the records of an overview are not looked up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "ids = noted(draft).get(\"context_ids\", [])",
+      "new": "ids = (draft.get(\"provenance\") or {}).get(\"context_ids\", [])"
+    },
+    {
+      "label": "the version that was read is not known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "            read = section_generation_id(subject, section)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "a section names no own record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "            **_kept(tree, draft, review, subject_id, section_id),\n",
+      "new": "            **_kept(tree, draft, review),\n"
+    },
+    {
+      "label": "an overview has none",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "            **_kept(tree, draft, review, subject_id),\n",
+      "new": ""
+    },
+    {
+      "label": "a new version of a record has none",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "            **kept,\n        }\n        for section_id",
+      "new": "        }\n        for section_id"
+    },
+    {
+      "label": "a new record has none",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "        \"draft\": draft,\n        **kept,\n    }\n",
+      "new": "        \"draft\": draft,\n    }\n"
+    },
+    {
+      "label": "a text replaces the next one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "            row[\"id\"]: written_rows[number]\n",
+      "new": "            row[\"id\"]: written_rows[number + 1]\n"
+    },
+    {
+      "label": "an empty version counts as a text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "row for row in content.get(\"generations\", ()) if row[\"body\"].strip()",
+      "new": "row for row in content.get(\"generations\", ())"
+    },
+    {
+      "label": "records have no address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "                    row[\"href\"] = record_href(app, docname, catalog[row[\"id\"]])\n",
+      "new": "                    pass\n"
+    },
+    {
+      "label": "a topic does not say how it was made",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "                \"recipe\": shown_recipe(subject.get(\"recipe\"), catalog),\n",
+      "new": ""
+    },
+    {
+      "label": "a prompt does not say how it was made",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "                \"recipe\": shown_recipe(prompt.get(\"recipe\"), lookup(self)),\n",
+      "new": ""
+    },
+    {
+      "label": "an earlier version does not say how it was made",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+      "old": "{{ how(row) }}\n",
+      "new": ""
+    },
+    {
+      "label": "the instruction runs as a page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/how.html",
+      "old": "{{ row.recipe.instruction|e }}",
+      "new": "{{ row.recipe.instruction }}"
+    },
+    {
+      "label": "the wish is always sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const {instructions, guidance, ...rest} = draft",
+      "new": "const {guidance, ...rest} = draft"
+    },
+    {
+      "label": "the wish is sent without a tick",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (tick?.checked && instruction)",
+      "new": "if (instruction)"
+    },
+    {
+      "label": "a tick stays for the next words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "      if (asked !== agreed) tick.checked = false;\n",
+      "new": ""
+    },
+    {
+      "label": "the box is there without a draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "      box.hidden = !draft;\n",
+      "new": "      box.hidden = false;\n"
+    },
+    {
+      "label": "an empty wish is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "      choice.hidden = !instruction;\n",
+      "new": "      choice.hidden = false;\n"
+    },
+    {
+      "label": "the browser joins readers in another way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "].filter(Boolean).join(' and ');",
+      "new": "].filter(Boolean).join(', ');"
+    },
+    {
+      "label": "a record that did not fit is named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "if(id&&at<limit)ids.add(id)",
+      "new": "if(id)ids.add(id)"
+    },
+    {
+      "label": "a related record is not noted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "row.summary.slice(0,500):''),row.id))",
+      "new": "row.summary.slice(0,500):'')))"
+    },
+    {
+      "label": "the own record is not noted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "add('Record kind: '+String(subject.kind||''),subject.id);",
+      "new": "add('Record kind: '+String(subject.kind||''));"
+    },
+    {
+      "label": "a draft notes no records",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "context_ids: startState.given.ids, ",
+      "new": ""
+    }
+  ]
+}

@@ -22,13 +22,14 @@ NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 
 SUBJECT = {
-    "id": "topic-step", "kind": "topic", "title": "Step size", "summary": "How far a model moves.", "related": [],
+    "id": "topic-step", "kind": "topic", "title": "Step size", "summary": "How far a model moves.", "related": ["topic-loss", "topic-gone"],
     "sections": [
         {"id": "summary", "title": "Summary", "body": "The published text.", "citations": [], "instructions": "Be brief."},
-        {"id": "pitfalls", "title": "Pitfalls", "body": "", "citations": []},
+        {"id": "pitfalls", "title": "Pitfalls", "body": "", "citations": [{"source_id": "source-book", "locator": ""}]},
         {"id": "video", "title": "Video", "body": "", "citations": []},
     ],
 }
+RECORDS = [{"id": "topic-loss", "title": "Loss", "summary": "What is made small."}, {"id": "source-book", "title": "A Book", "summary": "On paper.", "url": "https://example.com/book"}]
 CHAT = {"mode": "chat", "workflow_id": "learn.section-generation.v2", "skill": "topic-synthesis", "agent": "learning-section-agent"}
 SPECS = [
     {"id": "summary", "title": "Summary", "description": "What it is.", "generation": CHAT},
@@ -49,14 +50,14 @@ def page(revision="r1"):
                  f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>'
                  + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
-    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "records": [], "evidence_sources": []}
+    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
     html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"]
     return "".join(html)
 
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], asked = [], stored = {};
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'evidence-review', 'section-generation', 'topic', 'lens-selection'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'section-generation', 'topic', 'lens-selection'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0, number = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -221,3 +222,46 @@ def test_only_a_complete_draft_is_sent_for_review():
     assert out["kept"][1] == 1
     assert out["last"] == ["learn.publication-request.v1", "topic-step", "summary", "A whole sentence.", "r1", {"display_name": "Anonymous"}]
     assert out["asked"] == 1
+
+
+def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
+    out = run("""
+      service = async body => body.action === 'publish' ? reply({contract: 'learn.publication-receipt.v1', status: 'queued', message: 'Queued.', repository: 'a/b'}, 202) : answer(`Text ${number += 1}`);
+      const t = await tab(), BOX = '[data-publication-box]', TICK = '[data-publication-instruction] input', box = () => t.find('pitfalls', BOX), tick = () => t.find('pitfalls', TICK), asks = () => t.find('pitfalls', '[data-publication-instruction]');
+      const send = async () => { await t.press('pitfalls', '[data-section-ai-publish]'); return sent[sent.length - 1].body.draft; };
+      await t.press('pitfalls', OPEN); const before = box().hidden;
+      await t.press('pitfalls', RUN); const plain = [box().hidden, asks().hidden, t.says('pitfalls', '[data-publication-recipe]')], given = sent[0].body.context.page_text, first = await send();
+      t.type('pitfalls', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('pitfalls', RUN); const quote = t.says('pitfalls', '[data-publication-instruction-text]'), ticked = tick().checked, silent = await send();
+      tick().checked = true; const open = await send(), stays = tick().checked;
+      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'For Ada, who is ill.'); await t.press('pitfalls', SAVE); await t.press('pitfalls', OPEN);
+      return {before, plain, given, first, quote, ticked, silent, open, stays, edited: [tick().checked, t.says('pitfalls', '[data-publication-recipe]')], kept: drafts().map(row => row.draft.instructions)};
+    """)
+    assert out["before"] is True
+    hidden, no_question, rows = out["plain"]
+    assert (hidden, no_question) == (False, True)
+    assert rows.startswith("Model small, 20")
+    assert rows.endswith("Made from Step size · A Book · Loss Written for General readers, to understand · balanced Skills and roles explain · explainer")
+    # A draft names each record that the model was given, and no other.
+    assert out["first"]["provenance"]["context_ids"] == ["topic-step", "source-book", "topic-loss"]
+    assert all(row["title"] in out["given"] for row in RECORDS)
+    # The words for the model stay in this browser until their author ticks the box.
+    assert out["quote"] == "For my son Ada."
+    assert out["ticked"] is False
+    assert "Ada" not in json.dumps([out["first"], out["silent"]])
+    assert "instructions" not in out["silent"]
+    assert out["open"]["provenance"]["public_instruction"] == "For my son Ada."
+    assert out["kept"] == ["", "For Ada, who is ill."]
+    # A yes is for these words, and not for the next ones.
+    assert out["stays"] is True
+    assert out["edited"][0] is False
+    assert "edited by you" in out["edited"][1]
+    assert out["open"]["body"] == "Text 2"
+
+
+def test_a_record_that_did_not_fit_into_the_request_is_not_named():
+    code = "const window = {dispatchEvent() {}}; class CustomEvent {} " + (HERE.parent / "_static/text-generation-ui.js").read_text(encoding="utf-8")
+    code += """
+    const {contextOf} = window.AI_LEARN_TEXT_GENERATION_API;
+    process.stdout.write(JSON.stringify([contextOf([{line: 'abc', id: 'a'}, {line: 'defg'}, {line: 'h', id: 'b'}, {line: 'i', id: 'a'}], 11), contextOf([{line: 'abc', id: 'a'}, {line: 'defg', id: 'b'}], 5), contextOf([])]));"""
+    done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
+    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"]}, {"text": "abc\n\n", "ids": ["a"]}, {"text": "", "ids": []}]

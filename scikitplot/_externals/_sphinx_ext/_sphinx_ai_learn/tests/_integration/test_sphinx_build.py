@@ -444,6 +444,48 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     assert "learn-generations" not in parts["continue-learning"]
 
 
+def test_a_page_says_how_its_texts_were_made(tmp_path):
+    choices = {"audiences": ["general"], "purposes": ["understand"], "depth": "balanced"}
+
+    def version(number, **more):
+        return {"id": f"g{number}", "created_at": f"2026-12-0{number}T08:00:00Z", "body": f"Text {number}." if number != 3 else "", "contributors": ["Bo"], **more}
+
+    source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "",
+              "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
+    versions = [version(1), version(2, recipe={"from": [{"id": "topic-b", "generation": "g1"}, {"id": "source-hoerl"}], **choices}), version(3),
+                version(4, recipe={"from": [{"id": "source-gone"}], "skills": ["explain"], "instruction": "Say <b>why</b>.\nBriefly."})]
+    topic = {**_topic("Step size"), "id": "topic-b", "created_at": "2026-12-01T08:00:00Z", "provenance": {"authorship": "ai-generated"},
+             "recipe": {"from": [{"id": "source-hoerl"}], **choices},
+             "sections": [{"id": "summary", "title": "Summary", "body": "Text 4.", "contributors": ["Bo"], "generations": versions, "active_generation_id": "g4"}]}
+    prompt = _prompt("eli14", 10, recipe={"from": [{"id": "source-hoerl"}], "roles": ["explainer"]})
+    files = {f"learn-ai/{name}": raw for name, raw in canonical_prompt_json_files([prompt]).items()}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, source], prompts=[prompt], files=files)
+    assert result.returncode == 0, result.stderr
+    page = next(path for path in (out / "learn-ai" / "topics").glob("*/index.html") if 'data-subject="topic-b"' in path.read_text(encoding="utf-8"))
+    whole = re.compile('<details class="learn-how">(.*?)</details>', re.DOTALL)
+
+    def made(html):
+        """Return the rows of each "How this was made" of a page."""
+        return [[tuple(" ".join(re.sub("<[^>]+>", " ", cell).split()) for cell in row) for row in re.findall("<dt>(.*?)</dt><dd[^>]*>(.*?)</dd>", part, re.DOTALL)]
+                for part in whole.findall(html)]
+
+    html = page.read_text(encoding="utf-8")
+    book, general = "Hoerl &lt;1970&gt; (source)", ("Written for", "General readers, to understand · balanced")
+    assert made(html) == [
+        # The topic as a whole, then its published text, then an earlier one. The first text says nothing.
+        [("Made from", book), general],
+        [("Made from", "source-gone"), ("Skills and roles", "explain"), ("Instruction", "“Say &lt;b&gt;why&lt;/b&gt;. Briefly.”"),
+         ("Replaces", "the text of 2026-12-02 , which is kept")],
+        [("Made from", "Step size (this topic, text of 2026-12-01) " + book), general, ("Replaces", "the text of 2026-12-01 , which is kept")]]
+    # Every address in it leads somewhere.
+    links = [link for part in whole.findall(html) for link in re.findall('href="([^"]*)"', part)]
+    assert len(links) == 4
+    for link in links:
+        assert html.count(f'id="{link[1:]}"') == 1 if link.startswith("#") else (page.parent / link).resolve().is_file(), link
+    (detail,) = made((out / "learn-ai" / "topic-prompts" / "eli14" / "index.html").read_text(encoding="utf-8"))
+    assert detail == [("Made from", book), ("Skills and roles", "explainer")]
+
+
 @pytest.mark.parametrize("builder", ["html", "text", "latex"])
 def test_a_table_and_check_boxes_are_shown_in_every_format(tmp_path, builder):
     """An inventory with a list of what to order: on a page, as plain text and in the source of a PDF."""

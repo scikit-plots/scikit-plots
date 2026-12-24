@@ -76,6 +76,11 @@ code to become anything else.
   - A book on a shelf is refused as a source: `error: a source needs --url`.
   - A table and check boxes are shown since the same day. A box shows what the text says; ticking it is phase 2.
 
+- **Done on 2026-12-25:** every published text, overview and new record keeps its recipe (rule 4 without the operations;
+  `PUBLICATION_LIFECYCLE.md`, "The recipe of a text"). Left of it: videos, audios, documents and whiteboards name only
+  `made_with`, and a mark is missing when something was published between the draft and its publication.
+  `_publication_drift_cli` can already find the records as they were then.
+
 ## Root cause / current understanding
 
 Verified: the presentation vocabulary, page structure and lens options were
@@ -112,10 +117,8 @@ Design rules:
    context with named operations: *compare* (two or more records into a
    structured comparison), *combine* (several sources into one synthesis),
    *specialize* (one record for another audience, purpose or depth),
-   *customize* (a user brief). Every generation logs its lineage: context
-   IDs with the revision each was read at, the operation, lenses, model and
-   runtime, and its parent generation when it re-makes one. Pages show
-   "made from" and "re-made from" links.
+   *customize* (a user brief). An operation is a recipe with several records.
+   The recipe of a generation gets the operation when there is one.
 5. **One-click re-generation, any model, any media.** Every published
    section and media item offers "re-generate": same settings, another
    model, another lens or another media form, prefilled from its logged
@@ -185,7 +188,9 @@ Design rules:
 
 ## Proposed direction
 
-Phases, each a set of one-root-cause pull requests. The
+Phases, each a set of one-root-cause pull requests. The maintainer chose the
+order on 2026-12-24: 3 (make it again), 5 (say when a source has changed), 3
+(compare, combine, specialize), 4, 0, 1 and 2. The
 publication note's increments 1-2 are done, and so is what phase 3 needs besides: a
 re-made section does not replace the reader's draft.
 
@@ -204,9 +209,9 @@ re-made section does not replace the reader's draft.
    e. the "general" pack, the Copier question and `learn_content.py pack`.
 2. **Typed fields** per kind, through drafts, review, pages and the
    offline path.
-3. **Lineage and re-generation**: logged operations (compare, combine,
-   specialize, customize), parent generation, "re-generate" on sections
-   and media.
+3. **Re-generation**: "Make it again" on sections and media, filled in from
+   the recipe; recipes of media; then the operations (compare, combine,
+   specialize, customize).
 4. **Sources as durable records** and local digitization (checksum,
    storage, check states, extraction tool).
 5. **Long-term tracking**: lifecycle states, "source changed" flags, the

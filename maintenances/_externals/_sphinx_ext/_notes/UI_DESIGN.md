@@ -119,6 +119,16 @@ asks for something else.
 
 - What a model wrote says so where it stands: a text of a part, the summary of a record, a prompt, a skill. The name of a
   person beside it means that they proposed it. Where nobody knows, the page says nothing.
+- Below it stands *How this was made*, closed: the records that the model was given, for whom it was written, the
+  instruction if its author published it, and the text that it replaced, one press away. An earlier version has its own. A
+  record that was written as a whole says it once, at its top. A text from before says nothing extra.
+
+### Before a draft is sent
+
+- One box for a text, an overview and a new record stands below the draft: *What becomes public with this text*, the
+  name, the button. It shows the same facts in the same words as the page will. Without a draft there is no box.
+- The wish for the model is shown in it, unticked. Unticked, it does not leave the browser. A tick is for these words of
+  this draft, and goes when either changes.
 
 ### Explore a topic
 

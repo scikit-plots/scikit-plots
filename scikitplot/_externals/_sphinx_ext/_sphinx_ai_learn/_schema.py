@@ -268,6 +268,64 @@ def checked_provenance(value, where):
     }
 
 
+#: The lists of choices that a studio offers for a text.
+RECIPE_CHOICES = ("audiences", "purposes", "skills", "roles")
+_MAX_CHOICES = 12
+MAX_RECIPE_RECORDS = 64
+
+
+def checked_recipe(value, where):
+    """
+    Return how a text was made, as far as it is known.
+
+    Parameters
+    ----------
+    value : dict
+        ``from`` (the records that the model was given: ``id``, and what tells that one
+        has changed since, the ``digest`` of a record or the ``generation`` of the text
+        that was read), the lists of :data:`RECIPE_CHOICES`, ``depth`` and
+        ``instruction``. Each may be missing.
+    where : str
+        Its place, for a message.
+
+    Returns
+    -------
+    dict
+        The same facts, checked. A record that it names may be gone.
+
+    Raises
+    ------
+    LearnValidationError
+        For another field, or a value that no studio writes.
+    """
+    _object(value, ("from", *RECIPE_CHOICES, "depth", "instruction"), (), where)
+    result = {}
+    if "from" in value:
+        rows = _list(value["from"], where + ".from", MAX_RECIPE_RECORDS)
+        for index, row in enumerate(rows):
+            place = f"{where}.from[{index}]"
+            _object(row, ("id", "digest", "generation"), ("id",), place)
+            if "digest" in row and not (
+                isinstance(row["digest"], str)
+                and re.fullmatch(r"[0-9a-f]{16}", row["digest"])
+            ):
+                raise LearnValidationError(f"{place}.digest: expected 16 hex digits")
+            if "generation" in row:
+                _id(row["generation"], place + ".generation")
+        _ids([row["id"] for row in rows], where + ".from", MAX_RECIPE_RECORDS)
+        result["from"] = [dict(row) for row in rows]
+    for key in RECIPE_CHOICES:
+        if key in value:
+            result[key] = _ids(value[key], f"{where}.{key}", _MAX_CHOICES)
+    if "depth" in value:
+        result["depth"] = _id(value["depth"], where + ".depth")
+    if "instruction" in value:
+        result["instruction"] = _text(
+            value["instruction"], where + ".instruction", 6000, multiline=True
+        )
+    return result
+
+
 def _section_generations(value, path):
     """Validate immutable accepted section generations."""
     generations = []
@@ -285,6 +343,7 @@ def _section_generations(value, path):
                 "contributors",
                 "review",
                 "provenance",
+                "recipe",
             ),
             ("id", "created_at", "body", "contributors"),
             where,
@@ -330,6 +389,8 @@ def _section_generations(value, path):
             clean = checked_provenance(raw["provenance"], where + ".provenance")
             if clean:
                 item["provenance"] = clean
+        if "recipe" in raw:
+            item["recipe"] = checked_recipe(raw["recipe"], where + ".recipe")
         generations.append(item)
     if not generations:
         raise LearnValidationError(f"{path}: expected at least one generation")
@@ -541,6 +602,7 @@ def validate_subject(  # ruff: ignore[too-many-branches]
             "authors",
             "metrics",
             "provenance",
+            "recipe",
         ),
         ("id", "kind", "title"),
         "subject",
@@ -570,6 +632,8 @@ def validate_subject(  # ruff: ignore[too-many-branches]
         result["provenance"] = checked_provenance(
             value["provenance"], "subject.provenance"
         )
+    if "recipe" in value:
+        result["recipe"] = checked_recipe(value["recipe"], "subject.recipe")
     seen = set()
     for section in _list(
         value.get("sections", []),

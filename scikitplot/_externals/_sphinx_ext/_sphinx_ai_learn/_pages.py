@@ -44,6 +44,7 @@ from ._media import (
     mime_type,
     whiteboard_images,
 )
+from ._recipe import shown_recipe
 from ._registry import (
     RELATED_KINDS,
     SOURCE_SECTIONS,
@@ -606,6 +607,7 @@ class OverviewDirective(SphinxDirective):
             {
                 "subject": subject,
                 "byline": byline(subject),
+                "recipe": shown_recipe(subject.get("recipe"), catalog),
                 "revision": self.env.app._ai_learn_catalog["revision"],
                 "sources": source_records(subject, catalog),
                 "related": related_records(subject, catalog),
@@ -844,19 +846,29 @@ class SectionDirective(SphinxDirective):
             events = ratings.get((subject["id"], content.get("id"), generation), ())
             return _votes(events)
 
+        # What a version replaced: the text that was published before it.
+        written_rows = [
+            row for row in content.get("generations", ()) if row["body"].strip()
+        ]
+        before = {
+            row["id"]: written_rows[number]
+            for number, row in enumerate(written_rows[1:])
+        }
         generations = [
             {
                 **byline(row),
+                "id": row["id"],
+                "recipe": shown_recipe(row.get("recipe"), catalog, own=subject),
+                "replaces": before.get(row["id"], {}),
                 "votes": votes(row["id"]),
                 "published": row["id"] == generation_id,
                 "html": text_html(row["body"]),
             }
             for row in sorted(
-                content.get("generations", ()),
+                written_rows,
                 key=lambda row: (row["id"] == generation_id, row["created_at"]),
                 reverse=True,
             )
-            if row["body"].strip()
         ]
         written = byline(content) if generation_id else {}
         root = component(
@@ -996,6 +1008,7 @@ class PromptDetailDirective(SphinxDirective):
             "prompt-detail-start.html",
             {
                 "prompt": {**prompt},
+                "recipe": shown_recipe(prompt.get("recipe"), lookup(self)),
                 "site_id": self.config.ai_learn_site_id,
                 "library_href": "#",
             },
@@ -1076,6 +1089,7 @@ class SkillDetailDirective(SphinxDirective):
             "skill-detail-start.html",
             {
                 "skill": {**skill},
+                "recipe": shown_recipe(skill.get("recipe"), lookup(self)),
                 "site_id": self.config.ai_learn_site_id,
                 "library_href": "#",
             },
@@ -1404,6 +1418,10 @@ def resolve(  # ruff: ignore[too-many-branches]
             (image["uri"],) = _from_page(app, docname, [image["learn_place"]])
     for item in doctree.findall(Component):
         ctx = item["context"]
+        for made in (ctx, *ctx.get("generations", ())):
+            for row in made.get("recipe", {}).get("records", ()):
+                if row["id"] in catalog:
+                    row["href"] = record_href(app, docname, catalog[row["id"]])
         if "related" in ctx:
             ctx["related"] = [
                 {**s, "href": record_href(app, docname, s)} for s in ctx["related"]
@@ -1701,6 +1719,7 @@ def setup_pages(app):
     app.add_js_file("text.js", defer="defer", priority=599)
     app.add_js_file("text-generation-ui.js", defer="defer", priority=607)
     app.add_js_file("draft-store.js", defer="defer", priority=607)
+    app.add_js_file("publication-box.js", defer="defer", priority=608)
     app.add_js_file("evidence-review.js", defer="defer", priority=608)
     app.add_js_file("section-generation.js", defer="defer", priority=609)
     app.add_js_file("overview-generation.js", defer="defer", priority=610)

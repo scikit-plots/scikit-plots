@@ -175,6 +175,69 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.what-becomes-public</code> (normal) Before a text is sent, its author sees what becomes public; the wish for the model is not, until the author says so</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
+
+A wish can hold something private, and it went to the public pull request service without a word.
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
+4. → `[data-section=summary] [data-publication-box]` is not visible
+5. Press `[data-section=summary] [data-section-ai-run]`
+6. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+7. → `[data-section=summary] [data-publication-recipe]` says `Bayesian Regression`
+8. → `[data-section=summary] [data-publication-recipe]` says `General readers, to understand · balanced`
+9. → `[data-section=summary] [data-publication-instruction]` says `For my sister Ada`
+10. → every text in `[data-section=summary] [data-publication-box]` stands out from its ground (contrast 4.5, large text 3)
+11. Press `[data-section=summary] [data-section-ai-publish]`
+12. → `[data-section=summary] [data-section-ai-publication-status]` says `Publication queued`
+13. → what went to the publication service contains `context_ids`
+14. → what went to the publication service does not contain `my sister`
+15. → what went to the publication service does not contain `instruction`
+16. Press `[data-section=summary] [data-publication-instruction] input`
+17. Press `[data-section=summary] [data-section-ai-publish]`
+18. → what went to the publication service contains `For my sister Ada`
+
+</details>
+
+<details><summary><code>learn.what-becomes-public-of-a-record</code> (normal) The same box for a new topic: the brief stays in the browser</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain it to my sister Ada`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → `[data-publication-recipe]` says `General readers, to understand · balanced`
+6. → `[data-publication-instruction]` says `Explain it to my sister Ada`
+7. Press the button **Open pull request**
+8. → `[data-record-publication-status]` says `Publication queued`
+9. → what went to the publication service contains `Gradient descent, draft`
+10. → what went to the publication service does not contain `my sister`
+
+</details>
+
+<details><summary><code>learn.what-becomes-public-of-an-overview</code> (normal) The same box for an overview, with a name for the author</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-overview-generate]`
+3. Type into `[data-overview-instructions]`: `For my sister Ada`
+4. Press `[data-overview-run]`
+5. → `[data-overview-status]` says `AI overview ready`
+6. → `[data-overview] [data-publication-recipe]` says `Bayesian Regression`
+7. Type into `[data-overview] [data-publication-credit]`: `Bo`
+8. Press `[data-overview] [data-publication-instruction] input`
+9. Press `[data-overview-publish]`
+10. → `[data-overview-publication-status]` says `Publication queued`
+11. → what went to the publication service contains `"display_name":"Bo"`
+12. → what went to the publication service contains `For my sister Ada`
+
+</details>
+
 <details><summary><code>learn.whiteboard</code> (normal) Draw a whiteboard from a topic</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
@@ -1269,9 +1332,9 @@ The public template has no AI service.
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Type into `[data-publication-credit]`: `sample:refuse`
-4. Press the button **Generate Now**
-5. → `[data-record-result]` says `Gradient descent, draft`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Type into `[data-publication-credit]`: `sample:refuse`
 6. Press the button **Open pull request**
 7. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
 8. → the button **Open pull request** cannot be used
@@ -1545,9 +1608,9 @@ Drafts become pull requests in a public repository.
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Type into `[data-publication-credit]`: `@TOKEN@`
-4. Press the button **Generate Now**
-5. → `[data-record-result]` says `Gradient descent, draft`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Type into `[data-publication-credit]`: `@TOKEN@`
 6. Press the button **Open pull request**
 7. → `[data-record-publication-status]` says `looks like it holds a GitHub token`
 8. → `[data-record-result]` says `Gradient descent, draft`

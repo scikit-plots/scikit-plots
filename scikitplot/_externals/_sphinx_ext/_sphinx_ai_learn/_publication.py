@@ -47,6 +47,7 @@ from ._schema import (
     LearnValidationError,
     canonical_bytes,
     checked_provenance,
+    checked_recipe,
     timestamp,
     validate_catalog,
 )
@@ -228,10 +229,12 @@ def _append_list_section(sections, section_id, title, values):
     )
 
 
-def _written_by_ai(draft):
-    """Return the ``provenance`` of a draft that a model wrote, or nothing."""
-    made = draft_provenance(draft)
-    return {"provenance": made} if made.get("authorship") in AI_AUTHORSHIP else {}
+def _written_by_ai(draft, recipe=None):
+    """Return the ``provenance`` and the ``recipe`` of a draft that a model wrote, or nothing."""
+    made = {"provenance": draft_provenance(draft)}
+    if made["provenance"].get("authorship") not in AI_AUTHORSHIP:
+        return {}
+    return {**made, "recipe": recipe} if recipe else made
 
 
 def record_from_draft(  # ruff: ignore[too-many-branches]
@@ -241,6 +244,7 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     created_at,
     metadata_reviewed=False,
     contributor="Anonymous",
+    recipe=None,
 ):
     """Convert a browser creation draft into one validated catalog subject.
 
@@ -405,8 +409,9 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
         section.setdefault("contributors", [subject["authors"][0]])
 
     # The page says "Written by AI" where that is known. The contributor proposed the
-    # texts, and did not write them.
-    made = _written_by_ai(draft)
+    # texts, and did not write them. They were written in one go, so the record has their
+    # recipe, once.
+    made = _written_by_ai(draft, recipe)
     if made:
         subject.update(made)
         for section in subject["sections"]:
@@ -428,6 +433,7 @@ def prompt_from_draft(
     author,
     order,
     default_enabled=False,
+    recipe=None,
 ):
     """Convert one reviewed browser prompt draft to a canonical prompt definition."""
     draft = _require_object(draft, path="draft")
@@ -467,7 +473,7 @@ def prompt_from_draft(
         "empty_message": f"No one has generated a {title} result for this topic yet.",
         "default_enabled": default_enabled,
         "order": order,
-        **_written_by_ai(draft),
+        **_written_by_ai(draft, recipe),
     }
 
 
@@ -478,6 +484,7 @@ def skill_from_draft(
     author,
     order,
     default_enabled=False,
+    recipe=None,
 ):
     """Convert one reviewed browser skill draft to a canonical skill definition."""
     draft = _require_object(draft, path="draft")
@@ -516,7 +523,7 @@ def skill_from_draft(
         "order": order,
         "domains": [],
         "related": [],
-        **_written_by_ai(draft),
+        **_written_by_ai(draft, recipe),
     }
 
 
@@ -526,6 +533,13 @@ def _new_revision(base_revision, subjects):
         canonical_bytes({"base_revision": base_revision, "subjects": subjects})
     ).hexdigest()[:16]
     return "publication-" + digest
+
+
+def _recipe(operation, path):
+    """Return the checked ``recipe`` of an operation, or nothing."""
+    if "recipe" not in operation:
+        return {}
+    return {"recipe": checked_recipe(operation["recipe"], f"{path}.recipe")}
 
 
 def validate_publication(value):  # noqa: PLR0912 -- explicit contract validation
@@ -555,6 +569,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                 "draft",
                 "metadata_reviewed",
                 "contributor",
+                "recipe",
             }
             if set(raw) - allowed or not {
                 "op",
@@ -582,7 +597,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                         f"{path}.metadata_reviewed: expected boolean",
                     )
                 item["metadata_reviewed"] = raw["metadata_reviewed"]
-            operations.append(item)
+            operations.append({**item, **_recipe(raw, path)})
         elif op == "create-topic-prompt":
             allowed = {
                 "op",
@@ -592,7 +607,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                 "default_enabled",
                 "draft",
             }
-            if set(raw) != allowed:
+            if set(raw) - {"recipe"} != allowed:
                 raise LearnValidationError(f"{path}: unexpected or missing fields")
             if isinstance(raw["order"], bool) or not isinstance(raw["order"], int):
                 raise LearnValidationError(f"{path}.order: expected integer")
@@ -610,6 +625,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                     "draft": copy.deepcopy(
                         _require_object(raw["draft"], path=f"{path}.draft")
                     ),
+                    **_recipe(raw, path),
                 }
             )
         elif op == "create-skill":
@@ -621,7 +637,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                 "default_enabled",
                 "draft",
             }
-            if set(raw) != allowed:
+            if set(raw) - {"recipe"} != allowed:
                 raise LearnValidationError(f"{path}: unexpected or missing fields")
             if isinstance(raw["order"], bool) or not isinstance(raw["order"], int):
                 raise LearnValidationError(f"{path}.order: expected integer")
@@ -639,6 +655,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                     "draft": copy.deepcopy(
                         _require_object(raw["draft"], path=f"{path}.draft")
                     ),
+                    **_recipe(raw, path),
                 }
             )
         elif op == "upsert-section":
@@ -648,6 +665,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                 "generation_id",
                 "created_at",
                 "provenance",
+                "recipe",
             }
             if set(raw) - allowed or not required.issubset(raw):
                 raise LearnValidationError(f"{path}: unexpected or missing fields")
@@ -682,7 +700,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
                 item["provenance"] = checked_provenance(
                     raw["provenance"], f"{path}.provenance"
                 )
-            operations.append(item)
+            operations.append({**item, **_recipe(raw, path)})
         elif op == "rate-section-generation":
             required = {
                 "op",
@@ -837,6 +855,7 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                 created_at=operation["created_at"],
                 metadata_reviewed=operation.get("metadata_reviewed", False),
                 contributor=operation.get("contributor", "Anonymous"),
+                recipe=operation.get("recipe"),
             )
             existing = next(
                 (row for row in proposed["subjects"] if row["id"] == subject["id"]),
@@ -892,6 +911,8 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                 }
                 if provenance:
                     generation["provenance"] = provenance
+                if operation.get("recipe"):
+                    generation["recipe"] = operation["recipe"]
                 section = {
                     "id": wanted,
                     "title": operation["title"],
@@ -933,6 +954,8 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                 }
                 if provenance:
                     generation["provenance"] = provenance
+                if operation.get("recipe"):
+                    generation["recipe"] = operation["recipe"]
                 if existing is not None:
                     # Participant credit is not generation identity. Replaying the
                     # same accepted content under another public nickname appends
@@ -1057,6 +1080,7 @@ def _proposed_prompts(current_prompts, publication):
             author=operation["author"],
             order=operation["order"],
             default_enabled=operation["default_enabled"],
+            recipe=operation.get("recipe"),
         )
         existing = by_id.get(prompt["id"])
         if existing is not None:
@@ -1091,6 +1115,7 @@ def _proposed_skills(
             author=operation["author"],
             order=operation["order"],
             default_enabled=operation["default_enabled"],
+            recipe=operation.get("recipe"),
         )
         existing = by_id.get(skill["id"])
         if existing is not None:

@@ -1,0 +1,196 @@
+# scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py
+#
+# flake8: noqa: D213
+#
+# Authors: The scikit-plots developers
+# SPDX-License-Identifier: BSD-3-Clause
+
+"""How a text was made: the recipe that is kept beside it.
+
+Notes
+-----
+**User notes.** A recipe names the records that the model was given, for whom the text
+was written, and the instruction when its author chose to publish it. The page shows it
+under "How this was made". A text that was made before recipes were kept has none, and
+nothing is said about it.
+
+**Developer notes.** The place of a recipe is the version of a text (``generations``), or
+the record, prompt or skill that was written as a whole. It is never part of the identity
+of a version (:func:`~._generation.generation_identifier`). ``publication-box.js`` shows
+the same facts to the author before they become public, with the same words.
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+from ._generation import noted
+from ._schema import RECIPE_CHOICES, canonical_bytes, checked_recipe
+
+
+def record_digest(record):
+    """
+    Return a mark of what a model reads of a record, to see later whether it changed.
+
+    Parameters
+    ----------
+    record : dict
+        A record, a prompt or a skill.
+
+    Returns
+    -------
+    str
+        16 hexadecimal digits. Votes, dates, tags, relations and parts without a text do
+        not change them.
+    """
+    read = {
+        key: record.get(key, "")
+        for key in ("title", "summary", "url", "description", "instruction")
+    }
+    read["sections"] = [
+        {key: row.get(key, "") for key in ("id", "title", "body")}
+        for row in record.get("sections", [])
+        if row.get("body", "").strip()
+    ]
+    return hashlib.sha256(canonical_bytes(read)).hexdigest()[:16]
+
+
+def recipe_of(draft, records, *, unchanged, own="", read=""):
+    """
+    Return the recipe that a draft becomes when it is published.
+
+    Parameters
+    ----------
+    draft : dict
+        A draft of a studio.
+    records : dict of str to dict
+        Everything that it can name, by identifier, as it is now.
+    unchanged : bool
+        Whether nothing was published since the draft was made. Only then is known what
+        exactly the model was given.
+    own : str, optional
+        The record that the text belongs to.
+    read : str, optional
+        The version that the text will replace.
+
+    Returns
+    -------
+    dict
+        What `checked_recipe` allows; empty when the draft tells nothing.
+
+    Raises
+    ------
+    LearnValidationError
+        For a value that is no choice of a studio, or too much of one.
+    """
+    facts = noted(draft)
+    profile = facts.get("profile")
+    if not isinstance(profile, dict):
+        profile = facts
+    recipe = {}
+    rows = []
+    for name in facts.get("context_ids") or ():
+        row = {"id": name}
+        # Its own record changes with this very text, so its version is the mark.
+        if unchanged and name != own and name in records:
+            row["digest"] = record_digest(records[name])
+        elif unchanged and name == own and read:
+            row["generation"] = read
+        rows.append(row)
+    if rows:
+        recipe["from"] = rows
+    for key in RECIPE_CHOICES:
+        if profile.get(key):
+            recipe[key] = profile[key]
+    if profile.get("depth") or facts.get("depth"):
+        recipe["depth"] = profile.get("depth") or facts["depth"]
+    # Only this field: `instructions` in a draft is what its author wrote for the model,
+    # and says nothing about whether others may read it.
+    if facts.get("public_instruction"):
+        recipe["instruction"] = facts["public_instruction"]
+    return checked_recipe(recipe, "draft")
+
+
+def _listed(words):
+    """Return words as "a", "a and b" or "a, b and c"."""
+    return " and ".join(part for part in (", ".join(words[:-1]), *words[-1:]) if part)
+
+
+def written_for(recipe):
+    """
+    Say for whom a text was written, with the words of ``publication-box.js``.
+
+    Parameters
+    ----------
+    recipe : dict
+        A checked recipe.
+
+    Returns
+    -------
+    str
+        For example "General readers and beginners, to understand · balanced".
+
+    Examples
+    --------
+    >>> written_for({"audiences": ["decision-maker"], "purposes": ["compare", "apply"]})
+    'Decision makers, to compare and apply'
+    """
+    readers = [
+        "general readers" if name == "general" else name.replace("-", " ") + "s"
+        for name in recipe.get("audiences", ())
+    ]
+    aims = [name.replace("-", " ") for name in recipe.get("purposes", ())]
+    who = ", ".join(
+        part for part in (_listed(readers), aims and "to " + _listed(aims)) if part
+    )
+    return " · ".join(
+        part for part in (who[:1].upper() + who[1:], recipe.get("depth")) if part
+    )
+
+
+def shown_recipe(recipe, catalog, *, own=None):
+    """
+    Return a recipe as a page shows it.
+
+    Parameters
+    ----------
+    recipe : dict or None
+        A checked recipe.
+    catalog : dict of str to dict
+        The records of the site. One that is gone is named by its identifier.
+    own : dict, optional
+        The record that the text belongs to.
+
+    Returns
+    -------
+    dict
+        ``records`` (``id``, ``title``, ``kind``, ``own`` and the ``date`` of the version
+        that was read; the page adds ``href``), ``written_for``, ``lenses`` and
+        ``instruction``. Empty without a recipe.
+    """
+    if not recipe:
+        return {}
+    versions = {
+        version["id"]: version["created_at"][:10]
+        for section in (own or {}).get("sections", ())
+        for version in section.get("generations", ())
+    }
+    lenses = [
+        _listed([name.replace("-", " ") for name in recipe.get(key, ())])
+        for key in ("skills", "roles")
+    ]
+    return {
+        "records": [
+            {
+                "id": row["id"],
+                "title": catalog.get(row["id"], {}).get("title", row["id"]),
+                "kind": catalog.get(row["id"], {}).get("kind", ""),
+                "own": row["id"] == (own or {}).get("id"),
+                "date": versions.get(row.get("generation"), ""),
+            }
+            for row in recipe.get("from", ())
+        ],
+        "written_for": written_for(recipe),
+        "lenses": " · ".join(part for part in lenses if part),
+        "instruction": recipe.get("instruction", ""),
+    }

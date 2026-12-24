@@ -172,6 +172,35 @@ Publication workflows put its `--markdown` output in the pull request body; when
 revision is not in the searched history (`--max-commits`, default 200) it says so
 instead of guessing.
 
+### The recipe of a text
+
+A draft notes the records that the model was given (`context_ids`), its settings and what the author
+wrote for the model. The planner makes a `recipe` of it (`_recipe.recipe_of`) and keeps it beside the
+text: in the new generation of a section, or once in a record, prompt or skill that was written as a whole.
+
+```json
+"recipe": {
+  "from": [
+    {"id": "topic-bayesian-regression", "generation": "generation-456f30a8041d18ee8dd3"},
+    {"id": "source-linear-models", "digest": "3a2f850c7066f511"}
+  ],
+  "audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer"],
+  "depth": "balanced",
+  "instruction": "Say in plain words when it is worth the effort."
+}
+```
+
+| Field | Rule |
+|---|---|
+| `generation` | the version of this very part that the model read |
+| `digest` | a mark of what a model reads of a record (`_recipe.record_digest`). When it is another one today, the record has changed since |
+| neither of them | something was published between the draft and its publication, so nobody can say for sure what was read |
+| `instruction` | only from `public_instruction`, which the browser writes when the author ticks the box. `instructions` or `guidance` in a draft are never published |
+
+A recipe is no part of the identity of a generation: the same draft sent twice stays one generation with its
+first recipe. A record that a recipe names may be deleted later; the page then shows its identifier. A text
+without a recipe is valid, and the page says nothing about it.
+
 ### Definition fan-out
 
 Adding a Prompt or Skill is atomic across all Topics. One operation proposes:

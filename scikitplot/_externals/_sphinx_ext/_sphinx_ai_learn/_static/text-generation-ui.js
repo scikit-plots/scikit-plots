@@ -34,6 +34,12 @@
     const maxTokens=rawMaxTokens;
     return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:String(input.user_message||'').slice(0,20000),context:{page_text:String(context.page_text||'').slice(0,32000),page_descriptor:String(context.page_descriptor||'AI Learn text generation').slice(0,1000)},max_tokens:maxTokens,stream:false};
   }
+  /** Join what a model is given. `ids` are the records of it that still fit: a draft names them as what it was made from. */
+  function contextOf(parts,limit=32000){
+    let at=0;const ids=new Set();
+    for(const {line,id} of parts){if(id&&at<limit)ids.add(id);at+=line.length+2;}
+    return{text:parts.map(part=>part.line).join('\n\n').slice(0,limit),ids:[...ids]};
+  }
   async function runRequest(input,{signal,model:knownModel,onSwitch}={}){
     const endpoint=chatEndpoint(),request=canonicalRequest(input);
     if(!endpoint)throw new Error('The active Assistant profile has no chat endpoint.');
@@ -183,6 +189,6 @@
   }
 
   function openModelPicker(button){try{const api=modelApi();return !!(api&&typeof api.openPicker==='function'&&api.openPicker(button));}catch{return false;}}
-  window.AI_LEARN_TEXT_GENERATION_API={CHAT_CONTRACT,activeModel,chatEndpoint,extractReply,canonicalRequest,runRequest,run,createWorkflow,openModelPicker};
+  window.AI_LEARN_TEXT_GENERATION_API={CHAT_CONTRACT,activeModel,chatEndpoint,extractReply,canonicalRequest,contextOf,runRequest,run,createWorkflow,openModelPicker};
   window.dispatchEvent(new CustomEvent('ai-learn-text-generation-api-ready'));
 })();

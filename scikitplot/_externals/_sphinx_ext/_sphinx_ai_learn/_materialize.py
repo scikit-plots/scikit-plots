@@ -46,6 +46,7 @@ from ._schema import (
     LearnValidationError,
     canonical_bytes,
     checked_provenance,
+    checked_recipe,
     is_contained_relative_path,
     validate_catalog,
     validate_subject,
@@ -952,6 +953,7 @@ def _validate_definition(data, rel, *, contract, directory, label, optional=()):
             "order",
             "hide_secondary_sidebar",
             "provenance",
+            "recipe",
             *optional,
         ),
         where=str(rel),
@@ -998,6 +1000,8 @@ def _validate_definition(data, rel, *, contract, directory, label, optional=()):
         made["provenance"] = checked_provenance(
             data["provenance"], f"AI Learn: {rel}.provenance"
         )
+    if "recipe" in data:
+        made["recipe"] = checked_recipe(data["recipe"], f"AI Learn: {rel}.recipe")
     return {
         "id": definition_id,
         "title": _text(data["title"], f"{rel}.title", 200),
@@ -1685,8 +1689,10 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
 
 
 def _made(definition):
-    """Return who wrote a prompt or a skill, where that is known."""
-    return {key: definition[key] for key in ("provenance",) if definition.get(key)}
+    """Return who wrote a prompt or a skill and how, where that is known."""
+    return {
+        key: definition[key] for key in ("provenance", "recipe") if definition.get(key)
+    }
 
 
 def _canonical_definition_json_files(

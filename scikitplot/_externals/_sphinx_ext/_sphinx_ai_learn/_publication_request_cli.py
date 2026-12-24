@@ -43,7 +43,7 @@ import unicodedata
 from pathlib import Path
 
 from ._credentials import refusal
-from ._generation import draft_provenance
+from ._generation import draft_provenance, noted, section_generation_id
 from ._materialize import load_content_tree
 from ._publication import (
     MAX_OPERATIONS,
@@ -58,7 +58,13 @@ from ._publication import (
     suggested_artifact_id,
 )
 from ._publication_cli import _write_bundle
-from ._schema import FEEDBACK_EVENT_ID_PATTERN, LearnValidationError, timestamp
+from ._recipe import recipe_of
+from ._schema import (
+    FEEDBACK_EVENT_ID_PATTERN,
+    MAX_RECIPE_RECORDS,
+    LearnValidationError,
+    timestamp,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +72,6 @@ REQUEST_CONTRACT = "learn.publication-request.v1"
 SECTION_DRAFT_CONTRACT = "learn.section-draft.v2"
 _MAX_REQUEST_BYTES = 60_000
 _TREE_REVISION = re.compile(r"tree-[0-9a-f]{16}")
-_MAX_CONTEXT_IDS = 64
 
 
 def _load_request(path):
@@ -196,7 +201,40 @@ def _same_subject(tree, draft):
     return next(by_url, None) or next(by_title, None)
 
 
-def _generation_operations(draft, subject, *, contributor, metadata_reviewed):
+def _records(tree):
+    """Return everything that a draft can name as its context, by identifier."""
+    rows = (*tree.prompts, *tree.skills, *tree.catalog["subjects"])
+    return {row["id"]: row for row in rows}
+
+
+def _kept(tree, draft, review, own="", section_id=""):
+    """
+    Return the recipe of a draft as a part of an operation, or nothing.
+
+    Parameters
+    ----------
+    tree : ContentTree
+        The records as they are now.
+    draft : dict
+        The draft to publish.
+    review : dict
+        Says whether something was published since the draft was made.
+    own, section_id : str, optional
+        The record and the part that the draft belongs to.
+    """
+    known = _records(tree)
+    subject = known.get(own, {})
+    read = ""
+    for section in subject.get("sections", ()):
+        if section["id"] == section_id:
+            read = section_generation_id(subject, section)
+    recipe = recipe_of(
+        draft, known, unchanged=not review["stale_base"], own=own, read=read
+    )
+    return {"recipe": recipe} if recipe else {}
+
+
+def _generation_operations(draft, subject, *, contributor, metadata_reviewed, kept):
     """Turn a record draft of an existing subject into section generations.
 
     The draft becomes a record first (the same rules as creating one, so its
@@ -236,6 +274,7 @@ def _generation_operations(draft, subject, *, contributor, metadata_reviewed):
             "contributor": contributor,
             "created_at": created_at,
             "provenance": provenance,
+            **kept,
         }
         for section_id, (title, body) in bodies.items()
     ]
@@ -243,13 +282,10 @@ def _generation_operations(draft, subject, *, contributor, metadata_reviewed):
 
 def _check_context(tree, draft):
     """Fail when a context record the draft was generated from is gone."""
-    provenance = draft.get("provenance")
-    ids = provenance.get("context_ids", []) if isinstance(provenance, dict) else []
-    if not isinstance(ids, list) or len(ids) > _MAX_CONTEXT_IDS:
+    ids = noted(draft).get("context_ids", [])
+    if not isinstance(ids, list) or len(ids) > MAX_RECIPE_RECORDS:
         raise LearnValidationError("draft.provenance.context_ids: invalid list")
-    known = {row["id"] for row in tree.catalog["subjects"]}
-    known.update(row["id"] for row in tree.prompts)
-    known.update(row["id"] for row in tree.skills)
+    known = _records(tree)
     for value in ids:
         if not isinstance(value, str) or not value.strip():
             raise LearnValidationError(
@@ -263,7 +299,7 @@ def _check_context(tree, draft):
     return list(ids)
 
 
-def _existing_subject_operations(request, draft, same, contributor, review):
+def _existing_subject_operations(tree, request, draft, same, review):
     """Return section-generation operations for a draft of an existing record."""
     if draft.get("kind") == "source" and request.get("metadata_reviewed") is not True:
         raise LearnValidationError(
@@ -274,8 +310,9 @@ def _existing_subject_operations(request, draft, same, contributor, review):
     return _generation_operations(
         draft,
         same,
-        contributor=contributor,
+        contributor=_contributor_display_name(request),
         metadata_reviewed=request.get("metadata_reviewed") is True,
+        kept=_kept(tree, draft, review, same["id"]),
     )
 
 
@@ -302,9 +339,7 @@ def _creation_operation(tree, request, draft, contributor, review):
     ):
         same = _same_subject(tree, draft)
         if same is not None:
-            return _existing_subject_operations(
-                request, draft, same, contributor, review
-            )
+            return _existing_subject_operations(tree, request, draft, same, review)
     if artifact_id == "auto":
         artifact_id = suggested_artifact_id(draft, existing_ids=existing_ids)
     else:
@@ -315,6 +350,7 @@ def _creation_operation(tree, request, draft, contributor, review):
             )
     review["identity"] = "new-record"
     review["subject_id"] = artifact_id
+    kept = _kept(tree, draft, review)
 
     if contract == TOPIC_PROMPT_DRAFT_CONTRACT:
         order = request.get("order")
@@ -327,6 +363,7 @@ def _creation_operation(tree, request, draft, contributor, review):
             "order": order,
             "default_enabled": bool(request.get("default_enabled", False)),
             "draft": draft,
+            **kept,
         }
     if contract == SKILL_DRAFT_CONTRACT:
         order = request.get("order")
@@ -339,6 +376,7 @@ def _creation_operation(tree, request, draft, contributor, review):
             "order": order,
             "default_enabled": bool(request.get("default_enabled", False)),
             "draft": draft,
+            **kept,
         }
     created_at = timestamp(request.get("created_at"), "created_at")
     op = {
@@ -347,6 +385,7 @@ def _creation_operation(tree, request, draft, contributor, review):
         "created_at": created_at,
         "contributor": contributor,
         "draft": draft,
+        **kept,
     }
     if draft.get("kind") == "source":
         if request.get("metadata_reviewed") is not True:
@@ -558,6 +597,7 @@ def _request_operation(root, request, review):  # noqa: PLR0912
                 "authorship": "ai-generated",
                 **draft_provenance(draft),
             },
+            **_kept(tree, draft, review, subject_id),
         }
 
     if contract == SECTION_DRAFT_CONTRACT:
@@ -583,6 +623,7 @@ def _request_operation(root, request, review):  # noqa: PLR0912
             "contributor": contributor,
             "created_at": _generation_created_at(draft, subject),
             "provenance": draft_provenance(draft),
+            **_kept(tree, draft, review, subject_id, section_id),
         }
 
     raise LearnValidationError("publication request.draft.contract: unsupported")

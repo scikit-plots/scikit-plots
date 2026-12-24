@@ -52,7 +52,7 @@ const endpointApi = {resolveEndpoint: f => scenario.base ? scenario.base + ({pub
   onProfileChange: f => { endpointApi.changed = f; return () => {}; }};
 const modelApi = {getState: () => ({active: model ? {id: model, model} : null}), onChange: f => { models.push(f); return () => {}; }};
 const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.length; }, clearTimeout() {},
-  addEventListener(n, f) { (windowListeners[n] = windowListeners[n] || []).push(f); }, removeEventListener() {},
+  addEventListener(n, f) { (windowListeners[n] = windowListeners[n] || []).push(f); }, removeEventListener() {}, dispatchEvent() {},
   location: {href: 'https://site.example/', origin: 'https://site.example'},
   confirm: text => { confirms.push(text); return scenario.confirm !== false; }};
 if (!scenario.late) { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi; }
@@ -84,7 +84,7 @@ const now = () => window.AI_LEARN_STUDIO_STATUS.generation(root) || {};
 const snap = () => Object.assign({line: line.textContent, button: button.disabled, target: target.textContent, can: now().can, renderer: now().renderer?.id || ''},
   ...Object.entries(chips).map(([k, c]) => ({[k]: [c.strong.textContent, c.dataset.state || '']})));
 (async () => {
-  load('generation-ui.js'); load('studio-status.js'); if (scenario.record) {
+  load('generation-ui.js'); load('text-generation-ui.js'); load('publication-box.js'); load('studio-status.js'); if (scenario.record) {
     load('draft-store.js'); const open = window.AI_LEARN_DRAFTS.open;
     window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); load('record-generation.js'); }
   const out = {first: snap()};

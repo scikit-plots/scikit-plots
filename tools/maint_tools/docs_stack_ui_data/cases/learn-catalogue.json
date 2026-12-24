@@ -130,6 +130,32 @@
    ]
   },
   {
+   "id": "catalogue.how-a-text-was-made",
+   "title": "A text and a topic say how they were made, and the text before is one press away",
+   "kind": "normal",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | topics",
+    "click | link: Walnut",
+    "not-see | css: .learn-overview .learn-how dl",
+    "click | css: .learn-overview .learn-how > summary",
+    "says | css: .learn-overview .learn-how | Oak (topic)",
+    "says | css: .learn-overview .learn-how | topic-gone",
+    "says | css: .learn-overview .learn-how | General readers, to understand · balanced",
+    "click | css: [data-section=summary] .learn-how > summary",
+    "says | css: [data-section=summary] .learn-how | Walnut (this topic, text of 2026-10-12)",
+    "says | css: [data-section=summary] .learn-how | General readers and young learners",
+    "says | css: [data-section=summary] .learn-how | Say how it smells. <img",
+    "readable | css: [data-section=summary] .learn-how",
+    "not-see | text: Its nuts are round.",
+    "click | link: the text of 2026-10-12",
+    "see | text: Its nuts are round.",
+    "click | css: [data-section=summary] .learn-how dd a[href*=\"index.html\"]",
+    "says | css: h1 | Oak"
+   ]
+  },
+  {
    "id": "catalogue.newest-first",
    "title": "The newest topic of all stands first",
    "kind": "edge",
