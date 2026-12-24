@@ -1,0 +1,2 @@
+- The icons of **Copy page** and its menu have no light squares behind them in
+  dark mode any more, and can be seen on the dark ground.

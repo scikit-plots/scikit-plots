@@ -3488,8 +3488,8 @@
         mainBtn.title = 'Copy this page as Markdown for AI / LLMs';
 
         var mainIcon = document.createElement('img');
-        mainIcon.src = getStaticAssetUrl('copy-to-clipboard.svg', staticPath);
         mainIcon.className = 'ai-assistant-icon';
+        _setIcon(mainIcon, getStaticAssetUrl('copy-to-clipboard.svg', staticPath));
         mainIcon.setAttribute('aria-hidden', 'true');
         mainIcon.alt = '';
 
@@ -3513,8 +3513,8 @@
         dropBtn.setAttribute('aria-haspopup', 'true');
 
         var dropIcon = document.createElement('img');
-        dropIcon.src = getStaticAssetUrl('arrow-down.svg', staticPath);
         dropIcon.className = 'ai-assistant-dropdown-icon';
+        _setIcon(dropIcon, getStaticAssetUrl('arrow-down.svg', staticPath));
         dropIcon.setAttribute('aria-hidden', 'true');
         dropIcon.alt = '';
 
@@ -4680,7 +4680,7 @@
             );
         }
         if (descEl) descEl.textContent = _pdfModeDescription(normalized, pdfUrl, target);
-        if (iconEl) iconEl.src = _pdfIconSource(staticPath, normalized);
+        if (iconEl) _setIcon(iconEl, _pdfIconSource(staticPath, normalized));
         if (titleEl) titleEl.textContent = _pdfActionLabel(normalized);
 
         if (modeSwitch && modeSwitch.dataset.pdfDisabled !== 'true') {
@@ -4726,8 +4726,8 @@
         titleRow.className = 'ai-assistant-menu-item-title';
 
         var icon = document.createElement('img');
-        icon.src = iconSrc;
         icon.className = 'ai-assistant-menu-icon';
+        _setIcon(icon, iconSrc);
         icon.setAttribute('aria-hidden', 'true');
         icon.alt = '';
 
@@ -4817,6 +4817,60 @@
         } catch (_e) {
             return staticBase + asset.replace(/^\/+/, '');
         }
+    }
+
+    // ── Icons in dark mode ────────────────────────────────────────────────────
+
+    /** What our own files need on a dark ground. */
+    var _ICONS_ON_DARK = {
+        'arrow-down': 'lighter', chatgpt: 'lighter', checked: 'lighter', claude: 'lighter',
+        'copy-to-clipboard': 'lighter', markdown: 'lighter', vscode: 'lighter',
+        'ai-panel': 'inverted', 'comment-discussion': 'inverted', printer: 'inverted',
+        'file-pdf': 'as-it-is'
+    };
+
+    /**
+     * What an icon needs to be seen on a dark ground.
+     *
+     * @param {string} src  Address of a file, or an SVG as a data address.
+     * @returns {string} 'lighter', 'inverted' or 'as-it-is'. Empty when that is not
+     *     known: a file of the site, a photo, or an SVG with several colours.
+     */
+    function _iconOnDark(src) {
+        var file = /([\w-]+)\.svg(?:[?#].*)?$/.exec(src), data = /^data:image\/svg\+xml(;base64)?[^,]*,(.*)$/i.exec(src), svg;
+        if (!data) {
+            return file && Object.keys(_ICONS_ON_DARK).indexOf(file[1]) >= 0 &&
+                src.indexOf(getStaticAssetUrl(file[1] + '.svg')) === 0 ? _ICONS_ON_DARK[file[1]] : '';
+        }
+        try { svg = data[1] ? atob(data[2]) : decodeURIComponent(data[2]); } catch (_) { return ''; }
+        if (/<(?:style|image|use|linearGradient|radialGradient|filter)\b/i.test(svg)) return '';
+        var colours = [], paint = /(?:fill|stroke)\s*[=:]\s*["']?([^"';>\s]+)/gi, found;
+        while ((found = paint.exec(svg))) {
+            found = found[1].toLowerCase();
+            if (found !== 'none' && colours.indexOf(found) < 0) colours.push(found);
+        }
+        // Without a colour an SVG is black, and in an image so is currentColor.
+        var colour = (colours[0] || '#000').replace('currentcolor', '#000').replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3');
+        if (colours.length > 1 || !/^#[0-9a-f]{6}$/.test(colour)) return '';
+        var parts = [1, 3, 5].map(function (at) { return parseInt(colour.substr(at, 2), 16); });
+        var most = Math.max.apply(null, parts), least = Math.min.apply(null, parts);
+        if (most < 100) return most - least < 24 ? 'inverted' : '';
+        return most < 150 ? 'lighter' : 'as-it-is';
+    }
+
+    /**
+     * Show an icon, so that it can be seen in dark mode.
+     *
+     * In dark mode the PyData theme puts a white ground behind every picture of a
+     * page. That is right for a plot, and a light square behind an icon. The class
+     * "dark-light" is the theme's own word for a picture that fits both modes. An
+     * icon that is not known keeps the ground: a black one could not be seen.
+     */
+    function _setIcon(img, src) {
+        var look = _iconOnDark(src);
+        img.src = src;
+        img.classList.toggle('dark-light', !!look);
+        img.setAttribute('data-on-dark', look);
     }
 
     // ── Widget placement ──────────────────────────────────────────────────────

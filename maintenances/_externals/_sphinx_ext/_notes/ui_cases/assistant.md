@@ -107,6 +107,21 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>assistant.copy-page-in-dark-mode</code> (normal) The icons of “Copy page” have no light squares in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Press the button **More options**
+5. → the menuitem **View as Markdown…** is visible
+6. → there are 0 of `.ai-assistant-container img:not(.dark-light)`
+7. Press `#ai-assistant-pdf-toggle`
+8. → there are 0 of `.ai-assistant-container img:not(.dark-light)`
+
+</details>
+
 <details><summary><code>assistant.page-menu</code> (normal) The menu next to Copy page</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
