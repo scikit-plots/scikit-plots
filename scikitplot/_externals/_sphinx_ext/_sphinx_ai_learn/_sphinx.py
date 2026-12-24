@@ -22,7 +22,6 @@ from sphinx.util import logging as logging_sphinx
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
-from .._search_variant import SEARCH_VARIANTS
 from .._sphinx_collection.show_more import USUAL, check_show_more
 from . import __version__
 from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
@@ -306,10 +305,6 @@ def _configure(  # ruff: ignore[too-many-branches]
         getattr(config, "ai_learn_buttons_ratings", None)
     )
     check_show_more("ai_learn_show_more", config.ai_learn_show_more, LISTS)
-    if config.ai_learn_explorer_search_variant not in SEARCH_VARIANTS:
-        raise ConfigError(
-            "ai_learn_explorer_search_variant must be 'pill-overflow' or 'classic'"
-        )
 
     if not isinstance(config.ai_learn_site_id, str) or not ID_PATTERN.fullmatch(
         config.ai_learn_site_id
@@ -513,7 +508,6 @@ def setup_extension(app):
     app.add_config_value("ai_learn_site_id", "scikit-plots-learn", "env")
     app.add_config_value("ai_learn_runtime", "none", "env")
     app.add_config_value("ai_learn_endpoint", {}, "html")
-    app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")
     app.add_config_value("ai_learn_show_more", USUAL, "env", types=[str, dict])
     app.add_config_value("ai_learn_media", False, "env")
     app.add_config_value("ai_learn_media_store", {}, "env")

@@ -5492,14 +5492,17 @@
         return sum % 10 === 0;
     }
 
-    function _privacyCardFindings(text) {
+    /** What a rule finds in a text, without what it finds in the published one too. */
+    function _privacyMatches(text, re, published) {
+        var known = published && published.match(_privacyFreshRegex(re));
+        return (text.match(_privacyFreshRegex(re)) || []).filter(function (one) {
+            return !known || known.indexOf(one) < 0;
+        });
+    }
+
+    function _privacyCardFindings(text, published) {
         if (typeof text !== 'string' || !text) return [];
-        var rx = _privacyFreshRegex(_PRIVACY_CARD_CANDIDATE_RE);
-        var count = 0;
-        var match;
-        while ((match = rx.exec(text)) !== null) {
-            if (_privacyLuhnValid(match[0])) count++;
-        }
+        var count = _privacyMatches(text, _PRIVACY_CARD_CANDIDATE_RE, published).filter(_privacyLuhnValid).length;
         return count ? [{
             pattern: 'payment_card_number',
             label: 'Payment-card-like number',
@@ -5535,19 +5538,12 @@
         return new RegExp(re.source, re.flags.indexOf('g') >= 0 ? re.flags : re.flags + 'g');
     }
 
-    function _privacyCountPatterns(text, specs) {
+    function _privacyCountPatterns(text, specs, published) {
         var out = [];
         if (typeof text !== 'string' || !text) return out;
         for (var i = 0; i < specs.length; i++) {
             var spec = specs[i];
-            var rx = _privacyFreshRegex(spec.re);
-            var count = 0;
-            // exec() is safe because `rx` is fresh and guaranteed global.
-            while (rx.exec(text) !== null) {
-                count++;
-                // Defensive progress guard for any future zero-length regex.
-                if (rx.lastIndex === 0) rx.lastIndex++;
-            }
+            var count = _privacyMatches(text, spec.re, published).length;
             if (count) out.push({
                 pattern: spec.name,
                 label: spec.label || spec.name.replace(/_/g, ' '),
@@ -5600,8 +5596,13 @@
      * This intentionally does not claim comprehensive PII detection.  The
      * personal-information patterns are conservative warning signals; users can
      * always continue unchanged when the match is intentional.
+     *
+     * @param {*} value
+     * @param {string} [published]  What the site itself shows to everybody. An
+     *     address that stands there is not the reader's secret. A key is always
+     *     found, also when it stands there.
      */
-    function _privacyPreflightScan(value) {
+    function _privacyPreflightScan(value, published) {
         var result = {
             flagged: false,
             strings_scanned: 0,
@@ -5620,13 +5621,15 @@
                         label: spec.name.replace(/_/g, ' '),
                         re: spec.re
                     };
-                }).concat(_PRIVACY_EXTRA_SECRET_PATTERNS);
+                });
                 _privacyMergeFindings(
                     result, _privacyCountPatterns(v, secretSpecs), 'secret_findings');
                 _privacyMergeFindings(
-                    result, _privacyCountPatterns(v, _PRIVACY_PERSONAL_PATTERNS), 'personal_findings');
+                    result, _privacyCountPatterns(v, _PRIVACY_EXTRA_SECRET_PATTERNS, published), 'secret_findings');
                 _privacyMergeFindings(
-                    result, _privacyCardFindings(v), 'personal_findings');
+                    result, _privacyCountPatterns(v, _PRIVACY_PERSONAL_PATTERNS, published), 'personal_findings');
+                _privacyMergeFindings(
+                    result, _privacyCardFindings(v, published), 'personal_findings');
                 _privacyMergeFindings(
                     result, _privacyCountInvisible(v), 'control_findings');
                 return;
@@ -5718,9 +5721,12 @@
      *
      * Returns `{action, value, scan}` where action is `continue`, `redact`, or
      * `cancel`.  The finding object is category/count-only and is never logged.
+     * `options.published` is what everybody can read already, see
+     * `_privacyPreflightScan`.
      */
     function _privacyPreflightReview(value, options) {
-        var scan = _privacyPreflightScan(value);
+        options = options || {};
+        var scan = _privacyPreflightScan(value, options.published);
         if (!scan.flagged) {
             return Promise.resolve({ action: 'continue', value: value, scan: scan });
         }
@@ -5730,7 +5736,6 @@
             return Promise.resolve({ action: 'cancel', value: value, scan: scan });
         }
 
-        options = options || {};
         var destination = options.destination || 'the selected destination';
         var title = options.title || 'Review before continuing';
         var priorFocus = document.activeElement;
@@ -6251,6 +6256,16 @@
     }
 
     /**
+     * Read a file of this site as the site sends it. Nothing of the reader goes
+     * along but the cookies that the browser sends to this site anyway.
+     */
+    async function _readOwnPage(url, maxBytes, options) {
+        var response = await fetch(url, Object.assign({ credentials: 'same-origin' }, options));
+        if (!response.ok) throw new Error('Nothing at ' + url + ' (HTTP ' + response.status + ')');
+        return _readResponseTextBounded(response, maxBytes);
+    }
+
+    /**
      * Fetch the canonical build-time Markdown for the current page.
      *
      * @returns {Promise<string>} the page.md body
@@ -6272,13 +6287,7 @@
             });
         }
         var url = getMarkdownUrl();
-        return fetch(url, { credentials: 'same-origin' })
-            .then(function (response) {
-                if (!response.ok) {
-                    throw new Error('No static Markdown at ' + url + ' (HTTP ' + response.status + ')');
-                }
-                return _readResponseTextBounded(response, _CANONICAL_RESPONSE_MAX_BYTES);
-            })
+        return _readOwnPage(url, _CANONICAL_RESPONSE_MAX_BYTES)
             .then(function (text) {
                 if (!text || !text.trim()) {
                     throw new Error('Static Markdown at ' + url + ' is empty');
@@ -10432,7 +10441,7 @@
     // Generation/revision guards prevent a late completion from resurrecting a
     // pin after New Chat or after the user removed/unpinned that page.
     var _pageContextConversationGeneration = 0;
-    /** Which pages the reader was asked about before they went, and the answer: 'continue' or 'redact'. */
+    /** Which pages may go with a question, and how: 'continue' as they are, or 'redact'. */
     var _pagesReviewed = { key: null, action: '' };
     var _pageContextPinRevisions = Object.create(null);
 
@@ -11053,6 +11062,37 @@
             invisibleRemoved: invisibleRemoved,
             hiddenRemoved: hiddenRemoved
         };
+    }
+
+    /**
+     * What the site shows to everybody on the pages that go with a question.
+     *
+     * The text that goes along is taken from the page as it is now, and that
+     * may hold words of the reader: a draft of AI Learn is kept in this browser
+     * and drawn into the page. So the page is asked for once more, as the site
+     * sends it. Without an answer only the address is known, and the reader is
+     * asked about the rest.
+     *
+     * @param {object[]} sources  The pages.
+     * @returns {Promise<string>}
+     */
+    async function _publishedOnPages(sources) {
+        var texts = await Promise.all(sources.map(async function (item) {
+            var stop = new AbortController();
+            var timer = setTimeout(function () { stop.abort(); }, 3000);
+            try {
+                if (new URL(item.sourceUrl).origin !== new URL(_pageUrl()).origin) return '';
+                var html = await _readOwnPage(item.sourceUrl, _CHAT_RESPONSE_MAX_BYTES, { cache: 'force-cache', signal: stop.signal });
+                var body = new DOMParser().parseFromString(html, 'text/html').body;
+                // The markup too: an address may stand in a link only.
+                return item.sourceUrl + '\n' + body.textContent.replace(/\s+/g, ' ') + '\n' + body.innerHTML;
+            } catch (_) {
+                return item.sourceUrl;                   // opened from a disk, no connection, or no such page
+            } finally {
+                clearTimeout(timer);
+            }
+        }));
+        return texts.join('\n');
     }
 
     // Composer-local attachments. Selection is metadata-first: File/Blob
@@ -51366,11 +51406,9 @@
         var preparedPageContext = null;
         var privacyConversationId = _getConversationId();
         if (cfg.panelApiEnabled && !localStubNoNetwork) {
-            // Page context is part of the same outbound privacy decision.  Its
-            // high-confidence credentials and invisible controls are already
-            // removed automatically because the reader did not author them;
-            // possible personal data remains advisory and can be redacted by
-            // the reader before any network request is started.
+            // Keys and invisible characters were taken out of the pages
+            // already. An address that the site publishes itself is no reason
+            // to ask; one that only this browser shows there is.
             preparedPageContext = await _privacyPrepareDocumentationContext(cfg, given && given.pages);
             // The same pages go with every question. What the reader decided
             // about them holds until other pages go, or a new chat begins.
@@ -51383,8 +51421,16 @@
                 attachment_context: attachmentText,
                 page_context: reviewed ? '' : preparedPageContext.text
             };
+            var published = _privacyPreflightScan(outboundCandidate).flagged
+                ? await _publishedOnPages(preparedPageContext.sources) : '';
+            if (!reviewed && !_privacyPreflightScan(outboundCandidate.page_context, published).flagged) {
+                reviewed = 'continue';
+                _pagesReviewed = { key: reviewKey, action: reviewed };
+                outboundCandidate.page_context = '';
+            }
             var privacyDecision = await _privacyPreflightReview(outboundCandidate, {
                 title: 'Review before sending',
+                published: published,
                 destination: 'the configured AI endpoint',
                 cancelLabel: 'Edit message',
                 continueLabel: 'Send unchanged'

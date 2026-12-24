@@ -66,9 +66,6 @@ Important configuration
    * - ``ai_learn_runtime``
      - ``"none"``
      - ``"none"``, ``"assistant"`` or ``"endpoint"``; invalid values fail configuration.
-   * - ``ai_learn_explorer_search_variant``
-     - ``"pill-overflow"``
-     - How the search field of every list looks: ``"pill-overflow"`` or ``"classic"``.
    * - ``ai_learn_show_more``
      - ``"press-then-scroll"``
      - How a long list goes on: by itself after one press of **Show 12 more**, at each press (``"press"``), or by

@@ -799,13 +799,6 @@ def test_reviewed_feedback_sidecars_are_bounded_per_generation(tmp_path, monkeyp
 
 def test_index_explorer_headers_are_canonical_and_materialized_consistently():
     expected = {
-        "topics": ("Topic explorer", "Trending Topics", "Create a Topic"),
-        "open-problems": ("Topic question", "Exploring Open Problems", "Create an Open Problem"),
-        "sources": ("Topic Source", "Exploring Sources", "Add a Source"),
-        "whiteboards": ("Topic Whiteboard", "Exploring Whiteboards", "Create a Whiteboard"),
-        "videos": ("Topic Video", "Exploring Videos", "Create a Video"),
-        "audios": ("Topic Audio", "Exploring Audios", "Create an Audio"),
-        "documents": ("Topic Document", "Exploring Documents", "Create a Document"),
         "topic-prompts": ("Topic Prompt", "Exploring Topic Prompts", "Create a Topic Prompt"),
         "skills": ("Topic Skill", "Exploring Skills", "Create a Skill"),
     }
@@ -822,6 +815,24 @@ def test_index_explorer_headers_are_canonical_and_materialized_consistently():
         description = data["description"]
         assert rst.index(description) < rst.index(f":doc:`{create_label} <new>`")
         assert rst.index(f":doc:`{create_label} <new>`") < rst.index(".. ai-index-explorer-header::")
+
+
+def test_a_list_has_a_box_with_a_name_and_no_heading_of_its_own(tmp_path):
+    """The box says what the list is. Prompts and skills have no box, so their heading stays."""
+    header = {"kicker": "Topic explorer", "title": "Trending Topics"}
+    _synthetic_tree(tmp_path, kinds=("topic",), explorers=("topic",))
+    page = {"contract": "learn.page.v1", "title": "Page", "hide_secondary_sidebar": False}
+    index = tmp_path / "topics" / "index.json"
+    index.write_text(json.dumps({**json.loads(index.read_text(encoding="utf-8")), "create_label": "Create a Topic", "explorer_header": header}), encoding="utf-8")
+    (tmp_path / "skills").mkdir()
+    for name, view, more in (("index", "root", {"description": "All of it.", "children": ["topics/index", "skills/index"]}), ("skills/index", "skill-library", {"explorer_header": header}), ("skills/new", "skill-create", {})):
+        (tmp_path / f"{name}.json").write_text(json.dumps({**page, "view": view, **more}), encoding="utf-8")
+    pages = {path.as_posix(): text.decode() for path, text in render_materialized(load_content_tree(tmp_path)).items()}
+    assert "ai-index-explorer-header" not in pages["topics/index.rst"]
+    assert ".. ai-topic-explorer:: topic" in pages["topics/index.rst"] and ":doc:`Create a Topic <new>`" in pages["topics/index.rst"]
+    assert "   :title: Trending Topics" in pages["skills/index.rst"]
+    home = pages["index.rst"]
+    assert home.index("All of it.") < home.index(".. ai-topic-search::") < home.index(".. toctree::")
 
 
 def test_index_explorer_header_contract_rejects_partial_or_unknown_fields(tmp_path):

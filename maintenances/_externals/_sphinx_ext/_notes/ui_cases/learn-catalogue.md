@@ -72,13 +72,13 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 The search of Sphinx empties each field named q when a page opens, and runs when the address has a q.
 
 1. Open the page *topics*
-2. Type into the searchbox **Search**: `yew`
+2. Type into the searchbox **Explore topics**: `yew`
 3. Press the key `Enter`
 4. → the address contains `find=yew`
 5. Reload the page
 6. → there are 1 of `.learn-topic-row`
-7. → `[data-explorer-status]` says `1 topic matches “yew”`
-8. → the searchbox **Search** holds `yew`
+7. → `[data-explorer-status]` says `1 topic for “yew”`
+8. → the searchbox **Explore topics** holds `yew`
 
 </details>
 
@@ -124,11 +124,11 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
-2. Type into the searchbox **Search**: `bayes`
+2. Type into the searchbox **Explore topics**: `bayes`
 3. → there are 1 of `.learn-topic-row`
 4. Press the button **Clear search and filters**
 5. → there are 2 of `.learn-topic-row`
-6. → the keyboard is in the searchbox **Search**
+6. → the keyboard is in the searchbox **Explore topics**
 
 </details>
 
@@ -198,7 +198,7 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 `_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
 
 1. Open the page *topics*
-2. Type into the searchbox **Search**: `yew`
+2. Type into the searchbox **Explore topics**: `yew`
 3. Press the key `Enter`
 4. → there are 1 of `.learn-topic-row`
 5. → `.learn-topic-row` says `Yew`
@@ -228,7 +228,7 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
-2. Type into the searchbox **Search**: `regression  bayesian`
+2. Type into the searchbox **Explore topics**: `regression  bayesian`
 3. Press the key `Enter`
 4. → `.learn-topic-row` says `Bayesian Regression`
 
@@ -238,8 +238,8 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
-1. Open the page *topics*
-2. Type into the searchbox **Search**: `linked source`
+1. Open the page *sources*
+2. Type into the searchbox **Explore sources**: `format`
 3. Press the key `Enter`
 4. → there are 0 of `.learn-topic-row`
 
@@ -250,9 +250,9 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *topics*
-2. Type into the searchbox **Search**: `zzzzzz`
+2. Type into the searchbox **Explore topics**: `zzzzzz`
 3. Press the key `Enter`
-4. → `section#topics` says `No topic matches “zzzzzz”.`
+4. → `section#topics` says `No topic is about “zzzzzz” yet.`
 5. Press the button **Clear search and filters**
 6. → there are 2 of `.learn-topic-row`
 
@@ -267,14 +267,40 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 </details>
 
-<details><summary><code>catalogue.chosen-filter-is-named</code> (edge) A chosen category is named after the options are closed</summary>
+<details><summary><code>catalogue.first-question</code> (edge) The first reader of a new site asks, and starts the first topic</summary>
+
+`_sphinx_ai_learn` · sites: empty · windows: desktop, phone · effect: none
+
+1. Open the page *topics*
+2. → the button **Filter and sort** is not visible
+3. Type into the searchbox **Explore topics**: `Which owl lives here?`
+4. → `[data-explorer-status]` says `No topic is about “Which owl lives here?” yet.`
+5. Press the link **Create a topic**
+6. → `[data-record-brief]` holds `Which owl lives here?`
+
+</details>
+
+<details><summary><code>catalogue.a-filter-hides-it</code> (edge) A filter hides the only match: the list says so and takes it away</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+1. Open the page *poisonous topics*
+2. Type into the searchbox **Explore topics**: `bayesian`
+3. → `[data-explorer-next]` says `2 topics without the filters`
+4. Press the button **Clear the filters**
+5. → `.learn-topic-row` says `Bayesian Regression`
+6. → the keyboard is in the searchbox **Explore topics**
+
+</details>
+
+<details><summary><code>catalogue.chosen-filter-is-named</code> (edge) A chosen category is named after the filters are closed</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
-2. Press the button **More search options**
+2. Press the button **Filter and sort**
 3. Choose `Machine Learning` in `select[name=category]`
-4. Press the button **Hide search options**
+4. Press the button **Filter and sort**
 5. → `select[name=category]` is not visible
 6. → `[data-explorer-status]` says `Machine Learning`
 
@@ -286,8 +312,8 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 1. Open the page *videos*
 2. Press the key `Tab`
-3. Type into the searchbox **Search**: `t`
-4. Type into the searchbox **Search**: `tree`
+3. Type into the searchbox **Explore videos**: `t`
+4. Type into the searchbox **Explore videos**: `tree`
 5. → `[data-learn-explorer]` says `Planting a tree`
 6. → the page fetched 2 address(es) with `/embed/` since it was opened
 

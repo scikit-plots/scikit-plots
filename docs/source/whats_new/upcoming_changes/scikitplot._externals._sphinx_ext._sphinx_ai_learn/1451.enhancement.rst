@@ -1,0 +1,4 @@
+- The lists of AI Learn understand a question. The box *Explore a topic* stands above every list and on the start page, and the list is its
+  answer: first what has the letters that were typed, then what is about the question. Below it stand the other lists that have something,
+  and what can be done next, for example start the topic with the question or make the missing video. A source is found by its address, also
+  in another version. ``.. ai-topic-search::`` puts the box on any page.

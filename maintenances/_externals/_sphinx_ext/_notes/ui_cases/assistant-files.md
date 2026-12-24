@@ -91,6 +91,33 @@ The service keeps nothing between two questions. A page that went once is unknow
 
 </details>
 
+<details><summary><code>pages.published-address-does-not-ask</code> (normal) An address that the site publishes stops no question, one of the reader does</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+A warning before every question on a contact page protects nobody and teaches readers to press it away.
+
+1. Open the page *contact*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `Is maintainers@example.org right?`
+5. Press the key `Enter`
+6. Wait 1.5 s
+7. → `.ai-assistant-privacy-preflight-dialog` is not visible
+8. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+9. → what went to the chat service contains `security@example.org`
+10. Type into the textbox **Your question**: `Can you write to maria@home.example?`
+11. Press the key `Enter`
+12. Wait 1.5 s
+13. → `.ai-assistant-privacy-preflight-dialog` says `Email address`
+14. → 1 request(s) went to the chat service since the page was opened
+15. Press the button **Redact & continue**
+16. Wait 1.5 s
+17. → `.ai-assistant-panel-bubble--assistant >> nth=1` says `of the test model.`
+18. → what went to the chat service does not contain `maria@home.example`
+
+</details>
+
 <details><summary><code>pages.text-file-goes</code> (normal) A text file goes with the question</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -173,13 +200,13 @@ One entry only answered that it is off, and a phone was told to press Alt and U 
 
 </details>
 
-<details><summary><code>pages.asked-once</code> (edge) What the reader decides about the addresses on a page holds for the next questions</summary>
+<details><summary><code>pages.asked-once</code> (edge) What the reader decides about an address that only this browser shows holds for the next questions</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
-Every page with a mail address asks before the first question. Asked every time, readers learn to press it away.
+A draft of AI Learn is on the page, but the site did not publish it. Asked every time, readers learn to press the question away.
 
-1. Open the page *contact*
+1. Open the page *own words*
 2. Press the button **Open AI Assistant**
 3. Wait 0.8 s
 4. Type into the textbox **Your question**: `Who answers?`
@@ -194,7 +221,7 @@ Every page with a mail address asks before the first question. Asked every time,
 13. Wait 1.5 s
 14. → `.ai-assistant-privacy-preflight-dialog` is not visible
 15. → `.ai-assistant-panel-bubble--assistant >> nth=1` says `The office answers on weekdays.`
-16. → what went to the chat service does not contain `maintainers@example.org`
+16. → what went to the chat service does not contain `maria@home.example`
 17. Press the button **Start a new chat**
 18. Wait 0.8 s
 19. Type into the textbox **Your question**: `Who answers?`

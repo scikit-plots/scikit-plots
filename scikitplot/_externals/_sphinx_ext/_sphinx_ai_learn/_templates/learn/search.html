@@ -1,8 +1,12 @@
-<form class="learn-search" role="search" action="{{ pathto('search')|e }}" data-topic-search data-records="{{ learn_explore.records|e }}" data-new-topic="{{ learn_explore.topic|e }}" data-new-source="{{ learn_explore.source|e }}">
-<label for="learn-query">Explore a topic</label>
-<div class="learn-search-ask"><input type="search" id="learn-query" name="q" maxlength="600" required placeholder="A word, a question, or the address of a source" autocomplete="off">
+{# The box that asks for records, the same everywhere: explore_box in _explorer.py gives its words and addresses,
+   explore.js answers. Above a list, the list is the answer (explorer.js), and an empty field shows all of it. #}
+<form class="learn-search" role="search" id="{{ learn_explore.id|e }}-form" action="{{ learn_explore.search|e }}" autocomplete="off" data-topic-search data-site="{{ learn_explore.site|e }}" data-records="{{ learn_explore.records|e }}"{% for kind, href in learn_explore.new.items() %} data-new-{{ kind|e }}="{{ href|e }}"{% endfor %}>
+<label for="{{ learn_explore.id|e }}">{{ learn_explore.name|e }}</label>
+<div class="learn-search-ask"><input type="search" id="{{ learn_explore.id|e }}" name="{{ learn_explore.field|e }}" maxlength="600"{% if not learn_explore.list %} required{% endif %} placeholder="{{ learn_explore.hint|e }}" autocomplete="off">
 <div class="learn-recent" data-recent hidden></div></div>
 <div class="learn-search-actions"><label class="learn-mode" data-explore-mode hidden>Mode <select name="mode" aria-label="Mode"><option value="search">Search</option><option value="research">Research</option></select></label><button type="submit">Explore →</button></div>
+{% if not learn_explore.list %}
 <p class="learn-explore-says" data-explore-says role="status"></p>
 <div data-search-results></div>
+{% endif %}
 </form>

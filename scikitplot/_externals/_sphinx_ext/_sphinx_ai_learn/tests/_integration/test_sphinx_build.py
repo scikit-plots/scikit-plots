@@ -521,7 +521,7 @@ def test_a_list_leads_to_every_record_and_so_does_its_catalog(tmp_path, builder)
              "hide_secondary_sidebar": True}).encode() for name, view in (("index", "explorer"), ("new", "record-create"))}
     pages["all.rst"] = b":orphan:\n\nAll\n===\n\n.. toctree::\n\n   learn-ai/topics/index\n"
     result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=topics, files=pages, builder=builder,
-                                extra="ai_learn_domains = ['mlops']\nai_learn_explorer_search_variant = 'classic'\n"
+                                extra="ai_learn_domains = ['mlops']\n"
                                       "ai_learn_show_more = {'topic': 'scroll', '*': 'press'}\n")
     assert result.returncode == 0, result.stderr
 
@@ -536,8 +536,9 @@ def test_a_list_leads_to_every_record_and_so_does_its_catalog(tmp_path, builder)
     for page in (first, second):
         assert all((page.parent / href / ("" if href.endswith(".html") else "index.html")).is_file() for href, _ in words(page, "a"))
         html = page.read_text(encoding="utf-8")
-        assert 'data-explorer-search-variant="classic"' in html and 'data-show-more="scroll"' in html
+        assert html.count('data-topic-search') == 1 and 'data-show-more="scroll"' in html
         assert html.index("sk-show-more.js") < html.index("topic.js") < html.index("explorer.js") and html.count("sk-show-more.js") == 1
+        assert html.index("/explore.js") < html.index("/explorer.js"), "a list asks explore.js at once when its address has a question"
         address = re.search(r'data-catalog="([^"?]+)\?v=([0-9a-f]{8})"', html)
         raw = (page.parent / address[1]).resolve().read_bytes()
         assert hashlib.sha256(raw).hexdigest()[:8] == address[2]

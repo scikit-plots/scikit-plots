@@ -82,7 +82,7 @@ function streamOf(parts){
   }finally{globalThis.fetch=realFetch;}
 }
 
-ok(mainSrc.includes('return _readResponseTextBounded(response, _CANONICAL_RESPONSE_MAX_BYTES);'),'static Markdown uses bounded stream reader');
+ok(mainSrc.includes('return _readOwnPage(url, _CANONICAL_RESPONSE_MAX_BYTES)') && mainSrc.includes('return _readResponseTextBounded(response, maxBytes);'),'a file of this site uses the bounded stream reader');
 ok(mainSrc.includes('resp.ok ? _readResponseJsonBounded(resp, _CONTROL_RESPONSE_MAX_BYTES)'),'dataset discovery uses bounded JSON reader');
 ok(!mainSrc.includes('return response.text();'),'main runtime contains no direct response.text fallback');
 

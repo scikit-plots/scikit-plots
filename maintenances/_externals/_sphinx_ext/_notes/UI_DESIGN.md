@@ -114,6 +114,18 @@ asks for something else.
   is written without a record: a gap is the start of a new topic.
 - An empty field is refused by the browser itself, in the language of the reader.
 - *Recent* opens with the empty field and goes with the first letter. It holds answered questions, no searches.
+- One box everywhere: above a record, on the start page, above a list. A page never has two fields that search its records.
+
+### A list of records
+
+- The box stands above the list and has its name, *Explore topics*. The list is the answer: nothing opens over it.
+- It answers while the reader types. What has the letters stands first, then what is about the question. The best match
+  is first until the reader chooses an order.
+- The line above the list says what was found, in the words of the reader. It says *closest* when nothing fits, and
+  never that something is missing when the texts could not be read or a filter hides it.
+- A list is no dead end: below it stand the other lists that have something, and one way to begin what is missing.
+- No heading says more than the site knows. *Trending* went, because nobody counts what is read.
+- *Filter and sort*, *Bookmarks* and *Collections* stand beside the count, not in the box.
 
 ### A question of Continue Learning
 

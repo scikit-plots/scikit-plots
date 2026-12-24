@@ -81,12 +81,10 @@ function visit({answer = 'here', service = true, kept = [], at = 'learn-ai/topic
 """
 
 
-def tell(story, records=RECORDS, **settings):
+def tell(story, records=RECORDS, twice=False, **settings):
     site = app(records, **settings)
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
-    explore = {"records": f"../../../_static/{E.RECORDS}?v={E.search_records(site).version}", "topic": "../new.html", "source": "../../sources/new.html"}
-    box = env.get_template("learn/search.html").render(pathto=lambda name: f"../../../{name}.html", learn_explore=explore)
-    html = f'<div data-learn-page>{box}<script type="application/json" class="learn-page-data">{{"site_id": "farm"}}</script></div>'
+    html = env.get_template("learn/search-box.html").render(learn_explore=E.explore_box(site, "learn-ai/topics/topic-sea-turtle/index")) * (1 + twice)
     data = {"html": html, "records": E.search_records(site).text}
     script = f"const fs = require('fs'), vm = require('vm'), input = {json.dumps(data)};\n"
     script += (HERE / "_page.js").read_text(encoding="utf-8") + HARNESS.replace("STORY", story)
@@ -144,6 +142,56 @@ def test_a_long_list_of_records_is_searched_without_reading_it_again():
       box.explore.find(many, 'owl', []); const first = reads; const it = box.explore.find(many, 'whale', []); return [first, reads, it.matches[0].record.title === 'Blue whale'];
     """)
     assert out == [2000, 2000, True]
+
+
+def test_a_word_that_most_records_have_tells_only_in_a_title():
+    """*data* stands in every record of a site about data. An owl in the title is an owl, also on a site about owls."""
+    records = [written("topic", f"Lake {n}", "Data about the water.") for n in range(40)] + [written("topic", "Big data", "Many numbers.")]
+    out = found("how much data do I need", records=records)
+    assert (out["strong"], out["weak"]) == (["Big data"], [])
+    assert found("how much data do I need", records=records[:-1])["strong"] == []
+    owls = [written("topic", f"Owl {n}", "It hunts at night.") for n in range(40)]
+    assert len(found("owls", records=owls)["strong"]) == 8
+
+
+def test_a_list_gets_all_records_of_its_kind_and_no_others():
+    records = [written("topic", f"Owl {n}", "It hunts at night.") for n in range(12)] + [written("source", "Owl book", "Owls.", url="https://x.example/")]
+    assert tell("""
+      const {explore} = visit(), {rows, small} = await explore.load(), of = kind => explore.find(rows, 'owls', small, kind);
+      return ['topic', 'source', 'video', ''].map(kind => [of(kind).matches.length, of(kind).matches.every(match => match.record.kind === kind), of(kind).linked.length]);
+    """, records) == [[12, True, 0], [1, True, 0], [0, True, 0], [8, False, 0]]
+
+
+GUIDES = [
+    written("source", "Trees", "Guide.", url="https://www.docs.example/1.9/modules/tree.html"), written("source", "Paper", "Study.", url="https://papers.example/abs/2101.00001v2"),
+    written("source", "Owls", "Guide.", url="https://birds.example/12345/"), written("topic", "Oak", "A tree.", cites=["source-trees"]),
+    written("whiteboard", "Rings", "A drawing.", url="https://www.docs.example/1.9/modules/tree.html"),
+]
+
+
+@pytest.mark.parametrize(("address", "strong", "weak"), [
+    ("https://docs.example/1.9/modules/tree.html", ["Trees"], []),
+    ("http://docs.example/stable/modules/tree.html#leaf", [], ["Trees"]),
+    ("https://docs.example/modules/tree.html", [], ["Trees"]),
+    ("https://docs.example/v2/modules/tree.html", [], ["Trees"]),
+    ("https://docs.example/1.9/modules/bush.html", [], []),
+    ("https://papers.example/abs/2101.00001", [], ["Paper"]),
+    ("https://papers.example/abs/2101.00002", [], []),
+    ("https://birds.example/12346/", [], []),
+])
+def test_the_same_page_in_another_version_is_named_and_a_number_is_no_version(address, strong, weak):
+    out = tell(f"""
+      const {{explore}} = visit(), {{rows}} = await explore.load(), {{matches}} = explore.find(rows, {json.dumps(address)}, [], 'source');
+      return [true, false].map(strong => matches.filter(match => match.strong === strong).map(match => match.record.title));
+    """, GUIDES)
+    assert out == [strong, weak]
+
+
+def test_the_address_of_a_source_finds_what_belongs_to_it():
+    assert tell("""
+      const {explore} = visit(), {rows} = await explore.load(), of = kind => explore.find(rows, 'https://docs.example/1.9/modules/tree.html', [], kind).matches.map(match => match.record.title);
+      return ['topic', 'whiteboard', 'video'].map(of);
+    """, GUIDES) == [["Oak"], ["Rings"], []]
 
 
 def test_words_that_no_record_has_are_named_as_they_were_typed():
@@ -224,6 +272,19 @@ def test_nothing_found_starts_a_topic_with_the_question_and_offers_the_whole_sit
 def test_an_unknown_address_starts_a_source():
     out = tell("const box = visit(); await box.ask('https://new.example/a?b=1'); return [box.says(), box.offers(), box.way('Create a source')];")
     assert out == ["This address is not one of the sources yet.", ["Add this source"], "https://learn.example/en/latest/learn-ai/sources/new.html#address=https%3A%2F%2Fnew.example%2Fa%3Fb%3D1"]
+
+
+def test_an_address_that_is_nearly_one_of_a_source_is_asked_about():
+    out = tell("const box = visit(); await box.ask('https://docs.example/stable/modules/tree.html'); return [box.says(), box.titles(), box.offers()];", GUIDES)
+    assert out == ["This address is new. 2 records are nearly the same:", ["Trees", "Rings"], ["Is yours another page?"]]
+
+
+def test_every_box_of_a_page_answers_for_itself():
+    out = tell("""
+      const box = visit(), fields = box.all('input'); fields[1].value = 'whale'; fields[1].closest('form').requestSubmit(); await wait(15);
+      return [fields.length, box.titles(), box.all('form').map(form => form.querySelectorAll('.learn-explore-title').length), box.network.asked];
+    """, twice=True)
+    assert out == [2, ["Blue whale"], [0, 1], 1]
 
 
 def test_research_asks_on_the_page_of_the_best_record_and_only_once():

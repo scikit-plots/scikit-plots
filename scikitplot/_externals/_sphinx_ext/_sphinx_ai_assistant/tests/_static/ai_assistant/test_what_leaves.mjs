@@ -93,7 +93,7 @@ function rows({ cfg = {}, model = { id: 'm', provider: 'nebius' }, profile = 'ht
   assert.deepEqual([...paths].filter((path) => !(path in rowOf) && path !== '/status'), [], 'a request without a row in _whatLeaves');
   for (const id of new Set(Object.values(rowOf))) { assert.ok(code.includes(`row('${id}'`), id); }
   const senders = [...text.matchAll(/[^.\w](fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\(/g)].length;
-  assert.equal(senders, 2, 'only _fetch and the reader of the page\'s own Markdown send; a new one needs a row');
+  assert.equal(senders, 2, 'only _fetch and _readOwnPage send; a new one needs a row');
 }
 
 // The old promises are gone from every text.

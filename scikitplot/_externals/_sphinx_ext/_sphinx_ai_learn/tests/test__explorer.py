@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -87,7 +88,7 @@ def test_metrics_and_status_stand_where_a_record_has_them():
 
 
 def test_a_source_names_who_uses_it():
-    cited = {"sections": [{"citations": [{"source_id": "source-book"}, {"source_id": "source-book"}]}]}
+    cited = {"sections": [{"title": "Summary", "body": "", "citations": [{"source_id": "source-book"}, {"source_id": "source-book"}]}]}
     site = app([
         record("topic", "One", **cited), record("topic", "Two", related=["source-book"]), record("problem", "Three", **cited),
         record("source", "Book", related=["topic-one"], publisher="Press", format="HD video", url="https://example.org/book"),
@@ -145,10 +146,42 @@ def test_the_page_says_how_the_list_goes_on():
     assert 'data-show-more="scroll"' in rendered(app([record("topic", "Pine")]), "topic", show_more="scroll")
 
 
-def test_an_empty_list_says_so_and_has_no_controls():
+def test_an_empty_list_says_so_and_can_be_asked():
+    """The first reader of a new site asks as well, and is led to the page where the first record starts."""
     html = rendered(app([]), "audio")
-    assert Words(html).words == ["No audio items yet."]
-    assert "<form" not in html
+    assert {"No audio items yet.", "Explore audio items"} <= set(Words(html).words)
+    assert re.search(r'<button[^>]*data-explorer-filter-toggle[^>]* hidden>', html)
+    table = rendered(app([]), "topic")
+    assert re.search(r'<div class="learn-table-scroll"[^>]* hidden>', table)
+
+
+def test_the_box_has_the_words_and_the_addresses_of_its_page():
+    site = app([record("topic", "Pine"), record("source", "Book", url="https://example.org/")])
+    site.env.found_docs.remove("learn-ai/videos/new")
+    above, lists = E.explore_box(site, "learn-ai/topics/topic-pine/index"), E.explore_box(site, "learn-ai/sources/index", "source")
+    assert (above["name"], above["field"], above["list"]) == ("Explore a topic", "q", False)
+    assert (lists["name"], lists["field"], lists["list"]) == ("Explore sources", "find", True)
+    assert "address of a source" in above["hint"] and "address of a source" in lists["hint"]
+    assert "address" not in E.explore_box(site, "learn-ai/topics/index", "topic")["hint"]
+    assert above["records"] == f"../../../_static/{E.RECORDS}?v={E.search_records(site).version}"
+    assert (above["new"]["topic"], lists["new"]["topic"], lists["new"]["video"]) == ("../new.html", "../topics/new.html", "#")
+    assert (above["search"], lists["search"]) == ("../../../search.html", "../../search.html")
+    assert len({E.explore_box(site, "x", kind)["id"] for kind in ("", *E.KINDS)}) == len(E.KINDS) + 1, "two boxes of a page need two names"
+
+
+def test_a_list_knows_the_other_lists_that_have_something():
+    site = app([record("topic", "Pine"), record("source", "Book"), record("video", "Film"), record("problem", "Why")])
+    site.env.found_docs.remove("learn-ai/videos/index")
+    others = json.loads(E.list_context(site, "learn-ai/topics/index", "topic")["lists"])
+    assert others == [{"kind": "problem", "one": "open problem", "many": "open problems", "href": "../open-problems/index.html"},
+                      {"kind": "source", "one": "source", "many": "sources", "href": "../sources/index.html"}]
+
+
+def test_a_list_leads_to_the_marks_of_the_reader_where_a_site_has_them():
+    site = app([record("topic", "Pine")])
+    assert ["../bookmarks/index.html", "../collections/index.html"] == Words(rendered(site, "topic")).links[:2]
+    site.env.found_docs -= {"learn-ai/bookmarks/index", "learn-ai/collections/index"}
+    assert not {"Bookmarks", "Collections"} & set(Words(rendered(site, "topic")).words)
 
 
 @pytest.mark.parametrize("builder", ["html", "dirhtml"])
@@ -159,7 +192,7 @@ def test_every_address_is_right_from_the_page_it_stands_on(builder):
     ], builder=builder, images={"_static/a b.svg": ({"x"}, "a b1.svg")})
     end = "" if builder == "dirhtml" else "index.html"
     board = Words(rendered(site, "whiteboard"))
-    assert board.links == [f"whiteboard-board/{end}", "../../_images/a b1.svg"]
+    assert board.links == [f"../bookmarks/{end}", f"../collections/{end}", f"whiteboard-board/{end}", "../../_images/a b1.svg"]
     assert 'alt="A &lt;drawing&gt;"' in rendered(site, "whiteboard")
     assert "https://www.youtube-nocookie.com/embed/abcdefghijk" in Words(rendered(site, "video")).links
     context = E.list_context(site, "learn-ai/videos/index", "video")

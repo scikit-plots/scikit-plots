@@ -14,7 +14,6 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents and refusals are misreported |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4f | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
-| 5 | `_sphinx_ai_learn/a-list-does-not-understand-a-question.md` | a reader with a question is told that nothing is there |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
 | 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
@@ -27,6 +26,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | ratings and given chats of all sites in one dataset |
 | 16 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 | 17 | `_sphinx_ai_assistant/the-panel-cannot-be-moved.md` | two pieces of code move the window of a file preview |
+| 18 | `_sphinx_ai_learn/two-sites-still-name-the-old-search-look.md` | a heading and a setting that no page shows any more |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
 time.
