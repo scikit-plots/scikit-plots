@@ -73,7 +73,6 @@ from .._sphinx_collection._yaml import (
     load_bounded_yaml,
     read_bounded_utf8,
 )
-from .._sphinx_collection.player import USUAL as USUAL_LOAD
 from .._sphinx_collection.show_more import show_more_option
 from .._sphinx_youtube_core.video_options import VIDEO_SPEC, player_options
 from .model import (
@@ -99,20 +98,17 @@ __all__ = ["YouTubeGalleryDirective", "setup"]
 #:     A grid of cards, each a remote thumbnail image linking out to
 #:     YouTube. One image request per card, no third-party player code.
 #: ``embed``
-#:     A grid of cards, each an inline ``youtube`` player. It loads after a
-#:     press, so such a card asks nothing from YouTube and costs less than a
-#:     thumbnail.
+#:     A grid of cards, each an inline ``youtube`` player.
 #: ``auto``
-#:     ``embed``. Where players load with the page (``video_load``), only at or
-#:     below :data:`DEFAULT_MAX_EMBEDS` records, otherwise ``thumbnail``.
+#:     ``embed`` at or below :data:`DEFAULT_MAX_EMBEDS` records, otherwise
+#:     ``thumbnail``.
 MODES = ("auto", "embed", "thumbnail", "list")
 
 #: Content projection. ``auto`` follows the catalog kind; ``channels`` may
 #: project a video catalog into one offline, deduplicated card per known channel.
 VIEWS = ("auto", "videos", "channels")
 
-#: Default ceiling on inline players that load with the page. There is none for
-#: players that load after a press.
+#: Default ceiling on inline players per page.
 #:
 #: Each embed is a third-party iframe that loads the YouTube player. Even
 #: with ``loading="lazy"``, a page of several hundred embeds is slow to
@@ -311,10 +307,8 @@ class YouTubeGalleryDirective(SphinxDirective):
         Shared card presentation, including shadow, padding and class-card.
         Namespaced card-class-card overrides the existing class-card alias.
     video-* : validated player options
-        Shared width, height, aspect, align, title, privacy-mode, url-parameters
-        and load. Player titles default to each record's title. ``video-load``
-        is ``press`` or ``page``: when a player asks YouTube. The site-wide
-        fallback is ``video_load``, which is ``press``.
+        Shared width, height, aspect, align, title, privacy-mode and
+        url-parameters. Player titles default to each record's title.
 
     Notes
     -----
@@ -330,10 +324,10 @@ class YouTubeGalleryDirective(SphinxDirective):
     entry point for arbitrary authored markup inside a card.
 
     Controls do not send or persist search terms. Visitor-added links can be saved
-    locally only after explicit opt-in when collection-id is configured. A player asks its provider for nothing
-    before the reader presses it; the pictures of ``:mode: thumbnail`` come from YouTube when the page opens.
-    Without JavaScript every video is a link. A player that is hidden, or that the browser can only move by
-    loading it again, becomes its link again.
+    locally only after explicit opt-in when collection-id is configured. Provider frames and images
+    retain their normal network behavior. Without JavaScript the static content
+    remains available. Sorting can reload players when DOM-preserving moves
+    are unavailable; hiding a player does not pause playback.
     """
 
     name = "youtube-gallery"
@@ -577,22 +571,16 @@ class YouTubeGalleryDirective(SphinxDirective):
 
         Notes
         -----
-        The budget is for players that load with the page. A player that
-        loads after a press costs nothing before it, whatever their number.
-
         An explicit ``:mode: embed`` is always honoured -- the author may
         know something the heuristic does not -- but exceeding the embed
         budget emits a warning naming the count and the ceiling, so the
         cost is visible in the build log rather than only in a browser
         profile.
         """
-        requested = self.options.get("mode", "auto")
-        site = getattr(self.env.config, "video_load", USUAL_LOAD)
-        if self.options.get("video-load", site) == "press":
-            return "embed" if requested == "auto" else requested
         budget = getattr(
             self.env.config, "youtube_catalog_max_embeds", DEFAULT_MAX_EMBEDS
         )
+        requested = self.options.get("mode", "auto")
         if requested == "auto":
             return "embed" if count <= budget else "thumbnail"
         if requested == "embed" and count > budget:

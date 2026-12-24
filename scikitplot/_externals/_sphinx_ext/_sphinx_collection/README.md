@@ -8,15 +8,13 @@ they must not create a second search toolbar.
 
 - `_sphinx_collection`: search/disclosure shell, local filtering, facets, sorting,
   how a long list goes on, chips/suggestions, optional
-  saved view/additions, add/export/revert controls. Also the link that stands in
-  the place of a video, for every extension that shows one.
+  saved view/additions, add/export/revert controls.
 - `_sphinx_gallery_grid`: static card/grid rendering and the single
   `sk-collection` DOM root.
 - `_sphinx_youtube_gallery`: typed YouTube catalog adapter that forwards the
   collection options to `gallery-grid`.
 - `_sphinx_youtube_core`: provider grammar/reference primitives only; no UI.
-- `_sphinxcontrib_youtube`: leaf player directives only; no collection UI. Where
-  a player loads after a press, it writes the link of `player.py`.
+- `_sphinxcontrib_youtube`: leaf player directives only; no collection UI.
 
 ## Compact control contract
 
@@ -130,43 +128,6 @@ place itself.
 This is separate from the build-time options `:limit:` and `:offset:`, which decide what is in the page at all. Search,
 filters and sorting work on every card of the page. Without scripts all cards are shown. One page still holds all its
 cards (at most 5,000), so a larger collection needs pages of its own.
-
-## A video loads after a press
-
-A player of YouTube, Vimeo or PeerTube is a page of another company inside the page. In its place stands a link with the
-name of the video, a sign for play and "Plays from YouTube". The directives `youtube`, `vimeo` and `peertube`, the cards of
-`youtube-gallery`, the cards that readers add, and the lists and pages of AI Learn all have the same one.
-
-```python
-video_load = "press"  # conf.py: the default. "page" loads every player with the page
-```
-
-```rst
-.. youtube:: JXtISpdDPNY
-   :title: Principal Component Analysis in Python
-   :load: page
-```
-
-The rules, in `_static/sk-player.js`:
-
-- **Every video has a name**: its `:title:`, else the title of the card around it. Where the card shows that name already, the
-  link does not show it again, but whoever listens hears it.
-- **Nothing is asked before the press**, not even a picture. One press loads the player, starts it and takes the keyboard
-  along. The player has the place of the link, so nothing on the page moves.
-- **One player at a time.** The one before becomes its link again: no two sounds at once, and a page with a thousand videos
-  holds one player.
-- **A player that nobody can see ends**: behind a filter, another tab or a closed box, where nobody could stop it.
-- **A moved player plays on** where the browser can move it as it is (`moveBefore`). Any other move would load it again, so
-  there it ends. Whoever moves a node calls `SK_PLAYER.stop(node)` before such a move.
-- **It is a link.** Without scripts, with Ctrl or the middle button, and on a page that is read from a disk it leads to the
-  video. YouTube refuses to play inside a page that does not say where it is (error 153).
-- On paper it is the name, the source and the address. The Markdown of a page has the name and the address too.
-
-`player.py` writes the link for a page that is built, `SK_PLAYER.link` for a card that a script makes; a test compares the
-two. The script and its style are loaded only by pages that can play a video.
-
-Known limits: some phones want a second press inside the player, because they do not let a page start a sound in a frame.
-The picture of a video is not shown, because it would have to come from YouTube too.
 
 ## Progressive-enhancement invariant
 

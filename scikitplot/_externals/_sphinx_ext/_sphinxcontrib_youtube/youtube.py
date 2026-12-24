@@ -13,8 +13,6 @@
 
 """Directive dedicated to the youtube platform."""
 
-from urllib.parse import parse_qsl, urlencode
-
 from . import utils
 
 
@@ -33,12 +31,6 @@ class YouTube(utils.Video):
     _platform_url = "https://youtu.be/"
 
 
-def watch_link(node):
-    """Return the address of the video for people, from the second at which the player starts."""
-    start = dict(parse_qsl(node["url_parameters"].lstrip("?"))).get("start")
-    return "https://youtu.be/" + node["id"] + ("?" + urlencode({"t": start}) if start else "")
-
-
 def visit_youtube_node(self, node):
     """Custom html visit node."""
     privacy = "https://www.youtube-nocookie.com/embed/"
@@ -48,7 +40,6 @@ def visit_youtube_node(self, node):
         self,
         node,
         additional_attr={"referrerpolicy": "strict-origin-when-cross-origin"},
-        link=watch_link(node),
     )
 
 

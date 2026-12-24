@@ -54,6 +54,13 @@ asks for something else.
 - The lists of prompts and skills are open. What belongs to one press is below it.
 - A change is compared with the page as it was, side by side, on a desktop and on a phone.
 
+### A video
+
+- A video is the player of its platform, with its picture and title, as the extension that we vendor writes it. A reader
+  must see what a video is about before a press. **Chosen by the maintainer on 2026-12-24.** A grey box with a sign for
+  play in its place (#1396) told nobody anything and was taken back.
+- The frame loads with the page, so rule 8 does not apply to it. An author who wants less tracking has `:privacy_mode:`.
+
 ### A rating
 
 - One bar for a text of AI Learn and for the end of a page: the question, two thumbs with their numbers, an arrow, the total.
@@ -70,12 +77,6 @@ asks for something else.
 - A list that grows by itself never takes the end away from somebody who walks with the keyboard, and Back leads to the
   row that was left.
 - What was found stands above the list. How much of it is shown stands at the end, where one can ask for more.
-
-### A video
-
-- A link with its name, a sign for play and who sends it: "Plays from YouTube". The player comes after the press, in the same
-  place (rule 8). One function for all (`sk-player.js`).
-- One at a time, and none where nobody can see it. The keyboard goes into the player with the press.
 
 ### A menu, a sheet, a message
 

@@ -174,13 +174,10 @@
   },
   {
    "id": "video-player",
-   "about": "the link of a video and its press, YouTube, Vimeo, PeerTube, one at a time, hidden, on paper",
+   "about": "the players of YouTube, Vimeo and PeerTube: picture and title visible, sizes, hidden, on paper",
    "owner": "_sphinxcontrib_youtube",
    "sources": [
     "_sphinxcontrib_youtube",
-    "_sphinx_collection/player.py",
-    "_sphinx_collection/_static/sk-player.js",
-    "_sphinx_collection/_static/sk-player.css",
     "_sphinx_youtube_core"
    ]
   },

@@ -7,7 +7,7 @@
     "no:randomly",
     "--rootdir=.",
     "-k",
-    "page or converters or conversion or headerlink or closed_tab or video"
+    "page or converters or conversion or headerlink or closed_tab"
   ],
   "tests": [
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test___init__.py"
@@ -48,24 +48,6 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
       "old": "    'button:not([role=\"tab\"])',",
       "new": "    'button',"
-    },
-    {
-      "label": "a video that waits is not told",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
-      "old": "\"selector\": \"iframe[src], a.sk-player\",",
-      "new": "\"selector\": \"iframe[src]\","
-    },
-    {
-      "label": "a video that waits has no name",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
-      "old": "label = f\"{name.get_text(strip=True)} ({label})\" if name else label",
-      "new": "label = str(label)"
-    },
-    {
-      "label": "a video that waits leads to its player",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
-      "old": "                if kind == \"video\" and el.get(\"data-frame\"):\n",
-      "new": "                if kind == \"video\" and el.get(\"data-frame\"):\n                    href = el[\"data-frame\"]\n"
     }
   ]
 }

@@ -837,13 +837,9 @@ class TestSetup:
         assert app.loaded == ["sphinx_design"]
         assert app.config_values["collection_search_variant"] == ("pill-overflow", "env")
         assert app.config_values["collection_show_more"] == ("press-then-scroll", "env")
-        assert app.config_values["video_load"] == ("press", "env")
         assert app.scripts == ["sk-show-more.js"]
         assert app.events == [
             "config-inited",
-            "config-inited",
-            "config-inited",
-            "html-page-context",
             "config-inited",
             "config-inited",
             "env-before-read-docs",

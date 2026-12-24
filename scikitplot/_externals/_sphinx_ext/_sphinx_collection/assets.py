@@ -711,9 +711,9 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
         if(isVideo){
           var wrapper=element('div','video_wrapper');
           wrapper.setAttribute('style','aspect-ratio: 16 / 9; max-width: 100%; position: relative; width: 560px');
-          wrapper.append(window.SK_PLAYER.link({player:'https://www.youtube.com/embed/'+ref.videoId,href:'https://youtu.be/'+ref.videoId,title:title,source:'YouTube',told:true,
-            style:'border: 0; height: 100%; left: 0; position: absolute; top: 0; width: 100%; max-width: 100%'}));
-          body.append(wrapper);
+          var frame=element('iframe');frame.setAttribute('allowfullscreen','true');frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';
+          frame.src='https://www.youtube.com/embed/'+ref.videoId;frame.setAttribute('style','border: 0; height: 100%; left: 0; position: absolute; top: 0; width: 100%; max-width: 100%');frame.title='youtube video player';
+          wrapper.append(frame);body.append(wrapper);
         }
         card.append(body);
         if(isChannel){var channelLink=element('a','sd-stretched-link sd-hide-link-text reference external');channelLink.href=ref.url;channelLink.append(element('span',null,title));card.append(channelLink);}
@@ -920,12 +920,12 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
         // CSS row reversal changes visual order without changing DOM order. The
         // bounded display window follows what the reader sees, not source order.
         displayOrder.push.apply(displayOrder,sourceReversed?ordered.slice().reverse():ordered);
-        // Reorder only on a sort change. moveBefore lets a video run on; any other move would load it again.
+        // Reorder only on a sort change. moveBefore preserves iframe state where available.
         var position=parent.firstElementChild;
         ordered.forEach(function (c) {
           if (c.node===position) { position=position.nextElementSibling;return; }
           if (typeof parent.moveBefore==='function') parent.moveBefore(c.node,position);
-          else {if(window.SK_PLAYER)window.SK_PLAYER.stop(c.node);parent.insertBefore(c.node,position);}
+          else parent.insertBefore(c.node,position);
         });
       });
     }

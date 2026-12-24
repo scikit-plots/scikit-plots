@@ -52,14 +52,6 @@ def _privacy(argument):
     return value
 
 
-def _load(argument):
-    """Validate when the player loads: after a press, or with the page."""
-    value = _single(argument)
-    if value not in ("press", "page"):
-        raise ValueError("use press or page")
-    return value
-
-
 def _query(argument):
     """Normalize at most 128 query pairs, adding the leading question mark."""
     value = _single(argument).lstrip("?&")
@@ -78,7 +70,6 @@ LEAF_VIDEO_SPEC = {
     "title": _single,
     "privacy_mode": _privacy,
     "url_parameters": _query,
-    "load": _load,
 }
 
 # The gallery-facing form is only a namespaced view of the same leaf option

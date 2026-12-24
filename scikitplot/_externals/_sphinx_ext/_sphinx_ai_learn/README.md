@@ -487,8 +487,7 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
   publisher, format, status. Capital letters and accents make no difference.
 - **The address** says what is shown and can be shared: `?find=`, `category`, `timeframe`, `sort`, `dir`. Not `q`:
   the search of Sphinx takes that name on every page. The older `q` is still read.
-- **A video** shows its film: on YouTube only where the site has `ai_learn_media = True`, as a file always. YouTube is
-  asked after a press ("A video loads after a press" in the README of `_sphinx_collection`).
+- **A video** shows its film: on YouTube only where the site has `ai_learn_media = True`, as a file always.
   A whiteboard shows its first picture.
 
 `ai_learn_explorer_search_variant` chooses the look of the search field, `pill-overflow` (default) or `classic`;

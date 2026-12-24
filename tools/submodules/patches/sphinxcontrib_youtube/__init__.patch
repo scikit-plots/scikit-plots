@@ -1,8 +1,8 @@
 diff --git a/__init__.py b/__init__.py
-index 2637d2f..81ae944 100644
+index 2637d2f..1c45283 100644
 --- a/__init__.py
 +++ b/__init__.py
-@@ -1,23 +1,132 @@
+@@ -1,23 +1,129 @@
 -"""Sphinx "youtube" extension."""
 +# scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/__init__.py
 +#
@@ -88,11 +88,8 @@ index 2637d2f..81ae944 100644
 -    """Setup Sphinx application."""
 +    """Set up Sphinx application."""
 +    from .._extension_setup import check_namespace
-+    from .._sphinx_collection.player import setup_player
 +
 +    check_namespace(app, __package__.rsplit(".", 1)[0])
-+    # scikit-plots local patch: a video loads after a press (`video_load`).
-+    setup_player(app)
 +
      app.add_node(youtube.youtube, **youtube._NODE_VISITORS)
      app.add_directive("youtube", youtube.YouTube)

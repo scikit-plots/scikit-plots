@@ -1,4 +1,5 @@
 {
+ "against": "installed",
  "tests": [
   "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests/test_utils.py"
  ],
@@ -6,13 +7,7 @@
   "-x",
   "-q",
   "-p",
-  "no:randomly",
-  "-p",
-  "no:cacheprovider",
-  "-c",
-  "/dev/null",
-  "--rootdir=.",
-  "--confcutdir=scikitplot/_externals/_sphinx_ext"
+  "no:randomly"
  ],
  "mutations": [
   {
@@ -24,8 +19,8 @@
   {
    "label": "a shared dict default again",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
-   "old": "def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr=None, link=None):",
-   "new": "def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr={}, link=None):"
+   "old": "def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr=None):",
+   "new": "def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr={}):"
   },
   {
    "label": "a non-mapping accepted",

@@ -93,13 +93,7 @@ Player customization
 aspect, alignment, privacy mode, title and query parameters are translated to
 the leaf video directive without maintaining a second option grammar.
 
-A player loads after a press, so a gallery of any size asks nothing from YouTube
-when the page opens: see :doc:`../_sphinxcontrib_youtube/index`.
-``:video-load: page`` lets the players of one gallery load with the page.  Only
-then ``youtube_catalog_max_embeds`` counts: above it a gallery shows pictures that
-lead to YouTube.  ``:mode: thumbnail`` asks for these pictures at any size; they
-come from YouTube when the page opens.
-
+``youtube_catalog_max_embeds`` bounds how many video players may be emitted;
 ``youtube_catalog_path`` supplies a default catalog when a directive does not
 provide one explicitly.
 
