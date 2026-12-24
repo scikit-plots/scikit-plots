@@ -2016,6 +2016,9 @@ body.ai-assistant-dragging .ai-assistant-panel {
 }
 
 .ai-assistant-panel-mover {
+    /* Above the edge and the corner that change the size (1021), and above the
+       room that a finger gets around the menu button: they reach over it. */
+    z-index: 1022;
     position: absolute;
     left: 1px;
     top: 50%;

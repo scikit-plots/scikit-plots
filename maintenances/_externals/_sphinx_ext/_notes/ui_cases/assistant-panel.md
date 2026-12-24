@@ -254,6 +254,17 @@ The field was locked. The keyboard then stood on another button, and what was ty
 
 </details>
 
+<details><summary><code>panel.handle-is-free</code> (edge) Every part of the handle moves the panel; no edge and no button lies over it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: browser
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → a finger hits each `.ai-assistant-panel-mover` on an area of at least 13x26 px, and never the button beside it
+
+</details>
+
 <details><summary><code>panel.shortcut-cyrillic</code> (edge) The shortcut opens the panel on a Cyrillic keyboard</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
