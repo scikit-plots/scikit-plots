@@ -190,7 +190,7 @@ def fit(points):
 
 <details><summary><code>answer.copy-code-says-code</code> (normal) Copying code reports code</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/copy-says-done-when-nothing-was-copied.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -200,7 +200,8 @@ def fit(points):
 6. Wait 2 s
 7. Press the button **Copy code**
 8. → the clipboard holds `pip install scikit-plots`
-9. → `.ai-assistant-notification` does not say `Markdown`
+9. → `.ai-assistant-notifications` says `Code copied`
+10. → `.ai-assistant-notification` does not say `Markdown`
 
 </details>
 
@@ -614,6 +615,27 @@ The numbers began beside the name of the language and were one too many (until 2
 
 </details>
 
+<details><summary><code>answer.copy-without-https</code> (edge) On an address without HTTPS the copy buttons copy, and the keyboard stays on the button</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:command`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Let the browser copy from now on, on this page: `without HTTPS`
+8. Press the button **Copy code**
+9. → `.ai-assistant-notifications` says `Code copied`
+10. → the clipboard holds `pip install scikit-plots`
+11. → the keyboard is in `.ai-md-code-copy-btn`
+12. Press the button **Copy this question**
+13. → `.ai-assistant-notifications` says `Question copied`
+14. → the clipboard holds `sample:command`
+
+</details>
+
 <details><summary><code>answer.ask-again-keeps-draft</code> (edge) Asking again leaves the question that is being written</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -929,6 +951,39 @@ On learn the second press comes too late to be sent; the same code runs there.
 13. Wait 5 s
 14. → `.ai-assistant-panel-answer-end` is not visible
 15. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+
+</details>
+
+<details><summary><code>answer.copy-refused</code> (failure) A browser that refuses to copy: every copy button says so, and shows no check mark</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:command`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Copy this question**
+8. → `.ai-assistant-notifications` says `Question copied`
+9. → the clipboard holds `sample:command`
+10. Let the browser copy from now on, on this page: `refused`
+11. Wait 6 s
+12. Press the button **Copy code**
+13. → `.ai-assistant-notifications` says `Not copied: your browser did not allow it.`
+14. → the button **Copy code** is visible
+15. → the keyboard is in the button **Copy code**
+16. Press the button **Copy this answer**
+17. Wait 0.5 s
+18. → the button **Copy this answer** is visible
+19. → the keyboard is in the button **Copy this answer**
+20. → there are 1 of `.ai-assistant-notification`
+21. Press the button **More actions**
+22. Press the menuitem **Share this answer**
+23. Wait 0.5 s
+24. → `.ai-assistant-notifications` does not say `copied.`
+25. → `.ai-assistant-notifications` does not say `answer copied`
+26. → the clipboard holds `sample:command`
 
 </details>
 

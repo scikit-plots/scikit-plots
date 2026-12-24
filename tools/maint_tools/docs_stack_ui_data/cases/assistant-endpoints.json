@@ -540,6 +540,26 @@
    "hosts": [
     "alpha.example.com"
    ]
+  },
+  {
+   "id": "endpoints.copy",
+   "title": "Copy an endpoint: a check mark when it is copied, a message when it is not",
+   "kind": "failure",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Copy Chat endpoint",
+    "copied | http",
+    "copying | refused",
+    "click | button: Copy Share endpoint",
+    "says | css: .ai-assistant-notifications | Not copied: your browser did not allow it."
+   ]
   }
  ]
 }

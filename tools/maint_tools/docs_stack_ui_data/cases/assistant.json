@@ -129,6 +129,20 @@
    ]
   },
   {
+   "id": "assistant.copy-page-refused",
+   "title": "Copy page says when the browser did not copy, and keeps the keyboard",
+   "kind": "failure",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "copying | refused",
+    "click | button: Copy page as Markdown",
+    "says | css: .ai-assistant-notifications | Not copied: your browser did not allow it.",
+    "see | button: Copy page as Markdown",
+    "focus-in | button: Copy page as Markdown"
+   ]
+  },
+  {
    "id": "assistant.copy-page-in-dark-mode",
    "title": "The icons of “Copy page” have no light squares in dark mode",
    "kind": "normal",
@@ -614,6 +628,24 @@
     "click | button: Share this page",
     "click | button: Copy link",
     "copied | guide.html"
+   ]
+  },
+  {
+   "id": "assistant.share-page-refused",
+   "title": "Copy link of the page says when the browser did not copy",
+   "kind": "failure",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "copying | refused",
+    "click | button: Share this page",
+    "click | button: Copy link",
+    "says | css: .ai-assistant-notifications | Not copied: your browser did not allow it.",
+    "not-says | css: .ai-assistant-notifications | Link copied"
    ]
   },
   {

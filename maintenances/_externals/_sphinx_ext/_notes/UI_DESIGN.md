@@ -65,6 +65,16 @@ this way and never stands in it.
 - One name everywhere: `_codeFile` gives it, from the heading above the code or from the question of this answer.
 - A changed file offers **Download diff** (`git apply`), **Download commit** (`git am`), **Download file**.
 
+### Copying
+
+The browser says whether it copied, and the panel says the same. **The words were chosen by the maintainer on 2026-12-24.**
+
+- A check mark and "Code copied", "Answer copied", "Link copied" only when the clipboard has the text. The words name what was copied.
+- Otherwise: "Not copied: your browser did not allow it. Press the button again, or select the text and copy it yourself."
+  Browsers refuse when seconds went by since the press, as on a slow connection. Then a second press helps.
+- The keyboard stays on the button. The same message again takes the place of the first, so that the button stays in sight.
+- One function does it, `_copyAndSay` in `ai-assistant.js`. No button has a copy routine of its own.
+
 ### The page of a record in AI Learn
 
 **Chosen by the maintainer on 2026-12-24.** Three pull requests had made an article of it, with a menu below each text and one
@@ -141,7 +151,7 @@ asks for something else.
 
 Repairs first, in the order of who loses what. Then one part at a time, so that each step can be used:
 
-1. one function for messages, one for menus, one for copying
+1. one function for messages, one for menus (the one for copying is there: "Copying")
 2. an answer, then code and files
 3. ratings of an answer in the panel
 4. the head of the panel and settings

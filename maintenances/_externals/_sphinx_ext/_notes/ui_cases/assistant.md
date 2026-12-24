@@ -507,6 +507,19 @@ Until 2026-12-22 every page with an example address asked about 'personal inform
 
 </details>
 
+<details><summary><code>assistant.copy-page-refused</code> (failure) Copy page says when the browser did not copy, and keeps the keyboard</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Let the browser copy from now on, on this page: `refused`
+3. Press the button **Copy page as Markdown**
+4. → `.ai-assistant-notifications` says `Not copied: your browser did not allow it.`
+5. → the button **Copy page as Markdown** is visible
+6. → the keyboard is in the button **Copy page as Markdown**
+
+</details>
+
 <details><summary><code>assistant.no-credit</code> (failure) The provider's account is empty: another model answers at once</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -614,6 +627,23 @@ On 2026-12-22 the first question of every new reader failed on two live sites, b
 8. Press the button **Try a different model**
 9. → the menuitem **✓ demo/writer…** is visible
 10. → the menuitem **Retired model…** is not visible
+
+</details>
+
+<details><summary><code>assistant.share-page-refused</code> (failure) Copy link of the page says when the browser did not copy</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Let the browser copy from now on, on this page: `refused`
+7. Press the button **Share this page**
+8. Press the button **Copy link**
+9. → `.ai-assistant-notifications` says `Not copied: your browser did not allow it.`
+10. → `.ai-assistant-notifications` does not say `Link copied`
 
 </details>
 

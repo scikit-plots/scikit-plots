@@ -230,6 +230,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>info.skill-copy</code> (normal) The skill made from the page is copied, and the message is not one of an error</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Open menu**
+5. Wait 0.4 s
+6. Press the menuitem **More, shortcut O**
+7. Wait 0.4 s
+8. Press the menuitem **Skill Generator…**
+9. Wait 0.8 s
+10. Press the button **Generate draft**
+11. Wait 1 s
+12. Press the button **Copy SKILL.md**
+13. → `.ai-assistant-notification:not(.error)` says `SKILL.md copied`
+14. → the clipboard holds `description:`
+
+</details>
+
 <details><summary><code>info.escape-after-the-menu</code> (edge) Escape closes the sheet, and the next Escape the panel</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none

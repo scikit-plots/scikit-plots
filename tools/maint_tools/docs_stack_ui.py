@@ -127,6 +127,7 @@ VERBS = {
     "hear-part": (1, 1, "Say `{0}`, and the sentence goes on"),
     "refuse-storage": (0, 0, "Let the browser refuse its database from now on, as some private windows do"),
     "no-room": (1, 1, "Let the browser refuse to store entries that begin with `{0}` from the next page on, as when it is full"),
+    "copying": (1, 1, "Let the browser copy from now on, on this page: `{0}`"),
     "see": (1, 1, "→ {0} is visible"),
     "not-see": (1, 1, "→ {0} is not visible"),
     "says": (2, 2, "→ {0} says `{1}`"),
@@ -244,6 +245,14 @@ _MISPLACED = """box => {
   });
   return wrong;
 }"""
+#: How a browser copies. Reading the clipboard stays possible, for the step ``copied``.
+COPYING = {
+    "refused": "const real = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {"
+    " readText: () => real.readText(), writeText: () => Promise.reject(new DOMException('refused', 'NotAllowedError'))}});"
+    " document.execCommand = () => false;",
+    "without HTTPS": "const real = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', {configurable: true,"
+    " value: {readText: () => real.readText()}});",
+}
 #: What ``microphone`` can give: one that works, two of them, or one that the
 #: browser refuses to the page.
 MICROPHONES = ("works", "two", "blocked")
@@ -355,6 +364,8 @@ def split_step(step):
         raise UIError(f"unknown file {rest[0]!r} in {step!r}; one of {', '.join(FILES)}")
     if verb == "connection" and rest[0] not in ("on", "off"):
         raise UIError(f"{step!r}: connection is 'on' or 'off'")
+    if verb == "copying" and rest[0] not in COPYING:
+        raise UIError(f"unknown way {rest[0]!r} in {step!r}; one of {', '.join(COPYING)}")
     if verb in AIMED:
         split_target(rest[0])
     if verb == "beside":
@@ -1229,6 +1240,9 @@ class Reader:
             "{ const keep = Storage.prototype.setItem; Storage.prototype.setItem = function (name, text) {"
             f" if (String(name).startsWith({json.dumps(start)})) throw new DOMException('full', 'QuotaExceededError');"
             " keep.call(this, name, text); }; }")
+
+    def do_copying(self, how):
+        self.page.evaluate(f"() => {{ {COPYING[how]} }}")
 
     def do_see(self, target):
         found = self._find(target)

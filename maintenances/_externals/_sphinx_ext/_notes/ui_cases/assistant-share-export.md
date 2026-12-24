@@ -87,6 +87,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. → 0 request(s) went to the share service since the page was opened
 15. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Copy link')`
 16. → the clipboard holds `data:text/html;charset=utf-8;base64,`
+17. → `.ai-assistant-notifications` says `Link copied`
 
 </details>
 

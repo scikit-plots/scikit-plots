@@ -1,0 +1,95 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_copy.mjs or test_messages_are_visible or test_copy-"
+  ],
+  "mutations": [
+    {
+      "label": "a refusal counts as copied",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "copied = document.execCommand('copy') === true;",
+      "new": "document.execCommand('copy'); copied = true;"
+    },
+    {
+      "label": "without an answer it counts as copied",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "copied = document.execCommand('copy') === true;",
+      "new": "copied = document.execCommand('copy') !== false;"
+    },
+    {
+      "label": "a refused clipboard does not try the old way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    function () { return _copyBySelection(text); });",
+      "new": "                    function () { return false; });"
+    },
+    {
+      "label": "the keyboard is lost after the old way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (before && before.focus) before.focus({ preventScroll: true });\n        return copied;",
+      "new": "        return copied;"
+    },
+    {
+      "label": "the page jumps",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "before.focus({ preventScroll: true });\n        return copied;",
+      "new": "before.focus();\n        return copied;"
+    },
+    {
+      "label": "the hidden field stays on the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        field.remove();\n",
+      "new": ""
+    },
+    {
+      "label": "nobody hears that nothing was copied",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!copied) {\n                showNotification(",
+      "new": "            if (!copied) {\n                (function () {})("
+    },
+    {
+      "label": "a check mark although nothing was copied",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (message) showNotification(message);\n            if (onSuccess) onSuccess();\n            return true;\n        });",
+      "new": "            if (message) showNotification(message);\n            return true;\n        }).finally(function () { if (onSuccess) onSuccess(); });"
+    },
+    {
+      "label": "an empty text empties the clipboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!text) return Promise.resolve(false);\n",
+      "new": ""
+    },
+    {
+      "label": "a browser that refuses to share counts as cancelled",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!err || err.name !== 'AbortError') copyInstead();",
+      "new": "if (!err || (err.name !== 'AbortError' && err.name !== 'NotAllowedError')) copyInstead();"
+    },
+    {
+      "label": "a reader who cancels gets a copy",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!err || err.name !== 'AbortError') copyInstead();",
+      "new": "copyInstead();"
+    },
+    {
+      "label": "a button has its own copy routine again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_copyAndSay(text, 'SKILL.md copied'); });",
+      "new": "navigator.clipboard.writeText(text); });"
+    },
+    {
+      "label": "the same message piles up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (other.textContent === el.textContent) other.remove();\n",
+      "new": ""
+    }
+  ]
+}

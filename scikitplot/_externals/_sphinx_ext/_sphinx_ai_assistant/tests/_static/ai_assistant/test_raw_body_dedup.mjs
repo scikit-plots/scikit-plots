@@ -121,7 +121,7 @@ ok(api.hydrate(null, 'plain answer') === 'plain answer','a bubble without data-r
 ok(api.hydrate({ getAttribute: () => 'no markers here' }, '') === 'no markers here','markerless raw text is returned unchanged');
 
 // Wiring: every consumer goes through the accessor, no raw reads remain.
-ok(src.includes('copyToClipboard(_bubbleRawText(bubbleEl, text), false, onSuccess);'),'copy rehydrates');
+ok(src.includes('_copyAndSay(_bubbleRawText(bubbleEl, text), \'Answer copied\', onSuccess);'),'copy rehydrates');
 ok(src.includes('var raw    = _bubbleRawText(bubbleEl, answerText);'),'share rehydrates');
 ok((src.match(/getAttribute\('data-raw'\)/g) || []).length === 1,'exactly one place reads data-raw directly, and it is the accessor');
 ok(src.includes("bubble.setAttribute('data-raw', _elideFileBodiesForRaw(text));"),'the rendered bubble stores elided raw');

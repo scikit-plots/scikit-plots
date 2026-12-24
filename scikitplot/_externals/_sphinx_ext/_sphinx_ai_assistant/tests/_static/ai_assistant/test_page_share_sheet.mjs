@@ -18,7 +18,7 @@ let url = 'https://docs.example.org/guide.html', copied = [], opened = [], asked
 Object.assign(globalThis, {
   document: { createElement: node }, ICONS: { close: '', share: '' }, _pageUrl: () => url, _pageTitle: () => 'A & B',
   _createIconBtn: () => node('button'), _buildSheetHamburgerBtn: () => null,
-  copyToClipboard: (text, _i, _f, message) => copied.push(text + ' | ' + message),
+  _copyAndSay: (text, message) => copied.push(text + ' | ' + message),
   window: { open: (u) => { opened.push(u); return null; } },
   _cfg: () => ({ panelShareTargets: [{ id: 'copy_link', label: 'Copy link' }, { id: 'mail', label: 'Email', url_template: 'mailto:?subject={title}&body={url}' }] }),
 });

@@ -16,8 +16,8 @@
     {
       "label": "the region arrives with its text",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "setTimeout(function () { region.appendChild(el); }, 0);",
-      "new": "region.appendChild(el);"
+      "old": "        setTimeout(function () {\n            // The same message again takes the place of the first. Two would cover the\n            // button that the reader presses again.\n            Array.prototype.slice.call(region.children).forEach(function (other) {\n                if (other.textContent === el.textContent) other.remove();\n            });\n            region.appendChild(el);\n        }, 0);",
+      "new": "        region.appendChild(el);"
     },
     {
       "label": "a region for each message",
