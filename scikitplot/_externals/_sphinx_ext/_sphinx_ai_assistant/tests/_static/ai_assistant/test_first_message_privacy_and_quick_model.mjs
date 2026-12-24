@@ -25,8 +25,6 @@ function extract(name) {
 const append = extract('_appendPanelMessage');
 const replay = extract('_replayTranscript');
 const banner = extract('_buildFirstMessagePrivacyBanner');
-const more = extract('_buildBubbleMore');
-const close = extract('_closeBubbleMoreWrapper');
 const position = extract('_positionBubbleMoreMenuWithinPanelBody');
 const select = extract('_selectQuickModel');
 const candidates = extract('_quickModelCandidates');
@@ -43,15 +41,7 @@ ok(src.includes(".addEventListener('ai-assistant-open-model-configuration'"), 'p
 ok(src.includes("if (!_selectQuickModel(id)) return;"), 'full model sheet uses the same canonical model-selection transaction as compact pickers');
 ok(src.includes("run: function () { _selectQuickModel(m.id); }"), 'footer compact model menu uses the canonical model-selection transaction');
 
-ok(more.indexOf("modelToggleLabel.textContent = 'Change model'") < more.indexOf("retryMenuLbl.textContent = 'Retry'"), 'Change model is first answer-menu action before Retry');
-ok(more.includes("modelHeading.textContent = 'Try a different model'"), 'expanded list uses requested try-a-different-model heading');
-// The six-item bound is gone. It kept the first six and dropped the rest in
-// silence: a twelve-model configuration showed six, indistinguishable from a
-// six-model one, under a heading reading "Try a different model". The cut fell
-// wherever the configured order happened to put it.
-ok(more.includes('if (activeQuickModel) quickDisplayModels.push(activeQuickModel)'), 'the active model is listed first');
-ok(!/quickDisplayModels\.length\s*>=\s*\d/.test(more), 'no model is dropped from the quick menu');
-ok(more.includes("if (!activeQuickModel || candidate.id !== activeQuickModel.id)"), 'the active model is not listed twice');
+// What the menu lists, and that nothing is left out: test_answer_menu.mjs.
 // Length is handled by scrolling, so a long configuration costs a scroll
 // rather than six missing entries.
 const qm_css = fs.readFileSync(process.argv[3], 'utf8');
@@ -67,8 +57,6 @@ ok(listRule.length === 1, 'the model list is defined once, not by two rules read
 ok(/max-height:\s*none/.test(listRule[0]) && /overflow-y:\s*visible/.test(listRule[0]), 'the list has no scroller of its own inside the menu');
 ok(/overscroll-behavior:\s*auto/.test(listRule[0]), 'so the wheel reaches the menu that actually scrolls');
 // The outer menu is the single scroller, and must be told when the list grows.
-ok(src.includes("modelList.closest('.ai-assistant-panel-bubble-action-more-menu')"), 'expanding the list finds the menu whose bound it changed');
-ok(src.includes('if (ownerMenu) _positionBubbleMoreMenuWithinPanelBody(ownerMenu);'), 'and re-places it, so the new rows are inside the recomputed bound');
 ok(/\.ai-assistant-panel-bubble-model-heading\s*\{[^}]*position:\s*sticky/.test(qm_css), 'the heading stays visible while the options scroll');
 
 // Every candidate reaches the list: stubs and custom models are not filtered
@@ -76,11 +64,6 @@ ok(/\.ai-assistant-panel-bubble-model-heading\s*\{[^}]*position:\s*sticky/.test(
 const cand = extract('_quickModelCandidates');
 ok(!/\bstub\b/i.test(cand), 'stub models are not filtered out of the candidate list');
 ok(cand.includes('_MODEL_STORE.listCustom()'), 'custom models are candidates too');
-ok(more.includes("'View all ' + quickMenu.total + ' models…'") && more.includes("'Model configuration…'"), 'full model sheet remains escape hatch for long/short lists');
-ok(more.includes("modelBtn.setAttribute('role', 'menuitemradio')") && more.includes("modelBtn.setAttribute('aria-checked'"), 'model choices expose radio semantics and active state');
-ok(more.includes("providerLabel + ' · ' + modelWire"), 'quick rows include provider and wire-model metadata');
-ok(more.includes('var currentModels = _quickModelCandidates(_cfg())') && more.includes("modelList.addEventListener('keydown'") && more.includes("'ArrowDown'") && more.includes("'Home'") && more.includes("'End'"), 'quick model list refreshes active state and supports keyboard traversal');
-ok(close.includes("'.ai-assistant-panel-bubble-action--model-toggle'") && close.includes("'.ai-assistant-panel-bubble-model-list'"), 'closing More also collapses model disclosure');
 ok(position.includes('minWidth: hasModels ? 224 : 144') && position.includes('maxWidth: hasModels ? 320 : 220'), 'boundary coordinator grants model menu a wider bounded surface');
 ok(select.includes('_setActiveModelId(m.id)') && select.includes("'ai-assistant-model-change'") && select.includes('_syncInlinePickers(m.id)') && select.includes('_syncModelSheet(m.id)'), 'quick selection uses canonical model state and sync event');
 ok(candidates.includes('!m.disabled') && candidates.includes('!_MODEL_STORE.isHiddenBuiltin(m.id)') && candidates.includes('_MODEL_STORE.listCustom()'), 'quick list excludes disabled/removed models and includes custom models');

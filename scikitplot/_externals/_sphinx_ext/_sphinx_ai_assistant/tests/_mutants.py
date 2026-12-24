@@ -1261,13 +1261,6 @@ MUTANTS: list[dict[str, str]] = [
         "target": "css",
     },
     {
-        "id": "expanded-list-outgrows-a-stale-bound",
-        "why": "The placement routine wrote a max-height for the collapsed menu. Expanding the list makes it taller than that bound, so the new rows sit below a clamp computed before they existed.",
-        "find": "                if (ownerMenu) _positionBubbleMoreMenuWithinPanelBody(ownerMenu);",
-        "replace": "                void ownerMenu;",
-        "harness": "_static/ai_assistant/test_first_message_privacy_and_quick_model.mjs",
-    },
-    {
         "id": "hamburger-menu-runs-past-the-panel",
         "why": "With no height bound its lower entries run past the panel's bottom edge on a small panel -- nothing to scroll, and no indication the entries exist.",
         "find": "    max-height: min(calc(100% - 3.3rem - 0.75rem), 80vh);\n    overflow-y: auto;",
@@ -1365,13 +1358,6 @@ MUTANTS: list[dict[str, str]] = [
         "why": "The sync code writes aria-expanded on inlinePicker. If that name refers to the wrapper rather than the button, the picker stops reporting whether its sheet is open and the wrapper reports it instead, where nothing reads it.",
         "find": "            pickerWrap.appendChild(inlinePicker);",
         "replace": "            pickerWrap.appendChild(_buildInlineModelPicker());",
-        "harness": "_static/ai_assistant/test_first_message_privacy_and_quick_model.mjs",
-    },
-    {
-        "id": "quick-model-menu-silently-truncates",
-        "why": "A cap keeps the first N and drops the rest in silence, so a twelve-model configuration is indistinguishable from a six-model one under a heading that reads Try a different model. Length belongs to scrolling, not to truncation.",
-        "find": "                if (!activeQuickModel || candidate.id !== activeQuickModel.id) {",
-        "replace": "                if (quickDisplayModels.length >= 6) return;\n                if (!activeQuickModel || candidate.id !== activeQuickModel.id) {",
         "harness": "_static/ai_assistant/test_first_message_privacy_and_quick_model.mjs",
     },
     {

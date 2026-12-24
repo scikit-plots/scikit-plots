@@ -49,9 +49,11 @@ this way and never stands in it.
 - Text over the full width of the panel, without a bubble. The question keeps its bubble.
 - Markdown as in the [GitHub specification](https://github.github.com/gfm/): tables, nested lists,
   quotes. Inline code letter by letter.
-- One row below it, in this order: **Copy**, **Helpful**, **Not helpful**, **Try again**, **More**.
-  The newest answer always shows it. Older ones show it on hover and keyboard focus, and always on touch.
-- *Try again* holds "with another model…". *More* holds Listen, Share, Bookmark, Contribute.
+- One row below it: the time, **Copy**, **Not helpful**, **Helpful** with the feedback menu, **More**.
+- To ask again has one place, at the question, beside its versions and **Edit**.
+- *More* holds the choice of a model for the next message, Listen, Share and Bookmark. It is built when it is opened and
+  goes when it closes: a long conversation has many answers and nobody opens most of these menus.
+- No entry for something that is not there yet. *Home* was in every answer and only said that it is not set up.
 
 ### Code and files
 

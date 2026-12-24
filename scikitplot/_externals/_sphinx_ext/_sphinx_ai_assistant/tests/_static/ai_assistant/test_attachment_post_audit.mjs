@@ -21,7 +21,7 @@ t('send button exposes pending state', js.includes("sendBtn.toggleAttribute('dat
 t('request completion respects pending staging', js.includes('sendBtn.disabled = pending && !_answerRuns()'));
 t('pending status has styling', css.includes('.ai-assistant-panel-attachment-stage-status'));
 
-t('asking again, from the question and from its answer, takes the message itself', js.split('_askAgain(question);').length === 2 && js.split('_askAgain(entry);').length === 2);
+t('asking again has one place, at the question, and takes the message itself', js.split('_askAgain(question);').length === 2 && !js.includes('_askAgain(entry);'));
 t('nothing of a former question hides in the text field', !js.includes('_composerReplayAttachmentContext'));
 t('canonical attachment split helper exists', js.includes('function _splitQuestionWithAttachments(canonicalText)'));
 t('submit awaits effective staged plus replay plan from one Send-time snapshot', /var attachmentPlan = await _prepareComposerEffectiveAttachmentPlan\([\s\S]*?attachmentSnapshot,[\s\S]*?replayAttachmentSnapshot[\s\S]*?\);/.test(js));
