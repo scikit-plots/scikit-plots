@@ -1,0 +1,3 @@
+- A question is not stopped any more because the page holds an address that the site
+  publishes itself, or because the site has a number for a name (``http://10.0.0.5``).
+  The check before sending asks about what the reader brings.
