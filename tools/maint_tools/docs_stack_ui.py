@@ -146,12 +146,13 @@ VERBS = {
     "beside": (2, 2, "→ {0} stands beside {1}, at the same height"),
     "fits": (1, 1, "→ every button in {0} is inside the window, big enough, in one row and covered by nothing"),
     "readable": (1, 1, "→ every text in {0} stands out from its ground (contrast 4.5, large text 3)"),
+    "pressable": (2, 2, "→ a finger hits each {0} on an area of at least {1} px, and never the button beside it"),
     "high": (2, 2, "→ at least {1} px of {0} are visible from top to bottom"),
 }
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
-    "reachable", "readable", "whole", "beside", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "readable", "pressable", "whole", "beside", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
     "play", "comes-from",
 )
 ROLES = (
@@ -173,6 +174,21 @@ SERVICES = {
 #: What ``answer`` can make a service do: no connection, an answer that gets lost
 #: on the way back, or no answer at all.
 ANSWERS = ("offline", "lost", "silent")
+#: Where a press lands: how far from its middle a button is still hit, and
+#: whether another button lies over a part of it. A hidden button has no area.
+_PRESS_AREA = """(button, [width, height]) => {
+  if (!button.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return [];
+  button.scrollIntoView({ block: 'nearest' });
+  const box = button.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const hits = (left, top) => button.contains(document.elementFromPoint(left, top));
+  const way = (right, down) => { let step = 0; while (step < 400 && hits(x + right * (step + 1), y + down * (step + 1))) step += 1; return step; };
+  const name = button.getAttribute('aria-label') || button.innerText;
+  const across = way(1, 0) + way(-1, 0) + 1, along = way(0, 1) + way(0, -1) + 1, wrong = [];
+  if (across < width || along < height) wrong.push(`${name.slice(0, 40)}: ${across}x${along}`);
+  if (![[0.1, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9]].every(([a, b]) => hits(box.x + a * box.width, box.y + b * box.height)))
+    wrong.push(`${name.slice(0, 40)}: partly covered`);
+  return wrong;
+}"""
 #: Texts of some elements with less contrast than WCAG 2.2, 1.4.3 asks for. The
 #: grounds are painted over each other as the browser does it, opacity included;
 #: a control that cannot be used is left out, as the rule says.
@@ -1308,6 +1324,15 @@ class Reader:
         wrong = [text for faint in self._find(target).evaluate_all(_FAINT) for text in faint]
         if wrong:
             raise Failed("hard to read: " + "; ".join(wrong[:8]))
+
+    def do_pressable(self, target, size):
+        found = self._find(target)
+        self._until(lambda: found.count() > 0, f"{target} is not there")
+        width, height = map(int, size.split("x"))
+        wrong = [text for small in (found.nth(i).evaluate(_PRESS_AREA, [width, height]) for i in range(found.count()))
+                 for text in small]
+        if wrong:
+            raise Failed("hard to press: " + "; ".join(wrong[:8]))
 
     def do_high(self, target, pixels):
         found = self._find(target).first

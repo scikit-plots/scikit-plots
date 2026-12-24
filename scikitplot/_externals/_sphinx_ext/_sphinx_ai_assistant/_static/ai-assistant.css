@@ -20735,6 +20735,53 @@ button.ai-md-artifact-download-label:focus-visible,
 }
 
 
+/* ── Room for a finger ──────────────────────────────────────────────────────
+   The small buttons keep their look. On a touch screen the area around each one
+   belongs to it too: 44px high, and as wide as its row allows. `--reach` is half
+   the way to the next button, so no button takes a press meant for another.
+
+   `:where` keeps a position a button already has. */
+@media (pointer: coarse) {
+    :where(
+        .ai-assistant-panel-icon-btn,
+        .ai-assistant-panel-sheet-overflow-btn,
+        .ai-assistant-panel-kbd-hint,
+        .ai-assistant-panel-subbar-right > button,
+        .ai-assistant-panel-chat-privacy-more,
+        .ai-assistant-panel-page-chip > button,
+        .ai-assistant-panel-bubble-action,
+        .ai-assistant-panel-activity-toggle,
+        .ai-assistant-fbk-quick-btn,
+        .ai-assistant-fbk-expand-btn,
+        .ai-assistant-panel-speak-banner,
+        .ai-assistant-panel-speak-toggle,
+        .ai-assistant-panel-footer-credit-link
+    ) {
+        position: relative;
+        &::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, (100% - 2.75rem) / 2) calc(-1 * var(--reach, 0px));
+        }
+    }
+    .ai-assistant-panel-icon-btn,
+    .ai-assistant-panel-sheet-overflow-btn,
+    .ai-assistant-fbk-quick-btn { --reach: 1px; }
+    .ai-assistant-panel-speak-banner,
+    .ai-assistant-panel-speak-toggle { --reach: 2px; }
+    .ai-assistant-panel-bubble-action,
+    .ai-assistant-fbk-expand-btn { --reach: 0.17rem; }
+    .ai-assistant-panel-subbar-right > button { --reach: 0.25rem; }
+    .ai-assistant-panel-header-menu { --reach: 0.5rem; }
+    .ai-assistant-panel-kbd-hint { --reach: 0.8rem; }
+    /* These clip what is outside them, to slide a button away. */
+    .ai-assistant-panel-subbar-right { overflow: clip visible; }
+    .ai-assistant-panel-sheet-overflow-btn,
+    .ai-assistant-panel-subbar-right > button:not([data-overflow-hidden]) { overflow: visible; }
+    /* These may stand in several lines, so they are as high as they can be pressed. */
+    .ai-assistant-panel-bubble-actions--choices > .ai-assistant-panel-bubble-action { min-height: 2.75rem; }
+}
+
 /* Menu item glyphs: decoration in the strict sense -- aria-hidden, with the
    accessible name coming from the label text, so removing an icon changes
    nothing announced. */

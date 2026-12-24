@@ -70,6 +70,36 @@ It was cut although the row had room (until 23 December 2026).
 
 </details>
 
+<details><summary><code>panel.pressed-with-a-finger</code> (normal) The small buttons have room for a finger</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → a finger hits each `#ai-assistant-panel > .ai-assistant-panel-header .ai-assistant-panel-icon-btn` on an area of at least 29x43 px, and never the button beside it
+5. → a finger hits each `.ai-assistant-panel-kbd-hint` on an area of at least 40x43 px, and never the button beside it
+6. → a finger hits each `.ai-assistant-panel-contribute-link` on an area of at least 73x43 px, and never the button beside it
+7. → a finger hits each `.ai-assistant-panel-site-btn` on an area of at least 32x43 px, and never the button beside it
+8. → a finger hits each `.ai-assistant-panel-speak-banner` on an area of at least 40x43 px, and never the button beside it
+9. Type into the field **Your question**: `What draws a ROC curve?`
+10. Press the key `Enter`
+11. → `.ai-assistant-panel-bubble-action--more-toggle` is visible
+12. Wait 0.6 s
+13. → a finger hits each `.ai-assistant-panel-bubble-actions--user button` on an area of at least 29x41 px, and never the button beside it
+14. → a finger hits each `.ai-assistant-panel-activity-toggle` on an area of at least 200x43 px, and never the button beside it
+15. → a finger hits each `.ai-assistant-panel-bubble-action--more-toggle` on an area of at least 44x43 px, and never the button beside it
+16. → a finger hits each `.ai-assistant-fbk-quick-btn` on an area of at least 29x43 px, and never the button beside it
+17. Press the button **Open menu**
+18. Wait 0.4 s
+19. Press the menuitem **More, shortcut O**
+20. Wait 0.4 s
+21. Press the menuitem **Privacy…**
+22. Wait 0.6 s
+23. → a finger hits each `#ai-assistant-panel .ai-assistant-panel-privacy[data-open=true] .ai-assistant-panel-icon-btn` on an area of at least 28x43 px, and never the button beside it
+
+</details>
+
 <details><summary><code>panel.write-during-an-answer</code> (normal) The next question can be written while an answer comes</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model

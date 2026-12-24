@@ -436,6 +436,40 @@
    ]
   },
   {
+   "id": "panel.pressed-with-a-finger",
+   "title": "The small buttons have room for a finger",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "pressable | css: #ai-assistant-panel > .ai-assistant-panel-header .ai-assistant-panel-icon-btn | 29x43",
+    "pressable | css: .ai-assistant-panel-kbd-hint | 40x43",
+    "pressable | css: .ai-assistant-panel-contribute-link | 73x43",
+    "pressable | css: .ai-assistant-panel-site-btn | 32x43",
+    "pressable | css: .ai-assistant-panel-speak-banner | 40x43",
+    "fill | label: Your question | What draws a ROC curve?",
+    "press | Enter",
+    "see | css: .ai-assistant-panel-bubble-action--more-toggle",
+    "wait | 0.6",
+    "pressable | css: .ai-assistant-panel-bubble-actions--user button | 29x41",
+    "pressable | css: .ai-assistant-panel-activity-toggle | 200x43",
+    "pressable | css: .ai-assistant-panel-bubble-action--more-toggle | 44x43",
+    "pressable | css: .ai-assistant-fbk-quick-btn | 29x43",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Privacy…",
+    "wait | 0.6",
+    "pressable | css: #ai-assistant-panel .ai-assistant-panel-privacy[data-open=true] .ai-assistant-panel-icon-btn | 28x43"
+   ],
+   "windows": [
+    "phone"
+   ]
+  },
+  {
    "id": "panel.keyboard-icon",
    "title": "The keyboard icon explains the shortcut and does not hide the panel",
    "kind": "edge",
