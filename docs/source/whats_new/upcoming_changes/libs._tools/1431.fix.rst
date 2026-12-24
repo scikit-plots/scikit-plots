@@ -1,0 +1,2 @@
+- ``python -m libs._tools verify`` waits longer when the package index does not
+  answer, instead of reporting the distribution under test as broken.
