@@ -1,0 +1,2 @@
+- The handle in the head of the assistant's panel moves the panel wherever it is
+  pressed. Half of it changed the size instead, and on a tablet it opened the menu.

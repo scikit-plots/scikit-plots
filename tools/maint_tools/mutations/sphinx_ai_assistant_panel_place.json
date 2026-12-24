@@ -180,6 +180,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
       "old": "    max-width: calc(100% - 0.3rem - var(--_right));",
       "new": "    max-width: none;"
+    },
+    {
+      "label": "the edge lies over the handle",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    z-index: 1022;\n    position: absolute;\n",
+      "new": "    position: absolute;\n"
     }
   ]
 }

@@ -90,6 +90,21 @@
    ]
   },
   {
+   "id": "panel.handle-is-free",
+   "title": "Every part of the handle moves the panel; no edge and no button lies over it",
+   "kind": "edge",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "pressable | css: .ai-assistant-panel-mover | 13x26"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
    "id": "panel.shortcut-cyrillic",
    "title": "The shortcut opens the panel on a Cyrillic keyboard",
    "kind": "edge",

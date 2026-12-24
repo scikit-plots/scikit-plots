@@ -173,4 +173,10 @@ block(() => {
   assert.match(css, /--_right: max\(0\.3rem, min\(var\(--ai-panel-right, 0\.3rem\), 100% - var\(--ai-panel-width, 360px\) - 0\.3rem\)\);/);
   assert.doesNotMatch(js, /panel\.style\.(width|height|right|bottom)/, 'one way to give it a size');
 });
+// Nothing lies over the handle: not the edge, not the corner.
+block(() => {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const level = (name) => Number(new RegExp(`(?:^|\\n)\\.ai-assistant-panel-${name}[^{}]*\\{[^}]*z-index:\\s*(\\d+)`).exec(rules)[1]);
+  for (const edge of ['resizer', 'resizer-left', 'resizer-top']) assert.ok(level('mover') > level(edge), edge);
+});
 console.log(`${blocks} passed, 0 failed`);  // a wrong block ends the run
