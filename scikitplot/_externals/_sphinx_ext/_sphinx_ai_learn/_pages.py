@@ -1309,6 +1309,18 @@ class IndexExplorerHeaderDirective(SphinxDirective):
         return [root]
 
 
+def library_links(app, docname):
+    """Return the addresses of the bookmarks and the collections of a reader, "#" without such a page."""
+    links = {}
+    for name in ("bookmarks", "collections"):
+        target = f"{app.config.ai_learn_content_root}/{name}/index"
+        there = target in app.env.found_docs
+        links[f"{name}_href"] = (
+            app.builder.get_relative_uri(docname, target) if there else "#"
+        )
+    return links
+
+
 def _generation_href(app, docname, kind, **params):
     """Resolve one allowlisted generation page with bounded query context."""
     leaf = _STUDIO_LEAF_BY_KIND.get(kind)
@@ -1406,16 +1418,7 @@ def resolve(  # ruff: ignore[too-many-branches]
         if item.get("overview_component"):
             ctx["contents"] = _contents(app, ctx["subject"], doctree)
         if item.get("overview_component") or item.get("index_explorer_header"):
-            for key, leaf in (
-                ("bookmarks_href", "bookmarks/index"),
-                ("collections_href", "collections/index"),
-            ):
-                target = app.config.ai_learn_content_root + "/" + leaf
-                ctx[key] = (
-                    app.builder.get_relative_uri(docname, target)
-                    if target in app.env.found_docs
-                    else "#"
-                )
+            ctx.update(library_links(app, docname))
             if item.get("overview_component") and ctx.get("subject", {}).get(
                 "kind"
             ) in {"topic", "source"}:
@@ -1462,18 +1465,7 @@ def resolve(  # ruff: ignore[too-many-branches]
                     **target,
                     "href": record_href(app, docname, target),
                 }
-            bookmarks_target = app.config.ai_learn_content_root + "/bookmarks/index"
-            collections_target = app.config.ai_learn_content_root + "/collections/index"
-            ctx["bookmarks_href"] = (
-                app.builder.get_relative_uri(docname, bookmarks_target)
-                if bookmarks_target in app.env.found_docs
-                else "#"
-            )
-            ctx["collections_href"] = (
-                app.builder.get_relative_uri(docname, collections_target)
-                if collections_target in app.env.found_docs
-                else "#"
-            )
+            ctx.update(library_links(app, docname))
         if item.get("media_generator"):
             for group in ("topics", "sources", "made"):
                 ctx[group] = [
@@ -1497,18 +1489,7 @@ def resolve(  # ruff: ignore[too-many-branches]
         if item.get("user_library"):
             for record in ctx.get("records", []):
                 record["href"] = record_href(app, docname, catalog[record["id"]])
-            collections_target = app.config.ai_learn_content_root + "/collections/index"
-            bookmarks_target = app.config.ai_learn_content_root + "/bookmarks/index"
-            ctx["collections_href"] = (
-                app.builder.get_relative_uri(docname, collections_target)
-                if collections_target in app.env.found_docs
-                else "#"
-            )
-            ctx["bookmarks_href"] = (
-                app.builder.get_relative_uri(docname, bookmarks_target)
-                if bookmarks_target in app.env.found_docs
-                else "#"
-            )
+            ctx.update(library_links(app, docname))
             for link in ctx.get("collection_links", []):
                 target = (
                     app.config.ai_learn_content_root
@@ -1729,7 +1710,6 @@ def setup_pages(app):
     # studios (615-619), which read its answers.
     app.add_js_file("studio-status.js", defer="defer", priority=614)
     app.add_js_file("media-generation.js", defer="defer", priority=615)
-    app.add_js_file("explore.js", defer="defer", priority=615)
     app.add_js_file("answer.js", defer="defer", priority=616)
     app.add_js_file("questions.js", defer="defer", priority=617)
     app.add_js_file("record-generation.js", defer="defer", priority=619)

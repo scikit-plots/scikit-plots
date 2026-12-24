@@ -653,41 +653,6 @@ def test_saved_library_grid_density_is_shared_persisted_and_responsive():
     assert '.learn-prompt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));' in css
 
 
-def test_explorer_search_variant_is_shared_config_not_a_second_controller():
-    sphinx = (EXT/'_sphinx_ext/_sphinx_ai_learn/_sphinx.py').read_text(encoding="utf-8")
-    readme = (EXT/'_sphinx_ext/_sphinx_ai_learn/README.md').read_text(encoding="utf-8")
-    conf = (_learn_site.docs_source()/'conf.py').read_text(encoding="utf-8")
-    assert 'app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")' in sphinx
-    assert "ai_learn_explorer_search_variant must be 'pill-overflow' or 'classic'" in sphinx
-    assert 'ai_learn_explorer_search_variant = "pill-overflow"  # alternative: "classic"' in conf
-    assert '`pill-overflow` (default)' in readme
-    assert '`classic` retains the rounded-rectangle field' in readme
-
-
-def test_explorer_search_partial_resolves_from_sphinx_template_root():
-    template_root = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates'
-    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-    template = env.get_template('learn/explorer-search-primary.html')
-    rendered = template.render(search_placeholder='Topic or keyword', filter_panel_id='learn-topic-filter-options', search_input_id='learn-topic-search')
-    assert 'placeholder="Topic or keyword"' in rendered
-    assert 'aria-controls="learn-topic-filter-options"' in rendered
-    assert 'id="learn-topic-search"' in rendered
-    assert 'for="learn-topic-search"' in rendered
-    assert 'aria-label="Search"' in rendered
-    assert 'data-explorer-search-variant="pill-overflow"' in rendered
-    assert 'learn-search-field--pill' in rendered
-    assert 'learn-filter-disclosure--overflow' in rendered
-    assert 'learn-filter-overflow-icon' in rendered
-    assert '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' in rendered
-
-    classic = template.render(search_placeholder='Topic or keyword', filter_panel_id='learn-topic-filter-options', search_input_id='learn-topic-search', search_control_variant='classic')
-    assert 'data-explorer-search-variant="classic"' in classic
-    assert 'learn-search-primary-row--classic' in classic
-    assert 'learn-search-field--pill' not in classic
-    assert 'learn-filter-disclosure--chevron' in classic
-    assert '<polyline points="6 9 12 15 18 9"></polyline>' in classic
-
-
 def test_audio_topic_and_detail_contracts_are_materialized_without_autoplay():
     audio = {
         "id": "audio-one",

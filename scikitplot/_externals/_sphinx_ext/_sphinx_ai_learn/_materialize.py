@@ -1932,6 +1932,7 @@ def _page_body(  # ruff: ignore[too-many-branches, too-many-return-statements]
     description = page.get("description", "")
     subjects_by_id = {subject["id"]: subject for subject in tree.catalog["subjects"]}
     body = _rst_text(description) + "\n\n" if description else ""
+    # A list has a box to search it, with a name of its own; prompts and skills have none.
     explorer_header = page.get("explorer_header")
     explorer_header_rst = ""
     if explorer_header:
@@ -1941,6 +1942,7 @@ def _page_body(  # ruff: ignore[too-many-branches, too-many-return-statements]
             f"   :title: {_rst_text(explorer_header['title'])}\n\n"
         )
     if view == "root":
+        body += ".. ai-topic-search::\n\n"
         if page.get("design_grid"):
             return body + _render_design_grid(page["design_grid"])
         return body + _toctree(page.get("children", []), maxdepth=2)
@@ -1949,7 +1951,6 @@ def _page_body(  # ruff: ignore[too-many-branches, too-many-return-statements]
         create_label = page.get("create_label", "")
         if create_label:
             body += f".. container:: learn-index-actions learn-{kind}-index-actions\n\n   :doc:`{_rst_text(create_label)} <new>`\n\n"
-        body += explorer_header_rst
         body += f".. ai-topic-explorer:: {kind}\n   :offset: 0\n\n"
         children = ["new"]
         directory = DIRECTORIES[kind]
@@ -1969,7 +1970,6 @@ def _page_body(  # ruff: ignore[too-many-branches, too-many-return-statements]
                 f".. container:: learn-index-actions learn-{kind}-index-actions\n\n"
                 f"   :doc:`{_rst_text(create_label)} <new>`\n\n"
             )
-        body += explorer_header_rst
         body += f".. ai-topic-explorer:: {kind}\n   :offset: 0\n\n"
         children = ["new"]
         children.extend(

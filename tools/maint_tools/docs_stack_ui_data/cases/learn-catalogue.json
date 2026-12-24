@@ -89,7 +89,7 @@
    "windows": ["desktop", "phone"],
    "steps": [
     "open | topics",
-    "fill | searchbox: Search | yew",
+    "fill | searchbox: Explore topics | yew",
     "press | Enter",
     "count | css: .learn-topic-row | 1",
     "says | css: .learn-topic-row | Yew"
@@ -103,13 +103,13 @@
    "why": "The search of Sphinx empties each field named q when a page opens, and runs when the address has a q.",
    "steps": [
     "open | topics",
-    "fill | searchbox: Search | yew",
+    "fill | searchbox: Explore topics | yew",
     "press | Enter",
     "address | find=yew",
     "reload",
     "count | css: .learn-topic-row | 1",
-    "says | css: [data-explorer-status] | 1 topic matches “yew”",
-    "holds | searchbox: Search | yew"
+    "says | css: [data-explorer-status] | 1 topic for “yew”",
+    "holds | searchbox: Explore topics | yew"
    ]
   },
   {
@@ -138,7 +138,7 @@
    "kind": "edge",
    "steps": [
     "open | topics",
-    "fill | searchbox: Search | regression  bayesian",
+    "fill | searchbox: Explore topics | regression  bayesian",
     "press | Enter",
     "says | css: .learn-topic-row | Bayesian Regression"
    ]
@@ -148,8 +148,8 @@
    "title": "A search does not find the labels of a row",
    "kind": "edge",
    "steps": [
-    "open | topics",
-    "fill | searchbox: Search | linked source",
+    "open | sources",
+    "fill | searchbox: Explore sources | format",
     "press | Enter",
     "count | css: .learn-topic-row | 0"
    ]
@@ -161,9 +161,9 @@
    "windows": ["desktop", "phone"],
    "steps": [
     "open | topics",
-    "fill | searchbox: Search | zzzzzz",
+    "fill | searchbox: Explore topics | zzzzzz",
     "press | Enter",
-    "says | css: section#topics | No topic matches “zzzzzz”.",
+    "says | css: section#topics | No topic is about “zzzzzz” yet.",
     "click | button: Clear search and filters",
     "count | css: .learn-topic-row | 2"
    ]
@@ -179,14 +179,44 @@
    ]
   },
   {
+   "id": "catalogue.first-question",
+   "title": "The first reader of a new site asks, and starts the first topic",
+   "kind": "edge",
+   "sites": ["empty"],
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | topics",
+    "not-see | button: Filter and sort",
+    "fill | searchbox: Explore topics | Which owl lives here?",
+    "says | css: [data-explorer-status] | No topic is about “Which owl lives here?” yet.",
+    "click | link: Create a topic",
+    "holds | css: [data-record-brief] | Which owl lives here?"
+   ]
+  },
+  {
+   "id": "catalogue.a-filter-hides-it",
+   "title": "A filter hides the only match: the list says so and takes it away",
+   "kind": "edge",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | poisonous topics",
+    "fill | searchbox: Explore topics | bayesian",
+    "says | css: [data-explorer-next] | 2 topics without the filters",
+    "click | button: Clear the filters",
+    "says | css: .learn-topic-row | Bayesian Regression",
+    "focus-in | searchbox: Explore topics"
+   ]
+  },
+  {
    "id": "catalogue.chosen-filter-is-named",
-   "title": "A chosen category is named after the options are closed",
+   "title": "A chosen category is named after the filters are closed",
    "kind": "edge",
    "steps": [
     "open | topics",
-    "click | button: More search options",
+    "click | button: Filter and sort",
     "choose | css: select[name=category] | Machine Learning",
-    "click | button: Hide search options",
+    "click | button: Filter and sort",
     "not-see | css: select[name=category]",
     "says | css: [data-explorer-status] | Machine Learning"
    ]
@@ -256,11 +286,11 @@
    "kind": "normal",
    "steps": [
     "open | topics",
-    "fill | searchbox: Search | bayes",
+    "fill | searchbox: Explore topics | bayes",
     "count | css: .learn-topic-row | 1",
     "click | button: Clear search and filters",
     "count | css: .learn-topic-row | 2",
-    "focus-in | searchbox: Search"
+    "focus-in | searchbox: Explore topics"
    ]
   },
   {
@@ -271,8 +301,8 @@
    "steps": [
     "open | videos",
     "press | Tab",
-    "fill | searchbox: Search | t",
-    "fill | searchbox: Search | tree",
+    "fill | searchbox: Explore videos | t",
+    "fill | searchbox: Explore videos | tree",
     "says | css: [data-learn-explorer] | Planting a tree",
     "fetched | /embed/ | 2"
    ]

@@ -13,15 +13,19 @@ read without scripts. Search, filters, the order and "Show more" have to know
 every record. They read ``_static/learn-catalog.js``, which a page loads when a
 reader uses one of them (``explorer.js``).
 
+One box asks for records everywhere (``search.html``, ``explore.js``). Above a
+record and on the start page it answers in itself. Above a list, the list is its
+answer. :func:`explore_box` gives the box its words and its addresses.
+
 :func:`describe` says once what lists show of a record. The rows of a page, the
 empty row that the browser copies and the catalog are made from it, so they
 cannot differ. What a list shows of a kind is one entry of :data:`KINDS`.
 
 Notes
 -----
-**User note** -- A list needs no setting. ``ai_learn_explorer_search_variant``
-chooses how its search field looks, ``ai_learn_show_more`` how a long list goes
-on: at each press, by itself, or by itself after one press.
+**User note** -- A list needs no setting. ``ai_learn_show_more`` chooses how a
+long list goes on: at each press, by itself, or by itself after one press.
+``.. ai-topic-search::`` puts the box on any page.
 
 **Developer note** -- A new detail is a field of :func:`describe` and a line in
 :data:`KINDS`. It then stands in the rows, in the orders and in the catalog
@@ -40,15 +44,15 @@ from sphinx.search import IndexBuilder
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
-from .._search_variant import resolve_search_variant, search_variant_option
 from .._sphinx_collection.show_more import setup_show_more, show_more_option, way_of
-from ._materialize import page_count, page_size
+from ._materialize import DIRECTORIES, page_count, page_size
 from ._media import addresses, film, whiteboard_images
 from ._pages import (
     Component,
     PageMarker,
     _generation_href,
     component,
+    library_links,
     lookup,
     record_docname,
     safe_json,
@@ -68,15 +72,16 @@ MAX_PART = 4000
 #: Words of an English question that name nothing. Sphinx has such a list for many
 #: languages, but without the words that ask (how, which) in its older versions.
 _SMALL_WORDS = """
-a about above after again all also am an and any are as at be because been
-before being below best better between both but by can could did do does doing
-down during each else few for from further get give good had has have having
-he help helps her here hers him his how i if in into is it its just know make
-makes me mean means more most much my need no nor not of off on once only or
-other our out over own please same say she should show so some such tell than
-that the their them then there these they this those through to too under
-until up us use used using very want was way we were what when where which
-while who whom why will with work works would you your
+a about above actually after again all also am an and any are as at be because
+been before being below best better between both but by can cannot could did do
+does doing down during each else enough explain few for from further get give
+good had has have having he help helps her here hers him his how i if in into
+is it its just know make makes many me mean means more most much my need no nor
+not of off on once only or other our out over own please really same say she
+should show so some such tell than that the their them then there these they
+this those through to too under until up us use used using very vs want was way
+we were what when where whether which while who whom why will with work works
+would you your
 """
 SMALL_WORDS = frozenset(_SMALL_WORDS.split())
 
@@ -355,17 +360,68 @@ def write_catalog(app, exception):
             target.write_bytes(raw)
 
 
-def explore_context(app, pagename, templatename, context, doctree):
-    """Give *Explore a topic* its addresses: the records, and where a new one is started."""
-    if doctree is None or not any(doctree.findall(PageMarker)):
-        return
-    here = app.builder.get_target_uri(pagename)
+def explore_box(app, docname, kind=""):
+    """
+    Return the words and the addresses of the box that asks for records.
+
+    Parameters
+    ----------
+    app : sphinx.application.Sphinx
+        After all documents are read.
+    docname : str
+        The page that has the box. The addresses are relative to it.
+    kind : str, default=""
+        A key of :data:`KINDS` above the list of that kind, else "".
+
+    Returns
+    -------
+    dict
+        ``new`` names the page where a record of each kind is started, "#" where
+        the site has none. ``search`` is the search of the whole site.
+
+    Notes
+    -----
+    **Developer note** -- The field of a list is not named ``q``: the search of
+    Sphinx empties each field of that name when a page opens.
+    """
+    here = app.builder.get_target_uri(docname)
     address = relative_uri(here, "_static/" + RECORDS)
-    context["learn_explore"] = {
+    asks = "A word or a question"
+    if kind in ("", "source"):
+        asks = "A word, a question, or the address of a source"
+    return {
+        "id": f"learn-{kind}-query" if kind else "learn-query",
+        "list": bool(kind),
+        "field": "find" if kind else "q",
+        "name": f"Explore {KINDS[kind].many}" if kind else "Explore a topic",
+        "hint": asks,
+        "site": app.config.ai_learn_site_id,
+        "search": app.builder.get_relative_uri(docname, "search"),
         "records": f"{address}?v={search_records(app).version}",
-        "topic": _generation_href(app, pagename, "topic"),
-        "source": _generation_href(app, pagename, "source"),
+        "new": {name: _generation_href(app, docname, name) for name in KINDS},
     }
+
+
+def explore_context(app, pagename, templatename, context, doctree):
+    """Give the box above a record its words and addresses."""
+    if doctree is not None and any(doctree.findall(PageMarker)):
+        context["learn_explore"] = explore_box(app, pagename)
+
+
+class SearchDirective(SphinxDirective):
+    """
+    Place the box that asks for the records of AI Learn.
+
+    Notes
+    -----
+    **User note** -- ``.. ai-topic-search::`` has no options. It stands on the
+    start page of AI Learn, and can stand on the first page of a site.
+    """
+
+    def run(self):
+        root = component("search-box.html", {}, replace=True)
+        root["topic_search"] = True
+        return [root]
 
 
 class ExplorerDirective(SphinxDirective):
@@ -374,8 +430,6 @@ class ExplorerDirective(SphinxDirective):
     required_arguments = 1
     option_spec: ClassVar = {
         "offset": directives.nonnegative_int,
-        "search-variant": search_variant_option,
-        "search_variant": search_variant_option,
         "show-more": show_more_option,
     }
 
@@ -383,21 +437,12 @@ class ExplorerDirective(SphinxDirective):
         kind = self.arguments[0]
         if kind not in KINDS:
             raise self.error("Unknown explorer kind")
-        try:
-            variant = resolve_search_variant(
-                self.options,
-                self.config.ai_learn_explorer_search_variant,
-                activation_keys=(),
-            )
-        except ValueError as exc:
-            raise self.error(str(exc)) from exc
         lookup(self)  # The page changes with the content.
         root = component(
             "explorer.html",
             {
                 "kind": kind,
                 "offset": self.options.get("offset", 0),
-                "search_control_variant": variant,
                 "show_more": (
                     self.options.get("show-more")
                     or way_of(self.config.ai_learn_show_more, kind)
@@ -416,6 +461,19 @@ def _page_of_list(app, docname, number):
     if target not in app.env.found_docs:
         return ""
     return app.builder.get_relative_uri(docname, target)
+
+
+def _lists(app, docname):
+    """Return the list of each kind that has records and a page: its words and its address."""
+    kinds, found = {row["kind"] for row in catalog(app).rows}, []
+    for kind, words in KINDS.items():
+        target = f"{app.config.ai_learn_content_root}/{DIRECTORIES[kind]}/index"
+        if kind in kinds and target in app.env.found_docs:
+            href = app.builder.get_relative_uri(docname, target)
+            found.append(
+                {"kind": kind, "one": words.one, "many": words.many, "href": href}
+            )
+    return found
 
 
 def list_context(app, docname, kind, offset=0):
@@ -437,7 +495,8 @@ def list_context(app, docname, kind, offset=0):
     -------
     dict
         The records of this page, and what the controls offer: the categories,
-        details and orders that occur in the whole list.
+        details and orders that occur in the whole list. ``lists`` names the
+        lists of the other kinds, as JSON for ``explorer.js``.
     """
     here, size = app.builder.get_target_uri(docname), page_size(kind)
     number = offset // size
@@ -476,25 +535,33 @@ def list_context(app, docname, kind, offset=0):
         "previous": _page_of_list(app, docname, number - 1) if number else "",
         "next": "" if last else _page_of_list(app, docname, number + 1),
         "catalog": f"{address}?v={site.version}",
+        "lists": safe_json([r for r in _lists(app, docname) if r["kind"] != kind]),
+        "learn_explore": explore_box(app, docname, kind),
+        **library_links(app, docname),
     }
 
 
 def fill_lists(app, doctree, docname):
-    """Complete the lists of a page, now that every document is known."""
+    """Complete the lists and the boxes of a page, now that every document is known."""
     if app.builder.format != "html":
         return
     for node in doctree.findall(Component):
+        context = node["context"]
         if node.get("explorer"):
-            context = node["context"]
             context.update(
                 list_context(app, docname, context["kind"], context["offset"])
             )
+        elif node.get("topic_search"):
+            context["learn_explore"] = explore_box(app, docname)
 
 
 def setup_explorer(app):
     """Register the lists."""
     setup_show_more(app)
+    # The lists ask what explore.js knows.
+    app.add_js_file("explore.js", defer="defer", priority=610)
     app.add_js_file("explorer.js", defer="defer", priority=611)
+    app.add_directive("ai-topic-search", SearchDirective)
     app.add_directive("ai-topic-explorer", ExplorerDirective)
     app.connect("doctree-resolved", fill_lists)
     # Before page_context (900), whose answer is the last one that Sphinx asks for.

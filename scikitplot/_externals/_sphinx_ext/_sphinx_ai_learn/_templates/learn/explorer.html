@@ -1,14 +1,19 @@
 {# The list of one kind: _explorer.py says what is in it, explorer.js answers what a reader asks for. #}
-<div class="learn-explorer learn-list learn-list--{{ words.layout }}" data-learn-explorer data-kind="{{ kind|e }}" data-one="{{ words.one|e }}" data-many="{{ words.many|e }}" data-total="{{ total }}" data-offset="{{ offset }}" data-size="{{ size }}" data-show-more="{{ show_more|e }}" data-catalog="{{ catalog|e }}">
-{% if total %}
+<div class="learn-explorer learn-list learn-list--{{ words.layout }}" data-learn-explorer data-kind="{{ kind|e }}" data-one="{{ words.one|e }}" data-many="{{ words.many|e }}" data-total="{{ total }}" data-offset="{{ offset }}" data-size="{{ size }}" data-show-more="{{ show_more|e }}" data-catalog="{{ catalog|e }}" data-lists="{{ lists|e }}">
+{% include "learn/search.html" %}
 {% set filter_panel_id = "learn-" ~ kind ~ "-filter-options" %}
-{% set search_input_id = "learn-" ~ kind ~ "-search" %}
-{% set search_placeholder = "Search " ~ words.many %}
+<div class="learn-list-head">
+  <p class="learn-list-status"><span role="status" data-explorer-status>{% if not total %}No {{ words.many|e }} yet.{% elif offset %}{{ words.many|capitalize|e }} {{ offset + 1 }} to {{ offset + records|length }} of {{ total }}{% else %}{{ total }} {{ words.one if total == 1 else words.many }}{% endif %}</span> <button type="button" class="learn-button" data-explorer-clear aria-label="Clear search and filters" hidden>Clear</button></p>
+  <div class="learn-list-links">
+    <button type="button" class="learn-button" data-explorer-filter-toggle aria-expanded="false" aria-controls="{{ filter_panel_id|e }}"{% if not total %} hidden{% endif %}>Filter and sort</button>
+    {% if bookmarks_href != "#" %}<a class="learn-button" href="{{ bookmarks_href|e }}">Bookmarks</a>{% endif %}
+    {% if collections_href != "#" %}<a class="learn-button" href="{{ collections_href|e }}">Collections</a>{% endif %}
+  </div>
+</div>
 {% include "learn/explorer-controls.html" %}
-<p class="learn-list-status"><span role="status" data-explorer-status>{% if offset %}{{ words.many|capitalize|e }} {{ offset + 1 }} to {{ offset + records|length }} of {{ total }}{% else %}{{ total }} {{ words.one if total == 1 else words.many }}{% endif %}</span> <button type="button" class="learn-button" data-explorer-clear hidden>Clear search and filters</button></p>
 <p class="learn-list-problem" role="alert" data-explorer-problem hidden><span></span> <button type="button" class="learn-button" data-explorer-retry>Try again</button></p>
 {% if words.layout == "table" %}
-<div class="learn-table-scroll">
+<div class="learn-table-scroll" data-explorer-frame{% if not total %} hidden{% endif %}>
 <table class="learn-trending-table" aria-label="{{ words.many|capitalize|e }}">
   <thead>
     <tr>
@@ -36,7 +41,5 @@
     {% if next %}<a href="{{ next|e }}">Next page →</a>{% endif %}
   </span>
 </div>
-{% else %}
-<p class="learn-library-empty">No {{ words.many|e }} yet.</p>
-{% endif %}
+<div data-explorer-next></div>
 </div>

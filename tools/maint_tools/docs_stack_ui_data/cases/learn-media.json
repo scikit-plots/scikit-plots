@@ -121,8 +121,8 @@
    "steps": [
     "open | videos",
     "count | css: .learn-explorer video | 1",
-    "fill | searchbox: Search | saw",
-    "says | css: [data-learn-explorer] | 1 video matches “saw”",
+    "fill | searchbox: Explore videos | saw",
+    "says | css: [data-learn-explorer] | 1 video for “saw”",
     "play | css: .learn-explorer video",
     "comes-from | css: .learn-explorer video | /_static/media/video/",
     "open | whiteboards",

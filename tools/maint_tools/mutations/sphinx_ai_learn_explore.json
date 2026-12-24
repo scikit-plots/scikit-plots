@@ -1,203 +1,263 @@
 {
- "tests": [
-  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_explore_js.py"
- ],
- "pytest_args": [
-  "-x",
-  "-q",
-  "-p",
-  "no:randomly",
-  "-p",
-  "no:cacheprovider",
-  "--rootdir=.",
-  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
- ],
- "mutations": [
-  {
-   "label": "capitals and accents matter",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": ".normalize('NFKD').replace(/\\p{M}+/gu, '').toLowerCase()",
-   "new": ""
-  },
-  {
-   "label": "the Turkish dotless i is another letter",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": ".replace(/ı/g, 'i')",
-   "new": ""
-  },
-  {
-   "label": "languages without spaces are one word",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "if (SPACELESS.test(folded)",
-   "new": "if (false && SPACELESS.test(folded)"
-  },
-  {
-   "label": "a similar word decides alone",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": " && (hits > 1 || sure)",
-   "new": ""
-  },
-  {
-   "label": "small words count",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "!skip.has(word)",
-   "new": "true"
-  },
-  {
-   "label": "half is not needed",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "STRONG = 0.5",
-   "new": "STRONG = 0.01"
-  },
-  {
-   "label": "a record with almost nothing of the question is near",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "NEAR = 0.1",
-   "new": "NEAR = 0"
-  },
-  {
-   "label": "a word that no record has is not named",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "terms.filter(term => !term.found.size)",
-   "new": "terms.filter(term => false)"
-  },
-  {
-   "label": "the address of a source is searched like words",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "if (isAddress(question)) {\n      const wanted",
-   "new": "if (false) {\n      const wanted"
-  },
-  {
-   "label": "a last slash makes another address",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": ".replace(/\\/$/, '')",
-   "new": ""
-  },
-  {
-   "label": "what is linked comes also without a match",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "near[0]?.strong ? linkedTo",
-   "new": "near[0] ? linkedTo"
-  },
-  {
-   "label": "sources are not first",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "order = ['source', 'topic', 'problem']",
-   "new": "order = ['topic', 'problem', 'source']"
-  },
-  {
-   "label": "a found record is linked, too",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": " && !except.includes(row.id)",
-   "new": ""
-  },
-  {
-   "label": "research is offered without a service",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "!source && hasService()",
-   "new": "!source"
-  },
-  {
-   "label": "research goes on without a service",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "home && hasService() && !isAddress",
-   "new": "home && !isAddress"
-  },
-  {
-   "label": "nothing found starts no topic",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "    if (!strong) {\n",
-   "new": "    if (false) {\n"
-  },
-  {
-   "label": "an answer opens on a film",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "['topic', 'problem', 'source'].includes(record.kind)",
-   "new": "true"
-  },
-  {
-   "label": "the page is left for its own answer",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "if (here && window",
-   "new": "if (false && window"
-  },
-  {
-   "label": "a told question is told again",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "      sessionStorage.removeItem(HANDED);\n",
-   "new": ""
-  },
-  {
-   "label": "any question is taken as told",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "given !== null && given === question",
-   "new": "given !== null"
-  },
-  {
-   "label": "records that did not come are not asked for again",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "arriving = null; script.remove();",
-   "new": "script.remove();"
-  },
-  {
-   "label": "two versions are two questions",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "seen.has(key) || ",
-   "new": ""
-  },
-  {
-   "label": "a question whose page is gone is shown",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "!record?.page",
-   "new": "false"
-  },
-  {
-   "label": "the list stays while somebody types",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "if (field.value.trim()) { closeRecent(); return; }",
-   "new": ""
-  },
-  {
-   "label": "Escape does not close the list",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "event.key !== 'Escape' || recent.hidden",
-   "new": "true"
-  },
-  {
-   "label": "all questions are shown at once",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "rows.slice(0, FEW)",
-   "new": "rows"
-  },
-  {
-   "label": "a text is not limited",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-   "old": "part[\"body\"][:MAX_PART]",
-   "new": "part[\"body\"]"
-  },
-  {
-   "label": "a link is seen from one side only",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-   "old": "                links[other].add(record[\"id\"])\n",
-   "new": ""
-  },
-  {
-   "label": "the language of the site does not matter",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-   "old": "SMALL_WORDS | set(index.lang.stopwords)",
-   "new": "SMALL_WORDS"
-  },
-  {
-   "label": "one record is common to all",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "SEEN = 20",
-   "new": "SEEN = 0"
-  },
-  {
-   "label": "the records are read at each search",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
-   "old": "    if (index) return index;\n",
-   "new": ""
-  }
- ]
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_explore_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "capitals and accents matter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": ".normalize('NFKD').replace(/\\p{M}+/gu, '').toLowerCase()",
+      "new": ""
+    },
+    {
+      "label": "the Turkish dotless i is another letter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": ".replace(/ı/g, 'i')",
+      "new": ""
+    },
+    {
+      "label": "languages without spaces are one word",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "if (SPACELESS.test(folded)",
+      "new": "if (false && SPACELESS.test(folded)"
+    },
+    {
+      "label": "a similar word decides alone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": " && (hits > 1 || sure)",
+      "new": ""
+    },
+    {
+      "label": "small words count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "!skip.has(word)",
+      "new": "true"
+    },
+    {
+      "label": "half is not needed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "STRONG = 0.5",
+      "new": "STRONG = 0.01"
+    },
+    {
+      "label": "a record with almost nothing of the question is near",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "NEAR = 0.1",
+      "new": "NEAR = 0"
+    },
+    {
+      "label": "a word that no record has is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "terms.filter(term => !term.found.size)",
+      "new": "terms.filter(term => false)"
+    },
+    {
+      "label": "the address of a source is searched like words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "    if (isAddress(question)) {\n      const placed",
+      "new": "    if (false) {\n      const placed"
+    },
+    {
+      "label": "a last slash makes another address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": ".replace(/\\/$/, '')",
+      "new": ""
+    },
+    {
+      "label": "what is linked comes also without a match",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "best?.strong && !kind ? linkedTo",
+      "new": "best && !kind ? linkedTo"
+    },
+    {
+      "label": "sources are not first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "order = ['source', 'topic', 'problem']",
+      "new": "order = ['topic', 'problem', 'source']"
+    },
+    {
+      "label": "a found record is linked, too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": " && !except.includes(row.id)",
+      "new": ""
+    },
+    {
+      "label": "research is offered without a service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "if (home && !address && hasService())",
+      "new": "if (home && !address)"
+    },
+    {
+      "label": "research goes on without a service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "|| !home || !hasService() ||",
+      "new": "|| !home ||"
+    },
+    {
+      "label": "nothing found starts no topic",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "      nodes.push(creation(question, found, kind, has));\n",
+      "new": ""
+    },
+    {
+      "label": "an answer opens on a film",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "['topic', 'problem', 'source'].includes(record.kind)",
+      "new": "true"
+    },
+    {
+      "label": "the page is left for its own answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "if (here && window",
+      "new": "if (false && window"
+    },
+    {
+      "label": "a told question is told again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "      sessionStorage.removeItem(HANDED);\n",
+      "new": ""
+    },
+    {
+      "label": "any question is taken as told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "given !== null && given === question",
+      "new": "given !== null"
+    },
+    {
+      "label": "records that did not come are not asked for again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "arriving = null; script.remove();",
+      "new": "script.remove();"
+    },
+    {
+      "label": "two versions are two questions",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "seen.has(key) || ",
+      "new": ""
+    },
+    {
+      "label": "a question whose page is gone is shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "!record?.page",
+      "new": "false"
+    },
+    {
+      "label": "the list stays while somebody types",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "if (field.value.trim()) { closeRecent(); return; }",
+      "new": ""
+    },
+    {
+      "label": "Escape does not close the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "event.key !== 'Escape' || recent.hidden",
+      "new": "true"
+    },
+    {
+      "label": "all questions are shown at once",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "rows.slice(0, FEW)",
+      "new": "rows"
+    },
+    {
+      "label": "a text is not limited",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "part[\"body\"][:MAX_PART]",
+      "new": "part[\"body\"]"
+    },
+    {
+      "label": "a link is seen from one side only",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "                links[other].add(record[\"id\"])\n",
+      "new": ""
+    },
+    {
+      "label": "the language of the site does not matter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "SMALL_WORDS | set(index.lang.stopwords)",
+      "new": "SMALL_WORDS"
+    },
+    {
+      "label": "one record is common to all",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "SEEN = 20",
+      "new": "SEEN = 0"
+    },
+    {
+      "label": "the records are read at each search",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "    if (index) return index;\n",
+      "new": ""
+    },
+    {
+      "label": "a long number is a version",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "v?\\d{1,3}(\\.\\d{1,3}){1,3}",
+      "new": "v?\\d+(\\.\\d+)*"
+    },
+    {
+      "label": "the version at the end of a name counts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": ".map(part => part.replace(/(\\d)v\\d+$/, '$1'))",
+      "new": ""
+    },
+    {
+      "label": "nearly the same is called the same",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "map(match(false))",
+      "new": "map(match(true))"
+    },
+    {
+      "label": "a picture stands before its source",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": ".sort((a, b) => (b.kind === 'source') - (a.kind === 'source')), at =",
+      "new": ", at ="
+    },
+    {
+      "label": "the address of a source finds only the source",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "own.length ? own : linked.map(match(true)).filter(wanted)",
+      "new": "own"
+    },
+    {
+      "label": "a list gets eight records at most",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "slice(0, kind ? Infinity : MATCHES)",
+      "new": "slice(0, MATCHES)"
+    },
+    {
+      "label": "a list gets records of other kinds",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "!kind || record.kind === kind;",
+      "new": "true;"
+    },
+    {
+      "label": "a word of most records makes a record fit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "share >= STRONG && tells &&",
+      "new": "share >= STRONG &&"
+    },
+    {
+      "label": "a common word in a title tells nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": " || titles[at].some(other => alike(word, other))",
+      "new": ""
+    },
+    {
+      "label": "only the first box of a page answers",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "for (const form of forms) boxes",
+      "new": "for (const form of forms.slice(0, 1)) boxes"
+    }
+  ]
 }

@@ -64,7 +64,7 @@ Included generated RST must follow the Sphinx orphan/include contract so pages u
 - the page alone is enough to read; the catalog is loaded when a reader asks for something, never before;
 - a kind is one entry of `KINDS`, not a template or a script of its own.
 
-Page-specific JSON provides the texts above a list (`explorer_header`). Prompt and Skill libraries and the reader's own collections are not lists of the catalog; they still show twelve cards at a time by themselves (`topic.js`).
+The box above a list and above a record is one template (`search.html`) with the words and addresses of `explore_box`. `explore.js` knows what the records have for a question, `explorer.js` shows it as a list. Prompt and Skill libraries take their heading from their JSON (`explorer_header`). They and the reader's own collections are not lists of the catalog; they still show twelve cards at a time by themselves (`topic.js`).
 
 Secondary sidebar behavior is a canonical page-level choice, not a template accident. Keep that policy centralized when adding a new page type.
 

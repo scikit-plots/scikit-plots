@@ -42,9 +42,7 @@ Equivalent per-directive examples:
    :searchable: pill-overflow
 ```
 
-For `ai-topic-explorer`, search is intrinsic to the explorer, so only the
-presentation override is needed: `:search_variant: classic` (or the hyphenated
-alias). Its fallback remains `ai_learn_explorer_search_variant`.
+The lists of AI Learn have a box of their own (`_sphinx_ai_learn/README.md`, "Lists of records").
 
 ```text
 pill-overflow (default)

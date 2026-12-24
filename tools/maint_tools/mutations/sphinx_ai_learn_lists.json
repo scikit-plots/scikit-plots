@@ -72,8 +72,8 @@
     {
       "label": "a failed load is silent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "problem.hidden = pages.hidden = false;",
-      "new": "pages.hidden = false;"
+      "old": "      problem.hidden = false;\n",
+      "new": ""
     },
     {
       "label": "an old answer replaces a new one",
@@ -90,8 +90,8 @@
     {
       "label": "the keyboard is lost after Clear",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "      field.focus();\n      ask();",
-      "new": "      ask();"
+      "old": "      box.focus();\n      unfiltered();",
+      "new": "      unfiltered();"
     },
     {
       "label": "a new question shows as many as the last one",
@@ -102,8 +102,8 @@
     {
       "label": "a later page shows the first records",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "found.slice(0, more.of(found.length)).map(record => record.id) : written;",
-      "new": "found.slice(0, limit).map(record => record.id) : written.slice().reverse();"
+      "old": "ids = found ? records.slice(0, more.of(records.length)).map(record => record.id) : written;",
+      "new": "ids = found ? records.slice(0, more.of(records.length)).map(record => record.id) : written.slice().reverse();"
     },
     {
       "label": "the links of a later page go",
@@ -233,9 +233,9 @@
     },
     {
       "label": "Sphinx empties the search field",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer-search-primary.html",
-      "old": "name=\"find\"",
-      "new": "name=\"q\""
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "\"field\": \"find\" if kind else \"q\",",
+      "new": "\"field\": \"q\","
     },
     {
       "label": "more rows are not kept when the address changes",
@@ -246,8 +246,8 @@
     {
       "label": "the message is always above the list",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "if (further) { button.textContent = 'Try again'; button.parentElement.before(problem); } else status.parentElement.after(problem);",
-      "new": "status.parentElement.after(problem);"
+      "old": "if (further) { button.textContent = 'Try again'; button.parentElement.before(problem); } else options.after(problem);",
+      "new": "options.after(problem);"
     },
     {
       "label": "two buttons try again",
@@ -258,14 +258,14 @@
     {
       "label": "a failed step is told as a step that worked",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "          problem.hidden = pages.hidden = false;\n          return false;\n",
-      "new": "          problem.hidden = pages.hidden = false;\n          return null;\n"
+      "old": "          pages.hidden = false;\n          return false;",
+      "new": "          pages.hidden = false;\n          return null;"
     },
     {
       "label": "loading more is announced as a new search",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "(further ? button : status).textContent = 'Loading…';",
-      "new": "status.textContent = 'Loading…';"
+      "old": "(further ? button : status).textContent = question",
+      "new": "status.textContent = question"
     },
     {
       "label": "a page is written for one more record",
@@ -290,6 +290,174 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer.html",
       "old": " data-show-more=\"{{ show_more|e }}\"",
       "new": ""
+    },
+    {
+      "label": "what is about the question is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "rank.has(record.id) && !has.has(record)",
+      "new": "false"
+    },
+    {
+      "label": "what only comes close is called a match",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "const close = !letters.length && matches.length > 0 && !matches[0].strong;",
+      "new": "const close = false && matches.length > 0;"
+    },
+    {
+      "label": "a weak record stands beside one that fits",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "(matches[0]?.strong || close ? matches : [])",
+      "new": "matches"
+    },
+    {
+      "label": "close is said of an empty list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "close: close && all.length > 0",
+      "new": "close"
+    },
+    {
+      "label": "the best match is not first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "group(a) - group(b) || place(a) - place(b)",
+      "new": "0"
+    },
+    {
+      "label": "the letters are not first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "(rank.has(record.id) ? 0 : 1) : 2)",
+      "new": "1 : 0)"
+    },
+    {
+      "label": "a chosen order is ignored for a question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (wanted.sort !== MATCH) return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "the best match can be chosen without a question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "best.hidden = best.disabled = !text();",
+      "new": "best.hidden = best.disabled = false;"
+    },
+    {
+      "label": "the usual order stands in the address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (chosen === usual || chosen === MATCH) chosen = '';",
+      "new": ""
+    },
+    {
+      "label": "a gap is claimed without the texts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (!known) below.replaceChildren(); else if (!further)",
+      "new": "if (!further && known === null) known = {rows: [], small: []}; if (!further)"
+    },
+    {
+      "label": "a search without the texts says that nothing is there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "lost && !ids.length ?",
+      "new": "false ?"
+    },
+    {
+      "label": "nobody is told that the texts did not come",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "      if (lost) trouble(",
+      "new": "      if (false) trouble("
+    },
+    {
+      "label": "the letters wait for the texts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (records.length) place(records.slice",
+      "new": "if (false) place(records.slice"
+    },
+    {
+      "label": "the number at a link counts what is only close",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "return close && !near ? 0 : records.length;",
+      "new": "return records.length;"
+    },
+    {
+      "label": "a list without a record is a link too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": ".filter(([, count]) => count);",
+      "new": ";"
+    },
+    {
+      "label": "the link forgets the question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "          url.searchParams.set('find', question);\n",
+      "new": ""
+    },
+    {
+      "label": "a filter hides a match without a word",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "const hidden = !found.records.length && filtered() ? number(kind) : 0;",
+      "new": "const hidden = 0;"
+    },
+    {
+      "label": "the end is built again for more rows",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "else if (!further) follow(",
+      "new": "else follow("
+    },
+    {
+      "label": "research does not start from a list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "box.close(); ask(); research(); }",
+      "new": "box.close(); ask(); }"
+    },
+    {
+      "label": "a service that comes later is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "    box.whenReady(() => { if (text()) update(); });\n",
+      "new": ""
+    },
+    {
+      "label": "a player is always moved the old way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "host.moveBefore && node.parentNode === host",
+      "new": "false"
+    },
+    {
+      "label": "an unknown address is a topic that is missing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (address === 'new') return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "an empty list has a filter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer.html",
+      "old": "aria-controls=\"{{ filter_panel_id|e }}\"{% if not total %} hidden{% endif %}",
+      "new": "aria-controls=\"{{ filter_panel_id|e }}\""
+    },
+    {
+      "label": "a list links to itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "if r[\"kind\"] != kind]",
+      "new": "if r[\"kind\"]]"
+    },
+    {
+      "label": "a list links to a page that is not there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "if kind in kinds and target in app.env.found_docs:",
+      "new": "if kind in kinds:"
+    },
+    {
+      "label": "a list links to an empty one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "if kind in kinds and target in app.env.found_docs:",
+      "new": "if target in app.env.found_docs:"
+    },
+    {
+      "label": "a missing film starts a topic that is there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "kind && kind !== 'topic' ? home : null",
+      "new": "false ? home : null"
+    },
+    {
+      "label": "a similar problem ends the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+      "old": "      if (kind === 'problem') {",
+      "new": "      if (kind === 'problem' && !has) {"
     }
   ]
 }

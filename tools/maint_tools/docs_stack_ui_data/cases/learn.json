@@ -16,9 +16,9 @@
    ],
    "steps": [
     "open | topics",
-    "fill | searchbox: Search | gaussian",
+    "fill | searchbox: Explore topics | gaussian",
     "press | Enter",
-    "says | css: section#topics | 1 topic matches “gaussian”",
+    "says | css: section#topics | 1 topic for “gaussian”",
     "says | css: section#topics | Gaussian Processes",
     "not-says | css: section#topics | Bayesian linear regression"
    ]
@@ -912,13 +912,13 @@
   },
   {
    "id": "learn.filter",
-   "title": "More search options: a category, then reset",
+   "title": "Filter and sort: a category, then reset",
    "kind": "normal",
    "steps": [
     "open | topics",
-    "click | button: More search options",
+    "click | button: Filter and sort",
     "choose | label: Category… | Machine Learning",
-    "click | css: [data-explorer-search]",
+    "click | button: Explore →",
     "address | category=",
     "click | button: Clear search and filters",
     "says | css: section#topics | Bayesian Regression"
@@ -1511,6 +1511,111 @@
     "click | button: Explore →",
     "says | css: [data-topic-search] | Gaussian Processes",
     "not-see | button: Research this question"
+   ]
+  },
+  {
+   "id": "learn.list-question",
+   "title": "Ask a list in ordinary words, and go on to the list of another kind",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "A list is where a reader arrives with a question. Nothing but the search runs, and no model is asked.",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Explore topics | How do Gaussian processes give uncertainty?",
+    "click | button: Explore →",
+    "says | css: [data-explorer-status] | for “How do Gaussian processes give uncertainty?”",
+    "says | css: .learn-topic-row | Gaussian Processes",
+    "says | css: .learn-list-also | Also about this",
+    "sent | chat | 0",
+    "click | css: .learn-list-also a:has-text('source')",
+    "holds | searchbox: Explore sources | How do Gaussian processes give uncertainty?",
+    "says | css: .learn-topic-row | Gaussian Processes",
+    "back",
+    "holds | searchbox: Explore topics | How do Gaussian processes give uncertainty?",
+    "says | css: .learn-topic-row | Gaussian Processes"
+   ]
+  },
+  {
+   "id": "learn.list-nothing",
+   "title": "Nothing is found in a list: the topic can be started with the question",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Explore topics | What is a volcano?",
+    "says | css: [data-explorer-status] | No topic is about “What is a volcano?” yet.",
+    "count | css: .learn-topic-row | 0",
+    "reachable | link: Create a topic",
+    "click | link: Create a topic",
+    "holds | css: [data-record-brief] | What is a volcano?"
+   ]
+  },
+  {
+   "id": "learn.list-address",
+   "title": "The address of a source in another version, then one that is new",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "Nobody describes a source a second time because its address says stable instead of 1.9.",
+   "steps": [
+    "open | sources",
+    "fill | searchbox: Explore sources | https://scikit-learn.org/stable/modules/linear_model.html",
+    "says | css: [data-explorer-status] | One source is nearly the same",
+    "says | css: .learn-topic-row | scikit-learn: Linear Models",
+    "fill | searchbox: Explore sources | https://trees.example/oak",
+    "says | css: [data-explorer-status] | This address is not one of the sources yet.",
+    "click | link: Create a source",
+    "holds | css: [data-generation-context-url] | https://trees.example/oak"
+   ]
+  },
+  {
+   "id": "learn.list-research",
+   "title": "Research from a list, then back to what the list found",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Explore topics | How do Gaussian processes give uncertainty?",
+    "choose | label: Mode | Research",
+    "sent | chat | 0",
+    "click | button: Explore →",
+    "see | css: .learn-answer h1",
+    "says | css: .learn-answer | Back to Gaussian Processes",
+    "sent | chat | 1",
+    "open | topics",
+    "click | searchbox: Explore topics",
+    "says | css: [data-recent] | How do Gaussian processes give uncertainty?",
+    "press | Escape",
+    "not-see | css: [data-recent]"
+   ]
+  },
+  {
+   "id": "learn.home-question",
+   "title": "Ask on the start page of AI Learn",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | learn home",
+    "fill | searchbox: Explore a topic | How do Gaussian processes give uncertainty?",
+    "click | button: Explore →",
+    "says | css: [data-topic-search] | Gaussian Processes",
+    "click | css: [data-topic-search] .learn-explore-title",
+    "says | css: h1 | Gaussian Processes"
    ]
   },
   {

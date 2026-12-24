@@ -40,8 +40,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 1. Open the page *videos*
 2. → there are 1 of `.learn-explorer video`
-3. Type into the searchbox **Search**: `saw`
-4. → `[data-learn-explorer]` says `1 video matches “saw”`
+3. Type into the searchbox **Explore videos**: `saw`
+4. → `[data-learn-explorer]` says `1 video for “saw”`
 5. Press play on `.learn-explorer video`
 6. → `.learn-explorer video` plays or is shown, and comes from an address with `/_static/media/video/`
 7. Open the page *whiteboards*
