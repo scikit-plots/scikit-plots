@@ -28,6 +28,22 @@ is copied.
 
 ## The parts
 
+### The panel
+
+**Chosen by the maintainer on 2026-12-24.** A reader reads, asks, checks the answer and goes to the next page. The panel serves
+this way and never stands in it.
+
+- **It comes along.** An open panel is open on the next page of the tab, in its place and with its conversation. The page is
+  drawn first and keeps the keyboard. Not below 768 px of width or 481 px of height: there it would cover the page.
+- **The reader chooses its place.** The head moves it, and so do the handle, the menu and the arrow keys. It never leaves the
+  window, and a reload keeps its place.
+- **An answer can be checked.** A link to a page of the site opens that page in the same tab. A short address is completed from
+  the page of the question; everything that would leave the site by a trick stays text.
+- **The question starts at the text.** *Ask about this* stands beside marked text, and the text goes with one question. It is
+  shown above the question, can be taken away, and is not sent before **Send**.
+- **What nobody opened asks no service.** A sheet that is only built sends nothing, and an answer that several parts need is
+  kept for some minutes.
+
 ### An answer
 
 - Text over the full width of the panel, without a bubble. The question keeps its bubble.
