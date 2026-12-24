@@ -34,6 +34,28 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.moved-by-its-head</code> (normal) Drag the panel away from what it covers; it stays there on the next page</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → `#ai-assistant-panel` stands at the right edge of the window (left, right, top or bottom)
+5. Drag `.ai-assistant-panel-header-brand` by -5000 px to the right and 0 px down (less than 0: left, up)
+6. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+7. → the field **Your question** is visible
+8. Reload the page
+9. Press the button **Open AI Assistant**
+10. Wait 0.8 s
+11. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+12. Press `.ai-assistant-panel-header-brand` twice, quickly
+13. Wait 0.5 s
+14. → `#ai-assistant-panel` stands at the right edge of the window (left, right, top or bottom)
+15. → `#ai-assistant-panel` stands at the bottom edge of the window (left, right, top or bottom)
+
+</details>
+
 <details><summary><code>panel.model-name</code> (normal) The name of the model can be read</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -347,6 +369,55 @@ The buttons stood in two or three rows, and on its side a phone showed two lines
 13. Type into the field **Your question**: `One line after the other, as somebody writes who has a lot to say and does not stop before the field is full of it.`
 14. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
 15. → at least 80 px of `#ai-assistant-panel-body` are visible from top to bottom
+
+</details>
+
+<details><summary><code>panel.moved-without-dragging</code> (edge) Move the panel with the menu and with the arrow keys</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Open menu**
+5. Wait 0.3 s
+6. Press the menuitem **More, shortcut O**
+7. Wait 0.3 s
+8. Press the menuitem **Move to the other side, shortcut V**
+9. Wait 0.6 s
+10. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+11. → the keyboard is in `#ai-assistant-panel-hamburger`
+12. Press the key `Shift+Tab`
+13. → the keyboard is in `.ai-assistant-panel-mover`
+14. Press the key `Home`
+15. Wait 0.6 s
+16. → `#ai-assistant-panel` stands at the right edge of the window (left, right, top or bottom)
+17. Press the key `Enter`
+18. Wait 0.6 s
+19. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+
+</details>
+
+<details><summary><code>panel.moved-out-of-the-window</code> (edge) The panel cannot be dragged out of the window, and a smaller window does not cut it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Drag `.ai-assistant-panel-header-brand` by -5000 px to the right and -5000 px down (less than 0: left, up)
+5. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+6. → `#ai-assistant-panel` stands at the top edge of the window (left, right, top or bottom)
+7. → the button **Send question** is inside the window and nothing covers it
+8. Drag `.ai-assistant-panel-header-brand` by 5000 px to the right and 5000 px down (less than 0: left, up)
+9. → `#ai-assistant-panel` stands at the right edge of the window (left, right, top or bottom)
+10. → `#ai-assistant-panel` stands at the bottom edge of the window (left, right, top or bottom)
+11. Drag `.ai-assistant-panel-header-brand` by -5000 px to the right and 0 px down (less than 0: left, up)
+12. Make the window 700 px wide and 500 px high
+13. Wait 0.5 s
+14. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+15. → `#ai-assistant-panel` stands at the bottom edge of the window (left, right, top or bottom)
+16. → the button **Send question** is inside the window and nothing covers it
 
 </details>
 

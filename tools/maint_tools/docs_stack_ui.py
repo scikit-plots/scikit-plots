@@ -147,6 +147,7 @@ VERBS = {
     "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
     "whole": (1, 1, "→ the text of {0} is not cut off"),
     "beside": (2, 2, "→ {0} stands beside {1}, at the same height"),
+    "near": (2, 2, "→ {0} stands at the {1} edge of the window (left, right, top or bottom)"),
     "fits": (1, 1, "→ every button in {0} is inside the window, big enough, in one row and covered by nothing"),
     "readable": (1, 1, "→ every text in {0} stands out from its ground (contrast 4.5, large text 3)"),
     "pressable": (2, 2, "→ a finger hits each {0} on an area of at least {1} px, and never the button beside it"),
@@ -155,7 +156,7 @@ VERBS = {
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
-    "reachable", "readable", "pressable", "whole", "beside", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "readable", "pressable", "whole", "beside", "near", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
     "play", "comes-from",
 )
 ROLES = (
@@ -1334,6 +1335,13 @@ class Reader:
         apart = max(abs(here - there) for here, there in zip(*places))
         if apart > 1:
             raise Failed(f"{target} and {other} are {apart:.0f} px apart in height")
+
+    def do_near(self, target, side):
+        away = self._find(target).first.evaluate(
+            "(e, side) => { const r = e.getBoundingClientRect();"
+            " return { left: r.left, top: r.top, right: innerWidth - r.right, bottom: innerHeight - r.bottom }[side]; }", side)
+        if not -1 <= away <= 24:
+            raise Failed(f"{target} is {away:.0f} px from the {side} edge")
 
     def do_fits(self, target):
         self._until(lambda: self._find(target).count() > 0, f"{target} is not there")

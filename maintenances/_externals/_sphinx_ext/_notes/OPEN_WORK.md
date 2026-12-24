@@ -24,7 +24,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 14 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md`, steps 8-10 | the form does not say that an answer becomes public; nothing prepares a store |
 | 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | ratings and given chats of all sites in one dataset |
 | 16 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
-| 17 | `_sphinx_ai_assistant/the-panel-cannot-be-moved.md` | the panel hides a part of the page it explains, and dragging its head selects that page |
+| 17 | `_sphinx_ai_assistant/the-panel-cannot-be-moved.md` | two pieces of code move the window of a file preview |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
 time.

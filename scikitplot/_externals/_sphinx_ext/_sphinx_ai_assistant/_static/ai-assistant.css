@@ -393,10 +393,14 @@
      * horizontally. border-box makes width/max-width include the border. */
     box-sizing: border-box;
     position: fixed;
-    bottom: 0.3rem;
-    right: 0.3rem;
-    width: 360px;
-    /* height: min(520px, calc(100vh - 1rem)); */
+    /* What the reader chose (`_setPanelBox`), kept inside the window: a panel
+       that would not fit any more comes nearer to its corner. */
+    --_bottom: max(0.3rem, min(var(--ai-panel-bottom, 0.3rem), 100dvh - var(--ai-panel-height, 320px) - 0.7rem));
+    --_right: max(0.3rem, min(var(--ai-panel-right, 0.3rem), 100% - var(--ai-panel-width, 360px) - 0.3rem));
+    bottom: var(--_bottom);
+    right: var(--_right);
+    width: var(--ai-panel-width, 360px);
+    height: var(--ai-panel-height, auto);
 
     /* Default (normal) state height */
     /* BUG-3 fix: iOS Safari 100vh bug — Safari's 100vh includes space BEHIND
@@ -404,8 +408,7 @@
      * is hidden under the browser chrome on iOS.
      * dvh (dynamic viewport height, iOS 15.4+) uses the ACTUAL visible area,
      * excluding browser chrome.  100vh stays as the universal fallback.      */
-    max-height: calc(100vh - 1rem);
-    max-height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - 0.7rem - var(--_bottom));
     /* Width overflow fix (Chrome/Firefox/Edge/Android — not Safari): 100vw
      * is specified against the full window width INCLUDING the vertical
      * scrollbar's gutter. macOS/iOS Safari's overlay scrollbars have no
@@ -419,7 +422,7 @@
      * gutter on every engine. This rule is active any time the panel is
      * open (not just maximized), so it's the more consequential fix for
      * the reported cross-browser/Android overflow.                        */
-    max-width: calc(100% - 1rem);
+    max-width: calc(100% - 0.3rem - var(--_right));
 
     display: none;          /* JS sets display:flex when open */
     flex-direction: column;
@@ -1975,12 +1978,14 @@
 
 /* While a resize drag is in progress JS adds this class to <body> so the
    transition does not fight the live drag and text selection is suppressed. */
-body.ai-assistant-resizing,
-body.ai-assistant-resizing * {
+body.ai-assistant-dragging,
+body.ai-assistant-dragging * {
     -webkit-user-select: none !important;
     user-select: none !important;
 }
-/* Per-axis cursor — applied alongside .ai-assistant-resizing */
+/* What is dragged says so with the pointer. */
+body.ai-assistant-moving,
+body.ai-assistant-moving * { cursor: grabbing !important; }
 body.ai-assistant-resizing-xy,
 body.ai-assistant-resizing-xy * { cursor: nwse-resize !important; }
 body.ai-assistant-resizing-x,
@@ -1988,16 +1993,59 @@ body.ai-assistant-resizing-x  * { cursor: ew-resize  !important; }
 body.ai-assistant-resizing-y,
 body.ai-assistant-resizing-y  * { cursor: ns-resize  !important; }
 
-body.ai-assistant-resizing .ai-assistant-panel {
+body.ai-assistant-dragging .ai-assistant-panel {
     transition: none !important;   /* live drag must be 1:1, not animated     */
 }
 
-/* When maximized the manual grips are meaningless → hide all three. */
-.ai-assistant-panel[data-maximized="true"] .ai-assistant-panel-resizer,
-.ai-assistant-panel[data-maximized="true"] .ai-assistant-panel-resizer-left,
-.ai-assistant-panel[data-maximized="true"] .ai-assistant-panel-resizer-top {
-    display: none;
+/* A panel that fills the window has no edge to drag and no other place. */
+.ai-assistant-panel[data-maximized="true"] :is(
+    [class*="ai-assistant-panel-resizer"],
+    .ai-assistant-panel-mover,
+    .ai-assistant-panel-hamburger-item[data-hook="onMove"]
+) { display: none; }
+
+/* ─── The head moves the panel ──────────────────────────────────────────── */
+
+@media (min-width: 481px) {
+    .ai-assistant-panel:not([data-maximized="true"]) :is(.ai-assistant-panel-header, .ai-assistant-panel-privacy-head) {
+        cursor: grab;
+        touch-action: none;       /* a finger moves the panel, not the page */
+        -webkit-user-select: none;
+        user-select: none;
+    }
 }
+
+.ai-assistant-panel-mover {
+    position: absolute;
+    left: 1px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--pst-color-text-muted, var(--color-foreground-muted, #5f6875));
+    cursor: grab;
+    touch-action: none;
+}
+
+.ai-assistant-panel-mover:focus-visible {
+    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+}
+
+/* The right and the bottom edge stand beside the panel: inside is the scrollbar. */
+.ai-assistant-panel-resizer-right,
+.ai-assistant-panel-resizer-bottom {
+    z-index: 1021;
+    position: absolute;
+    touch-action: none;
+}
+.ai-assistant-panel-resizer-right { top: 0; bottom: 0; right: -5px; width: 5px; cursor: ew-resize; }
+.ai-assistant-panel-resizer-bottom { left: 0; right: 0; bottom: -5px; height: 5px; cursor: ns-resize; }
 
 /* ─── Left-edge grip (X / width only) ───────────────────────────────────────
    A thin invisible strip along the full left border.  Extends to top:0 so
@@ -2061,7 +2109,12 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     /* On small screens the side/top grips are too thin to hit reliably —
        hide them and let the corner grip (or native touch) handle everything. */
     .ai-assistant-panel-resizer-left,
-    .ai-assistant-panel-resizer-top { display: none; }
+    .ai-assistant-panel-resizer-top,
+    .ai-assistant-panel-resizer-right,
+    .ai-assistant-panel-resizer-bottom,
+    /* and there is no other place for a panel as wide as the window. */
+    .ai-assistant-panel-mover,
+    .ai-assistant-panel-hamburger-item[data-hook="onMove"] { display: none; }
 }
 
 /* ─── R3/R4: extra header action buttons (new-chat, export) ─────────────────

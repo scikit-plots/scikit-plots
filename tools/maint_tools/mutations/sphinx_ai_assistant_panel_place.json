@@ -1,0 +1,185 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_panel_place"
+  ],
+  "mutations": [
+    {
+      "label": "a link of the page is dragged instead",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            document.addEventListener('dragstart', noDrag, true);\n",
+      "new": ""
+    },
+    {
+      "label": "a press already moves the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (Math.abs(right) + Math.abs(down) < 4) return;",
+      "new": ""
+    },
+    {
+      "label": "another finger moves it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (event.pointerId !== press.pointerId) return;\n                var right",
+      "new": "var right"
+    },
+    {
+      "label": "a second finger starts a movement",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (press.button !== 0 || !press.isPrimary) return;",
+      "new": "if (press.button !== 0) return;"
+    },
+    {
+      "label": "the right button starts a movement",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (press.button !== 0 || !press.isPrimary) return;",
+      "new": "if (!press.isPrimary) return;"
+    },
+    {
+      "label": "a movement taken back is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!keep) move(0, 0);",
+      "new": ""
+    },
+    {
+      "label": "Escape during a movement closes the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "event.stopImmediatePropagation();\n                stop(false);",
+      "new": "stop(false);"
+    },
+    {
+      "label": "a lost pointer keeps the place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "stop(event.type === 'pointerup')",
+      "new": "stop(true)"
+    },
+    {
+      "label": "letting go clicks what is below",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "window.addEventListener('click', noClick, true);",
+      "new": ""
+    },
+    {
+      "label": "after a movement every click is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "setTimeout(function () { window.removeEventListener('click', noClick, true); }, 0);",
+      "new": ""
+    },
+    {
+      "label": "the page keeps listening",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "document.removeEventListener('pointermove', onMove);",
+      "new": ""
+    },
+    {
+      "label": "a frame in the page takes the pointer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "try { host.setPointerCapture(press.pointerId); } catch (_) {}",
+      "new": ""
+    },
+    {
+      "label": "a button in the head is a handle",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return head && (!control || control === handle) && !fixed();",
+      "new": "return head && !fixed();"
+    },
+    {
+      "label": "the handle does not move it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(!control || control === handle)",
+      "new": "!control"
+    },
+    {
+      "label": "the whole panel is a handle",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return head && (!control",
+      "new": "return (!control"
+    },
+    {
+      "label": "it moves while it fills the window",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return panel.getAttribute('data-maximized') === 'true' || window",
+      "new": "return window"
+    },
+    {
+      "label": "it moves on a phone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || window.matchMedia('(max-width: 480px)').matches",
+      "new": ""
+    },
+    {
+      "label": "it leaves the window at the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),",
+      "new": "right: right,"
+    },
+    {
+      "label": "the place is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (keep) _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));",
+      "new": ""
+    },
+    {
+      "label": "anything in the storage is a place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (saved && isFinite(saved[side]) && saved[side] !== null) box[side] = Number(saved[side]);",
+      "new": "if (saved) box[side] = saved[side];"
+    },
+    {
+      "label": "always to the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "right: isLeft ? 0 : 1e5",
+      "new": "right: 1e5"
+    },
+    {
+      "label": "in a wider window not at the edge any more",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "isLeft ? 0 : 1e5",
+      "new": "isLeft ? 0 : room.width - room.box.width"
+    },
+    {
+      "label": "the arrow keys go the other way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "ArrowLeft: [step, 0], ArrowRight: [-step, 0]",
+      "new": "ArrowLeft: [-step, 0], ArrowRight: [step, 0]"
+    },
+    {
+      "label": "Tab does not leave the handle",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "} else return;\n            event.preventDefault();",
+      "new": "}\n            event.preventDefault();"
+    },
+    {
+      "label": "the left edge moves with the right one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "change.right = Math.round(room.width - box.left) - change.width;",
+      "new": ""
+    },
+    {
+      "label": "the top edge moves with the bottom one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "change.bottom = Math.round(room.height - box.top) - change.height;",
+      "new": ""
+    },
+    {
+      "label": "the panel gets as small as one likes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_between(MIN_W, box.width - right, box.right - room.edge)",
+      "new": "_between(0, box.width - right, box.right - room.edge)"
+    },
+    {
+      "label": "a small window cuts the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    max-width: calc(100% - 0.3rem - var(--_right));",
+      "new": "    max-width: none;"
+    }
+  ]
+}
