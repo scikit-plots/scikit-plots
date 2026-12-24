@@ -1,0 +1,362 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "contribute.question-in-maximized-panel",
+   "title": "The privacy question can be answered in the maximized panel",
+   "kind": "edge",
+   "effect": "none",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-privacy-question-is-behind-the-maximized-panel.md",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.5",
+    "fill | textbox: Your question | Write to jane.roe@example.net",
+    "press | Enter",
+    "wait | 1",
+    "reachable | button: Send unchanged"
+   ]
+  },
+  {
+   "id": "contribute.no-attached-text",
+   "title": "A contribution with the setting Minimal does not hold the text of an attached file",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-contribution-publishes-the-text-of-attached-files.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | text",
+    "fill | textbox: Your question | What color is it?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | css: #ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1",
+    "wait | 0.3",
+    "says | css: #ai-assistant-panel-contribution-preview-json | What color is it?",
+    "not-says | css: #ai-assistant-panel-contribution-preview-json | The whale in this file is blue."
+   ]
+  },
+  {
+   "id": "contribute.rating-asks-about-an-address",
+   "title": "A rating whose comment holds a mail address is not sent before the reader was asked",
+   "kind": "edge",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-rating-is-sent-without-the-privacy-question.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 0.8",
+    "fill | textbox: Feedback details | Write to jane.roe@example.net",
+    "click | css: .ai-assistant-panel-feedback-btn >> nth=0",
+    "click | button: Send feedback",
+    "wait | 0.5",
+    "click | button: Send to the maintainers",
+    "wait | 1",
+    "sent | feedback | 0"
+   ]
+  },
+  {
+   "id": "contribute.says-public",
+   "title": "The sheet says that a contribution becomes public",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-contribution-sheet-does-not-say-public.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "says | css: .ai-assistant-panel-contribution-consent | public"
+   ]
+  },
+  {
+   "id": "contribute.lost-reply-once",
+   "title": "After a lost reply the main button does not make a second contribution",
+   "kind": "failure",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-lost-reply-makes-a-second-contribution.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | css: .ai-assistant-panel-contribution-consent input",
+    "answer | contribution | lost",
+    "click | css: .ai-assistant-panel-contribution-submit",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-contribution-result | Outcome unknown",
+    "disabled | css: .ai-assistant-panel-contribution-submit"
+   ]
+  },
+  {
+   "id": "contribute.model-of-each-answer",
+   "title": "Each contributed answer names the model that wrote it",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contributed-answers-get-the-wrong-model.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0",
+    "wait | 0.5",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "wait | 2",
+    "fill | textbox: Your question | And a tick?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "says | css: #ai-assistant-panel-contribution-preview-json | \"model\": \"demo/writer\"",
+    "click | radio: Rated answers…",
+    "wait | 0.3",
+    "says | css: #ai-assistant-panel-contribution-preview-json | \"model\": \"demo/writer\""
+   ]
+  },
+  {
+   "id": "contribute.center-note-after-reload",
+   "title": "A note typed in the feedback center is there after a reload",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-note-typed-in-the-feedback-center-is-not-kept.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0",
+    "wait | 0.5",
+    "click | button: Feedback options",
+    "click | button: Open feedback center…",
+    "wait | 0.6",
+    "fill | css: .ai-assistant-panel-feedback-note textarea | It misses the units.",
+    "press | Tab",
+    "wait | 0.3",
+    "reload",
+    "wait | 1.5",
+    "click | button: Feedback options",
+    "click | button: Open feedback center…",
+    "wait | 0.6",
+    "enabled | css: .ai-assistant-panel-feedback-note textarea",
+    "holds | css: .ai-assistant-panel-feedback-note textarea | It misses the units."
+   ]
+  },
+  {
+   "id": "contribute.refusal-says-why",
+   "title": "A refused contribution says why",
+   "kind": "failure",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-refusal-is-told-without-its-reason.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | css: .ai-assistant-panel-contribution-consent input",
+    "answer | contribution | 429",
+    "click | css: .ai-assistant-panel-contribution-submit",
+    "wait | 1",
+    "not-says | css: .ai-assistant-panel-contribution-result | No retry identity is being retained"
+   ]
+  },
+  {
+   "id": "contribute.description-follows-options",
+   "title": "What the sheet says is sent follows the options",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contribution-options-and-their-description-disagree.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | css: #ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1",
+    "wait | 0.3",
+    "not-says | css: #ai-assistant-panel-contribution-preview-json | demo/writer",
+    "not-says | css: .ai-assistant-panel-contribution-included | model metadata"
+   ]
+  },
+  {
+   "id": "contribute.sheet-is-readable",
+   "title": "The texts of the sheet stand out from their ground",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-contribution-sheet-is-hard-to-read-and-to-reach.md",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "readable | css: #ai-assistant-panel-contribution-sheet"
+   ]
+  },
+  {
+   "id": "contribute.minimal-is-sent",
+   "title": "What the setting Minimal leaves out is not sent, and nothing goes before the consent",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | css: #ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1",
+    "disabled | css: .ai-assistant-panel-contribution-submit",
+    "sent | contribution | 0",
+    "click | css: .ai-assistant-panel-contribution-consent input",
+    "click | css: .ai-assistant-panel-contribution-submit",
+    "wait | 1.2",
+    "sent | contribution | 1",
+    "sent-text | contribution | What is an axis?",
+    "not-sent-text | contribution | demo/writer",
+    "not-sent-text | contribution | guide.html"
+   ]
+  },
+  {
+   "id": "contribute.redact-before-sending",
+   "title": "A contribution with a mail address asks first, and Redact takes it out",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "fill | css: .ai-assistant-panel-contribution-note textarea >> nth=0 | Write to jane.roe@example.net",
+    "click | css: .ai-assistant-panel-contribution-consent input",
+    "click | css: .ai-assistant-panel-contribution-submit",
+    "wait | 0.6",
+    "sent | contribution | 0",
+    "reachable | button: Redact & continue",
+    "click | button: Redact & continue",
+    "wait | 1.2",
+    "sent | contribution | 1",
+    "not-sent-text | contribution | jane.roe"
+   ]
+  },
+  {
+   "id": "contribute.wrong-code",
+   "title": "A wrong withdrawal code is refused and sends nothing",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | text: Recover withdrawal access",
+    "fill | label: Private contribution withdrawal code | nonsense",
+    "click | button: Load private code",
+    "says | css: .ai-assistant-panel-contribution-result | invalid",
+    "sent | contribution | 0"
+   ]
+  },
+  {
+   "id": "contribute.nothing-to-give",
+   "title": "Without a conversation there is nothing to contribute",
+   "kind": "edge",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.5",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "says | css: .ai-assistant-panel-contribution-summary | No conversation content",
+    "disabled | css: .ai-assistant-panel-contribution-submit"
+   ]
+  },
+  {
+   "id": "contribute.label-of-the-form",
+   "title": "The button of the form does not say \"Send\" when it only saves",
+   "kind": "normal",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-feedback-sends-nothing.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 0.8",
+    "see | textbox: Feedback details",
+    "not-see | button: Send feedback"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,314 @@
+# What is tested: assistant-contribute
+
+Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-contribute.json`. Do not edit it.
+How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
+
+<details><summary><code>contribute.says-public</code> (normal) The sheet says that a contribution becomes public</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-contribution-sheet-does-not-say-public.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. → `.ai-assistant-panel-contribution-consent` says `public`
+
+</details>
+
+<details><summary><code>contribute.sheet-is-readable</code> (normal) The texts of the sheet stand out from their ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-contribution-sheet-is-hard-to-read-and-to-reach.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. → every text in `#ai-assistant-panel-contribution-sheet` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>contribute.minimal-is-sent</code> (normal) What the setting Minimal leaves out is not sent, and nothing goes before the consent</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
+10. → `.ai-assistant-panel-contribution-submit` cannot be used
+11. → 0 request(s) went to the contribution service since the page was opened
+12. Press `.ai-assistant-panel-contribution-consent input`
+13. Press `.ai-assistant-panel-contribution-submit`
+14. Wait 1.2 s
+15. → 1 request(s) went to the contribution service since the page was opened
+16. → what went to the contribution service contains `What is an axis?`
+17. → what went to the contribution service does not contain `demo/writer`
+18. → what went to the contribution service does not contain `guide.html`
+
+</details>
+
+<details><summary><code>contribute.redact-before-sending</code> (normal) A contribution with a mail address asks first, and Redact takes it out</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Type into `.ai-assistant-panel-contribution-note textarea >> nth=0`: `Write to jane.roe@example.net`
+10. Press `.ai-assistant-panel-contribution-consent input`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 0.6 s
+13. → 0 request(s) went to the contribution service since the page was opened
+14. → the button **Redact & continue** is inside the window and nothing covers it
+15. Press the button **Redact & continue**
+16. Wait 1.2 s
+17. → 1 request(s) went to the contribution service since the page was opened
+18. → what went to the contribution service does not contain `jane.roe`
+
+</details>
+
+<details><summary><code>contribute.label-of-the-form</code> (normal) The button of the form does not say "Send" when it only saves</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-feedback-sends-nothing.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. → the textbox **Feedback details** is visible
+11. → the button **Send feedback** is not visible
+
+</details>
+
+<details><summary><code>contribute.question-in-maximized-panel</code> (edge) The privacy question can be answered in the maximized panel</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-privacy-question-is-behind-the-maximized-panel.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Maximize panel**
+5. Wait 0.5 s
+6. Type into the textbox **Your question**: `Write to jane.roe@example.net`
+7. Press the key `Enter`
+8. Wait 1 s
+9. → the button **Send unchanged** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>contribute.no-attached-text</code> (edge) A contribution with the setting Minimal does not hold the text of an attached file</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-contribution-publishes-the-text-of-attached-files.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `text`
+5. Type into the textbox **Your question**: `What color is it?`
+6. Press the key `Enter`
+7. Wait 2 s
+8. Press the button **Contribute conversation…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
+11. Wait 0.3 s
+12. → `#ai-assistant-panel-contribution-preview-json` says `What color is it?`
+13. → `#ai-assistant-panel-contribution-preview-json` does not say `The whale in this file is blue.`
+
+</details>
+
+<details><summary><code>contribute.rating-asks-about-an-address</code> (edge) A rating whose comment holds a mail address is not sent before the reader was asked</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-rating-is-sent-without-the-privacy-question.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Type into the textbox **Feedback details**: `Write to jane.roe@example.net`
+11. Press `.ai-assistant-panel-feedback-btn >> nth=0`
+12. Press the button **Send feedback**
+13. Wait 0.5 s
+14. Press the button **Send to the maintainers**
+15. Wait 1 s
+16. → 0 request(s) went to the feedback service since the page was opened
+
+</details>
+
+<details><summary><code>contribute.model-of-each-answer</code> (edge) Each contributed answer names the model that wrote it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contributed-answers-get-the-wrong-model.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
+8. Wait 0.5 s
+9. Press the button **Try a different model**
+10. Press the menuitem **demo/short…**
+11. Wait 2 s
+12. Type into the textbox **Your question**: `And a tick?`
+13. Press the key `Enter`
+14. Wait 2 s
+15. Press the button **Contribute conversation…**
+16. Wait 0.5 s
+17. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/writer"`
+18. Press the radio **Rated answers…**
+19. Wait 0.3 s
+20. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/writer"`
+
+</details>
+
+<details><summary><code>contribute.center-note-after-reload</code> (edge) A note typed in the feedback center is there after a reload</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-note-typed-in-the-feedback-center-is-not-kept.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
+8. Wait 0.5 s
+9. Press the button **Feedback options**
+10. Press the button **Open feedback center…**
+11. Wait 0.6 s
+12. Type into `.ai-assistant-panel-feedback-note textarea`: `It misses the units.`
+13. Press the key `Tab`
+14. Wait 0.3 s
+15. Reload the page
+16. Wait 1.5 s
+17. Press the button **Feedback options**
+18. Press the button **Open feedback center…**
+19. Wait 0.6 s
+20. → `.ai-assistant-panel-feedback-note textarea` can be used
+21. → `.ai-assistant-panel-feedback-note textarea` holds `It misses the units.`
+
+</details>
+
+<details><summary><code>contribute.description-follows-options</code> (edge) What the sheet says is sent follows the options</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contribution-options-and-their-description-disagree.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
+10. Wait 0.3 s
+11. → `#ai-assistant-panel-contribution-preview-json` does not say `demo/writer`
+12. → `.ai-assistant-panel-contribution-included` does not say `model metadata`
+
+</details>
+
+<details><summary><code>contribute.nothing-to-give</code> (edge) Without a conversation there is nothing to contribute</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Maximize panel**
+5. Wait 0.5 s
+6. Press the button **Contribute conversation…**
+7. Wait 0.5 s
+8. → `.ai-assistant-panel-contribution-summary` says `No conversation content`
+9. → `.ai-assistant-panel-contribution-submit` cannot be used
+
+</details>
+
+<details><summary><code>contribute.lost-reply-once</code> (failure) After a lost reply the main button does not make a second contribution</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-lost-reply-makes-a-second-contribution.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Let the contribution service answer `lost`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 1.5 s
+13. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
+14. → `.ai-assistant-panel-contribution-submit` cannot be used
+
+</details>
+
+<details><summary><code>contribute.refusal-says-why</code> (failure) A refused contribution says why</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-refusal-is-told-without-its-reason.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Let the contribution service answer `429`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 1 s
+13. → `.ai-assistant-panel-contribution-result` does not say `No retry identity is being retained`
+
+</details>
+
+<details><summary><code>contribute.wrong-code</code> (failure) A wrong withdrawal code is refused and sends nothing</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press “Recover withdrawal access”
+10. Type into the field **Private contribution withdrawal code**: `nonsense`
+11. Press the button **Load private code**
+12. → `.ai-assistant-panel-contribution-result` says `invalid`
+13. → 0 request(s) went to the contribution service since the page was opened
+
+</details>
