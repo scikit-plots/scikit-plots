@@ -39,7 +39,7 @@ function panel({ touch = false } = {}) {
   const api = new Function('document', 'window', 'calls', 'clock', `
     var _heard = 'a phrase', listens = true;
     function _stopListening() { listens = false; }
-    var _panelActiveRequestToken = null, _attachmentStagePending = 0, _composerReplayAttachmentContext = '', sent = null;
+    var _panelActiveRequestToken = null, _attachmentStagePending = 0, sent = null;
     var ICONS = { send: 'SEND', stopSquare: 'STOP' }, Date = { now: function () { return clock.now; } };
     function _composerAttachmentUsableCount() { return 0; }
     function _updateQuestionLimit() {}

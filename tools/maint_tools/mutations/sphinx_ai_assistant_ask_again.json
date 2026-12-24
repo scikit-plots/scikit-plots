@@ -16,14 +16,14 @@
     {
       "label": "asking again shares nothing: a second press is sent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (_askingAgain === canonicalQuestion ||\n",
+      "old": "        if (_askingAgain === entry.text ||\n",
       "new": "        if (\n"
     },
     {
       "label": "a running first answer is not noticed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                (running && !running.cancelled && running.question === canonicalQuestion)) {",
-      "new": "                false) {"
+      "old": "(running && !running.cancelled && running.question === entry.text)) {",
+      "new": "false) {"
     },
     {
       "label": "a stopped answer blocks its question",
@@ -44,22 +44,16 @@
       "new": ""
     },
     {
-      "label": "a second edit loses the draft",
+      "label": "asking again without the attached text",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_parkedDraft) _parkedDraft = {",
-      "new": "        _parkedDraft = {"
+      "old": "text: replay.question, attachmentContext: replay.attachmentContext,",
+      "new": "text: replay.question,"
     },
     {
-      "label": "the draft does not come back",
+      "label": "asking again goes to the end",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (input) input.value = parked.text;\n",
-      "new": ""
-    },
-    {
-      "label": "the files do not come back",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        _setComposerReplayAttachmentContext(parked.attachmentContext);\n",
-      "new": ""
+      "old": "attachmentContext: replay.attachmentContext, replaces: entry,",
+      "new": "attachmentContext: replay.attachmentContext,"
     },
     {
       "label": "asking again empties the field",
@@ -68,10 +62,64 @@
       "new": "        input.value = '';\n        if (!given) {\n"
     },
     {
-      "label": "asking again without the attached text",
+      "label": "a new answer inherits the old rating",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "text: replay.question, attachmentContext: replay.attachmentContext,",
-      "new": "text: replay.question,"
+      "old": "            delete _feedbackStore[index];\n        });\n        version.given",
+      "new": "        });\n        version.given"
+    },
+    {
+      "label": "the old rating does not come back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        Object.assign(_feedbackStore, version.ratings);\n",
+      "new": ""
+    },
+    {
+      "label": "the old answer stays on the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            version.shown.push(node);\n            node.remove();\n",
+      "new": "            version.shown.push(node);\n"
+    },
+    {
+      "label": "a version without an answer is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "one.role === 'assistant' && (one.text || one.file)",
+      "new": "true"
+    },
+    {
+      "label": "versions are changed under a running answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_answerRuns() || _questionOnItsWay || _askingAgain) {",
+      "new": "        if (false) {"
+    },
+    {
+      "label": "later questions vanish without a word",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (later) {",
+      "new": "        if (false) {"
+    },
+    {
+      "label": "Escape loses what was written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "close(field.value); return; }",
+      "new": "close(null); return; }"
+    },
+    {
+      "label": "an input method sends",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_inComposition(e)) return;\n            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close",
+      "new": "            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close"
+    },
+    {
+      "label": "Enter twice asks twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (editor.hasAttribute('aria-busy')) return;\n",
+      "new": ""
+    },
+    {
+      "label": "the old question comes back with its editor open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (editor) editor.remove();\n        bubble.removeAttribute('data-editing');\n",
+      "new": ""
     }
   ]
 }

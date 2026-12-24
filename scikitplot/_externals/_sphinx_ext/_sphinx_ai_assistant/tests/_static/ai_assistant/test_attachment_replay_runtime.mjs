@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 const start = src.indexOf("    var _ATTACHMENT_CANONICAL_PREFIX =");
-const end = src.indexOf('    function _updateReplayAttachmentUi()', start);
+const end = src.indexOf('    function _prepareComposerRawResources(', start);
 if (start < 0 || end < 0) throw new Error('missing attachment replay helpers');
 const helper = src.slice(start, end)
   .replace(/_ATTACHMENT_MAX_TEXT_CHARS/g, '48000');

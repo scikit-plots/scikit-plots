@@ -21,7 +21,7 @@ function replay(transcript) {
   const seen = [];
   new Function('_transcript','_ensureFirstMessagePrivacyBanner','_renderBubble','_showEnd','body',
     extract('_replayTranscript') + '\n_replayTranscript(body);')(
-    transcript, () => {}, (_b, text, role, question) => seen.push([role, text, question]), () => {}, {});
+    transcript, () => {}, (_b, text, role, question) => seen.push([role, text, question && question.text]), () => {}, {});
   return seen.filter(row => row[0] !== 'user').map(row => row[2]);
 }
 const user = (text, displayText) => ({ role: 'user', text, displayText });

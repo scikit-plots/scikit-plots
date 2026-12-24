@@ -534,7 +534,7 @@
   },
   {
    "id": "assistant.edit-question",
-   "title": "Take a sent question back into the box to change it",
+   "title": "Change a sent question where it stands",
    "kind": "normal",
    "effect": "model",
    "steps": [
@@ -543,9 +543,9 @@
     "fill | label: Your question | What is an axis?",
     "press | Enter",
     "says | css: #ai-assistant-panel-body | of the test model.",
-    "click | button: Edit and resend this question…",
-    "holds | label: Your question | What is an axis?",
-    "focus-in | label: Your question",
+    "click | button: Edit this question",
+    "holds | textbox: Changed question | What is an axis?",
+    "focus-in | textbox: Changed question",
     "sent | chat | 1"
    ]
   },

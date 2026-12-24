@@ -182,6 +182,76 @@ def fit(points):
 
 </details>
 
+<details><summary><code>answer.changed-question-replaces-its-answer</code> (normal) A changed question takes the place of the old one, with its answer; the arrows lead back</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 1.5 s
+7. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+8. Type into the textbox **Your question**: `And a legend?`
+9. Press the key `Enter`
+10. Wait 1.5 s
+11. → there are 2 of `.ai-assistant-panel-bubble--assistant`
+12. Type into the textbox **Your question**: `And a title?`
+13. Press the key `Enter`
+14. Wait 1.5 s
+15. → there are 3 of `.ai-assistant-panel-bubble--assistant`
+16. Press `.ai-assistant-panel-bubble-action--edit >> nth=1`
+17. Type into the textbox **Changed question**: `And a colour bar?`
+18. Press the button **Ask**
+19. Wait 1.5 s
+20. → there are 2 of `.ai-assistant-panel-bubble--user`
+21. → there are 2 of `.ai-assistant-panel-bubble--assistant`
+22. → `#ai-assistant-panel-body` says `And a colour bar?`
+23. → `#ai-assistant-panel-body` does not say `And a legend?`
+24. → `#ai-assistant-panel-body` does not say `And a title?`
+25. → 4 request(s) went to the chat service since the page was opened
+26. → `.ai-assistant-panel-versions` says `2 / 2`
+27. Press the button **Earlier version, now 2 of 2**
+28. → there are 3 of `.ai-assistant-panel-bubble--user`
+29. → there are 3 of `.ai-assistant-panel-bubble--assistant`
+30. → `#ai-assistant-panel-body` says `And a title?`
+31. → `#ai-assistant-panel-body` does not say `And a colour bar?`
+32. → `.ai-assistant-panel-versions` says `1 / 2`
+33. → `.ai-assistant-panel-versions` is inside the window and nothing covers it
+34. Press the button **Later version, now 1 of 2**
+35. → there are 2 of `.ai-assistant-panel-bubble--user`
+36. → `#ai-assistant-panel-body` says `And a colour bar?`
+37. → 4 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>answer.ask-again-replaces-the-answer</code> (normal) Asking again puts the new answer where the old one was</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 1.5 s
+7. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+8. Press the button **Ask this question again…**
+9. Wait 1.5 s
+10. → there are 1 of `.ai-assistant-panel-bubble--user`
+11. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+12. → 2 request(s) went to the chat service since the page was opened
+13. → what went to the chat service does not contain `of the test model.`
+14. → `.ai-assistant-panel-versions` says `2 / 2`
+15. Reload the page
+16. Press the button **Open AI Assistant** if it is shown
+17. Wait 0.8 s
+18. → there are 1 of `.ai-assistant-panel-bubble--user`
+19. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+
+</details>
+
 <details><summary><code>answer.patch-formats</code> (normal) A change can be saved as a diff and as a commit</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -457,7 +527,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 </details>
 
-<details><summary><code>answer.edit-gives-the-draft-back</code> (edge) Editing an earlier question gives the unsent text back</summary>
+<details><summary><code>answer.edit-leaves-the-draft</code> (edge) Changing an earlier question leaves the unsent text alone</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
@@ -468,16 +538,42 @@ On learn the second press comes too late to be sent; the same code runs there.
 5. Press the key `Enter`
 6. Wait 2 s
 7. Type into the textbox **Your question**: `my unsent draft`
-8. Press the button **Edit and resend this question…**
-9. → the textbox **Your question** holds `What is an axis?`
-10. Press the button **Cancel editing**
-11. → the textbox **Your question** holds `my unsent draft`
-12. Press the button **Edit and resend this question…**
-13. Type into the textbox **Your question**: `What is a legend?`
-14. Press the key `Enter`
-15. Wait 2 s
-16. → 2 request(s) went to the chat service since the page was opened
-17. → the textbox **Your question** holds `my unsent draft`
+8. Press the button **Edit this question**
+9. → the textbox **Changed question** holds `What is an axis?`
+10. → the textbox **Your question** holds `my unsent draft`
+11. Type into the textbox **Changed question**: `What is a legend?`
+12. Press the key `Escape`
+13. → the dialog **AI Assistant** is visible
+14. → the textbox **Changed question** is not visible
+15. Press the button **Edit this question**
+16. → the textbox **Changed question** holds `What is a legend?`
+17. Press the key `Enter`
+18. Wait 2 s
+19. → 2 request(s) went to the chat service since the page was opened
+20. → `.ai-assistant-panel-bubble--user` says `What is a legend?`
+21. → the textbox **Your question** holds `my unsent draft`
+
+</details>
+
+<details><summary><code>answer.change-while-it-is-answered</code> (edge) A question is changed while its answer is still being written</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `silent`
+5. Type into the textbox **Your question**: `What is an axsi?`
+6. Press the key `Enter`
+7. Wait 1 s
+8. Press the button **Edit this question**
+9. Type into the textbox **Changed question**: `What is an axis?`
+10. Let every service answer normally again
+11. Press the key `Enter`
+12. → `#ai-assistant-panel-body` says `of the test model.`
+13. → there are 1 of `.ai-assistant-panel-bubble--user`
+14. → `.ai-assistant-panel-bubble--user` says `What is an axis?`
+15. → `.ai-assistant-panel-versions` is not visible
 
 </details>
 
@@ -653,5 +749,27 @@ On learn the second press comes too late to be sent; the same code runs there.
 13. Wait 5 s
 14. → `.ai-assistant-panel-answer-end` is not visible
 15. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+
+</details>
+
+<details><summary><code>answer.ask-again-fails</code> (failure) Asking again fails: the old answer is one press away</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 1.5 s
+7. → there are 1 of `.ai-assistant-panel-bubble--assistant`
+8. Let the chat service answer `offline`
+9. Press the button **Ask this question again…**
+10. Wait 2 s
+11. → `.ai-assistant-panel-bubble--error` is visible
+12. → there are 0 of `.ai-assistant-panel-bubble--assistant`
+13. Press the button **Earlier version, now 2 of 2**
+14. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+15. → `.ai-assistant-panel-bubble--error` is not visible
 
 </details>

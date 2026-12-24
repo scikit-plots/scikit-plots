@@ -21,7 +21,7 @@ ok(commandIdx>=0 && attachmentPlanIdx>commandIdx,'command interception precedes 
 ok(commandIdx < submit.indexOf('_privacyPrepareDocumentationContext'),'command interception precedes privacy/network preflight');
 ok(commandIdx < submit.indexOf('_appendPanelMessage'),'command interception precedes transcript mutation');
 ok(commandIdx < submit.indexOf('_fetchAbortController'),'command interception does not cancel an active chat request');
-ok(submit.includes("input.value = '';\n                _finishEditing();\n            }\n            _updateSendBtnState();\n            _requestSkillGeneratorOpen"),'command clears only composer text before local navigation');
+ok(submit.includes("if (!given) input.value = '';\n            _updateSendBtnState();\n            _requestSkillGeneratorOpen"),'command clears only composer text before local navigation');
 ok(submit.includes("Skill Generator is disabled by this documentation site."),'disabled feature is handled locally instead of sending slash text to model');
 
 ok(src.includes("text such as") || src.includes('explain /skill-creator'),'parser documents ordinary-chat non-capture contract');
