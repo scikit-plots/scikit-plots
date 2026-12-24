@@ -27,6 +27,19 @@ Generation contract:
 - Treat generated text as a replaceable draft: the same canonical inputs should yield structurally equivalent output, and newer evidence should replace stale claims rather than accumulate beside them.
 """
 
+#: How every topic asks for its next questions, whoever writes them: a section draft (*Generate Now*) or
+#: ``questions.js``. One skill for all topics, so the lists have one form and can be compared.
+NEXT_QUESTIONS_SKILL = "next-questions"
+NEXT_QUESTIONS = """Write questions that a reader of this page would ask next.
+
+- Each question stands alone: it names its subject, so it is understood without the page.
+- Ask one thing in one sentence of at most 25 words, and end it with a question mark.
+- Begin with what the page explains, then go on to why, when and how, to a comparison, to limits, and to use.
+- Do not ask what the page answers in one sentence, and never ask the same thing twice in other words.
+- Take names and terms from the page. Do not claim anything in a question that the page does not say.
+- Return a plain list: one question in a line that begins with "- ". No heading, no numbers, no answers, no other text.
+- Unless a number is asked for, write five questions."""
+
 # Prompt-specific sections are injected from canonical topic-prompt JSON.  Keeping
 # only fixed sections here prevents a second prompt registry from drifting away
 # from the repository content tree.
@@ -162,6 +175,14 @@ def _generation_policy(
                     section_kind,
                     "This section is not AI-draftable.",
                 ),
+            }
+        if section_id == "continue-learning":
+            return {
+                "mode": "chat",
+                "workflow_id": AI_SECTION_WORKFLOW,
+                "skill": NEXT_QUESTIONS_SKILL,
+                "agent": "learning-section-agent",
+                "instruction": NEXT_QUESTIONS,
             }
         prompt = next((row for row in prompts if row["id"] == section_id), None)
         skill_definition = next(

@@ -116,6 +116,12 @@ the kept answer or a button. Answers are entries of the reader's drafts, on this
 question, ask on below an answer, save it as Markdown and bookmark it. Without an AI service the questions can be
 copied. A site needs no setting and no file for it.
 
+Below the questions a reader can have 1 to 100 more written (`questions.js`), in groups of 5 or 10 because a model
+cuts a long reply. One skill makes them for every topic, `NEXT_QUESTIONS` in `_registry.py`; the section draft of
+*Generate Now* uses it as well. The reader can start from a question of the list or give a direction in own words;
+both are added to the skill and stand below each question as its origin. A question that is there already is left
+out. The list stays on the device. To publish questions, write them with *Generate Now* and open the pull request.
+
 Below every published text stands the bar "Was This Helpful?" (`rating.js`). It looks and works like the
 feedback at the end of a page (`_sphinx_feedback`). One press on a thumb sends that answer; it holds no text
 and no name. The arrow opens eleven faces, a text and a public name, which are sent together, and says that

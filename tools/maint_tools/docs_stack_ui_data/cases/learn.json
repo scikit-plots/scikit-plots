@@ -1454,9 +1454,9 @@
    ],
    "steps": [
     "open | a topic",
-    "click | css: [data-section=continue-learning] .learn-answer-ask button",
+    "click | css: [data-section=continue-learning] .learn-answer-ask [type=submit]",
     "sent | chat | 0",
-    "fill | label: Ask your own question about this page | sample:table",
+    "fill | label: Your own question, or a direction for new questions | sample:table",
     "press | Enter",
     "count | css: .learn-answer-table td | 2",
     "sent | chat | 1"
@@ -1514,6 +1514,67 @@
     "says | css: .learn-answer | This site has no AI service",
     "click | button: Copy question",
     "copied | About this page: "
+   ]
+  },
+  {
+   "id": "learn.questions",
+   "title": "Have more questions written, press one, delete them",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "fill | label: How many (1 to 100) | 7",
+    "click | button: Generate questions",
+    "says | css: [data-section=continue-learning] .learn-questions-title | Your questions · 7",
+    "sent | chat | 2",
+    "sent-text | chat | Write exactly 2 questions.",
+    "count | css: [data-section=continue-learning] .learn-prose .learn-question | 5",
+    "reload",
+    "says | css: [data-section=continue-learning] .learn-questions-title | only on this device",
+    "click | css: [data-section=continue-learning] :nth-match(.learn-questions-mine .learn-question, 1)",
+    "see | css: .learn-answer h1",
+    "click | link: ← Back to Bayesian Regression",
+    "click | button: Delete all…",
+    "not-see | css: [data-section=continue-learning] .learn-questions-title"
+   ]
+  },
+  {
+   "id": "learn.questions-direction",
+   "title": "Questions in a direction of your own, and from a question of the list",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "fill | label: Your own question, or a direction for new questions | I work in medicine",
+    "click | button: Generate questions",
+    "says | css: [data-section=continue-learning] .learn-questions-mine | Your idea: I work in medicine",
+    "sent-text | chat | Write questions that a reader of this page would ask next",
+    "fill | label: Your own question, or a direction for new questions |  ",
+    "choose | css: [data-section=continue-learning] .learn-questions-make select >> nth=0 | Question: How is a prior distribution chosen in a Bayesian regression?",
+    "click | button: Generate questions",
+    "says | css: [data-section=continue-learning] .learn-questions-mine | Based on: How is a prior distribution chosen"
+   ]
+  },
+  {
+   "id": "learn.questions-fails",
+   "title": "A wrong number asks nobody, and a failure is said",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "fill | label: How many (1 to 100) | 101",
+    "click | button: Generate questions",
+    "says | css: .learn-section-content > [role=status] | Enter a whole number from 1 to 100.",
+    "sent | chat | 0",
+    "fill | label: How many (1 to 100) | 5",
+    "answer | chat | 503",
+    "click | button: Generate questions",
+    "says | css: .learn-section-content > [role=status] | Nothing was added. You can try again.",
+    "enabled | button: Generate questions"
    ]
   }
  ]

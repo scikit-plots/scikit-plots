@@ -737,12 +737,49 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-section=continue-learning] .learn-answer-ask button`
+2. Press `[data-section=continue-learning] .learn-answer-ask [type=submit]`
 3. → 0 request(s) went to the chat service since the page was opened
-4. Type into the field **Ask your own question about this page**: `sample:table`
+4. Type into the field **Your own question, or a direction for new questions**: `sample:table`
 5. Press the key `Enter`
 6. → there are 2 of `.learn-answer-table td`
 7. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.questions</code> (normal) Have more questions written, press one, delete them</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. Type into the field **How many (1 to 100)**: `7`
+3. Press the button **Generate questions**
+4. → `[data-section=continue-learning] .learn-questions-title` says `Your questions · 7`
+5. → 2 request(s) went to the chat service since the page was opened
+6. → what went to the chat service contains `Write exactly 2 questions.`
+7. → there are 5 of `[data-section=continue-learning] .learn-prose .learn-question`
+8. Reload the page
+9. → `[data-section=continue-learning] .learn-questions-title` says `only on this device`
+10. Press `[data-section=continue-learning] :nth-match(.learn-questions-mine .learn-question, 1)`
+11. → `.learn-answer h1` is visible
+12. Press the link **← Back to Bayesian Regression**
+13. Press the button **Delete all…**
+14. → `[data-section=continue-learning] .learn-questions-title` is not visible
+
+</details>
+
+<details><summary><code>learn.questions-direction</code> (normal) Questions in a direction of your own, and from a question of the list</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Type into the field **Your own question, or a direction for new questions**: `I work in medicine`
+3. Press the button **Generate questions**
+4. → `[data-section=continue-learning] .learn-questions-mine` says `Your idea: I work in medicine`
+5. → what went to the chat service contains `Write questions that a reader of this page would ask next`
+6. Type into the field **Your own question, or a direction for new questions**: ``
+7. Choose `Question: How is a prior distribution chosen in a Bayesian regression?` in `[data-section=continue-learning] .learn-questions-make select >> nth=0`
+8. Press the button **Generate questions**
+9. → `[data-section=continue-learning] .learn-questions-mine` says `Based on: How is a prior distribution chosen`
 
 </details>
 
@@ -1244,6 +1281,23 @@ The public template has no AI service.
 7. Let every service answer normally again
 8. Press the button **Try again**
 9. → `.learn-answer h1` is visible
+
+</details>
+
+<details><summary><code>learn.questions-fails</code> (failure) A wrong number asks nobody, and a failure is said</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Type into the field **How many (1 to 100)**: `101`
+3. Press the button **Generate questions**
+4. → `.learn-section-content > [role=status]` says `Enter a whole number from 1 to 100.`
+5. → 0 request(s) went to the chat service since the page was opened
+6. Type into the field **How many (1 to 100)**: `5`
+7. Let the chat service answer `503`
+8. Press the button **Generate questions**
+9. → `.learn-section-content > [role=status]` says `Nothing was added. You can try again.`
+10. → the button **Generate questions** can be used
 
 </details>
 

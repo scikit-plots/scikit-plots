@@ -321,30 +321,34 @@
   // The questions of the page -------------------------------------------------------------------
 
   const prose = page.querySelector(`[data-section="${SECTION}"] .learn-prose`);
-  const links = () => (prose ? [...prose.querySelectorAll('.learn-question')] : []);
+  const links = () => [...(prose?.closest('.learn-section-content')?.querySelectorAll('.learn-question') || [])];
   /** Every line of a list is a question that can be pressed; a paragraph stays a text. */
+  function linkTo(question) {
+    const node = make('a', 'learn-question', question);
+    node.href = addressOf(question); node.dataset.question = question;
+    node.addEventListener('click', event => {
+      // Another tab or window opens the address, and asks nobody.
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.button) pressed = question;
+    });
+    return node;
+  }
   function link() {
     for (const item of prose.querySelectorAll('li')) {
       const question = clean(item.textContent);
-      if (!question || item.querySelector('a')) continue;
-      const node = make('a', 'learn-question', question);
-      node.href = addressOf(question); node.dataset.question = question;
-      node.addEventListener('click', event => {
-        // Another tab or window opens the address, and asks nobody.
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.button) pressed = question;
-      });
-      item.replaceChildren(node);
+      if (question && !item.querySelector('a')) item.replaceChildren(linkTo(question));
     }
   }
   if (prose) {
     link();
     // A draft of the reader takes the place of the published questions, and goes again.
     if (typeof MutationObserver === 'function') new MutationObserver(link).observe(prose, {childList: true});
-    const own = field('Ask your own question about this page', 'For example: How is this used in medicine?', '', ask), content = prose.closest('.learn-section-content');
+    const own = field('Your own question, or a direction for new questions', 'For example: How is this used in medicine?', '', ask), content = prose.closest('.learn-section-content');
     const offer = () => { own.hidden = !ai.chatEndpoint(); };
     content.append(own); offer();
     for (const event of ['ai-assistant-model-api-ready', 'ai-assistant-endpoint-api-ready', 'load']) window.addEventListener(event, offer);
   }
+  // questions.js writes more of them.
+  window.AI_LEARN_ANSWERS = {pageText, linkTo, clean, SECTION};
   window.addEventListener('hashchange', follow);
   if (asked()) follow();
 })();
