@@ -1,0 +1,131 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_sheet_keyboard"
+  ],
+  "mutations": [
+    {
+      "label": "Tab leaves after the last control",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (goesOn) return;\n        event.preventDefault();",
+      "new": "        if (true) return;\n        event.preventDefault();"
+    },
+    {
+      "label": "Tab always goes to the first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (goesOn) return;\n",
+      "new": ""
+    },
+    {
+      "label": "backwards goes to the first too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "stops[event.shiftKey ? stops.length - 1 : 0]",
+      "new": "stops[0]"
+    },
+    {
+      "label": "backwards looks forwards",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING",
+      "new": "Node.DOCUMENT_POSITION_FOLLOWING"
+    },
+    {
+      "label": "from the page Tab goes on in the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "root.contains(active) && stops.some(",
+      "new": "stops.some("
+    },
+    {
+      "label": "the shortcuts of the browser are taken",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;\n        var all",
+      "new": "event.defaultPrevented) return;\n        var all"
+    },
+    {
+      "label": "each radio button is a stop",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var stops = all.filter(function (el) { return stopOf(el) === el; });",
+      "new": "var stops = all;"
+    },
+    {
+      "label": "the chosen radio button is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return group.filter(function (other) { return other.checked; })[0] || group[0] || el;",
+      "new": "return group[0] || el;"
+    },
+    {
+      "label": "a control out of the Tab order is a stop",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return el.tabIndex >= 0 && _canTakeKeyboard(el);",
+      "new": "return _canTakeKeyboard(el);"
+    },
+    {
+      "label": "a covered control counts as usable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'[inert], details:not([open])",
+      "new": "'details:not([open])"
+    },
+    {
+      "label": "a control in a closed section counts as usable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'[inert], details:not([open]) > :not(summary)'",
+      "new": "'[inert]'"
+    },
+    {
+      "label": "no control: the dialog is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || root).focus();\n    }",
+      "new": ").focus();\n    }"
+    },
+    {
+      "label": "closed sheets stay usable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "sheet.inert = !shown;",
+      "new": ""
+    },
+    {
+      "label": "what a sheet covers stays usable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "part.inert = open; });",
+      "new": "});"
+    },
+    {
+      "label": "the conversation stays locked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "part.inert = open; });",
+      "new": "part.inert = part.inert || open; });"
+    },
+    {
+      "label": "a sheet that closes itself is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "sheetObserver.observe(sheet, { attributes: true, attributeFilter: ['data-open'] });",
+      "new": ""
+    },
+    {
+      "label": "a text cannot be scrolled",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "text.setAttribute('tabindex', '0');\n                }",
+      "new": "}"
+    },
+    {
+      "label": "the page cannot be reached from the conversation",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (body.inert) _keepTabIn(event, panel);",
+      "new": "_keepTabIn(event, panel);"
+    },
+    {
+      "label": "closed microphone options take the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    visibility: hidden;  /* or Tab stops at buttons nobody sees */\n",
+      "new": ""
+    }
+  ]
+}

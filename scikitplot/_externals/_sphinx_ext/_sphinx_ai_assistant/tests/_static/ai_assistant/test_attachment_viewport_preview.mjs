@@ -18,7 +18,6 @@ t('drag clamp uses visual viewport', js.includes('var vv = window.visualViewport
 t('visual viewport resize reclamps', js.includes("window.visualViewport.addEventListener('resize', _positionAttachmentPreviewLayer"));
 t('visual viewport scroll reclamps', js.includes("window.visualViewport.addEventListener('scroll', _positionAttachmentPreviewLayer"));
 t('orientation change reclamps', js.includes("window.addEventListener('orientationchange', _positionAttachmentPreviewLayer"));
-t('focus trap handles Tab', js.includes("if (e.key === 'Tab')") && js.includes('var focusable = Array.prototype.slice.call(dialog.querySelectorAll'));
 t('Escape still closes and restores focus', js.includes("if (e.key === 'Escape')") && js.includes('_closeAttachmentPreview(true)'));
 t('background scroll is contained', /\.ai-assistant-panel-attachment-preview-layer\s*\{[\s\S]*overscroll-behavior:\s*contain;/.test(css));
 t('preview body restores touch scrolling', /\.ai-assistant-panel-attachment-preview-body\s*\{[\s\S]*touch-action:\s*pan-x pan-y;/.test(css));
