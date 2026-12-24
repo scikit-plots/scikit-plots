@@ -47,6 +47,29 @@ It was cut although the row had room (until 23 December 2026).
 
 </details>
 
+<details><summary><code>panel.dark-mode</code> (normal) In dark mode the texts on coloured grounds can be read</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. → every text in the button **Open AI Assistant** stands out from its ground (contrast 4.5, large text 3)
+5. Press the button **Open AI Assistant**
+6. Type into the field **Your question**: `What draws a ROC curve?`
+7. Press the key `Enter`
+8. → `.ai-assistant-panel-bubble--assistant` is visible
+9. → every text in `.ai-assistant-panel-bubble--user` stands out from its ground (contrast 4.5, large text 3)
+10. Press the button **Contribute conversation content to dataset review**
+11. → every text in `.ai-assistant-conv-share-format-switcher` stands out from its ground (contrast 4.5, large text 3)
+12. Press the button **Close Feedback & contribution**
+13. Press the button **Maximize panel**
+14. Wait 0.8 s
+15. Press the button **Endpoint Configuration…**
+16. → every text in `[data-ep-key=default] .ai-assistant-panel-ep-caps` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
 <details><summary><code>panel.write-during-an-answer</code> (normal) The next question can be written while an answer comes</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model

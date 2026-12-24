@@ -782,8 +782,8 @@ MUTANTS: list[dict[str, str]] = [
     },
     {
         "id": "toolbar-dropdown-dark-theme-contract-narrows",
-        "why": "Real PyData pages use data-theme/data-mode as well as Bootstrap theme state. Narrowing the selector can drop the explicit dark fallback on deployed docs.",
-        "find": ":is([data-theme=\"dark\"], [data-mode=\"dark\"], [data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-dropdown {",
+        "why": "Pages carry data-theme=dark and never data-bs-theme. A rule for the other mark is a rule that nobody sees.",
+        "find": "[data-theme=\"dark\"] .ai-assistant-dropdown {",
         "replace": "[data-bs-theme=\"dark\"] .ai-assistant-dropdown {",
         "harness": "_static/ai_assistant/test_toolbar_dropdown_surface.mjs",
         "target": "css",
@@ -862,9 +862,9 @@ MUTANTS: list[dict[str, str]] = [
     },
     {
         "id": "speak-toggle-hardware-pydata-dark-contract-forgotten",
-        "why": "The captured production page uses data-theme/data-mode=dark. Supporting only Bootstrap/.dark selectors leaves hardware-specific fallbacks disconnected from the actual host theme contract.",
-        "find": ":is([data-theme=\"dark\"], [data-mode=\"dark\"], [data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-panel-speak-toggle:hover,\n:is([data-theme=\"dark\"], [data-mode=\"dark\"], [data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-panel-speak-toggle:focus-visible,\n:is([data-theme=\"dark\"], [data-mode=\"dark\"], [data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-panel-speak-toggle:active",
-        "replace": ":is([data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-panel-speak-toggle:hover,\n:is([data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-panel-speak-toggle:focus-visible,\n:is([data-bs-theme=\"dark\"], .dark)\n    .ai-assistant-panel-speak-toggle:active",
+        "why": "Pages carry data-theme=dark and never data-bs-theme. With the other mark the hardware-specific fallbacks never apply.",
+        "find": "[data-theme=\"dark\"] .ai-assistant-panel-speak-toggle:hover,\n[data-theme=\"dark\"] .ai-assistant-panel-speak-toggle:focus-visible,\n[data-theme=\"dark\"] .ai-assistant-panel-speak-toggle:active",
+        "replace": "[data-bs-theme=\"dark\"] .ai-assistant-panel-speak-toggle:hover,\n[data-bs-theme=\"dark\"] .ai-assistant-panel-speak-toggle:focus-visible,\n[data-bs-theme=\"dark\"] .ai-assistant-panel-speak-toggle:active",
         "harness": "_static/ai_assistant/test_speak_toggle_hardware_paint_stability.mjs",
         "target": "css",
     },

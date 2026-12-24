@@ -38,7 +38,7 @@ ok(Date.now()-t0 < 5000,'worst-case 3000x3000 completes inside the budget');
 // light and dark, and must survive forced-colours mode.
 const css = fs.readFileSync(process.argv[3], 'utf8');
 ok(css.includes('--ai-diff-add-rgb') && css.includes('--ai-diff-del-rgb'),'diff tones are design tokens, not literals');
-ok(css.includes('[data-bs-theme="dark"]') && /--ai-diff-add-rgb:\s*45, 212, 191/.test(css),'dark theme redefines the addition tone');
+ok(/\[data-theme="dark"\] \{[^}]*--ai-diff-add-rgb:\s*45, 212, 191/.test(css),'dark theme redefines the addition tone');
 ok(css.includes('forced-colors: active'),'forced-colours mode is handled');
 ok(/\.ai-assistant-panel-diff-stat-add\s*\{[^}]*color:\s*rgb\(var\(--ai-diff-add-rgb\)\)/.test(css),'addition class consumes its token');
 ok(src.includes("plus.setAttribute('aria-hidden', 'true')") && src.includes("minus.setAttribute('aria-hidden', 'true')"),'coloured numbers are hidden from assistive tech');
@@ -61,7 +61,6 @@ ok(!/\.ai-assistant-panel-changed-file-primary\s*\{[^}]*auto auto/.test(css),'no
 // downloads inherited body text, and the section heading was plain bold.
 const accentRule = (css.match(/button\.ai-md-artifact-download-label,[\s\S]*?\}/) || [''])[0];
 ok(/--ai-artifact-accent:\s*var\(--pst-color-primary/.test(css),'the accent is a token over the theme colour, not a literal');
-ok(/\[data-bs-theme="dark"\]\s*\{[^}]*--ai-artifact-accent/.test(css),'the dark theme carries its own accent rather than reusing the light one');
 ['button.ai-md-artifact-download-label',
  '.ai-assistant-panel-changed-file-download',
  '.ai-assistant-panel-changed-files-download-all',

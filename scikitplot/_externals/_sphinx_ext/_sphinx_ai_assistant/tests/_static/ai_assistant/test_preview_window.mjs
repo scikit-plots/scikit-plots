@@ -90,7 +90,6 @@ ok(/prefers-reduced-motion: reduce[\s\S]{0,200}?preview-menu-btn svg[\s\S]{0,60}
 const touchBlock = (css.match(/@media \(max-width: 640px\), \(pointer: coarse\) \{[\s\S]*?\n\}/) || [''])[0];
 ok(/preview-menu-btn/.test(touchBlock) && /2\.5rem/.test(touchBlock),'it grows to a fingertip target on touch');
 ok((css.match(/@media \(max-width: 640px\), \(pointer: coarse\)/g) || []).length === 1,'there is one touch block for the preview, not two read together');
-ok(/\[data-bs-theme="dark"\] \.ai-assistant-panel-attachment-preview-menu-btn/.test(css),'and states its own dark-theme colours');
 
 // ── Title bar order ──────────────────────────────────────────────────────
 //
@@ -145,11 +144,5 @@ ok(/touch-action:\s*auto/.test(touch),'the header scrolls the page again instead
 ok(/width:\s*100%\s*!important/.test(touch) && /height:\s*100%\s*!important/.test(touch),'the preview fills the screen rather than floating');
 ok(/2\.5rem/.test(touch),'controls grow to a fingertip target');
 ok(/data-window-mode="minimized"/.test(touch),'minimise still works there, docked to the bottom');
-
-// ── Both themes ──────────────────────────────────────────────────────────
-// The hover mix falls back to #fff when a site defines no surface token, which
-// on a dark page is a near-white wash under a light glyph.
-ok(/\[data-bs-theme="dark"\] \.ai-assistant-panel-attachment-preview-window-btn/.test(css),'the dark theme states its own control colours');
-ok(/rgba\(255, 255, 255, 0\.12\)/.test(css),'its hover does not depend on a token the host may not set');
 
 console.log(`${n} passed, ${f} failed`); if(f) process.exit(1);

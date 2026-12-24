@@ -29,8 +29,8 @@ ok(/vector-effect:\s*non-scaling-stroke/.test(css),'chevron stroke survives CSS 
 ok(!/(?:color|background|opacity|visibility)\s*:/.test(expanded),'aria-expanded changes direction only, never paint visibility');
 
 ok(/@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-panel-speak-toggle\s*\{[^}]*min-width:\s*2rem[^}]*min-height:\s*2rem[^}]*touch-action:\s*manipulation/.test(css),'touch gets a stable target without hover dependence');
-ok(/:is\(\[data-theme="dark"\], \[data-mode="dark"\], \[data-bs-theme="dark"\], \.dark\)\n\s*\.ai-assistant-panel-speak-toggle:hover,[\s\S]*?\.ai-assistant-panel-speak-toggle:active/.test(css),'interaction fallback recognizes the real PyData data-theme/data-mode contract');
-ok(/:is\(\[data-theme="dark"\], \[data-mode="dark"\], \[data-bs-theme="dark"\], \.dark\)\n\s*\.ai-assistant-panel-speak-row\[data-collapsed="true"\]/.test(css),'collapsed floating surface recognizes the same host dark contract');
+ok(/\[data-theme="dark"\] \.ai-assistant-panel-speak-toggle:hover,[\s\S]*?\.ai-assistant-panel-speak-toggle:active/.test(css),'interaction fallback recognizes the real PyData data-theme contract');
+ok(/\[data-theme="dark"\] \.ai-assistant-panel-speak-row\[data-collapsed="true"\]/.test(css),'collapsed floating surface recognizes the same host dark contract');
 ok(/@media \(forced-colors: active\)[\s\S]*?--ai-speak-toggle-surface:\s*Canvas[\s\S]*?--ai-speak-toggle-ink:\s*ButtonText[\s\S]*?stroke:\s*ButtonText/.test(css),'forced-colors owns both surface and SVG ink');
 
 console.log(`${n} passed, ${f} failed`); if(f) process.exit(1);

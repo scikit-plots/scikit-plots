@@ -6,7 +6,7 @@ let n = 0, f = 0;
 const ok = (cond, msg) => cond ? n++ : (f++, console.error('FAIL ' + msg));
 
 const base = (css.match(/^\.ai-assistant-dropdown \{[\s\S]*?^\}/m) || [''])[0];
-const dark = (css.match(/^:is\(\[data-theme="dark"\], \[data-mode="dark"\], \[data-bs-theme="dark"\], \.dark\)[\s\S]*?^\}/m) || [''])[0];
+const dark = (css.match(/^\[data-theme="dark"\] \.ai-assistant-dropdown \{[\s\S]*?^\}/m) || [''])[0];
 const bgMatch = base.match(/background-color\s*:\s*([^;]+);/);
 const bgValue = bgMatch ? bgMatch[1].replace(/\s+/g, ' ').trim() : '';
 
@@ -19,7 +19,7 @@ ok(!/--ai-speak-toggle-surface/.test(base),
    'toolbar dropdown never borrows the speak-toggle scoped token');
 ok(!/background(?:-color)?\s*:\s*transparent/.test(base),
    'base dropdown cannot regress to a transparent surface');
-ok(!!dark, 'real PyData/Bootstrap dark-theme selectors own a dropdown rule');
+ok(!!dark, 'the mark of dark mode owns a dropdown rule');
 ok(/--ai-assistant-dropdown-surface\s*:\s*var\(\s*--pst-color-surface,\s*#29313d\s*\)/.test(dark),
    'dark dropdown keeps a single #29313d fallback inside var()');
 ok(!/background-color\s*:[^;]*\)\s*#[0-9a-f]{3,8}\s*;/i.test(base),

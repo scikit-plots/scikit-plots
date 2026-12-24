@@ -45,9 +45,8 @@ t('closed sections hide the Hide label', /details\.ai-md-section:not\(\[open\]\)
 t('open sections hide the Show label', /details\.ai-md-section\[open\] > summary \.ai-md-section-action--show[\s\S]{0,120}?display:\s*none/.test(css), true);
 t('action hint is styled as a compact pill', /\.ai-md-section-action-hint \{[\s\S]{0,500}?border-radius:\s*999px/.test(css), true);
 
-// Theme-aware persistent surfaces; dark mode must not reuse a light literal.
-t('light theme defines disclosure surface from theme tokens', /:root \{[\s\S]{0,900}?--ai-section-summary-bg:\s*color-mix\(in srgb, var\(--pst-color-surface/.test(css), true);
-t('dark theme has its own disclosure surface mix', /\[data-bs-theme="dark"\][\s\S]{0,1000}?--ai-section-summary-bg:\s*color-mix\(in srgb, var\(--pst-color-surface, #1f1f1f\)/.test(css), true);
+// Theme-aware persistent surfaces: the colours of the theme change with the mode.
+t('the disclosure surface is mixed from theme tokens', /:root \{[\s\S]{0,900}?--ai-section-summary-bg:\s*color-mix\(in srgb, var\(--pst-color-surface/.test(css), true);
 t('forced colors restores system button surface', /forced-colors: active[\s\S]{0,500}?summary\.ai-md-section-summary[\s\S]{0,180}?background:\s*ButtonFace/.test(css), true);
 t('reduced motion disables disclosure transitions', /prefers-reduced-motion: reduce[\s\S]{0,240}?ai-md-section-summary[\s\S]{0,160}?transition:\s*none/.test(css), true);
 

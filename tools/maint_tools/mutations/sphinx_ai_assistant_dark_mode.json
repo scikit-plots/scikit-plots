@@ -1,0 +1,26 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": ["-x", "-q", "--noconftest", "-p", "no:randomly", "--rootdir=.", "-k", "test_dark_mode_applies"],
+  "mutations": [
+    {
+      "label": "a dark rule waits for a mark that no page has",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "[data-theme=\"dark\"] .ai-assistant-panel-ep-cap--on",
+      "new": "[data-bs-theme=\"dark\"] .ai-assistant-panel-ep-cap--on"
+    },
+    {
+      "label": "white text on the colour of the theme",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    align-self: flex-end;\n    background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));\n    color: var(--pst-color-primary-text, #fff);",
+      "new": "    align-self: flex-end;\n    background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));\n    color: #fff;"
+    },
+    {
+      "label": "the icon of GitHub is black on dark",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "[data-theme=\"dark\"] { --ai-github-accent: #8b949e; }\n",
+      "new": ""
+    }
+  ]
+}

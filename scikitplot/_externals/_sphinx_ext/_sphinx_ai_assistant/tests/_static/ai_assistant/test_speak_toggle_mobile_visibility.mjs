@@ -17,7 +17,7 @@ ok(/display:\s*block/.test(svg), 'svg is not baseline-rendered like inline text'
 ok(/color:\s*var\(--ai-speak-toggle-ink\)/.test(svg) && /stroke:\s*var\(--ai-speak-toggle-ink\)/.test(svg), 'svg stroke is painted explicitly, not indirectly through host inheritance');
 ok(/@media \(hover: none\), \(pointer: coarse\) \{\s*\.ai-assistant-panel-speak-toggle \{\s*color:\s*var\(--ai-speak-toggle-ink\)/.test(css), 'touch keeps explicit high-contrast ink without hover');
 ok(/@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-panel-speak-toggle svg \{[^}]*width:\s*1rem[^}]*height:\s*1rem/.test(css), 'touch chevron is enlarged to one rem');
-ok(/\[data-theme="dark"\]/.test(css) && /\[data-mode="dark"\]/.test(css), 'real PyData dark-theme attributes are recognized');
+ok(/\[data-theme="dark"\]/.test(css), 'the mark of dark mode that PyData writes is recognized');
 ok(/\.ai-assistant-panel-speak-toggle\[aria-expanded="true"\] svg \{ transform:\s*rotate\(-90deg\); \}/.test(css), 'visibility fix preserves state-driven rotation');
 ok(/@media \(forced-colors: active\)[\s\S]*?--ai-speak-toggle-ink:\s*ButtonText/.test(css), 'forced-colors keeps system text authority');
 ok(/opacity:\s*1/.test(base) && /visibility:\s*visible/.test(base), 'resting toggle cannot be present-but-unpainted');

@@ -29,7 +29,7 @@ ok(/transform:\s*rotate\(-90deg\)/.test(expandedSvg),'expanded state still rotat
 ok(!/(?:color|background|opacity|visibility)\s*:/.test(expandedSvg),'expanded state cannot change visibility paint');
 ok(!/\.ai-assistant-panel-speak-toggle\[aria-expanded="(?:true|false)"\][^{]*\{[^}]*(?:color|background|opacity|visibility)\s*:/.test(css),'neither aria state owns a competing visibility style');
 ok(/@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-panel-speak-toggle \{[\s\S]*?color:\s*var\(--ai-speak-toggle-ink\)/.test(css),'touch resting state remains explicitly high contrast');
-ok(/:is\(\[data-theme="dark"\], \[data-mode="dark"\], \[data-bs-theme="dark"\], \.dark\)[\s\S]*?\.ai-assistant-panel-speak-toggle:active/.test(css),'dark sticky-hover/active state recognizes PyData and compatibility theme contracts');
+ok(/\[data-theme="dark"\][\s\S]*?\.ai-assistant-panel-speak-toggle:active/.test(css),'dark sticky-hover/active state recognizes the mark of the theme');
 ok(/@media \(forced-colors: active\)[\s\S]*?--ai-speak-toggle-ink:\s*ButtonText[\s\S]*?stroke:\s*ButtonText/.test(css),'forced-colors remains system-authoritative through the SVG');
 
 console.log(`${n} passed, ${f} failed`); if(f) process.exit(1);

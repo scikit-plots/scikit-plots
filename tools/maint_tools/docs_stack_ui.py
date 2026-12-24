@@ -144,12 +144,13 @@ VERBS = {
     "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
     "whole": (1, 1, "→ the text of {0} is not cut off"),
     "fits": (1, 1, "→ every button in {0} is inside the window, big enough, in one row and covered by nothing"),
+    "readable": (1, 1, "→ every text in {0} stands out from its ground (contrast 4.5, large text 3)"),
     "high": (2, 2, "→ at least {1} px of {0} are visible from top to bottom"),
 }
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
-    "reachable", "whole", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "readable", "whole", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
     "play", "comes-from",
 )
 ROLES = (
@@ -171,6 +172,34 @@ SERVICES = {
 #: What ``answer`` can make a service do: no connection, an answer that gets lost
 #: on the way back, or no answer at all.
 ANSWERS = ("offline", "lost", "silent")
+#: Texts of some elements with less contrast than WCAG 2.2, 1.4.3 asks for. The
+#: grounds are painted over each other as the browser does it, opacity included;
+#: a control that cannot be used is left out, as the rule says.
+_FAINT = """all => all.map(root => {
+  const brush = Object.assign(document.createElement('canvas'), {width: 1, height: 1})
+    .getContext('2d', {willReadFrequently: true});
+  const paint = (colour, under) => {
+    for (const fill of [`rgb(${under})`, colour]) { brush.fillStyle = fill; brush.fillRect(0, 0, 1, 1); }
+    return [...brush.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const light = rgb => rgb.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+  const faint = new Set(), texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode.data.trim(), box = texts.currentNode.parentElement;
+    if (!text || box.closest(':disabled,[aria-disabled="true"],[aria-hidden="true"]')
+        || !box.checkVisibility({opacityProperty: true, visibilityProperty: true})) continue;
+    const line = []; for (let e = box; e; e = e.parentElement) line.unshift(getComputedStyle(e));
+    const ground = line.reduce((under, style) => paint(style.backgroundColor, under), [255, 255, 255]);
+    const own = line[line.length - 1], shown = line.reduce((all, style) => all * style.opacity, 1);
+    const ink = paint(own.color, ground).map((v, i) => v * shown + ground[i] * (1 - shown));
+    const [low, high] = [light(ink), light(ground)].sort((a, b) => a - b);
+    const size = parseFloat(own.fontSize), large = size >= 24 || (size >= 18.66 && own.fontWeight >= 700);
+    const contrast = (high + .05) / (low + .05);
+    if (contrast < (large ? 3 : 4.5)) faint.add(`"${text.slice(0, 40)}" ${contrast.toFixed(1)}`);
+  }
+  return [...faint];
+})"""
 #: What is wrong with the place of the buttons in an element. Those of a menu
 #: that is open inside it do not count.
 _MISPLACED = """box => {
@@ -1253,6 +1282,12 @@ class Reader:
         wrong = self._find(target).first.evaluate(_MISPLACED)
         if wrong:
             raise Failed("; ".join(wrong))
+
+    def do_readable(self, target):
+        self._until(lambda: self._find(target).count() > 0, f"{target} is not there")
+        wrong = [text for faint in self._find(target).evaluate_all(_FAINT) for text in faint]
+        if wrong:
+            raise Failed("hard to read: " + "; ".join(wrong[:8]))
 
     def do_high(self, target, pixels):
         found = self._find(target).first

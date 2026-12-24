@@ -1,0 +1,3 @@
+- The AI assistant panel can be read in dark mode: labels and tabs that were
+  nearly invisible show, and text on coloured buttons and on your own questions
+  has enough contrast.
