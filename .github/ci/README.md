@@ -652,3 +652,47 @@ GH_TOKEN=$(gh auth token) python tools/maint_tools/stop_workflow_runs.py --repo 
 **Maintenance tests** (`pr_check_records.yml`) share three jobs. About 20 jobs run at the same time
 in the whole organization, so many small jobs keep everything else waiting. To add a folder, create
 it; to see who runs what: `python tools/maint_tools/area_tests.py plan`.
+
+## 15. The backup of what readers answer
+
+`ci_feedback_backup.yml` copies approved answers of readers to a second repository. It covers the AI Assistant, page
+feedback and the ratings of AI Learn. The list of sites is `.github/ci/feedback_backup.json`, the helper is
+`tools/maint_tools/feedback_backup.py`. A site made from `sphinx-ai-learn-template` has the same workflow; its guide page is
+`docs/guide/feedback-backup.rst` there.
+
+| Answers of `owner/repo` are in | Written in the list | The backup |
+|---|---|---|
+| its own docs | `"files"` only | `owner/repo-feedback-backup` |
+| a repository of their own, `owner/repo-feedback` | `"from": "github"` (or another platform) and `"files"` | `owner/repo-feedback-backup` |
+| any other place | `"from": "huggingface:owner/name"` and `"files"` | `owner/repo-feedback-backup` |
+
+### Switch it on, once
+
+1. Create an **empty** repository `owner/repo-feedback-backup` for each site of the list.
+2. Make a key that can write to these repositories and to nothing else. On GitHub: a fine-grained token, *Only select
+   repositories*, *Contents: Read and write*.
+3. *Settings > Environments > New environment* `feedback-backup`, limited to the branch `main`. Add the variable `BACKUP_TO`
+   with the value `github`, and the secret `BACKUP_GITHUB_KEY` with the key.
+4. *Actions > Backup Reader feedback > Run workflow*. It only compares. Read the table on the page of the run, then run
+   it again with *Only compare* switched off.
+5. *Settings > Secrets and variables > Actions > Variables*: `FEEDBACK_BACKUP_NIGHTLY` = `true`. Now it runs every night.
+
+Until step 5 it runs only by hand.
+
+### Other combinations
+
+- **Another platform**: write it into `BACKUP_TO` and add its key: `huggingface` and `BACKUP_HUGGINGFACE_KEY`, `gitlab` and
+  `BACKUP_GITLAB_KEY`, `bitbucket` and `BACKUP_BITBUCKET_KEY`, `codeberg` and `BACKUP_CODEBERG_KEY`. Several backups:
+  `github huggingface`. A second platform helps when the first one is away; a second repository beside the main one does not.
+- **A test of any pair**: *Run workflow*, choose *Another source* and *The backup*. Empty names follow from the site.
+- **A private source** needs a key that reads it, such as `BACKUP_GITHUB_READ_KEY`.
+
+### An answer was taken back, or something is wrong
+
+| What happened | What to do |
+|---|---|
+| An approved answer must go for good | Remove it at the source, then run by hand with *Remove for good*. The backup gets a new history without it |
+| The source was emptied by mistake | Nothing: the backup keeps the files, and refuses to be emptied. Copy them back from it |
+| `the key ... is not set` | Step 3; the environment has the name `feedback-backup` |
+| `kept outside Git (LFS)` | The job is for texts. Media: see `STORAGE.md` |
+| One line of the table says FAILED | The others were copied. The next run tries that one again |

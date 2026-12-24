@@ -41,6 +41,13 @@ Keys
 private source needs a key that reads it, ``BACKUP_GITHUB_READ_KEY`` and so
 on; a public one is read without a key.
 
+Another repository
+------------------
+The file needs nothing else of this one: copy it with a list of its own and
+name the list with ``--config``. A site without the word ``"site"`` is the
+repository in which the workflow runs (``GITHUB_REPOSITORY``), so the list of a
+template is right in every copy of it.
+
 Commands
 --------
 ::
@@ -198,9 +205,25 @@ def pattern(text):
     return re.compile(out)
 
 
-def read_config(root=ROOT):
+def _here():
+    """Return the repository in which the workflow runs."""
+    repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if not repository:
+        raise RequestError(
+            'a site without "site" is the repository of the workflow: set '
+            "GITHUB_REPOSITORY, for example lab/course"
+        )
+    return f"github:{repository}"
+
+
+def read_config(path=ROOT / CONFIG):
     """
     Read the stores of every site.
+
+    Parameters
+    ----------
+    path : pathlib.Path, optional
+        The list; by default that of this repository.
 
     Returns
     -------
@@ -212,12 +235,12 @@ def read_config(root=ROOT):
         If the file has another form.
     """
     try:
-        raw = json.loads((Path(root) / CONFIG).read_text(encoding="utf-8"))
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
         if raw["contract"] != CONTRACT:
-            raise RequestError(f"{CONFIG}: the contract is not {CONTRACT}")
+            raise RequestError(f"{path}: the contract is not {CONTRACT}")
         sites = {}
         for name, row in raw["sites"].items():
-            home = name_place(row["site"])
+            home = name_place(row["site"] if "site" in row else _here())
             sites[name] = [
                 _source(
                     home.repository,
@@ -228,7 +251,7 @@ def read_config(root=ROOT):
                 for store, rule in row["stores"].items()
             ]
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError) as error:
-        raise RequestError(f"{CONFIG} cannot be read: {error!r}") from error
+        raise RequestError(f"{path} cannot be read: {error!r}") from error
     return sites
 
 
@@ -499,9 +522,9 @@ def table(rows, dry_run=False):
     return "\n".join(out)
 
 
-def chosen(args, root=ROOT):
+def chosen(args):
     """Return each source that a request names, with its backups."""
-    sites = read_config(root)
+    sites = read_config(args.config)
     if args.source:
         place = name_place(args.source, next((r[0].site for n, r in sites.items() if n == args.site), ""))
         # lab/course-feedback belongs to the site lab/course.
@@ -533,6 +556,7 @@ def chosen(args, root=ROOT):
 def main(argv=None):
     """Run the command line; see the text at the top."""
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
+    parser.add_argument("--config", type=Path, default=ROOT / CONFIG, help="another list of sites and stores")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="show the sites and their stores")
     runs = commands.add_parser("run", help="copy")
@@ -546,7 +570,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "list":
-            for name, sources in read_config().items():
+            for name, sources in read_config(args.config).items():
                 for source in sources:
                     print(f"{name:25} {source.store:14} {source.place}  {' '.join(source.files)}")
             return 0
