@@ -1,0 +1,4 @@
+- With the keyboard alone: Tab goes round inside an open sheet or dialog of the
+  assistant instead of getting lost in the page behind it, Escape closes it, and
+  the long texts can be scrolled with the keys. Hidden microphone options no
+  longer take the keyboard.
