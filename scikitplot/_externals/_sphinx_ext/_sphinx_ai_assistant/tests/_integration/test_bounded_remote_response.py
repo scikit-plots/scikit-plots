@@ -44,10 +44,11 @@ def test_b43_browser_remote_reads_are_stream_bounded_and_fail_closed():
     assert "REMOTE_RESPONSE_STREAM_UNAVAILABLE" in main
     assert "REMOTE_RESPONSE_TOO_LARGE" in main
     assert "REMOTE_RESPONSE_INVALID_LENGTH" in main
-    assert "return _readResponseTextBounded(response, _CANONICAL_RESPONSE_MAX_BYTES);" in main
+    assert "return _readOwnPage(url, _CANONICAL_RESPONSE_MAX_BYTES)" in main
+    assert "return _readResponseTextBounded(response, maxBytes);" in main
     assert "resp.ok ? _readResponseJsonBounded(resp, _CONTROL_RESPONSE_MAX_BYTES)" in main
 
-    static = main[main.index("function fetchStaticMarkdown()") : main.index("function getMarkdownUrl()")]
+    static = main[main.index("async function _readOwnPage(") : main.index("function getMarkdownUrl()")]
     discovery = main[main.index("function _fetchProxyDatasetInfo") : main.index("function _buildDatasetLinkCard")]
     assert ".text()" not in static
     assert ".json()" not in discovery

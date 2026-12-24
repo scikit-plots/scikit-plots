@@ -1,0 +1,83 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_privacy_preflight"
+ ],
+ "mutations": [
+  {
+   "label": "the site's own address stops a question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return !known || known.indexOf(one) < 0;",
+   "new": "return true;"
+  },
+  {
+   "label": "everything is taken for published",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return !known || known.indexOf(one) < 0;",
+   "new": "return !known;"
+  },
+  {
+   "label": "a key passes because the page shows it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_privacyCountPatterns(v, secretSpecs), 'secret_findings'",
+   "new": "_privacyCountPatterns(v, secretSpecs, published), 'secret_findings'"
+  },
+  {
+   "label": "an example password from the page is a finding",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_privacyCountPatterns(v, _PRIVACY_EXTRA_SECRET_PATTERNS, published)",
+   "new": "_privacyCountPatterns(v, _PRIVACY_EXTRA_SECRET_PATTERNS)"
+  },
+  {
+   "label": "a card number from the page is a finding",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_privacyCardFindings(v, published)",
+   "new": "_privacyCardFindings(v)"
+  },
+  {
+   "label": "another site is asked",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "                if (new URL(item.sourceUrl).origin !== new URL(_pageUrl()).origin) return '';\n",
+   "new": ""
+  },
+  {
+   "label": "the text of an error page counts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (!response.ok) throw new Error('Nothing at ' + url + ' (HTTP ' + response.status + ')');\n",
+   "new": ""
+  },
+  {
+   "label": "a link is not looked at",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": " + '\\n' + body.innerHTML;",
+   "new": ";"
+  },
+  {
+   "label": "a line break hides a number",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "body.textContent.replace(/\\s+/g, ' ')",
+   "new": "body.textContent"
+  },
+  {
+   "label": "the site is asked with every question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var published = _privacyPreflightScan(outboundCandidate).flagged\n                ? await",
+   "new": "var published = true\n                ? await"
+  },
+  {
+   "label": "the reader is asked about what is published",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "                published: published,\n",
+   "new": ""
+  }
+ ]
+}
