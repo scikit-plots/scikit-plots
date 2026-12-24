@@ -12,6 +12,8 @@ When a subsystem changes, update its corresponding file in place instead of addi
 
 [`UI_DESIGN.md`](UI_DESIGN.md) says how the parts should look and behave, with a source for each rule.
 
+[`UI_GITHUB_CHAT.md`](UI_GITHUB_CHAT.md) compares our panel with the chat of GitHub: what we take, what we leave.
+
 [`UI_TESTING.md`](UI_TESTING.md) says how to use every site, page and button like a reader, by hand and
 automatically.
 
