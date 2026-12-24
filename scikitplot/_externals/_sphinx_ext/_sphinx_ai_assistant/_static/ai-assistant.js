@@ -1884,7 +1884,6 @@
         overflowH:   '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
         overflowV:   '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>',
         bookmark:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v19l-6-4-6 4Z"/></svg>',
-        home:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg>',
         // ── Export format icons (v2 multi-format export) ──────────────────────
         // JSON file icon: document with code-like decoration (file + data nodes).
         exportJson:  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 13a2 2 0 0 1 0 4"/><path d="M14 13c1.1 0 2 .9 2 2s-.9 2-2 2"/></svg>',
@@ -20243,19 +20242,6 @@
     }
 
     /**
-     * Build the expandable "⋯ More ▾" action-row menu button and its submenu.
-     *
-     * Architecture (data-first, extensible):
-     *   • `.ai-assistant-panel-bubble-action-more` wraps toggle + submenu.
-     *   • `data-open="true|false"` on the submenu drives CSS visibility —
-     *     no JS state needed beyond toggling the attribute.
-     *   • New actions (Translate, Export, Share) are added as buttons inside
-     *     the menu without changing this function's signature.
-     *
-     * @param {string} answerText  Plain-text answer for TTS playback.
-     * @returns {HTMLElement}  The wrapper element (relative-positioned anchor).
-     */
-    /**
      * Build a semantic ``<time>`` element for an assistant / error bubble's
      * action row.  Placed **before** the Copy button so information precedes
      * interactive controls (WCAG 1.3.2 meaningful sequence).
@@ -20368,558 +20354,205 @@
         return el;
     }
 
+    // ── "More" below an answer ────────────────────────────────────────────────
+    //
+    // The menu is built when it is opened and goes when it closes. It names
+    // every model, and a long conversation has many answers: each of them held
+    // such a list, although hardly anybody opens one.
+
+    /** The menu that is open: {wrapper, close}. There is one at a time. */
+    var _openAnswerMenu = null;
+    var _answerMenuDismissBound = false;
+
+    /** A press anywhere else closes the menu. Touch does not always move the keyboard. */
+    function _bindAnswerMenuDismiss() {
+        if (_answerMenuDismissBound) return;
+        _answerMenuDismissBound = true;
+        document.addEventListener('pointerdown', function (event) {
+            if (_openAnswerMenu && !_openAnswerMenu.wrapper.contains(event.target)) _openAnswerMenu.close(false);
+        }, true);
+    }
+
+    /** One entry of the menu. */
+    function _answerMenuEntry(icon, label, name, kind) {
+        var entry = document.createElement('button');
+        entry.type = 'button';
+        entry.className = 'ai-assistant-panel-bubble-action' + (kind ? ' ai-assistant-panel-bubble-action--' + kind : '');
+        entry.setAttribute('role', 'menuitem');
+        entry.setAttribute('aria-label', name);
+        entry.innerHTML = icon;   // ICONS constant — safe.
+        entry.appendChild(document.createElement('span')).textContent = label;
+        return entry;
+    }
+
+    /** One model in the list, or the way to all of them. */
+    function _answerMenuModel(title, hint) {
+        var entry = document.createElement('button'), copy = document.createElement('span');
+        entry.type = 'button';
+        entry.className = 'ai-assistant-panel-bubble-model-option';
+        copy.className = 'ai-assistant-panel-bubble-model-copy';
+        copy.appendChild(document.createElement('strong')).textContent = title;
+        if (hint) copy.appendChild(document.createElement('small')).textContent = hint;
+        entry.appendChild(copy);
+        return entry;
+    }
+
     /**
-     * Build the expandable "⋯ More ▾" action-row menu button and its submenu.
+     * Add "Change model" to the menu: a list that unfolds inside it.
      *
-     * Parameters
-     * ----------
-     * answerText : string
-     *     Plain-text answer for TTS playback (Listen button).
-     * shareOpts : object | null
-     *     Optional. When provided, a Share menu item is rendered inside the
-     *     dropdown (below Listen). Shape:
-     *       { text: string, question: string|null, bubble: HTMLElement, answerIndex: number }
-     *     Moved here from the flat action row so the visible row stays compact.
-     *     The canonical More menu also owns answer-scoped Bookmark and the
-     *     inline secondary disclosure used for global Home navigation.
-     *     Visible row: time | copy | 👍👎 | more.
-     *
-     * Returns
-     * -------
-     * HTMLElement
-     *     The wrapper element (relative-positioned anchor).
+     * The model that is used comes first, then the others as configured. None
+     * is left out in silence: the last entry says how many there are.
      */
-    // One delegated outside-dismiss controller owns every answer-level More
-    // menu.  A per-bubble document listener would grow with conversation
-    // length/re-renders; focusout alone is insufficient on touch because a tap
-    // on non-focusable transcript/background content may not move focus at all.
-    var _bubbleMoreOutsideDismissBound = false;
+    function _addModelChoice(menu, toggle, close) {
+        var quick = _quickModelMenu(_cfg());
+        if (!quick.models.length) return;
+        menu.classList.add('ai-assistant-panel-bubble-action-more-menu--has-models');
+        var open = _answerMenuEntry(ICONS.switchModel, 'Change model', 'Change model for the next message', 'model-toggle');
+        var chevron = open.appendChild(document.createElement('span')), list = document.createElement('div');
+        chevron.className = 'ai-assistant-panel-bubble-action-more-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.innerHTML = ICONS.chevronDown;
+        open.setAttribute('aria-expanded', 'false');
+        open.setAttribute('aria-controls', 'ai-assistant-panel-bubble-model-list');
+        list.className = list.id = 'ai-assistant-panel-bubble-model-list';
+        list.setAttribute('role', 'group');
+        list.setAttribute('aria-label', 'Try a different model');
+        list.setAttribute('data-open', 'false');
+        list.hidden = true;
+        var heading = list.appendChild(document.createElement('div'));
+        heading.className = 'ai-assistant-panel-bubble-model-heading';
+        heading.textContent = 'Try a different model';
 
-    function _closeBubbleMoreWrapper(wrapper, restoreFocus) {
-        if (!wrapper) return;
-        var rootMenu = wrapper.querySelector(
-            '.ai-assistant-panel-bubble-action-more-menu'
-        );
-        var rootToggle = wrapper.querySelector(
-            '.ai-assistant-panel-bubble-action--more-toggle'
-        );
-        var secondaryToggle = wrapper.querySelector(
-            '.ai-assistant-panel-bubble-action--secondary-toggle'
-        );
-        var secondaryBody = wrapper.querySelector(
-            '.ai-assistant-panel-bubble-action-more-secondary'
-        );
-        var modelToggle = wrapper.querySelector(
-            '.ai-assistant-panel-bubble-action--model-toggle'
-        );
-        var modelBody = wrapper.querySelector(
-            '.ai-assistant-panel-bubble-model-list'
-        );
+        var used = _findModel(quick.models, quick.active);
+        (used ? [used] : []).concat(quick.models.filter(function (m) { return m !== used; })).forEach(function (m) {
+            var hint = _modelHint(m), wire = String(m.model || m.id || '');
+            var entry = _answerMenuModel(m.label || m.id, hint && wire ? hint + ' \u00b7 ' + wire : hint || wire);
+            var dot = document.createElement('span'), check = document.createElement('span'), color = _providerColor(m.provider || '');
+            entry.setAttribute('role', 'menuitemradio');
+            entry.setAttribute('aria-checked', m === used ? 'true' : 'false');
+            entry.setAttribute('data-model-id', m.id);
+            dot.className = 'ai-assistant-panel-bubble-model-provider';
+            dot.setAttribute('aria-hidden', 'true');
+            if (color) dot.style.background = color;
+            check.className = 'ai-assistant-panel-bubble-model-check';
+            check.setAttribute('aria-hidden', 'true');
+            check.innerHTML = ICONS.checkAns;
+            entry.insertBefore(dot, entry.firstChild);
+            entry.appendChild(check);
+            entry.addEventListener('click', function () { _selectQuickModel(m.id); close(true); });
+            list.appendChild(entry);
+        });
 
-        if (rootMenu) rootMenu.setAttribute('data-open', 'false');
-        if (rootToggle) rootToggle.setAttribute('aria-expanded', 'false');
-        if (modelToggle) modelToggle.setAttribute('aria-expanded', 'false');
-        if (modelBody) {
-            modelBody.setAttribute('data-open', 'false');
-            modelBody.hidden = true;
-        }
-        if (secondaryToggle) secondaryToggle.setAttribute('aria-expanded', 'false');
-        if (secondaryBody) {
-            secondaryBody.setAttribute('data-open', 'false');
-            secondaryBody.hidden = true;
-        }
-        if (restoreFocus && rootToggle && typeof rootToggle.focus === 'function') {
-            try { rootToggle.focus({ preventScroll: true }); }
-            catch (_) { try { rootToggle.focus(); } catch (_e) {} }
-        }
+        var all = _answerMenuModel(quick.total > 6 ? 'View all ' + quick.total + ' models\u2026' : 'Model configuration\u2026', 'Search, edit, or add models');
+        all.classList.add('ai-assistant-panel-bubble-model-config');
+        all.setAttribute('role', 'menuitem');
+        all.insertAdjacentHTML('afterbegin', ICONS.model);
+        all.addEventListener('click', function () {
+            close(false);
+            _dispatchAssistantEvent(new CustomEvent('ai-assistant-open-model-configuration',
+                { detail: { opener: toggle, source: 'answer-actions' } }));
+        });
+        list.appendChild(all);
+
+        open.addEventListener('click', function () {
+            var unfold = list.hidden;
+            open.setAttribute('aria-expanded', String(unfold));
+            list.setAttribute('data-open', String(unfold));
+            list.hidden = !unfold;
+            // The menu is as high as what it holds: place it again.
+            _positionBubbleMoreMenuWithinPanelBody(menu);
+            if (unfold) _giveKeyboard([list.querySelector('[aria-checked="true"]')]);
+            _schedulePinnedFeedbackPopupPosition();
+        });
+        menu.append(open, list);
     }
 
-    function _ensureBubbleMoreOutsideDismissal() {
-        if (_bubbleMoreOutsideDismissBound || typeof document === 'undefined' || !document.addEventListener) return;
-        _bubbleMoreOutsideDismissBound = true;
-
-        // Capture phase is intentional.  Menu/toggle handlers call
-        // stopPropagation(), and touch browsers may never produce a useful
-        // focusout.  Capture sees the physical pointer interaction first.
-        function _dismissBubbleMoreOnOutsidePointer(e) {
-            var openMenus = document.querySelectorAll(
-                '.ai-assistant-panel-bubble-action-more-menu[data-open="true"]'
-            );
-            for (var i = 0; i < openMenus.length; i++) {
-                var wrapper = openMenus[i].parentElement;
-                if (!wrapper) continue;
-                if (wrapper.contains && wrapper.contains(e.target)) continue;
-                _closeBubbleMoreWrapper(wrapper, false);
-            }
+    /** Add "Bookmark answer". Only a mark is kept, neither the question nor the answer. */
+    function _addBookmark(menu, answer, question) {
+        var id = _answerBookmarkId(answer, question), entry = _answerMenuEntry(ICONS.bookmark, '', '', 'bookmark');
+        function show(marked) {
+            entry.setAttribute('data-marked', String(marked));
+            entry.setAttribute('aria-label', marked ? 'Remove bookmark from this answer' : 'Bookmark this answer');
+            entry.lastChild.textContent = marked ? 'Remove bookmark' : 'Bookmark answer';
         }
-
-        if (typeof window !== 'undefined' && 'PointerEvent' in window) {
-            document.addEventListener('pointerdown', _dismissBubbleMoreOnOutsidePointer, true);
-        } else {
-            // Old WebKit fallback: touchstart gives immediate tap dismissal;
-            // mousedown covers mouse/trackpad environments without PointerEvent.
-            document.addEventListener('touchstart', _dismissBubbleMoreOnOutsidePointer, true);
-            document.addEventListener('mousedown', _dismissBubbleMoreOnOutsidePointer, true);
-        }
+        show(_isAnswerBookmarked(id));
+        entry.addEventListener('click', function () {
+            var next = entry.getAttribute('data-marked') !== 'true';
+            if (_setAnswerBookmarked(id, next)) show(next);
+            else showNotification('Bookmark could not be saved in this browser.', true);
+        });
+        menu.appendChild(entry);
     }
 
-    function _buildBubbleMore(answerText, shareOpts, retryOpts) {
-        _ensureBubbleMoreOutsideDismissal();
-        var wrapper = document.createElement('div');
+    /**
+     * Build the button "More" of an answer.
+     *
+     * To ask again stands at the question, with its versions and *Edit*.
+     *
+     * @param {{text: string, question: ?string, bubble: HTMLElement, answerIndex: number}} answer
+     * @returns {HTMLElement}  The button, and its menu while it is open.
+     */
+    function _buildBubbleMore(answer) {
+        _bindAnswerMenuDismiss();
+        var wrapper = document.createElement('div'), toggle = document.createElement('button');
+        var menu = null, self = { wrapper: wrapper, close: close };
+        var listen = null;      // made once: it goes on speaking while the menu is closed
         wrapper.className = 'ai-assistant-panel-bubble-action-more';
+        toggle.className = 'ai-assistant-panel-bubble-action ai-assistant-panel-bubble-action--more-toggle';
+        toggle.type = 'button';
+        toggle.setAttribute('aria-label', 'More actions');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.innerHTML = ICONS.moreVert;
+        toggle.appendChild(document.createElement('span')).textContent = 'More';
+        wrapper.appendChild(toggle);
 
-        // ── "⋯ More ▾" toggle button ──────────────────────────────────────
-        var toggleBtn = document.createElement('button');
-        toggleBtn.className =
-            'ai-assistant-panel-bubble-action ' +
-            'ai-assistant-panel-bubble-action--more-toggle';
-        toggleBtn.type = 'button';
-        toggleBtn.setAttribute('aria-label', 'More actions');
-        toggleBtn.setAttribute('aria-expanded', 'false');
-        toggleBtn.setAttribute('aria-haspopup', 'true');
-        toggleBtn.innerHTML = ICONS.moreVert;
-        var moreLbl = document.createElement('span');
-        moreLbl.textContent = 'More';
-        toggleBtn.appendChild(moreLbl);
+        function close(keyboard) {
+            if (!menu) return;
+            var gone = menu;    // taking it away moves the keyboard, which closes it again
+            menu = null;
+            if (_openAnswerMenu === self) _openAnswerMenu = null;
+            toggle.setAttribute('aria-expanded', 'false');
+            if (keyboard) _giveKeyboard([toggle]);
+            gone.remove();
+        }
 
-        // ── Submenu (hidden by default via data-open="false") ─────────────
-        var menu = document.createElement('div');
-        menu.className = 'ai-assistant-panel-bubble-action-more-menu';
-        menu.setAttribute('role', 'menu');
-        menu.setAttribute('data-open', 'false');
-
-        // ── Quick model switcher — FIRST item when multi-model UI exists ────
-        // This is deliberately an inline disclosure inside the already
-        // boundary-aware answer menu, not a second floating popup.  It exposes
-        // a compact subset of the canonical runtime model list and delegates
-        // full editing/search to Model Configuration.
-        var quickMenu = _quickModelMenu(_cfg()), quickModels = quickMenu.models;
-        if (quickModels.length) {
-            menu.classList.add('ai-assistant-panel-bubble-action-more-menu--has-models');
-            var modelListId = 'ai-assistant-panel-bubble-model-list-' +
-                (shareOpts && isFinite(shareOpts.answerIndex)
-                    ? String(shareOpts.answerIndex)
-                    : _strHash(String(answerText || '')));
-            var modelToggle = document.createElement('button');
-            modelToggle.className =
-                'ai-assistant-panel-bubble-action ' +
-                'ai-assistant-panel-bubble-action--model-toggle';
-            modelToggle.type = 'button';
-            modelToggle.setAttribute('role', 'menuitem');
-            modelToggle.setAttribute('aria-expanded', 'false');
-            modelToggle.setAttribute('aria-controls', modelListId);
-            modelToggle.setAttribute('aria-label', 'Change model for the next message');
-            modelToggle.innerHTML = ICONS.switchModel;
-            var modelToggleLabel = document.createElement('span');
-            modelToggleLabel.textContent = 'Change model';
-            var modelChevron = document.createElement('span');
-            modelChevron.className = 'ai-assistant-panel-bubble-action-more-chevron';
-            modelChevron.setAttribute('aria-hidden', 'true');
-            modelChevron.innerHTML = ICONS.chevronDown;
-            modelToggle.appendChild(modelToggleLabel);
-            modelToggle.appendChild(modelChevron);
-            menu.appendChild(modelToggle);
-
-            var modelList = document.createElement('div');
-            modelList.className = 'ai-assistant-panel-bubble-model-list';
-            modelList.id = modelListId;
-            modelList.setAttribute('role', 'group');
-            modelList.setAttribute('aria-label', 'Try a different model');
-            modelList.setAttribute('data-open', 'false');
-            modelList.hidden = true;
-
-            var modelHeading = document.createElement('div');
-            modelHeading.className = 'ai-assistant-panel-bubble-model-heading';
-            modelHeading.textContent = 'Try a different model';
-            modelList.appendChild(modelHeading);
-
-            var activeQuickId = quickMenu.active;
-            // Every configured model, active one first, then a few of each
-            // provider; the last entry says how many there are in all.
-            //
-            // This kept the first six and dropped the rest in silence. With a
-            // twelve-model configuration the reader saw six and had no way to
-            // tell that from a six-model configuration -- the menu is titled
-            // "Try a different model" and was quietly answering "these six".
-            // Nothing distinguished the shown from the hidden either: the cut
-            // fell wherever the configured order happened to put it.
-            //
-            // Length is a scrolling problem, not a truncation problem. The
-            // list is height-clamped and scrolls, so a long configuration
-            // costs a scroll rather than six missing entries.
-            var quickDisplayModels = [];
-            var activeQuickModel = _findModel(quickModels, activeQuickId);
-            if (activeQuickModel) quickDisplayModels.push(activeQuickModel);
-            quickModels.forEach(function (candidate) {
-                if (!activeQuickModel || candidate.id !== activeQuickModel.id) {
-                    quickDisplayModels.push(candidate);
+        function open() {
+            if (_openAnswerMenu) _openAnswerMenu.close(false);
+            _openAnswerMenu = self;
+            menu = document.createElement('div');
+            menu.className = 'ai-assistant-panel-bubble-action-more-menu';
+            menu.setAttribute('role', 'menu');
+            _addModelChoice(menu, toggle, close);
+            if ('speechSynthesis' in window) {
+                if (!listen) {
+                    listen = _answerMenuEntry(ICONS.listen, 'Listen', 'Read this answer aloud', 'listen');
+                    listen.title = 'Listen \u2014 read answer aloud';
+                    listen.setAttribute('data-speech', 'false');
+                    listen.addEventListener('click', function () { _panelTTSToggle(listen, answer.text); });
                 }
-            });
-            quickDisplayModels.forEach(function (m) {
-                var modelBtn = document.createElement('button');
-                modelBtn.className = 'ai-assistant-panel-bubble-model-option';
-                modelBtn.type = 'button';
-                modelBtn.setAttribute('role', 'menuitemradio');
-                modelBtn.setAttribute('aria-checked', m.id === activeQuickId ? 'true' : 'false');
-                modelBtn.setAttribute('data-model-id', m.id);
-
-                var providerDot = document.createElement('span');
-                providerDot.className = 'ai-assistant-panel-bubble-model-provider';
-                providerDot.setAttribute('aria-hidden', 'true');
-                var providerColor = _providerColor(m.provider || '');
-                if (providerColor) providerDot.style.background = providerColor;
-                modelBtn.appendChild(providerDot);
-
-                var modelCopy = document.createElement('span');
-                modelCopy.className = 'ai-assistant-panel-bubble-model-copy';
-                var modelTitle = document.createElement('strong');
-                modelTitle.textContent = m.label || m.id;
-                var modelMeta = document.createElement('small');
-                var modelWire = String(m.model || m.id || '');
-                var providerLabel = _modelHint(m);
-                modelMeta.textContent = providerLabel && modelWire
-                    ? providerLabel + ' · ' + modelWire
-                    : (providerLabel || modelWire);
-                modelCopy.appendChild(modelTitle);
-                if (modelMeta.textContent) modelCopy.appendChild(modelMeta);
-                modelBtn.appendChild(modelCopy);
-
-                var selectedMark = document.createElement('span');
-                selectedMark.className = 'ai-assistant-panel-bubble-model-check';
-                selectedMark.setAttribute('aria-hidden', 'true');
-                selectedMark.innerHTML = ICONS.checkAns;
-                modelBtn.appendChild(selectedMark);
-
-                modelBtn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    if (_selectQuickModel(m.id)) {
-                        modelList.querySelectorAll('.ai-assistant-panel-bubble-model-option')
-                            .forEach(function (other) {
-                                other.setAttribute('aria-checked',
-                                    other.getAttribute('data-model-id') === m.id ? 'true' : 'false');
-                            });
-                    }
-                    _closeBubbleMoreWrapper(wrapper, false);
-                });
-                modelList.appendChild(modelBtn);
-            });
-
-            var configBtn = document.createElement('button');
-            configBtn.className =
-                'ai-assistant-panel-bubble-model-option ' +
-                'ai-assistant-panel-bubble-model-config';
-            configBtn.type = 'button';
-            configBtn.setAttribute('role', 'menuitem');
-            configBtn.innerHTML = ICONS.model;
-            var configCopy = document.createElement('span');
-            configCopy.className = 'ai-assistant-panel-bubble-model-copy';
-            var configTitle = document.createElement('strong');
-            configTitle.textContent = quickMenu.total > 6
-                ? 'View all ' + quickMenu.total + ' models…'
-                : 'Model configuration…';
-            var configMeta = document.createElement('small');
-            configMeta.textContent = 'Search, edit, or add models';
-            configCopy.appendChild(configTitle);
-            configCopy.appendChild(configMeta);
-            configBtn.appendChild(configCopy);
-            configBtn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                var opener = toggleBtn;
-                _closeBubbleMoreWrapper(wrapper, false);
-                try {
-                    _dispatchAssistantEvent(new CustomEvent(
-                        'ai-assistant-open-model-configuration',
-                        { detail: { opener: opener, source: 'answer-actions' } }
-                    ));
-                } catch (_) {}
-            });
-            modelList.appendChild(configBtn);
-            menu.appendChild(modelList);
-
-            modelToggle.addEventListener('click', function (e) {
-                e.stopPropagation();
-                var open = modelToggle.getAttribute('aria-expanded') !== 'true';
-                modelToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                modelList.setAttribute('data-open', open ? 'true' : 'false');
-                modelList.hidden = !open;
-                // Re-place the menu now that its content height has changed.
-                //
-                // The placement routine ran when the menu opened, with this
-                // list collapsed, and wrote a `max-height` for that content.
-                // Expanding the list made the menu taller than the bound it was
-                // given, so the new rows sat below a clamp computed before they
-                // existed. A disclosure that changes a bounded element's height
-                // has to tell whatever computed the bound.
-                var ownerMenu = modelList.closest &&
-                    modelList.closest('.ai-assistant-panel-bubble-action-more-menu');
-                if (ownerMenu) _positionBubbleMoreMenuWithinPanelBody(ownerMenu);
-                if (open) {
-                    // Selection can change from the header/footer or another
-                    // answer menu after this bubble was rendered. Refresh the
-                    // active checkmark from canonical runtime authority every
-                    // time the disclosure opens.
-                    var currentModels = _quickModelCandidates(_cfg());
-                    var currentId = _getActiveModelId(currentModels);
-                    modelList.querySelectorAll('.ai-assistant-panel-bubble-model-option[data-model-id]')
-                        .forEach(function (option) {
-                            option.setAttribute('aria-checked',
-                                option.getAttribute('data-model-id') === currentId ? 'true' : 'false');
-                        });
-                    var selected = modelList.querySelector(
-                        '.ai-assistant-panel-bubble-model-option[aria-checked="true"]'
-                    );
-                    if (selected && typeof selected.focus === 'function') {
-                        try { selected.focus({ preventScroll: true }); }
-                        catch (_) { try { selected.focus(); } catch (_e) {} }
-                    }
-                }
-                _schedulePinnedFeedbackPopupPosition();
-            });
-
-            modelList.addEventListener('keydown', function (e) {
-                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-                var items = Array.prototype.slice.call(
-                    modelList.querySelectorAll('button:not([disabled])')
-                );
-                if (!items.length) return;
-                e.preventDefault();
-                var idx = items.indexOf(document.activeElement);
-                if (e.key === 'Home') idx = 0;
-                else if (e.key === 'End') idx = items.length - 1;
-                else if (e.key === 'ArrowDown') idx = idx < 0 ? 0 : (idx + 1) % items.length;
-                else idx = idx < 0 ? items.length - 1 : (idx - 1 + items.length) % items.length;
-                items[idx].focus();
-            });
-        }
-
-        // ── Retry — follows the model switcher when available ─────────────
-        if (retryOpts && retryOpts.entry) {
-            (function (entry) {
-                var retryMenuBtn = document.createElement('button');
-                retryMenuBtn.className =
-                    'ai-assistant-panel-bubble-action ' +
-                    'ai-assistant-panel-bubble-action--retry';
-                retryMenuBtn.type = 'button';
-                retryMenuBtn.setAttribute('role', 'menuitem');
-                retryMenuBtn.setAttribute('aria-label', 'Ask this question again with the current context');
-                // Same correction as the user-bubble control: the question is
-                // re-sent, the request is rebuilt. "The same question" is true;
-                // "the same request" would not be.
-                retryMenuBtn.title = 'Ask again \u2014 the question is re-sent and the request is rebuilt from the current context';
-                // Swapped from ICONS.retry (single-arrow feather glyph) to the
-                // clearer two-arrow sync Octicon — see ICONS.syncRetry above.
-                retryMenuBtn.innerHTML = ICONS.syncRetry;
-                var retryMenuLbl = document.createElement('span');
-                retryMenuLbl.textContent = 'Retry';
-                retryMenuBtn.appendChild(retryMenuLbl);
-                retryMenuBtn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    _closeBubbleMoreWrapper(wrapper, true);
-                    _askAgain(entry);
-                });
-                menu.appendChild(retryMenuBtn);
-            }(retryOpts.entry));
-        }
-
-        // ── Listen (TTS) button inside the menu ───────────────────────────
-        // Only rendered when the Web Speech Synthesis API is available.
-        if ('speechSynthesis' in window) {
-            var listenBtn = document.createElement('button');
-            listenBtn.className =
-                'ai-assistant-panel-bubble-action ' +
-                'ai-assistant-panel-bubble-action--listen';
-            listenBtn.type = 'button';
-            listenBtn.setAttribute('role', 'menuitem');
-            listenBtn.setAttribute('data-speech', 'false');
-            listenBtn.setAttribute('aria-label', 'Read this answer aloud');
-            listenBtn.title = 'Listen — read answer aloud';
-            listenBtn.innerHTML = ICONS.listen;
-            var listenLbl = document.createElement('span');
-            listenLbl.textContent = 'Listen';
-            listenBtn.appendChild(listenLbl);
-            (function (btn, text) {
-                btn.addEventListener('click', function (e) {
-                    e.stopPropagation();   // don't bubble to global click-close
-                    _panelTTSToggle(btn, text);
-                });
-            }(listenBtn, answerText));
-            menu.appendChild(listenBtn);
-        }
-
-        // ── Share button (moved from flat action row into menu) ───────────
-        // Menu order: retry (first) | listen | share | bookmark | divider | More → Home
-        // Row order:  time | copy | 👍👎⌃ | more
-        // shareOpts is null for legacy/streaming paths that don't pass it.
-        if (shareOpts && shareOpts.text !== undefined) {
-            (function (opts) {
-                var shareMenuBtn = document.createElement('button');
-                shareMenuBtn.className = 'ai-assistant-panel-bubble-action';
-                shareMenuBtn.type = 'button';
-                shareMenuBtn.setAttribute('role', 'menuitem');
-                shareMenuBtn.setAttribute('aria-label', 'Share this answer');
-                shareMenuBtn.title = 'Share Q \u0026 A \u2014 send question + answer to another app or clipboard';
-                shareMenuBtn.innerHTML = ICONS.shareAns;
-                var shareMenuLbl = document.createElement('span');
-                shareMenuLbl.textContent = 'Share';
-                shareMenuBtn.appendChild(shareMenuLbl);
-                shareMenuBtn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    _shareAnswer(opts.text, opts.question, opts.bubble, shareMenuBtn, opts.answerIndex);
-                });
-                menu.appendChild(shareMenuBtn);
-            }(shareOpts));
-        }
-
-        // ── Bookmark — answer-scoped utility in the canonical answer menu ──
-        // Keep bookmark state beside the answer it belongs to rather than in
-        // the feedback popup. Persistence remains privacy-minimal: only the
-        // opaque marker is stored; raw question/answer text is never persisted.
-        var bubbleQuestion = '';
-        if (shareOpts && typeof shareOpts.question === 'string') {
-            bubbleQuestion = shareOpts.question;
-        } else if (retryOpts && typeof retryOpts.question === 'string') {
-            bubbleQuestion = retryOpts.question;
-        }
-        var bubbleAnswerIndex = shareOpts && isFinite(shareOpts.answerIndex)
-            ? Number(shareOpts.answerIndex)
-            : null;
-        var bookmarkId = _answerBookmarkId(answerText, bubbleQuestion);
-        var bookmarked = _isAnswerBookmarked(bookmarkId);
-        var bookmarkMenuBtn = document.createElement('button');
-        bookmarkMenuBtn.className =
-            'ai-assistant-panel-bubble-action ' +
-            'ai-assistant-panel-bubble-action--bookmark';
-        bookmarkMenuBtn.type = 'button';
-        bookmarkMenuBtn.setAttribute('role', 'menuitem');
-        bookmarkMenuBtn.setAttribute('data-marked', bookmarked ? 'true' : 'false');
-        bookmarkMenuBtn.setAttribute(
-            'aria-label',
-            bookmarked ? 'Remove bookmark from this answer' : 'Bookmark this answer'
-        );
-        bookmarkMenuBtn.innerHTML = ICONS.bookmark;
-        var bookmarkMenuLbl = document.createElement('span');
-        bookmarkMenuLbl.textContent = bookmarked ? 'Remove bookmark' : 'Bookmark answer';
-        bookmarkMenuBtn.appendChild(bookmarkMenuLbl);
-        bookmarkMenuBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            var next = bookmarkMenuBtn.getAttribute('data-marked') !== 'true';
-            if (!_setAnswerBookmarked(bookmarkId, next)) {
-                showNotification('Bookmark could not be saved in this browser.', true);
-                return;
+                menu.appendChild(listen);
             }
-            bookmarkMenuBtn.setAttribute('data-marked', next ? 'true' : 'false');
-            bookmarkMenuBtn.setAttribute(
-                'aria-label',
-                next ? 'Remove bookmark from this answer' : 'Bookmark this answer'
-            );
-            bookmarkMenuLbl.textContent = next ? 'Remove bookmark' : 'Bookmark answer';
-        });
-        menu.appendChild(bookmarkMenuBtn);
-
-        // ── Secondary disclosure — global navigation only ─────────────────
-        // This is an inline disclosure inside the existing answer menu, not a
-        // second floating popup. It keeps the answer menu boundary coordinator
-        // authoritative on narrow panels and short mobile/tablet heights.
-        var secondarySep = document.createElement('div');
-        secondarySep.className = 'ai-assistant-panel-bubble-action-more-sep';
-        secondarySep.setAttribute('aria-hidden', 'true');
-        menu.appendChild(secondarySep);
-
-        var secondaryId = 'ai-assistant-panel-bubble-more-secondary-' +
-            (bubbleAnswerIndex !== null ? String(bubbleAnswerIndex) : _strHash(String(answerText || '')));
-        var secondaryToggle = document.createElement('button');
-        secondaryToggle.className =
-            'ai-assistant-panel-bubble-action ' +
-            'ai-assistant-panel-bubble-action--secondary-toggle';
-        secondaryToggle.type = 'button';
-        secondaryToggle.setAttribute('role', 'menuitem');
-        secondaryToggle.setAttribute('aria-expanded', 'false');
-        secondaryToggle.setAttribute('aria-controls', secondaryId);
-        secondaryToggle.setAttribute('aria-label', 'More answer actions');
-        secondaryToggle.innerHTML = ICONS.overflowV;
-        var secondaryLabel = document.createElement('span');
-        secondaryLabel.textContent = 'More';
-        var secondaryChevron = document.createElement('span');
-        secondaryChevron.className = 'ai-assistant-panel-bubble-action-more-chevron';
-        secondaryChevron.setAttribute('aria-hidden', 'true');
-        secondaryChevron.innerHTML = ICONS.chevronDown;
-        secondaryToggle.appendChild(secondaryLabel);
-        secondaryToggle.appendChild(secondaryChevron);
-        menu.appendChild(secondaryToggle);
-
-        var secondaryBody = document.createElement('div');
-        secondaryBody.className = 'ai-assistant-panel-bubble-action-more-secondary';
-        secondaryBody.id = secondaryId;
-        secondaryBody.setAttribute('role', 'group');
-        secondaryBody.setAttribute('aria-label', 'Additional answer actions');
-        secondaryBody.setAttribute('data-open', 'false');
-        secondaryBody.hidden = true;
-
-        var homeMenuBtn = document.createElement('button');
-        homeMenuBtn.className =
-            'ai-assistant-panel-bubble-action ' +
-            'ai-assistant-panel-bubble-action--home';
-        homeMenuBtn.type = 'button';
-        homeMenuBtn.setAttribute('role', 'menuitem');
-        homeMenuBtn.setAttribute('aria-label', 'Open AI Assistant Home');
-        homeMenuBtn.innerHTML = ICONS.home;
-        var homeMenuLbl = document.createElement('span');
-        homeMenuLbl.textContent = 'Home';
-        homeMenuBtn.appendChild(homeMenuLbl);
-        homeMenuBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            _closeBubbleMoreWrapper(wrapper, false);
-            var handled = false;
-            try {
-                var homeEvent = new CustomEvent('ai-assistant-open-home', {
-                    cancelable: true,
-                    detail: { source: 'answer-actions', answerIndex: bubbleAnswerIndex }
-                });
-                handled = _dispatchAssistantEvent(homeEvent) === false;
-            } catch (_) {}
-            if (!handled) {
-                showNotification('Home workspace is not configured yet.', false);
-            }
-        });
-        secondaryBody.appendChild(homeMenuBtn);
-        menu.appendChild(secondaryBody);
-
-        function _setBubbleSecondaryOpen(open) {
-            secondaryToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            secondaryBody.setAttribute('data-open', open ? 'true' : 'false');
-            secondaryBody.hidden = !open;
-            if (open) _schedulePinnedFeedbackPopupPosition();
-        }
-
-        secondaryToggle.addEventListener('click', function (e) {
-            e.stopPropagation();
-            _setBubbleSecondaryOpen(secondaryToggle.getAttribute('aria-expanded') !== 'true');
-        });
-
-        // ── Toggle click handler ──────────────────────────────────────────
-        toggleBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            var isOpen = menu.getAttribute('data-open') === 'true';
-            if (isOpen) {
-                _closeBubbleMoreWrapper(wrapper, false);
-                return;
-            }
+            var share = _answerMenuEntry(ICONS.shareAns, 'Share', 'Share this answer');
+            share.title = 'Share Q & A \u2014 send question + answer to another app or clipboard';
+            share.addEventListener('click', function () {
+                _shareAnswer(answer.text, answer.question, answer.bubble, share, answer.answerIndex);
+            });
+            menu.appendChild(share);
+            _addBookmark(menu, answer.text, answer.question || '');
             menu.setAttribute('data-open', 'true');
-            toggleBtn.setAttribute('aria-expanded', 'true');
+            toggle.setAttribute('aria-expanded', 'true');
+            wrapper.appendChild(menu);
             _ensureFeedbackPopupBoundaryObservers();
             _positionBubbleMoreMenuWithinPanelBody(menu);
-        });
+        }
 
-        // Keyboard focus is still a useful secondary dismissal signal.  The
-        // delegated pointerdown controller above is the touch/pointer authority.
-        wrapper.addEventListener('focusout', function (e) {
-            if (!wrapper.contains(e.relatedTarget)) {
-                _closeBubbleMoreWrapper(wrapper, false);
-            }
+        toggle.addEventListener('click', function () { if (menu) close(false); else open(); });
+        // Going on by Tab closes it. A press does not name where the keyboard goes
+        // in every browser; those are seen by _bindAnswerMenuDismiss().
+        wrapper.addEventListener('focusout', function (event) {
+            if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) close(false);
         });
-
-        wrapper.appendChild(toggleBtn);
-        wrapper.appendChild(menu);
         return wrapper;
     }
 
@@ -21672,9 +21305,7 @@
     // mobile keyboard changes the visual layout.  Keep one shared coordinator so
     // a long conversation does not install resize/scroll handlers per answer.
     // Answer bookmarks are deliberately privacy-minimal.  Persistence stores
-    // only opaque content fingerprints, never question/answer text.  The future
-    // Home workspace can resolve those markers against conversation records it
-    // already owns instead of creating a second content store here.
+    // only opaque content fingerprints, never question/answer text.
     var _ANSWER_BOOKMARKS_KEY = 'ai-assistant-answer-bookmarks-v1';
     var _ANSWER_BOOKMARKS_MAX = 500;
 
@@ -48738,7 +48369,7 @@
             userActs.appendChild(_buildBubbleTimeEl(ts));
 
             // Retry — immediate resend of this exact question, no editing.
-            // _askAgain is the one way to do it, here and in the menu of an answer.
+            // _askAgain is the one way to do it, and this the one place.
             var userRetryBtn = document.createElement('button');
             userRetryBtn.type = 'button';
             userRetryBtn.className = 'ai-assistant-panel-bubble-action ai-assistant-panel-bubble-action--retry';
@@ -48848,22 +48479,11 @@
             if (role === 'error') _appendModelChoice(actions);
 
             // ── Quick-rate 👍 👎 (always visible — mobile-first, see CSS D4-c) ──
-            // Row order: time | copy | 👍👎⌃ | more(answer utilities + Home disclosure)
+            // Row order: time | copy | 👎👍⌃ | more
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
             if (fbkFloat) actions.appendChild(fbkFloat);
 
-            // ── "⋯ More ▾" canonical answer menu
-            // Retry stays first; Bookmark and Home navigation remain contextual here.
-            var moreWrapper = _buildBubbleMore(text, {
-                text:        text,
-                question:    retryQ,
-                bubble:      bubble,
-                answerIndex: answerIndex,
-            }, {
-                question: retryQ,
-                entry: asked,
-            });
-            actions.appendChild(moreWrapper);
+            actions.appendChild(_buildBubbleMore({ text: text, question: retryQ, bubble: bubble, answerIndex: answerIndex }));
 
             body.appendChild(actions);
 

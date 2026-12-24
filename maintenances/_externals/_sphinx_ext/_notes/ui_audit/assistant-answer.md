@@ -19,7 +19,7 @@
 | Very long words, long lines of code, Arabic, Japanese | ok |
 | Hide section / Show section | ok |
 | Copy code | `_sphinx_ai_assistant/copy-says-done-when-nothing-was-copied.md` |
-| Download code | `_sphinx_ai_assistant/an-answer-has-too-many-controls.md` |
+| Download code | ok |
 | Line numbers | `_sphinx_ai_assistant/line-numbers-do-not-match-the-code.md` |
 | Preview of a long file inside the answer | ok |
 | Card of a snippet: preview, download | ok |
@@ -42,7 +42,7 @@
 | Listen | not tested: needs a voice, belongs to the area assistant-voice |
 | Share this answer | `_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md`, `_sphinx_ai_assistant/copy-says-done-when-nothing-was-copied.md` |
 | Bookmark this answer | `_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md` |
-| More, Home | `_sphinx_ai_assistant/an-answer-has-too-many-controls.md` |
+| More | ok |
 | Buttons under an answer that failed | ok |
 
 ## Suggestions

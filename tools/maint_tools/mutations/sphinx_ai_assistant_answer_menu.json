@@ -1,0 +1,131 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_answer_menu"
+ ],
+ "mutations": [
+  {
+   "label": "the menu stays in the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            gone.remove();\n        }\n\n        function open() {\n            if (_openAnswerMenu)",
+   "new": "        }\n\n        function open() {\n            if (_openAnswerMenu)"
+  },
+  {
+   "label": "two menus at a time",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            if (_openAnswerMenu) _openAnswerMenu.close(false);\n",
+   "new": ""
+  },
+  {
+   "label": "a press elsewhere leaves it open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (_openAnswerMenu && !_openAnswerMenu.wrapper.contains(event.target)) _openAnswerMenu.close(false);",
+   "new": ""
+  },
+  {
+   "label": "a press inside closes it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (_openAnswerMenu && !_openAnswerMenu.wrapper.contains(event.target))",
+   "new": "if (_openAnswerMenu)"
+  },
+  {
+   "label": "a listener for each answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (_answerMenuDismissBound) return;\n",
+   "new": ""
+  },
+  {
+   "label": "a press inside closes it in some browsers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) close(false);",
+   "new": "if (!wrapper.contains(event.relatedTarget)) close(false);"
+  },
+  {
+   "label": "Tab leaves it open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) close(false);",
+   "new": ""
+  },
+  {
+   "label": "closed twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            var gone = menu;    // taking it away moves the keyboard, which closes it again\n            menu = null;\n",
+   "new": "            var gone = menu;\n"
+  },
+  {
+   "label": "the button says that it is open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            toggle.setAttribute('aria-expanded', 'false');\n            if (keyboard)",
+   "new": "            if (keyboard)"
+  },
+  {
+   "label": "the used model is somewhere",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(used ? [used] : []).concat(quick.models.filter(function (m) { return m !== used; }))",
+   "new": "quick.models"
+  },
+  {
+   "label": "the used model twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "quick.models.filter(function (m) { return m !== used; })",
+   "new": "quick.models"
+  },
+  {
+   "label": "only six models",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "quick.models.filter(function (m) { return m !== used; })",
+   "new": "quick.models.slice(0, 5).filter(function (m) { return m !== used; })"
+  },
+  {
+   "label": "no model is marked",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "m === used ? 'true' : 'false'",
+   "new": "'false'"
+  },
+  {
+   "label": "the unfolded list is not placed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            _positionBubbleMoreMenuWithinPanelBody(menu);\n            if (unfold)",
+   "new": "            if (unfold)"
+  },
+  {
+   "label": "the keyboard stays at the fold",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (unfold) _giveKeyboard([list.querySelector('[aria-checked=\"true\"]')]);",
+   "new": ""
+  },
+  {
+   "label": "the keyboard is lost after a choice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_selectQuickModel(m.id); close(true);",
+   "new": "_selectQuickModel(m.id); close(false);"
+  },
+  {
+   "label": "Listen forgets that it speaks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "                if (!listen) {",
+   "new": "                if (true) {"
+  },
+  {
+   "label": "a bookmark is not known",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        show(_isAnswerBookmarked(id));",
+   "new": "        show(false);"
+  },
+  {
+   "label": "a bookmark that was not kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (_setAnswerBookmarked(id, next)) show(next);\n            else show",
+   "new": "if (_setAnswerBookmarked(id, next) || true) show(next);\n            else show"
+  }
+ ]
+}

@@ -29,7 +29,7 @@ where the problem is, the question and its context are ready, and the page stays
 | Head: handle, title, new, full page, smaller, more, close (P). | Menu, new, export with an arrow, smaller, larger, close: more than our own rule of four. | Export goes into the menu. A step of its own, after the list of chats. |
 | Work is one folded line: "Thought and used 2 tools" (P). | The same: "Worked for 2s", and inside what was sent to whom. | Keep. |
 | The answer: what failed, the line that proves it as a quote, what kind of failure it is, what to do (P). | Free text of the model. | Try it as an instruction for "Explain" questions, with real models, before it is promised. |
-| Below an answer: two thumbs, information, copy, time (P). | Copy, two thumbs, an arrow, **More**, time. | Close already. The rest: `an-answer-has-too-many-controls.md`. |
+| Below an answer: two thumbs, information, copy, time (P). | Copy, two thumbs, an arrow, **More**, time. | Close already. **More** holds the rest, and is built when it is opened. |
 | **Suggested next step**: two choices with a reason, one of them "Not now" (P). | Nothing after an answer. | Later, only for what the panel can really do, never sent by itself. |
 | The same chat is a small panel and a full page (P). | Larger and smaller, with the same content. | Keep. |
 | Details behind the title: state, tokens, how full the memory is, cost, "Only visible to you" (P). | What was sent is in each answer; how full the memory is, nowhere. | Later: one line in the menu, "This chat: 6 % of the model's memory". Only with a number the service gives. |

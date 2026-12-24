@@ -2312,18 +2312,10 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
  * Architecture (data-first, JS-minimal):
  *   • .ai-assistant-panel-bubble-action-more  — wrapper, relative position anchor
  *   • .ai-assistant-panel-bubble-action--more-toggle — the "⋯ More" button
- *   • .ai-assistant-panel-bubble-action-more-menu — hidden submenu
- *
- * Visibility contract:
- *   [data-open="false"] (default) → menu hidden
- *   [data-open="true"]            → menu visible (JS sets attribute)
+ *   • .ai-assistant-panel-bubble-action-more-menu — there while it is open
  *
  * The menu floats above the action row (bottom: 100%) so it never overlaps
  * the bubble text.  z-index matches the panel's own z-index to stay on top.
- *
- * Extension contract: future actions (Translate, TTS language picker, …)
- * are added as new buttons inside .ai-assistant-panel-bubble-action-more-menu
- * without any CSS changes — the layout is flex-column and grows automatically.
  */
 
 .ai-assistant-panel-bubble-action-more {
@@ -2511,29 +2503,10 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     height: 0.9rem;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #68707a));
 }
-/* Run 89: contextual utilities live in the canonical answer-action menu.
- * Bookmark is answer-scoped and immediately visible; Home is a lower-frequency
- * global destination disclosed inline under a second-level More row.  Keep this
- * inline instead of spawning another floating submenu so the existing panel-body
- * boundary coordinator remains the single positioning authority. */
-.ai-assistant-panel-bubble-action-more-sep {
-    height: 1px;
-    margin: 0.18rem 0.2rem;
-    background: var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
-}
-
 .ai-assistant-panel-bubble-action--bookmark[data-marked="true"] {
     color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
 }
 
-.ai-assistant-panel-bubble-action--secondary-toggle {
-    gap: 0.42rem;
-}
-.ai-assistant-panel-bubble-action--secondary-toggle > span:not(.ai-assistant-panel-bubble-action-more-chevron) {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: left;
-}
 .ai-assistant-panel-bubble-action-more-chevron {
     display: inline-flex;
     align-items: center;
@@ -2546,27 +2519,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     height: 0.7rem;
     transition: transform 0.15s ease;
 }
-.ai-assistant-panel-bubble-action--secondary-toggle[aria-expanded="true"]
-    .ai-assistant-panel-bubble-action-more-chevron svg {
-    transform: rotate(180deg);
-}
-
-.ai-assistant-panel-bubble-action-more-secondary {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    margin: 0.05rem 0 0.05rem 0.45rem;
-    padding: 0.08rem 0 0.08rem 0.35rem;
-    border-left: 2px solid var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
-}
-.ai-assistant-panel-bubble-action-more-secondary[hidden] {
-    display: none !important;
-}
-.ai-assistant-panel-bubble-action-more-secondary
-    .ai-assistant-panel-bubble-action {
-    padding-left: 0.42rem;
-}
-
 @media (pointer: coarse) {
     .ai-assistant-panel-bubble-action-more-menu
         .ai-assistant-panel-bubble-action {

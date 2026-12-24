@@ -424,6 +424,36 @@ The numbers began beside the name of the language and were one too many (until 2
 
 </details>
 
+<details><summary><code>answer.menu-is-built-when-opened</code> (normal) The menu of an answer is in the page only while it is open, and knows the model that is used</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → there are 0 of `.ai-assistant-panel-bubble-action-more-menu`
+8. Press the button **More actions**
+9. Wait 0.3 s
+10. → there are 1 of `.ai-assistant-panel-bubble-action-more-menu`
+11. → `.ai-assistant-panel-bubble-action-more-menu .ai-assistant-panel-bubble-action--retry` is not visible
+12. Press the key `Enter`
+13. Wait 0.3 s
+14. Press the key `ArrowDown`
+15. Press the key `Enter`
+16. Wait 0.4 s
+17. → there are 0 of `.ai-assistant-panel-bubble-action-more-menu`
+18. → the keyboard is in the button **More actions**
+19. Press the button **More actions**
+20. Wait 0.3 s
+21. Press the key `Enter`
+22. Wait 0.3 s
+23. → `.ai-assistant-panel-bubble-model-option[aria-checked='true']` says `demo/short`
+
+</details>
+
 <details><summary><code>answer.rating-is-private-first</code> (edge) A thumb alone sends nothing, "Send" sends that one</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
@@ -879,7 +909,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 8. Wait 0.4 s
 9. → the keyboard is in the menuitem **Change model for the next message**
 10. Press the key `End`
-11. → the keyboard is in the menuitem **More answer actions**
+11. → the keyboard is in the menuitem **Bookmark this answer**
 12. Press the key `ArrowDown`
 13. → the keyboard is in the menuitem **Change model for the next message**
 14. Press the key `Escape`
