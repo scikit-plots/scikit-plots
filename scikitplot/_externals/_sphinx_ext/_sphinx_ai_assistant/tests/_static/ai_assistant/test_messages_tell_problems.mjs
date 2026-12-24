@@ -11,7 +11,7 @@ const t = (name, got, want = true) => { if (JSON.stringify(got) === JSON.stringi
 /** The arguments of every call of *name*, as written. */
 function calls(name, text = src) {
   const found = [];
-  for (const { index } of text.matchAll(new RegExp('(?<![\\w.])' + name.replace(/[()?]/g, '\\$&') + '\\(', 'g'))) {
+  for (const { index } of text.matchAll(new RegExp('(?<![\\w.])' + name + '\\(', 'g'))) {
     if (text.slice(0, index).endsWith('function ')) continue;
     let i = index + name.length + 1, depth = 1, quote = '', from = i; const args = [];
     for (; depth; i++) {
