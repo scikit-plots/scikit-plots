@@ -1,0 +1,2 @@
+- A press on a question of *Continue Learning* opens its answer, written by AI from the texts and sources of that page. Readers can ask
+  their own questions, ask on, and keep an answer as Markdown or a bookmark. A link to an answer asks no model by itself.

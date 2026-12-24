@@ -680,6 +680,72 @@ End`
 
 </details>
 
+<details><summary><code>learn.answer</code> (normal) Press a question, read its answer, ask on, and come back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. → 0 request(s) went to the chat service since the page was opened
+3. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
+4. → `.learn-answer h1` is visible
+5. → `.learn-answer` says `Nobody has checked it.`
+6. → the address contains `#ask=`
+7. → 1 request(s) went to the chat service since the page was opened
+8. → what went to the chat service contains `How is a prior distribution chosen`
+9. → `[data-section=summary]` is not visible
+10. Type into the field **Ask the next question**: `What changes with little data?`
+11. Press `:nth-match(.learn-answer .learn-answer-ask button, 2)`
+12. → there are 2 of `.learn-answer-turn`
+13. → 2 request(s) went to the chat service since the page was opened
+14. Reload the page
+15. → there are 2 of `.learn-answer-turn`
+16. → 2 request(s) went to the chat service since the page was opened
+17. Press the link **← Back to Bayesian Regression**
+18. → `[data-section=continue-learning] .learn-question` is visible
+19. → `.learn-answer` is not visible
+
+</details>
+
+<details><summary><code>learn.answer-keep</code> (normal) Keep an answer: file, copy, bookmark, another version, delete</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
+3. Press `.learn-answer >> text=Markdown`
+4. → a file named `.*md` was saved
+5. Press `.learn-answer >> text=Copy text`
+6. → the clipboard holds `Nobody has checked it.`
+7. Press `.learn-answer >> text=Write again`
+8. → `.learn-answer-version` is visible
+9. → 2 request(s) went to the chat service since the page was opened
+10. Press `.learn-answer >> text=Bookmark`
+11. → `.learn-answer-says` says `It is in your bookmarks`
+12. Open the page *bookmarks*
+13. Press the link **How is a prior distribution chosen…**
+14. → there are 1 of `.learn-answer-turn`
+15. Press `.learn-answer >> text=Delete…`
+16. → there are 1 of `.learn-answer-turn`
+17. Press `.learn-answer >> text=Delete…`
+18. → the button **Write the answer** is visible
+19. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.answer-own</code> (normal) Ask a question of your own</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-section=continue-learning] .learn-answer-ask button`
+3. → 0 request(s) went to the chat service since the page was opened
+4. Type into the field **Ask your own question about this page**: `sample:table`
+5. Press the key `Enter`
+6. → there are 2 of `.learn-answer-table td`
+7. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
 <details><summary><code>learn.empty-form</code> (edge) Generate without any input says what is missing</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
@@ -953,6 +1019,21 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.answer-no-service</code> (edge) A site without an AI service: the question can be copied</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+The public template has no AI service.
+
+1. Open the page *a topic*
+2. → `[data-section=continue-learning] .learn-answer-ask` is not visible
+3. Press `:nth-match(.learn-question, 1)`
+4. → `.learn-answer` says `This site has no AI service`
+5. Press the button **Copy question**
+6. → the clipboard holds `About this page:`
+
+</details>
+
 <details><summary><code>learn.publish-refused</code> (failure) GitHub refuses the publication: the draft stays and the button says why</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
@@ -1150,6 +1231,22 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.answer-fails</code> (failure) No model answers: the question stays and can be asked again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Let the chat service answer `503`
+3. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
+4. → `.learn-answer [role=alert]` is visible
+5. Press `.learn-answer >> text=Copy question`
+6. → the clipboard holds `How is a prior distribution chosen`
+7. Let every service answer normally again
+8. Press the button **Try again**
+9. → `.learn-answer h1` is visible
+
+</details>
+
 <details><summary><code>learn.hostile-draft</code> (hostile) A draft with scripts and tracking pictures is only text</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
@@ -1222,5 +1319,20 @@ Drafts become pull requests in a public repository.
 5. Press the button **Send feedback**
 6. → `[data-section=summary] [data-rating-status]` says `looks like it holds a GitHub token`
 7. → the field **Optional details…** holds `my key`
+
+</details>
+
+<details><summary><code>learn.answer-hostile</code> (hostile) What a model writes stays text</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-section=continue-learning] [data-generate]`
+3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
+4. Press the menuitem **demo/hostile…**
+5. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
+6. → `.learn-answer-turn` says `End of the answer.`
+7. → there are 0 of `.learn-answer-turn img`
+8. → there are 0 of `.learn-answer-turn a`
 
 </details>

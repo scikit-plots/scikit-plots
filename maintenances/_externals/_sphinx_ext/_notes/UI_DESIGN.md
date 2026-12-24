@@ -61,6 +61,13 @@ asks for something else.
   play in its place (#1396) told nobody anything and was taken back.
 - The frame loads with the page, so rule 8 does not apply to it. An author who wants less tracking has `:privacy_mode:`.
 
+### A question of Continue Learning
+
+- A press opens the answer and starts it: no second button. Opening, sharing or reloading its address asks nobody.
+- The answer takes the place of the page, with a way back to the question. It has a title, headings, the sources of the
+  page, and says that nobody has checked it. Its last part names what the page does not say.
+- A failure keeps the question and every answer above it, and offers *Try again*, another model, and a copy.
+
 ### A rating
 
 - One bar for a text of AI Learn and for the end of a page: the question, two thumbs with their numbers, an arrow, the total.
