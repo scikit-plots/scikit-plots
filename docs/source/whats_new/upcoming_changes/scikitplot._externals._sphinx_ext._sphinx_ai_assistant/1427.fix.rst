@@ -1,0 +1,2 @@
+- On a tablet or a phone the small buttons of the assistant are easier to press:
+  the area around each one belongs to it too. They look the same as before.
