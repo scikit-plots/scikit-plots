@@ -74,7 +74,7 @@ code to become anything else.
     topic has *Compare models through explicit assumptions* and *Validate probability outputs before using them for
     decisions*, also the barn owl.
   - A book on a shelf is refused as a source: `error: a source needs --url`.
-  - A table and check boxes are shown as signs: `a-table-in-a-text-is-shown-as-signs.md`.
+  - A table and check boxes are shown since the same day. A box shows what the text says; ticking it is phase 2.
 
 ## Root cause / current understanding
 

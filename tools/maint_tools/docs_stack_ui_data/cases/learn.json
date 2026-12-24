@@ -1202,6 +1202,29 @@
    ]
   },
   {
+   "id": "learn.section-table",
+   "title": "A draft shows the table that the model wrote",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: [data-generate]",
+    "fill | css: [data-section-ai-instructions] | sample:table",
+    "click | css: [data-section-ai-run]",
+    "says | css: [data-section-ai-status] | AI draft ready",
+    "count | css: .learn-section[data-state=ai-draft] .learn-table td | 2",
+    "readable | css: .learn-section[data-state=ai-draft] .learn-prose",
+    "sent-text | chat | a table (cells between bars",
+    "reload",
+    "count | css: .learn-section[data-state=ai-draft] .learn-table td | 2",
+    "sent | chat | 1"
+   ]
+  },
+  {
    "id": "learn.section-desk",
    "title": "A section gets its desk when it is opened, and two can be written side by side",
    "kind": "normal",
@@ -1563,7 +1586,7 @@
     "sent | chat | 0",
     "fill | label: Your own question, or a direction for new questions | sample:table",
     "press | Enter",
-    "count | css: .learn-answer-table td | 2",
+    "count | css: .learn-answer .learn-table td | 2",
     "sent | chat | 1"
    ]
   },

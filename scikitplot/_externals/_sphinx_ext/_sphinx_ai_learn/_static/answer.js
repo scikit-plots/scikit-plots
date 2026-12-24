@@ -90,52 +90,15 @@
 
   // How an answer looks ---------------------------------------------------------------------
 
-  /** Words with **bold**, `code` and the numbers of sources; everything else stays text. */
-  function inline(node, words, used) {
-    for (const part of words.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\[\d{1,2}\])/)) {
-      const number = /^\[(\d+)\]$/.exec(part), source = number && used[Number(number[1]) - 1];
-      if (source) {
-        const href = webAddress(source.url), mark = make(href ? 'a' : 'span', 'learn-answer-source', part);
-        if (href) mark.href = href;
-        mark.title = source.title;
-        node.append(mark);
-      } else if (/^\*\*.+\*\*$/.test(part)) node.append(make('strong', '', part.slice(2, -2)));
-      else if (/^`.+`$/.test(part)) node.append(make('code', '', part.slice(1, -1)));
-      else if (part) node.append(part);
-    }
-    return node;
-  }
-  const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
-  /** A table when its lines are one, otherwise its lines as they came. */
-  function table(lines, used) {
-    const head = cells(lines[0]), rows = lines.slice(2).map(cells);
-    if (lines.length < 3 || !/^[\s|:-]+$/.test(lines[1]) || rows.some(row => row.length !== head.length)) return make('pre', '', lines.join('\n'));
-    const node = make('table'), top = make('thead'), body = make('tbody'), box = make('div', 'learn-answer-table');
-    const line = (tag, row) => { const tr = make('tr'); tr.append(...row.map(cell => inline(make(tag), cell, used))); return tr; };
-    top.append(line('th', head)); body.append(...rows.map(row => line('td', row)));
-    node.append(top, body); box.append(node);
-    return box;
-  }
-  function blocks(body, used) {
-    const nodes = [];
-    // Code first: a comment in it is no heading, and a pipe no table.
-    for (const part of body.replace(/\r\n/g, '\n').split(/^([ \t]*```.*\n(?:[\s\S]*?\n)?[ \t]*```[ \t]*$|#{1,4} .+|(?:[ \t]*\|.*(?:\n|$))+)/m)) {
-      const heading = /^#{1,4} +(.+)/.exec(part), code = /^[ \t]*```.*\n([\s\S]*?)\n?[ \t]*```[ \t]*$/.exec(part);
-      if (code) { const box = make('pre'); box.append(make('code', '', code[1])); nodes.push(box); }
-      else if (heading) nodes.push(inline(make('h2'), heading[1].trim(), used));
-      else if (/^[ \t]*\|/.test(part)) nodes.push(table(part.trim().split('\n'), used));
-      else {
-        for (const [kind, first, items] of ai.textBlocks(part)) {
-          if (kind === 'text') { nodes.push(inline(make('p'), items[0], used)); continue; }
-          const list = make(kind === 'bullets' ? 'ul' : 'ol');
-          if (first > 1) list.start = first;
-          list.append(...items.map(item => inline(make('li'), item, used)));
-          nodes.push(list);
-        }
-      }
-    }
-    return nodes;
-  }
+  /** Words of an answer, with the numbers of its sources as links. */
+  const numbered = used => words => words.split(/(\[\d{1,2}\])/).filter(Boolean).map(part => {
+    const source = /^\[\d+\]$/.test(part) && used[Number(part.slice(1, -1)) - 1];
+    if (!source) return part;
+    const href = webAddress(source.url), mark = make(href ? 'a' : 'span', 'learn-answer-source', part);
+    if (href) mark.href = href;
+    mark.title = source.title;
+    return mark;
+  });
   /** The title and the text of a reply. */
   function read(reply, question) {
     const words = reply.trim().replace(/^```\w*\n([\s\S]*?)\n?```$/, '$1').trim(), title = /^#+ +(.+)\n?/.exec(words);
@@ -229,7 +192,9 @@
   function answered(turn, first, used) {
     const node = make('article', 'learn-answer-turn');
     if (!first) node.append(make('p', 'learn-answer-question', turn.question));
-    node.append(make(first ? 'h1' : 'h2', 'learn-answer-title', turn.title), make('p', 'learn-meta', madeWith(turn)), ...blocks(turn.body, used));
+    const body = make('div');
+    window.AI_LEARN_TEXT.render(body, turn.body, {heading: 'h2', plain: numbered(used)});
+    node.append(make(first ? 'h1' : 'h2', 'learn-answer-title', turn.title), make('p', 'learn-meta', madeWith(turn)), body);
     if (turn.cut) node.append(make('p', 'learn-answer-problem', 'The end of this answer is missing: the model reached its length limit.'));
     return node;
   }

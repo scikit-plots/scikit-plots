@@ -221,7 +221,9 @@
         function sectionView(s, section) {
             const block = node("section", null, "la-section");
             block.id = instance + "-" + s.id + "-" + section.id;
-            block.append(node("h3", section.title), node("div", section.body, "la-body"));
+            const body = node("div", null, "la-body");
+            window.AI_LEARN_TEXT.render(body, section.body);
+            block.append(node("h3", section.title), body);
             section.citations.forEach(c => {
                 const ref = node("p", null, "la-citation");
                 ref.append(linkSubject(c.source_id), document.createTextNode(" — " + c.locator));

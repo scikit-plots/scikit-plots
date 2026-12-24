@@ -19,7 +19,7 @@
 <ol>
 {% for row in generations %}
 <li>{% if row.published %}{{ who(row) }} · {{ row.votes.total }} · published{% else %}<details><summary>{{ who(row) }} · {{ row.votes.total }}</summary>
-{% for kind, first, parts in row.blocks %}{% if kind == 'text' %}<p>{{ parts[0]|e }}</p>{% else %}<{{ 'ul' if kind == 'bullets' else 'ol start="%d"' % first }}>{% for part in parts %}<li>{{ part|e }}</li>{% endfor %}</{{ 'ul' if kind == 'bullets' else 'ol' }}>{% endif %}{% endfor %}
+{{ row.html }}
 </details>{% endif %}</li>
 {% endfor %}
 </ol></details>

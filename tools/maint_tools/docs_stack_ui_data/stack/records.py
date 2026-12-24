@@ -13,7 +13,7 @@ there: the newest topic, a category that no other topic has (``poisonous``), and
 title from right to left. Two videos and two whiteboards make the other kinds of
 lists; one title is a word wider than a phone. The videos belong to the topic *Yew*.
 
-*stores* keeps its files outside the site, as ``ai_learn_media_store`` allows. The
+*stores* has an inventory as the text of its topic. It keeps its files outside the site, as ``ai_learn_media_store`` allows. The
 first place of its recordings and its picture does not exist, so they can come only
 from the copy; one recording is nowhere.
 
@@ -99,6 +99,25 @@ STORES = {"audio": ["../nowhere", "/_static/media"], "video": ["/_static/media",
           "image": ["../nowhere", "/_static/media"]}
 
 
+#: A text with every mark that a text can have, and a table that is wider than a phone.
+STOCK = """Everything on **Shelf A**. Write the day into `last count`.
+
+| Item | Number | In stock | Wanted | Place | Last count |
+|---|---|--:|--:|---|---|
+| Cordless drill | WS-014 | 2 | 2 | A1 | 2026-12-01 |
+| Screw clamp, 300 mm | WS-022 | 14 | 20 | A3 | 2026-12-01 |
+| <img src=x onerror="window.__canary=1"> | WS-031 | 5 | 12 | A4 | 2026-11-02 |
+
+## To order
+
+- [x] Six screw clamps
+- [ ] Seven pairs of safety glasses
+
+```
+order --item WS-022  # a comment, no heading
+```"""
+
+
 def tone(seconds=3):
     """Return a sound that needs no file of anybody: a square wave."""
     out = io.BytesIO()
@@ -124,7 +143,8 @@ def stored(folder):
     titles = {"audio-knock": "Knock on wood", "audio-lost": "A lost recording", "video-saw": "Sawing", "document-plank": "How to cut a plank",
               "whiteboard-grain": "The grain"}
     rows = [{"kind": "topic", "id": "topic-wood", "title": "Wood", "summary": "What it is good for.", "created_at": "2026-10-01T08:00:00Z",
-             "domains": ["trees"], "related": [], "sections": []}]
+             "domains": ["trees"], "related": [], "sections": [
+                 {"id": "stock", "title": "Stock", "body": STOCK, "citations": [], "links": [], "contributors": ["Anonymous"]}]}]
     for name, (ending, data) in stored_files().items():
         kind = name.partition("-")[0]
         path = path_of({"whiteboard": "image"}.get(kind, kind), hashlib.sha256(data).hexdigest(), ending)

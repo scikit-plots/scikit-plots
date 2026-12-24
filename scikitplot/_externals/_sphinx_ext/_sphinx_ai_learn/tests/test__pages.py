@@ -31,6 +31,7 @@ from _sphinx_ext._sphinx_ai_learn._registry import (
     topic_sections,
 )
 from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError, validate_catalog
+from _sphinx_ext._sphinx_ai_learn._text import text_html
 
 EXT = _learn_site.STACK_ROOT.parent
 
@@ -280,14 +281,15 @@ def test_everything_that_can_be_done_with_a_part_is_in_sight():
 
 
 def test_an_earlier_text_can_be_read():
-    blocks = [("text", 0, ["Before <b>."]), ("numbers", 3, ["three", "four"]), ("bullets", 0, ["a point"])]
-    rows = [{**byline(AI_TEXT), "votes": {"total": "3 ratings"}, "published": True, "blocks": blocks},
-            {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "votes": {"total": "1 rating"}, "published": False, "blocks": blocks}]
+    text = text_html("Before <b>.\n\n3. three\n4. four\n\n- [x] a **point**")
+    rows = [{**byline(AI_TEXT), "votes": {"total": "3 ratings"}, "published": True, "html": text},
+            {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "votes": {"total": "1 rating"}, "published": False, "html": text}]
     html, lines = below_a_text(generations=rows)
     # The published text stands above; only an earlier one is repeated.
     assert lines[1:-1] == ["Accepted generations · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
-                           "Written by AI (MiniMax-M3) · 2026-11-02 · 1 rating", "Before &lt;b&gt;.", "three", "four", "a point"]
+                           "Written by AI (MiniMax-M3) · 2026-11-02 · 1 rating", "Before &lt;b&gt;.", "three", "four", "[x] a point"]
     assert '<ol start="3">' in html
+    assert 'aria-label="Done">[x]</span> a <strong>point</strong>' in html
     assert "g2" not in html
     assert "Accepted generations" not in below_a_text(generations=rows[:1])[0]
 

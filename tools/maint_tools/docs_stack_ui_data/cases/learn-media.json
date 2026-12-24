@@ -39,6 +39,30 @@
    ]
   },
   {
+   "id": "media.inventory",
+   "title": "An inventory is a table and a list of check boxes, also on a phone",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic with files",
+    "says | css: .learn-section[data-section=stock] .learn-prose | Everything on Shelf A.",
+    "count | css: .learn-section[data-section=stock] .learn-prose .learn-table td | 18",
+    "says | css: .learn-section[data-section=stock] .learn-prose .learn-table | <img src=x",
+    "count | css: .learn-section[data-section=stock] .learn-prose .learn-task | 2",
+    "count | css: .learn-section[data-section=stock] .learn-prose [aria-label=Done] | 1",
+    "says | css: .learn-section[data-section=stock] .learn-prose .rubric | To order",
+    "says | css: .learn-section[data-section=stock] .learn-prose pre | # a comment, no heading",
+    "not-says | css: .learn-section[data-section=stock] .learn-prose | **",
+    "not-says | css: .learn-section[data-section=stock] .learn-prose | |--",
+    "readable | css: .learn-section[data-section=stock] .learn-prose",
+    "scroll | css: .learn-section[data-section=stock] .learn-prose .learn-table td >> nth=1 | 200",
+    "see | css: .learn-section[data-section=stock] .learn-prose .learn-task >> nth=1"
+   ]
+  },
+  {
    "id": "media.lost-file",
    "title": "A recording that no place has says so",
    "kind": "edge",

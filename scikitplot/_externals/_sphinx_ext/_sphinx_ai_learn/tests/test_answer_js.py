@@ -35,7 +35,7 @@ def page():
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], stored = {}, asked = [];
-const scripts = ['generation-ui', 'text-generation-ui', 'draft-store', 'answer'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'answer'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -106,7 +106,7 @@ def test_an_answer_is_text_and_leads_only_to_sources_of_the_page():
       return {links: turn.querySelectorAll('a').map(node => [node.textContent, node.getAttribute('href')]), marks: names('.learn-answer-source'), strong: names('strong'), items: names('li'), bold: names('b'), cells: names('td'), pre: names('pre')};
     """)
     assert out == {"links": [["[1]", "https://docs.example/guide"]], "marks": ["[1]", "[2]"], "strong": ["so"], "items": ["first", "<b>second</b>"], "bold": [],
-                   "cells": ["1", "2"], "pre": ["| broken |\n|---|\n| x | y |"]}
+                   "cells": ["1", "2", "x | y"], "pre": []}
 
 
 def test_code_in_an_answer_stays_code():

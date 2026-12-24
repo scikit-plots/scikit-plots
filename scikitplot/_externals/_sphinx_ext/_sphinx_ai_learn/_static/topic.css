@@ -799,7 +799,26 @@ html[data-theme="dark"] .learn-section-ai,body[data-theme="dark"] .learn-section
 .learn-section-ai-status[data-state="success"] { border-left-color:var(--pst-color-success,#198754); }
 .learn-section-ai-status[data-state="warning"] { border-left-color:var(--pst-color-warning,#a45b10); }
 .learn-section-ai-status[data-state="error"] { border-left-color:var(--pst-color-danger,#b42318); }
-.learn-prose p, .learn-prose li, [data-overview-output] > * { white-space:pre-line; }
+:is(.learn-prose,.la-body,.learn-generations) :is(p,li), [data-overview-output] > * { white-space:pre-line; }
+/* A table of a text: published with the nodes of docutils, in a draft and an answer by text.js. It scrolls in itself, and
+   its first column stays, so that a reader on a phone still knows which row it is. */
+.learn-table { max-width:100%; margin:.9rem 0; overflow-x:auto; }
+.learn-table tr { background:none; }
+.learn-table table { width:auto; margin:0; border-collapse:separate; border-spacing:0; border:0; }
+.learn-table table :is(th,td) { min-width:3.5rem; padding:.4rem .8rem; border:solid var(--learn-line); border-width:0 1px 1px 0; background:var(--pst-color-background,Canvas); box-shadow:none; text-align:left; vertical-align:top; overflow-wrap:break-word; word-break:normal; }
+.learn-table table thead th { border-top-width:1px; background:var(--learn-soft); }
+.learn-table table :is(th,td):first-child { position:sticky; left:0; z-index:1; border-left-width:1px; }
+.learn-table table .learn-right { text-align:right; font-variant-numeric:tabular-nums; }
+.learn-table table .learn-center { text-align:center; }
+.learn-table p { margin:0; }
+/* On a phone a column is as wide as its words, up to a limit, so that a date or a number stays in one line. */
+@media(max-width:600px) { .learn-table table { width:max-content; max-width:none; } .learn-table table :is(th,td) { max-width:14rem; } .learn-table table :is(th,td):first-child { max-width:min(9rem,40vw); } }
+/* A check box of a text shows a state and is no switch. */
+.learn-task { list-style:none; }
+ul>.learn-task { margin-left:-1.4rem; }
+.learn-check { position:relative; display:inline-block; box-sizing:border-box; width:1.05em; height:1.05em; margin-right:.3em; overflow:hidden; border:1.5px solid var(--pst-color-text-muted,GrayText); border-radius:.2em; text-indent:200%; white-space:nowrap; vertical-align:-.14em; }
+.learn-check[aria-label="Done"] { border-color:var(--learn-accent); background:var(--learn-accent); color:var(--pst-color-background,Canvas); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+.learn-check[aria-label="Done"]::after { content:""; position:absolute; left:50%; top:42%; width:.26em; height:.52em; border:solid var(--pst-color-background,Canvas); border-width:0 .16em .16em 0; transform:translate(-50%,-50%) rotate(45deg); }
 @container learn-user-library (max-width:44rem) {
   .learn-section-ai-profile,.learn-generation-request-meta { grid-template-columns:1fr; }
   .learn-section-ai-heading { align-items:stretch; flex-direction:column; }
@@ -1016,10 +1035,6 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-answer-title:focus { outline:none; }
 .learn-answer-question { margin:0; font-weight:600; }
 .learn-answer-source { margin-left:.1em; font-size:.8em; vertical-align:.2em; text-decoration:none; }
-.learn-answer-table { overflow-x:auto; }
-.learn-answer-table table { width:auto; margin:.8rem 0; border-collapse:collapse; }
-.learn-answer-table th,.learn-answer-table td { padding:.4rem .8rem; border:1px solid var(--learn-line); text-align:left; vertical-align:top; }
-.learn-answer-table th { background:var(--learn-soft); }
 .learn-answer-sources { margin-top:2rem; font-size:.9rem; }
 .learn-answer-working,.learn-answer-problem { margin:1.2rem 0; padding:1rem; border:1px solid var(--learn-line); border-radius:12px; }
 .learn-answer-problem { border-color:var(--pst-color-warning,#b45309); }
