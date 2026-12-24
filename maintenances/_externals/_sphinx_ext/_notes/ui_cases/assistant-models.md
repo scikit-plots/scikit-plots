@@ -606,12 +606,14 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 15. Type into the textbox **Your question**: `A red fox runs`
 16. Press the key `Enter`
 17. Wait 4 s
-18. Open the page *home*
-19. Wait 2 s
-20. → `.ai-assistant-notification` says `Your video is ready`
-21. Press the button **Open AI Assistant** if it is shown
-22. Wait 1 s
-23. → `.ai-assistant-panel-answer-file video` is visible
+18. Press the key `Escape`
+19. Wait 0.5 s
+20. Open the page *home*
+21. Wait 2 s
+22. → `.ai-assistant-notification` says `Your video is ready`
+23. Press the button **Open AI Assistant** if it is shown
+24. Wait 1 s
+25. → `.ai-assistant-panel-answer-file video` is visible
 
 </details>
 

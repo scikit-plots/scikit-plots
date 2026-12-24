@@ -841,6 +841,8 @@
     "fill | textbox: Your question | A red fox runs",
     "press | Enter",
     "wait | 4",
+    "press | Escape",
+    "wait | 0.5",
     "open | home",
     "wait | 2",
     "says | css: .ai-assistant-notification | Your video is ready",

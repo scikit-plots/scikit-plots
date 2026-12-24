@@ -341,7 +341,7 @@
     "not-see | css: .ai-assistant-panel-earlier",
     "not-says | css: #ai-assistant-panel-body | of the test model.",
     "other-tab | guide",
-    "click | button: Open AI Assistant",
+    "click-if | button: Open AI Assistant",
     "wait | 0.5",
     "not-see | css: .ai-assistant-panel-earlier"
    ]

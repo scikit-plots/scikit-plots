@@ -34,6 +34,55 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.stays-open-on-the-next-page</code> (normal) An open panel is open on the next page, with its conversation, and the keyboard belongs to the page</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Type into the textbox **Your question**: `half a question`
+8. Open the page *contact*
+9. Wait 0.6 s
+10. → `.ai-assistant-panel--open` is visible
+11. → `.ai-assistant-panel-bubble--assistant` is visible
+12. → the textbox **Your question** holds `half a question`
+13. → the page fetched 0 address(es) with `:8901/` since it was opened
+14. Press the key `Tab`
+15. → the keyboard is in the link **Skip to main content**
+
+</details>
+
+<details><summary><code>panel.closed-stays-closed</code> (normal) A panel that was closed or made small stays so on the next page</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: browser
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the key `Escape`
+5. Wait 0.6 s
+6. → `.ai-assistant-panel--open` is not visible
+7. Open the page *contact*
+8. Wait 0.6 s
+9. → `.ai-assistant-panel--open` is not visible
+10. Press the button **Open AI Assistant**
+11. Wait 0.8 s
+12. Open the page *guide*
+13. Wait 0.6 s
+14. → `.ai-assistant-panel--open` is visible
+15. Press `.ai-assistant-panel [aria-label^='Minimize panel']`
+16. Wait 0.6 s
+17. Open the page *contact*
+18. Wait 0.6 s
+19. → `.ai-assistant-panel--open` is not visible
+20. → the button **Open AI Assistant** is visible
+
+</details>
+
 <details><summary><code>panel.moved-by-its-head</code> (normal) Drag the panel away from what it covers; it stays there on the next page</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -46,7 +95,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 6. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
 7. → the field **Your question** is visible
 8. Reload the page
-9. Press the button **Open AI Assistant**
+9. Press the button **Open AI Assistant** if it is shown
 10. Wait 0.8 s
 11. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
 12. Press `.ai-assistant-panel-header-brand` twice, quickly
@@ -362,13 +411,28 @@ The buttons stood in two or three rows, and on its side a phone showed two lines
 6. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
 7. → at least 110 px of `#ai-assistant-panel-body` are visible from top to bottom
 8. Reload the page
-9. Press the button **Open AI Assistant**
+9. Press the button **Open AI Assistant** if it is shown
 10. Wait 0.8 s
 11. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
 12. → at least 110 px of `#ai-assistant-panel-body` are visible from top to bottom
 13. Type into the field **Your question**: `One line after the other, as somebody writes who has a lot to say and does not stop before the field is full of it.`
 14. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
 15. → at least 80 px of `#ai-assistant-panel-body` are visible from top to bottom
+
+</details>
+
+<details><summary><code>panel.closed-on-the-next-page-of-a-phone</code> (edge) On a phone the next page is not covered by the panel</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: browser
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → `.ai-assistant-panel--open` is visible
+5. Open the page *contact*
+6. Wait 0.6 s
+7. → `.ai-assistant-panel--open` is not visible
+8. → the button **Open AI Assistant** is visible
 
 </details>
 

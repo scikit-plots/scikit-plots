@@ -1,0 +1,119 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_panel_stays_open or test_service_info"
+ ],
+ "mutations": [
+  {
+   "label": "opening is not remembered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        _ssSet(_PANEL_OPEN_KEY, '1');\n",
+   "new": ""
+  },
+  {
+   "label": "closing is not remembered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "    function closeAIPanel() {\n        if (!_aiPanelEl) return;\n        _ssDel(_PANEL_OPEN_KEY);\n",
+   "new": "    function closeAIPanel() {\n        if (!_aiPanelEl) return;\n"
+  },
+  {
+   "label": "making small is not remembered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "    function minimizeAIPanel() {\n        if (!_aiPanelEl) return;\n        _ssDel(_PANEL_OPEN_KEY);\n",
+   "new": "    function minimizeAIPanel() {\n        if (!_aiPanelEl) return;\n"
+  },
+  {
+   "label": "the setting does nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_cfg().panelStayOpen !== false && ",
+   "new": ""
+  },
+  {
+   "label": "it covers the page of a phone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "'(min-width: 768px) and (min-height: 481px)'",
+   "new": "'(min-width: 0px) and (min-height: 481px)'"
+  },
+  {
+   "label": "it covers the page of a turned phone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "'(min-width: 768px) and (min-height: 481px)'",
+   "new": "'(min-width: 768px)'"
+  },
+  {
+   "label": "it takes the keyboard",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (inp && again) _autoResizeInput(inp);\n        else if (inp)",
+   "new": "if (inp)"
+  },
+  {
+   "label": "the draft has one line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (inp && again) _autoResizeInput(inp);",
+   "new": "if (inp && again) { /* nothing */ }"
+  },
+  {
+   "label": "it slides in on every page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            _aiPanelEl.style.transition = 'none';\n            _aiPanelEl.classList",
+   "new": "            _aiPanelEl.classList"
+  },
+  {
+   "label": "it never slides again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            _aiPanelEl.style.transition = '';\n        }\n\n        // iOS",
+   "new": "        }\n\n        // iOS"
+  },
+  {
+   "label": "back does not close",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (want) _openAIPanel(true); else closeAIPanel();",
+   "new": "if (want) _openAIPanel(true);"
+  },
+  {
+   "label": "two requests at once",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (waiting) { waiting.push(cb); return; }",
+   "new": ""
+  },
+  {
+   "label": "the answer is not kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (!info.error) _ssSet(key, JSON.stringify({ t: Date.now(), v: info }));",
+   "new": ""
+  },
+  {
+   "label": "a failure is kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (!info.error) _ssSet(key,",
+   "new": "_ssSet(key,"
+  },
+  {
+   "label": "Refresh shows the kept answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "kept = again ? null : JSON.parse(_ssGet(key));",
+   "new": "kept = JSON.parse(_ssGet(key));"
+  },
+  {
+   "label": "the kept answer is for ever",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "kept.v && Date.now() - kept.t <= _MODEL_CATALOG_TTL_MS &&",
+   "new": "kept.v &&"
+  },
+  {
+   "label": "an answer of the future counts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": " && kept.t <= Date.now()) {\n                Promise",
+   "new": ") {\n                Promise"
+  }
+ ]
+}

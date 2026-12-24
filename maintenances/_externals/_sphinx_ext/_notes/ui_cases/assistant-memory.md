@@ -360,7 +360,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 20. → `.ai-assistant-panel-earlier` is not visible
 21. → `#ai-assistant-panel-body` does not say `of the test model.`
 22. Open guide in another tab and go on there
-23. Press the button **Open AI Assistant**
+23. Press the button **Open AI Assistant** if it is shown
 24. Wait 0.5 s
 25. → `.ai-assistant-panel-earlier` is not visible
 

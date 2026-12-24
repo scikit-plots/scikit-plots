@@ -20,10 +20,11 @@ function reader() {
     setAttribute(k, v) { this.attributes[k] = v; }, removeAttribute(k) { delete this.attributes[k]; },
     contains: (el) => el === 'in the panel', _focusOpenSheet: () => state.sheet && (state.at = 'sheet', true),
   };
-  const state = { pill: 'idle', focused: 0, sheet: false, at: '' };
+  const state = { pill: 'idle', focused: 0, sheet: false, at: '', kept: {} };
   const page = { activeElement: 'opener' };
   const context = vm.createContext({
     _aiPanelEl: panel, createAIPanel: () => panel, _refreshModelCatalog() {}, _closeAttachmentPreview() {},
+    _PANEL_OPEN_KEY: 'open', _ssSet: (k, v) => { state.kept[k] = v; }, _ssDel: (k) => { delete state.kept[k]; },
     _stopListening() { state.listens = false; }, _autoResizeInput() {},
     _applyPanelTriggerVisibility: (s) => { state.pill = s; },
     document: { getElementById: (name) => (name === 'ai-assistant-panel-input' ? { focus: () => { state.focused++; page.activeElement = 'in the panel'; } } : null), get activeElement() { return page.activeElement; }, body: 'body' },
