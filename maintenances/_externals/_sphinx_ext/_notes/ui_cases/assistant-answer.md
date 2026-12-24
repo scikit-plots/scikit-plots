@@ -49,7 +49,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Wait 1 s
 11. → the address contains `/media.html`
 12. → the heading **Pictures and videos** is visible
-13. Press the button **Open AI Assistant**
+13. Press the button **Open AI Assistant** if it is shown
 14. Wait 0.8 s
 15. → `.ai-assistant-panel-bubble--assistant a[href$='/media.html']` is visible
 

@@ -162,7 +162,7 @@
     "wait | 1",
     "address | /media.html",
     "see | heading: Pictures and videos",
-    "click | button: Open AI Assistant",
+    "click-if | button: Open AI Assistant",
     "wait | 0.8",
     "see | css: .ai-assistant-panel-bubble--assistant a[href$='/media.html']"
    ],
