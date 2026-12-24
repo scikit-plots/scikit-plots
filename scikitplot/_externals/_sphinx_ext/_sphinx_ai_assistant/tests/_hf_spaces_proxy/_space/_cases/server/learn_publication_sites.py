@@ -290,6 +290,42 @@ def test_another_github_failure_is_not_held_against_the_destination(github, boar
     assert _get(TEMPLATE).json()["ready"] is True
 
 
+KEYS = ("AI_LEARN_GITHUB_TOKEN", "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR")
+
+
+@pytest.mark.parametrize("used", KEYS)
+@pytest.mark.parametrize("action", ["publish", "test"])
+def test_a_refusal_names_the_key_in_use_to_the_owner_only(
+    github, board, monkeypatch, caplog, used, action
+):
+    """One key may serve every repository; the log must not name the other one."""
+    (other,) = set(KEYS) - {used}
+    monkeypatch.setattr(proxy, "AI_LEARN_GITHUB_TOKEN_ENV", used)
+    github.status = 403
+    test_body = {"contract": "learn.publication-request.v1", "action": "test"}
+    with caplog.at_level("ERROR"):
+        reply = _post(TEMPLATE, test_body if action == "test" else None)
+    (line,) = [m for m in caplog.messages if "[LEARN_DISPATCH_REFUSED]" in m]
+    assert used in line and other not in line
+    assert "scikit-plots/sphinx-ai-learn-template" in line
+    assert "Actions: read and write" in line
+    assert "test-token" not in caplog.text
+    # A reader sees neither the name of a secret nor its value.
+    assert not any(word in reply.text for word in (*KEYS, "test-token"))
+
+
+def test_an_expired_key_is_not_called_a_missing_permission(github, board, monkeypatch, caplog):
+    """GitHub answers 401 to a key it does not know: no permission can fix that."""
+    monkeypatch.setattr(proxy, "AI_LEARN_GITHUB_TOKEN_ENV", KEYS[1])
+    github.status = 401
+    with caplog.at_level("ERROR"):
+        detail = _post(TEMPLATE).json()["detail"]
+    (line,) = [m for m in caplog.messages if "[LEARN_DISPATCH_REFUSED]" in m]
+    assert KEYS[1] in line and "expired" in line
+    assert "Actions: read and write" not in line
+    assert "does not accept" in detail and "not allowed" not in detail
+
+
 def test_stub_mode_receipt_names_the_sites_destination(monkeypatch):
     monkeypatch.setattr(
         proxy,
@@ -338,6 +374,37 @@ def test_profiles_build_one_policy_per_publishing_site():
         "someone/a-site",
         "publish",
     )
+
+
+@pytest.mark.parametrize("used", KEYS)
+def test_startup_says_what_the_key_in_use_must_reach(used):
+    """Two sites that share a repository need it once; a site in stub mode needs none."""
+    policies = {
+        "learn": _policy("github-learn-ai", "learn"),
+        "clone": _policy("github-template-ai", "clone", repository="someone/my-site"),
+        "again": _policy("github-learn-ai", "again"),
+        "stub": _policy("github-template-ai", "stub", mode="stub"),
+    }
+    notice = proxy._publication_key_notice(policies, used)
+    assert notice.startswith(used)
+    assert notice.endswith("on: scikit-plots/learn, someone/my-site")
+    assert proxy._publication_key_notice({"stub": policies["stub"]}, used) == ""
+    assert proxy._publication_key_notice(policies, "") == ""
+
+
+def test_a_started_proxy_logs_what_its_shared_key_must_reach():
+    env = {k: v for k, v in os.environ.items() if k not in KEYS}
+    env.pop("AI_LEARN_PUBLICATION_MODE", None)
+    env[KEYS[1]] = "shared-test-token"
+    proc = subprocess.run(
+        [sys.executable, "-c", "from _space import _server"],
+        cwd=PROXY, env=env, check=True, capture_output=True, text=True,
+    )
+    log = proc.stdout + proc.stderr
+    (line,) = [x for x in log.splitlines() if "[LEARN_PUBLICATION_KEY]" in x]
+    assert KEYS[1] in line and KEYS[0] not in line
+    assert "scikit-plots/learn, scikit-plots/sphinx-ai-learn-template" in line
+    assert "shared-test-token" not in log
 
 
 @pytest.mark.parametrize("name", proxy.REMOVED_AI_LEARN_DESTINATION_ENVS)

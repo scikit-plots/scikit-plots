@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "key or refused"
+  ],
+  "mutations": [
+    {
+      "label": "the log names a key that is not in use",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        policy.repository,\n        AI_LEARN_GITHUB_TOKEN_ENV,\n        policy.workflow,\n",
+      "new": "        policy.repository,\n        \"AI_LEARN_GITHUB_TOKEN\",\n        policy.workflow,\n"
+    },
+    {
+      "label": "an expired key is called a missing permission",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if status == 401:  # ruff: ignore[magic-value-comparison]\n        logger.error(\n            \"AI proxy [LEARN_DISPATCH_REFUSED]",
+      "new": "    if status == 0:  # ruff: ignore[magic-value-comparison]\n        logger.error(\n            \"AI proxy [LEARN_DISPATCH_REFUSED]"
+    },
+    {
+      "label": "the log names another key when it has expired",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            policy.repository,\n            AI_LEARN_GITHUB_TOKEN_ENV,\n        )\n",
+      "new": "            policy.repository,\n            \"AI_LEARN_GITHUB_TOKEN\",\n        )\n"
+    },
+    {
+      "label": "a site in stub mode asks for a permission",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        {p.repository for p in policies.values() if p.mode == \"github\"}\n",
+      "new": "        {p.repository for p in policies.values()}\n"
+    },
+    {
+      "label": "a proxy without a key names one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if not key_name or not repositories:\n",
+      "new": "    if not repositories:\n"
+    },
+    {
+      "label": "a proxy that does not publish asks for permissions",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if not key_name or not repositories:\n",
+      "new": "    if not key_name:\n"
+    },
+    {
+      "label": "the start says nothing about the key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "if _key_notice:\n    logger.info(",
+      "new": "if False:\n    logger.info("
+    },
+    {
+      "label": "the start logs the key itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "_publication_key_notice(AI_LEARN_SITE_POLICIES, AI_LEARN_GITHUB_TOKEN_ENV)",
+      "new": "_publication_key_notice(AI_LEARN_SITE_POLICIES, AI_LEARN_GITHUB_TOKEN)"
+    }
+  ]
+}

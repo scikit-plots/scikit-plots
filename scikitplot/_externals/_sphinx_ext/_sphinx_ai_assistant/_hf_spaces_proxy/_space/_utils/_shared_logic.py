@@ -439,10 +439,10 @@ DEFAULT_AI_LEARN_PUBLICATION_TARGETS: dict[str, dict[str, Any]] = {
 #: limiter); ``AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR`` overrides it.
 DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR: int = 6
 
-#: Ordered server-side credential aliases for reviewed AI Learn publication.
-#: The dedicated publication secret wins. The record-storage GitHub credential
-#: is a fallback only. One credential serves every publication target, so it
-#: needs permission to dispatch the workflow of each target repository.
+#: Where the key for reviewed AI Learn publication is looked for, in this order.
+#: A key of its own wins. Without one, the record-storage GitHub key publishes
+#: too: one key for every repository of a Space is a supported choice. Whichever
+#: is used needs permission to dispatch the workflow of each target repository.
 #: Neither name nor value is browser-controlled.
 DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS: tuple[str, ...] = (
     "AI_LEARN_GITHUB_TOKEN",

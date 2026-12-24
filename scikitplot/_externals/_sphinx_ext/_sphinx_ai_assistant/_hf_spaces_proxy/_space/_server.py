@@ -186,10 +186,11 @@
 #                       Each site publishes to its own target: the site profile's
 #                       learn_publication names a code-owned target, optionally
 #                       with repository/branch. A site with none cannot publish.
-#   AI_LEARN_GITHUB_TOKEN Workflow-dispatch credential shared by every publication
-#                       target, so it needs Actions write on each target
-#                       repository. When unset, AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR
-#                       is an ordered fallback with the same requirement.
+#   AI_LEARN_GITHUB_TOKEN Optional: a key of its own for AI Learn publication. When
+#                       unset, AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR publishes too:
+#                       one key may serve every repository. Either one needs Actions
+#                       write on each publication repository; the startup log
+#                       ([LEARN_PUBLICATION_KEY]) names the key in use and them.
 #   CONTRIBUTION_REVIEW_TOKEN Optional operator token for API-driven merge/promotion.
 #                       Native provider UI merge/close remains the preferred review path.
 #   CONTRIBUTION_QUARANTINE_TTL_SECONDS Pending contribution lifetime. Default 86400.
@@ -1669,15 +1670,6 @@ AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR: int = max(
         120,
     ),
 )
-if (
-    AI_LEARN_PUBLICATION_MODE == "github"  # lint
-    and AI_LEARN_GITHUB_TOKEN_ENV  # lint
-    == "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"  # ruff: ignore[hardcoded-password-string]
-):
-    logger.info(
-        "AI Learn publication is using the ordered GitHub mirror-token fallback; "
-        "the credential must also be authorized for every publication target's workflow."
-    )
 
 # Generic page feedback has its own strict contract/storage authority even when
 # hosted by this public proxy. By default every site and docs channel is stored
@@ -1859,6 +1851,46 @@ def _build_site_policies(registry: SiteRegistry) -> dict[str, LearnPublicationPo
 AI_LEARN_SITE_POLICIES: dict[str, LearnPublicationPolicy] = _build_site_policies(
     SITE_REGISTRY
 )
+
+
+def _publication_key_notice(
+    policies: Mapping[str, LearnPublicationPolicy], key_name: str
+) -> str:
+    """
+    Say which key publishes, and what it must be allowed to do where.
+
+    Parameters
+    ----------
+    policies : mapping of str to LearnPublicationPolicy
+        The publication policy of each site that publishes.
+    key_name : str
+        The variable that holds the key in use, or ``""`` without one.
+
+    Returns
+    -------
+    str
+        One line for the log, or ``""`` when no site publishes through GitHub or
+        no key is set. It holds the name of the variable, never the key.
+
+    Notes
+    -----
+    **User notes.** One key may serve every repository. GitHub gives it nothing
+    for being in the same organization: each repository has to be selected.
+    """
+    repositories = sorted(
+        {p.repository for p in policies.values() if p.mode == "github"}
+    )
+    if not key_name or not repositories:
+        return ""
+    return (
+        f"{key_name} publishes for AI Learn. It needs the permission Actions: "
+        f"read and write on: {', '.join(repositories)}"
+    )
+
+
+_key_notice = _publication_key_notice(AI_LEARN_SITE_POLICIES, AI_LEARN_GITHUB_TOKEN_ENV)
+if _key_notice:
+    logger.info("AI proxy [LEARN_PUBLICATION_KEY]: %s", _key_notice)
 if any(profile.local_dev for profile in SITE_REGISTRY.profiles):
     logger.warning(
         "AI proxy [SITE_PROFILES_LOCAL_DEV]: a local_dev profile is loaded; "
@@ -6973,9 +7005,17 @@ def _note_publication_refusal(policy: LearnPublicationPolicy, status: int) -> st
     Returns
     -------
     str
-        A message for the reader that also tells the owner what to change.
-        It names the repository (already public in ``GET /v1/learn``) and
-        never the credential.
+        A message for the reader that also says who can fix it. It names the
+        repository (already public in ``GET /v1/learn``), never the key or the
+        variable that holds it.
+
+    Notes
+    -----
+    **Developer notes.** The log is for the owner. It names the variable whose
+    key was sent, because one key may serve several repositories and the other
+    variable may not exist. GitHub answers 401 to a key that it does not accept,
+    mostly an expired one, which no permission can fix; 403 and 404 mean that
+    the key may not do this there, or that the workflow is missing.
     """
     if status not in {401, 403, 404}:
         logger.warning(
@@ -6985,13 +7025,27 @@ def _note_publication_refusal(policy: LearnPublicationPolicy, status: int) -> st
         )
         return f"GitHub could not start the publication workflow ({status})."
     _REFUSALS.note(("publication", policy.repository), "destination-refused")
+    if status == 401:  # ruff: ignore[magic-value-comparison]
+        logger.error(
+            "AI proxy [LEARN_DISPATCH_REFUSED]: GitHub answered 401 for %s: it does "
+            "not accept the key in %s. The key has expired, was revoked or is not "
+            "complete; put a new one in that secret.",
+            policy.repository,
+            AI_LEARN_GITHUB_TOKEN_ENV,
+        )
+        return (
+            "GitHub does not accept the site's publishing key for "
+            f"{policy.repository} (GitHub answered 401). The site's owner can "
+            "fix this; your draft is unchanged."
+        )
     logger.error(
         "AI proxy [LEARN_DISPATCH_REFUSED]: GitHub answered %d for %s. "
-        "AI_LEARN_GITHUB_TOKEN needs access to that repository with the "
+        "The key in %s needs access to that repository with the "
         "permission Actions: read and write, and the workflow %s must exist "
         "on %s.",
         status,
         policy.repository,
+        AI_LEARN_GITHUB_TOKEN_ENV,
         policy.workflow,
         policy.default_branch,
     )

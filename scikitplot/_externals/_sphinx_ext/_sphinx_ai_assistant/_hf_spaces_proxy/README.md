@@ -446,7 +446,7 @@ The dedicated **Contribute to dataset** sheet also supports **This Q&A** and
 **Rated answers** scopes. Those produce `recordType="qa"` records using the
 historical `query` / `answer` shape. The current contribution envelope requires `schemaVersion=4` and `consentVersion="2.0.0"`. Older contribution schemas are rejected rather than migrated at intake.
 
-`POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only `page.feedback-request.v2`. Assistant ratings stay local; explicit content-bearing Assistant review uses `/v1/feedback/review`. Where each site's and docs channel's page feedback is stored comes from `_space/page_feedback_routes.json` (scikit-plots → `scikit-plots/scikit-plots`, scikit-plots-learn → `scikit-plots/learn`, under `docs/source/_feedback/<channel>`); a Space overrides it with `FEEDBACK_ROUTES_FILE`, or with `FEEDBACK_SITE` and `FEEDBACK_STORAGE` for one place ([every way to write one](https://github.com/scikit-plots/scikit-plots/blob/main/scikitplot/_externals/_sphinx_ext/_sphinx_feedback/README.md#standalone-service)); `FEEDBACK_STORAGE=off` takes no page feedback. `/health` reports `route_count` and `default_site_ids_routed`. The page-feedback token (`FEEDBACK_GITHUB_TOKEN`, then `GITHUB_TOKEN`, then `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`) needs pull-request write access to both repositories.
+`POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only `page.feedback-request.v2`. Assistant ratings stay local; explicit content-bearing Assistant review uses `/v1/feedback/review`. Where each site's and docs channel's page feedback is stored comes from `_space/page_feedback_routes.json` (scikit-plots → `scikit-plots/scikit-plots`, scikit-plots-learn → `scikit-plots/learn`, under `docs/source/_feedback/<channel>`); a Space overrides it with `FEEDBACK_ROUTES_FILE`, or with `FEEDBACK_SITE` and `FEEDBACK_STORAGE` for one place ([every way to write one](https://github.com/scikit-plots/scikit-plots/blob/main/scikitplot/_externals/_sphinx_ext/_sphinx_feedback/README.md#standalone-service)); `FEEDBACK_STORAGE=off` takes no page feedback. `/health` reports `route_count` and `default_site_ids_routed`. The page-feedback token (`FEEDBACK_GITHUB_TOKEN`, then `GITHUB_TOKEN`, then `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`) needs *Contents* and *Pull requests: read and write* on both repositories ([one key for every repository](#one-github-key-for-every-repository)).
 
 Each accepted contribution record receives a server receipt-scoped dedup key,
 but raw accepted content is **not** written to provider repositories immediately.
@@ -806,15 +806,37 @@ new contract version, so a deployed file never gains a capability it did not ask
 |---|---:|---|
 | `HF_TOKEN` | Path 3 inference | Hugging Face inference credential. Prefer least privilege; it should not also be your broad repository-write token. |
 | `AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` | When referenced by `RECORD_STORAGE_TARGETS` | Example HF Primary write credential. The exact name is configurable through each target's `token_env`. |
-| `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` | When referenced by `RECORD_STORAGE_TARGETS` | Example GitHub Mirror write credential. Use an independent least-privilege token. It is also the second-choice AI Learn publication credential only when `AI_LEARN_GITHUB_TOKEN` is unset; that reuse requires explicit access to the fixed Learn repository/workflow and broadens this token’s authority. |
+| `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` | When referenced by `RECORD_STORAGE_TARGETS` | Example GitHub Mirror write credential. It may be the one GitHub key of the Space: it also publishes AI Learn and stores page feedback when no key of their own is set. See [one key for every repository](#one-github-key-for-every-repository). |
 | `AI_RECORD_STORAGE_TOKEN_*` | Per configured target | Provider-specific HF/GitHub/GitLab/Bitbucket write credential. Only names with this prefix are accepted by storage target configuration. |
 | `HF_DATASET_TOKEN` | Legacy HF-only persistence | Preferred legacy dataset token; fine-grained to the target dataset repository. |
 | `CONTRIBUTION_REVIEW_TOKEN` | Optional | API-driven review/promotion capability. Not required when maintainers review entirely through provider-native PR/MR UI. |
-| `AI_LEARN_GITHUB_TOKEN` | Preferred when `AI_LEARN_PUBLICATION_MODE=github` | Server-only fine-grained GitHub credential used only to dispatch AI Learn publication workflows. One credential serves every publication target, so select every target repository when creating it (scikit-plots/learn, and scikit-plots/sphinx-ai-learn-template once the template publishes) with **Actions: read and write**. It has precedence. If unset, the proxy may reuse `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` as an ordered fallback with the same requirement. Same-organization membership is not sufficient. Do not grant content/PR write if Actions-dispatch permission is sufficient. |
+| `AI_LEARN_GITHUB_TOKEN` | Optional | A key of its own for AI Learn publication, for who wants to separate it. It has precedence over `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`, and needs only **Actions: read and write** on every publication repository (scikit-plots/learn and scikit-plots/sphinx-ai-learn-template). |
 | `RATE_LIMIT_IDENTITY_SECRET` | Redis rate limiting | HMAC key used to pseudonymize shared rate-limit identities. |
 | `CONTRIBUTION_LEDGER_KEY_SECRET` | Redis contribution ledger | HMAC key used to pseudonymize receipt identifiers. |
 | `FEEDBACK_REVIEW_LEDGER_KEY_SECRET` | Redis feedback-review ledger | Optional dedicated HMAC key for feedback-review receipt identifiers; inherits the contribution ledger key secret when omitted. |
 | Redis URLs containing credentials | When Redis is used | Keep `RATE_LIMIT_REDIS_URL`, `SHARE_STORE_REDIS_URL`, `CONTRIBUTION_LEDGER_REDIS_URL`, and `FEEDBACK_REVIEW_LEDGER_REDIS_URL` private when they contain usernames/passwords/tokens. |
+
+##### One GitHub key for every repository
+
+One fine-grained key in `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` can do all the work of
+the Space on GitHub. The Scikit-plots Space runs this way. Select **each** repository
+when you create the key. Same-organization membership is not sufficient.
+
+| Repository | What the proxy does there | Permissions, read and write |
+|---|---|---|
+| `scikit-plots/ai-assistant-records` | keeps copies of records, opens reviews | Contents, Pull requests |
+| `scikit-plots/learn` | starts the AI Learn publication; proposes page feedback | Actions, Contents, Pull requests |
+| `scikit-plots/sphinx-ai-learn-template` | starts the AI Learn publication | Actions |
+| `scikit-plots/scikit-plots` | proposes page feedback | Contents, Pull requests |
+
+- GitHub gives a fine-grained key **one** set of permissions for all its repositories. One
+  key for the table above therefore has all three permissions on all four repositories,
+  and may write to branches of the library itself. Protect `main` there.
+- To separate, set `AI_LEARN_GITHUB_TOKEN` (publication) or `FEEDBACK_GITHUB_TOKEN` (page
+  feedback) as well. A key of its own is used before the shared one.
+- When the shared key expires, all of this stops on the same day. The log names the
+  variable: `[LEARN_PUBLICATION_KEY]` at the start says which key publishes and which
+  repositories it must reach, `[LEARN_DISPATCH_REFUSED]` says what GitHub refused.
 
 A practical Scikit-plots Space layout is therefore:
 
@@ -835,9 +857,9 @@ TRAINING_DATASET_REPO=scikit-plots/ai-assistant-contributions
 # Secrets
 HF_TOKEN=<inference-token>
 AI_RECORD_STORAGE_TOKEN_HF_PRIMARY=<repo-scoped-write-token>
-AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR=<repo-scoped-write-token>
-# Recommended for least privilege; when omitted, the mirror token is only a fallback.
-AI_LEARN_GITHUB_TOKEN=<learn-workflow-dispatch-token>
+AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR=<one key, with every repository of the table selected>
+# Optional, for a key of its own:
+# AI_LEARN_GITHUB_TOKEN=<learn-workflow-dispatch-token>
 ```
 
 The proxy never reads provider token values from `RECORD_STORAGE_TARGETS`; it reads only
@@ -1770,10 +1792,9 @@ The public Space exposes one compact generation route per output modality:
 transport mode is ``github``; publication is still unavailable until a valid
 server-side dispatch credential is resolved. Credential precedence is fixed in
 code: ``AI_LEARN_GITHUB_TOKEN`` first, then
-``AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`` as a compatibility fallback. The
-fallback does not gain cross-repository rights merely because both repositories
-share an organization; its GitHub permissions must include every publication
-target's repository.
+``AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR``, which may be the one key of the Space
+([one key for every repository](#one-github-key-for-every-repository)). Its GitHub
+permissions must include every publication target's repository.
 
 ``POST`` with ``action=test`` verifies disabled/stub/GitHub workflow readiness
 without writing. ``action=publish`` accepts a bounded reviewed draft envelope.
@@ -1788,7 +1809,7 @@ exact generation still exists. Repository projection remains inside
 ``_sphinx_ai_learn`` in the checked-out repository.
 
 The repository workflow uses two separate GitHub authorities. The server-side
-``AI_LEARN_GITHUB_TOKEN`` (or its documented fallback) only dispatches the fixed
+publication key (``AI_LEARN_GITHUB_TOKEN``, or the shared key) only dispatches the fixed
 workflow. Once that workflow is running in ``scikit-plots/learn``, its
 repository-scoped ``GITHUB_TOKEN`` performs the reviewed branch and PR write with
 job-local ``contents: write`` and ``pull-requests: write`` permissions. Checkout
@@ -2092,7 +2113,7 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | `POST /v1/chat/completions` → 400 with `PROXY_MODEL_NOT_ALLOWED` | No endpoint of the calling site serves this model, so the request is rejected locally before any provider call | Check the site's `endpoints` and what `/health` lists for its `Origin`; for the deployment default set `ALLOWED_MODELS` to the exact public model IDs used by the docs, or deploy the current defaults. Do not broaden to `*`. |
 | Chat says the provider account has no credit left; the log shows `[UPSTREAM_OUT_OF_CREDIT]: endpoint=...` | The provider answered 402 | Top up that account. The site's next provider answers meanwhile; no restart is needed |
 | Chat says a model is no longer served; the log shows `[UPSTREAM_MODEL_NOT_AVAILABLE]` | The provider retired it | Replace it in `ALLOWED_MODELS` and in the site's `conf.py` |
-| Publishing says the key is not allowed; the log shows `[LEARN_DISPATCH_REFUSED]` | `AI_LEARN_GITHUB_TOKEN` cannot start workflows in that repository | GitHub → Settings → Developer settings → Fine-grained tokens → the token → *Repository access*: add the repository named in the log; *Permissions* → *Actions*: Read and write. A changed token keeps its value; a new one must replace the Space secret |
+| Publishing says the key is not allowed; the log shows `[LEARN_DISPATCH_REFUSED]` | 403 or 404: the key in the variable named in the log cannot start workflows in that repository. 401: GitHub does not accept that key, mostly because it has expired | 403 or 404: GitHub → Settings → Developer settings → Fine-grained tokens → the token → *Repository access*: add the repository named in the log; *Permissions* → *Actions*: Read and write. A changed token keeps its value. 401: make a new key and replace the Space secret named in the log |
 | Startup log shows `[MODEL_ENDPOINT_NOT_READY]` | A site names an endpoint whose secret is not set | Add the named secret to the Space, or remove the endpoint from the profile. The site uses its next endpoint meanwhile |
 | `POST /v1/chat/completions` → 401 | `HF_TOKEN` not set or expired | Regenerate token at `huggingface.co/settings/tokens` |
 | `POST /v1/chat/completions` → 503 / 404 for `scikit-plots/*` | Path-2 not configured | Set `HF_SPACES_MODEL_URL` and `HF_SPACES_MODEL_NAMESPACES=scikit-plots` |
