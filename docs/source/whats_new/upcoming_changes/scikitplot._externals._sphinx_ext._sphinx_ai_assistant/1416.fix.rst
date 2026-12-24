@@ -1,0 +1,2 @@
+- The copy of the page feedback service in the Hugging Face Space is the same as
+  the service again.
