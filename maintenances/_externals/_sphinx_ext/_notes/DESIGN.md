@@ -116,6 +116,8 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-24 | A press on a question of *Continue Learning* opens its answer on a page of its own (#1420). | `UI_DESIGN.md`, "A question of Continue Learning" |
 | 2026-12-24 | The search of AI Learn finds records of AI Learn only. Other pages of a site are put off, not refused. | this row |
 | 2026-12-24 | The template serves any subject, one person as well as a team, and a topic that is not there yet can be started. | `one-template-for-any-subject-domain.md` |
+| 2026-12-24 | The panel can be moved, and an open one comes along to the next page, but not on a phone (#1435, #1438). | `UI_DESIGN.md`, "The panel" |
+| 2026-12-24 | A reader asks about marked text; it goes with one question and never before **Send** (#1441). | `UI_DESIGN.md`, "The panel" |
 | 2026-12-24 | `_sphinx_rawfiles` stays in the tree. Its removal is put off (#1406). | this row |
 
 ## Not decided yet
