@@ -1,0 +1,3 @@
+- A text of AI Learn says how it was made: from which records, for whom, with which instruction, and which text it replaced. Before a draft
+  is sent, its author sees what becomes public. What the author wrote for the model stays in the browser until its author ticks a box.
+  Texts that were published before do not change.
