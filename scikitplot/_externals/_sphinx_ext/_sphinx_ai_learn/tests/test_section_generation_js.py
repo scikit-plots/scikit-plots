@@ -309,17 +309,19 @@ def test_the_box_names_the_place_where_this_site_publishes(capability, says, can
     out = run(f"""
       let asks = 0; const capability = {json.dumps(capability)};
       if (capability) where = () => {{ asks += 1; return reply(capability); }};
-      const t = await tab(); await t.press('summary', OPEN); const early = asks; await t.press('summary', RUN); await t.press('summary', RUN); await tick();
+      const t = await tab(); await t.press('summary', OPEN); const early = asks; await t.press('summary', RUN);
+      t.type('summary', '[data-section-ai-instructions]', 'Shorter.'); await t.press('summary', RUN); await tick(); const texts = drafts().length;
+      const later = await tab(); await later.press('summary', EDIT); await tick();
       const button = t.find('summary', '[data-section-ai-publish]'), sentBefore = sent.length, asksBefore = asks;
       if (!button.disabled) await t.press('summary', '[data-section-ai-publish]');
-      return {{early, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, question: asked[0] || '', sent: sent.length - sentBefore}};
+      return {{early, texts, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, question: asked[0] || '', sent: sent.length - sentBefore}};
     """)
     assert out["target"] == says
     assert (out["disabled"], out["sent"]) == ((False, 1) if can else (True, 0))
     # Without a pull request there is always the file.
     assert not out["file"]
-    # Nobody is asked before there is something to publish, and then once.
-    assert out["early"] == 0
+    # Nobody is asked before there is something to publish, or for an edit; and then once for all drafts.
+    assert (out["early"], out["texts"]) == (0, 2)
     assert out["asks"] == (1 if capability else 0)
     # After a failure the service is asked again: it may know the reason now.
     assert out["again"] == out["asks"] + bool(capability and can)
