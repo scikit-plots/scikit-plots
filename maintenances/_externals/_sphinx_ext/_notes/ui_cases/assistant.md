@@ -607,7 +607,8 @@ On 2026-12-22 readers had to ask twice, and the second answer did not know the p
 10. → the button **Try a different model** is visible
 11. Press the button **Ask again**
 12. Wait 2 s
-13. → there are 2 of `.ai-assistant-panel-bubble--user`
+13. → there are 1 of `.ai-assistant-panel-bubble--user`
+14. → `.ai-assistant-panel-answer-end` says `reached the length limit before it wrote an answer`
 
 </details>
 
