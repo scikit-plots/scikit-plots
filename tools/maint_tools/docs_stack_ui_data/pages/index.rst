@@ -12,3 +12,4 @@ A small copy of the main documentation: the same extensions and settings, few pa
    gallery-scroll
    hostile
    contact
+   own-words

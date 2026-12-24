@@ -120,6 +120,7 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-24 | The panel can be moved, and an open one comes along to the next page, but not on a phone (#1435, #1438). | `UI_DESIGN.md`, "The panel" |
 | 2026-12-24 | A reader asks about marked text; it goes with one question and never before **Send** (#1441). | `UI_DESIGN.md`, "The panel" |
 | 2026-12-24 | `_sphinx_rawfiles` stays in the tree. Its removal is put off (#1406). | this row |
+| 2026-12-24 | The check before sending asks about what the reader brings, not about what the site publishes itself. | `_publishedOnPages` in `ai-assistant.js` |
 
 ## Not decided yet
 

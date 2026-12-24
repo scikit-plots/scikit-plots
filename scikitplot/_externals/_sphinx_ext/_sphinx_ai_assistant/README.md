@@ -145,6 +145,11 @@ the server-side proxy's secret store.
 - **Privacy & Responsibility sheet**: a built-in, fully customizable in-panel
   explainer that clearly separates the extension's responsibilities from the
   integrated model's
+- **Check before sending**: the panel asks before a question goes that holds
+  something like a key, a mail address, a phone, card or IP number, or hidden
+  characters. It does not ask about an address that the site publishes on the
+  pages that go along: it compares with the page as the site sends it. When
+  that is not possible (a page opened from disk), it asks
 - **First-message privacy status**: when chat starts, onboarding is replaced by
   a compact shield notice at the top of the transcript. Its **More information**
   action opens the same Privacy & Responsibility sheet. Site owners can supply

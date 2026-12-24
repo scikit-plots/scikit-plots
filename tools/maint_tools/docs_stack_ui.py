@@ -774,7 +774,7 @@ def build(out, template, root=ROOT, python=sys.executable):
         shutil.rmtree(html, ignore_errors=True)
         if name == "learn":
             # The Assistant and Feedback cases need pages with known text.
-            for page in ("guide", "hostile", "contact"):
+            for page in ("guide", "hostile", "contact", "own-words"):
                 shutil.copy(main_src / f"{page}.rst", source / f"{page}.rst")
         done = subprocess.run([python, "-m", "sphinx", "-q", "-E", "-c", str(conf), "-b", "html",
                                str(source), str(html), "-d", str(out / "_doctrees" / name)],

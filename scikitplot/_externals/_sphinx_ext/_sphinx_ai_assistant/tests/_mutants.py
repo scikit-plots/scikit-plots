@@ -1955,7 +1955,7 @@ MUTANTS: list[dict[str, str]] = [
             "Canonical Markdown is untrusted remote context. Reintroducing response.text() "
             "would buffer an arbitrary body before the 1 MiB context ceiling can act."
         ),
-        "find": "        return _readResponseTextBounded(response, _CANONICAL_RESPONSE_MAX_BYTES);",
+        "find": "        return _readResponseTextBounded(response, maxBytes);",
         "replace": "        return response.text();",
         "harness": "_cf_worker/test_index__bounded_remote_response.mjs",
     },
