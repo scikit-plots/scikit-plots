@@ -25,7 +25,7 @@ function page({ panel = true, storage = tab } = {}) {
     _persistEnabled: () => remember, _updateSendBtnState: () => { input.updated = true; },
     _redactSecrets: (text) => ({ text, findings: /SECRET/.test(text) ? ['key'] : [] }),
   });
-  vm.runInContext(`var _DRAFT_KEY='${KEY}', _DRAFT_MAX_CHARS=100000;\n` + ['_saveDraft', '_restoreDraft', '_bindDraft'].map(take).join('\n'), context);
+  vm.runInContext(`var _DRAFT_KEY='${KEY}', _DRAFT_MAX_CHARS=100000, _commentWasTyped=false;\n` + ['_saveDraft', '_saveTyped', '_restoreDraft', '_bindDraft'].map(take).join('\n'), context);
   if (panel) context._bindDraft();
   return { input, leave: () => (panel ? on.pagehide() : context._saveDraft()), hide: () => { doc.visibilityState = 'hidden'; on.visibilitychange(); }, show: () => { doc.visibilityState = 'visible'; on.visibilitychange(); }, back: (persisted) => on.pageshow({ persisted }) };
 }

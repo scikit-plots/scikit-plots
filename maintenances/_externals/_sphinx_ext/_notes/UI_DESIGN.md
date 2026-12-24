@@ -139,6 +139,8 @@ asks for something else.
 - The arrow opens the details: eleven faces, a text, a public name. They are sent together, after a sentence that says what becomes
   public and where (rule 8). After a press on a thumb it asks why, once.
 - A press never throws a typed text away, a lost reply never counts twice, and a refusal says why (rules 4 and 7).
+- Below an answer of the panel a thumb changes the rating and never the comment. A form with an unsaved comment stays open and
+  shows the new rating; its button saves both. What is typed is kept with the chat, except a text that holds a key.
 
 ### A long list
 

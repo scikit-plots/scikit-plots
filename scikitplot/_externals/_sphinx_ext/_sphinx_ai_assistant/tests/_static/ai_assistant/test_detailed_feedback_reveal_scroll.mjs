@@ -14,7 +14,7 @@ const extract = (name) => cut(src, name);
 
 const revealSrc = extract('_revealDetailedFeedbackInPanelBody');
 const fbkSrc = extract('_buildFbkFloat');
-const blockSrc = extract('_buildFeedbackBlock');
+const blockSrc = extract('_rebuildFeedbackFormIn');
 
 t('reveal helper is panel-body scoped', revealSrc.includes("document.getElementById('ai-assistant-panel-body')"));
 t('reveal helper does not use window/page scroll', !revealSrc.includes('window.scrollTo') && !revealSrc.includes('scrollIntoView'));
@@ -28,8 +28,8 @@ t('Detailed feedback computes explicit opening state', fbkSrc.includes("var open
 t('opening Detailed feedback closes floating feedback popup', /if \(opening\) \{[\s\S]*?_dismissFbkPopup\(\);/.test(fbkSrc));
 t('opening Detailed feedback invokes reveal helper', /if \(opening\) \{[\s\S]*?_revealDetailedFeedbackInPanelBody\(fbBlock, true\)/.test(fbkSrc));
 t('Hide path keeps popup available and repositions it', /else \{[\s\S]*?_schedulePinnedFeedbackPopupPosition\(\);/.test(fbkSrc));
-t('feedback block exposes group semantics', blockSrc.includes("wrap.setAttribute('role', 'group')"));
-t('feedback block is labelled by its visible question', blockSrc.includes("wrap.setAttribute('aria-labelledby', q.id)") && blockSrc.includes("q.id = 'ai-assistant-panel-feedback-question-' + answerIndex"));
+t('feedback block exposes group semantics', blockSrc.includes("container.setAttribute('role', 'group')"));
+t('feedback block is labelled by its visible question', blockSrc.includes("container.setAttribute('aria-labelledby', q.id)") && blockSrc.includes("q.id = 'ai-assistant-panel-feedback-question-' + answerIndex"));
 
 // Runtime geometry probe for the helper itself.
 function runCase({ bodyRect, blockRect, scrollTop=0, scrollHeight=1000, clientHeight=300, reduced=false }) {

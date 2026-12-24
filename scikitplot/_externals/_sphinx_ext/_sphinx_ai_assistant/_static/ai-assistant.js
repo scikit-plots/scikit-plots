@@ -8916,46 +8916,7 @@
         } catch (_) { return false; }
     }
 
-    /**
-     * Render the post-submission thank-you state into ``container``.
-     *
-     * Appends a thank-you paragraph and an "Edit feedback" button to
-     * ``container`` (whose ``innerHTML`` must be cleared by the caller first).
-     * The Edit button:
-     *   1. Marks ``_feedbackStore[answerIndex]._pendingRetract = true`` so the
-     *      next submit handler knows to retract the current record before
-     *      persisting the replacement.
-     *   2. Removes ``answerIndex`` from ``_feedbackGivenSet`` so the detailed
-     *      form's submit handler can run again.
-     *   3. Clears ``container.innerHTML`` and calls ``_rebuildFeedbackFormIn``
-     *      to re-render the form pre-filled with the previously submitted values.
-     *
-     * Parameters
-     * ----------
-     * container : HTMLElement
-     *     DOM element to populate.  Caller MUST clear ``innerHTML`` first.
-     * answerIndex : number
-     *     Zero-based answer position.
-     * answerText : string
-     *     Full text of the assistant answer — forwarded to the re-render.
-     * questionText : string
-     *     The paired user query — forwarded to the re-render.
-     * cfg : Object
-     *     ``window.AI_ASSISTANT_CONFIG`` snapshot from the caller's scope.
-     *
-     * Returns
-     * -------
-     * void
-     *
-     * Notes
-     * -----
-     * User: The "Edit feedback" button appears after every submission (quick
-     *   or detailed) so mistakes can always be corrected.  The form is
-     *   pre-filled with the previous emoji selection and message text.
-     * Developer: This function intentionally does NOT clear ``container``
-     *   before appending so callers control the rendering moment.  Always
-     *   call ``container.innerHTML = ''`` immediately before this call.
-     */
+    /** Show in all buttons of an answer which rating it has. */
     function _syncFeedbackRatingControls(answerIndex) {
         var entry = _feedbackStore[answerIndex] || null;
         document.querySelectorAll('[data-feedback-answer-index="' + answerIndex + '"]').forEach(function (btn) {
@@ -8993,8 +8954,6 @@
         _syncFeedbackRatingControls(answerIndex);
         var block = document.querySelector('.ai-assistant-panel-feedback[data-answer-index="' + answerIndex + '"]');
         if (block) {
-            block.innerHTML = '';
-            block.setAttribute('data-feedback-state', 'form');
             _rebuildFeedbackFormIn(block, answerIndex, answerText, questionText);
         }
         try {
@@ -9058,6 +9017,7 @@
         container.appendChild(offer);
     }
 
+    /** Say thanks in the empty *container*, with "Edit feedback" and the state of a review. */
     function _showFeedbackThanks(container, answerIndex, answerText, questionText, cfg) {
         cfg = cfg || _cfg();
         var thanks = (typeof cfg.panelFeedbackThanks === 'string' &&
@@ -9075,15 +9035,6 @@
         editBtn.textContent = 'Edit feedback';
         editBtn.setAttribute('aria-label', 'Edit your feedback submission');
         editBtn.addEventListener('click', function () {
-            // Flag the stored entry for retraction on next submit.
-            // Must happen BEFORE _feedbackGivenSet.delete so the submit handler
-            // can read the existing sessionId for the retraction payload.
-            if (_feedbackStore[answerIndex]) {
-                _feedbackStore[answerIndex]._pendingRetract = true;
-            }
-            // Re-open the form.  Remove the guard so the submit handler runs.
-            _feedbackGivenSet.delete(answerIndex);
-            container.innerHTML = '';
             _rebuildFeedbackFormIn(container, answerIndex, answerText, questionText);
         });
         container.appendChild(editBtn);
@@ -9155,45 +9106,106 @@
     }
 
     /**
-     * Build and inject the detailed feedback form into ``container``.
+     * Save a rating of an answer: the only place that does, for the thumbs and the form.
      *
-     * Used both for the initial build (via ``_buildFeedbackBlock``) and when
-     * the user edits a previously submitted rating via the "Edit feedback"
-     * button rendered by ``_showFeedbackThanks``.  When editing, the form
-     * is pre-filled from ``_feedbackStore[answerIndex]`` so the user can
-     * correct their previous selection without starting over.
+     * An earlier rating of the answer is replaced and stays its predecessor.
      *
-     * Parameters
-     * ----------
-     * container : HTMLElement
-     *     DOM element to populate.  Caller is responsible for clearing
-     *     ``innerHTML`` before calling when re-rendering on edit.
-     * answerIndex : number
-     *     Zero-based answer position; key into ``_feedbackStore``.
-     * answerText : string
-     *     Full text of the assistant answer.
-     * questionText : string
-     *     The paired user query.
+     * @param {{value: number, label: string, title: string, mode: string,
+     *     min: number, max: number, message: string}} rating
+     */
+    function _saveRating(answerIndex, answerText, questionText, rating) {
+        var cfg = _cfg(), id;
+        try {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') id = window.crypto.randomUUID();
+        } catch (_) {}
+        // Privacy: without the path of the page, which would leak to a server.
+        if (!id) id = 'fb-anon-' + answerIndex + '-' + Date.now();
+        var lineage = _feedbackLineageFromPrior(_feedbackStore[answerIndex] || null, id);
+        var entry = {
+            ratingValue:    rating.value,
+            ratingLabel:    rating.label,       // slug, such as "mostly_positive"
+            ratingTitle:    rating.title,       // for people, such as "Mostly yes"
+            ratingMode:     rating.mode,
+            ratingScaleMin: rating.min,
+            ratingScaleMax: rating.max,
+            // Schema-v5 lineage: root, parent and all earlier ones, oldest first.
+            feedbackChainId: lineage.feedbackChainId,
+            prevFeedbackId:  lineage.prevFeedbackId,
+            prevFeedbackIds: lineage.prevFeedbackIds,
+            editCount:       lineage.editCount,
+            message:        rating.message,
+            ts:             Date.now(),
+            query:          (typeof questionText === 'string') ? questionText : '',
+            answer:         (typeof answerText === 'string') ? answerText : '',
+            model:          _buildModelInfo(cfg),
+            feedbackId:     id,
+            conversationId: _sessionId,
+            page:           _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
+        };
+        var detail = Object.assign({ schemaVersion: 2, answerIndex: answerIndex }, entry);
+
+        // Content-free event for the page. It has a permission of its own and is Off by default.
+        _dispatchFeedbackIntegrationEvent(detail);
+        _feedbackStore[answerIndex] = entry;
+        _feedbackGivenSet.add(answerIndex);
+        _saveFeedbackState();
+        _syncFeedbackRatingControls(answerIndex);
+        _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);
+    }
+
+    /**
+     * Rate with a thumb. It changes the rating and never a comment.
      *
-     * Returns
-     * -------
-     * void
+     * A saved comment stays with the new rating. One that is typed and not saved
+     * stays in the open form, whose button then saves both.
+     */
+    function _rateWithThumb(opt, answerIndex, answerText, questionText) {
+        var prior = _feedbackStore[answerIndex];
+        if (prior && prior.ratingMode === 'quick' && Number(prior.ratingValue) === opt.value) return;
+        _saveRating(answerIndex, answerText, questionText, {
+            value: opt.value, label: opt.slug, title: opt.title, mode: 'quick', min: -1, max: 1,
+            message: (prior && prior.message) || ''
+        });
+        var block = document.querySelector('.ai-assistant-panel-feedback[data-answer-index="' + answerIndex + '"]');
+        if (!block) return;
+        _drawFeedbackBlock(block, answerIndex, answerText, questionText);
+        block.classList.add('ai-assistant-panel-feedback--revealed');
+        if (typeof block.scrollIntoView === 'function') block.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** Remember what is typed in the form of an answer. It is kept with the chat, as the ratings are. */
+    function _noteComment(answerIndex, text) {
+        var saved = _feedbackStore[answerIndex];
+        if (text.trim() === ((saved && saved.message) || '')) delete _unsavedComments[answerIndex];
+        else _unsavedComments[answerIndex] = text;
+        _commentWasTyped = true;
+    }
+
+    /** Show the thanks for a rated answer, or the form: for one without a rating or with an unsaved comment. */
+    function _drawFeedbackBlock(container, answerIndex, answerText, questionText) {
+        if (!_feedbackGivenSet.has(answerIndex) || answerIndex in _unsavedComments) {
+            _rebuildFeedbackFormIn(container, answerIndex, answerText, questionText);
+            return;
+        }
+        container.innerHTML = '';
+        _showFeedbackThanks(container, answerIndex, answerText, questionText, _cfg());
+    }
+
+    /**
+     * Put the form of an answer into *container*, in the place of what is there.
      *
-     * Notes
-     * -----
-     * Developer: ``_feedbackStore[answerIndex]._pendingRetract`` is the
-     *   signal that this is an edit pass. The submit handler updates local
-     *   lineage/state first; only the independently authorized maintainer-review
-     *   workflow may send content through ``/v1/feedback/review``.
-     * Developer: The ``chosen`` closure tracks the currently selected option
-     *   across button clicks; it is pre-seeded when editing so the user can
-     *   submit immediately without re-selecting if only the message changed.
-     * User: When editing, the previously chosen emoji is preselected and
-     *   the previous message text is pre-filled in the textarea.
+     * It starts with the saved rating and comment, and with what was typed since.
+     *
+     * @param {HTMLElement} container
+     * @param {number} answerIndex  Which answer, counted from 0.
+     * @param {string} answerText
+     * @param {string} questionText
      */
     function _rebuildFeedbackFormIn(container, answerIndex, answerText, questionText) {
         var cfg = _cfg();
+        container.innerHTML = '';
         container.setAttribute('data-feedback-state', 'form');
+        _feedbackGivenSet.delete(answerIndex);
 
         var question = (typeof cfg.panelFeedbackQuestion === 'string' &&
             cfg.panelFeedbackQuestion) || 'Was this helpful?';
@@ -9212,12 +9224,9 @@
             scale = _deriveDefaultScale(opts.length);
         }
 
-        // Pre-fill state when editing a previously submitted rating.
-        var prevEntry = (_feedbackStore[answerIndex] && _feedbackStore[answerIndex]._pendingRetract)
-            ? _feedbackStore[answerIndex]
-            : null;
+        var prevEntry   = _feedbackStore[answerIndex] || null;
         var prevValue   = prevEntry ? prevEntry.ratingValue : null;
-        var prevMessage = prevEntry ? (prevEntry.message || '') : '';
+        var prevMessage = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (prevEntry && prevEntry.message) || '';
 
         // chosen tracks the currently selected option across button clicks.
         // Pre-seed from prevEntry so the user can submit immediately if only
@@ -9236,7 +9245,10 @@
 
         var q = document.createElement('p');
         q.className = 'ai-assistant-panel-feedback-q';
+        q.id = 'ai-assistant-panel-feedback-question-' + answerIndex;
         q.textContent = question;
+        container.setAttribute('role', 'group');
+        container.setAttribute('aria-labelledby', q.id);
         container.appendChild(q);
 
         var optRow = document.createElement('div');
@@ -9297,7 +9309,10 @@
             cfg.panelFeedbackPlaceholder) ||
             'Optional: tell us more (what worked, what didn\u2019t)\u2026';
         ta.setAttribute('aria-label', 'Feedback details');
-        ta.value = prevMessage;  // Pre-fill message when editing.
+        ta.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;    // more is not kept with a rating
+        ta.value = prevMessage;
+        ta.addEventListener('input', function () { _noteComment(answerIndex, ta.value); });
+        ta.addEventListener('change', _saveFeedbackState);
         container.appendChild(ta);
 
         var submit = document.createElement('button');
@@ -9311,85 +9326,12 @@
                 showNotification('Choose a rating before saving feedback.', true);
                 return;
             }
-            var sid;
-            try {
-                if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-                    sid = window.crypto.randomUUID();
-                }
-            } catch (_) {}
-            if (!sid) {
-                // Privacy: pathname omitted — raw page path leaks to server.
-                // Timestamp + answerIndex give sufficient ordering entropy.
-                sid = 'fb-anon-' + answerIndex + '-' + Date.now();
-            }
-
-            var modelInfo = _buildModelInfo(cfg);
-
-            // Edit-chain linkage: prevEntry (above) is the rating being
-            // replaced, if any (gated on _pendingRetract — set by the Edit
-            // button).  null/0 for a first-time rating.
-            var _lineage = _feedbackLineageFromPrior(prevEntry, sid);
-
-            var detail = {
-                schemaVersion:  2,
-                ratingValue:    chosen.value,
-                // ratingLabel is the snake_case slug (e.g. "mostly_positive").
-                // ratingTitle carries the human-readable string ("Mostly yes").
-                ratingLabel:    chosen.label,
-                ratingTitle:    chosen.title,
-                ratingMode:     'panel',
-                ratingScaleMin: Math.min.apply(null, scale),
-                ratingScaleMax: Math.max.apply(null, scale),
-                // Schema-v5 lineage: stable root + immediate parent + complete
-                // oldest→newest ancestry for terminal-rating resolution.
-                feedbackChainId: _lineage.feedbackChainId,
-                prevFeedbackId:  _lineage.prevFeedbackId,
-                prevFeedbackIds: _lineage.prevFeedbackIds,
-                editCount:       _lineage.editCount,
-                message:        ta.value.trim(),
-                query:          (typeof questionText === 'string') ? questionText : '',
-                answer:         (typeof answerText === 'string') ? answerText : '',
-                model:          modelInfo,
-                answerIndex:    answerIndex,
-                page:           _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
-                ts:             Date.now(),
-                feedbackId:     sid,
-                conversationId: _sessionId,
-            };
-
-            // Optional page-integration event. This is a separate explicit
-            // permission from maintainer review and is Off by default.
-            _dispatchFeedbackIntegrationEvent(detail);
-
-            _feedbackGivenSet.add(answerIndex);
-            _feedbackStore[answerIndex] = {
-                ratingValue:    chosen.value,
-                ratingLabel:    chosen.label,   // snake_case slug ("mostly_positive")
-                ratingTitle:    chosen.title,   // human display string ("Mostly yes")
-                ratingMode:     'panel',
-                ratingScaleMin: Math.min.apply(null, scale),
-                ratingScaleMax: Math.max.apply(null, scale),
-                // Edit-chain linkage — forwarded into tRecords by
-                // /v1/contribute (see feedback lineage fields above).
-                feedbackChainId: detail.feedbackChainId,
-                prevFeedbackId:  detail.prevFeedbackId,
-                prevFeedbackIds: detail.prevFeedbackIds,
-                editCount:       detail.editCount,
-                message:        ta.value.trim(),
-                ts:             Date.now(),
-                query:          detail.query,
-                answer:         detail.answer,
-                model:          detail.model,
-                feedbackId:     detail.feedbackId,
-                conversationId: detail.conversationId,
-                page:           detail.page,
-            };
-            _saveFeedbackState();
-            _syncFeedbackRatingControls(answerIndex);
-            _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);
-
-            container.innerHTML = '';
-            _showFeedbackThanks(container, answerIndex, answerText, questionText, cfg);
+            delete _unsavedComments[answerIndex];
+            _saveRating(answerIndex, answerText, questionText, {
+                value: chosen.value, label: chosen.label, title: chosen.title, mode: 'panel',
+                min: Math.min.apply(null, scale), max: Math.max.apply(null, scale), message: ta.value.trim()
+            });
+            _drawFeedbackBlock(container, answerIndex, answerText, questionText);
         });
         container.appendChild(submit);
     }
@@ -17014,6 +16956,11 @@
      */
     var _feedbackStore = {};
 
+    /** Comments that are typed and not saved, by the number of the answer. They belong to the open chat, too. */
+    var _unsavedComments = {};
+    /** Something was typed since the ratings were kept. */
+    var _commentWasTyped = false;
+
     // Feedback revision lineage is intentionally per-answer and per-rating, not a
     // stable participant identity.  Current writers retain the complete bounded
     // oldest→newest ancestry so a later dataset pass can identify the terminal
@@ -17305,12 +17252,18 @@
         _updateSendBtnState();
     }
 
+    /** Keep everything that is typed and not sent: the question, and the comments to answers. */
+    function _saveTyped() {
+        _saveDraft();
+        if (_commentWasTyped) _saveFeedbackState();
+    }
+
     /** Listen for the moments in which a page ends; there is no later one. */
     function _bindDraft() {
-        window.addEventListener('pagehide', _saveDraft);
+        window.addEventListener('pagehide', _saveTyped);
         // A phone may end a page in the background without a further event.
         document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'hidden') _saveDraft();
+            if (document.visibilityState === 'hidden') _saveTyped();
         });
         // "Back" shows a page that was kept alive with the text of that time.
         window.addEventListener('pageshow', function (e) { if (e.persisted) _restoreDraft(); });
@@ -17427,12 +17380,18 @@
                 feedbackId: String(fb.feedbackId).slice(0, 256)
             };
         });
+        Object.keys(_unsavedComments).forEach(function (key) {
+            // As an unsent question: one that holds a key or a password is not kept.
+            if (_redactSecrets(_unsavedComments[key]).findings.length) return;
+            (out[key] = out[key] || {}).unsaved = _unsavedComments[key];
+        });
         return out;
     }
 
     function _saveRatingsInTab() { if (_persistEnabled()) _ssSet(_FEEDBACK_STATE_KEY, JSON.stringify(_ratingsToKeep())); }
 
     function _saveFeedbackState() {
+        _commentWasTyped = false;
         _saveRatingsInTab();
         _keepOpenChat();
     }
@@ -17440,22 +17399,24 @@
     function _loadFeedbackState() {
         var raw = _persistEnabled() && _transcript.length ? _ssGet(_FEEDBACK_STATE_KEY) : null, ratings = {};
         if (raw === null) _ssDel(_FEEDBACK_STATE_KEY);
-        else if (raw.length <= 500000) { try { ratings = JSON.parse(raw); } catch (_) {} }
+        else { try { ratings = JSON.parse(raw); } catch (_) {} }
         _takeRatings(ratings);
     }
 
     /** Give the open chat the ratings that were stored with it, as far as they fit its answers. */
     function _takeRatings(parsed) {
-        _feedbackStore = {}; _feedbackGivenSet = new Set();
+        _feedbackStore = {}; _feedbackGivenSet = new Set(); _unsavedComments = {}; _commentWasTyped = false;
         try {
             if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid feedback state');
             Object.keys(parsed).forEach(function (key) {
                 var idx = Number(key); var fb = parsed[key];
-                if (!Number.isInteger(idx) || idx < 0 || !fb || typeof fb !== 'object' || typeof fb.feedbackId !== 'string' || !fb.feedbackId) return;
+                if (!Number.isInteger(idx) || idx < 0 || !fb || typeof fb !== 'object') return;
                 // A restored feedback index must still point at a rendered assistant
                 // slot (errors consume an index but cannot own feedback). This stops
                 // stale/tampered same-tab state from attaching a rating to another Q&A.
                 if (!_contributionQaAtIndex(idx)) return;
+                if (typeof fb.unsaved === 'string') _unsavedComments[idx] = fb.unsaved.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS);
+                if (typeof fb.feedbackId !== 'string' || !fb.feedbackId) return;
                 var currentId = fb.feedbackId.slice(0, 256);
                 var ids = Array.isArray(fb.prevFeedbackIds) ? fb.prevFeedbackIds : [];
                 if (ids.length > _FEEDBACK_LINEAGE_MAX_IDS) return;
@@ -17494,7 +17455,7 @@
                 _feedbackStore[idx] = entry; _feedbackGivenSet.add(idx);
             });
         } catch (_) {
-            _feedbackStore = {}; _feedbackGivenSet = new Set(); _ssDel(_FEEDBACK_STATE_KEY);
+            _feedbackStore = {}; _feedbackGivenSet = new Set(); _unsavedComments = {}; _ssDel(_FEEDBACK_STATE_KEY);
         }
     }
 
@@ -18053,6 +18014,8 @@
         _openChat = null;
         _feedbackGivenSet = new Set();
         _feedbackStore = {};
+        _unsavedComments = {};
+        _commentWasTyped = false;
         _pinnedPageContexts = [];
         _pinnedPageContextsLoaded = true;
         _currentPageContextExclusions = [];
@@ -21896,148 +21859,7 @@
             scoreSpan.textContent = (opt.value > 0 ? '+' : '') + String(opt.value);
             btn.appendChild(scoreSpan);
 
-            btn.addEventListener('click', function () {
-                // ── Edit-chain bookkeeping ──────────────────────────────────────
-                // Capture BEFORE any retraction/overwrite below: if this answer
-                // already has a stored rating (quick re-toggle, or panel rating
-                // marked _pendingRetract via the Edit button), this click
-                // SUPERSEDES it.  the prior feedbackId becomes
-                // detail.prevFeedbackId and is forwarded
-                // into _feedbackStore so /v1/contribute's tRecords can carry it
-                // too.  null on a first-time rating for this answer.
-                var _priorQEntry = _feedbackStore[answerIndex] || null;
-
-                // ── Edit path ────────────────────────────────────────────────
-                // If feedback was already given for this answer:
-                //   • Same button (aria-pressed="true") → no-op (nothing changed).
-                //   • Different button → the user is correcting their rating;
-                //     retract the previous submission so it is excluded from
-                //     training data, then proceed with the new selection.
-                if (_feedbackGivenSet.has(answerIndex)) {
-                    if (btn.getAttribute('aria-pressed') === 'true') { return; }
-
-                    // Remove the guard so the corrected local rating can replace
-                    // the prior local state below. No network rating telemetry is emitted.
-                    _feedbackGivenSet.delete(answerIndex);
-                }
-
-                // Visual: toggle pressed state on quick buttons.
-                quick.querySelectorAll('.ai-assistant-fbk-quick-btn').forEach(function (x) {
-                    x.setAttribute('aria-pressed', 'false');
-                });
-                btn.setAttribute('aria-pressed', 'true');
-
-                // Model info — canonical 8-key shape shared with panel feedback
-                // and contributions (see _buildModelInfo).  null when no model
-                // is configured (graceful degradation).
-                var _quickModelInfo = _buildModelInfo(cfg);
-
-                // feedbackId is THIS submission's own idempotency identifier,
-                // stored directly as `feedbackId` in the dataset (see
-                // _dataset_schema.CANONICAL_COLUMNS).  Also used as the
-                // prevFeedbackId target if a later edit
-                // retracts/supersedes THIS record.
-                //
-                // Historically this was
-                //   _sessionId + '-quick-' + answerIndex + '-' + Date.now()
-                // — a composite string redundantly re-encoding ratingMode,
-                // answerIndex, and ts, which are now ALL separately-stored
-                // canonical fields (since schema v2).  That made feedbackId's
-                // FORMAT differ by ratingMode — a composite string for quick,
-                // a plain UUID for panel (see the `sid` computation in the
-                // panel submit handler below) — even though
-                // _hf_spaces_proxy/_dataset/storage.md (section 15) documents feedbackId as a
-                // plain "per-rating event UUID".  A bare UUID is globally
-                // unique on its own, so it satisfies the original "unique on
-                // every click, including edits" requirement without the
-                // redundant suffix, and matches panel's format.
-                //
-                // To reinstate the composite format (e.g. if a future
-                // consumer needs ratingMode/answerIndex/ts recoverable from
-                // feedbackId alone, without a dataset join), restore:
-                //   sid = _sessionId + '-quick-' + answerIndex + '-' + Date.now();
-                var sid;
-                try {
-                    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-                        sid = window.crypto.randomUUID();
-                    }
-                } catch (_) {}
-                if (!sid) {
-                    // Privacy: pathname omitted — raw page path leaks to server.
-                    sid = 'fb-anon-' + answerIndex + '-' + Date.now();
-                }
-                var _quickLineage = _feedbackLineageFromPrior(_priorQEntry, sid);
-
-                var detail = {
-                    schemaVersion:  2,
-                    ratingValue:    opt.value,
-                    // ratingLabel is now always a snake_case slug matching the
-                    // panel feedback vocabulary (e.g. "not_helpful", "helpful").
-                    // ratingTitle carries the human-readable display string.
-                    ratingLabel:    opt.slug,
-                    ratingTitle:    opt.title,
-                    ratingMode:     'quick',
-                    ratingScaleMin: -1,
-                    ratingScaleMax: 1,
-                    feedbackChainId: _quickLineage.feedbackChainId,
-                    prevFeedbackId:  _quickLineage.prevFeedbackId,
-                    prevFeedbackIds: _quickLineage.prevFeedbackIds,
-                    editCount:       _quickLineage.editCount,
-                    message:        '',
-                    query:          (typeof questionText === 'string') ? questionText : '',
-                    answer:         (typeof answerText === 'string')   ? answerText   : '',
-                    model:          _quickModelInfo,
-                    answerIndex:    answerIndex,
-                    page:           _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
-                    ts:             Date.now(),
-                    feedbackId:     sid,
-                    conversationId: _sessionId,
-                };
-
-                // Optional content-free page integration hook. It has its own
-                // explicit permission and remains Off by default.
-                _dispatchFeedbackIntegrationEvent(detail);
-
-                _feedbackGivenSet.add(answerIndex);
-                _feedbackStore[answerIndex] = {
-                    ratingValue:    opt.value,
-                    ratingLabel:    opt.slug,       // canonical slug (matches detail.ratingLabel)
-                    ratingTitle:    opt.title,       // human display string for dashboards
-                    ratingMode:     'quick',
-                    ratingScaleMin: -1,
-                    ratingScaleMax: 1,
-                    // Edit-chain linkage — forwarded into tRecords by
-                    // /v1/contribute so contributions can also carry the
-                    // supersession chain (see _priorQEntry above).
-                    feedbackChainId: detail.feedbackChainId,
-                    prevFeedbackId:  detail.prevFeedbackId,
-                    prevFeedbackIds: detail.prevFeedbackIds,
-                    editCount:       detail.editCount,
-                    message:        '',
-                    ts:             Date.now(),
-                    query:          detail.query,
-                    answer:         detail.answer,
-                    model:          _quickModelInfo, // populated so contributions carry model attr
-                    feedbackId:     detail.feedbackId,
-                    conversationId: detail.conversationId,
-                    page:           detail.page,
-                };
-                _saveFeedbackState();
-                _syncFeedbackRatingControls(answerIndex);
-                _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);
-
-                // Update the detailed feedback block: show thank-you + Edit button
-                // so the user can correct this submission at any time.
-                var fbBlock = document.querySelector(
-                    '.ai-assistant-panel-feedback[data-answer-index="' + answerIndex + '"]'
-                );
-                if (fbBlock) {
-                    fbBlock.innerHTML = '';
-                    _showFeedbackThanks(fbBlock, answerIndex, answerText, questionText, cfg);
-                    fbBlock.classList.add('ai-assistant-panel-feedback--revealed');
-                    if (typeof fbBlock.scrollIntoView === 'function') fbBlock.scrollIntoView({ block: 'nearest' });
-                }
-            });
+            btn.addEventListener('click', function () { _rateWithThumb(opt, answerIndex, answerText, questionText); });
 
             quick.appendChild(btn);
         });
@@ -22251,261 +22073,13 @@
     }
 
     function _buildFeedbackBlock(answerIndex, answerText, questionText) {
-        var cfg = _cfg();
-        if (cfg.panelFeedback === false) return null;     // opt-out
-        if (_feedbackGivenSet.has(answerIndex)) {
-            // Rated before a reload: the same thanks and "Edit feedback" as
-            // right after rating, closed until the reader opens it.
-            var rated = document.createElement('div');
-            rated.className = 'ai-assistant-panel-feedback ai-assistant-panel-feedback--inline';
-            rated.id = 'ai-assistant-panel-feedback-detail-' + answerIndex;
-            rated.setAttribute('data-answer-index', String(answerIndex));
-            _showFeedbackThanks(rated, answerIndex, answerText, questionText, cfg);
-            return rated;
-        }
-
-        var question = (typeof cfg.panelFeedbackQuestion === 'string' &&
-            cfg.panelFeedbackQuestion) || 'Was this helpful?';
-        // Note: `thanks` text is rendered by _showFeedbackThanks — not inlined here.
-
-        var opts = Array.isArray(cfg.panelFeedbackOptions) &&
-            cfg.panelFeedbackOptions.length >= 2
-            ? cfg.panelFeedbackOptions.slice()   // defensive copy, no upper cap — any count ≥ 2
-            : _FEEDBACK_DEFAULTS;
-
-        // Parallel numeric scale.  Prefer the server-resolved
-        // cfg.panelFeedbackScale when present (canonical) and only fall back
-        // to the client-side derivation for older builds without that field.
-        // We never trust cfg.panelFeedbackScale if its length disagrees with
-        // opts.length — explicit mismatch ⇒ re-derive (no silent truncation).
-        var scale;
-        if (Array.isArray(cfg.panelFeedbackScale) &&
-            cfg.panelFeedbackScale.length === opts.length &&
-            cfg.panelFeedbackScale.every(function (v) { return typeof v === 'number'; })) {
-            scale = cfg.panelFeedbackScale.slice();
-        } else {
-            scale = _deriveDefaultScale(opts.length);
-        }
-
-        var wrap = document.createElement('div');
-        wrap.className = 'ai-assistant-panel-feedback ai-assistant-panel-feedback--inline';
-        wrap.id = 'ai-assistant-panel-feedback-detail-' + answerIndex;
-        wrap.setAttribute('data-answer-index', String(answerIndex));
-
-        var q = document.createElement('p');
-        q.className = 'ai-assistant-panel-feedback-q';
-        q.id = 'ai-assistant-panel-feedback-question-' + answerIndex;
-        q.textContent = question;
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-labelledby', q.id);
-        wrap.appendChild(q);
-
-        var optRow = document.createElement('div');
-        optRow.className = 'ai-assistant-panel-feedback-options';
-
-        // Track BOTH the label (legacy) and the numeric value.  The numeric
-        // value is the training signal; the label is for humans.
-        var chosen = { label: null, value: null, title: null };
-        opts.forEach(function (o, idx) {
-            var b = document.createElement('button');
-            b.className = 'ai-assistant-panel-feedback-btn';
-            b.type = 'button';
-
-            // Numeric value for this emoji (signed integer).
-            var num = scale[idx];
-
-            // ── Sentiment attribute drives CSS colour rules ────────────────
-            // positive (>0) → lime-green, negative (<0) → red, neutral → brand
-            var sentiment = num > 0 ? 'positive' : (num < 0 ? 'negative' : 'neutral');
-            b.setAttribute('data-sentiment', sentiment);
-
-            // ── Inner markup: emoji span + hidden score chip ───────────────
-            // The score chip (".ai-fbk-score") is kept hidden via CSS and only
-            // revealed (display:inline) when aria-pressed="true", giving instant
-            // visual feedback: selected button, sentiment colour, and numeric value.
-            var emojiSpan = document.createElement('span');
-            emojiSpan.setAttribute('aria-hidden', 'true');   // emoji is decorative
-            emojiSpan.textContent = o.emoji || '\u2753';
-
-            var scoreSpan = document.createElement('span');
-            scoreSpan.className = 'ai-fbk-score';
-            scoreSpan.textContent = num > 0 ? ('+' + num) : String(num);
-            scoreSpan.setAttribute('aria-hidden', 'true');   // announced via aria-label
-
-            b.appendChild(emojiSpan);
-            b.appendChild(scoreSpan);
-
-            // Hover/aria tooltip: ALWAYS surfaces the signed numeric value so
-            // the final user knows what they are sending.  Format:
-            //     "<title> (+1)"      or
-            //     "<title> (-1)"      or
-            //     "<title> ( 0)"      ← single space pad to align in tooltips
-            // When the option has no title we still show "(+N)" alone.
-            var sign = num > 0 ? '+' + num : (num === 0 ? ' 0' : String(num));
-            var tip = o.title ? (o.title + ' (' + sign + ')') : ('(' + sign + ')');
-            b.title = tip;
-            b.setAttribute('aria-label', tip);
-            b.setAttribute('data-value', String(num));
-            b.setAttribute('data-feedback-answer-index', String(answerIndex));
-            b.setAttribute('data-feedback-rating-value', String(num));
-            b.setAttribute('data-feedback-mode', 'panel');
-            b.setAttribute('aria-pressed', 'false');
-
-            b.addEventListener('click', function () {
-                chosen.label = o.value || o.title || o.emoji;
-                chosen.title = o.title || o.value || o.emoji;
-                chosen.value = num;
-                optRow.querySelectorAll('button').forEach(function (x) {
-                    x.setAttribute('aria-pressed', 'false');
-                });
-                b.setAttribute('aria-pressed', 'true');
-            });
-            optRow.appendChild(b);
-        });
-        // ── Count + tier attributes drive CSS adaptive sizing ─────────────
-        // data-count: exact emoji count (backward compat for any external CSS).
-        // data-tier:  coarse layout tier (1–8) used by the built-in CSS rules
-        //             to pick font-size, padding, gap, and flex-wrap strategy.
-        optRow.setAttribute('data-count', String(opts.length));
-        optRow.setAttribute('data-tier',  String(_getFeedbackTier(opts.length)));
-        wrap.appendChild(optRow);
-
-        var ta = document.createElement('textarea');
-        ta.className = 'ai-assistant-panel-feedback-text';
-        ta.placeholder = (typeof cfg.panelFeedbackPlaceholder === 'string' &&
-            cfg.panelFeedbackPlaceholder) ||
-            'Optional: tell us more (what worked, what didn\u2019t)\u2026';
-        ta.setAttribute('aria-label', 'Feedback details');
-        wrap.appendChild(ta);
-
-        var submit = document.createElement('button');
-        submit.className = 'ai-assistant-panel-feedback-submit';
-        submit.type = 'button';
-        submit.textContent = (typeof cfg.panelFeedbackSubmit === 'string' &&
-            cfg.panelFeedbackSubmit) || 'Send feedback';
-        submit.addEventListener('click', function () {
-            if (chosen.value === null || chosen.value === undefined) {
-                showNotification('Choose a rating before saving feedback.', true);
-                return;
-            }
-            // Compute a stable session-scoped idempotency key.  We use the
-            // built-in crypto.randomUUID when available (modern browsers);
-            // a deterministic fallback keyed on page + ts + answerIndex is
-            // safe for older browsers because the event consumer can dedupe
-            // on (page, answerIndex, ts) just as well.
-            var sid;
-            try {
-                if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-                    sid = window.crypto.randomUUID();
-                }
-            } catch (_) {}
-            if (!sid) {
-                // Privacy: pathname omitted — raw page path leaks to server.
-                sid = 'fb-anon-' + answerIndex + '-' + Date.now();
-            }
-
-            // ── Phase B: model attribution ────────────────────────────
-            //
-            // Resolution order (deterministic; mirrors _panelApiCall):
-            //   1. Active panel-model from cfg.panelApiModels (sessionStorage
-            //      → default flag → first entry).  This is the canonical
-            //      source when the multi-model contract is in use.
-            //   2. Legacy single-string cfg.panelApiModel (Phase A path).
-            //      Provider tag remains "anthropic" only because that was
-            //      the documented assumption of the original API-mode contract
-            //      (proxy → /v1/messages); doc authors who use the single-
-            //      string path with a non-Anthropic proxy should migrate to
-            //      cfg.panelApiModels so this label is accurate.
-            //   3. Null when neither is configured (stub-mode reply).
-            //
-            // modelInfo remains available to the local feedback/contribution UI.
-            // Local rating state intentionally keeps it browser-side.
-            var modelInfo = _buildModelInfo(cfg);
-
-            // Edit-chain linkage.  Normally an edit goes through
-            // _rebuildFeedbackFormIn (Edit button -> _pendingRetract=true ->
-            // re-render -> that function's prevEntry).  This function is the
-            // INITIAL render and is only defensively re-entered (see the
-            // _bfbEntry comment below), so gate on _pendingRetract: only claim
-            // supersession when an edit was actually flagged for this answer.
-            var _priorBfbEntry        = _feedbackStore[answerIndex] || null;
-            var _lineagePrior = (_priorBfbEntry && _priorBfbEntry._pendingRetract) ? _priorBfbEntry : null;
-            var _blockLineage = _feedbackLineageFromPrior(_lineagePrior, sid);
-
-            var detail = {
-                schemaVersion:  2,
-                ratingValue:    chosen.value,        // SIGNED INT
-                // ratingLabel is the snake_case slug (e.g. "mostly_positive");
-                // ratingTitle is the human-readable string (e.g. "Mostly yes").
-                // Both were previously MISSING from this code path's detail
-                // object (only present in the _feedbackStore write below),
-                // forcing the server to re-derive them from the slug alone.
-                ratingLabel:    chosen.label,        // snake_case slug
-                ratingTitle:    chosen.title,        // human display string
-                ratingMode:     'panel',
-                ratingScaleMin: Math.min.apply(null, scale),
-                ratingScaleMax: Math.max.apply(null, scale),
-                feedbackChainId: _blockLineage.feedbackChainId,
-                prevFeedbackId:  _blockLineage.prevFeedbackId,
-                prevFeedbackIds: _blockLineage.prevFeedbackIds,
-                editCount:       _blockLineage.editCount,
-                message:        ta.value.trim(),
-                query:          (typeof questionText === 'string') ? questionText : '',
-                answer:         (typeof answerText === 'string') ? answerText : '',
-                model:          modelInfo,
-                answerIndex:    answerIndex,
-                page:           _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
-                ts:             Date.now(),
-                // ``feedbackId`` is the canonical local edit-chain identity.
-                feedbackId:     sid,
-                // Stable local conversation identity. It remains browser-local unless
-                // the user explicitly enters the reviewed contribution workflow.
-                conversationId: _sessionId,
-            };
-
-            // Optional content-free page integration hook. It is independently
-            // permission-gated and Off by default.
-            _dispatchFeedbackIntegrationEvent(detail);
-            _feedbackGivenSet.add(answerIndex);
-            // Keep the full local tuple for UI/edit/share enrichment and explicit contribution.
-            _feedbackStore[answerIndex] = {
-                ratingValue:    chosen.value,
-                ratingLabel:    chosen.label,   // snake_case slug ("mostly_positive")
-                ratingTitle:    chosen.title,   // human display string ("Mostly yes")
-                ratingMode:     'panel',
-                ratingScaleMin: Math.min.apply(null, scale),
-                ratingScaleMax: Math.max.apply(null, scale),
-                // Edit-chain linkage — forwarded into tRecords by
-                // /v1/contribute (see feedback lineage fields above).
-                feedbackChainId: detail.feedbackChainId,
-                prevFeedbackId:  detail.prevFeedbackId,
-                prevFeedbackIds: detail.prevFeedbackIds,
-                editCount:       detail.editCount,
-                message:        ta.value.trim(),
-                ts:             Date.now(),
-                // Local content retained for explicit contribution only; ordinary feedback POST omits it:
-                query:          detail.query,
-                answer:         detail.answer,
-                model:          detail.model,
-                feedbackId:     detail.feedbackId,
-                // Stable local conversation UUID used only by browser-side UI
-                // state. Local feedback does not send it, and the dataset
-                // contribution controller does not export it as participant identity.
-                conversationId: detail.conversationId,
-                page:           detail.page,
-            };
-            _saveFeedbackState();
-            _syncFeedbackRatingControls(answerIndex);
-            _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);
-            // Delegate thank-you rendering to _showFeedbackThanks so the
-            // "Edit feedback" button is appended automatically.  This replaces
-            // the old bare paragraph that had no way to re-open the form.
-            wrap.innerHTML = '';
-            _showFeedbackThanks(wrap, answerIndex, answerText, questionText, cfg);
-        });
-        wrap.appendChild(submit);
-
-        return wrap;
+        if (_cfg().panelFeedback === false) return null;     // opt-out
+        var block = document.createElement('div');
+        block.className = 'ai-assistant-panel-feedback ai-assistant-panel-feedback--inline';
+        block.id = 'ai-assistant-panel-feedback-detail-' + answerIndex;
+        block.setAttribute('data-answer-index', String(answerIndex));
+        _drawFeedbackBlock(block, answerIndex, answerText, questionText);
+        return block;
     }
 
     // ── Sheet hamburger helper ────────────────────────────────────────────────
@@ -51463,13 +51037,18 @@
     /** Take the conversation from message *from* on out of it: messages, ratings of the answers, and what is on the screen. */
     function _takeTurns(from) {
         var first = _transcript.slice(0, from).filter(function (entry) { return entry.role !== 'user'; }).length;
-        var version = { turns: _transcript.slice(from), shown: [], ratings: {}, given: [] };
+        var version = { turns: _transcript.slice(from), shown: [], ratings: {}, given: [], comments: {} };
         _transcript = _transcript.slice(0, from);
         // They are kept by the number of the answer: the next one must not inherit them.
         Object.keys(_feedbackStore).forEach(function (index) {
             if (Number(index) < first) return;
             version.ratings[index] = _feedbackStore[index];
             delete _feedbackStore[index];
+        });
+        Object.keys(_unsavedComments).forEach(function (index) {
+            if (Number(index) < first) return;
+            version.comments[index] = _unsavedComments[index];
+            delete _unsavedComments[index];
         });
         version.given = Array.from(_feedbackGivenSet).filter(function (index) { return index >= first; });
         version.given.forEach(function (index) { _feedbackGivenSet.delete(index); });
@@ -51528,6 +51107,7 @@
         set.at = to;
         _transcript = _transcript.concat(version.turns);
         Object.assign(_feedbackStore, version.ratings);
+        Object.assign(_unsavedComments, version.comments);
         version.given.forEach(function (index) { _feedbackGivenSet.add(index); });
         _saveTranscript();
         _saveFeedbackState();

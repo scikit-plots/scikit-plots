@@ -754,7 +754,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.thumb-keeps-comment</code> (edge) A thumb keeps the comment that is being written</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-thumb-deletes-the-typed-comment.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -768,8 +768,74 @@ On learn the second press comes too late to be sent; the same code runs there.
 10. Type into the textbox **Feedback details**: `It misses the units.`
 11. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
 12. Wait 0.5 s
-13. Press the button **Edit your feedback submission** if it is shown
-14. → the textbox **Feedback details** holds `It misses the units.`
+13. → the textbox **Feedback details** holds `It misses the units.`
+14. → there are 1 of `.ai-assistant-panel-feedback-text`
+15. Press the button **Send feedback**
+16. → `.ai-assistant-panel-feedback` says `Thanks`
+17. Press the button **Edit your feedback submission**
+18. → the textbox **Feedback details** holds `It misses the units.`
+
+</details>
+
+<details><summary><code>answer.other-thumb-keeps-saved-comment</code> (edge) Another thumb changes the rating and keeps the saved comment, also in the feedback center</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Type into the textbox **Feedback details**: `It misses the units.`
+11. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+12. Press the button **Send feedback**
+13. → `.ai-assistant-panel-feedback` says `Thanks`
+14. Press `.ai-assistant-fbk-quick-btn[data-value='-1']`
+15. Wait 0.5 s
+16. → `.ai-assistant-panel-feedback` says `Thanks`
+17. Press the button **Feedback options**
+18. Press the button **Open feedback center…**
+19. Wait 0.6 s
+20. Press the button **Edit detailed feedback**
+21. Wait 0.6 s
+22. → there are 1 of `.ai-assistant-panel-feedback-text`
+23. → the textbox **Feedback details** holds `It misses the units.`
+
+</details>
+
+<details><summary><code>answer.comment-after-reload</code> (edge) A comment that was typed and not saved is there after a reload, and after another chat</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Type into the textbox **Feedback details**: `It misses the units.`
+11. Reload the page
+12. Press the button **Open AI Assistant** if it is shown
+13. Wait 0.8 s
+14. Press the button **Feedback options**
+15. Press the button **Show detailed feedback form**
+16. Wait 0.8 s
+17. → the textbox **Feedback details** holds `It misses the units.`
+18. Press the button **Start a new chat**
+19. Wait 0.5 s
+20. Press `.ai-assistant-panel-earlier .ai-assistant-panel-chip >> nth=0`
+21. Wait 0.8 s
+22. Press the button **Feedback options**
+23. Press the button **Show detailed feedback form**
+24. Wait 0.8 s
+25. → the textbox **Feedback details** holds `It misses the units.`
 
 </details>
 

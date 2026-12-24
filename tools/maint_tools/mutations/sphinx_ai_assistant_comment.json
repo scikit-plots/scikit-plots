@@ -1,0 +1,107 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_comment_is_kept or test_ask_again"
+  ],
+  "mutations": [
+    {
+      "label": "a thumb deletes a saved comment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            message: (prior && prior.message) || ''\n",
+      "new": "            message: ''\n"
+    },
+    {
+      "label": "a thumb closes a form with a typed comment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_feedbackGivenSet.has(answerIndex) || answerIndex in _unsavedComments) {",
+      "new": "        if (!_feedbackGivenSet.has(answerIndex)) {"
+    },
+    {
+      "label": "the form forgets what was typed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (prevEntry && prevEntry.message) || ''",
+      "new": "(prevEntry && prevEntry.message) || ''"
+    },
+    {
+      "label": "what is typed is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        ta.addEventListener('input', function () { _noteComment(answerIndex, ta.value); });\n",
+      "new": ""
+    },
+    {
+      "label": "a second form below the first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        container.innerHTML = '';\n        container.setAttribute('data-feedback-state', 'form');",
+      "new": "        container.setAttribute('data-feedback-state', 'form');"
+    },
+    {
+      "label": "the same thumb again counts as a change",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (prior && prior.ratingMode === 'quick' && Number(prior.ratingValue) === opt.value) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a saved comment is typed text for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            delete _unsavedComments[answerIndex];\n            _saveRating(",
+      "new": "            _saveRating("
+    },
+    {
+      "label": "a changed rating has no predecessor",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_feedbackLineageFromPrior(_feedbackStore[answerIndex] || null, id)",
+      "new": "_feedbackLineageFromPrior(null, id)"
+    },
+    {
+      "label": "leaving the page loses what is typed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_commentWasTyped) _saveFeedbackState();\n",
+      "new": ""
+    },
+    {
+      "label": "every page that ends writes ratings",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_commentWasTyped) _saveFeedbackState();\n",
+      "new": "        _saveFeedbackState();\n"
+    },
+    {
+      "label": "a comment with a key is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_redactSecrets(_unsavedComments[key]).findings.length) return;\n",
+      "new": ""
+    },
+    {
+      "label": "only comments of rated answers are read back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (typeof fb.unsaved === 'string') _unsavedComments[idx] = fb.unsaved.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS);\n                if (typeof fb.feedbackId !== 'string' || !fb.feedbackId) return;\n",
+      "new": "                if (typeof fb.feedbackId !== 'string' || !fb.feedbackId) return;\n                if (typeof fb.unsaved === 'string') _unsavedComments[idx] = fb.unsaved.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS);\n"
+    },
+    {
+      "label": "many long comments lose all ratings",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        else { try { ratings = JSON.parse(raw); } catch (_) {} }\n        _takeRatings",
+      "new": "        else if (raw.length <= 500000) { try { ratings = JSON.parse(raw); } catch (_) {} }\n        _takeRatings"
+    },
+    {
+      "label": "the next answer inherits a typed comment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            delete _unsavedComments[index];\n",
+      "new": ""
+    },
+    {
+      "label": "a version comes back without its typed comment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        Object.assign(_unsavedComments, version.comments);\n",
+      "new": ""
+    }
+  ]
+}

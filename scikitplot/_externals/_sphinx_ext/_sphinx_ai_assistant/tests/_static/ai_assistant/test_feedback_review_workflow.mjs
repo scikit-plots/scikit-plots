@@ -25,10 +25,10 @@ ok(review.includes('ratingScaleMin'),'review payload carries rating scale for se
 ok(helpers.includes('delete _feedbackStore[answerIndex]'),'withdrawal clears local authoritative feedback state');
 ok(helpers.includes('_feedbackGivenSet.delete(answerIndex)'),'withdrawal clears given-rating guard');
 ok(helpers.includes('_syncFeedbackRatingControls(answerIndex)'),'withdrawal/update synchronizes all rating surfaces');
-ok(quick.includes('_queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);'),'quick rating can update maintainer review after explicit permission');
-ok(detailed.includes('_queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);'),'detailed feedback can update same maintainer review');
+ok(quick.includes('_rateWithThumb(opt, answerIndex, answerText, questionText)') && helpers.includes('_queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg);'),'quick rating can update maintainer review after explicit permission');
+ok(detailed.includes('_drawFeedbackBlock(block, answerIndex, answerText, questionText);') && (helpers.match(/_saveRating\(answerIndex, answerText, questionText, \{/g) || []).length === 2,'detailed feedback can update same maintainer review');
 ok(quick.includes("data-feedback-mode', 'quick'"),'quick buttons expose synchronized state identity');
-ok(detailed.includes("data-feedback-mode', 'panel'"),'detailed buttons expose synchronized state identity');
+ok(helpers.includes("data-feedback-mode', 'panel'"),'detailed buttons expose synchronized state identity');
 ok(sheet.includes("_workspaceButton('feedback', 'Feedback', ICONS.commentDiscussion)"),'workspace has Feedback tab');
 ok(sheet.includes("_workspaceButton('contribution', 'Dataset contribution', ICONS.dataset)"),'workspace has Dataset contribution tab');
 ok(sheet.includes("_workspaceButton('activity', 'Activity', ICONS.pulse)"),'workspace has Activity tab');
