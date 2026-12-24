@@ -66,6 +66,7 @@ asks for something else.
 - A press opens the answer and starts it: no second button. Opening, sharing or reloading its address asks nobody.
 - The answer takes the place of the page, with a way back to the question. It has a title, headings, the sources of the
   page, and says that nobody has checked it. Its last part names what the page does not say.
+- New questions stand first in the reader's own list, each with its origin. The published ones stay above it, untouched.
 - A failure keeps the question and every answer above it, and offers *Try again*, another model, and a copy.
 
 ### A rating

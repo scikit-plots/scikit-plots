@@ -1672,6 +1672,7 @@ def setup_pages(app):
     app.add_js_file("studio-status.js", defer="defer", priority=614)
     app.add_js_file("media-generation.js", defer="defer", priority=615)
     app.add_js_file("answer.js", defer="defer", priority=616)
+    app.add_js_file("questions.js", defer="defer", priority=617)
     app.add_js_file("record-generation.js", defer="defer", priority=619)
     app.add_js_file("lens-selection.js", defer="defer", priority=620)
     app.add_js_file("models-page.js", defer="defer", priority=621)

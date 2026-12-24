@@ -1,0 +1,101 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_questions_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "the reader's words replace the skill",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "      skill, `Write exactly",
+   "new": "      direction ? '' : skill, `Write exactly"
+  },
+  {
+   "label": "a repeated question is added",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "!known.has(same(question)) && known.add(same(question))",
+   "new": "true"
+  },
+  {
+   "label": "capitals make another question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": ".toLowerCase().normalize('NFKC')",
+   "new": ""
+  },
+  {
+   "label": "more questions than asked for",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": ".slice(0, wanted - made)",
+   "new": ""
+  },
+  {
+   "label": "a group is as large as the whole",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "task(Math.min(size, wanted - made),",
+   "new": "task(wanted - made,"
+  },
+  {
+   "label": "a model that repeats is asked for ever",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "if (empty > 1)",
+   "new": "if (empty > 9)"
+  },
+  {
+   "label": "101 is taken",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "wanted > MOST",
+   "new": "wanted > 999"
+  },
+  {
+   "label": "half a question is taken",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "!Number.isInteger(wanted) || ",
+   "new": ""
+  },
+  {
+   "label": "a statement is a question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "if (/[?\\uff1f\\u061f\\u037e]$/.test(question)) found",
+   "new": "if (question) found"
+  },
+  {
+   "label": "the published questions are not known",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "const there = [...published(), ...mine()",
+   "new": "const there = [...mine()"
+  },
+  {
+   "label": "the newest stand at the end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "[...fresh.map(question => ({question, from})), ...mine()]",
+   "new": "[...mine(), ...fresh.map(question => ({question, from}))]"
+  },
+  {
+   "label": "delete does not ask",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "if (window.confirm(`Delete your ${plural(rows.length)}? Answers that you have stay.`) && await",
+   "new": "if (await"
+  },
+  {
+   "label": "the button stays off after a failure",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "stop = null; go.disabled = false;",
+   "new": "stop = null;"
+  },
+  {
+   "label": "the origin is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/questions.js",
+   "old": "basis ? `Based on: ${basis}` : direction",
+   "new": "direction"
+  }
+ ]
+}

@@ -41,6 +41,8 @@ the end, as real ones do.
 An answer that is asked for as a stream comes in small pieces, as from every real
 provider.
 
+Asked for "exactly 5 questions", as *Continue Learning* does, it writes a list of five.
+
 GitHub starts every publication. A request that holds ``sample:refuse`` gets 403,
 as a token without the right permission does. Nothing here leaves this computer.
 """
@@ -390,6 +392,9 @@ class Provider(BaseHTTPRequestHandler):
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
         else:
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
+            wanted = re.search(r"Write exactly (\d+) question", asked)
+            if wanted and model != "demo/hostile":
+                text = "\n".join(f"- What follows from step {COUNT['answers']}.{n}?" for n in range(1, int(wanted[1]) + 1))
             if self.path.startswith("/own/"):
                 text = f"Answer of {model} for {self.path.split('/')[2]}."
             if "sample:recall" in question:
