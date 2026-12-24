@@ -144,9 +144,12 @@ class TestChecks:
         for line in (
             "const run = require('node:child_process').spawnSync;",
             'import {execFileSync} from "child_process";',
+            "const f = new Function('a', text);",
+            "vm.runInContext(text, space);",
         ):
             assert [(h.check, h.kind) for h in _hits(_diff(path, [line]), "S3")] == [("S3", "code")]
-        assert _hits(_diff(path, ["const child = processes[0];"]), "S3") == []
+        for line in ("const child = processes[0];", "const space = vm.createContext(given);"):
+            assert _hits(_diff(path, [line]), "S3") == []
 
     def test_dependencies(self):
         hits = _hits(_diff("requirements/core.txt", ["numpy==2.1.0", "scipy>=1.10"]), "S2")

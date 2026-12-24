@@ -10,7 +10,8 @@ hit as ``file:line [kind]``:
 
 S1  secrets, tokens, private keys, session links, per-user noreply addresses
 S2  dependency files changed; exact ``==`` pins added
-S3  code that runs other code (subprocess, eval/exec, pickle, dynamic import)
+S3  code that runs other code (subprocess, eval/exec, new Function,
+    node:vm, pickle, dynamic import)
 S4  network access in code
 S5  file system writes and archive extraction (path handling to check)
 S6  untrusted-input parsers (XML, archives, YAML, pickle-like formats)
@@ -98,7 +99,7 @@ _PATTERNS = {
     "S3": re.compile(
         r"\b(?:subprocess\.|os\.(?:system|popen|exec\w*|spawn\w*)\(|eval\(|exec\(|"
         r"pickle\.loads?\(|marshal\.loads?\(|__import__\(|importlib\.import_module\(|"
-        r"shell\s*=\s*True|child_process\b)"
+        r"shell\s*=\s*True|child_process\b|new Function\(|vm\.(?:run\w+|compileFunction)\()"
     ),
     "S4": re.compile(
         r"\b(?:urllib\.request|urlopen\(|requests\.\w+\(|httpx\.|aiohttp\.|"

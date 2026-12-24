@@ -5,6 +5,7 @@
 // way back short of a new session. A hint that can only ever be destroyed is
 // one a reader will not risk putting away.
 import fs from 'node:fs';
+import { shipped } from './_shipped.mjs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 const css = fs.readFileSync(process.argv[3], 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 function extract(name){const st=src.indexOf('function '+name+'(');if(st<0)throw new Error('missing '+name);
@@ -49,7 +50,7 @@ ok(src.indexOf('speakRow.appendChild(speakBannerEl);') < src.indexOf('speakRow.a
 // ── One function for every way ───────────────────────────────────────────
 const attributes = () => { const all = {}; return { all, setAttribute: (name, value) => { all[name] = value; } }; };
 const kept = {}, toggle = attributes(), row = { ...attributes(), querySelector: () => toggle };
-const set = new Function('_ssSet', '_SPEAK_HINT_COLLAPSED_KEY', extract('_setSpeakHint') + '; return _setSpeakHint;')((key, value) => { kept[key] = value; }, 'k');
+const set = shipped(src, ['_setSpeakHint'], { _SPEAK_HINT_COLLAPSED_KEY: 'k', _ssSet(key, value) { kept[key] = value; } })._setSpeakHint;
 const state = () => JSON.stringify([row.all['data-collapsed'], toggle.all['aria-expanded'], toggle.all['aria-label'], toggle.title, kept.k]);
 set(row, true);
 ok(state() === JSON.stringify(['true', 'false', 'Show the speak hint', 'Show hint', '1']),'small: the toggle names the way back, and the next page of the tab knows it');
