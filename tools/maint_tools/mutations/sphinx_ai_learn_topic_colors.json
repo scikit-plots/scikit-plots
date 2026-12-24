@@ -1,0 +1,45 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__topic_colors.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=."
+ ],
+ "mutations": [
+  {
+   "label": "the colors hold for a list of parts again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ":root,body { --learn-line",
+   "new": ".learn-page,.learn-explorer { --learn-line"
+  },
+  {
+   "label": "a theme with its dark colors on the body is forgotten",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ":root,body { --learn-line",
+   "new": ":root { --learn-line"
+  },
+  {
+   "label": "the accent is not defined",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": " --learn-accent:var(--pst-color-primary,#286b62); }",
+   "new": " }"
+  },
+  {
+   "label": "a part defines a color of its own again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ".learn-prompt-detail-page { border",
+   "new": ".learn-prompt-detail-page { --learn-soft:var(--pst-color-surface,#f5f7f9); border"
+  },
+  {
+   "label": "the badge has no background in the studios",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "var(--learn-section-ai-bg,var(--pst-color-background,#fff))",
+   "new": "var(--learn-section-ai-bg)"
+  }
+ ]
+}

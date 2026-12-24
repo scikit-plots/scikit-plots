@@ -426,14 +426,13 @@ def test_skill_library_reuses_topic_prompt_card_visual_contract():
     css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
     skill_start = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/skill-card-start.html').read_text(encoding="utf-8")
     skill_end = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/skill-card-end.html').read_text(encoding="utf-8")
-    assert '.learn-prompt-library,.learn-skill-library' in css
     assert 'class="learn-prompt-card"' in skill_start
     assert 'class="learn-switch"' in skill_start
     assert 'View skill' in skill_end
     assert '.learn-prompt-card:hover' in css and '.learn-prompt-card:focus-within' in css
     detail_start = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/skill-detail-start.html').read_text(encoding="utf-8")
     assert 'class="learn-switch"' in detail_start
-    assert '.learn-prompt-detail-page { --learn-line:' in css and '--learn-accent:var(--pst-color-primary' in css
+    assert '.learn-prompt-detail-page { border:1px solid var(--learn-line)' in css
 
 
 def test_media_indexes_offer_a_way_to_make_more():
