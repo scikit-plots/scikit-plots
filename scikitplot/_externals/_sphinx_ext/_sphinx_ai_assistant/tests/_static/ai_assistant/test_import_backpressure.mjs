@@ -17,7 +17,7 @@ const helperFactory=new Function(`
  var notices=[];
  var _attachmentImportState={active:null,queue:[],reservations:Object.create(null),queueFullNotified:false,directoryFullNotified:false,queuedNoticeShown:false};
  var document={activeElement:null};
- function showNotification(msg,good){notices.push([msg,good]);}
+ function showNotification(msg){notices.push([msg,'news']);} function showProblem(msg){notices.push([msg,'problem']);}
  function _ensureAttachmentImportLayer(){return _attachmentImportState;}
  function _attachmentImportAdvance(){ /* test only: active already owns the slot */ }
  ${helpers}
@@ -65,7 +65,7 @@ const zipFactory=new Function(`
  var _attachmentStageGeneration=7,_attachmentStagePending=0,_attachmentStageQueue=Promise.resolve();
  var inspectCalls=0,stageFallbackCalls=0,notices=[];
  var document={activeElement:null};
- function showNotification(msg,good){notices.push([msg,good]);}
+ function showNotification(msg){notices.push([msg,'news']);} function showProblem(msg){notices.push([msg,'problem']);}
  function _updateAttachmentStageUi(){}
  function _ensureAttachmentImportLayer(){return _attachmentImportState;}
  function _attachmentImportAdvance(){}
@@ -93,6 +93,8 @@ ok(z.outstanding()===8,'completed inventories preserve the same hard outstanding
 ok(z.pending()===0,'stage pending counter drains after admitted inventory jobs finish');
 ok(z.fallback()===0,'queue pressure never converts rejected ZIPs into local-only staging fallbacks');
 ok(z.notices.filter(x=>String(x[0]).includes('queue is full')).length===1,'ZIP storm produces one queue-full warning');
+const kinds=text=>Array.from(new Set(z.notices.filter(x=>String(x[0]).includes(text)).map(x=>x[1]))).join();
+ok(kinds('queue is full')==='problem' && kinds('ZIP inventory ready')==='news','a refused ZIP is told as a problem, one that was read as news');
 
 const queueZip=queueZipSrc;
 const queueDir=extract('_queueDirectoryEntryImport');

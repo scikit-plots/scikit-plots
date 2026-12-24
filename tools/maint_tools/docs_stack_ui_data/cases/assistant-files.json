@@ -336,6 +336,53 @@
     "click | button: Add files or context",
     "see | menuitem: Page attachment hook…"
    ]
+  },
+  {
+   "id": "files.archive-is-read",
+   "title": "A ZIP that can be read is good news",
+   "kind": "normal",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | archive",
+    "click | button: Details files.zip",
+    "click | button: Inspect contents",
+    "says | css: .ai-assistant-notification:not(.error) | ZIP inventory ready."
+   ]
+  },
+  {
+   "id": "files.archive-is-broken",
+   "title": "A ZIP that cannot be read is told as a problem",
+   "kind": "failure",
+   "effect": "none",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | broken archive",
+    "click | button: Details broken.zip",
+    "click | button: Inspect contents",
+    "says | css: .ai-assistant-notification.error | ZIP browsing was blocked"
+   ]
+  },
+  {
+   "id": "files.more-than-fit",
+   "title": "Files that do not fit any more are told as a problem",
+   "kind": "edge",
+   "effect": "none",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | 260 files",
+    "says | css: .ai-assistant-notification.error | Only the first 256 selected file(s) were added."
+   ]
   }
  ]
 }

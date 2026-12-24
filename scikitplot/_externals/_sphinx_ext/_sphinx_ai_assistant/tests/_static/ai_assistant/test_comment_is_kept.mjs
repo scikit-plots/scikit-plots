@@ -31,7 +31,7 @@ function page(tab = {}, { answers = 2, config = {} } = {}) {
     _sessionId: 's', _transcript: [1], _persistEnabled: () => true, _ssGet: (k) => tab[k] ?? null, _ssSet: (k, v) => { tab[k] = v; return true; }, _ssDel: (k) => { delete tab[k]; },
     _redactSecrets: (text) => ({ text, findings: /sk-/.test(text) ? [1] : [] }), _contributionQaAtIndex: (i) => i < answers, _getConversationId: () => 'chat', _keepOpenChat: () => { p.kept++; }, _saveDraft() { p.drafted = true; },
     _deriveDefaultScale: () => [-1, 0, 1], _getFeedbackTier: () => 1, _buildModelInfo: () => null, _sanitizePage: (x) => x, _pageUrl: () => 'p', _dispatchFeedbackIntegrationEvent() {}, _getActiveFeedbackReview: () => null, _feedbackReviewEnabled: true,
-    _appendFeedbackSendOffer() {}, _queueFeedbackReview: (detail) => p.sent.push([detail.ratingValue, detail.message, detail.editCount]), showNotification: (text) => p.said.push(text) });
+    _appendFeedbackSendOffer() {}, _queueFeedbackReview: (detail) => p.sent.push([detail.ratingValue, detail.message, detail.editCount]), showProblem: (text) => p.said.push(text) });
   p.run._loadFeedbackState();
   p.draw = () => { for (let i = 0; i < answers; i++) p.blocks[i] = p.run._buildFeedbackBlock(i, 'A' + i, 'Q' + i); };
   p.draw();

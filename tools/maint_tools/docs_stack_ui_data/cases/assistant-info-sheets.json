@@ -342,6 +342,7 @@
     "click | menuitem: Skill Generator…",
     "wait | 0.8",
     "click | button: Generate draft",
+    "says | css: .ai-assistant-notification:not(.error) | Skill draft generated",
     "wait | 1",
     "click | button: Copy SKILL.md",
     "says | css: .ai-assistant-notification:not(.error) | SKILL.md copied",

@@ -81,7 +81,7 @@ for (const name of ['_addThisPage', '_pinThisPage']) {
     _currentPageContextActive: () => goes, _currentPageContextEnabled: () => on, _currentContextPageUrl: () => 'u',
     _setCurrentPageContextExcluded: () => { goes = true; }, _setCurrentPageContextInTab: () => { on = goes = true; },
     _prepareCurrentPageContextItem: () => Promise.resolve(), _renderComposerAttachments() {}, _syncCurrentPageAttachMenuItem() {},
-    _findPinnedPageContext: () => pinned, _persistEnabled: () => true, showNotification: text => said.push(text),
+    _findPinnedPageContext: () => pinned, _persistEnabled: () => true, showNotification: text => said.push(text), showProblem: text => said.push(text),
     _pinCurrentPageContext: () => outcome ? Promise.reject(new Error(outcome)) : Promise.resolve(pinned = true),
   });
   const rest = () => new Promise(resolve => setTimeout(resolve));

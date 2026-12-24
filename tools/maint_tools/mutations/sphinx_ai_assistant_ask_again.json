@@ -40,7 +40,7 @@
     {
       "label": "the changed context is not told",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (drift) showNotification(drift, false);\n",
+      "old": "        if (drift) showNotification(drift);\n",
       "new": ""
     },
     {

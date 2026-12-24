@@ -58,7 +58,7 @@
     {
       "label": "a failure to keep it is silent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            showNotification('This browser cannot keep the file. Download it before you leave the page.', true);\n",
+      "old": "            showProblem('This browser cannot keep the file. Download it before you leave the page.');\n",
       "new": ""
     },
     {

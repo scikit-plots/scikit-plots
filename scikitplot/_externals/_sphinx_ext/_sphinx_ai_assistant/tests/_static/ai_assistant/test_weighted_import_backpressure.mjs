@@ -23,7 +23,7 @@ const factory=new Function(`
  var _attachmentImportState={active:null,queue:[],reservations:Object.create(null),queueFullNotified:false,directoryFullNotified:false,queuedNoticeShown:false,trigger:null,page:0,search:null,filter:null,layer:null,list:null,count:null,selected:null};
  var document={activeElement:null,documentElement:{contains(){return false;}}};
  function requestAnimationFrame(fn){fn();}
- function showNotification(msg){notices.push(msg);}
+ function showNotification(msg){notices.push(msg);} function showProblem(msg){notices.push(msg);}
  function _ensureAttachmentImportLayer(){return _attachmentImportState;}
  function _renderAttachmentImportList(){}
  function _clearAttachmentImportRenderedRows(){}

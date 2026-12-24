@@ -25,7 +25,7 @@ const context = vm.createContext({
   document: { getElementById: (id) => elements[id] || null },
   _ATTACHMENT_MAX_FILE_CONTEXT_CHARS: FILE, _ATTACHMENT_MAX_FILES: 4, _composerAttachments: [], _QUESTION_MAX_CHARS: LIMIT,
   File: function (parts, name, options) { this.text = parts.join(''); this.name = name; this.type = options.type; },
-  showNotification: (text) => notes.push(text), _updateSendBtnState() {}, Promise,
+  showNotification: (text) => notes.push(text), showProblem: (text) => notes.push(text), _updateSendBtnState() {}, Promise,
   _queueComposerFiles: (files) => { if (!context.refuse) context._composerAttachments.push(...files); staged.push(files); return Promise.resolve(); },
 });
 vm.runInContext(['_countLabel', '_questionAsTextParts', '_attachLongQuestion', '_updateQuestionLimit'].map(take).join('\n'), context);

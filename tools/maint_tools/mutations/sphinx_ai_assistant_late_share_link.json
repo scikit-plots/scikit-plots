@@ -22,8 +22,8 @@
     {
       "label": "the button stays off after a late failure",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                    _release();\n                    showNotification(outcomeUnknown",
-      "new": "                    showNotification(outcomeUnknown"
+      "old": "                    _release();\n                    showProblem(outcomeUnknown",
+      "new": "                    showProblem(outcomeUnknown"
     },
     {
       "label": "the new chat gets the old link",

@@ -32,7 +32,7 @@ const c = shipped(js, ['_bindAnswerMenuDismiss', '_answerMenuEntry', '_answerMen
   _positionBubbleMoreMenuWithinPanelBody: (m) => said.push('placed ' + m.getAttribute('data-open')), _schedulePinnedFeedbackPopupPosition() {}, _ensureFeedbackPopupBoundaryObservers() {},
   _dispatchAssistantEvent: (e) => said.push(e.name + ' ' + e.detail.opener.getAttribute('aria-label')), CustomEvent: class { constructor(name, { detail }) { this.name = name; this.detail = detail; } },
   _panelTTSToggle: (b, text) => { said.push('speaks ' + text); b.setAttribute('data-speech', 'true'); }, _shareAnswer: (text, q, _b, _btn, n) => said.push(['shares', text, q, n].join(' ')),
-  _answerBookmarkId: (a, q) => a + q, _isAnswerBookmarked: (id) => marks.has(id), _setAnswerBookmarked: (id, on) => { if (state.store) { if (on) marks.add(id); else marks.delete(id); } return state.store; }, showNotification: (m) => said.push(m),
+  _answerBookmarkId: (a, q) => a + q, _isAnswerBookmarked: (id) => marks.has(id), _setAnswerBookmarked: (id, on) => { if (state.store) { if (on) marks.add(id); else marks.delete(id); } return state.store; }, showNotification: (m) => said.push(m), showProblem: (m) => said.push(m),
 });
 const make = (n) => c._buildBubbleMore({ text: 'A' + n, question: 'Q' + n, bubble: {}, answerIndex: n });
 const press = (el) => { el.on.click({}); return said.splice(0); };

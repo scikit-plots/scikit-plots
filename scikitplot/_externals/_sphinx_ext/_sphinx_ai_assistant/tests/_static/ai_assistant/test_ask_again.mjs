@@ -47,7 +47,7 @@ let finish;
 const c = vm.createContext({
   document: { getElementById: (id) => (id === 'ai-assistant-panel-body' ? body : null), createElement: (tag) => new El(tag) },
   _splitQuestionWithAttachments: (q) => { const [question, attachmentContext = ''] = q.split('|'); return { question, attachmentContext }; },
-  _turnContextDrift: (q) => (q === 'moved' ? 'The page changed.' : ''), showNotification: (text) => notes.push(text),
+  _turnContextDrift: (q) => (q === 'moved' ? 'The page changed.' : ''), showNotification: (text) => notes.push(text), showProblem: (text) => notes.push(text),
   _giveKeyboard: (some) => { focused = some.find(Boolean); }, _inComposition: (e) => Boolean(e.composing),
   _saveTranscript() { c.saved = c._transcript.map((one) => one.text).join(' '); }, _saveFeedbackState() {}, _forgetAnswerFiles: (some) => { c.forgotten = some.length; },
   handleAIPanelSubmit: (request) => { sent.push(request); return new Promise((ok, no) => { finish = { ok, no }; }); },

@@ -1,0 +1,3 @@
+- Messages of the assistant tell a problem in red and good news in green. For ZIP
+  files, folders, attachments and skills it was often the other way round, and a
+  screen reader told a failure only in passing.

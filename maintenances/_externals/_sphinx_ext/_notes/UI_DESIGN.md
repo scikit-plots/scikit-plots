@@ -182,6 +182,9 @@ asks for something else.
 - Phone: a menu near the lower edge opens as a sheet from below.
 - A message stands at the top of the conversation, where it covers no button that was just pressed, or in
   the corner of the page when the panel is closed. Errors stay longer than good news.
+- Red, and read out at once, is a problem: what the reader asked for did not happen or only in part, or something of theirs is
+  lost or may get lost. All else is news. In the code the two are `showProblem` and `showNotification`; a bare `true` or
+  `false` told nobody which one was meant.
 
 ### Settings
 

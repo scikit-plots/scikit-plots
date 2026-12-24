@@ -58,7 +58,7 @@
     {
       "label": "a full storage is not said",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                    keepBox.checked = false; _renderKeep();\n                    showNotification('This browser does not store anything, so the key was not kept.', true);\n                }\n                if (!_sameChat())",
+      "old": "                    keepBox.checked = false; _renderKeep();\n                    showProblem('This browser does not store anything, so the key was not kept.');\n                }\n                if (!_sameChat())",
       "new": "                }\n                if (!_sameChat())"
     },
     {
