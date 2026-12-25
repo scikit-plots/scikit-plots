@@ -310,15 +310,15 @@
         // A form writes every line break as \n.
         const words = text => String(text || '').replace(/\r\n?/g, '\n').trim(), same = (field, text) => words(field.value) === words(text);
         // Whoever saves a text without its end says that it is complete.
-        const cut = store.rows().find(row => row.id === openId)?.cut;
-        if (!cut && same(title, draft.title) && same(body, draft.body) && same(notes, draft.instructions)) {
+        const cut = store.rows().find(row => row.id === openId)?.cut, written = !same(title, draft.title) || !same(body, draft.body), wished = !same(notes, draft.instructions);
+        if (!cut && !written && !wished) {
           edit.hidden = true;
           editButton.focus();
           announce('Nothing was changed.');
           return;
         }
         const next = {...draft, title: title.value.trim(), body: body.value, instructions: notes.value,
-          provenance: {...draft.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()}};
+          provenance: {...draft.provenance, ...(cut || written ? {authorship: 'ai-assisted', edited_at: new Date().toISOString()} : {}), ...(wished ? {instruction_edited: true} : {})}};
         try {
           if (!safeRecord(next)) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
           const updated = await store.update(openId, {draft: next, was: edited});

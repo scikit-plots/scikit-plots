@@ -323,8 +323,9 @@ def checked_recipe(value, where):
         ``from`` (the records that the model was given: ``id``, and what tells that one
         has changed since, the ``digest`` of a record or the ``generation`` of the text
         that was read), the lists of :data:`RECIPE_CHOICES`, ``depth``, ``notes`` (true
-        when its author gave the model words of their own, which are not published) and
-        ``instruction``. Each may be missing.
+        when its author gave the model words of their own, which are not published),
+        ``instruction`` and ``instruction_edited`` (true when its author changed it after
+        the text was made). Each may be missing.
     where : str
         Its place, for a message.
 
@@ -339,7 +340,17 @@ def checked_recipe(value, where):
         For another field, or a value that no studio writes.
     """
     _object(
-        value, ("from", *RECIPE_CHOICES, "depth", "notes", "instruction"), (), where
+        value,
+        (
+            "from",
+            *RECIPE_CHOICES,
+            "depth",
+            "notes",
+            "instruction",
+            "instruction_edited",
+        ),
+        (),
+        where,
     )
     result = {}
     if "from" in value:
@@ -361,10 +372,11 @@ def checked_recipe(value, where):
             result[key] = _ids(value[key], f"{where}.{key}", _MAX_CHOICES)
     if "depth" in value:
         result["depth"] = _id(value["depth"], where + ".depth")
-    if "notes" in value:
-        if value["notes"] is not True:
-            raise LearnValidationError(where + ".notes: expected true")
-        result["notes"] = True
+    for key in ("notes", "instruction_edited"):
+        if key in value:
+            if value[key] is not True:
+                raise LearnValidationError(f"{where}.{key}: expected true")
+            result[key] = True
     if "instruction" in value:
         result["instruction"] = _text(
             value["instruction"], where + ".instruction", 6000, multiline=True

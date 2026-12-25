@@ -200,7 +200,7 @@ text: in the new generation of a section, or once in a record, prompt or skill t
 | neither of them | nobody can say for sure what was read: the record is gone, the draft is older than these notes, or it is the own record of a text that was not given its parts (an overview from the summary alone, a new record that became versions of one that is there) |
 | `audiences`, `purposes`, `skills`, `roles`, `depth`, `drafting` | only what a studio offers (`_schema.RECIPE_CHOICES`). `drafting` has the advanced settings of a new record |
 | `notes` | the author gave the model words of their own: notes beside a source, or the text in the tab *Prompt*. Only that there were some |
-| `instruction` | only from `public_instruction`, which the browser writes when the author ticks the box. `instructions` or `guidance` in a draft are never published |
+| `instruction` | only from `public_instruction`, which the browser writes when the author ticks the box. `instruction_edited` says that the author changed it after the text was made, for example to take a name out. `instructions` or `guidance` in a draft are never published |
 
 A recipe is what the author's browser says. The planner refuses what no studio writes, but it was not there when the
 text was made, so a reviewer reads it as a claim, like the name of the model.
