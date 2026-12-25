@@ -6,3 +6,4 @@ index
     vimeo
     youtube
     peertube
+    labels

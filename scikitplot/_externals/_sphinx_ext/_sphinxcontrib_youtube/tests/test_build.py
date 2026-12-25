@@ -42,6 +42,46 @@ def test_peertube_html(app, status, warning, file_regression):
     file_regression.check(video, basename="peertube", extension=".html")
 
 
+def _labelled(app, page, video):
+    """Build the labelled videos; return the page and each video of it."""
+    app.builder.build_all()
+    html = BeautifulSoup((app.outdir / page).read_text(encoding="utf8"), "html.parser")
+    return html, html.select(video)
+
+
+@pytest.mark.sphinx(testroot="video")
+def test_a_label_stands_once_in_the_page_and_belongs_to_the_wrapper(app, status, warning):
+    """The player inside the wrapper has no id, whatever the platform and however many labels."""
+    html, videos = _labelled(app, "labels.html", ".video_wrapper")
+    ids = [tag["id"] for tag in html.select("[id]")]
+    assert sorted(set(ids)) == sorted(ids)
+    assert [video.get("id") for video in videos[:3]] == ["one-label", "second-label", "with-a-class"]
+    # The other label of the same video is the empty tag that docutils writes for it.
+    assert videos[1].find(id="first-label").name == "span"
+    assert "id" not in videos[3].attrs
+    for video in videos:
+        assert "id" not in video.iframe.attrs
+        assert not video.iframe.select("[id]")
+
+
+@pytest.mark.sphinx(testroot="video")
+def test_a_link_to_a_label_leads_to_its_video(app, status, warning):
+    """Every reference of the page finds a wrapper."""
+    html, videos = _labelled(app, "labels.html", ".video_wrapper")
+    targets = [link["href"][1:] for link in html.select("a.reference.internal[href^='#']")]
+    assert targets == ["one-label", "second-label", "with-a-class"]
+    assert [html.find(id=target) for target in targets] == videos[:3]
+
+
+@pytest.mark.sphinx(testroot="video")
+def test_a_labelled_player_keeps_its_other_attributes(app, status, warning):
+    """Only the id is taken from the player: all else is as in the same video without a label."""
+    _, (first, _, third, plain) = _labelled(app, "labels.html", ".video_wrapper")
+    assert first.iframe.attrs == {**plain.iframe.attrs, "title": "A labelled video"}
+    assert third.iframe["class"] == ["wide"]
+    assert third.iframe["lang"] == "tr"
+
+
 # -- Latex related tests -------------------------------------------------------
 
 
@@ -110,3 +150,12 @@ def test_youtube_unsupported(app, status, warning):
     app.builder.build_all()
 
     assert "unsupported output format (node skipped)" in warning.getvalue()
+
+
+@pytest.mark.sphinx("epub", testroot="video")
+def test_a_labelled_link_in_an_epub_has_its_id_once(app, status, warning):
+    """An e-book has only the link, and the link has the id."""
+    html, links = _labelled(app, "labels.xhtml", ".video_link_url")
+    ids = [tag["id"] for tag in html.select("[id]")]
+    assert sorted(set(ids)) == sorted(ids)
+    assert [link.get("id") for link in links] == ["one-label", "second-label", "with-a-class", None]
