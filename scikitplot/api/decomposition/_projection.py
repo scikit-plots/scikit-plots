@@ -267,16 +267,21 @@ def plot_pca_2d_projection(
     elif hasattr(clf, "scalings_"):
         model_type = "LDA"
         components = clf.scalings_.T
-        components = (components - np.min(components)) / (
-            np.max(components) - np.min(components)
-        )
     else:
         pass
     if biplot:
         xs = transformed_x[:, dimensions[0]]
         ys = transformed_x[:, dimensions[1]]
         vectors = np.transpose(components[dimensions, :])
-        vectors_scaled = vectors * [xs.max(), ys.max()]
+        edge = np.array([xs.max(), ys.max()])
+        if model_type == "LDA":
+            # One divisor above zero: the length changes, the sign stays.
+            vectors = vectors / np.max(np.abs(vectors))
+            # solver="eigen" does not centre the rows: an edge can be negative.
+            edge = np.abs(edge)
+            # Matplotlib hides an arrow that ends outside the view.
+            ax.update_datalim(np.vstack([[0, 0], vectors * edge]))
+        vectors_scaled = vectors * edge
         for i in range(vectors.shape[0]):
             ax.annotate(
                 "",
