@@ -61,6 +61,7 @@ What to say when `look` shows one of these:
 | you decide | `1471: repair it`, `1471: it is fine`, or `1471: claude-4 looks again` |
 | a draft by claude-1 | nothing: it is finished there. Has that chat stopped? `claude-3 finishes 1472` |
 | its text does not say which chat made it | `1471 is by claude-1`, or `1471 is by me` |
+| a line about who worked on it cannot be read | `look 1471` shows the line: correct it on GitHub |
 | a test on GitHub has to run again | press "Re-run" on GitHub, or merge without it: that is up to you |
 
 The person says yes to every plan and merges. No chat merges.
@@ -126,8 +127,10 @@ Get the newest main branch first, and run the program from there.
   skill, are no quiet words: they get all four.
 - **Nobody checks itself.** The text of a pull request says `Made by: NAME`, and `Repaired by: NAME` when
   another chat repaired it. NAME is the name under which a chat got its job. It got none? Then it is the AI and
-  the number of its own pull request, such as `Claude-1482`. In older pull requests one line, `Chat: NAME, NAME`,
-  says both. That such a chat finds nothing does not count; what it finds does.
+  the number of its own first pull request, such as `Claude-1482`, never the number of the one that it repairs. It
+  has none? Then it asks the person for a name. In older pull requests one line, `Chat: NAME, NAME`, says both.
+  That such a chat finds nothing does not count; what it finds does. Begin no other line with these words: one
+  that cannot be read could name somebody, so then nobody is known, and the merge rules are not met.
 - **No fault gets lost.** That another chat saw nothing does not remove it. It goes away when somebody who
   knew it has looked at a repaired version, when it was decided, or when its own answer is changed. So an
   answer that comes late still counts, and asks for another look.

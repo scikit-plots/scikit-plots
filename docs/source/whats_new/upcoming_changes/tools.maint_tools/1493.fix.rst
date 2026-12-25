@@ -1,0 +1,6 @@
+- ``many_chats.py`` finds a line such as ``Repaired-by: Gemini-1490`` or
+  ``- Repaired by: Gemini-1490`` too. Before, such a line was dropped without a
+  word, and a chat could check its own repair. When a line that begins with
+  these words cannot be read, nobody is known, and ``look`` shows the line. A
+  chat that repairs writes the number of its own pull request, not of the one
+  that it repairs.
