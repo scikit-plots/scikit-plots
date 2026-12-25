@@ -208,6 +208,72 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "        if close_result == \"already-merged\":",
       "new": "        if False:"
+    },
+    {
+      "label": "after a merge the branch of the review stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            await _STORAGE.remove_contribution_branch(receipt_id)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "after a merge a branch that stays is told as gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "            await self._delete_review_branch(target, review_branch_for(receipt_id))\n\n    async def merge_contribution_review(",
+      "new": "            with contextlib.suppress(StorageWriteError):\n                await self._delete_review_branch(target, review_branch_for(receipt_id))\n\n    async def merge_contribution_review("
+    },
+    {
+      "label": "after a merge a file that stays in main is told as gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if removal.get(getattr(_STORAGE.primary, \"id\", \"\")) == \"degraded\":\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a mirror holds up the withdrawal",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if removal.get(getattr(_STORAGE.primary, \"id\", \"\")) == \"degraded\":\n",
+      "new": "        if \"degraded\" in removal.values():\n"
+    },
+    {
+      "label": "an unfinished withdrawal is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        await _CONTRIBUTION_LEDGER.withdrawal_failed(\n            receipt_id, exc.code, claim_token=claim\n        )\n",
+      "new": "        await _CONTRIBUTION_LEDGER.withdrawal_failed(\n            receipt_id, exc.code, claim_token=claim\n        )\n        if hasattr(_CONTRIBUTION_LEDGER, \"entries\"):\n            _CONTRIBUTION_LEDGER.entries[receipt_id][\"lastError\"] = \"\"\n"
+    },
+    {
+      "label": "looking tells an unfinished withdrawal as accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if _merged_withdrawal_is_open(entry):\n        # The reader",
+      "new": "    if False:\n        # The reader"
+    },
+    {
+      "label": "looking says merged beside a withdrawal",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        # The reader ended it, so \"merged\" is not the end of it.\n        review = None\n",
+      "new": ""
+    },
+    {
+      "label": "a withdrawal that is not finished is told as accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            entry = {**entry, \"state\": \"withdrawal_uncertain\"}\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "a new text drops an unfinished withdrawal after a merge",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            elif _merged_withdrawal_is_open(entry):\n                entry = await _withdraw_merged(receipt_id)\n",
+      "new": ""
+    },
+    {
+      "label": "a merge makes the service forget the withdrawal",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            storage[\"unconfirmed\"] = \"withdrawal\"\n        promoted",
+      "new": "            pass\n        promoted"
+    },
+    {
+      "label": "an accepted contribution is withdrawn by looking",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        and (bool(entry.get(\"lastError\")) or _unconfirmed(entry) == \"withdrawal\")\n",
+      "new": ""
     }
   ]
 }

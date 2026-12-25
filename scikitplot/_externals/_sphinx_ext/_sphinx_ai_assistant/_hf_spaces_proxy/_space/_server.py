@@ -8506,10 +8506,12 @@ async def _sync_provider_review_merge(
             str(entry.get("receiptId") or "")
         )
         claim = str(claimed.get("operationClaim") or "") or None
+        storage = review.storage_metadata()
+        if _unconfirmed(entry) == "withdrawal":
+            # The merge came first, and the reader still wants it withdrawn.
+            storage["unconfirmed"] = "withdrawal"
         promoted = await _CONTRIBUTION_LEDGER.mark_promoted(
-            str(entry.get("receiptId") or ""),
-            storage=review.storage_metadata(),
-            claim_token=claim,
+            str(entry.get("receiptId") or ""), storage=storage, claim_token=claim
         )
         logger.info(
             json.dumps(
@@ -9203,11 +9205,13 @@ async def _replace_pending_contribution(  # ruff: ignore[too-many-branches]
     records = payload["records"]
     entry = await _authorized_contribution_entry(receipt_id, request)
     current_review = None
-    if str(entry.get("state") or "") == "quarantined" and _provider_review_enabled():
+    if _provider_review_enabled():
         try:
             entry, current_review = await _sync_provider_review_merge(entry)
             if _withdrawal_is_open(entry, current_review):
                 entry = await _withdraw_pending(entry)
+            elif _merged_withdrawal_is_open(entry):
+                entry = await _withdraw_merged(receipt_id)
         except StorageWriteError as exc:
             logger.warning(
                 json.dumps(
@@ -9412,6 +9416,86 @@ async def _withdraw_pending(entry: dict[str, Any]) -> dict[str, Any]:
     return deleted
 
 
+async def _withdraw_merged(receipt_id: str) -> dict[str, Any]:
+    """
+    Withdraw a contribution that was merged, and take its text out of the repository.
+
+    Returns
+    -------
+    dict
+        The ledger entry, now ``withdrawn``.
+
+    Raises
+    ------
+    StorageWriteError
+        When the provider did not confirm all of it. The receipt stays then, so
+        that the reader can try again.
+    fastapi.HTTPException
+        When the ledger refuses.
+
+    Notes
+    -----
+    **Developer note** -- The withdrawal itself is written first, because it keeps
+    the text out of the training data also when the rest fails. Every step can be
+    done once more: the withdrawal has the same place and the same words each time,
+    and what is gone already counts as gone. A mirror holds nothing up:
+    ``currentViewRemoval`` tells what became of it.
+    """
+    try:
+        claimed = await _CONTRIBUTION_LEDGER.begin_withdrawal(receipt_id)
+    except ContributionLedgerError as exc:
+        raise _contribution_ledger_http_error(exc) from exc
+    claim = str(claimed.get("operationClaim") or "") or None
+    keys = [str(v) for v in claimed.get("dedupKeys", []) if isinstance(v, str) and v]
+    promoted_at = float(
+        claimed.get("promotedAt") or claimed.get("receivedAt") or _time.time()
+    )
+    storage = claimed.get("storage")
+    storage = storage if isinstance(storage, dict) else {}
+    try:
+        receipt = await _persist_contribution_withdrawal(
+            keys,
+            commit_message=f"Withdraw reviewed contribution receipt ({len(keys)} record(s))",
+            server_ts_ms=int(promoted_at * 1000) + 1,
+            path_timestamp=promoted_at,
+        )
+        removal = await _STORAGE.remove_current_view(
+            dict(storage.get("paths") or {}),
+            record_id=str(storage.get("recordId") or "") or None,
+        )
+        if storage.get("review"):
+            await _STORAGE.remove_contribution_branch(receipt_id)
+        if removal.get(getattr(_STORAGE.primary, "id", "")) == "degraded":
+            raise StorageWriteError("CURRENT_VIEW_DELETE", transient=True)
+    except StorageWriteError as exc:
+        await _CONTRIBUTION_LEDGER.withdrawal_failed(
+            receipt_id, exc.code, claim_token=claim
+        )
+        logger.error(
+            json.dumps({"event": "contribute.withdraw_fail", "code": exc.code})
+        )
+        raise
+    try:
+        withdrawn = await _CONTRIBUTION_LEDGER.mark_withdrawn(
+            receipt_id,
+            withdrawal_storage=_storage_receipt_metadata(receipt),
+            current_view_removal=removal,
+            claim_token=claim,
+        )
+    except ContributionLedgerError as exc:
+        # The authoritative training withdrawal already exists. Do not retry the
+        # eligible write or falsely report erasure; surface control-plane failure.
+        logger.error(
+            json.dumps({"event": "contribute.withdraw_ledger_fail", "code": exc.code})
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Training withdrawal persisted but lifecycle confirmation failed.",
+        ) from exc
+    logger.info(json.dumps({"event": "contribute.withdrawn", "rows": len(keys)}))
+    return withdrawn
+
+
 def _withdrawal_is_open(entry: dict[str, Any], review: Any | None) -> bool:
     """
     Whether a withdrawal closed the review, and the rest of it is not confirmed.
@@ -9427,6 +9511,24 @@ def _withdrawal_is_open(entry: dict[str, Any], review: Any | None) -> bool:
         and _unconfirmed(entry) == "withdrawal"
         and review is not None
         and review.status in {"closed", "rejected"}
+    )
+
+
+def _merged_withdrawal_is_open(entry: dict[str, Any]) -> bool:
+    """
+    Whether the reader withdrew a merged contribution, and not all of it is confirmed.
+
+    Notes
+    -----
+    **Developer note** -- A merge clears ``lastError``, so an error of an eligible
+    receipt is always that of its withdrawal. A page drops the receipt of an
+    accepted contribution, so whoever would say "accepted" finishes the withdrawal
+    first.
+    """
+    state = str(entry.get("state") or "")
+    return state == "withdrawal_uncertain" or (
+        state == "eligible"
+        and (bool(entry.get("lastError")) or _unconfirmed(entry) == "withdrawal")
     )
 
 
@@ -9471,6 +9573,17 @@ async def contribution_status(receipt_id: str, request: Request) -> JSONResponse
             logger.warning(
                 json.dumps({"event": "contribute.review_status_fail", "code": exc.code})
             )
+    if _merged_withdrawal_is_open(entry):
+        # The reader ended it, so "merged" is not the end of it.
+        review = None
+        try:
+            async with _contribution_lock(receipt_id):
+                entry = await _authorized_contribution_entry(receipt_id, request)
+                if _merged_withdrawal_is_open(entry):
+                    entry = await _withdraw_merged(receipt_id)
+        except StorageWriteError:
+            # Not "eligible": the page would drop the receipt.
+            entry = {**entry, "state": "withdrawal_uncertain"}
     body = _contribution_status_payload(entry)
     body["reviewMode"] = CONTRIBUTION_REVIEW_MODE
     if review is not None:
@@ -9546,68 +9659,20 @@ async def _delete_or_withdraw(  # ruff: ignore[too-many-branches]
         )
 
     try:
-        claimed = await _CONTRIBUTION_LEDGER.begin_withdrawal(receipt_id)
-        operation_claim = str(claimed.get("operationClaim") or "") or None
-    except ContributionLedgerError as exc:
-        raise _contribution_ledger_http_error(exc) from exc
-
-    dedup_keys = [
-        str(v) for v in claimed.get("dedupKeys", []) if isinstance(v, str) and v
-    ]
-    try:
-        promoted_at = float(
-            claimed.get("promotedAt") or claimed.get("receivedAt") or _time.time()
-        )
-        withdrawal_receipt = await _persist_contribution_withdrawal(
-            dedup_keys,
-            commit_message=f"Withdraw reviewed contribution receipt ({len(dedup_keys)} record(s))",
-            server_ts_ms=int(promoted_at * 1000) + 1,
-            path_timestamp=promoted_at,
-        )
+        withdrawn = await _withdraw_merged(receipt_id)
     except StorageWriteError as exc:
-        await _CONTRIBUTION_LEDGER.withdrawal_failed(
-            receipt_id, exc.code, claim_token=operation_claim
-        )
-        logger.error(
-            json.dumps({"event": "contribute.withdraw_fail", "code": exc.code})
-        )
-        raise HTTPException(
-            status_code=503, detail="Failed to persist training withdrawal."
-        ) from exc
-
-    original_storage = (
-        claimed.get("storage") if isinstance(claimed.get("storage"), dict) else {}
-    )
-    removal = await _STORAGE.remove_current_view(
-        dict(original_storage.get("paths") or {}),
-        record_id=str(original_storage.get("recordId") or "") or None,
-    )
-    withdrawal_meta = _storage_receipt_metadata(withdrawal_receipt)
-    try:
-        withdrawn = await _CONTRIBUTION_LEDGER.mark_withdrawn(
-            receipt_id,
-            withdrawal_storage=withdrawal_meta,
-            current_view_removal=removal,
-            claim_token=operation_claim,
-        )
-    except ContributionLedgerError as exc:
-        # The authoritative training withdrawal already exists. Do not retry the
-        # eligible write or falsely report erasure; surface control-plane failure.
-        logger.error(
-            json.dumps({"event": "contribute.withdraw_ledger_fail", "code": exc.code})
-        )
         raise HTTPException(
             status_code=503,
-            detail="Training withdrawal persisted but lifecycle confirmation failed.",
+            detail="The contribution could not be withdrawn everywhere. Try again.",
         ) from exc
-
-    logger.info(json.dumps({"event": "contribute.withdrawn", "rows": len(dedup_keys)}))
     return JSONResponse(
         {
             "withdrawn": True,
             **_contribution_status_payload(withdrawn),
-            "currentViewRemoval": removal,
-            "trainingWithdrawalRecordId": withdrawal_meta.get("recordId"),
+            "currentViewRemoval": withdrawn.get("currentViewRemoval") or {},
+            "trainingWithdrawalRecordId": (
+                (withdrawn.get("withdrawalStorage") or {}).get("recordId")
+            ),
         },
         status_code=202,
     )
