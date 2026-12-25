@@ -49,6 +49,9 @@ RECORDS = [
 
 HARNESS = r"""
 const wait = ms => new Promise(done => setTimeout(done, ms));
+// It is always noon: "5 minutes ago" is on another day just after midnight.
+const noon = new Date(2026, 11, 25, 12).getTime();
+class Noon extends Date { constructor(...a) { super(...(a.length ? a : [noon])); } static now() { return noon; } }
 function visit({answer = 'here', service = true, kept = [], at = 'learn-ai/topics/topic-sea-turtle/index.html', stored = {}, answers = true} = {}) {
   const page = new Page(input.html), {document} = page, network = {answer, asked: 0}, went = [], asked = [], heard = {};
   const location = new URL('https://learn.example/en/latest/' + at);
@@ -62,7 +65,7 @@ function visit({answer = 'here', service = true, kept = [], at = 'learn-ai/topic
     AI_LEARN_TEXT_GENERATION_API: {chatEndpoint: () => network.service}, AI_LEARN_ANSWERS: answers ? {ask: question => asked.push(question)} : undefined,
     AI_LEARN_DRAFTS: {across: async (site, sort) => { network.wanted = [site, sort]; if (kept === null) throw new Error('blocked'); return kept.map(row => ({...row})); }}};
   network.service = service ? 'https://ai.example/v1/chat/completions' : '';
-  const ctx = {window, document, location, URL, Intl, Date, WeakMap, Map, Set, setTimeout, clearTimeout, console, sessionStorage: stored === null
+  const ctx = {window, document, location, URL, Intl, Date: Noon, WeakMap, Map, Set, setTimeout, clearTimeout, console, sessionStorage: stored === null
     ? new Proxy({}, {get() { throw new Error('blocked'); }}) : {getItem: name => stored[name] ?? null, setItem(name, value) { stored[name] = value; }, removeItem(name) { delete stored[name]; }}};
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(`${process.argv[2]}/explore.js`, 'utf8'), ctx);
   const one = selector => document.querySelector(selector), all = selector => document.querySelectorAll(selector), field = one('#learn-query');
@@ -326,7 +329,7 @@ def test_records_that_do_not_arrive_can_be_asked_for_again():
 
 
 KEPT = """
-  const row = (question, about, minutes) => ({request: question, about, created_at: new Date(Date.now() - minutes * 60000).toISOString()});
+  const row = (question, about, minutes) => ({request: question, about, created_at: new Date(noon - minutes * 60000).toISOString()});
   const kept = [row('What does it eat?', 'topic-barn-owl', 5), row('What does it eat?', 'topic-barn-owl', 9), row('Gone?', 'topic-deleted', 10), row('What does it eat?', 'topic-blue-whale', 60 * 24 * 2),
     ...[1, 2, 3, 4, 5].map(n => row(`Question ${n}`, 'topic-sea-turtle', 60 * 24 * 3 + n))];
 """
