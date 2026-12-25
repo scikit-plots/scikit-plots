@@ -16,8 +16,8 @@
     {
       "label": "an address in a link is not seen",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "(?:@|%40)[A-Z0-9.-]+",
-      "new": "@[A-Z0-9.-]+"
+      "old": "(?:@|%40)[A-Z0-9.-]{1,253}",
+      "new": "@[A-Z0-9.-]{1,253}"
     },
     {
       "label": "the site's address in a link is another one",
@@ -28,8 +28,8 @@
     {
       "label": "the name of a setting goes with its value",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "start: match.index + (match[1] || '').length",
-      "new": "start: match.index"
+      "old": "var start = match.index + (match[1] || '').length,",
+      "new": "var start = match.index,"
     },
     {
       "label": "every long number is a card",

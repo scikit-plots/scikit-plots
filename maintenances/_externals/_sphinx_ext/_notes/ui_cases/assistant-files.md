@@ -170,6 +170,26 @@ One entry only answered that it is off, and a phone was told to press Alt and U 
 
 </details>
 
+<details><summary><code>files.results-are-no-cards</code> (normal) A table with results goes as it is, without a question</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+Every tenth number with many digits was taken for a payment card, and Redact broke the table.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `results`
+5. Type into the textbox **Your question**: `What is the mean?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-privacy-preflight-dialog` is not visible
+9. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+10. → what went to the chat service contains `0,0.8414709848078965`
+11. → what went to the chat service does not contain `redacted`
+
+</details>
+
 <details><summary><code>pages.left-out</code> (edge) A page that was left out is not sent, also after a reload, until it is added again</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -269,6 +289,27 @@ A draft of AI Learn is on the page, but the site did not publish it. Asked every
 5. Wait 0.8 s
 6. Press the button **Add files or context**
 7. → the menuitem **Page attachment hook…** is visible
+
+</details>
+
+<details><summary><code>files.settings-are-asked-about</code> (edge) The password in a file with settings is found, and Redact leaves nothing of it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `settings`
+5. Type into the textbox **Your question**: `Why does it not connect?`
+6. Press the key `Enter`
+7. Wait 1 s
+8. → `.ai-assistant-privacy-preflight-dialog` says `Credential-like assignment`
+9. → 0 request(s) went to the chat service since the page was opened
+10. Press the button **Redact & continue**
+11. Wait 1.5 s
+12. → 1 request(s) went to the chat service since the page was opened
+13. → what went to the chat service contains `DB_PASSWORD=[redacted:credential_assignment]`
+14. → what went to the chat service does not contain `geheim`
 
 </details>
 

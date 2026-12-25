@@ -5341,12 +5341,26 @@
             // lastIndex between calls and skip matches.
             var rx = new RegExp(rule.re.source, rule.re.flags.replace('g', '') + 'g'), match;
             while ((match = rx.exec(plain)) !== null) {
-                var form = rule.form ? rule.form(match[0]) : match[0];
+                var start = match.index + (match[1] || '').length, form = plain.slice(start, rx.lastIndex);
+                // What was taken out before is no finding, also when other letters stand around it.
+                if (form.indexOf('[redacted:') >= 0) continue;
+                if (rule.form) form = rule.form(form);
                 if (rule.valid && !rule.valid(form) || known && known[form]) continue;
-                places.push({ start: match.index + (match[1] || '').length, end: rx.lastIndex, form: form, rule: rule });
+                places.push({ start: start, end: rx.lastIndex, form: form, rule: rule });
             }
         });
         return places;
+    }
+
+    /** The places of one text, each secret once: two rules of one kind can see the same. */
+    function _eachOnce(places) {
+        var last = {}, again = [];
+        places.slice().sort(function (x, y) { return x.start - y.start; }).forEach(function (place) {
+            var one = last[place.rule.name];
+            if (one && place.start < one.end) again.push(place);
+            if (!one || place.end > one.end) last[place.rule.name] = place;
+        });
+        return places.filter(function (place) { return again.indexOf(place) < 0; });
     }
 
     /** A text without these places. Each is replaced by the name of what was there. */
@@ -5475,25 +5489,81 @@
     //   * redaction happens only after the reader explicitly chooses it;
     //   * the original transcript/composer object is never mutated by redaction.
 
+    /**
+     * What people write for a password, a key or a token: in a script, in JSON, YAML
+     * or an .env file, in Markdown and in a sentence. The first group of each
+     * expression is what stays: the name, the sign behind it and an opening quote.
+     */
+    var _SECRET_VALUES = (function () {
+        var key = '(?:api|access|account|secret|private|signing|encryption)';
+        // A name can be a part of a longer one, such as DB_PASSWORD, and have an ending ("my password" in Turkish).
+        var name = '\\b[\\w-]{0,40}(?:' + key + '[_-]?key|(?:access|auth|refresh|bearer)[_-]?token'
+            + '|pass(?:word|wort|ord|wd|phrase)|kennwort|secret|_pass|_pw|_pwd(?!["\'\\s:=]{1,4}[~/.]))'
+            + '|\\b(?:senha|contrase\\u00f1a|mots? de passe|wachtwoord|has\\u0142o|heslo|l\\u00f6senord|salasana)'
+            + '|(?:\\bparola|\\u015fifre)[a-z\\u0131]{0,5}|\\u043f\\u0430\\u0440\\u043e\\u043b\\u044c|\\u5bc6\\u7801|\\u5bc6\\u78bc'
+            + '|\\u30d1\\u30b9\\u30ef\\u30fc\\u30c9|\\ube44\\ubc00\\ubc88\\ud638|\\u0643\\u0644\\u0645\\u0629 \\u0627\\u0644\\u0645\\u0631\\u0648\\u0631';
+        var quote = '(?:[bfru]{0,2}(["\'`]))?';
+        // What stands between a name and its value: a number (DB_PASSWORD2), the marks of Markdown, the sign, an opening quote.
+        var is = '(?:[_-]?[0-9]{1,3}|_base)?["\'`*_]{0,3}\\s*(?:[:\\uff1a]=?|=>|={2,3}(?=\\s)|=|<-)(?:(?:\\*\\*|__)(?=\\s))?\\s*' + quote;
+        var end = '(?![^\\s"\'`,;)}\\]])';
+        // It only stands for a value: <your key>, ${KEY}, $KEY, %(key)s, xxxx, ***, ..., your-key.
+        var standIn = '(?!<[^<>\\r\\n]*>|\\$?\\{|\\$[A-Z_]\\w*' + end + '|%[({]|x{4}|\\*{3}|\\.{3}|your[ _-])';
+        // Code that has the value from somewhere else: f(x), f["x"], f(x).y, self.password, db_password. Or none.
+        var code = '(?![a-z_][\\w.]*[(\\[](?:["\'`)\\]]|[^\\s)\\]]*(?:\\s|[)\\]](?:\\.[a-z_]|' + end + ')))'
+            + '|(?:(?:\\w+[._])*(?:key|token|password|passwort|passwd|passphrase|secret)|undefined|optional|required)' + end + ')';
+        /**
+         * One expression: names, the sign behind them, how long a value is at least, and
+         * what else it `needs`. Without quotes a value goes up to a blank, but not the
+         * comma or the bracket in front of it.
+         */
+        function rule(names, sign, least, needs) {
+            return new RegExp('((?:' + names + ')' + sign + ')' + standIn + (needs || '')
+                + '(?:(?:(?!\\2)' + (needs ? '\\S' : '[^\\r\\n]') + '){' + least + ',4096}'
+                + '|' + code + '[^\\s"\'`,;()<>{}\\[\\]=:|][^\\s"\'`]{' + (least - 2) + ',4096}[^\\s"\'`,;.)\\]}>])', 'gi');
+        }
+        // A name that is a word of every day as well, or a sign that is one: the value counts when it
+        // looks like a secret, with a digit and a letter. "Is base64-encoded" and a path do not.
+        var mixed = '(?=[^\\s"\'`]{0,64}[0-9])(?=[^\\s"\'`]{0,64}[a-z])(?![~/.]|test|[^\\s"\'`]{1,40}ed\\b)';
+        var any = '(?:pass(?:word|wort|wd|phrase|code)?|kennwort|pwd?|token|secret|' + key + '[ _-]?key)';
+        var settings = [
+            rule(name, is, 8),
+            rule('\\b[\\w-]{0,40}(?:token|_key)|\\b' + key + ' key', is, 16, mixed),
+            rule('\\b(?:pass|passcode|pwd?)', is, 8, mixed),
+            // "The password is ...", --password ..., and in SQL: PASSWORD '...', IDENTIFIED BY '...'
+            rule('\\b' + any, '["\'`*_]{0,3}\\s+(?:is|ist)[:\\s]\\s*' + quote, 8, mixed),
+            rule('(?:^|\\s)--?' + any, '\\s+' + quote, 8, mixed),
+            // "My password ... does not work": without a sign it needs a mark as well, or the length of a key.
+            rule(name, '[ \\t]' + quote, 8, mixed + '(?=[^\\s"\'`]{0,64}[!#$%&*+?@^~])(?![a-z]+://)'),
+            rule('\\b' + key + '[ _-]key', '[ \\t]' + quote, 16, mixed),
+            /(\b(?:password|identified\s+by)\s+')[^'\r\n]{8,256}(?=')/gi,
+            // curl -u jane:..., and the header of a login.
+            new RegExp('((?:^|\\s)(?:-u|--user)[\\s=]["\']?[^\\s:"\'`@/]{1,80}:)' + standIn + mixed + '[^\\s"\'`]{8,256}', 'gi'),
+            /(\b[Aa]uthorization["']?\s*:\s*["']?(?:[Bb]asic|[Tt]oken|ApiKey)\s+)(?=[a-z.+/_~-]*[A-Z0-9])[\w.+/~-]{8,4096}={0,2}(?![\w(])/g,
+            /(<[\w:.-]{0,40}(?:password|passwd|secret|token|key)>)[^<>\s]{8,4096}(?=<\/)/gi
+        ];
+        // postgres://jane:...@host
+        var address = '(\\b[a-z][a-z0-9+.-]{1,20}://[^\\s:@/"\'`]{0,80}:)' + standIn + '(?!pass(?:word)?@)[^\\s@/"\'`]{3,256}(?=@)';
+        return { settings: settings, address: new RegExp(address, 'gi') };
+    }());
+
     var _PRIVACY_EXTRA_SECRET_PATTERNS = [
         {
             name: 'bearer_token',
             label: 'Bearer/access token',
             re: /\bBearer\s+[A-Za-z0-9\-._~+/]{16,}={0,2}\b/gi
         },
-        {
-            name: 'credential_assignment',
-            label: 'Credential-like assignment',
-            re: /(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|secret)\s*[:=]\s*["']?)[A-Za-z0-9_\-./+~]{8,}/gi
-        }
-    ];
+        { name: 'credential_in_address', label: 'Password in an address', re: _SECRET_VALUES.address }
+    ].concat(_SECRET_VALUES.settings.map(function (re) {
+        return { name: 'credential_assignment', label: 'Credential-like assignment', re: re };
+    }));
 
     var _PRIVACY_PERSONAL_PATTERNS = [
         {
             name: 'email_address',
             label: 'Email address',
-            // In the target of a mail link the @ is written as %40.
-            re: /\b[A-Z0-9._%+-]+(?:@|%40)[A-Z0-9.-]+\.[A-Z]{2,63}\b/gi,
+            // In the target of a mail link the @ is written as %40. The lengths are those
+            // of an address: without them a long text without blanks stops the page.
+            re: /\b[A-Z0-9._%+-]{1,64}(?:@|%40)[A-Z0-9.-]{1,253}\.[A-Z]{2,63}\b/gi,
             form: function (found) { return found.replace(/%40/g, '@').toLowerCase(); }
         },
         {
@@ -5501,27 +5571,50 @@
             label: 'Phone-like number',
             // Deliberately requires a leading + to avoid warning on ordinary
             // version/build/benchmark numbers.  This is advisory, not complete.
-            re: /\+[1-9][0-9() .-]{7,}[0-9]\b/g
+            // It has 8 to 15 digits, also in groups: +49 (0) 30 / 1234567.
+            re: /\+[1-9](?:[() .\/-]{0,3}[0-9]){7,14}\b/g
         },
         {
             name: 'ipv4_address',
             label: 'IP address',
             // Not this computer, "every address", a netmask or an address
             // reserved for examples (RFC 5737): they name nobody, and
-            // documentation is full of them.
-            re: /\b(?!(?:0|127|255)\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\b/g
+            // documentation is full of them. Not a part of a longer row of numbers: the
+            // drawing of an icon is full of ".25.25.25.25".
+            re: /(^|[^\w.])(?!(?:0|127|255)\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\b(?!\.[0-9])/g
         },
         {
             name: 'payment_card_number',
             label: 'Payment-card-like number',
-            re: /\b(?:[0-9][ -]?){13,19}\b/g,
-            valid: _privacyLuhnValid
+            // In groups of four, or 4-6-5 and 4-6-4. Not the digits behind a decimal
+            // point: every tenth number of a table with results would be a card.
+            re: /(^|[^\w.])(?:[0-9]{4}([ -]?)[0-9]{4}(?:\2[0-9]{4})+(?:\2[0-9]{1,3})?|[0-9]{4}([ -])[0-9]{6}\3[0-9]{4,5})\b/g,
+            form: function (found) { return found.replace(/[ -]/g, ''); },
+            valid: _privacyCardValid
+        },
+        {
+            name: 'bank_account_number',
+            label: 'Bank account number (IBAN)',
+            re: /\b[A-Z]{2}[0-9]{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g,
+            form: function (found) { return found.replace(/ /g, ''); },
+            valid: _privacyIbanValid
         }
     ];
 
-    function _privacyLuhnValid(candidate) {
-        var digits = String(candidate || '').replace(/[^0-9]/g, '');
-        if (digits.length < 13 || digits.length > 19) return false;
+    /** The check of an IBAN: its first four signs go to the end, a letter is two digits, and divided by 97 it leaves 1. */
+    function _privacyIbanValid(number) {
+        return (number.slice(4) + number.slice(0, 4)).split('').reduce(function (rest, sign) {
+            return Number(String(rest) + parseInt(sign, 36)) % 97;
+        }, 0) === 1;
+    }
+
+    // How the numbers of the networks begin and how long they are: Visa, American
+    // Express, Diners Club, JCB, Mastercard, Maestro, Discover, UnionPay, Mir, RuPay,
+    // Troy. A time in milliseconds begins with a 1, and so does no card.
+    var _CARD_NUMBER_RE = /^(?:4[0-9]{12}(?:[0-9]{3}){0,2}|3[47][0-9]{13}|3[0689][0-9]{12}|35[0-9]{14}|(?:5[0-8]|6[0-9])[0-9]{11,17}|2[2-7][0-9]{14}|8[12][0-9]{14}|9792[0-9]{12})$/;
+
+    function _privacyCardValid(digits) {
+        if (!_CARD_NUMBER_RE.test(digits)) return false;
         // Reject degenerate repeated-digit strings before Luhn; they are common
         // in documentation/examples and not useful payment-card warnings.
         if (/^(\d)\1+$/.test(digits)) return false;
@@ -5613,7 +5706,7 @@
                 strings++;
                 hidden += (v.match(_INVISIBLE_CHARS_RE) || []).join('');
                 // As a person sees it: an address is found with a hidden letter in it too.
-                places = places.concat(_privatePlaces(v.replace(_INVISIBLE_CHARS_RE, ''), _PRIVACY_RULES, known));
+                places = places.concat(_eachOnce(_privatePlaces(v.replace(_INVISIBLE_CHARS_RE, ''), _PRIVACY_RULES, known)));
                 return;
             }
             if (Array.isArray(v)) {

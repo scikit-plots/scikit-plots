@@ -141,3 +141,6 @@ For most Assistant work:
 5. Keep Sphinx import-time behavior free of unnecessary heavy/provider dependencies.
 6. Test both static/build-time contracts and browser runtime behavior after UI changes.
 7. Do not document implementation chronology here; document only the current contract.
+8. What the question before sending looks for is described by two lists in `test_privacy_preflight.mjs`: what people really
+   write for a secret (`written`), and what looks like one and is none (`harmless`). Change a rule only with an example in
+   both. In doubt it asks. A question about nothing is a fault, too: readers then press "Send unchanged" without reading.
