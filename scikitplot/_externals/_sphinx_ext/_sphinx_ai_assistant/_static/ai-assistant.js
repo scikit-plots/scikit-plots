@@ -37295,6 +37295,10 @@
                             } else {
                                 text.textContent = 'Status: NOT ACTIVE · the repository review is expired, deleted, or otherwise no longer manageable. Local tracking was cleared.';
                             }
+                        } else if (state === 'withdrawal_uncertain') {
+                            // It was merged and then withdrawn, and the service could not remove its text everywhere.
+                            title.textContent = 'Not confirmed';
+                            text.textContent = 'The withdrawal is not finished yet. “Check status” goes on with it.';
                         } else if (unconfirmed && res.status === 'outcome_unknown' && (reviewState === 'not-open' || (reviewState === 'unknown' && !lifecycle.reviewId))) {
                             learn(reviewState === 'not-open' ? 'not-open' : 'held');
                             return;

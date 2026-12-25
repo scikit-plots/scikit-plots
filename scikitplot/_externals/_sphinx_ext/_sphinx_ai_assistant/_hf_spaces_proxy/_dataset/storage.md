@@ -1571,7 +1571,7 @@ conflict resolution could hide corruption or unauthorized modification.
 - [ ] Public discovery exposes only coarse storage readiness, not private storage topology.
 - [ ] Synthetic contribution returns `status="quarantined"` and is not present in durable training storage.
 - [ ] Pending-delete capability removes a still-quarantined synthetic receipt from the active review ledger without claiming forensic/global erasure.
-- [ ] Post-promotion DELETE returns `status="withdrawn"`, persists privacy-minimal withdrawal tombstones, and ordinary dataset output no longer contains that contribution.
+- [ ] Post-promotion DELETE returns `status="withdrawn"`, persists privacy-minimal withdrawal tombstones, and ordinary dataset output no longer contains that contribution. Its file is out of the canonical branch and the branch of its review is gone, also when the review was merged in the repository itself.
 - [ ] Provider current-view removal is inspected separately from repository-history/backups; no global erasure claim is made.
 - [ ] Authorized promotion creates `trainingStatus="eligible"` rows in Primary/Mirrors.
 - [ ] Generic page-feedback test writes only the current page-feedback event contract to its configured feedback authority.
