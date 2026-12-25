@@ -300,13 +300,14 @@ def test_a_draft_of_an_earlier_build_goes_out_with_its_own_build():
     assert out == [["r1", "r1"], ["r1", "r1"]]
 
 
+# Each case has a name of its own: pytest 8 would take the whole text for it, and Linux starts no program with that in its environment.
 @pytest.mark.parametrize(("text", "most", "saved", "sent", "says"), [
-    ("Short.", 49152, 1, 1, "Queued."),
-    ("\u4e2d" * 17000, 49152, 1, 0, "too large for the service of this site"),
-    ("\u4e2d" * 17000, 0, 1, 1, "Queued."),
-    ("\u4e2d" * 25000, 49152, 0, 0, "too large to be published. Shorten it first."),
-    ("Use hf_" + "Ab3" * 9 + " here.", 49152, 0, 0, "looks like it holds a Hugging Face token"),
-    ("Use hf\\_" + "Ab3" * 9 + " here.", 49152, 0, 0, "looks like it holds a Hugging Face token"),
+    pytest.param("Short.", 49152, 1, 1, "Queued.", id="short"),
+    pytest.param("\u4e2d" * 17000, 49152, 1, 0, "too large for the service of this site", id="too-large-for-the-service"),
+    pytest.param("\u4e2d" * 17000, 0, 1, 1, "Queued.", id="the-service-names-no-limit"),
+    pytest.param("\u4e2d" * 25000, 49152, 0, 0, "too large to be published. Shorten it first.", id="too-large-for-both"),
+    pytest.param("Use hf_" + "Ab3" * 9 + " here.", 49152, 0, 0, "looks like it holds a Hugging Face token", id="a-key"),
+    pytest.param("Use hf\\_" + "Ab3" * 9 + " here.", 49152, 0, 0, "looks like it holds a Hugging Face token", id="a-key-in-markdown"),
 ])
 def test_what_cannot_go_out_is_said_below_the_button_before_it_leaves(text, most, saved, sent, says):
     out = run(f"""
