@@ -1,8 +1,9 @@
 ---
 title: "<short descriptive title>"
 status: open
-kind: "<bug|security|reliability|compatibility|packaging|build|api|docs-contract|other>"
+kind: "<bug|security|reliability|compatibility|packaging|build|api|docs-contract|maintenance|enhancement|other>"
 area: "<scikitplot/...|libs/...|docs/...|galleries/...|build/...>"
+decision: ""
 discovered_during: "<task or review scope>"
 release_note: "<required|not-required|unknown>"
 towncrier_section: "<configured section path or unknown>"

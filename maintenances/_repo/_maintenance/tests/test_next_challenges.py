@@ -14,12 +14,12 @@ nc = runpy.run_path(str(TOOLS / "next_challenges.py"))
 plan, read_notes, main, overlaps = nc["plan"], nc["read_notes"], nc["main"], nc["overlaps"]
 
 
-def _note(root, rel, *, status="open", kind="bug", area="scikitplot/a", paths=()):
+def _note(root, rel, *, status="open", kind="bug", area="scikitplot/a", paths=(), extra=""):
     path = root / "upcoming_changes" / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     section = "".join(f"- `{p}`\n" for p in paths)
     path.write_text(
-        f'---\ntitle: "{rel}"\nstatus: {status}\nkind: "{kind}"\narea: "{area}"\n---\n\n'
+        f'---\ntitle: "{rel}"\nstatus: {status}\nkind: "{kind}"\narea: "{area}"\n{extra}---\n\n'
         f"# t\n\n## Affected paths and ownership\n\n{section}\n## Constraints\n\nnone\n",
         encoding="utf-8",
     )
@@ -262,6 +262,121 @@ def test_an_open_pull_request_on_a_short_name_makes_the_note_busy(tmp_path):
     assert report["busy"] == {"upcoming_changes/a/one.md": [1]}
     assert [s["path"] for s in report["slots"]] == ["upcoming_changes/b/two.md"]
     assert report["waiting"] == {"upcoming_changes/c/three.md": "upcoming_changes/b/two.md"}
+
+
+def _order(root, **options):
+    return [Path(s["path"]).stem for s in plan(read_notes(root), [], **options)["slots"]]
+
+
+def test_what_repairs_comes_before_what_adds(tmp_path):
+    _note(tmp_path, "a/adds.md", area="scikitplot/a", status="planned", extra='towncrier_type: "feature"\n')
+    _note(tmp_path, "b/adds-much.md", area="scikitplot/b", extra='towncrier_type: "major-feature"\n')
+    _note(tmp_path, "c/repairs.md", area="scikitplot/c", extra='towncrier_type: "fix"\n')
+    _note(tmp_path, "z/hurts.md", area="scikitplot/z", kind="security", extra='towncrier_type: "feature"\n')
+    assert _order(tmp_path) == ["hurts", "repairs", "adds", "adds-much"]
+
+
+def test_a_planned_note_comes_first_among_its_equals(tmp_path):
+    _note(tmp_path, "a/open.md", area="scikitplot/a")
+    _note(tmp_path, "b/planned.md", area="scikitplot/b", status="planned")
+    assert _order(tmp_path) == ["planned", "open"]
+
+
+def test_a_small_note_comes_before_a_wide_one(tmp_path):
+    _files(tmp_path, "scikitplot/a/x.py", "scikitplot/b/x.py", "scikitplot/c/x.py", "scikitplot/c/y.py")
+    _note(tmp_path, "a/whole-folder.md", area="scikitplot/a")
+    _note(tmp_path, "b/two-files.md", area="scikitplot/c", paths=["scikitplot/c/x.py", "scikitplot/c/y.py"])
+    _note(tmp_path, "c/one-file.md", area="scikitplot/b", paths=["scikitplot/b/x.py"])
+    assert _order(tmp_path) == ["one-file", "two-files", "whole-folder"]
+
+
+@pytest.mark.parametrize("kind", ["maintenance", "enhancement"])
+def test_a_kind_of_the_template_has_its_place(tmp_path, kind):
+    _note(tmp_path, "a/rest.md", kind="other", area="scikitplot/a")
+    _note(tmp_path, "b/known.md", kind=kind, area="scikitplot/b")
+    assert _order(tmp_path) == ["known", "rest"]
+
+
+def test_every_kind_of_the_template_is_ranked():
+    choices = nc["template_choices"](Path(__file__).resolve().parents[4])
+    assert set(choices["kind"]) == set(nc["KIND_ORDER"])
+    assert set(nc["ADDING_TYPES"]) < set(choices["towncrier_type"])
+
+
+def test_an_area_offers_only_its_own_notes(tmp_path):
+    _files(tmp_path, "scikitplot/a/x.py", "scikitplot/b/x.py")
+    _note(tmp_path, "scikitplot/a/in-the-folder.md", area="scikitplot")
+    _note(tmp_path, "scikitplot/all/same-area.md", area="scikitplot/a")
+    _note(tmp_path, "scikitplot/all/its-path.md", area="scikitplot", paths=["scikitplot/a/x.py", "scikitplot/b/x.py"])
+    _note(tmp_path, "scikitplot/all/everything.md", area="scikitplot")
+    _note(tmp_path, "scikitplot/ab/a-longer-name.md", area="scikitplot/ab")
+    notes = {Path(n["path"]).stem: n for n in read_notes(tmp_path)}
+    got = {stem for stem, note in notes.items() if nc["belongs"](note, "scikitplot/a/")}
+    assert got == {"in-the-folder", "same-area", "its-path"}
+    assert all(nc["belongs"](note, "scikitplot") for note in notes.values())
+    report = plan(list(notes.values()), [], area="scikitplot/a")
+    offered = {Path(p).stem for p in [s["path"] for s in report["slots"]] + list(report["waiting"])}
+    assert offered == got
+
+
+def test_a_note_that_waits_for_a_decision_is_listed_and_not_offered(tmp_path, capsys):
+    asked = 'decision: "Which of the two names stays?"\n'
+    _note(tmp_path, "a/names.md", area="scikitplot/a", extra=asked)
+    _note(tmp_path, "b/free.md", area="scikitplot/b", extra='decision: ""\n')
+    _note(tmp_path, "c/taken.md", area="scikitplot/c", extra=asked)
+    prs = [{"number": 4, "title": "", "body": "Claims: upcoming_changes/c/taken.md", "files": []}]
+    report = plan(read_notes(tmp_path), prs)
+    assert [s["path"] for s in report["slots"]] == ["upcoming_changes/b/free.md"]
+    assert report["decisions"] == {"upcoming_changes/a/names.md": "Which of the two names stays?"}
+    assert report["claimed"] == {"upcoming_changes/c/taken.md": [4]}
+    before = plan(read_notes(tmp_path), [])["fingerprint"]
+    _note(tmp_path, "a/names.md", area="scikitplot/a")
+    assert plan(read_notes(tmp_path), [])["fingerprint"] != before
+    _note(tmp_path, "a/names.md", area="scikitplot/a", extra=asked)
+    assert main(["--root", str(tmp_path)]) == 0
+    assert "- `upcoming_changes/a/names.md`: Which of the two names stays?\n" in capsys.readouterr().out
+
+
+HEAD = (
+    'title: "<short title>"\nstatus: open\nkind: "<bug|other>"\narea: "<path or subsystem>"\n'
+    'decision: ""\nrelease_note: "<required|optional|none>"\ntowncrier_type: "<fix|other>"\n'
+)
+GOOD = 'title: "t"\nstatus: open\nkind: "bug"\narea: "x"\nrelease_note: "none"\ntowncrier_type: "fix"\n'
+
+
+@pytest.mark.parametrize(
+    ("head", "expected"),
+    [
+        (GOOD, []),
+        (GOOD + 'decision: "Yes or no?"\n', []),
+        (GOOD.replace('"bug"', '"bugs"'), ["4: kind 'bugs' is none of bug, other"]),
+        (GOOD.replace("open", "done"), ["3: status 'done' is none of open, planned, in-progress, blocked, promoted"]),
+        (GOOD.replace('title: "t"', 'title: ""'), ["2: 'title' is missing or empty"]),
+        (GOOD.replace('area: "x"\n', ""), ["1: 'area' is missing or empty"]),
+        (GOOD + "kind = bug\n", ["8: not a line 'name: \"value\"': 'kind = bug'"]),
+        (GOOD + 'kind: "other"\n', ["8: a second 'kind'"]),
+        (GOOD + 'decision: "Decide this."\n', ["8: a decision is one question of up to 160 characters"]),
+        (GOOD + f'decision: "{"x" * 160}?"\n', ["8: a decision is one question of up to 160 characters"]),
+    ],
+)
+def test_a_broken_head_is_named_with_its_line(tmp_path, capsys, head, expected):
+    folder = tmp_path / "upcoming_changes/a"
+    folder.mkdir(parents=True)
+    (folder.parent / "TEMPLATE.md").write_text(f"---\n{HEAD}---\n", encoding="utf-8")
+    (folder / "n.md").write_text(f"---\n{head}---\n\n# t\n", encoding="utf-8")
+    want = [f"upcoming_changes/a/n.md:{line}" for line in expected]
+    assert nc["note_problems"](tmp_path) == want
+    assert main(["--root", str(tmp_path), "--check", "--json"]) == (1 if want else 0)
+    assert json.loads(capsys.readouterr().out) == want
+
+
+def test_a_note_without_a_head_is_named(tmp_path):
+    folder = tmp_path / "upcoming_changes"
+    folder.mkdir()
+    (folder / "TEMPLATE.md").write_text(f"---\n{HEAD}---\n", encoding="utf-8")
+    (folder / "n.md").write_text("# no head\n", encoding="utf-8")
+    assert nc["note_problems"](tmp_path) == ["upcoming_changes/n.md:1: no front matter between two lines '---'"]
+    assert main(["--root", str(tmp_path / "missing"), "--check"]) == 2
 
 
 def test_no_two_tests_share_a_name():

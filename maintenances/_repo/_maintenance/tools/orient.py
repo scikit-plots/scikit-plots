@@ -109,6 +109,7 @@ _STATUS = re.compile(r"^status:\s*([A-Za-z_-]+)\s*$", re.MULTILINE)
 #: ``blocked`` note waits on named evidence; hiding it would hide that wait.
 _ACTIVE = ("open", "planned", "in-progress", "blocked")
 _TITLE = re.compile(r"^title:\s*\"?(.*?)\"?\s*$", re.MULTILINE)
+_DECISION = re.compile(r"^decision:[ \t]*\"?(.*?)\"?[ \t]*$", re.MULTILINE)
 _ID = re.compile(r"^(?P<prefix>.*?)(?P<number>\d+)$")
 _SKIP_NOTES = frozenset({"README.md", "TEMPLATE.md"})
 #: An id series an area declares in ``MAINTENANCE.json``
@@ -329,7 +330,8 @@ def open_notes(root: Path, deferred: list[str]) -> list[dict]:
     Returns
     -------
     list of dict
-        ``path``, ``title``, ``status`` and ``deferred`` for each note whose
+        ``path``, ``title``, ``status``, ``deferred`` and ``decision`` (what
+        the maintainer has to decide first, or empty) for each note whose
         front matter has a status in ``_ACTIVE``.
     """
     notes = []
@@ -342,12 +344,14 @@ def open_notes(root: Path, deferred: list[str]) -> list[dict]:
             continue
         rel = path.relative_to(root).as_posix()
         title = _TITLE.search(head)
+        decision = _DECISION.search(head)
         notes.append(
             {
                 "path": rel,
                 "title": title.group(1) if title else "",
                 "status": status.group(1),
                 "deferred": rel in deferred,
+                "decision": decision.group(1) if decision else "",
             }
         )
     return notes
@@ -874,7 +878,7 @@ def render(report: dict) -> str:
     for note in report["open_notes"]:
         marks = ([] if note["status"] == "open" else [note["status"]]) + (
             ["deferred"] if note["deferred"] else []
-        )
+        ) + (["waits for a decision"] if note.get("decision") else [])
         for key, word in (("claimed_by", "claimed"), ("busy_with", "busy")):
             if note.get(key):
                 marks.append(f"{word} " + ", ".join(f"#{n}" for n in note[key]))

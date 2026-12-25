@@ -3,6 +3,7 @@ title: "api: ROC and precision-recall plots exist twice with different signature
 status: open
 kind: "api"
 area: "scikitplot/api"
+decision: "May `plot_roc_curve` and `plot_precision_recall_curve` go, so that one function is left for each plot?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot.api"

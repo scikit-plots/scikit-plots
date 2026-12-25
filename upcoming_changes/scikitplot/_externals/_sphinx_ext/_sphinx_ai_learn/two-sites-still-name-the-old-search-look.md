@@ -4,9 +4,9 @@ status: open
 kind: "maintenance"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn"
 discovered_during: "one box for the lists of AI Learn (2026-12-24)"
-release_note: "none"
-towncrier_section: ""
-towncrier_type: ""
+release_note: "required"
+towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_learn"
+towncrier_type: "api"
 towncrier_fragment: ""
 ---
 

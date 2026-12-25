@@ -24,6 +24,8 @@ Claude (skills, agents, MCP):
   byte into each plugin by ``--write-index``.
 * ``tools/maint_tools/catalogs/`` - probed ledger-note catalogs; every note
   one lists is in ``upcoming_changes/`` (check ``catalogs``).
+* ``upcoming_changes/`` - the front matter of every ledger note can be read
+  (check ``notes``, :func:`next_challenges.note_problems`).
 
 Usage::
 
@@ -60,6 +62,7 @@ import argparse
 import ast
 import datetime as _dt
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -2127,6 +2130,25 @@ def check_catalogs(root: Path) -> list[str]:
     return errors
 
 
+def check_notes(root: Path) -> list[str]:
+    """
+    Check that the front matter of every ledger note can be read.
+
+    Notes
+    -----
+    The tools that hand out notes leave one out whose front matter is broken,
+    or rank it last: a mistake there hides work in silence. The rule is
+    ``next_challenges.py``'s own, so what passes here is what it reads.
+    """
+    if not (root / "upcoming_changes/TEMPLATE.md").is_file():
+        return []
+    path = Path(__file__).resolve().with_name("next_challenges.py")
+    spec = importlib.util.spec_from_file_location("_records_next_challenges", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.note_problems(root)
+
+
 #: Directory walks that return entries in the file system's order.
 _WALK_METHODS = frozenset({"rglob", "glob", "iglob", "iterdir"})
 _WALK_OS = frozenset({"listdir", "scandir"})
@@ -2295,6 +2317,7 @@ CHECKS = {
     "skills": check_skills,
     "plugins": check_plugins,
     "catalogs": check_catalogs,
+    "notes": check_notes,
     "walk-order": check_walk_order,
 }
 
