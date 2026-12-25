@@ -1,0 +1,4 @@
+- *Content & privacy* of ratings and contributions does what it says: comments follow
+  their box, and the sheet names what is sent. It begins with **Standard**: times and the
+  address of the page are sent only when they are ticked. For ratings the choice stays
+  after a reload.

@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_contribution_options"
+  ],
+  "mutations": [
+    {
+      "label": "an unknown preset sends all",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "row[key === 'minimal' ? 2 : 3]",
+      "new": "(key !== 'minimal' && (key !== 'standard' || row[3]))"
+    },
+    {
+      "label": "Standard has the address of the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "['includeSafeSourcePage', 'Safe source page', false, false]\n            ]\n        }\n    };",
+      "new": "['includeSafeSourcePage', 'Safe source page', false, true]\n            ]\n        }\n    };"
+    },
+    {
+      "label": "Standard does not say which rating it replaces",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'Feedback/revision identifier', false, true]",
+      "new": "'Feedback/revision identifier', false, false]"
+    },
+    {
+      "label": "the comment of a rating stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!opt.includeNotes) rec.message = '';",
+      "new": "            if (!opt.includeNotes && rec.recordType === 'conversation') rec.message = '';"
+    },
+    {
+      "label": "a comment in a conversation stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "else if (!opt.includeNotes && msg.feedback) msg.feedback.note = '';",
+      "new": "else if (false) msg.feedback.note = '';"
+    },
+    {
+      "label": "a stored word counts as yes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "saved.options[key] === true",
+      "new": "saved.options[key]"
+    },
+    {
+      "label": "Minimal is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "saved.preset : 'standard'",
+      "new": "'standard' : 'standard'"
+    },
+    {
+      "label": "the words do not name the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[payload.page, 'the address of this page']",
+      "new": "[false, 'the address of this page']"
+    }
+  ]
+}

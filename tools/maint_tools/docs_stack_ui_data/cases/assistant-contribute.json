@@ -268,7 +268,6 @@
    "title": "What the sheet says is sent follows the options",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contribution-options-and-their-description-disagree.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -278,10 +277,47 @@
     "wait | 2",
     "click | button: Contribute conversation…",
     "wait | 0.5",
+    "says | css: .ai-assistant-panel-contribution-included | the name of the model",
+    "not-says | css: #ai-assistant-panel-contribution-preview-json | guide.html",
+    "not-says | css: .ai-assistant-panel-contribution-included | the address",
+    "click | css: #ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=2",
+    "says | css: #ai-assistant-panel-contribution-preview-json | guide.html",
+    "says | css: .ai-assistant-panel-contribution-included | the address of this page",
     "click | css: #ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1",
-    "wait | 0.3",
     "not-says | css: #ai-assistant-panel-contribution-preview-json | demo/writer",
-    "not-says | css: .ai-assistant-panel-contribution-included | model metadata"
+    "says | css: .ai-assistant-panel-contribution-included | Nothing else.",
+    "not-see | css: .ai-assistant-panel-contribution-note textarea >> nth=0"
+   ]
+  },
+  {
+   "id": "contribute.rating-setting-after-reload",
+   "title": "What is left out of ratings stays left out after a reload",
+   "kind": "edge",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='1']",
+    "wait | 0.5",
+    "click | button: Feedback options",
+    "click | button: Open feedback center…",
+    "wait | 0.6",
+    "fill | css: .ai-assistant-panel-feedback-note textarea | It misses the units.",
+    "click | css: #ai-assistant-panel-feedback-workspace-pane-feedback .ai-assistant-conv-share-preset >> nth=1",
+    "reload",
+    "wait | 1.5",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 0.6",
+    "click | button: Send to the maintainers",
+    "wait | 1",
+    "sent | feedback | 1",
+    "not-sent-text | feedback | It misses the units.",
+    "not-sent-text | feedback | guide.html"
    ]
   },
   {
