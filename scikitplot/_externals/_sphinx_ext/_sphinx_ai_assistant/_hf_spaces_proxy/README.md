@@ -380,6 +380,7 @@ participant management capability use `PUT /v1/contribute/{receipt}`.
 
 - identical reviewed content -> `reviewUpdate="unchanged"`, no provider commit;
 - changed reviewed content -> `reviewUpdate="updated"`, `reviewRevision += 1`;
+- more changes than `REVIEW_MAX_REVISIONS` or the hourly number -> HTTP 429; the last accepted revision stays, and withdrawing still works;
 - Hugging Face -> update `refs/pr/N`;
 - GitHub/GitLab/Bitbucket -> update the existing source branch;
 - merged/closed review -> HTTP 409; the proxy does not silently open a replacement;
@@ -1059,8 +1060,11 @@ All values are in seconds.  Non-integer values silently fall back to the default
 | `PAID_ACCESS_MAX_MINUTES` | `240` | Longest window the owner may open (1..1440). |
 | `PAID_ACCESS_IDLE_MINUTES` | `0` (off) | Close an open window after this many minutes without a billed request. |
 | `SHARE_RATE_LIMIT_PER_HOUR` | `10` | Global Share creates/updates per resolved client identity. Enforced by the selected backend. |
-| `FEEDBACK_REVIEW_RATE_LIMIT_PER_HOUR` | `20` | Content-bearing maintainer-feedback review creates/updates per resolved client identity. Separate from generic page feedback. |
-| `CONTRIBUTION_RATE_LIMIT_PER_HOUR` | `5` | Contribution writes per resolved client identity. |
+| `FEEDBACK_REVIEW_RATE_LIMIT_PER_HOUR` | `20` | New content-bearing maintainer-feedback reviews per resolved client identity. Separate from generic page feedback. |
+| `FEEDBACK_REVIEW_UPDATE_RATE_LIMIT_PER_HOUR` | `40` | Changes of a feedback review that is open, per resolved client identity. |
+| `CONTRIBUTION_RATE_LIMIT_PER_HOUR` | `5` | New contributions per resolved client identity. |
+| `CONTRIBUTION_UPDATE_RATE_LIMIT_PER_HOUR` | `20` | Changes of a contribution that is pending, per resolved client identity. |
+| `REVIEW_MAX_REVISIONS` | `20` | Revisions that one contribution or one feedback review can have, the first one included; clamped to 1–1000. Withdrawing always works. |
 | `DOCUMENT_GENERATION_RATE_LIMIT_PER_HOUR` | `20` | Document generation requests per resolved client identity; clamped to 1–240. |
 | `RATE_LIMIT_BACKEND` | `local` | `local` keeps the bounded per-process abuse gate; `redis` uses one shared atomic fixed-window consistency domain across replicas. |
 | `RATE_LIMIT_REDIS_URL` | empty | Redis connection URL used only with `RATE_LIMIT_BACKEND=redis`. Treat it as a secret. `DEPLOYMENT_PROFILE=strict` requires `rediss://` with certificate and hostname verification. |
