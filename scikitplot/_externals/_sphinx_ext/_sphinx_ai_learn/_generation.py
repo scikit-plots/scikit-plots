@@ -133,14 +133,14 @@ def section_generation_id(subject, section):
     return generation["id"] if generation else ""
 
 
-def byline(section):
+def byline(row):
     """
     Say who wrote a text and when, as far as its record tells it.
 
     Parameters
     ----------
-    section : dict
-        A section of a record, one generation of it, or the record itself.
+    row : dict
+        A part of a record as a page gets it, one version of its text, or the record itself.
 
     Returns
     -------
@@ -148,11 +148,6 @@ def byline(section):
         ``by_ai`` and ``edited`` (bool), ``model`` (str), ``names`` (list of str, without
         "Anonymous") and ``date`` (``YYYY-MM-DD``, or ``""``).
     """
-    rows = section.get("generations", [section])
-    row = next(
-        (row for row in rows if row.get("id") == section.get("active_generation_id")),
-        section,
-    )
     provenance = row.get("provenance", {})
     authorship = provenance.get("authorship", "")
     return {

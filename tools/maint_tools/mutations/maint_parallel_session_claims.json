@@ -33,6 +33,84 @@
       "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
       "old": "    return None if found is None else frozenset(found)",
       "new": "    return None if not found else frozenset(found)"
+    },
+    {
+      "label": "a short name is not looked up",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        path = name if top and os.path.exists(root / name) else _find(root, area, name)\n",
+      "new": "        path = name if top and os.path.exists(root / name) else None\n"
+    },
+    {
+      "label": "a short name is looked up in the area only",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    for folder in (start, *start.parents):\n",
+      "new": "    for folder in (start,):\n"
+    },
+    {
+      "label": "the top comes before the area",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    for folder in (start, *start.parents):\n",
+      "new": "    for folder in reversed((start, *start.parents)):\n"
+    },
+    {
+      "label": "a name that leads out of the repository is taken",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        if path.split(\"/\")[0] not in (\"\", \".\", \"..\") and os.path.exists(root / path):\n",
+      "new": "        if os.path.exists(root / path):\n"
+    },
+    {
+      "label": "a file name that is not found is dropped",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            paths.add(area)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "a code word takes the whole area",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        elif area and (\"/\" in word or _ENDING.search(name)):\n",
+      "new": "        elif area:\n"
+    },
+    {
+      "label": "a name with only a file ending is dropped",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        elif area and (\"/\" in word or _ENDING.search(name)):\n",
+      "new": "        elif area and \"/\" in word:\n"
+    },
+    {
+      "label": "a name with only a slash is dropped",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        elif area and (\"/\" in word or _ENDING.search(name)):\n",
+      "new": "        elif area and _ENDING.search(name):\n"
+    },
+    {
+      "label": "a short name like a top folder is not looked up",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        path = name if top and os.path.exists(root / name) else _find(root, area, name)\n",
+      "new": "        path = name if top else _find(root, area, name)\n"
+    },
+    {
+      "label": "a new file named from the top takes the area",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        if path is None and top:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a folder around a shared file is dropped",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    return any(f\"{path}/\".startswith(f\"{_clean(s)}/\") for s in SHARED)\n",
+      "new": "    return any(overlaps(path, s) for s in SHARED)\n"
+    },
+    {
+      "label": "a shared file is counted",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            if not _shared(path):\n",
+      "new": "            if True:\n"
+    },
+    {
+      "label": "the records of an owner are counted",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        if not name or name.split(\"/\")[0] == \"maintenances\":\n",
+      "new": "        if not name:\n"
     }
   ]
 }

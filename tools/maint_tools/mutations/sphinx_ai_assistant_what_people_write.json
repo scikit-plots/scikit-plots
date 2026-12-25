@@ -1,0 +1,401 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_privacy_preflight"
+  ],
+  "mutations": [
+    {
+      "label": "a password in quotes ends at its first mark",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(needs ? '\\\\S' : '[^\\\\r\\\\n]')",
+      "new": "'[\\\\w.+/~-]'"
+    },
+    {
+      "label": "a password without quotes ends at its first mark",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[^\\\\s\"\\'`]{' + (least - 2) + ',4096}",
+      "new": "[\\\\w.]{' + (least - 2) + ',4096}"
+    },
+    {
+      "label": "the comma behind a password goes with it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[^\\\\s\"\\'`,;.)\\\\]}>])', 'gi');",
+      "new": "[^\\\\s\"\\'`])', 'gi');"
+    },
+    {
+      "label": "a longer name is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var name = '\\\\b[\\\\w-]{0,40}(?:",
+      "new": "var name = '\\\\b(?:"
+    },
+    {
+      "label": "a name in quotes is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|_base)?[\"\\'`*_]{0,3}",
+      "new": "|_base)?"
+    },
+    {
+      "label": "Go is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:[:\\\\uff1a]=?|",
+      "new": "(?:[:\\\\uff1a]|"
+    },
+    {
+      "label": "PHP is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|=>|",
+      "new": "|"
+    },
+    {
+      "label": "a comparison is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|={2,3}(?=\\\\s)|=|<-)",
+      "new": "|=|<-)"
+    },
+    {
+      "label": "Markdown is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:(?:\\\\*\\\\*|__)(?=\\\\s))?",
+      "new": ""
+    },
+    {
+      "label": "an f-string is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:[bfru]{0,2}([",
+      "new": "(?:(["
+    },
+    {
+      "label": "a stand-in in brackets is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?!<[^<>\\\\r\\\\n]*>|",
+      "new": "(?!"
+    },
+    {
+      "label": "a variable is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|\\\\$[A-Z_]\\\\w*' + end + '",
+      "new": ""
+    },
+    {
+      "label": "a variable in braces is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|\\\\$?\\\\{",
+      "new": ""
+    },
+    {
+      "label": "a value to fill in is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|%[({]",
+      "new": ""
+    },
+    {
+      "label": "crosses are asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|x{4}",
+      "new": ""
+    },
+    {
+      "label": "stars are asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|\\\\*{3}",
+      "new": ""
+    },
+    {
+      "label": "your-key is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|your[ _-])",
+      "new": ")"
+    },
+    {
+      "label": "a call is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[a-z_][\\\\w.]*[(\\\\[](?:[\"\\'`)\\\\]]|",
+      "new": "[a-z_][\\\\w.]*[(\\\\[](?:"
+    },
+    {
+      "label": "a variable of the same name is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:(?:\\\\w+[._])*(?:key|token|password|passwort|passwd|passphrase|secret)|undefined",
+      "new": "(?:undefined"
+    },
+    {
+      "label": "undefined is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|undefined|optional|required)",
+      "new": ")"
+    },
+    {
+      "label": "words of a language model are asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "standIn + mixed + ",
+      "new": "standIn + "
+    },
+    {
+      "label": "an element is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "/(<[\\w:.-]{0,40}(?:password|passwd|secret|token|key)>)[^<>\\s]{8,4096}(?=<\\/)/gi",
+      "new": "/(?!)/gi"
+    },
+    {
+      "label": "a password in an address is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "re: _SECRET_VALUES.address }",
+      "new": "re: /(?!)/ }"
+    },
+    {
+      "label": "an address in a manual is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'(?!pass(?:word)?@)",
+      "new": "'"
+    },
+    {
+      "label": "a long text stops the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[A-Z0-9._%+-]{1,64}(?:@|%40)",
+      "new": "[A-Z0-9._%+-]+(?:@|%40)"
+    },
+    {
+      "label": "a phone number ends at a slash",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:[() .\\/-]{0,3}[0-9]){7,14}",
+      "new": "(?:[() .-]{0,3}[0-9]){7,14}"
+    },
+    {
+      "label": "a calculation is a phone number",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{0,3}[0-9]){7,14}",
+      "new": "{0,3}[0-9]){3,14}"
+    },
+    {
+      "label": "an icon is full of addresses",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "re: /(^|[^\\w.])(?!(?:0|127|255)",
+      "new": "re: /(^|[^\\w])(?!(?:0|127|255)"
+    },
+    {
+      "label": "the end of a row of numbers is an address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[0-9]{1,2})\\b(?!\\.[0-9])/g",
+      "new": "[0-9]{1,2})\\b/g"
+    },
+    {
+      "label": "the results of a table are cards",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "re: /(^|[^\\w.])(?:[0-9]{4}",
+      "new": "re: /(^|[^\\w])(?:[0-9]{4}"
+    },
+    {
+      "label": "a time is a card",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_CARD_NUMBER_RE.test(digits)) return false;",
+      "new": ""
+    },
+    {
+      "label": "a card of fifteen digits is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|[0-9]{4}([ -])[0-9]{6}\\3[0-9]{4,5})",
+      "new": ")"
+    },
+    {
+      "label": "what was taken out is found again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (form.indexOf('[redacted:') >= 0) continue;",
+      "new": ""
+    },
+    {
+      "label": "the example of a page is asked about in other quotes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "form = plain.slice(start, rx.lastIndex);",
+      "new": "form = match[0];"
+    },
+    {
+      "label": "a key with a blank in its name is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|\\\\b' + key + ' key', is, 16",
+      "new": "', is, 16"
+    },
+    {
+      "label": "a key of a service is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:token|_key)",
+      "new": "(?:token)"
+    },
+    {
+      "label": "a short name is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|_pass|_pw|_pwd(",
+      "new": "|_none("
+    },
+    {
+      "label": "the folder of a shell is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_pwd(?![\"\\'\\\\s:=]{1,4}[~/.])",
+      "new": "_pwd"
+    },
+    {
+      "label": "a shorter name is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule('\\\\b(?:pass|passcode|pwd?)', is, 8, mixed),",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "a sentence is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule('\\\\b' + any, '[\"\\'`*_]{0,3}\\\\s+(?:is|ist)[:\\\\s]\\\\s*' + quote, 8, mixed),",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "an option is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule('(?:^|\\\\s)--?' + any, '\\\\s+' + quote, 8, mixed),",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "an option at the beginning is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule('(?:^|\\\\s)--?'",
+      "new": "rule('\\\\s--?'"
+    },
+    {
+      "label": "SQL is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "/(\\b(?:password|identified\\s+by)\\s+')[^'\\r\\n]{8,256}(?=')/gi,",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "the login of curl is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "new RegExp('((?:^|\\\\s)(?:-u|--user)[\\\\s=][\"\\']?[^\\\\s:\"\\'`@/]{1,80}:)' + standIn + mixed + '[^\\\\s\"\\'`]{8,256}', 'gi'),",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "the header of a login is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "/(\\b[Aa]uthorization[\"']?\\s*:\\s*[\"']?(?:[Bb]asic|[Tt]oken|ApiKey)\\s+)(?=[a-z.+/_~-]*[A-Z0-9])[\\w.+/~-]{8,4096}={0,2}(?![\\w(])/g,",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "the header of a login in a manual is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?=[a-z.+/_~-]*[A-Z0-9])",
+      "new": ""
+    },
+    {
+      "label": "a function in the header of a login is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "={0,2}(?![\\w(])/g,",
+      "new": "={0,2}/g,"
+    },
+    {
+      "label": "a numbered name is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:[_-]?[0-9]{1,3}|_base)?",
+      "new": ""
+    },
+    {
+      "label": "R is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|=|<-)",
+      "new": "|=)"
+    },
+    {
+      "label": "the ending of a word is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[a-z\\\\u0131]{0,5}",
+      "new": ""
+    },
+    {
+      "label": "a word of every day is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var mixed = '(?=[^\\\\s\"\\'`]{0,64}[0-9])",
+      "new": "var mixed = '"
+    },
+    {
+      "label": "a number is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?=[^\\\\s\"\\'`]{0,64}[a-z])(?![~/.]",
+      "new": "(?![~/.]"
+    },
+    {
+      "label": "how a password is kept is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|[^\\\\s\"\\'`]{1,40}ed\\\\b)",
+      "new": ")"
+    },
+    {
+      "label": "the result of a test is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?![~/.]|test|",
+      "new": "(?![~/.]|"
+    },
+    {
+      "label": "a path is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?![~/.]|test|",
+      "new": "(?!test|"
+    },
+    {
+      "label": "a chain of calls is asked about",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:\\\\.[a-z_]|' + end + ')",
+      "new": "(?:' + end + ')"
+    },
+    {
+      "label": "a secret is counted twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_eachOnce(_privatePlaces(",
+      "new": "(_privatePlaces("
+    },
+    {
+      "label": "a bank account is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "valid: _privacyIbanValid",
+      "new": "valid: function () { return false; }"
+    },
+    {
+      "label": "every row of signs is a bank account",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "}, 0) === 1;",
+      "new": "}, 0) >= 0;"
+    },
+    {
+      "label": "the blanks of a bank account count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "form: function (found) { return found.replace(/ /g, ''); },",
+      "new": ""
+    },
+    {
+      "label": "a password without any sign is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule(name, '[ \\\\t]' + quote, 8, mixed + '(?=[^\\\\s\"\\'`]{0,64}[!#$%&*+?@^~])(?![a-z]+://)'),",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "a key without any sign is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule('\\\\b' + key + '[ _-]key', '[ \\\\t]' + quote, 16, mixed),",
+      "new": "/(?!)/gi,"
+    },
+    {
+      "label": "a word behind a password is a password",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?=[^\\\\s\"\\'`]{0,64}[!#$%&*+?@^~])",
+      "new": ""
+    },
+    {
+      "label": "the address where a password is changed is one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?![a-z]+://)",
+      "new": ""
+    }
+  ]
+}

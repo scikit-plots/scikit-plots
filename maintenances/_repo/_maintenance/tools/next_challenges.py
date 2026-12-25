@@ -20,7 +20,9 @@ that edit the same files. This tool answers for all of them at once:
 1. It reads every open ledger note under ``upcoming_changes/``, as
    ``orient.py`` does, and the paths each note says it touches (its
    ``Affected paths and ownership`` section; the note's ``area`` when the
-   section names none).
+   section names none). A name may be short: ``_static/x.js`` is looked up in
+   the note's ``area``, then in each folder above it. A file name found
+   nowhere makes the whole ``area`` count, so no file is lost in silence.
 2. It reads the open pull requests (``--open-prs FILE``, a JSON list of
    ``{"number", "title", "body", "files"}``, or ``--github`` to fetch them
    with ``gh``). A note an open pull request names (its path, or its file
@@ -63,11 +65,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import posixpath
 import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Iterable, Sequence
 
 #: Ledger statuses that can be started now. ``in-progress`` is someone's;
@@ -102,11 +106,15 @@ _SECTION = re.compile(
     r"^## Affected paths and ownership\s*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL
 )
 _TICKED = re.compile(r"`([^`\s]+)`")
-#: A backticked word is a path when it starts at a top-level folder.
+#: A backticked word that starts here is a path as it stands, unless only the
+#: note's area has it; any other is looked up from the area (:func:`_find`).
 _TOP = re.compile(
     r"^(?:scikitplot|libs|docs|galleries|tools|plugins|upcoming_changes|build"
     r"|requirements|\.github|\.circleci)(?:/|$)"
 )
+#: A file ending. A word with one, or with a slash, is a file name even when
+#: nothing has it (a new file, a pattern); any other word is code.
+_ENDING = re.compile(r"[^/.]\.[a-z][a-z0-9]{0,7}$")
 _SKIP_NOTES = frozenset({"README.md", "TEMPLATE.md"})
 
 
@@ -121,16 +129,53 @@ def overlaps(a: str, b: str) -> bool:
 
 
 def _shared(path: str) -> bool:
-    return any(overlaps(path, s) or path.startswith(s) for s in SHARED)
+    """Return whether *path* is a shared file or lies in a shared folder."""
+    return any(f"{path}/".startswith(f"{_clean(s)}/") for s in SHARED)
+
+
+def _find(root: Path, area: str, name: str) -> str | None:
+    """
+    Return the repository path a short *name* stands for, or ``None``.
+
+    The first of *area*, the folder above it, and so on up to the top that
+    has *name*. A name that leads out of the repository is not found.
+    """
+    start = PurePosixPath(area)
+    for folder in (start, *start.parents):
+        path = posixpath.normpath(folder / name)
+        if path.split("/")[0] not in ("", ".", "..") and os.path.exists(root / path):
+            return path
+    return None
+
+
+def _footprint(root: Path, area: str, words: Iterable[str]) -> list[str]:
+    """Return the paths the backticked *words* of a note stand for, sorted."""
+    paths: set[str] = set()
+    for word in words:
+        name = _clean(word)
+        if not name or name.split("/")[0] == "maintenances":
+            continue
+        top = _TOP.match(word) is not None
+        path = name if top and os.path.exists(root / name) else _find(root, area, name)
+        if path is None and top:
+            path = name  # a new file, named from the top
+        if path is not None:
+            if not _shared(path):
+                paths.add(path)
+        elif area and ("/" in word or _ENDING.search(name)):
+            paths.add(area)
+    return sorted(paths)
 
 
 def read_note(root: Path, path: Path) -> dict[str, Any] | None:
     """
     Return one ledger note's fields and footprint, or ``None`` if it has no front matter.
 
-    The footprint is the backticked top-level paths of its ``Affected paths
-    and ownership`` section, without the maintenance owners (``maintenances/``)
-    and shared files; when none are left, the note's ``area``.
+    The footprint is the backticked paths of its ``Affected paths and
+    ownership`` section, without the maintenance owners (``maintenances/``)
+    and shared files; when none are left, the note's ``area``. A short name
+    counts as the path :func:`_find` gives; a file name it does not find
+    counts as the whole ``area``.
     """
     text = path.read_text(encoding="utf-8")
     front = _FRONT.match(text)
@@ -139,9 +184,6 @@ def read_note(root: Path, path: Path) -> dict[str, Any] | None:
     fields = dict(_FIELD.findall(front.group(1)))
     section = _SECTION.search(text)
     found = _TICKED.findall(section.group(1)) if section else []
-    paths = sorted(
-        {_clean(p) for p in found if _TOP.match(p) and not _shared(_clean(p))}
-    )
     area = _clean(fields.get("area", ""))
     return {
         "path": path.relative_to(root).as_posix(),
@@ -149,7 +191,7 @@ def read_note(root: Path, path: Path) -> dict[str, Any] | None:
         "status": fields.get("status", ""),
         "kind": fields.get("kind", "other"),
         "area": area,
-        "footprint": paths or ([area] if area else []),
+        "footprint": _footprint(root, area, found) or ([area] if area else []),
     }
 
 

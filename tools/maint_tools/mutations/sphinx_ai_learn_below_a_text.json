@@ -27,12 +27,6 @@
       "new": "if name\n"
     },
     {
-      "label": "the line names the first version, not the published one",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
-      "old": "(row for row in rows if row.get(\"id\") == section.get(\"active_generation_id\"))",
-      "new": "(row for row in rows)"
-    },
-    {
       "label": "nothing says that a text of AI names no source",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
       "old": "                    written.get(\"by_ai\")\n                    and not citations\n",
@@ -72,30 +66,6 @@
       "label": "a checked source is called unchecked",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
       "old": "{% if review %}",
-      "new": "{% if false %}"
-    },
-    {
-      "label": "an earlier text cannot be read",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "\"html\": text_html(row[\"body\"]),",
-      "new": "\"html\": \"\","
-    },
-    {
-      "label": "the published text is not the first one",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "(row[\"id\"] == generation_id, row[\"created_at\"])",
-      "new": "(False, row[\"created_at\"])"
-    },
-    {
-      "label": "every generation has the ratings of the published one",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "\"votes\": votes(row[\"id\"]),",
-      "new": "\"votes\": votes(generation_id),"
-    },
-    {
-      "label": "the published text is repeated among the earlier ones",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
-      "old": "{% if row.published %}",
       "new": "{% if false %}"
     },
     {

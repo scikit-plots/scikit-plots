@@ -5,5 +5,5 @@
 {% if row.recipe.written_for %}<dt>Written for</dt><dd>{{ row.recipe.written_for|e }}</dd>{% endif %}
 {% if row.recipe.lenses %}<dt>Skills and roles</dt><dd>{{ row.recipe.lenses|e }}</dd>{% endif %}
 {% if row.recipe.instruction %}<dt>Instruction</dt><dd><div class="learn-instruction" dir="auto">“{{ row.recipe.instruction|e }}”</div>{% if row.recipe.instruction_edited %}<div>changed by its author after the text was made</div>{% endif %}</dd>{% endif %}
-{% if row.replaces|default({}) %}<dt>Replaces</dt><dd><a href="#text-{{ row.replaces.id|e }}">the text of {{ row.replaces.created_at[:10]|e }}</a>, which is kept</dd>{% endif %}
+{% if row.replaces|default({}) %}<dt>Replaces</dt><dd><a href="{{ row.replaces.href|e }}">the text of {{ row.replaces.date|e }}</a>, which is kept</dd>{% endif %}
 </dl></details>{% endif %}{% endmacro %}

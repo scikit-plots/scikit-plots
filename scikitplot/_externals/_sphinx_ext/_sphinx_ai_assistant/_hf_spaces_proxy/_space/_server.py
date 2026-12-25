@@ -5451,6 +5451,34 @@ async def paid_access_open(request: Request) -> Response:
     return JSONResponse(status, headers={"Cache-Control": "no-store"})
 
 
+def _read_source_commit(path: Path) -> str | None:
+    """
+    Return the scikit-plots commit that the deploy has written beside the code.
+
+    Parameters
+    ----------
+    path : Path
+        The file. Only the deploy makes it; it is not in the repository.
+
+    Returns
+    -------
+    str or None
+        The full commit. None when the service was started by hand, and when the
+        file holds anything but a commit, because ``/health`` shows it to everybody.
+    """
+    try:
+        commit = path.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return commit if re.fullmatch(r"[0-9a-f]{40}", commit) else None
+
+
+#: The newest commit that changed this service, read once at the start.
+SOURCE_COMMIT: str | None = _read_source_commit(
+    Path(__file__).resolve().with_name("source_commit")
+)
+
+
 @app.get("/health")
 async def health(request: Request) -> JSONResponse:
     """
@@ -5460,11 +5488,18 @@ async def health(request: Request) -> JSONResponse:
     -------
     JSONResponse
         Always HTTP 200 while the process is running.
+
+    Notes
+    -----
+    **Developer note** -- The deploy (``ci_hf_space_deploy.yml``) is done only
+    when ``source_commit`` is the one it has uploaded. An old copy that still
+    answers would pass otherwise.
     """
     return JSONResponse(
         {
             "status": "ok",
             "version": PROXY_VERSION,
+            "source_commit": SOURCE_COMMIT,
             "deployment": _deployment_public_status(),
             "capabilities": _public_capabilities(
                 _site_endpoints(request.headers), _model_policy(request.headers)

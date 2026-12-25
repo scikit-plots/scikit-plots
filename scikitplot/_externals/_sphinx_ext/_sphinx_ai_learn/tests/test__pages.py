@@ -230,8 +230,7 @@ def below_a_text(**context):
 
 
 def test_a_text_says_who_wrote_it():
-    section = {"active_generation_id": "g2", "contributors": ["Anonymous"], "generations": [{**AI_TEXT, "id": "g1", "created_at": "2026-01-01T00:00:00Z", "provenance": {}}, AI_TEXT]}
-    known = byline(section)
+    known = byline(AI_TEXT)
     assert known == {"by_ai": True, "edited": False, "model": "MiniMaxAI/MiniMax-M3", "names": [], "date": "2026-12-22"}
     assert byline({"body": "Text", "contributors": ["Anonymous", "Ada"]}) == {"by_ai": False, "edited": False, "model": "", "names": ["Ada"], "date": ""}
 
@@ -282,16 +281,24 @@ def test_everything_that_can_be_done_with_a_part_is_in_sight():
 
 def test_an_earlier_text_can_be_read():
     text = text_html("Before <b>.\n\n3. three\n4. four\n\n- [x] a **point**")
-    rows = [{**byline(AI_TEXT), "votes": {"total": "3 ratings"}, "published": True, "html": text},
-            {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "votes": {"total": "1 rating"}, "published": False, "html": text}]
-    html, lines = below_a_text(generations=rows)
-    # The published text stands above; only an earlier one is repeated.
-    assert lines[1:-1] == ["Accepted generations · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
-                           "Written by AI (MiniMax-M3) · 2026-11-02 · 1 rating", "Before &lt;b&gt;.", "three", "four", "[x] a point"]
+    rows = [{**byline(AI_TEXT), "id": "g2", "number": 2, "votes": {"total": "3 ratings"}, "published": True, "html": text},
+            {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "id": "g1", "number": 1, "votes": {"total": "0 ratings"}, "published": False, "html": text}]
+    html, lines = below_a_text(generations=rows, versions=2)
+    # The published text stands above; only an earlier one is repeated. A text without ratings does not say so.
+    assert lines[1:-1] == ["Versions · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
+                           "Written by AI (MiniMax-M3) · 2026-11-02", "Before &lt;b&gt;.", "three", "four", "[x] a point"]
+    assert re.findall(r'<li value="(\d+)">', html) == ["2", "1"]
     assert '<ol start="3">' in html
     assert 'aria-label="Done">[x]</span> a <strong>point</strong>' in html
-    assert "g2" not in html
-    assert "Accepted generations" not in below_a_text(generations=rows[:1])[0]
+    assert "Versions" not in below_a_text(generations=rows[:1], versions=1)[0]
+    # A page shows some of many, and leads to the page that has all. Where there is none, it says how many are kept.
+    many = below_a_text(generations=rows, versions=1200, all_versions="versions/summary/index.html")
+    assert many[1][1] == "Versions · 1,200"
+    assert '<a class="learn-button" href="versions/summary/index.html">All 1,200 versions</a>' in many[0]
+    assert '<ol data-digits="4">' in many[0]
+    # An AI that reads the page answers from the published text, not from one that was replaced.
+    assert '<div class="learn-rating" data-ai-assistant-skip' in many[0]
+    assert "1,200 are kept." in below_a_text(generations=rows, versions=1200, all_versions="")[0]
 
 
 def test_the_contents_follow_the_page_of_the_author():

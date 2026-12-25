@@ -22,11 +22,10 @@ from urllib.parse import urlsplit
 
 CATALOG_CONTRACT = "learn.catalog.v3"
 CONTRIBUTION_CONTRACT = "learn.contribution.v1"
+#: All records with their published texts. Every reader of *Explore a topic* loads them.
 MAX_BYTES = 2 * 1024 * 1024
 MAX_SUBJECTS = 1000
 MAX_SUBJECT_SECTIONS = 256
-MAX_SECTION_GENERATIONS = 32
-MAX_GENERATION_FEEDBACK = 256
 MAX_WHITEBOARD_IMAGES = 100
 #: Only against mistakes: a film of some hours is smaller.
 MAX_FILE_BYTES = 5 * 1024**3
@@ -385,10 +384,17 @@ def checked_recipe(value, where):
 
 
 def _section_generations(value, path):
-    """Validate immutable accepted section generations."""
+    """
+    Validate immutable accepted section generations.
+
+    Their number has no limit: a text can be made again as often as somebody wants. What
+    they need together is limited by the size of their file (``MAX_JSON_BYTES``).
+    """
+    if not isinstance(value, list):
+        raise LearnValidationError(f"{path}: invalid list")
     generations = []
     seen = set()
-    for index, raw in enumerate(_list(value, path, MAX_SECTION_GENERATIONS)):
+    for index, raw in enumerate(value):
         where = f"{path}[{index}]"
         _object(
             raw,
@@ -831,6 +837,37 @@ def validate_subject(  # ruff: ignore[too-many-branches]
     return result
 
 
+def published_only(subject):
+    """
+    Return a record with the published text of each part, without its other versions.
+
+    Parameters
+    ----------
+    subject : dict
+        A checked record.
+
+    Returns
+    -------
+    dict
+        The same record. A part whose text has versions says itself how the published one
+        was made (``created_at``, ``provenance``, ``recipe``).
+
+    Notes
+    -----
+    **Developer note** -- The pages, the lists and the search get this. With all versions
+    in it, every page of a record grew with every version of every text of that record.
+    """
+    parts = []
+    for section in subject["sections"]:
+        part = {key: value for key, value in section.items() if key != "generations"}
+        for row in section.get("generations", ()):
+            if row["id"] == section["active_generation_id"]:
+                made = ("created_at", "provenance", "recipe")
+                part.update({key: row[key] for key in made if key in row})
+        parts.append(part)
+    return {**subject, "sections": parts}
+
+
 def validate_catalog(value):
     """Validate the entire graph, including citation targets and duplicates."""
     _object(
@@ -880,8 +917,12 @@ def validate_catalog(value):
         "revision": _text(value["revision"], "catalog.revision", 128),
         "subjects": subjects,
     }
-    if len(canonical_bytes(result)) > MAX_BYTES:
-        raise LearnValidationError("catalog: encoded size exceeds limit")
+    size = len(canonical_bytes([published_only(subject) for subject in subjects]))
+    if size > MAX_BYTES:
+        raise LearnValidationError(
+            f"catalog: all records with their published texts have {size:,} bytes, and "
+            f"{MAX_BYTES:,} are possible"
+        )
     return result
 
 

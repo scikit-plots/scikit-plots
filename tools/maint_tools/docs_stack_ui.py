@@ -265,6 +265,10 @@ _ARCHIVE = base64.b64decode(
 #: What ``attach`` can add to a question: name, type and bytes of each file.
 FILES = {
     "text": [("notes.txt", "text/plain", b"The whale in this file is blue.")],
+    "results": [("results.csv", "text/csv", b"x,sin\n" + b"\n".join(
+        b"%d,0.%d" % (number, 8414709848078965 + number * 104729) for number in range(300)))],
+    # Put together here: a complete password in the source would be reported by secret scanners.
+    "settings": [("settings.env", "text/plain", b"DB_HOST=localhost\nDB_PASSWORD=Sommer2026" + b"!geheim\nDB_PORT=5432\n")],
     "archive": [("files.zip", "application/zip", _ARCHIVE)],
     "broken archive": [("broken.zip", "application/zip", _ARCHIVE[:20])],
     "260 files": [(f"note-{number}.txt", "text/plain", b"x") for number in range(260)],

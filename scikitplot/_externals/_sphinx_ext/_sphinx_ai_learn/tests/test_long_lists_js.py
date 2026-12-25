@@ -14,18 +14,20 @@ import pytest
 
 jinja2 = pytest.importorskip("jinja2")
 
+from test__versions import pages_of, site, text, version  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 
 HARNESS = r"""
 const wait = (ms = 20) => new Promise(done => setTimeout(done, ms));
-const page = new Page(input.html), {document} = page, window = {addEventListener() {}}, kept = {...input.kept};
+const page = new Page(input.html), {document} = page, heard = {}, window = {addEventListener: (type, work) => (heard[type] = heard[type] || []).push(work)}, kept = {...input.kept};
 document.addEventListener = () => {}; document.baseURI = 'https://learn.example/x/';
 function Option(text, value) { const node = document.createElement('option'); node.textContent = text; node.setAttribute('value', value); return node; }
 const ctx = {
   window, document, IntersectionObserver: page.IntersectionObserver, innerHeight: 10, addEventListener: page.addEventListener, Option, CustomEvent: page.CustomEvent, console, URL, URLSearchParams, setTimeout, clearTimeout,
-  history: {state: null, replaceState(state) { this.state = state; }}, location: new URL('https://learn.example/x/'),
+  history: {state: null, replaceState(state) { this.state = state; }}, location: new URL(input.hash, 'https://learn.example/x/'),
   localStorage: {getItem: key => kept[key] ?? null, setItem(key, value) { kept[key] = value; }}, HTMLImageElement: class {},
 };
 vm.createContext(ctx);
@@ -43,9 +45,9 @@ def render(name, **values):
     return env.get_template(f"learn/{name}.html").render(site_id="s", size=12, show_more="press-then-scroll", **values)
 
 
-def tell(story, html, kept=None):
-    """Run a story on a page and return what it returns."""
-    script = f"const fs = require('fs'), vm = require('vm'), input = {json.dumps({'html': html, 'kept': kept or {}})};\n"
+def tell(story, html, kept=None, hash_=""):
+    """Run a story on a page, opened at ``hash_``, and return what it returns."""
+    script = f"const fs = require('fs'), vm = require('vm'), input = {json.dumps({'html': html, 'kept': kept or {}, 'hash': hash_})};\n"
     script += (HERE / "_page.js").read_text(encoding="utf-8") + HARNESS.replace("STORY", story)
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")], input=script, capture_output=True, text=True,
                           encoding="utf-8", timeout=60, check=False)
@@ -102,3 +104,13 @@ def test_the_collections_themselves_have_no_end():
     html = render("user-library", mode="collections", payload="{}", bookmarks_href="b.html",
                   collection_links=[{"title": "Completed", "href": "c.html", "description": ""}])
     assert "learn-display-pager" not in html
+
+
+def test_a_link_to_a_version_opens_it():
+    ((_, context, _),) = pages_of(site(text([version(number) for number in range(1, 9)])))
+    assert tell("""
+      const all = document.querySelectorAll('details'), seen = [], open = () => all.filter(node => node.open).map(node => node.id), first = open();
+      for (const node of all) node.scrollIntoView = () => seen.push(node.id);
+      for (const hash of ['#text-v7', '#text-v99', '#%']) { ctx.location.hash = hash; heard.hashchange.forEach(work => work()); }
+      return [first, open(), seen];
+    """, context["body"], hash_="#text-v3") == [["text-v3"], ["text-v7", "text-v3"], ["text-v7"]]

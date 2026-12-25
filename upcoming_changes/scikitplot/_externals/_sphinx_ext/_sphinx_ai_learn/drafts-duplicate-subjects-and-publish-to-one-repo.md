@@ -232,23 +232,46 @@ Increments, one root cause each:
    e. draft-library grouping by settings. Done: every studio, section and overview
       keeps each result with its settings, numbers the versions, and asks before the
       same settings are sent again (`_static/draft-store.js`);
-   f. many versions and repeated generations. The number of a generation is made
-      from its time too (`_generation.py`), so the same words become another
-      generation and another pull request, and the 33rd is refused
-      (`MAX_SECTION_GENERATIONS`). Proposed to the maintainer on 2026-12-25:
-      - the same settings again: the page first shows what exists, the reader's own
-        drafts and the published text with this recipe;
-      - the same words again, compared without provenance, time or credit: nothing
-        opens, and the reader gets the link of the published text;
-      - the same recipe with other words: it takes the place of the text for those
-        readers, and the reviewer is told that it is a repeat;
-      - one published text for each kind of reader. A switch "Written for" stands
-        above the text, and the box asks "Where it goes": beside the others or in the
-        place of one;
-      - a page shows the newest five versions, and older ones on request. The limit of
-        32 goes, and nothing is deleted. The data of a page no longer carries
-        `generations`, which no script reads (234 KB become 348 KB with 32 versions);
-      - when another review of the same subject is open, the receipt links to it.
+   f. many versions and repeated generations.
+      Done on 2026-12-25: any number of versions. A page shows the published text and the
+      newest four, and a page of its own has all of them (`_versions.py`). The data of a
+      page, the lists and the size of a site hold published texts only. Measured with 200
+      versions of one text: the topic page has 227 KB, it had 1.7 MB; all pages of the trial
+      site 7 MB, they had 34 MB. With 4,000 versions the site is built in 5.5 s.
+      Tried on 2026-12-25 with `_publication_request_cli` on a copy of the template's records:
+      the same words, made an hour later by somebody else, become another version and another
+      pull request, because the number of a generation is made from its time too
+      (`_generation.py`). A text with the same settings takes the place of the published one,
+      and the reviewer is not told. A text for researchers takes the place of the one for
+      students, for everybody.
+      Left, as proposed to the maintainer with two drawings on 2026-12-25. No answer yet, so
+      ask before building. In this order, one pull request each:
+      - **One text for each kind of reader.** A reader sees the newest text that was written
+        for them, else the text for everyone. A new text becomes the one for everyone when it
+        is written for general readers, or when the present one is not and both are for one
+        kind. A text without a recipe is for general readers. Today's rule, "the last one
+        wins", was wrong in seven of ten sequences that were tried; this one in none. It
+        reads the recipes, so the format does not change: `active_generation_id` stays the
+        text for everyone, and lists, search and page files keep it. Above a part with several
+        texts stands "Published for", with Everyone, Students, Researchers. The choice holds
+        for all parts and pages and stays in the browser. A part without a text for the chosen
+        kind says "Generate for students". A page without such texts stays as it is.
+        Mind: in the studios *General* is ticked from the start and more can be ticked, so a
+        text "for general readers and researchers" takes the place for everyone. The choice of
+        the reader fills the studio.
+      - **Where it goes**, a row in the box below a draft: beside the others; in the place of
+        which text, and that it is a repeat when the settings are the same; or that the same
+        words are published already. Nobody is asked: the readers of the text decide.
+      - **The same words again**, compared without provenance, time, credit and blanks at the
+        end of a line: nothing opens, and the reader gets the link of the published text. The
+        two workflows `ai-learn-publish.yml` end with an error when a plan changes nothing;
+        they need a good end for it first.
+      - **The reviewer is told** what a text replaces, that it is a repeat, and which readers
+        keep theirs. `_publication_drift_cli --markdown` writes the text of the pull request
+        and does not get the plan today.
+      - **The same settings again**: before anything is sent, the desk says that a published
+        text with them exists. For the reader's own drafts it does so already.
+      - When another review of the same subject is open, the receipt links to it.
    g. what a reviewer is told: the pull request names the records of a recipe that are
       not in the catalog. Today only the page shows an identifier in the place of a title.
    h. the way with the keyboard from a new text to the tick in the box: 36 presses of

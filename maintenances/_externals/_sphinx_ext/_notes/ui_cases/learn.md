@@ -594,12 +594,41 @@ A wish can hold something private, and it went to the public pull request servic
 
 1. Open the page *a topic*
 2. Press `[data-section=summary] .learn-generations > summary`
-3. → `[data-section=summary] .learn-generations` says `Accepted generations · 2`
+3. → `[data-section=summary] .learn-generations` says `Versions · 2`
 4. → `[data-section=summary] .learn-generations li:first-child` says `published`
 5. → `[data-section=summary] .learn-generations li p` is not visible
 6. Press `[data-section=summary] .learn-generations li summary`
 7. → `[data-section=summary] .learn-generations li:last-child` says `2026-09-19`
 8. → `[data-section=summary] .learn-generations li p` says `Bayesian linear regression places probability`
+
+</details>
+
+<details><summary><code>learn.many-versions</code> (normal) A text with 120 versions: the page shows five, and a page of their own has all</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+A text can be made again as often as somebody wants.
+
+1. Open the page *a topic with 120 versions*
+2. → `[data-section=summary] .learn-prose` says `Leaf 120 has five points.`
+3. Press `[data-section=summary] .learn-generations > summary`
+4. → there are 5 of `[data-section=summary] .learn-generations li`
+5. → `[data-section=summary] .learn-generations li:first-child` says `published`
+6. Press the link **All 120 versions**
+7. → `h1` says `All versions of Summary`
+8. → there are 50 of `.learn-versions li`
+9. → the link **Newer versions** is not visible
+10. Press `#text-text-71 > summary`
+11. → `#text-text-71` says `Leaf 71 has five points.`
+12. Press `#text-text-71 .learn-how > summary`
+13. Press `#text-text-71 .learn-how a[href*='#text-text-70']`
+14. → `.learn-versions > p` says `page 2 of 3`
+15. → `#text-text-70[open]` says `Leaf 70 has five points.`
+16. Press the link **Older versions**
+17. → there are 20 of `.learn-versions li`
+18. → the link **Older versions** is not visible
+19. Press `.learn-versions > p a`
+20. → `h1` says `Maple`
 
 </details>
 
@@ -1173,6 +1202,17 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.link-to-a-version</code> (edge) A link to one of many versions opens it</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+1. Open the page *an old version*
+2. → `#text-text-40[open]` says `Leaf 40 has five points.`
+3. → `#text-text-40 > summary` is inside the window and nothing covers it
+4. → there are 1 of `.learn-versions details[open]`
+
+</details>
+
 <details><summary><code>learn.topic-link-to-hidden</code> (edge) A link to a part that the reader has switched off still shows it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
@@ -1471,6 +1511,19 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 5. Wait 1.5 s
 6. → `[data-record-result]` is not visible
 7. → the field **Creation brief…** holds `Explain gradient descent`
+
+</details>
+
+<details><summary><code>learn.offline-says-so</code> (failure) No connection: the studio says that, and not a message of the browser</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md`
+
+1. Open the page *new topic*
+2. Let the chat service answer `offline`
+3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+4. Press the button **Generate Now**
+5. Wait 1.5 s
+6. → `[data-generation-status-message]` does not say `Failed to fetch`
 
 </details>
 

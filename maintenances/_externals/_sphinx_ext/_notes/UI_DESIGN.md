@@ -123,6 +123,9 @@ asks for something else.
   instruction if its author published it, and whether it was changed after the text was made, and the text that it
   replaced, one press away. An earlier version has its own. A record that was written as a whole says it once, at its top.
   A text from before says nothing extra.
+- *Versions* has the published text first and then the newest others, five in all. The rest is one press away, on a page
+  that has every version, the newest first. A version keeps its number, and a link to one opens it. The list says who,
+  when and how it was rated; it does not say "0 ratings" a hundred times.
 
 ### Before a draft is sent
 
@@ -187,6 +190,8 @@ asks for something else.
 - A press never throws a typed text away, a lost reply never counts twice, and a refusal says why (rules 4 and 7).
 - Below an answer of the panel a thumb changes the rating and never the comment. A form with an unsaved comment stays open and
   shows the new rating; its button saves both. What is typed is kept with the chat, except a text that holds a key.
+- Below an answer of the panel stands whether the rating was sent, and a button when it was not. The rating itself keeps
+  that (`sent`). The switch for all ratings, a receipt and the open tab do not know it for long enough.
 
 ### A long list
 

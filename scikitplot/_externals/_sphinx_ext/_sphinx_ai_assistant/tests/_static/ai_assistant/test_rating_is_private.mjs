@@ -57,7 +57,9 @@ context.active = { fingerprint: context._feedbackReviewFingerprint(context._feed
 context._feedbackStore[0] = { ...detail };
 t('a rating that is in an open review is not offered', !offer());
 context._feedbackStore[0] = { ...detail, feedbackId: 'second', ratingValue: 1 };
-t('a changed rating is offered as a change', /change/.test(offer().kids[1].textContent));
+t('a changed rating is offered as a change', /^You changed this rating\..*\|Send the change$/.test(said()));
+context.active = { fingerprint: 'sent with another setting' }; context._feedbackStore[0] = { ...detail, sent: true };
+t('... and one that was sent, when only what goes along was changed, is not called changed', /^You changed what goes along with a rating\..*\|Send the change$/.test(said()));
 context.active = null; context._feedbackStore[0] = { ...detail, sent: undefined };
 t('a rating of an older version, which does not know it, is offered', /Send to/.test(said()));
 context._feedbackReviewEnabled = true;

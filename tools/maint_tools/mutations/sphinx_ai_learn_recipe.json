@@ -87,7 +87,7 @@
     {
       "label": "the date of the text that was read is lost",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "\"date\": versions.get(row.get(\"generation\"), \"\"),",
+      "old": "\"date\": (dates or {}).get(row.get(\"generation\"), \"\"),",
       "new": "\"date\": \"\","
     },
     {
@@ -229,22 +229,10 @@
       "new": "        \"draft\": draft,\n    }\n"
     },
     {
-      "label": "a text replaces the next one",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "            row[\"id\"]: written_rows[number]\n",
-      "new": "            row[\"id\"]: written_rows[number + 1]\n"
-    },
-    {
-      "label": "an empty version counts as a text",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "row for row in content.get(\"generations\", ()) if row[\"body\"].strip()",
-      "new": "row for row in content.get(\"generations\", ())"
-    },
-    {
       "label": "records have no address",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "                    row[\"href\"] = record_href(app, docname, catalog[row[\"id\"]])\n",
-      "new": "                    pass\n"
+      "old": "                row[\"href\"] = record_href(app, docname, catalog[row[\"id\"]])\n",
+      "new": "                pass\n"
     },
     {
       "label": "a topic does not say how it was made",
@@ -260,7 +248,7 @@
     },
     {
       "label": "an earlier version does not say how it was made",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/version.html",
       "old": "{{ how(row) }}\n",
       "new": ""
     },

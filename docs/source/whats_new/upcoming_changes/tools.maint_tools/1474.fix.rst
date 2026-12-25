@@ -1,0 +1,6 @@
+- ``next_challenges.py`` no longer drops the short file names of a ledger
+  note. It counted only names that begin at a top folder, so it could offer a
+  note while an open pull request changed its file, or offer two notes that
+  change the same file. A short name is now looked up in the note's area and
+  then in the folders above it; a file name found nowhere makes the whole
+  area count.

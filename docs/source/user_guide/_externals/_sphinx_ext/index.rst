@@ -74,6 +74,7 @@ configuration or generated markup.
     Sphinx-Gallery JupyterLite <_sphinx_gallery_jupyterlite/index>
     Sphinx Jinja Render <_sphinx_jinja_render/index>
     Sphinx LLM <_sphinx_llm/index>
+    Raw files <_sphinx_rawfiles/index>
     Sphinx YouTube Core <_sphinx_youtube_core/index>
     Sphinx YouTube Gallery <_sphinx_youtube_gallery/index>
     Sphinx Video Directives <_sphinxcontrib_youtube/index>
@@ -194,6 +195,17 @@ configuration or generated markup.
       :columns: 12 12 6 6
       :padding: 2
 
+      **sphinx-rawfiles**
+      ^^^
+      .. toctree::
+        :maxdepth: 2
+
+        Raw files <_sphinx_rawfiles/index>
+
+   .. grid-item-card::
+      :columns: 12 12 6 6
+      :padding: 2
+
       **youtu.be-core**
       ^^^
       .. toctree::
@@ -274,6 +286,10 @@ Choose the owner by task
    * - Machine-consumable Markdown and ``llms.txt`` artifacts
      - :doc:`Sphinx LLM <_sphinx_llm/index>`
      - Experimental, maintenance-gated extension
+   * - Copy files into the site as they are
+     - ``html_extra_path`` of Sphinx itself.  For older sites:
+       :doc:`Raw files <_sphinx_rawfiles/index>`
+     - Direct Sphinx extension, not needed for a new site
    * - Generic filtering, grouping and browser controls
      - :doc:`Collection engine <_sphinx_collection/index>`
      - Support library; do not register directly

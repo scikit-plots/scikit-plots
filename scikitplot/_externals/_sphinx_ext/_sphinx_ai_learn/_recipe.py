@@ -201,7 +201,7 @@ def written_for(recipe):
     )
 
 
-def shown_recipe(recipe, catalog, *, own=None):
+def shown_recipe(recipe, catalog, *, own=None, dates=None):
     """
     Return a recipe as a page shows it.
 
@@ -213,6 +213,8 @@ def shown_recipe(recipe, catalog, *, own=None):
         The records of the site. One that is gone is named by its identifier.
     own : dict, optional
         The record that the text belongs to.
+    dates : dict of str to str, optional
+        The day of each version of its texts, by identifier.
 
     Returns
     -------
@@ -223,11 +225,6 @@ def shown_recipe(recipe, catalog, *, own=None):
     """
     if not recipe:
         return {}
-    versions = {
-        version["id"]: version["created_at"][:10]
-        for section in (own or {}).get("sections", ())
-        for version in section.get("generations", ())
-    }
     lenses = [
         _listed([name.replace("-", " ") for name in recipe.get(key, ())])
         for key in ("skills", "roles", "drafting")
@@ -239,7 +236,7 @@ def shown_recipe(recipe, catalog, *, own=None):
                 "title": catalog.get(row["id"], {}).get("title", row["id"]),
                 "kind": catalog.get(row["id"], {}).get("kind", ""),
                 "own": row["id"] == (own or {}).get("id"),
-                "date": versions.get(row.get("generation"), ""),
+                "date": (dates or {}).get(row.get("generation"), ""),
             }
             for row in recipe.get("from", ())
         ],

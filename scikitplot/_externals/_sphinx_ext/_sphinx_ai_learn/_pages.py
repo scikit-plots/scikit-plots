@@ -57,7 +57,6 @@ from ._text import (
     check_html,
     text_blocks,
     text_check,
-    text_html,
     text_task,
     text_words,
 )
@@ -848,30 +847,6 @@ class SectionDirective(SphinxDirective):
             events = ratings.get((subject["id"], content.get("id"), generation), ())
             return _votes(events)
 
-        # What a version replaced: the text that was published before it.
-        written_rows = [
-            row for row in content.get("generations", ()) if row["body"].strip()
-        ]
-        before = {
-            row["id"]: written_rows[number]
-            for number, row in enumerate(written_rows[1:])
-        }
-        generations = [
-            {
-                **byline(row),
-                "id": row["id"],
-                "recipe": shown_recipe(row.get("recipe"), catalog, own=subject),
-                "replaces": before.get(row["id"], {}),
-                "votes": votes(row["id"]),
-                "published": row["id"] == generation_id,
-                "html": text_html(row["body"]),
-            }
-            for row in sorted(
-                written_rows,
-                key=lambda row: (row["id"] == generation_id, row["created_at"]),
-                reverse=True,
-            )
-        ]
         written = byline(content) if generation_id else {}
         root = component(
             "section-start.html",
@@ -888,7 +863,7 @@ class SectionDirective(SphinxDirective):
                     and spec["id"] != "continue-learning"
                 ),
                 "review": content.get("review"),
-                "generations": generations,
+                "part": content,  # Its versions are added when the page is written.
                 "generation_id": generation_id,
                 "feedback_section_id": content.get("id", spec["id"]),
                 "votes": votes(generation_id),
@@ -1421,10 +1396,9 @@ def resolve(  # ruff: ignore[too-many-branches]
             (image["uri"],) = _from_page(app, docname, [image["learn_place"]])
     for item in doctree.findall(Component):
         ctx = item["context"]
-        for made in (ctx, *ctx.get("generations", ())):
-            for row in made.get("recipe", {}).get("records", ()):
-                if row["id"] in catalog:
-                    row["href"] = record_href(app, docname, catalog[row["id"]])
+        for row in ctx.get("recipe", {}).get("records", ()):
+            if row["id"] in catalog:
+                row["href"] = record_href(app, docname, catalog[row["id"]])
         if "related" in ctx:
             ctx["related"] = [
                 {**s, "href": record_href(app, docname, s)} for s in ctx["related"]

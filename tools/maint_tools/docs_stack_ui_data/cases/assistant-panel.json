@@ -725,6 +725,30 @@
    ]
   },
   {
+   "id": "panel.lowest-lines-can-be-pressed",
+   "title": "A button in the lowest lines of the conversation can be pressed",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-lowest-lines-cannot-be-pressed.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:listing",
+    "press | Enter",
+    "wait | 2.5",
+    "scroll | css: #ai-assistant-panel-body | 90000",
+    "wait | 0.6",
+    "scroll | css: #ai-assistant-panel-body | -140",
+    "wait | 0.6",
+    "reachable | button: Copy this answer"
+   ]
+  },
+  {
    "id": "panel.keyboard-icon",
    "title": "The keyboard icon explains the shortcut and does not hide the panel",
    "kind": "edge",

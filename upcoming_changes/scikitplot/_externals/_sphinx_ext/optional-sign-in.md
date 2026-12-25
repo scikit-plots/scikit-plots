@@ -189,6 +189,16 @@ Not part of this: conversations and bookmarks on all devices. They could be kept
 reader's own Drive (`drive.appdata`, a folder that only the app sees), without a store of ours.
 That needs a scope of its own and a note of its own.
 
+### Later: a start page of the panel
+
+Idea of the maintainer (2026-12-24): the panel gets a page to start from, with the sign-in, some
+links and help. Put off the same day, until the three extensions work on every kind of site:
+online, offline, on the own computer and in the cloud. Two things to keep when it is taken up:
+
+- It is no step before the first question. The empty panel already offers the last chats and
+  questions to ask.
+- It is useful without the sign-in, too.
+
 ## Affected paths and ownership
 
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/`:
