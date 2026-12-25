@@ -925,11 +925,15 @@ def test_the_usual_note_is_claimed(town):
 
 
 def test_a_draft_that_is_there_is_taken_over(town):
-    text = run(town, "pale", "--anyway", "--open-prs", prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", [])))[0]
+    path = prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", []))
+    text = run(town, "pale", "--anyway", "--open-prs", path)[0]
     assert "## Go on with the draft that is there" in text and "number without its `#`: #77." in text
     assert STOP not in text and "## Claim it" not in text and "git switch -c chal/" not in text and "--allow-empty" not in text
-    assert text.index(".author_association") < text.index("git fetch origin pull/NUMBER/head"), "whose it is comes before its files"
+    assert text.index(".author_association") < text.index("do not even check it out") < text.index("git fetch origin pull/NUMBER/head")
     assert body_of(text).endswith("Closes note: upcoming_changes/scikitplot/beta/pale.md")
+    here = desk(town, open_prs=path)
+    copy = here.prompt(here.subject(here.find("pale")[0]), copy=True)
+    assert STOP in copy and "It is claimed by #77." in copy and "Go on with the draft that is there" not in copy
 
 
 def test_a_note_that_was_given_all_the_same(town):
@@ -953,7 +957,8 @@ def test_a_new_note_that_only_the_branch_has(town, how):
         git(town, "commit", "-q", "-m", "note")
     if how == "without main":
         git(town, "update-ref", "-d", "refs/remotes/origin/main")
-    text = run(town, "zz", "--anyway")[0]
+    text, err = run(town, "zz", "--anyway")
+    assert "get the newest main" not in err, "the note is not there"
     if how == "without main":
         assert "Claims: none" not in text, "not known: then it is a note like every other"
         return
@@ -1020,6 +1025,7 @@ def test_no_key_and_no_unknown_file_gets_out(town):
         ("tokens = count_all_the_tokens(1)", False),
         ('token = "<your token here>"', False),
         ("max_tokens = 100000", False),
+        ('token_type = "a-name-that-a-person-writes"', False),
     ],
 )
 def test_what_looks_like_a_key(town, line, is_key):
