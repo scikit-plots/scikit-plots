@@ -9001,10 +9001,9 @@
         if (!_feedbackReviewEnabled && !grantedAt) return;
         _feedbackReviewRequest(detail, function (res) {
             if (res && res.error) {
-                var msg = res.status === 409
-                    ? 'The previous feedback review is closed or merged. Your rating remains local; open Feedback to start a follow-up review.'
-                    : 'Your rating was saved locally, but the maintainer feedback review could not be updated.';
-                showProblem(msg);
+                showProblem(res.status === 422 ? 'Your rating is saved in this browser. It cannot be sent, because a part of it is missing.'
+                    : res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
+                        : 'Your rating could not be sent. It is saved in this browser, and you can send it later.');
                 _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
                 return;
             }
@@ -9022,6 +9021,7 @@
         var stored = _feedbackStore[answerIndex];
         if (!stored || cfg.panelFeedbackReviewDefault === false || !_resolveFeedbackReviewEndpoint()) return;
         var active = _getActiveFeedbackReview(answerIndex);
+        if (_ratingsOnTheirWay.has(stored.feedbackId) || (stored.sent && !active)) return;
         var detail = Object.assign({}, stored, { answerIndex: answerIndex });
         var payload = _feedbackReviewPayload(detail);
         if (_feedbackReviewPayloadIssue(payload)) return;
@@ -9130,9 +9130,7 @@
             reviewWrap.appendChild(reviewActions);
             container.appendChild(reviewWrap);
         }
-        if (!_feedbackReviewEnabled || _ratingsKeptBack.has((_feedbackStore[answerIndex] || {}).feedbackId)) {
-            _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg);
-        }
+        _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg);
     }
 
     /**
@@ -9760,8 +9758,12 @@
         return '';
     }
 
-    /** Ratings that the reader did not want to send when asked. They can be sent later. */
-    var _ratingsKeptBack = new Set();
+    /**
+     * Ratings that the reader is asked about, or that are being sent, right now.
+     * Every other one that is not `sent` is offered, also with the switch for all
+     * ratings on: a rating that did not arrive must not look like one that did.
+     */
+    var _ratingsOnTheirWay = new Set();
 
     function _feedbackReviewRequest(detail, onResult, grantedAt) {
         if (!grantedAt && (!_feedbackReviewEnabled || !_feedbackReviewGrantedAt)) {
@@ -9795,6 +9797,12 @@
             return true;
         }
         function _success(res) {
+            _ratingsOnTheirWay.delete(detail.feedbackId);
+            var stored = _feedbackStore[answerIndex];
+            if (stored && stored.feedbackId === detail.feedbackId) {
+                stored.sent = true;
+                _saveFeedbackState();
+            }
             res = res && typeof res === 'object' ? res : {};
             var remembered = _rememberActiveFeedbackReview(res, endpoint, answerIndex, fingerprint);
             if (remembered) {
@@ -9809,6 +9817,7 @@
             } catch (_) {}
         }
         function _error(err) {
+            _ratingsOnTheirWay.delete(detail.feedbackId);
             if (err && (err.status === 404 || err.status === 409 || err.status === 410)) {
                 _forgetActiveFeedbackReview(answerIndex);
             }
@@ -9816,6 +9825,7 @@
         }
         // What was typed becomes public, so the reader is asked as for a contribution.
         var conversationId = _getConversationId();
+        _ratingsOnTheirWay.add(detail.feedbackId);
         _privacyPreflightReview({ query: payload.query, answer: payload.answer, message: payload.message }, {
             title: 'Review before sending', destination: 'a review that everybody can read',
             cancelLabel: 'Do not send', continueLabel: 'Send unchanged'
@@ -9823,14 +9833,12 @@
             // A key can open another chat while the question is open. The rating belongs to this one.
             var left = conversationId !== _getConversationId();
             if (left || review.action === 'cancel') {
-                _ratingsKeptBack.add(detail.feedbackId);
+                _ratingsOnTheirWay.delete(detail.feedbackId);
                 if (!left && typeof onResult === 'function') onResult({ skipped: true, reason: 'kept-back' });
                 return;
             }
-            _ratingsKeptBack.delete(detail.feedbackId);
             _sendFeedbackReview(endpoint, Object.assign({}, payload, review.value), active, _success, _error);
         }, function () {
-            _ratingsKeptBack.add(detail.feedbackId);
             _error({ status: 0, message: 'The check for private data failed. Nothing was sent.' });
         });
         return true;
@@ -17526,7 +17534,8 @@
                 editCount: Number.isInteger(fb.editCount) ? Math.max(0, Math.min(_FEEDBACK_LINEAGE_MAX_IDS, fb.editCount)) : 0,
                 message: typeof fb.message === 'string' ? fb.message.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS) : '',
                 ts: Number.isFinite(Number(fb.ts)) ? Number(fb.ts) : null,
-                feedbackId: String(fb.feedbackId).slice(0, 256)
+                feedbackId: String(fb.feedbackId).slice(0, 256),
+                sent: fb.sent === true
             };
         });
         Object.keys(_unsavedComments).forEach(function (key) {
@@ -17599,6 +17608,7 @@
                     message: typeof fb.message === 'string' ? fb.message.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS) : '',
                     ts: Number.isFinite(Number(fb.ts)) ? Number(fb.ts) : null,
                     feedbackId: currentId,
+                    sent: fb.sent === true,
                     conversationId: _getConversationId()
                 };
                 _feedbackStore[idx] = entry; _feedbackGivenSet.add(idx);

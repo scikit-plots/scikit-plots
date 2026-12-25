@@ -1,6 +1,6 @@
 // A rating stays in the browser until the reader presses "Send". Until 2026-12
 // one press on a thumb sent question, answer and attached files, with a consent
-// that nobody had given.
+// that nobody had given. A rating that did not go is offered until it has gone.
 import fs from 'node:fs';
 import vm from 'node:vm';
 
@@ -21,17 +21,21 @@ const context = vm.createContext({
   _splitQuestionWithAttachments: (q) => ({ question: q.split('|')[0] }),
   _resolveFeedbackReviewEndpoint: () => context.endpoint, _getActiveFeedbackReview: () => context.active,
   _newOperationEnvelope: () => ({ then(f) { f(null); return { catch() {} }; } }), _operationHeaders: () => ({}),
-  _remotePost: (url, token, payload, how) => { asked.push(payload); methods.push(how.method || 'POST'); },
-  _refreshFeedbackThanksIfVisible: () => { context.drawn += 1; }, showNotification() {}, showProblem: () => { context.problems += 1; }, drawn: 0, problems: 0, Set,
+  // The service answers when the test calls `answered`.
+  _remotePost: (url, token, payload, how) => { asked.push(payload); methods.push(how.method || 'POST'); context.request = how; },
+  _saveFeedbackState: () => { context.saved += 1; }, saved: 0, _rememberActiveFeedbackReview: () => null, _forgetActiveFeedbackReview() {},
+  _dispatchAssistantEvent() {}, CustomEvent: class {},
+  _refreshFeedbackThanksIfVisible: () => { context.drawn += 1; }, showNotification() {}, showProblem: (text) => { context.problems.push(text); }, drawn: 0, problems: [], Set,
   _getConversationId: () => context.chat, chat: 'one',
   // The reader's answer to the question about private data; it is asked with what is typed.
   _privacyPreflightReview: async (value, options) => { questions.push([value, options]); return context.answer(value); },
   answer: (value) => ({ action: 'continue', value }),
 });
-vm.runInContext("var _feedbackReviewEnabled = false, _feedbackReviewGrantedAt = null, _feedbackStore = { 0: { ratingValue: -1, ts: 5, message: '' } }, endpoint = 'https://proxy/review', active = null, _ratingsKeptBack = new Set();\n" +
+vm.runInContext("var _feedbackReviewEnabled = false, _feedbackReviewGrantedAt = null, _feedbackStore = { 0: { feedbackId: 'first', ratingValue: -1, ts: 5, message: '' } }, endpoint = 'https://proxy/review', active = null, _ratingsOnTheirWay = new Set();\n" +
   ['_queueFeedbackReview', '_appendFeedbackSendOffer', '_feedbackReviewPayload', '_feedbackReviewPayloadIssue', '_feedbackReviewFingerprint', '_feedbackReviewRequest', '_sendFeedbackReview'].map(take).join('\n'), context);
 const offer = (cfg = {}) => { const box = new Node('div'); context._appendFeedbackSendOffer(box, 0, '', '', cfg); return box.kids[0]; };
-const detail = { answerIndex: 0, ratingValue: -1, ts: 5, message: '' };
+const detail = { answerIndex: 0, feedbackId: 'first', ratingValue: -1, ts: 5, message: '' };
+const answered = async (how, value = {}) => { context.request[how](value); await settled(); };
 
 context._queueFeedbackReview(detail, 0, '', '', {});
 t('saving a rating sends nothing', asked.length === 0);
@@ -42,11 +46,16 @@ t('one press sends that one', asked.length === 1 && asked[0].ratingValue === -1 
 t('the time of consent is the time of the press', asked[0].consentAt >= before);
 t('the button cannot be pressed twice', shown.kids[1].disabled === true);
 t('attached files are left out', asked[0].query === 'why?');
+t('nothing is offered while it is on its way', !offer());
+await answered('onSuccess');
+t('what was sent is noted with the rating, and kept', context._feedbackStore[0].sent === true && context.saved === 1);
+t('it is not offered again, also without a receipt of the service', !offer());
 t('the next rating is private again', (context._queueFeedbackReview(detail, 0, '', '', {}), await settled(), asked.length === 1));
 
 context.active = { fingerprint: context._feedbackReviewFingerprint(context._feedbackReviewPayload(detail)) };
-t('what was sent is not offered again', !offer());
-context._feedbackStore[0].ratingValue = 1;
+context._feedbackStore[0] = { ...detail };
+t('a rating that is in an open review is not offered', !offer());
+context._feedbackStore[0] = { ...detail, feedbackId: 'second', ratingValue: 1 };
 t('a changed rating is offered as a change', /change/.test(offer().kids[1].textContent));
 context.active = null;
 t('a site can leave the offer out', !offer({ panelFeedbackReviewDefault: false }));
@@ -57,30 +66,42 @@ context._queueFeedbackReview(detail, 0, '', '', {}); await settled();
 t('the switch for all ratings still works', asked.length === 2 && asked[1].consentAt === 77);
 
 // Sending makes public what was typed, so the reader is asked first, also with the switch on.
-const one = (id, more = {}) => ({ ...detail, feedbackId: id, message: 'mail jane@x.net', ...more });
-const press = async (rating) => { asked.length = methods.length = questions.length = context.drawn = 0; context._queueFeedbackReview(rating, 0, '', '', {}); await settled(); };
+const one = (id, more = {}) => (context._feedbackStore[0] = { ...detail, feedbackId: id, message: 'mail jane@x.net', ...more });
+const press = async (rating) => {
+  asked.length = methods.length = questions.length = context.drawn = context.problems.length = 0;
+  context._queueFeedbackReview({ ...rating, answerIndex: 0 }, 0, '', '', {}); await settled();
+};
 await press(one('a'));
 t('the question is about the three texts and nothing else', JSON.stringify(questions[0][0]) === JSON.stringify({ query: 'why?', answer: 'because', message: 'mail jane@x.net' }));
 t('it says that everybody can read it', /everybody can read/.test(questions[0][1].destination));
+t('with the switch on, too, nothing is offered on the way', !offer());
+await answered('onError', { status: 503 });
+t('a rating that did not arrive is offered again, and that is said', !!offer() && context.drawn === 1 && /could not be sent.*you can send it later/.test(context.problems[0]));
+await press(one('a2')); await answered('onError', { status: 409 });
+t('a closed review is told as such', !!offer() && /closed.*as a new one/.test(context.problems[0]));
 context.answer = (value) => ({ action: 'cancel', value });
 await press(one('b'));
-t('"Do not send" sends nothing', asked.length === 0 && context._ratingsKeptBack.has('b'));
-t('the answer is drawn again, so that it can be sent later', context.drawn === 1);
+t('"Do not send" sends nothing', asked.length === 0 && !context._feedbackStore[0].sent);
+t('it can be sent later, also with the switch on', !!offer() && context.drawn === 1);
 context.answer = (value) => ({ action: 'redact', value: { ...value, message: 'mail [redacted]' } });
-await press(one('b'));
+await press(context._feedbackStore[0]);
 t('"Redact" sends the text without it', asked.length === 1 && asked[0].message === 'mail [redacted]' && asked[0].ratingValue === -1);
-t('what was sent is not kept back any more', !context._ratingsKeptBack.has('b'));
+await answered('onSuccess');
+t('what has arrived is not offered any more', !offer() && context._feedbackStore[0].sent === true);
 context.active = { receiptId: 'r', deleteToken: 't', fingerprint: 'old' };
 await press(one('c'));
 t('a change is asked about too, and changes the same review', questions.length === 1 && methods[0] === 'PUT' && asked[0].message === 'mail [redacted]');
-context.active = null; context.answer = (value) => { context.chat = 'two'; return { action: 'continue', value }; };
-await press(one('d'));
-t('a chat that was left while the question was open sends nothing', asked.length === 0);
-t('the chat that is open now is not touched', context.drawn === 0 && context._ratingsKeptBack.has('d'));
-context.answer = () => { throw new Error('broken'); };
+context.active = null; one('d'); context._feedbackStore[0] = { ...detail, feedbackId: 'newer' }; context.saved = 0;
+await answered('onSuccess');
+t('an answer about an older rating says nothing about the newer one', !context._feedbackStore[0].sent && context.saved === 0 && !!offer());
+context.answer = (value) => { context.chat = 'two'; return { action: 'continue', value }; };
 await press(one('e'));
-t('a question that cannot be asked sends nothing, and says so', asked.length === 0 && context.problems === 1);
-t('the rating can still be sent', context.drawn === 1 && context._ratingsKeptBack.has('e'));
+t('a chat that was left while the question was open sends nothing', asked.length === 0);
+t('the chat that is open now is not touched', context.drawn === 0 && !!offer());
+context.answer = () => { throw new Error('broken'); };
+await press(one('f'));
+t('a question that cannot be asked sends nothing, and says so', asked.length === 0 && context.problems.length === 1);
+t('the rating can still be sent', context.drawn === 1 && !!offer());
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
