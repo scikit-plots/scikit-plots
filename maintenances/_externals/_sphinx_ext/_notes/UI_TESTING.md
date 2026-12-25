@@ -134,11 +134,17 @@ A weakness that works on a public site is not an issue report: use the private w
 The commit to expect in `source_commit`:
 
 ```sh
-git fetch origin main
-git log -1 --format=%H origin/main -- scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy
+gh api "repos/scikit-plots/scikit-plots/commits?path=scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy&per_page=1" --jq '.[0].sha'
 ```
 
-An older one means that the repair on `main` is not deployed yet. `null` means that the service was started by hand.
+It asks GitHub, because `git log` is wrong in a short clone (`--depth 1`): there the newest commit seems to have changed
+everything.
+
+An older commit in `/health` means that the repair on `main` is not deployed yet. `null` means that the service was started
+by hand.
+
+Who changes a file on the Space by hand deletes `_space/source_commit` there too. Otherwise `/health` still names the last
+deploy, although other code runs. The next deploy puts the file back.
 
 The answer *"The AI provider's account for this site has no credit left"* is correct behaviour of
 the proxy. A reader sees it only when no other model could answer, or when they chose that very
