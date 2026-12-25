@@ -181,13 +181,19 @@ def _footprint(root: Path, area: str, words: Iterable[str]) -> list[str]:
         top = _TOP.match(word) is not None
         path = name if top and os.path.exists(root / name) else _find(root, area, name)
         if path is None and top:
-            path = name  # a new file, named from the top
+            # ``scikitplot/version`` is a module; anything else is a new file, named from the top.
+            path = f"{name}.py" if os.path.exists(root / f"{name}.py") else name
         if path is not None:
             if not _shared(path):
                 paths.add(path)
         elif area and ("/" in word or _ENDING.search(name)):
             paths.add(area)
     return sorted(paths)
+
+
+def _text(path: Path) -> str:
+    """Return a note as text. A byte that is no UTF-8 becomes a mark; :func:`note_problems` names it."""
+    return path.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def read_note(root: Path, path: Path) -> dict[str, Any] | None:
@@ -202,7 +208,7 @@ def read_note(root: Path, path: Path) -> dict[str, Any] | None:
     folders, and ``decision`` what the maintainer has to decide first (empty:
     nothing).
     """
-    text = path.read_text(encoding="utf-8")
+    text = _text(path)
     front = _FRONT.match(text)
     if front is None:
         return None
@@ -286,7 +292,12 @@ def note_problems(root: Path) -> list[str]:
         if path.name in _SKIP_NOTES:
             continue
         rel = path.relative_to(root).as_posix()
-        front = _FRONT.match(path.read_text(encoding="utf-8"))
+        try:
+            path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            line = exc.object[: exc.start].count(b"\n") + 1
+            problems.append(f"{rel}:{line}: byte 0x{exc.object[exc.start]:02x} is not UTF-8 text")
+        front = _FRONT.match(_text(path))
         if front is None:
             problems.append(f"{rel}:1: no front matter between two lines '---'")
             continue

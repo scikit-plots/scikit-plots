@@ -29,9 +29,10 @@ A copy for one day, made from commit {commit}. Is `main` newer? Then `main` is r
 You are a new chat. You have one job. Do it, then stop.
 
 Made from commit {commit}.
-**This commit is not the newest `main`.** Get the newest `main` and make this text again before you begin. <!-- when: main=other -->
-It is not known if this commit is the newest `main`: look first. <!-- when: main=unknown -->
-**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no -->
+**This commit is not the newest `main`.** Get the newest `main` and make this text again before you begin. <!-- when: main=other, ahead; onmain=yes -->
+It is not known if this commit is the newest `main`: look first. <!-- when: main=unknown; onmain=yes -->
+**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no; onmain=yes -->
+This note is new: it is only in your branch, not on `main`. <!-- when: onmain=no -->
 
 ## part: head-review
 <!-- when: mode=review -->
@@ -42,7 +43,7 @@ You are a new chat. You have one job: find what is wrong here, prove it, and sho
 them becomes your pull request, the others become notes. Do it, then stop.
 
 Made from commit {commit}.
-**This commit is not the newest `main`.** Get the newest `main` and make this text again before you begin. <!-- when: main=other -->
+**This commit is not the newest `main`.** Get the newest `main` and make this text again before you begin. <!-- when: main=other, ahead -->
 It is not known if this commit is the newest `main`: look first. <!-- when: main=unknown -->
 
 ## part: not-free
@@ -50,7 +51,7 @@ It is not known if this commit is the newest `main`: look first. <!-- when: main
 
 **This note is not free now.**
 
-- It is claimed by {numbers}. Do you take that work over? Then read what its draft says, and go on there. Else choose another note. <!-- when: state=claimed -->
+- It is claimed by {numbers}. Did I tell you to go on with that work? Then go on there (below). Else choose another note. <!-- when: state=claimed -->
 - {numbers} changes the same files. Wait until that is merged. <!-- when: state=busy -->
 - It waits for a decision of mine. Ask me first (below). <!-- when: state=decision -->
 - It is blocked. It says itself what it waits for. Is that there now? Show me, and ask. <!-- when: state=blocked -->
@@ -88,9 +89,9 @@ These faults and gaps are known already. Do not report them again:
 {notes}
 
 ## part: free
-<!-- when: mode=note -->
+<!-- when: mode=note; onmain=yes; takeover=no; anyway=no -->
 
-## Still free, still true?
+## Still free?
 
     git fetch origin main && git switch --detach origin/main
     python -B {self} --github {note}
@@ -101,7 +102,52 @@ These faults and gaps are known already. Do not report them again:
   prompt.
 - No `gh`, or no network: open {repository}/pulls and look for `{slug}`.
 
-Then repeat what the note says under "Current evidence", on this newest `main`. Keep the output: it is
+## part: free-anyway
+<!-- when: mode=note; onmain=yes; takeover=no; anyway=yes -->
+
+## Still open?
+
+I know that this note was not free, and I gave it to you all the same.
+
+    git fetch origin main && git switch --detach origin/main
+    python -B {self} --github --anyway {note}
+
+- It says that there is no such note: it is solved. Say so and stop.
+- It gives a reason why the note is not free that I have not told you about: tell me, with the number, and wait.
+- A pull request claims it, and I said that you go on with that one: the new prompt says how. Never open a
+  second one.
+- Its commit is another one than {commit}: work with the new prompt.
+- No `gh`, or no network: open {repository}/pulls and look for `{slug}`.
+
+## part: take-over
+<!-- when: mode=note; onmain=yes; takeover=yes -->
+
+## Go on with the draft that is there
+
+Another chat has begun. Do not claim the note again: no new branch, and no second draft. NUMBER stands for the
+number without its `#`: {numbers}.
+
+    gh api repos/{repository_name}/pulls/NUMBER --jq '[.state, .author_association, .head.repo.full_name, .head.ref] | @tsv'
+
+It is not `open`, its author is not `OWNER`, `MEMBER` or `COLLABORATOR`, or its branch is in another repository
+than `{repository_name}`? Tell me and stop: do not even check it out. Else:
+
+    git fetch origin main && git fetch origin pull/NUMBER/head && git switch -c go-on-NUMBER FETCH_HEAD
+    git merge --no-edit origin/main
+
+- Its description says what is done and what is next. That is a beginning, not a truth: run its tests before
+  you build on it.
+- No yes of mine to a picture stands there? Show me the picture first.
+- Push to its own branch, never with force: `git push origin HEAD:<its branch>`. My sentence allows this for
+  this one pull request.
+- Add your name to the line `Made by:` of its description.
+
+## part: still-true
+<!-- when: mode=note; onmain=yes -->
+
+## Still true?
+
+Repeat what the note says under "Current evidence", on the newest `main`. Keep the output: it is
 your "before".
 
 You do not see the fault? Try once more, word for word. Still not? Then your pull request only takes the <!-- when: way!=add, new -->
@@ -110,7 +156,7 @@ Is it there already, under another name perhaps? Then your pull request only tak
 shows where it is. <!-- when: way=add, new -->
 
 ## part: claim
-<!-- when: mode=note -->
+<!-- when: mode=note; onmain=yes; takeover=no -->
 
 ## Claim it before you work
 
@@ -129,7 +175,32 @@ You learn the number when the draft is open. Write it in, and tell me: your AI a
 Then look once more at {repository}/pulls. Does a second draft claim the same note? The smaller number
 keeps it. Yours is bigger: close your draft, tell me, and choose again.
 
-You cannot push? Then do not claim. Say so with your picture, and give me a patch file at the end.
+- The push is `[rejected]`: another chat has made the same branch. Do not pull, and do not push with force. Look at
+  {repository}/pulls, also at the closed ones. An open draft claims the note: tell me, and choose again. There
+  is none: wait two minutes and look again. Still none? Then it is a branch that somebody left: write `-2`
+  behind your branch name, push that, and tell me.
+- You cannot push at all? Then do not claim. Say so with your picture, and give me a patch file at the end.
+
+## part: claim-new
+<!-- when: mode=note; onmain=no -->
+
+## Open the draft before you work
+
+Nobody else can have this note, so there is nothing to claim. Keep the output with which you found the fault:
+it is your "before". Your branch needs the newest `main`, the note in a commit, and a name that says what it
+is about:
+
+    git fetch origin main && git merge --no-edit origin/main
+    git push -u origin HEAD
+
+Open a draft pull request. Its description begins with these lines (did I give you a name? then use that one):
+
+    {made_by}
+    Claims: none
+
+You learn the number when the draft is open. Write it in, and tell me: your AI and this number, such as
+`Claude-1490`, are your name from now on. You cannot push? Say so with your picture, and give me a patch file
+at the end.
 
 ## part: note
 <!-- when: mode=note -->
@@ -182,7 +253,9 @@ The note names only a folder. Look first at the files that it speaks of. Are the
 {decision}
 
 Nobody can begin before I have answered this. Show me both ways in a few lines: what changes for the
-people who use it, what breaks, and which one you would take. Then wait. When I have answered, your
+people who use it, what breaks, and which one you would take. Then wait.
+Have I answered it in this chat already? Then do not ask again, and work with my answer. <!-- when: anyway=yes -->
+When I have answered, your
 pull request takes the `decision` line out of the note, or, when it closes the note, says my answer in
 its text.
 
@@ -258,7 +331,7 @@ wrong? Say what you tried. That is a result too.
    similar parts), and its public names. That is your picture.
 3. The layout is in `.claude/rules/submodule-layout.md`: `__init__.py`, a README for somebody new, a test
    file for each source file.
-4. The first pull request is small and useful alone. Then `Narrows note:` and not `Closes note:`.
+4. The first pull request is small and useful alone. The note stays, and gets smaller.
 5. Say how it is tested without a build: a line in `tools/maint_tools/numpy_floor_lanes.json`.
 
 ## part: way-names
@@ -274,6 +347,19 @@ wrong? Say what you tried. That is a result too.
 5. Can the old name stand in a saved file, a setting or a command that somebody has written? Then say what
    they see.
 6. Search for the old name again at the end. Each place that is left has a reason.
+
+## part: way-alike
+<!-- when: way=alike -->
+
+## How to work: one way in place of several
+
+1. Make the whole table first: each place, what it does today (run it, do not only read it), and who uses it.
+   That is your picture.
+2. What stays is my decision. No code before it.
+3. Then change every place at once. No old way stays, no "deprecated": we are before 1.0.
+4. What does somebody notice who relied on the old way? They get a clear error or a sentence in the release
+   note, never another result in silence.
+5. One test goes through all places, so that they cannot drift apart again.
 
 ## part: way-faster
 <!-- when: way=faster -->
@@ -373,6 +459,7 @@ No build is needed:
 - [ ] the newest Python, without the optional packages
 - [ ] the newest Python, with the optional packages <!-- when: optional=yes -->
 - [ ] the oldest Python that can run them: {why_not}
+- [ ] These fail without your change too, and are not yours: {deselected} <!-- when: deselected=yes -->
 - [ ] Python 3.8 can still read every file that you changed: `ast.parse(text, feature_version=(3, 8))`
 
 ## part: mcp-tests
@@ -414,7 +501,7 @@ When the first files stand, this runs their tests without a build:
 <!-- when: touches=scikitplot/_externals/_sphinx_ext -->
 
 These tests run in the checkout, without a build. `PYTHON` has `pytest pytest-asyncio hypothesis scipy
-sphinx defusedxml` and the packages of
+scikit-learn beautifulsoup4 sphinx defusedxml` and the packages of
 `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/requirements.txt`:
 
     PYTHON -B -m pytest -q --confcutdir=scikitplot/_externals/_sphinx_ext -p no:randomly --rootdir=. <the folder of the tests>
@@ -499,8 +586,9 @@ Say in your picture which comes first.
 Title: `{title_word}({area_name}): <what is better for the user>`
 
     {made_by}
-    Claims: {note}
-    Closes note: {note}
+    Claims: {note} <!-- when: onmain=yes -->
+    Closes note: {note} <!-- when: onmain=yes -->
+    Claims: none <!-- when: onmain=no -->
 
     ## What was wrong <!-- when: way!=add, new -->
     ## What was missing <!-- when: way=add, new -->
@@ -515,7 +603,8 @@ Title: `{title_word}({area_name}): <what is better for the user>`
     This pull request includes code written with the assistance of AI.
     The code has **not yet been reviewed** by a human.
 
-- Delete the note. Only a part of it is solved? Then make the note smaller and write `Narrows note:` in place of `Closes note:`.
+- Delete the note. Only a part of it is solved? Then make the note smaller and write `Narrows note:` in place of `Closes note:`. <!-- when: onmain=yes -->
+- Take the note away in your last commit. It was never on `main`, so there is no line `Closes note:`. Only a part of it is solved? Then it stays, smaller, and comes to `main` with your change. <!-- when: onmain=no -->
 - The release note, one bullet, in `{fragment}` (new). <!-- when: release=required -->
 - Can a user see the change? Then a release note, one bullet, in `{fragment}` (new). <!-- when: release=unknown -->
 - `docs/source/whats_new/upcoming_changes/README.md` says which section and type a release note has. <!-- when: release!=not-required -->
@@ -531,9 +620,10 @@ Title: `{title_word}({area_name}): <what is better for the user>`
 
 ## The pull request
 
-I have chosen one fault. Write its note in your branch, then let the program make the prompt for it. It
-says how to claim, to prove and to write the pull request:
+I have chosen one fault. Write its note in a new branch from the newest `main`, commit it, and let the
+program make the prompt for it. It says how to prove it and how to write the pull request:
 
+    git fetch origin main && git switch -c <a name for the fault> origin/main
     python -B {self} --anyway <the path of your new note>
 
 The last commit takes the note away again. It was never on `main`, so the description has `Claims: none`
@@ -562,7 +652,7 @@ the checks (`.claude/many-chats.md`). Do you repair what another chat has made? 
 
 | It happens | You do |
 |---|---|
-| It is bigger than the note says, or has several causes | tell me first. Then the first useful part, with `Narrows note:` in place of `Closes note:` | <!-- when: mode=note -->
+| It is bigger than the note says, or has several causes | tell me first. Then the first useful part, and the note stays, smaller | <!-- when: mode=note -->
 | Something has failed twice in the same way | stop, tell me what you tried, and what you would try next |
 | A test fails that has nothing to do with it | name it. Do not repair it in silence, do not skip it |
 | `main` has moved | take it in, all tests again. A conflict: change your side, not the merged one |
@@ -584,7 +674,8 @@ the checks (`.claude/many-chats.md`). Do you repair what another chat has made? 
 5. Does each question that my change touches have an answer that I ran? <!-- when: way!=names -->
 5. Is the old name gone everywhere, also in pages, examples and notebooks? <!-- when: way=names -->
 6. Is every file in `git diff --stat origin/main...HEAD` meant?
-7. Is the note gone (or smaller), and does the text say `Closes note:` (or `Narrows note:`)?
+7. Is the note gone (or smaller), and does the text say `Closes note:` (or `Narrows note:`)? <!-- when: onmain=yes -->
+7. Is the note gone (or smaller), and does the text say `Claims: none`? <!-- when: onmain=no -->
 8. Do the pages above still tell the truth?
 9. Does the text say what I did not try, and that I am an AI?
 10. Is the newest commit of the pull request mine, and is every check on it green or explained?

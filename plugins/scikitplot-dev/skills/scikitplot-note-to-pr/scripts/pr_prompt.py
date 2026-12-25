@@ -34,8 +34,10 @@ files of ``references/``, which anybody can change without code:
 A mistake in one of them stops the program, with the file and the line.
 
 The same commit, the same open pull requests and the same three texts give
-the same bytes: there is no time and no random order in a prompt. What the
-program cannot know (no ``gh``, no history), the prompt says.
+the same bytes: there is no time and no random order in a prompt. Python 3.8
+counts lines inside f-strings differently and cannot read newer syntax, so a
+place can differ there. What the program cannot know (no ``gh``, no history),
+the prompt says.
 
 Exit codes: 0 done, 1 nothing is free (or the named note is not; the reason is
 printed), 2 wrong input.
@@ -74,7 +76,7 @@ import sys
 import tempfile
 import urllib.parse
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Dict, FrozenSet, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 HERE = Path(__file__).resolve().parent
@@ -407,6 +409,9 @@ def load_texts(root: Path, folder: Path, *, areas: Iterable[str]) -> Texts:
         check_paths(part.when, place, part.lines[0].number)
         for line in part.lines:
             check_paths(line.when, place, line.number)
+            for name in _FIELD.findall(line.text):
+                if name not in FIELDS:
+                    raise TextError(place, line.number, f"unknown field {{{name}}}; --fields lists them all")
     return Texts(place, parts, groups, policy, tuple(parsed))
 
 
@@ -434,7 +439,11 @@ def vocabulary(root: Path, ways: Iterable[str], groups: Iterable[str], policy: D
         "code": yes_no,
         "copy": yes_no,
         "github": yes_no,
-        "main": frozenset({"newest", "other", "unknown"}),
+        "main": frozenset({"newest", "ahead", "other", "unknown"}),
+        "onmain": yes_no,
+        "anyway": yes_no,
+        "takeover": yes_no,
+        "deselected": yes_no,
         "lane": frozenset({"standin", "build", "new", "none"}),
         "tests": yes_no,
         "partial": yes_no,
@@ -494,6 +503,12 @@ class Module(NamedTuple):
 
 
 _NO_MODULE = Module("", {}, {}, None, False, frozenset(), (), "")
+#: A name that sounds like a key, and beside it a value that nobody writes by hand. A file
+#: with one goes to nobody: this is stricter than ``security_review.py``, which stops a change.
+_KEY = re.compile(
+    r"(?i)[\w-]*(?:password|passwd|secret|token|api_?key|access_?key|credential)[\w-]*['\"]?[ \t]*[:=][ \t]*"
+    r"['\"]?(?=[a-z_+/=-]*[0-9])[a-z0-9_+/=-]{16,}(?![\w.(\[-])"
+)
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_-]{2,40}")
 _MODES = frozenset("rwaxbtU+")
 
@@ -556,7 +571,9 @@ def read_module(text: str, path: str, extras: FrozenSet[str] = frozenset()) -> M
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError, RecursionError) as exc:
-        return _NO_MODULE._replace(error=f"{path} cannot be read ({type(exc).__name__})")
+        line = getattr(exc, "lineno", None)
+        said = f"line {line}: {exc.msg}" if isinstance(exc, SyntaxError) and line else type(exc).__name__
+        return _NO_MODULE._replace(error=f"{path}: Python {sys.version_info[0]}.{sys.version_info[1]} cannot read it ({said})")
     package = path.split("/")[:-1]
     aliases: Dict[str, str] = {}
     events: Set[Tuple[str, str, int]] = set()
@@ -635,12 +652,30 @@ def read_module(text: str, path: str, extras: FrozenSet[str] = frozenset()) -> M
     return Module(ast.get_docstring(tree) or "", symbols, values, public, has_public, frozenset(ours), ordered, "")
 
 
+def _mentioned(text: str) -> Set[str]:
+    """
+    Return the names below ``scikitplot`` that a page writes, each as ``scikitplot.x.y``.
+
+    Also ``sp.x`` where the page has ``import scikitplot as sp``, and each
+    name of ``from scikitplot import x, y``.
+    """
+    names = set(re.findall(r"\bscikitplot(?:\.[A-Za-z_]\w*)+", text))
+    for short in set(re.findall(r"\bimport scikitplot as (\w+)", text)):
+        names.update(f"scikitplot{rest}" for rest in re.findall(rf"(?<![\w.]){short}((?:\.[A-Za-z_]\w*)+)", text))
+    for listed in re.findall(r"\bfrom scikitplot import (\([^)]*\)|[^\n;#\"\\]*)", text):
+        names.update(f"scikitplot.{one.split()[0]}" for one in listed.strip("()").split(",") if re.match(r"\s*[A-Za-z_]\w*", one))
+    return names
+
+
 class Checkout:
     """The files of a checkout: what is there, how long, and what the code says."""
 
     def __init__(self, root: Path, policy: Dict[str, Any]) -> None:
         self.root = root
-        listed = _run(["git", "-C", str(root), "ls-files", "-z"])
+        top = _run(["git", "-C", str(root), "rev-parse", "--show-toplevel"])
+        # A copy without ``.git`` can lie inside another repository, which knows nothing of these files.
+        ours = top is not None and Path(top.rstrip("\n")).resolve() == root.resolve()
+        listed = _run(["git", "-C", str(root), "ls-files", "-z"]) if ours else None
         #: Whether ``git`` could say which files belong to the repository.
         self.has_git = listed is not None
         if listed is not None:
@@ -670,6 +705,14 @@ class Checkout:
         end = bisect.bisect_left(self.files, path + "0", start)  # "0" is the character after "/"
         return self.files[start:end]
 
+    def add(self, paths: Iterable[str]) -> None:
+        """Take in files and folders that are new: ``git ls-files`` does not have them, unless it ignores them."""
+        if self.has_git:
+            said = _run(["git", "-C", str(self.root), "ls-files", "-z", "--others", "--exclude-standard", "--", *paths])
+            for name in (said or "").split("\0"):
+                if name and name not in self.files:
+                    bisect.insort(self.files, name)
+
     def text(self, path: str) -> str:
         """Return a file as text; a byte that is no text becomes a mark."""
         return (self.root / path).read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
@@ -695,7 +738,7 @@ class Checkout:
         for path in [*self.below("docs/source"), *self.below("galleries")]:
             code = path.startswith("docs/") and path.endswith(".py") and path != "docs/source/conf.py"
             if path.endswith((".py", ".rst", ".md", ".ipynb")) and not code and not path.startswith("docs/source/whats_new/"):
-                for name in set(re.findall(r"\bscikitplot(?:\.[A-Za-z_]\w*)+", self.text(path))):
+                for name in _mentioned(self.text(path)):
                     found[name].append(path)
         return dict(found)
 
@@ -822,6 +865,7 @@ FIELDS = {
     "code": "the files themselves (--with-code)",
     "commit": "the commit that this prompt was made from",
     "decision": "* what the maintainer has to decide first",
+    "deselected": "its tests that fail without a build also when nothing is changed, and why",
     "files": "the files or folders that the note names",
     "fragment": "* the path of the release note",
     "heart": "* the heart of this way of working, one sentence",
@@ -845,6 +889,7 @@ FIELDS = {
     "records": "its maintenance records",
     "repaired_by": "what a chat does that repairs the work of another one (policy.json)",
     "repository": "the address of the repository",
+    "repository_name": "its owner and name, as gh wants them",
     "rules": "the files of .claude/rules/ for these paths",
     "section": "* the section of the release note",
     "self": "the path of this program",
@@ -874,13 +919,15 @@ class Desk:
     def __init__(self, root: Path, *, folder: Path, github: bool = False, open_prs: Optional[Path] = None) -> None:
         self.root = root
         self.challenges = _load(root, CHALLENGES)
-        self.notes: List[Dict[str, Any]] = self.challenges.read_notes(root)
-        self.by_path = {note["path"]: note for note in self.notes}
         #: Notes whose first lines cannot be trusted, each with its mistakes (``path:line: what``).
         self.broken: Dict[str, List[str]] = {}
         for problem in self.challenges.note_problems(root):
             self.broken.setdefault(problem.partition(":")[0], []).append(problem)
-        self.texts = load_texts(root, folder, areas=[note["area"] for note in self.notes])
+        every = self.challenges.read_notes(root)
+        #: The notes that can be offered. The way of working of a broken one would be a guess.
+        self.notes: List[Dict[str, Any]] = [note for note in every if note["path"] not in self.broken]
+        self.by_path = {note["path"]: note for note in self.notes}
+        self.texts = load_texts(root, folder, areas=[note["area"] for note in every])
         self.policy = self.texts.policy
         self.limits = self.policy["limits"]
         self.checkout = Checkout(root, self.policy)
@@ -889,6 +936,8 @@ class Desk:
         self.warnings: List[str] = []
         self.prs: Optional[List[Dict[str, Any]]] = None
         self.github = github
+        #: The newest commit of ``main``, when GitHub has said it.
+        self.main_said = ""
         if open_prs is not None:
             self.prs = json.loads(open_prs.read_text(encoding="utf-8"))
         elif github:
@@ -904,6 +953,7 @@ class Desk:
         self._changes: Dict[str, Optional[Tuple[int, ...]]] = {}
         self._uses: Dict[str, Dict[str, List[int]]] = {}
         self._fits: Dict[Tuple[str, str], Tuple[int, ...]] = {}
+        self._committed: Dict[str, Optional[str]] = {}
 
     def home(self, path: str) -> "Home":
         """Return what is known about one part, the same object for every note of it."""
@@ -921,21 +971,48 @@ class Desk:
         return (_run(["git", "-C", str(self.root), *words]) or "").strip()
 
     def _commit(self) -> Tuple[str, str]:
-        """Return the commit, and whether it is the newest main: ``newest``, ``other`` or ``unknown``."""
+        """
+        Return the commit, and what it is beside ``main``.
+
+        ``newest``: it is that commit. ``ahead``: that commit and more, a
+        branch or a change without a commit. ``other``: it does not have all
+        of ``main``. ``unknown``: only GitHub knows the newest ``main``; what
+        this clone fetched last can be old.
+        """
         here = self._git("rev-parse", "HEAD") if self.checkout.has_git else ""
         if not here:
             return NOT_KNOWN, "unknown"
-        main = ""
+        said = ""
         if self.github:
-            main = (_run(["gh", "api", f"repos/{self.policy['repository']}/commits/main", "--jq", ".sha"]) or "").strip()
+            said = (_run(["gh", "api", f"repos/{self.policy['repository']}/commits/main", "--jq", ".sha"]) or "").strip()
+        main = self.main_said = said
         main = main or self._git("rev-parse", "--verify", "--quiet", "origin/main")
-        changed = bool(self._git("status", "--porcelain", "--untracked-files=no"))
-        if changed:
+        if self._git("status", "--porcelain", "--untracked-files=no"):
             self.warnings.append("this checkout has changes without a commit: the prompt is about them, not about main")
-        if main and main != here:
+            changed = True
+        else:
+            changed = False
+        if main == here:
+            return here, "ahead" if changed else "newest" if said else "unknown"
+        if main and _run(["git", "-C", str(self.root), "merge-base", "--is-ancestor", main, here]) is not None:
+            self.warnings.append("this checkout has commits that main does not have: the prompt is about them, not about main")
+            return here, "ahead"
+        if main:
             self.warnings.append(f"this checkout is at {here[:12]}, main is at {main[:12]}: get the newest main and run this again")
-        state = "unknown" if not main else "newest" if main == here and not changed else "other"
-        return here, state
+        return here, "other" if main else "unknown"
+
+    @functools.cached_property
+    def _on_main(self) -> Optional[FrozenSet[str]]:
+        """The files in the ledger of the newest ``main`` that this clone has, or ``None`` when it has none."""
+        for commit in (self.main_said, "origin/main") if self.checkout.has_git else ():
+            said = _run(["git", "-C", str(self.root), "ls-tree", "-r", "-z", "--name-only", commit, "--", "upcoming_changes"]) if commit else None
+            if said is not None:
+                return frozenset(said.split("\0"))
+        return None
+
+    def on_main(self, path: str) -> bool:
+        """Return whether everybody has this note. One that is only in a branch cannot be claimed, and no draft closes it."""
+        return self._on_main is None or path in self._on_main
 
     # -- which note -------------------------------------------------------
 
@@ -1009,10 +1086,10 @@ class Desk:
         # `corpus` is the submodule and `libs/corpus` its package: the submodule is meant.
         ours = [area for area in found if _inside(area, "scikitplot")]
         found = ours or found
-        # `api` is `scikitplot/api`, also when there is a `scikitplot/_api`.
-        found = [area for area in found if f"/{area}".endswith(f"/{name}")] or found
         # `utils` is `scikitplot/utils`, not a folder of that name deep inside another part.
         found = [area for area in found if area.count("/") == min(one.count("/") for one in found)]
+        # `api` is `scikitplot/api`, also when there is a `scikitplot/_api`.
+        found = [area for area in found if f"/{area}".endswith(f"/{name}")] or found
         choices = [note["path"] for note in named] + found
         if len(choices) > 1:
             raise ValueError(f"{name!r} can mean: {', '.join(choices)}. Write one of these")
@@ -1028,12 +1105,13 @@ class Desk:
         """Return every part that a person can name: areas of notes, folders of the ledger, submodules."""
         found = {"scikitplot"}
         for note in self.notes:
-            found.update((note["area"], note["path"][len("upcoming_changes/"):].rpartition("/")[0]))
+            found.add(note["area"])
+            found.update(folder.as_posix() for folder in PurePosixPath(note["path"][len("upcoming_changes/"):]).parents)
         for path in self.checkout.files:
             parts = path.split("/")
             if parts[0] == "scikitplot" and len(parts) > 2 and parts[-1] == "__init__.py" and "tests" not in parts:
                 found.add("/".join(parts[:-1]))
-        return sorted(found - {""})
+        return sorted(found - {"", "."})
 
     def choose(self, area: Optional[str], slot: int) -> Dict[str, Any]:
         """
@@ -1065,19 +1143,9 @@ class Desk:
     # -- the subject ------------------------------------------------------
 
     def subject(self, note: Optional[Dict[str, Any]], area: str = "") -> Subject:
-        """
-        Return what the prompt is about.
-
-        Raises
-        ------
-        ValueError
-            With the file and the line, when the first lines of the note are
-            wrong: its way of working would be a guess.
-        """
+        """Return what the prompt is about."""
         if note is None:
             return Subject(None, area, (area,), self._home(area, (area,)), "free", ())
-        if note["path"] in self.broken:
-            raise ValueError("; ".join(self.broken[note["path"]]))
         state, numbers = self.state(note)
         return Subject(note, note["area"], tuple(note["footprint"]), self._home(note["area"], note["footprint"]), state, numbers)
 
@@ -1152,6 +1220,13 @@ class Desk:
                 places[name] += len(lines)
         return "; ".join(f"{group.title.lower()} ({_count(places[group.name], 'place')})" for group in self.texts.groups if group.name in places)
 
+    def committed(self, path: str) -> Optional[str]:
+        """Return a file as the commit has it, or ``None``: what somebody has only on the disk stays there."""
+        if path not in self._committed:
+            said = _run(["git", "-C", str(self.root), "show", f"{self.sha}:{path}"])
+            self._committed[path] = None if said is None else said.replace("\r\n", "\n")
+        return self._committed[path]
+
     # -- what happened to a file ------------------------------------------
 
     def changes(self, path: str) -> Optional[Tuple[int, ...]]:
@@ -1188,12 +1263,21 @@ class Desk:
             with concurrent.futures.ThreadPoolExecutor(8) as pool:
                 list(pool.map(self.changes, sorted(paths)))
 
+    @functools.cached_property
+    def everything(self) -> List["Facts"]:
+        """The facts of every note, and of every part that has one (as ``--review`` sees it)."""
+        subjects = [self.subject(note) for note in self.notes]
+        subjects += [self.subject(None, area) for area in sorted({note["area"] for note in self.notes}) if self.checkout.exists(area)]
+        return [Facts(self, subject) for subject in subjects]
+
     # -- one prompt -------------------------------------------------------
 
-    def prompt(self, subject: Subject, *, code: bool = False, copy: bool = False, facts: Optional["Facts"] = None) -> str:
+    def prompt(
+        self, subject: Subject, *, code: bool = False, copy: bool = False, anyway: bool = False, facts: Optional["Facts"] = None
+    ) -> str:
         """Return the finished prompt."""
         facts = facts or Facts(self, subject)
-        return render(self.texts.parts, facts.conditions(code=code, copy=copy), facts.field, self.texts.place)
+        return render(self.texts.parts, facts.conditions(code=code, copy=copy, anyway=anyway), facts.field, self.texts.place)
 
 
 def _is_plain(word: str) -> bool:
@@ -1375,6 +1459,19 @@ class Home:
         return [one for one in found if not one.startswith("scikit-plots")]
 
     @functools.cached_property
+    def deselected(self) -> str:
+        """The tests that cannot pass beside a stand-in, with the reason, or empty."""
+        entry = self.desk.lanes["packages"].get(self.top, {}) if self.lane == "standin" else {}
+        tests = entry.get("deselect") or {}
+        by_python = tests if isinstance(tests, dict) else {"": tests}
+        where: Dict[str, List[str]] = {}
+        for python, names in by_python.items():
+            for name in names:
+                where.setdefault(name, []).extend([python] if python else [])
+        found = [f"`{name}`" + (f" on Python {' and '.join(on)}" if on else "") for name, on in where.items()]
+        return f"{', '.join(found)} ({entry['why'].split('; upcoming_changes/')[0]})" if found else ""
+
+    @functools.cached_property
     def beside(self) -> Tuple[List[str], str]:
         """
         Every part of the package that has to stand beside it when it is tested without a build.
@@ -1444,7 +1541,7 @@ class Facts:
         named = [path for path in self._named() if self.checkout.exists(path)]
         rest = [*self.desk.code_of(self.subject.paths), *(self.part.files if self.part.top else ())]
         rest = [path for path in dict.fromkeys(rest) if path not in named]
-        texts = {path: self.checkout.text(path).split("\n") for path in named if not path.endswith((".py", ".pyi"))}
+        texts = {path: self.checkout.text(path) for path in named if not path.endswith((".py", ".pyi"))}
         found: List[Tuple[str, str, int]] = []
         for word in self.words:
             match = re.match(r"^[\w.]+", word)
@@ -1463,12 +1560,12 @@ class Facts:
         return found
 
     def _place(
-        self, name: str, word: str, named: List[str], rest: List[str], texts: Dict[str, List[str]]
+        self, name: str, word: str, named: List[str], rest: List[str], texts: Dict[str, str]
     ) -> Optional[Tuple[str, str, int]]:
         """Return where *name* is made, or else where *word* stands, or ``None``."""
         special = not _is_plain(name)
         # ``const text`` stands in every file; ``function render`` does not.
-        made = re.compile(rf"\b(?:function|class{'|const|let|var' if special else ''})\s+{re.escape(name)}\b")
+        made = re.compile(rf"\b(?:function|class{'|const|let|var' if special else ''})[^\S\n]+{re.escape(name)}\b")
         if name:
             for paths, kinds in ((named, ("symbols", "values")), (rest, ("symbols", "values") if special else ("symbols",))):
                 # A function or a class first; a value of that name can be only a hand-over.
@@ -1478,14 +1575,14 @@ class Facts:
                         if name in lines:
                             return name, path, lines[name]
                         if path in texts and kind == "symbols":
-                            line = next((number for number, line in enumerate(texts[path], 1) if made.search(line)), 0)
-                            if line:
-                                return name, path, line
+                            match = made.search(texts[path])
+                            if match is not None:
+                                return name, path, texts[path].count("\n", 0, match.start()) + 1
         if word and not _is_plain(word):
-            for path, lines in texts.items():
-                line = next((number for number, line in enumerate(lines, 1) if word in line), 0)
-                if line:
-                    return word, path, line
+            for path, text in texts.items():
+                start = text.find(word)
+                if start >= 0:
+                    return word, path, text.count("\n", 0, start) + 1
         return None
 
     def other(self) -> List[str]:
@@ -1513,11 +1610,11 @@ class Facts:
 
     # -- conditions -------------------------------------------------------
 
-    def conditions(self, *, code: bool = False, copy: bool = False) -> Dict[str, FrozenSet[str]]:
+    def conditions(self, *, code: bool = False, copy: bool = False, anyway: bool = False) -> Dict[str, FrozenSet[str]]:
         """Return the values of every condition key, for :func:`holds`."""
+        said = {"code": code, "copy": copy, "anyway": anyway, "takeover": anyway and self.subject.state == "claimed"}
         way = "review" if self.subject.note is None else self.way[0]
-        given = {"way": way, "code": "yes" if code else "no", "copy": "yes" if copy else "no"}
-        return {**self._state, **{key: frozenset({value}) for key, value in given.items()}}
+        return {**self._state, "way": frozenset({way}), **{key: frozenset({"yes" if value else "no"}) for key, value in said.items()}}
 
     @functools.cached_property
     def _state(self) -> Dict[str, FrozenSet[str]]:
@@ -1553,6 +1650,8 @@ class Facts:
             "decision": yes(note and note["decision"]),
             "github": yes(desk.prs is not None),
             "main": one(desk.main),
+            "onmain": yes(note is None or desk.on_main(note["path"])),
+            "deselected": yes(self.part.deselected),
             "lane": one(self.part.lane),
             "tests": yes(subject.home != "scikitplot" and self.part.tests),
             "partial": yes(self.part.partial),
@@ -1646,31 +1745,37 @@ class Facts:
             if not fits:
                 continue
             for command, remark in re.findall(r"`([^`]+)`(?: \((needs [^)`;]*))?", cells[1]):
+                of_area = "<area>" in command
                 command = command.replace("<area>", area)
                 if command.endswith(".py") and " " not in command:
                     command = f"python -B {command}"
                 script = re.match(r"python\S* (?:-B )?(\S+\.py)\b", command)
                 if script is None or not self.checkout.exists(script.group(1)):
                     continue
+                if of_area:  # each part has a tool of its own, and not each knows every option
+                    for option in unknown_options(command, self.desk.root):
+                        command = command.replace(f" {option}", "")
                 command += f"  # {remark}" if remark else ""
                 if command not in commands:
                     commands.append(command)
         return commands
 
     def _field_code(self) -> str:
-        """Return the files, each in a block. Only what ``git`` knows, and nothing that looks like a key."""
+        """Return the files, each in a block. Only what is in the commit, and nothing that looks like a key."""
         if not self.checkout.has_git:
             return "Not here: `git` cannot say which files belong to the repository."
-        secrets = [pattern for _, pattern in _load(self.desk.root, SECURITY)._SECRETS]
+        secrets = [*(pattern for _, pattern in _load(self.desk.root, SECURITY)._SECRETS), _KEY]
         wanted = self.desk.code_of(self.subject.paths)
         named = {name for name, _, _ in self.names}
         wanted += [path for path, words in self.part.tests.items() if path not in wanted and not words.isdisjoint(named)]
         room = self.limits["with_code_kb"] * 1024
         blocks, left_out = [], []
         for path in wanted:
-            data = (self.desk.root / path).read_bytes()
-            text = data.decode("utf-8", "replace").replace("\r\n", "\n")
-            if b"\0" in data:
+            text = self.desk.committed(path)
+            data = (text or "").encode("utf-8")
+            if text is None:
+                left_out.append(f"- `{path}`: not in this commit")
+            elif "\0" in text:
                 left_out.append(f"- `{path}`: not a text")
             elif any(pattern.search(text) for pattern in secrets):
                 left_out.append(f"- `{path}`: a line looks like a key or a password. Ask me for it")
@@ -1691,11 +1796,29 @@ class Facts:
     def _field_decision(self) -> str:
         return self.note["decision"]
 
+    def _field_deselected(self) -> str:
+        return self.part.deselected or "none"
+
+    def _missing(self, path: str) -> str:
+        """Return what can be said of a path in the note that is not here. Only a plan is surely new."""
+        if self.part.lane == "new" and _inside(path, self.subject.home):
+            return f"`{path}` (new)"
+        if set("*?[") & set(path):
+            fits = [one for one in self.checkout.files if one.count("/") == path.count("/") and fnmatch.fnmatchcase(one, path)]
+            if fits:
+                return f"`{path}`, {_count(len(fits), 'file')}"
+        if self.checkout.exists(f"upcoming_changes/{path}"):  # a folder of the ledger: a plan, or a word
+            return f"`{path}` (new)" if path.startswith("scikitplot/") else f"`{path}` (a subject, not a folder)"
+        twins = [one for one in self.checkout.files if one.endswith("/" + path.rpartition("/")[2])]
+        if len(twins) == 1:
+            return f"`{path}` (not here; do you mean `{twins[0]}`?)"
+        return f"`{path}` (not here: new, moved, or in another repository?)"
+
     def _field_files(self) -> str:
         cells = []
         for path in self.subject.paths:
             if not self.checkout.exists(path):
-                cells.append(f"`{path}` (new)")
+                cells.append(self._missing(path))
             elif (self.desk.root / path).is_dir():
                 cells.append(f"the folder `{path}`")
             else:
@@ -1812,6 +1935,9 @@ class Facts:
 
     def _field_repository(self) -> str:
         return f"https://github.com/{self.desk.policy['repository']}"
+
+    def _field_repository_name(self) -> str:
+        return self.desk.policy["repository"]
 
     def _field_rules(self) -> str:
         found = []
@@ -1962,7 +2088,6 @@ def all_prompts(desk: Desk, area: Optional[str] = None, *, code: bool = False) -
     notes = [note for note in desk.notes if area is None or desk.challenges.belongs(note, area)]
     if not notes:
         raise NotFree(f"there is no open note of {area}")
-    notes = [note for note in notes if note["path"] not in desk.broken]
     subjects = [desk.subject(note) for note in notes]
     desk.ask_ahead(subjects)
     files: Dict[str, bytes] = {}
@@ -2029,13 +2154,15 @@ def write_folder(root: Path, folder: Path, files: Dict[str, bytes]) -> None:
         _replace(marker, (json.dumps({"files": entries}, indent=1, sort_keys=True) + "\n").encode("utf-8"))
 
     mark({name: sorted({*ours.get(name, ()), *([digests[name]] if name in digests else ())}) for name in {*ours, *digests}})
-    for path in found:
-        if path != marker and path.relative_to(folder).as_posix() not in files:
-            path.unlink()
+    gone = [path for path in found if path != marker and path.relative_to(folder).as_posix() not in files]
+    for path in gone:
+        path.unlink()
     for name, data in files.items():
         _replace(folder / name, data)
-    for path in sorted((one for one in folder.rglob("*") if one.is_dir()), reverse=True):
-        if not any(path.iterdir()):
+    # Only a folder that has held a file of ours: an empty one of somebody else stays.
+    around = {one for path in gone for one in path.parents if folder in one.parents}
+    for path in sorted(around, reverse=True):
+        if path.is_dir() and not any(path.iterdir()):
             path.rmdir()
     mark({name: [digest] for name, digest in digests.items()})
 
@@ -2085,14 +2212,24 @@ _PATH = re.compile(
 
 
 def missing_paths(text: str, root: Path) -> List[str]:
-    """Return the paths a prompt names that do not exist and are not marked as ``(new)`` anywhere in it."""
+    """Return the paths a prompt names that do not exist and are not marked as ``(new)`` or ``(not here`` anywhere in it."""
     missing = []
     for path in dict.fromkeys(_PATH.findall(text)):
         while path.endswith(")") and path.count(")") > path.count("("):
             path = path[:-1]
-        if not (set(path) & set("<>*") or (root / path).exists() or f"`{path}` (new)" in text):
+        if not (set(path) & set("<>*") or (root / path).exists() or f"`{path}` (new)" in text or f"`{path}` (not here" in text):
             missing.append(path)
     return missing
+
+
+def unknown_options(text: str, root: Path) -> List[str]:
+    """Return the options in the printed commands that the program behind them does not have in its text."""
+    found = []
+    for script, words in re.findall(r"python\S* (?:-B )?([\w./-]+\.py)\b([^\n`#]*)", text):
+        if (root / script).is_file():
+            code = (root / script).read_text(encoding="utf-8")
+            found += [option for option in re.findall(r"(?<=\s)--[a-z][a-z-]*", words) if not re.search(rf"['\"]{option}['\"]", code)]
+    return list(dict.fromkeys(found))
 
 
 def problems(desk: Desk) -> List[str]:
@@ -2107,24 +2244,47 @@ def problems(desk: Desk) -> List[str]:
     the search for missing paths: a note names what it wants to make.
     """
     found = [mistake for path in sorted(desk.broken) for mistake in desk.broken[path]]
-    used: Set[str] = set()
-    subjects = [desk.subject(note) for note in desk.notes if note["path"] not in desk.broken]
-    subjects += [desk.subject(None, area) for area in sorted({note["area"] for note in desk.notes}) if desk.checkout.exists(area)]
-    for subject in subjects:
+    for facts in desk.everything:
+        subject = facts.subject
         name = subject.note["path"] if subject.note else f"--review {subject.area}"
-        facts = Facts(desk, subject)
         facts.preset("note_text", "(the note)")
         facts.preset("title", "(its title)")
         if subject.note is None:
             facts.preset("notes", "(titles of notes)")
         facts.preset("changes", "(not asked)")
-        state = facts.conditions()
-        used.update(part.name for part in desk.texts.parts if holds(part.when, state))
-        found += [f"{name}: names {path}, which does not exist" for path in missing_paths(desk.prompt(subject, facts=facts), desk.root)]
+        text = desk.prompt(subject, facts=facts)
+        found += [f"{name}: names {path}, which does not exist" for path in missing_paths(text, desk.root)]
+        found += [f"{name}: a command has {option}, which its program does not know" for option in unknown_options(text, desk.root)]
+    return found
+
+
+#: Conditions that depend on the run and not on the note.
+_OF_THE_RUN = ("code", "copy", "github", "main", "state", "onmain", "anyway", "takeover")
+
+
+def never_printed(desk: Desk) -> List[str]:
+    """
+    Return the parts and lines of the template that no note and no part of the package asks for today.
+
+    Notes
+    -----
+    **Developer notes.** This is no mistake by itself: the last note of a kind
+    can be solved, and its line waits for the next one. It is told because a
+    line with two conditions that exclude each other looks the same.
+    """
+    states = [facts.conditions() for facts in desk.everything]
+
+    def fits(conditions: Iterable[Condition]) -> Set[int]:
+        asked = [one for one in conditions if one.key not in _OF_THE_RUN]
+        return {number for number, state in enumerate(states) if holds(asked, state)}
+
+    found = []
     for part in desk.texts.parts:
-        # A part for --with-code, --all or an old checkout is not tried above.
-        if part.name not in used and not any(one.key in ("code", "copy", "github", "main", "state") for one in part.when):
-            found.append(f"{desk.texts.place}: part {part.name!r} fits no note and no submodule")
+        around = fits(part.when)
+        if not around:
+            found.append(f"{desk.texts.place}:{part.lines[0].number}: part {part.name!r}")
+            continue
+        found += [f"{desk.texts.place}:{line.number}: {line.text.strip()[:60]!r}" for line in part.lines if line.when and not around & fits(line.when)]
     return found
 
 
@@ -2170,11 +2330,31 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+#: What can stand beside each question. A word that would do nothing is refused: the person expects something of it.
+_BESIDE = {
+    "review": ("target", "with_code"), "decisions": ("target",), "questions": (), "fields": (), "check": (),
+    "all": ("target", "with_code", "zip"), "zip": ("target", "with_code", "all"),
+}
+
+
+def _check_words(args: argparse.Namespace) -> None:
+    """Refuse words of the command line that do not fit together."""
+    given = [name for name in ("target", "slot", "anyway", "with_code", *_BESIDE) if getattr(args, name) not in (None, False)]
+    for name in given:
+        wrong = [other for other in given if other != name and other not in _BESIDE.get(name, given)]
+        if wrong:
+            shown = "the name of a note or a part" if wrong[0] == "target" else "--" + wrong[0].replace("_", "-")
+            raise ValueError(f"--{name} does not go together with {shown}")
+    if args.anyway and args.target is None:
+        raise ValueError("--anyway needs the name of a note")
+
+
 def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
     """Return the answer as data and as text, and the exit code."""
     if args.check:
         found = problems(desk)
-        return found, "\n".join(found) or "template, questions and policy: PASS", 1 if found else 0
+        silent = [f"not printed for any note of today: {one}" for one in never_printed(desk)]
+        return found + silent, "\n".join(found or ["template, questions and policy: PASS", *silent]), 1 if found else 0
     if args.fields:
         known = vocabulary(desk.root, [one[0] for one in desk.texts.ways], [group.name for group in desk.texts.groups], desk.policy)
         data = {"fields": FIELDS, "conditions": {key: sorted(values) if values else "a path" for key, values in known.items()}}
@@ -2186,10 +2366,13 @@ def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
         missing = [path for path in paths if not desk.checkout.exists(path)]
         if missing:
             raise ValueError(f"no such file: {', '.join(missing)}")
-        for path in paths:  # a new file is not in ``git ls-files`` yet
-            if (desk.root / path).is_file() and path not in desk.checkout.files:
-                bisect.insort(desk.checkout.files, path)
+        desk.checkout.add(paths)
+        code = desk.code_of(paths)
+        unread = [desk.checkout.module(path).error for path in code if desk.checkout.module(path).error]
+        if len(unread) == len(code):
+            raise ValueError("nothing could be read: " + ("; ".join(unread) or f"no file in {', '.join(paths)}"))
         text = desk.questions(paths) or "No group of questions fits this code."
+        text += "".join(f"\n\nNot read, so none of its questions is here: {one}" for one in unread)
         return text, text, 0
 
     note, area = desk.find(args.target) if args.target else (None, "")
@@ -2201,6 +2384,8 @@ def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
     if args.all is not None or args.zip is not None:
         if note is not None or args.slot is not None:
             raise ValueError("--all and --zip are for every note, or for every note of one part")
+        if args.all is not None and args.zip is not None and args.all.resolve() in args.zip.resolve().parents:
+            raise ValueError("the zip cannot lie in the folder of --all: that folder holds the prompts only")
         files = all_prompts(desk, area or None, code=args.with_code)
         if args.all is not None:
             write_folder(desk.root, args.all, files)
@@ -2223,8 +2408,8 @@ def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
     else:
         subject = desk.subject(desk.choose(area or None, 1 if args.slot is None else args.slot))
     facts = Facts(desk, subject)
-    text = desk.prompt(subject, code=args.with_code, facts=facts)
-    state = facts.conditions(code=args.with_code)
+    text = desk.prompt(subject, code=args.with_code, anyway=args.anyway, facts=facts)
+    state = facts.conditions(code=args.with_code, anyway=args.anyway)
     data = {
         "note": subject.note["path"] if subject.note else None,
         "conditions": {key: sorted(values) for key, values in state.items()},
@@ -2239,6 +2424,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run the command; exit 0 done, 1 nothing is free, 2 wrong input."""
     args = _parser().parse_args(argv)
     try:
+        _check_words(args)
         root = (args.root or find_root(Path.cwd().resolve())).resolve()
         if args.slot is not None and args.slot < 1:
             raise ValueError("--slot begins with 1")

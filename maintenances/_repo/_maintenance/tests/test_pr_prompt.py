@@ -372,7 +372,7 @@ def test_code_is_read_and_never_run():
     assert found.symbols == {"a": 8}
     assert found.values == {"__all__": 2, "LIMIT": 7}
     assert ("optional", "faiss", 6) in found.events
-    assert "cannot be read" in pp["read_module"]("def (", "a.py").error
+    assert re.fullmatch(r"a\.py: Python \d\.\d+ cannot read it \(line 2: .+\)", pp["read_module"]("x = 1\ndef (", "a.py").error)
 
 
 @pytest.mark.parametrize("code", ["__all__ = names()", "__all__ = ['a']\n__all__ += ['b']", "__all__ = []\n__all__ += b.__all__", "__all__ = [x]"])
@@ -458,7 +458,8 @@ def test_a_rule_for_one_submodule_needs_no_code(town, texts):
         ("add", "feat", {"kind": "enhancement", "type": "enhancement"}),
         ("repair", "fix", {"kind": "enhancement", "type": "fix"}),
         ("new", "feat", {"kind": "other", "type": "feature", "area": "scikitplot/gamma", "paths": ["scikitplot/gamma"]}),
-        ("names", "refactor", {"kind": "api", "type": "api"}),
+        ("alike", "refactor", {"kind": "api", "type": "api"}),
+        ("names", "refactor", {"kind": "api", "type": "api", "area": "scikitplot", "paths": ["scikitplot/alpha", "scikitplot/beta"]}),
         ("repair", "fix", {"kind": "api", "type": "fix"}),
         ("faster", "perf", {"kind": "other", "type": "efficiency"}),
         ("words", "docs", {"kind": "docs-contract", "type": "fix"}),
@@ -494,6 +495,9 @@ def test_the_disclosure_is_the_one_of_agents_md():
 
 
 def test_a_note_or_a_part_is_found_by_its_name(town):
+    note(town, "build/wheels/two", area="scikitplot/alpha")
+    note(town, "scikitplot/_externals/_llm/broad", area="scikitplot/_externals/_llm")
+    note(town, "scikitplot/_externals/_llm/llm/z", area="scikitplot/_externals/_llm/llm")
     note(town, "libs/alpha/other", area="libs/alpha")
     note(town, "scikitplot/_externals/_deep/x", area="scikitplot/_externals/_deep")
     note(town, "scikitplot/_alpha/y", area="scikitplot/_alpha")
@@ -503,6 +507,7 @@ def test_a_note_or_a_part_is_found_by_its_name(town):
     for name in (path, path[:-3], "late-is-wrong", "late-is-wrong.md", "alpha/late-is-wrong", "scikitplot/alpha/late-is-wrong", f"./{path}", path.replace("/", "\\")):
         assert here.find(name)[0]["path"] == path, name
     for name, area in (("alpha", "scikitplot/alpha"), ("scikitplot/alpha", "scikitplot/alpha"), ("_alpha", "scikitplot/_alpha"), ("deep", "scikitplot/_externals/_deep"),
+                       ("build", "build"), ("llm", "scikitplot/_externals/_llm"), ("externals", "scikitplot/_externals"),
                        ("upcoming_changes/scikitplot", "scikitplot"), ("upcoming_changes/scikitplot/beta/", "scikitplot/beta"), ("libs/alpha", "libs/alpha")):
         assert here.find(name) == (None, area), name
 
@@ -594,8 +599,30 @@ def test_a_note_with_a_broken_head_is_named_with_its_line(town):
     assert len(files) == 4 and b"\nLeft out: upcoming_changes/scikitplot/alpha/zz.md:4: kind" in files["README.md"]
 
 
+@pytest.mark.parametrize(
+    ("old", "new", "said"),
+    [
+        ("status: open", "status: opened", "aa.md:3: status 'opened' is none of"),
+        ('towncrier_type: "fix"', 'towncrier_type: "bugfix"', "aa.md:9: towncrier_type 'bugfix' is none of"),
+        ("## Constraints", "## \udcff", "aa.md:20: byte 0xff is not UTF-8 text"),
+    ],
+)
+def test_a_broken_note_stops_nobody(town, old, new, said):
+    """It would be number 1. The next one is offered, and the mistake is told with its place."""
+    path = town / "upcoming_changes/scikitplot/_aa/aa.md"
+    note(town, "scikitplot/_aa/aa", kind="security")
+    assert "aa.md" in run(town)[0]
+    path.write_bytes(path.read_text(encoding="utf-8").replace(old, new).encode("utf-8", "surrogateescape"))
+    out, err = run(town)
+    assert "- Note: `upcoming_changes/scikitplot/alpha/late-is-wrong.md`" in out and said in err
+    assert said in run(town, "aa", code=2)[1] and said in run(town, "--check", code=1)[0]
+    assert "late-is-slow.md: it changes the same files" in run(town, "--slot", 500, code=1)[1]
+
+
 @pytest.mark.parametrize("words", [["--slot", "0"], ["--slot", "2", "late-is-wrong"], ["--review"], ["--review", "late-is-wrong"],
-                                   ["--all", "x", "late-is-wrong"], ["--questions", "gone.py"], ["--root", "."], ["--nonsense"]])
+                                   ["--all", "x", "late-is-wrong"], ["--questions", "gone.py"], ["--root", "."], ["--nonsense"], ["--anyway"],
+                                   ["--decisions", "--all", "x"], ["--review", "alpha", "--slot", "4"], ["--review", "alpha", "--anyway"],
+                                   ["--check", "alpha"], ["--fields", "--with-code"], ["--zip", "x", "--anyway", "alpha"]])
 def test_wrong_input(town, words, tmp_path):
     folder = tmp_path if words[0] == "--root" else town
     assert run(folder, *words, code=2)[0] == ""
@@ -720,6 +747,54 @@ def test_the_release_note(town, release, line):
     assert [one for one in lines if one.startswith(line)] == lines[:1]
 
 
+def test_a_path_that_is_not_here_is_not_called_new(town):
+    """Only a plan is surely new. A mistake in a path, a file that has moved or one of another repository looks the same."""
+    write(town, "tools/deep/coverage.py", "")
+    write(town, "scikitplot/version.py", "x = 1\n")
+    write(town, "libs/a/pyproject.toml", "")
+    write(town, "libs/a/b/pyproject.toml", "")
+    note(town, "build/wheels/two", area="build/wheels", paths=["build/wheels"])
+    git(town, "add", "-A")
+    names = ["scikitplot/alpha/_laet.py", "tools/coverage.py", "scikitplot/version", "libs/*/pyproject.toml", "build/wheels", "scikitplot/gamma"]
+    note(town, "scikitplot/gamma/idea", area="scikitplot/gamma", paths=["scikitplot/gamma/_x.py"])
+    note(town, "scikitplot/alpha/zz", paths=names)
+    assert re.search(r"\| The note names \| (.*) \|", prompt(town, "zz")).group(1) == ", ".join([
+        "`build/wheels` (a subject, not a folder)", "`libs/*/pyproject.toml`, 1 file", "`scikitplot/alpha/_laet.py` (not here: new, moved, or in another repository?)",
+        "`scikitplot/gamma` (new)", "`scikitplot/version.py`, 1 line", "`tools/coverage.py` (not here; do you mean `tools/deep/coverage.py`?)"])
+    assert "`scikitplot/gamma/_x.py` (new)" in prompt(town, "idea")
+
+
+def test_pages_that_write_a_short_name(town):
+    write(town, "docs/source/a.rst", "import scikitplot as skp\n\nskp.beta.x()\nbskp.alpha\n")
+    write(town, "docs/source/b.rst", ">>> from scikitplot import alpha, beta as b  # not gamma\n")
+    write(town, "galleries/c.py", "from scikitplot import (\n    alpha,\n    beta,\n)\n")
+    write(town, "docs/source/d.rst", "import other as skp\nskp.beta.x()\n")
+    git(town, "add", "-A")
+    here = desk(town)
+    assert sorted(here.home("scikitplot/beta").pages) == ["docs/source/a.rst", "docs/source/b.rst", "galleries/c.py"]
+    assert sorted(here.home("scikitplot/alpha").pages) == ["docs/source/b.rst", "docs/source/guide.rst", "galleries/c.py"]
+
+
+def test_a_failure_that_is_known_is_told(town):
+    assert "fail without your change" not in prompt(town, "pale")
+    for tests, said in ((["t.py::test_a"], "`t.py::test_a` (no parent there)"),
+                        ({"3.8": ["t.py::test_a"], "3.10": ["t.py::test_a", "t.py::test_b"]},
+                         "`t.py::test_a` on Python 3.8 and 3.10, `t.py::test_b` on Python 3.10 (no parent there)")):
+        entry = {"deselect": tests, "why": "no parent there; upcoming_changes/x.md"}
+        write(town, "tools/maint_tools/numpy_floor_lanes.json", json.dumps({"requires": ["pytest"], "packages": {"beta": entry}, "left_out": {}}))
+        assert f"- [ ] These fail without your change too, and are not yours: {said}\n" in prompt(town, "pale")
+
+
+def test_the_docs_extensions_get_every_package_that_pytest_needs():
+    """``pytest.ini`` names classes of packages; pytest stops before the first test when one is missing."""
+    part = re.search(r"^## part: prove-docs-stack\n(.*?)^## part: ", TEMPLATE, re.M | re.S).group(1)
+    ini = (ROOT / "pytest.ini").read_text(encoding="utf-8")
+    needed = {name.split(".")[0] for name in re.findall(r"^\s*\w+:[^:\n]*:([a-z]\w*(?:\.\w+)+)", ini, re.MULTILINE)}
+    assert "sklearn" in needed
+    named = {POLICY["import_names"].get(word, word) for word in part.replace("`", " ").split()}
+    assert needed <= named and "bs4" in named
+
+
 def test_the_checks_are_the_ones_of_the_table(town):
     text = prompt(town, "late-is-wrong")
     block = text.split("Checks for these paths")[1].split("A check that also fails")[0]
@@ -730,6 +805,19 @@ def test_the_checks_are_the_ones_of_the_table(town):
     block = prompt(town, "late-is-wrong").split("Checks for these paths")[1]
     assert "    python tools/maint_tools/generate_usage_skills.py check  # needs the package" in block
     assert "    python -B maintenances/alpha/_maintenance/check_trackers.py\n" in block
+    tool = "maintenances/alpha/_maintenance/tools/check_contract.py"
+    for code, command in (("'--update'", f"{tool} --update"), ("pass", tool)):
+        write(town, tool, code)
+        assert f"    python -B {command}\n" in prompt(town, "late-is-wrong"), "each part has a tool of its own"
+
+
+def test_a_printed_option_that_its_program_does_not_know_is_found(town):
+    write(town, "tools/x.py", "parser.add_argument('--good')\n")
+    text = "    python -B tools/x.py go --good --bad  # --note\n    PYTHON tools/gone.py --what\n"
+    assert pp["unknown_options"](text, town) == ["--bad"]
+    write(town, "tools/maint_tools/check_path_lengths.py", "'check'\n")
+    write(town, pp["GATES"], "| any file | `python -B tools/maint_tools/check_path_lengths.py check --gone` |\n")
+    assert "late-is-wrong.md: a command has --gone, which its program does not know" in run(town, "--check", code=1)[0]
 
 
 # -- what cannot be known is said -------------------------------------------
@@ -766,7 +854,25 @@ def test_main_has_moved(town, tmp_path):
     out, err = run(town, "--github", "pale", env=fake_gh(tmp_path / "gh", main="f" * 40))
     assert "**This commit is not the newest `main`.**" in out and "main is at ffffffffffff" in err
     write(town, "scikitplot/alpha/_late.py", LATE + "\n")
-    assert "changes without a commit" in run(town, "pale")[1]
+    out, err = run(town, "pale")
+    assert "changes without a commit" in err and "**This commit is not the newest `main`.**" in out
+
+
+def test_only_github_knows_the_newest_main(town, tmp_path):
+    """What this clone fetched last can be a week old, and then it offers notes that are solved."""
+    said = "It is not known if this commit is the newest `main`: look first."
+    assert said in run(town, "pale")[0]
+    out, err = run(town, "--github", "pale", env=fake_gh(tmp_path / "gh", main=git(town, "rev-parse", "HEAD")))
+    assert said not in out and "not the newest" not in out and err == ""
+
+
+def test_a_copy_inside_another_repository(town, tmp_path):
+    """``git`` answers there, but for the other repository: its commit and its files say nothing of these."""
+    shutil.rmtree(town / ".git")
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "other")
+    text = prompt(town, "late-is-wrong")
+    assert "Made from commit not known." in text and "| Its size | 2 files, 22 lines |" in text and "| Way of working | **repair** " in text
 
 
 def test_without_gh_it_works_and_says_so(town, tmp_path):
@@ -801,6 +907,83 @@ def test_a_file_that_this_python_cannot_read_stops_nothing(town):
     assert f'needs `"with"`: `[]`, and perhaps more: Python {sys.version_info[0]}.{sys.version_info[1]} cannot read a file of it (line 2: ' in text
 
 
+# -- a note that is not free, and one that only a branch has -----------------
+
+STOP = "It says that the note is not free: tell me why, with the number, and stop."
+
+
+def body_of(text):
+    """Return the description that the prompt gives for the pull request."""
+    return re.sub(r"^    ", "", text.split("\nTitle: ")[1].split("\n\n", 1)[1].split("\n\n    ## ")[0], flags=re.MULTILINE)
+
+
+def test_the_usual_note_is_claimed(town):
+    text = prompt(town, "pale")
+    assert STOP in text and "## Claim it before you work" in text and "git switch -c chal/beta/pale origin/main" in text
+    assert body_of(text).endswith("Claims: upcoming_changes/scikitplot/beta/pale.md\nCloses note: upcoming_changes/scikitplot/beta/pale.md")
+    assert "Go on with the draft" not in text and "This note is new" not in text and "Claims: none" not in text
+
+
+def test_a_draft_that_is_there_is_taken_over(town):
+    text = run(town, "pale", "--anyway", "--open-prs", prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", [])))[0]
+    assert "## Go on with the draft that is there" in text and "number without its `#`: #77." in text
+    assert STOP not in text and "## Claim it" not in text and "git switch -c chal/" not in text and "--allow-empty" not in text
+    assert text.index(".author_association") < text.index("git fetch origin pull/NUMBER/head"), "whose it is comes before its files"
+    assert body_of(text).endswith("Closes note: upcoming_changes/scikitplot/beta/pale.md")
+
+
+def test_a_note_that_was_given_all_the_same(town):
+    note(town, "scikitplot/alpha/zz", decision="Red or blue?")
+    commit(town)
+    text = run(town, "zz", "--anyway")[0]
+    assert STOP not in text and "--github --anyway upcoming_changes/scikitplot/alpha/zz.md" in text
+    assert "Have I answered it in this chat already? Then do not ask again" in text and "## Claim it before you work" in text
+    copy = prompt(town, "zz", copy=True)
+    assert STOP in copy and "Have I answered it" not in copy, "nobody has given it to the reader of a copy"
+
+
+@pytest.mark.parametrize("how", ["committed", "added", "untracked", "without main"])
+def test_a_new_note_that_only_the_branch_has(town, how):
+    """``--review`` ends there: the note is written in the branch and was never on ``main``."""
+    git(town, "switch", "-q", "-c", "fault")
+    note(town, "scikitplot/alpha/zz")
+    if how != "untracked":
+        git(town, "add", "-A")
+    if how == "committed":
+        git(town, "commit", "-q", "-m", "note")
+    if how == "without main":
+        git(town, "update-ref", "-d", "refs/remotes/origin/main")
+    text = run(town, "zz", "--anyway")[0]
+    if how == "without main":
+        assert "Claims: none" not in text, "not known: then it is a note like every other"
+        return
+    assert "This note is new: it is only in your branch" in text and "newest `main`.**" not in text and "look first" not in text
+    for wrong in (STOP, "no such note", "git switch --detach", "## Claim it", "Closes note: upcoming_changes", "Claims: upcoming_changes"):
+        assert wrong not in text, wrong
+    assert body_of(text).endswith("Claims: none") and desk(town).challenges.declared_claims(body_of(text)) == frozenset()
+    assert "Take the note away in your last commit." in text and "## Open the draft before you work" in text
+    assert "This note is new" not in run(town, "pale")[0]
+
+
+def test_two_chats_take_the_same_note(town, tmp_path):
+    """The words of ``git`` for the second one are those that the prompt explains."""
+    text = prompt(town, "pale")
+    git(tmp_path, "clone", "-q", "--bare", str(town), "hub.git")
+    commands = [line.strip().split(" ", 1)[1] for line in text.split("\n") if re.match(r"    git (switch -c|commit|push)", line)]
+    assert len(commands) == 3
+    said = []
+    git(tmp_path, "clone", "-q", str(tmp_path / "hub.git"), "b")
+    for name in "abc":  # b has not seen the branch of a, c has
+        if name != "b":
+            git(tmp_path, "clone", "-q", str(tmp_path / "hub.git"), name)
+        for command in commands[:2]:
+            git(tmp_path / name, *command.replace('"claim: pale"', name).split(" "))
+        done = subprocess.run(["git", "-C", str(tmp_path / name), *commands[2].split(" ")], capture_output=True, text=True, check=False)
+        said.append((done.returncode, "[rejected]" in done.stderr))
+    assert said == [(0, False), (1, True), (1, True)]
+    assert "- The push is `[rejected]`: another chat has made the same branch. Do not pull" in text
+
+
 # -- a chat that can only read ----------------------------------------------
 
 
@@ -815,13 +998,47 @@ def test_no_key_and_no_unknown_file_gets_out(town):
     write(town, "scikitplot/alpha/_key.py", "T = '" + "gh" + "p_" + "a" * 40 + "'\n")
     write(town, "scikitplot/alpha/_long.py", "x = 1\n" * 100_000)
     (town / "scikitplot/alpha/_raw.bin").write_bytes(b"\0\1secretbytes")
-    git(town, "add", "-A")
+    commit(town)
     write(town, "scikitplot/alpha/_mine.py", "private = 'not in git'\n")
     text = prompt(town, "zz", code=True)
     assert "- `scikitplot/alpha/_key.py`: a line looks like a key or a password" in text
     assert "- `scikitplot/alpha/_long.py`: too long (585 KB)" in text
     assert "- `scikitplot/alpha/_raw.bin`: not a text" in text
     assert "a" * 40 not in text and "secretbytes" not in text and "_mine.py" not in text and "not in git" not in text
+    assert text.count("Not here:") == 1
+
+
+@pytest.mark.parametrize(
+    ("line", "is_key"),
+    [
+        ('T = "hf' + "_" + "aB3" * 12 + '"', True),
+        ('G = "AI' + "za" + "Sy1" * 11 + 'ab"', True),
+        ('aws_secret_access_key = "wJalrXUtnFEMI/K7MDENG+bPxRfiCY1"', True),
+        ("token: abcdefgh12345678xyz", True),
+        ("my_token='abc123def456ghi789'", True),
+        ("token = secrets.token_hex(16)", False),
+        ("tokens = count_all_the_tokens(1)", False),
+        ('token = "<your token here>"', False),
+        ("max_tokens = 100000", False),
+    ],
+)
+def test_what_looks_like_a_key(town, line, is_key):
+    write(town, "scikitplot/alpha/_late.py", LATE + line + "\n")
+    commit(town)
+    text = prompt(town, "late-is-wrong", code=True)
+    assert ("`scikitplot/alpha/_late.py`: a line looks like a key or a password" in text) is is_key
+    assert (line in text) is not is_key
+
+
+def test_what_is_only_on_the_disk_stays_there(town):
+    """Somebody has written a password into a file that ``git`` knows, and has not committed it."""
+    write(town, "scikitplot/alpha/_late.py", LATE + "door = 'blue door'\n")
+    write(town, "scikitplot/alpha/_added.py", "door = 'red door'\n")
+    git(town, "add", "scikitplot/alpha/_added.py")
+    note(town, "scikitplot/alpha/zz", paths=["scikitplot/alpha/_late.py", "scikitplot/alpha/_added.py"])
+    text = prompt(town, "zz", code=True)
+    assert "~~~~py\n" + LATE.rstrip() + "\n~~~~\n" in text and "- `scikitplot/alpha/_added.py`: not in this commit" in text
+    assert "blue door" not in text and "red door" not in text
 
 
 # -- other questions a person has -------------------------------------------
@@ -850,6 +1067,19 @@ def test_the_questions_for_a_new_file(town):
     write(town, "scikitplot/alpha/_fresh.py", "import subprocess\nsubprocess.run(x)\n")
     out = run(town, "--questions", "scikitplot/alpha/_fresh.py")[0]
     assert out.startswith("**It starts programs** (`scikitplot/alpha/_fresh.py:2`)\n\n- Is a shell in between?")
+
+
+def test_questions_for_what_was_not_read_are_not_called_none(town):
+    write(town, "scikitplot/fresh/__init__.py", "import subprocess\nsubprocess.run(x)\n")
+    write(town, "scikitplot/fresh/_bad.py", "x = 1\ndef (\n")
+    out = run(town, "--questions", "scikitplot/fresh")[0]
+    assert out.startswith("**It starts programs** (`scikitplot/fresh/__init__.py:2`)"), "git does not know the folder yet"
+    assert "\nNot read, so none of its questions is here: scikitplot/fresh/_bad.py: Python " in out and "(line 2: " in out
+    out, err = run(town, "--questions", "scikitplot/fresh/_bad.py", code=2)
+    assert out == "" and "nothing could be read: scikitplot/fresh/_bad.py: Python " in err
+    (town / "scikitplot/empty").mkdir()
+    assert "no file in scikitplot/empty" in run(town, "--questions", "scikitplot/empty", code=2)[1]
+    assert run(town, "--questions", "scikitplot/__init__.py")[0] == "No group of questions fits this code.\n"
 
 
 def test_places_are_counted_and_spread(town):
@@ -930,6 +1160,21 @@ def test_the_folder_of_the_prompts_is_only_ours(town, tmp_path):
     assert tree(tmp_path / "mine") == {"letter.txt": b"dear"}
 
 
+def test_an_empty_folder_of_somebody_else_stays(town, tmp_path):
+    (tmp_path / "x/photos/2026").mkdir(parents=True)
+    run(town, "--all", tmp_path / "x")
+    run(town, "--all", tmp_path / "x", "alpha")
+    assert (tmp_path / "x/photos/2026").is_dir() and not (tmp_path / "x/scikitplot/beta").exists()
+
+
+def test_the_zip_does_not_lie_among_the_prompts(town, tmp_path):
+    """The second run would find a file there that is no prompt; so the first one says it."""
+    assert "the zip cannot lie in the folder of --all" in run(town, "--all", tmp_path / "x", "--zip", tmp_path / "x/deep/p.zip", code=2)[1]
+    assert not (tmp_path / "x").exists()
+    for _ in range(2):
+        run(town, "--all", tmp_path / "x", "--zip", tmp_path / "x.zip")
+
+
 def test_nothing_is_written_into_the_checkout(town, tmp_path):
     before = git(town, "status", "--porcelain", "--ignored")
     assert "is inside the checkout" in run(town, "--all", town / "out", code=2)[1]
@@ -1000,11 +1245,24 @@ def test_a_missing_path_is_found():
     assert pp["missing_paths"](text, ROOT) == ["tools/maint_tools/gone.py"]
 
 
-def test_a_part_that_fits_nothing_is_found(town, texts):
+def test_a_part_or_a_line_that_is_never_printed_is_told(town, texts):
+    """It is no mistake: the last note of its kind can be solved, and then a test must not stop everybody."""
     path = texts / "template.md"
-    path.write_text("## part: a\n\nx\n## part: b\n<!-- when: way=pack; kind=bug -->\n\ny {files}\n", encoding="utf-8")
-    out = run(town, "--texts", texts, "--check", code=1)[0]
-    assert "template.md: part 'b' fits no note and no submodule" in out
+    path.write_text("## part: a\n\nx\nsome <!-- when: way=repair -->\nnever <!-- when: way=new; exists=yes -->\nold <!-- when: state=busy -->\n"
+                    "## part: b\n<!-- when: way=pack; kind=bug -->\n\ny {files}\n", encoding="utf-8")
+    out = run(town, "--texts", texts, "--check")[0].split("\n")
+    assert out[0] == "template, questions and policy: PASS"
+    assert [line.rpartition("template.md:")[2] for line in out[1:-1]] == ["5: 'never'", "9: part 'b'"]
+
+
+@pytest.mark.parametrize("part", ["not-free", "copy", "code", "take-over"])
+def test_a_wrong_field_is_found_also_where_no_note_needs_it(town, texts, part):
+    path = texts / "template.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("-->\n\n", text.index(f"## part: {part}\n")) + 5
+    path.write_text(text[:start] + "It is {no_such}.\n" + text[start:], encoding="utf-8")
+    line = text[:start].count("\n") + 1
+    assert f"template.md:{line}: unknown field {{no_such}}" in run(town, "--texts", texts, "--check", code=2)[1]
 
 
 def test_the_other_programs_read_the_text_of_the_pull_request(real):

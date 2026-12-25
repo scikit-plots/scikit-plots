@@ -16,11 +16,12 @@ This skill ships the program below. Before each run, tell the user which one, wh
 
 ```sh
 P=plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py
-python -B $P --github                 # the next free note, and its prompt
-python -B $P --github --slot 3        # the third free one, when several chats begin at once
+python -B $P --github                 # the next free note of everything, and its prompt
+python -B $P --github scikitplot --slot 3   # the third free one of the package, when several chats begin at once
 python -B $P --github corpus          # the next free one of this part
 python -B $P --github rtf-reader      # exactly this note (its name, or its path)
 python -B $P --review corpus          # no note: look for new faults in this part
+python -B $P --github --anyway rtf-reader   # also when it is not free: go on with its draft, or the decision is made
 python -B $P --decisions              # which notes wait for the maintainer, and for what
 python -B $P --questions FILE...      # the questions that fit code just written
 python -B $P rtf-reader --with-code   # everything in one text, for a chat that can only read
@@ -34,10 +35,11 @@ It needs Python 3.8 or newer and nothing else. Exit codes: 0 done, 1 nothing is 
 
 | The person says | The chat does |
 |---|---|
-| "Choose one of upcoming_changes/scikitplot and do it." | part 2, with `--github` |
+| "Choose one of upcoming_changes/scikitplot and do it." | part 2, with `--github upcoming_changes/scikitplot`: only notes of this folder |
+| "Choose one." | part 2, with `--github` |
 | "Choose one, number 3." | the same with `--slot 3`: several chats that begin at once do not take the same |
-| "Choose one of corpus." | the same with `corpus`: only notes of this part |
-| "Do rtf-reader." | the same with `rtf-reader`: exactly this note. Not free? Say why, with the number, and ask |
+| "Choose one of corpus." | part 2, with `--github corpus`: only notes of this part |
+| "Do rtf-reader." | part 2, with `--github rtf-reader`: exactly this note. Not free? Say why, with the number, and ask. The person wants it all the same, or has just decided what it waited for: add `--anyway` |
 | "Look for new faults in corpus." | `--review corpus`: find, prove, show a list. One becomes the pull request, the others become notes |
 | "What waits for me?" | `--decisions`: show each question, with your advice |
 | "Yes." / "No, ..." | build it / change the picture and show it again |
@@ -71,11 +73,11 @@ Another chat has stopped, and this one takes over.
 
 1. Read the pull request: `gh api repos/scikit-plots/scikit-plots/pulls/1490`. Its branch is in the project,
    and its author is a member? If not, tell the person and stop.
-2. Its description says `Claims: <path of the note>`. Run the program with this path and `--anyway`.
-3. The draft says what is done and what is next. Check the branch out, take the newest `main` in, and run its
-   tests before you believe it.
-4. No yes to a picture is written there? Then show the picture first.
-5. Push to that branch: the person's sentence allows it for this one pull request.
+2. Its description says `Claims: <path of the note>`. On the newest `main`, run the program with `--github --anyway`
+   and this path. The prompt then has a part "Go on with the draft that is there" in place of a new claim.
+3. It says `Claims: none`? Then there is no note and no prompt: its description and the comments of members say
+   what is left.
+4. Push to that branch: the person's sentence allows it for this one pull request. Never open a second one.
 
 ## 4. When a chat cannot do everything
 

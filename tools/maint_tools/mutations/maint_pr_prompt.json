@@ -213,8 +213,8 @@
     {
       "label": "a broken head gives a prompt",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        if note[\"path\"] in self.broken:\n            raise",
-      "new": "        if False:\n            raise"
+      "old": "[note for note in every if note[\"path\"] not in self.broken]",
+      "new": "every"
     },
     {
       "label": "a claimed note is given out when it is named",
@@ -267,14 +267,14 @@
     {
       "label": "changes without a commit are not seen",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        if changed:\n            self.warnings",
-      "new": "        if False:\n            self.warnings"
+      "old": "        if self._git(\"status\", \"--porcelain\", \"--untracked-files=no\"):\n",
+      "new": "        if False:\n"
     },
     {
       "label": "an old commit counts as the newest",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "\"newest\" if main == here and not changed else \"other\"",
-      "new": "\"newest\""
+      "old": "return here, \"other\" if main else \"unknown\"",
+      "new": "return here, \"newest\""
     },
     {
       "label": "words of a pull request get into the prompt",
@@ -309,8 +309,8 @@
     {
       "label": "something that is no text gets in",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "            if b\"\\0\" in data:\n",
-      "new": "            if False:\n"
+      "old": "            elif \"\\0\" in text:\n",
+      "new": "            elif False:\n"
     },
     {
       "label": "the checks name a program that is not there",
@@ -345,8 +345,8 @@
     {
       "label": "an old prompt stays",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        if path != marker and path.relative_to(folder).as_posix() not in files:\n            path.unlink()\n",
-      "new": "        pass\n"
+      "old": "    for path in gone:\n        path.unlink()\n",
+      "new": "    pass\n"
     },
     {
       "label": "the list of files is written only at the end",
@@ -423,14 +423,14 @@
     {
       "label": "a missing path is not named",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        if not (set(path) & set(\"<>*\") or (root / path).exists() or f\"`{path}` (new)\" in text):\n            missing.append(path)\n",
-      "new": "        pass\n"
+      "old": "f\"`{path}` (not here\" in text):\n            missing.append(path)\n",
+      "new": "f\"`{path}` (not here\" in text):\n            pass\n"
     },
     {
       "label": "a part that never appears is not named",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        if part.name not in used and not any",
-      "new": "        if False and not any"
+      "old": "        if not around:\n            found.append(f\"{desk.texts.place}:{part.lines[0].number}: part {part.name!r}\")\n            continue\n",
+      "new": "        if not around:\n            continue\n"
     },
     {
       "label": "a path of the review is not checked",
@@ -447,8 +447,8 @@
     {
       "label": "the prompt does not say that nobody was asked",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no -->\n",
-      "new": "GitHub was asked. <!-- when: github=no -->\n"
+      "old": "**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no; onmain=yes -->\n",
+      "new": "GitHub was asked. <!-- when: github=no; onmain=yes -->\n"
     },
     {
       "label": "the disclosure of the pull request is gone",
@@ -478,6 +478,216 @@
       "label": "a folder deep inside another part hides the submodule",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
       "old": "        found = [area for area in found if area.count(\"/\") == min(one.count(\"/\") for one in found)]\n",
+      "new": ""
+    },
+    {
+      "label": "a clone that was fetched last week counts as the newest",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"newest\" if said else \"unknown\"",
+      "new": "\"newest\""
+    },
+    {
+      "label": "a branch is taken for an old commit",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "main, here]) is not None:\n",
+      "new": "main, here]) is not None and False:\n"
+    },
+    {
+      "label": "a note of a branch counts as one of main",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return self._on_main is None or path in self._on_main\n",
+      "new": "        return True\n"
+    },
+    {
+      "label": "without main every note is new",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return self._on_main is None or path in self._on_main\n",
+      "new": "        return path in (self._on_main or ())\n"
+    },
+    {
+      "label": "a claimed note is always taken over",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"takeover\": anyway and self.subject.state == \"claimed\"",
+      "new": "\"takeover\": self.subject.state == \"claimed\""
+    },
+    {
+      "label": "a note that is given is taken over from nobody",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"takeover\": anyway and self.subject.state == \"claimed\"",
+      "new": "\"takeover\": anyway"
+    },
+    {
+      "label": "a draft that is taken over is claimed again",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "## part: claim\n<!-- when: mode=note; onmain=yes; takeover=no -->",
+      "new": "## part: claim\n<!-- when: mode=note; onmain=yes -->"
+    },
+    {
+      "label": "a note that is given all the same is sent back",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "<!-- when: mode=note; onmain=yes; takeover=no; anyway=no -->",
+      "new": "<!-- when: mode=note; onmain=yes; takeover=no -->"
+    },
+    {
+      "label": "the draft of a stranger is checked out first",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "It is not `open`, its author",
+      "new": "    git fetch origin pull/NUMBER/head\n\nIt is not `open`, its author"
+    },
+    {
+      "label": "a new note closes a note that main never had",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "    Closes note: {note} <!-- when: onmain=yes -->\n",
+      "new": "    Closes note: {note}\n"
+    },
+    {
+      "label": "a refused push is not explained",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "- The push is `[rejected]`: another chat",
+      "new": "- Another chat"
+    },
+    {
+      "label": "the docs extensions miss a package",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "scikit-learn beautifulsoup4 sphinx",
+      "new": "beautifulsoup4 sphinx"
+    },
+    {
+      "label": "a known failure is not told",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "- [ ] These fail without your change too, and are not yours: {deselected} <!-- when: deselected=yes -->\n",
+      "new": ""
+    },
+    {
+      "label": "every path that is missing is called new",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return f\"`{path}` (not here: new, moved, or in another repository?)\"\n",
+      "new": "        return f\"`{path}` (new)\"\n"
+    },
+    {
+      "label": "a file with the same name elsewhere is not named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if len(twins) == 1:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a pattern counts files of any depth",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "if one.count(\"/\") == path.count(\"/\") and fnmatch",
+      "new": "if fnmatch"
+    },
+    {
+      "label": "a page that writes a short name is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    for short in set(",
+      "new": "    for short in () and set("
+    },
+    {
+      "label": "a page that imports by name is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    for listed in re.findall(",
+      "new": "    for listed in () and re.findall("
+    },
+    {
+      "label": "another repository answers for this copy",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "if ours else None\n",
+      "new": "\n"
+    },
+    {
+      "label": "what is only on the disk gets out",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            text = self.desk.committed(path)\n",
+      "new": "            text = self.checkout.text(path)\n"
+    },
+    {
+      "label": "a key with a common name gets out",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "._SECRETS), _KEY]",
+      "new": "._SECRETS)]"
+    },
+    {
+      "label": "every token is a key",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "(?=[a-z_+/=-]*[0-9])",
+      "new": ""
+    },
+    {
+      "label": "an empty folder of somebody else goes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    around = {one for path in gone for one in path.parents if folder in one.parents}\n",
+      "new": "    around = {one for one in folder.rglob(\"*\") if one.is_dir()}\n"
+    },
+    {
+      "label": "an empty folder of ours stays",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if path.is_dir() and not any(path.iterdir()):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the zip lies among the prompts",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "args.all.resolve() in args.zip.resolve().parents",
+      "new": "False"
+    },
+    {
+      "label": "words that do nothing are taken",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if wrong:\n            shown",
+      "new": "        if False:\n            shown"
+    },
+    {
+      "label": "anyway without a note is taken",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if args.anyway and args.target is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a file that cannot be read has no questions",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        text += \"\".join(f\"\\n\\nNot read",
+      "new": "        \"\".join(f\"\\n\\nNot read"
+    },
+    {
+      "label": "nothing read is no question",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if len(unread) == len(code):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a new folder has no questions",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if name and name not in self.files:\n",
+      "new": "                if False:\n"
+    },
+    {
+      "label": "a wrong field waits for the chat that needs it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if name not in FIELDS:\n                    raise",
+      "new": "                if False:\n                    raise"
+    },
+    {
+      "label": "a line that never appears is not named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "if line.when and not around & fits(line.when)]",
+      "new": "if False]"
+    },
+    {
+      "label": "a command keeps an option of another tool",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if of_area:  #",
+      "new": "                if False:  #"
+    },
+    {
+      "label": "a wrong option is printed in silence",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        found += [f\"{name}: a command has",
+      "new": "        [f\"{name}: a command has"
+    },
+    {
+      "label": "a folder of the ledger is no part",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            found.update(folder.as_posix() for folder in PurePosixPath(note[\"path\"][len(\"upcoming_changes/\"):]).parents)\n",
       "new": ""
     }
   ]

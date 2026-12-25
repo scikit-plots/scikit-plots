@@ -4,6 +4,7 @@
   job for it: the facts about the code, the questions that fit what this code
   does, the commands that prove the change, and the text of the pull request.
   What a prompt says stands in three files that can be changed without code.
-  ``next_challenges.py`` and ``orient.py`` now offer small faults first and list
-  the notes that wait for a decision of the maintainer apart, each with its
-  question.
+  ``next_challenges.py`` now offers small faults first, and lists the notes that
+  wait for a decision of the maintainer apart, each with its question.
+  ``orient.py`` marks them. ``security_review.py`` knows keys of Hugging Face and
+  of Google.

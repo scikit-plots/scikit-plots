@@ -4,7 +4,7 @@
   mostly the same; the facts (which files, how to test, what was decided) had to
   be found again by every chat.
 - Done, the order: `next_challenges.py` ranks by kind, then repairs before new
-  things, then open before planned, then few paths before many. `planned` alone no
+  things, then planned before open, then few paths before many. `planned` alone no
   longer puts a five-part project before a small fault. `--area` offers only notes
   of that area, not every note about the whole package. A note can have one
   `decision:` line, a question to the maintainer; it is listed apart and never
@@ -26,4 +26,14 @@
   text into different bytes, and "the same input gives the same file" would be false.
 - Tried and left out: the `git` date of a file as "last change" (wrong in every
   shallow clone); a guess of the size of a change (the picture says it better).
-- Measured on 187 notes: one prompt in 1 to 3 seconds, all of them in half a minute.
+- Repaired after two checks by other chats: a note that is not free, one that only a
+  branch has, and a draft that is taken over each have first steps of their own (they
+  all said "not free, stop" before). A push that is refused is explained: two chats
+  give their branch the same name. A path that is missing is no longer called "new".
+  A broken note stops only itself. `--with-code` reads the commit and not the disk.
+- Decided: only GitHub knows the newest `main`. Without it the prompt says "not known".
+- Decided: `--check` tells which lines no note of today prints, but does not fail: when
+  the last note of a kind is solved, nobody else shall get a red test.
+- Known: Python 3.9 and newer write the same bytes. 3.8 counts lines inside f-strings
+  differently and cannot read two test files of `corpus`; the prompt says so.
+- Measured on 215 notes: one prompt in 1 to 3 seconds, all of them in 40 seconds.

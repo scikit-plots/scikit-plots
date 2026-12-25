@@ -13,9 +13,15 @@
     },
     {
       "way": "names",
-      "when": "kind=api; type=api",
+      "when": "kind=api; type=api; whole=yes",
       "title": "refactor",
       "heart": "A table of old name, new name and place comes first, and my decision. Then every place at once, and no old name stays."
+    },
+    {
+      "way": "alike",
+      "when": "kind=api; type=api",
+      "title": "refactor",
+      "heart": "The same thing is done in several ways: a table of what each place does today comes first, and my decision. Then every place at once."
     },
     {
       "way": "pack",

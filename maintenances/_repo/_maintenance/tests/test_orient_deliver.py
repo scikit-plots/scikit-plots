@@ -400,6 +400,11 @@ class TestOpenPullRequests:
         assert [n["decision"] for n in report["open_notes"]] == ["", "Which one stays?", ""]
         assert "  upcoming_changes/a/now.md (waits for a decision)\n" in orient["render"](report)
 
+    def test_a_byte_that_is_no_text_stops_nothing(self, checkout):
+        note = checkout / "upcoming_changes/a/now.md"
+        note.write_bytes(note.read_bytes() + b"caf\xe9\n")
+        assert "upcoming_changes/a/now.md" in [n["path"] for n in orient["state"](checkout)["open_notes"]]
+
     def test_default_output_has_no_pull_request_fields(self, checkout):
         report = orient["state"](checkout)
         assert all(set(n) == {"path", "title", "status", "deferred", "decision"}

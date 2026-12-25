@@ -246,6 +246,11 @@ def test_a_short_name_can_begin_like_a_top_folder(tmp_path):
     assert _footprint(tmp_path, "tools/new.py") == ["tools/new.py"]
 
 
+def test_a_module_can_be_named_without_its_ending(tmp_path):
+    _files(tmp_path, "scikitplot/version.py")
+    assert _footprint(tmp_path, "scikitplot/version", "scikitplot/new") == ["scikitplot/new", "scikitplot/version.py"]
+
+
 def test_a_note_without_an_area_keeps_its_names(tmp_path):
     _files(tmp_path, "pyproject.toml")
     assert _footprint(tmp_path, "pyproject.toml", "gone.py", area="") == ["pyproject.toml"]
@@ -377,6 +382,16 @@ def test_a_note_without_a_head_is_named(tmp_path):
     (folder / "n.md").write_text("# no head\n", encoding="utf-8")
     assert nc["note_problems"](tmp_path) == ["upcoming_changes/n.md:1: no front matter between two lines '---'"]
     assert main(["--root", str(tmp_path / "missing"), "--check"]) == 2
+
+
+def test_a_byte_that_is_no_text_is_named_and_stops_nothing(tmp_path):
+    """One such byte in any note stopped every command, without the name of the file."""
+    folder = tmp_path / "upcoming_changes"
+    folder.mkdir()
+    (folder / "TEMPLATE.md").write_text(f"---\n{HEAD}---\n", encoding="utf-8")
+    (folder / "n.md").write_bytes(f"---\n{GOOD}---\n\ntext\n".encode() + b"caf\xe9\n")
+    assert nc["note_problems"](tmp_path) == ["upcoming_changes/n.md:11: byte 0xe9 is not UTF-8 text"]
+    assert [note["path"] for note in read_notes(tmp_path)] == ["upcoming_changes/n.md"]
 
 
 def test_no_two_tests_share_a_name():

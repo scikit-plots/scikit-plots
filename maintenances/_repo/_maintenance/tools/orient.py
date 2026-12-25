@@ -338,7 +338,7 @@ def open_notes(root: Path, deferred: list[str]) -> list[dict]:
     for path in sorted((root / "upcoming_changes").rglob("*.md")):
         if path.name in _SKIP_NOTES:
             continue
-        head = path.read_text(encoding="utf-8").split("\n---", 1)[0]
+        head = path.read_text(encoding="utf-8", errors="replace").split("\n---", 1)[0]
         status = _STATUS.search(head)
         if not status or status.group(1) not in _ACTIVE:
             continue
