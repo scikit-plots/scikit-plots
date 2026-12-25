@@ -15851,7 +15851,8 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
 .ai-assistant-privacy-preflight-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100020;
+  /* Above the maximized panel (2147483500), as the preview of a file. */
+  z-index: 2147483647;
   display: flex;
   align-items: center;
   justify-content: center;
