@@ -372,6 +372,52 @@
    ]
   },
   {
+   "id": "files.results-are-no-cards",
+   "title": "A table with results goes as it is, without a question",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "Every tenth number with many digits was taken for a payment card, and Redact broke the table.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | results",
+    "fill | textbox: Your question | What is the mean?",
+    "press | Enter",
+    "wait | 1.5",
+    "not-see | css: .ai-assistant-privacy-preflight-dialog",
+    "says | css: .ai-assistant-panel-bubble--assistant | of the test model.",
+    "sent-text | chat | 0,0.8414709848078965",
+    "not-sent-text | chat | redacted"
+   ]
+  },
+  {
+   "id": "files.settings-are-asked-about",
+   "title": "The password in a file with settings is found, and Redact leaves nothing of it",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | settings",
+    "fill | textbox: Your question | Why does it not connect?",
+    "press | Enter",
+    "wait | 1",
+    "says | css: .ai-assistant-privacy-preflight-dialog | Credential-like assignment",
+    "sent | chat | 0",
+    "click | button: Redact & continue",
+    "wait | 1.5",
+    "sent | chat | 1",
+    "sent-text | chat | DB_PASSWORD=[redacted:credential_assignment]",
+    "not-sent-text | chat | geheim"
+   ]
+  },
+  {
    "id": "files.more-than-fit",
    "title": "Files that do not fit any more are told as a problem",
    "kind": "edge",
