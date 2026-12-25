@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import inspect
 import json
@@ -36,7 +37,7 @@ import httpx
 from ._shared_logic import _resolve_first_env_value
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import AsyncIterator, Awaitable, Callable
 
 Provider = Literal["huggingface", "github", "gitlab", "bitbucket"]
 Role = Literal["primary", "mirror"]
@@ -1245,7 +1246,10 @@ class StorageCoordinator:
     async def close_contribution_review(
         self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
     ) -> str:
-        """Close/reject an open provider review and remove its temporary branch."""
+        """Close/reject an open provider review and remove its temporary branch.
+
+        It returns only when the branch is gone, also when there is no review.
+        """
         target = self.primary
         if target is None or not target.token:
             return "not-configured"
@@ -1264,6 +1268,8 @@ class StorageCoordinator:
                 )
             )
             if review is None:
+                # A try that broke off has left its branch, with the text in it.
+                await self._delete_review_branch(target, branch)
                 return "already-absent"
             if review.status == "merged":
                 return "already-merged"
@@ -1310,7 +1316,9 @@ class StorageCoordinator:
                 raise StorageWriteError("REVIEW_MERGE_CONFIRM", transient=True)
             if merged.status != "merged":
                 raise StorageWriteError("REVIEW_MERGE_PENDING", transient=True)
-            await self._delete_review_branch(target, branch)
+            with contextlib.suppress(StorageWriteError):
+                # Tidying up: the main branch has the text now.
+                await self._delete_review_branch(target, branch)
             return merged
 
     @staticmethod
@@ -2253,40 +2261,57 @@ class StorageCoordinator:
             )
 
     async def _delete_review_branch(self, target: StorageTarget, branch: str) -> None:
-        try:
-            if target.provider == "huggingface":
-                # HF pull requests use refs/pr/* rather than ordinary source branches.
-                return
-            if target.provider == "github":
-                owner, repo = _repo_parts(target.repo)
-                headers = {
-                    "Authorization": f"Bearer {target.token}",
-                    "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                }
-                url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/git/refs/heads/{quote(branch, safe='')}"
-            elif target.provider == "gitlab":
-                base = target.api_base or "https://gitlab.com/api/v4"
-                project = quote(target.repo, safe="")
-                headers = {"PRIVATE-TOKEN": target.token}
-                url = f"{base}/projects/{project}/repository/branches/{quote(branch, safe='')}"
-            else:
-                workspace, repo = _repo_parts(target.repo)
-                headers = {"Authorization": f"Bearer {target.token}"}
-                url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/refs/branches/{quote(branch, safe='')}"
+        """
+        Delete the source branch of a review, and return only when it is gone.
+
+        Raises
+        ------
+        StorageWriteError
+            When the branch is still there, or nobody can tell.
+
+        Notes
+        -----
+        **Developer note** -- The branch is public and holds the text. Whatever does
+        not confirm the removal is no answer to rely on: a time-out can come before
+        or after it, GitHub says 422 for a branch that is not there, and 404 also to
+        a token that may not write. So the branch itself is looked for then.
+        """
+        if target.provider == "huggingface":
+            # HF pull requests use refs/pr/* rather than ordinary source branches.
+            return
+        name = quote(branch, safe="")
+        if target.provider == "github":
+            owner, repo = _repo_parts(target.repo)
+            headers = {
+                "Authorization": f"Bearer {target.token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            }
+            git = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/git"
+            url, look = f"{git}/refs/heads/{name}", f"{git}/ref/heads/{name}"
+        elif target.provider == "gitlab":
+            base = target.api_base or "https://gitlab.com/api/v4"
+            project = quote(target.repo, safe="")
+            headers = {"PRIVATE-TOKEN": target.token}
+            url = look = f"{base}/projects/{project}/repository/branches/{name}"
+        else:
+            workspace, repo = _repo_parts(target.repo)
+            headers = {"Authorization": f"Bearer {target.token}"}
+            url = look = (
+                f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}"
+                f"/{quote(repo)}/refs/branches/{name}"
+            )
+        with contextlib.suppress(StorageWriteError):
             status = await self._request_no_body(
                 "DELETE", url, headers=headers, timeout=5.0
             )
-            if status not in {200, 204, 404}:
-                raise StorageWriteError(
-                    f"{target.provider.upper()}_REVIEW_BRANCH_DELETE",
-                    transient=status in _TRANSIENT_STATUS,
-                )
-        except StorageWriteError:
-            raise
-        except Exception:  # ruff: ignore[blind-except]
-            # Source-branch cleanup is hygiene, not review-state authority.
-            return
+            if status in {200, 204}:
+                return
+        status = await self._request_no_body("GET", look, headers=headers, timeout=5.0)
+        if status != 404:  # ruff: ignore[magic-value-comparison]
+            raise StorageWriteError(
+                f"{target.provider.upper()}_REVIEW_BRANCH_DELETE", transient=True
+            )
 
     async def remove_current_view(
         self,
@@ -2525,22 +2550,38 @@ class StorageCoordinator:
             raise StorageWriteError("NO_HTTP_CLIENT", transient=True)
         return self.client
 
-    async def _request_no_body(self, method: str, url: str, **kwargs: Any) -> int:
+    @contextlib.asynccontextmanager
+    async def _request(
+        self, method: str, url: str, **kwargs: Any
+    ) -> AsyncIterator[httpx.Response]:
+        """
+        Ask a provider, and close its answer.
+
+        Raises
+        ------
+        StorageWriteError
+            ``PROVIDER_TRANSPORT`` when no answer came. What was asked may be done.
+        """
         client = self._client()
-        request = client.build_request(method, url, **kwargs)
-        response = await client.send(request, stream=True)
         try:
+            response = await client.send(
+                client.build_request(method, url, **kwargs), stream=True
+            )
+            try:
+                yield response
+            finally:
+                await response.aclose()
+        except (httpx.HTTPError, OSError, TimeoutError) as exc:
+            raise StorageWriteError("PROVIDER_TRANSPORT", transient=True) from exc
+
+    async def _request_no_body(self, method: str, url: str, **kwargs: Any) -> int:
+        async with self._request(method, url, **kwargs) as response:
             return response.status_code
-        finally:
-            await response.aclose()
 
     async def _request_bounded_json(
         self, method: str, url: str, **kwargs: Any
     ) -> tuple[int, Any]:
-        client = self._client()
-        request = client.build_request(method, url, **kwargs)
-        response = await client.send(request, stream=True)
-        try:
+        async with self._request(method, url, **kwargs) as response:
             limit = _control_response_limit()
             declared = response.headers.get("content-length")
             if declared and declared.isdigit() and int(declared) > limit:
@@ -2558,8 +2599,6 @@ class StorageCoordinator:
                 except Exception as exc:
                     raise StorageWriteError("PROVIDER_RESPONSE_JSON") from exc
             return response.status_code, payload
-        finally:
-            await response.aclose()
 
     async def _write_github(
         self, target: StorageTarget, path: str, content: bytes, message: str

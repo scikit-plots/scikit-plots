@@ -8259,17 +8259,43 @@ def _review_path_timestamp(entry: dict[str, Any]) -> float:
     return float(made_at or entry.get("receivedAt") or _time.time())
 
 
+def _unconfirmed(entry: dict[str, Any]) -> str:
+    """Return what was begun at the review and not confirmed: see :func:`_begin`."""
+    storage = entry.get("storage")
+    return str(storage.get("unconfirmed") or "") if isinstance(storage, dict) else ""
+
+
+async def _keep_storage(entry: dict[str, Any], storage: dict[str, Any]) -> None:
+    """Keep in the ledger what is known about the review of a pending receipt."""
+    try:
+        kept = await _CONTRIBUTION_LEDGER.set_pending_storage(
+            str(entry.get("receiptId") or ""), storage=storage
+        )
+    except ContributionLedgerError as exc:
+        raise StorageWriteError("REVIEW_BIND_LEDGER", transient=True) from exc
+    entry["storage"] = kept.get("storage") or storage
+
+
+async def _begin(entry: dict[str, Any], what: str) -> None:
+    """
+    Remember that a ``"change"`` or a ``"withdrawal"`` begins at the review.
+
+    Notes
+    -----
+    **Developer note** -- This is written before the provider is asked, because its
+    answer may never come. Until the end is confirmed the ledger cannot tell which
+    text the review holds, or whether the branch is gone. A new text that is stored,
+    or the end of the receipt, clears it.
+    """
+    await _keep_storage(entry, {**(entry.get("storage") or {}), "unconfirmed": what})
+
+
 async def _bind_provider_review(entry: dict[str, Any], review: Any) -> None:
     """Remember in the ledger which review belongs to a pending receipt."""
     if str(entry.get("state") or "") != "quarantined":
         return
-    try:
-        bound = await _CONTRIBUTION_LEDGER.set_pending_storage(
-            str(entry.get("receiptId") or ""), storage=review.storage_metadata()
-        )
-    except ContributionLedgerError as exc:
-        raise StorageWriteError("REVIEW_BIND_LEDGER", transient=True) from exc
-    entry["storage"] = bound.get("storage") or review.storage_metadata()
+    storage, what = review.storage_metadata(), _unconfirmed(entry)
+    await _keep_storage(entry, {**storage, "unconfirmed": what} if what else storage)
 
 
 async def _find_provider_review(entry: dict[str, Any]) -> Any | None:
@@ -8863,6 +8889,11 @@ async def contribute(  # ruff: ignore[too-many-branches]
             _provider_review_enabled()
             and str(existing.get("state") or "") == "quarantined"
         ):
+            if _unconfirmed(existing) == "withdrawal":
+                # A copy of the first request that comes late, not a new wish.
+                raise HTTPException(
+                    status_code=409, detail="This contribution is being withdrawn."
+                )
             review = await _open_provider_review(
                 existing, "Contribution review could not be recovered."
             )
@@ -9073,6 +9104,8 @@ async def _replace_pending_contribution(
     if str(entry.get("state") or "") == "quarantined" and _provider_review_enabled():
         try:
             entry, current_review = await _sync_provider_review_merge(entry)
+            if _withdrawal_is_open(entry, current_review):
+                entry = await _withdraw_pending(entry)
         except StorageWriteError as exc:
             logger.warning(
                 json.dumps(
@@ -9092,7 +9125,12 @@ async def _replace_pending_contribution(
     )
     current_digest = str(operation.get("payloadDigest") or "")
 
-    if current_digest and secrets.compare_digest(current_digest, payload_digest):
+    # The digest says what the review holds only when nothing is unconfirmed there.
+    if (
+        current_digest
+        and not _unconfirmed(entry)
+        and secrets.compare_digest(current_digest, payload_digest)
+    ):
         review = current_review
         opens = review is None and _provider_review_enabled()
         if opens:
@@ -9139,16 +9177,13 @@ async def _replace_pending_contribution(
     if review is not None:
         eligible_bytes = _provider_review_content({"records": normalized})
         try:
+            await _begin(entry, "change")
             review = await _STORAGE.update_contribution_review(
                 receipt_id=receipt_id,
                 content=eligible_bytes,
                 commit_message=f"Update dataset contribution review (revision {next_revision})",
                 path_timestamp=_review_path_timestamp(entry),
-                review_hint=(
-                    entry.get("storage")
-                    if isinstance(entry.get("storage"), dict)
-                    else None
-                ),
+                review_hint=entry["storage"],
             )
         except StorageWriteError as exc:
             if exc.code in {"REVIEW_CLOSED", "REVIEW_MERGED", "REVIEW_NOT_FOUND"}:
@@ -9179,11 +9214,11 @@ async def _replace_pending_contribution(
             storage=(
                 review.storage_metadata()
                 if review is not None
-                else (
-                    entry.get("storage")
-                    if isinstance(entry.get("storage"), dict)
-                    else {}
-                )
+                else {
+                    key: value
+                    for key, value in (entry.get("storage") or {}).items()
+                    if key != "unconfirmed"
+                }
             ),
         )
     except ContributionLedgerError as exc:
@@ -9225,6 +9260,61 @@ async def _replace_pending_contribution(
     )
 
 
+async def _withdraw_pending(entry: dict[str, Any]) -> dict[str, Any]:
+    """
+    Close the review of a pending receipt, remove its branch, and then its text here.
+
+    Returns
+    -------
+    dict
+        The ledger entry, now ``deleted``.
+
+    Raises
+    ------
+    StorageWriteError
+        When the provider did not confirm that the branch is gone, or the review was
+        merged meanwhile. The receipt stays then, so that the reader can try again.
+    fastapi.HTTPException
+        When the ledger refuses.
+    """
+    receipt_id = str(entry.get("receiptId") or "")
+    if _provider_review_enabled():
+        await _begin(entry, "withdrawal")
+        close_result = await _STORAGE.close_contribution_review(
+            receipt_id, review_hint=entry["storage"]
+        )
+        logger.info(
+            json.dumps({"event": "contribute.review_closed", "result": close_result})
+        )
+        if close_result == "already-merged":
+            # It was merged just now: the next try withdraws it from the training data.
+            raise StorageWriteError("REVIEW_MERGED")
+    try:
+        deleted = await _CONTRIBUTION_LEDGER.delete_pending(receipt_id)
+    except ContributionLedgerError as exc:
+        raise _contribution_ledger_http_error(exc) from exc
+    logger.info(json.dumps({"event": "contribute.pending_deleted"}))
+    return deleted
+
+
+def _withdrawal_is_open(entry: dict[str, Any], review: Any | None) -> bool:
+    """
+    Whether a withdrawal closed the review, and the rest of it is not confirmed.
+
+    Notes
+    -----
+    **Developer note** -- A page drops the receipt when it hears that the review has
+    ended, and nobody could remove the branch after that. So whoever would say it
+    finishes the withdrawal first.
+    """
+    return (
+        str(entry.get("state") or "") == "quarantined"
+        and _unconfirmed(entry) == "withdrawal"
+        and review is not None
+        and review.status in {"closed", "rejected"}
+    )
+
+
 async def _authorized_contribution_entry(
     receipt_id: str, request: Request
 ) -> dict[str, Any]:
@@ -9254,8 +9344,15 @@ async def contribution_status(receipt_id: str, request: Request) -> JSONResponse
             entry, review = await _sync_provider_review_merge(entry)
             # Looking opens nothing: the text may be one that was corrected since.
             review_status = "" if review is not None else "not-open"
+            if _withdrawal_is_open(entry, review):
+                async with _contribution_lock(receipt_id):
+                    entry = await _authorized_contribution_entry(receipt_id, request)
+                    if _withdrawal_is_open(entry, review):
+                        entry = await _withdraw_pending(entry)
+                # The reader ended it, not a maintainer.
+                review = None
         except StorageWriteError as exc:
-            review_status = "unknown"
+            review, review_status = None, "unknown"
             logger.warning(
                 json.dumps({"event": "contribute.review_status_fail", "code": exc.code})
             )
@@ -9294,24 +9391,13 @@ async def _delete_or_withdraw(  # ruff: ignore[too-many-branches]
     entry = await _authorized_contribution_entry(receipt_id, request)
     state = str(entry.get("state") or "")
 
-    if state == "quarantined" and _provider_review_enabled():
+    if state == "quarantined":
         try:
             entry, _review = await _sync_provider_review_merge(entry)
             state = str(entry.get("state") or "")
             if state == "quarantined":
-                close_result = await _STORAGE.close_contribution_review(
-                    receipt_id,
-                    review_hint=(
-                        entry.get("storage")
-                        if isinstance(entry.get("storage"), dict)
-                        else None
-                    ),
-                )
-                logger.info(
-                    json.dumps(
-                        {"event": "contribute.review_closed", "result": close_result}
-                    )
-                )
+                entry = await _withdraw_pending(entry)
+                state = str(entry.get("state") or "")
         except StorageWriteError as exc:
             logger.error(
                 json.dumps({"event": "contribute.review_close_fail", "code": exc.code})
@@ -9321,18 +9407,6 @@ async def _delete_or_withdraw(  # ruff: ignore[too-many-branches]
                 detail="Contribution review could not be closed safely.",
             ) from exc
 
-    if state == "quarantined":
-        try:
-            deleted = await _CONTRIBUTION_LEDGER.delete_pending(receipt_id)
-        except ContributionLedgerError as exc:
-            raise _contribution_ledger_http_error(exc) from exc
-        logger.info(json.dumps({"event": "contribute.pending_deleted"}))
-        return JSONResponse(
-            {
-                "deleted": True,
-                **_contribution_status_payload(deleted),
-            }
-        )
     if state == "deleted":
         return JSONResponse({"deleted": True, **_contribution_status_payload(entry)})
     if state == "expired":

@@ -351,7 +351,8 @@ same tab/session authority.
 | The review could not be opened (503), then **Send again** | Store the text that came now, then open the review with it | One new review. A text that was corrected in between is never in it |
 | Space restarted and lost the receipt, then **Send again** | `PUT` says 404; `POST` finds the review by its branch or title and commits the text that came now | Same PR/MR, latest commit is authoritative. 409 when it was merged or closed |
 | Check status | Look up the persisted provider review ID directly. Never opens a review; `reviewStatus` is `not-open` when there is none and `unknown` when the provider does not answer | No queue scan in the normal path |
-| Withdraw while pending | Close/decline the same review. Never opens one | Review cannot be merged accidentally |
+| A change was not confirmed (503), then **Update existing review** | Write the text that came now, also when it is the one from before: the change may have arrived | Same PR/MR, latest commit is authoritative |
+| Withdraw while pending | Close/decline the same review and delete its branch. Never opens one. `deleted` only when the branch is gone, else 503 and the receipt stays | Review cannot be merged accidentally, and no branch with the text is left |
 | Review already merged/closed | Update fails closed | Reader must explicitly start a new follow-up review |
 
 Opening a review makes its text public, and the provider keeps the history. Only a
@@ -635,8 +636,15 @@ The proxy:
 
 1. checks whether the review was merged first;
 2. if still pending, closes/rejects the provider review;
-3. removes the active pending payload from the lifecycle ledger;
-4. returns `status="deleted"`.
+3. deletes its source branch, also one that a broken-off try left without a review,
+   and looks for it when the provider did not confirm that (Hugging Face has none);
+4. removes the active pending payload from the lifecycle ledger;
+5. returns `status="deleted"`.
+
+When the provider does not confirm step 2 or 3, the answer is HTTP 503 and the receipt
+stays: the reader can withdraw again. Until then **Check status** does not say that the
+review has ended, because the page would drop the receipt; it finishes the withdrawal
+when the review is closed already.
 
 This is a logical/current-view deletion guarantee, not a promise of forensic
 physical erasure from provider caches, snapshots, Git object history, or backups.

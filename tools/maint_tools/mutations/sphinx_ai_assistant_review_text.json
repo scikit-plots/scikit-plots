@@ -118,6 +118,96 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    async with _contribution_lock(receipt_id):\n        return await _replace_pending_contribution(",
       "new": "    if True:\n        return await _replace_pending_contribution("
+    },
+    {
+      "label": "a branch without a review is left behind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "                await self._delete_review_branch(target, branch)\n                return \"already-absent\"\n",
+      "new": "                return \"already-absent\"\n"
+    },
+    {
+      "label": "no answer is taken for a branch that is gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        if status != 404:  # ruff: ignore[magic-value-comparison]\n            raise StorageWriteError(\n                f\"{target.provider.upper()}_REVIEW_BRANCH_DELETE\"",
+      "new": "        if False:\n            raise StorageWriteError(\n                f\"{target.provider.upper()}_REVIEW_BRANCH_DELETE\""
+    },
+    {
+      "label": "404 to the deletion is taken for gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "            if status in {200, 204}:\n                return\n        status = await",
+      "new": "            if status in {200, 204, 404}:\n                return\n        status = await"
+    },
+    {
+      "label": "no answer is no error of the storage",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        except (httpx.HTTPError, OSError, TimeoutError) as exc:\n            raise StorageWriteError(\"PROVIDER_TRANSPORT\"",
+      "new": "        except ZeroDivisionError as exc:\n            raise StorageWriteError(\"PROVIDER_TRANSPORT\""
+    },
+    {
+      "label": "a merge fails when its branch stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "            with contextlib.suppress(StorageWriteError):\n                # Tidying up",
+      "new": "            with contextlib.nullcontext():\n                # Tidying up"
+    },
+    {
+      "label": "looking tells an unfinished withdrawal as ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            if _withdrawal_is_open(entry, review):\n                async with",
+      "new": "            if False:\n                async with"
+    },
+    {
+      "label": "a change drops an unfinished withdrawal",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            if _withdrawal_is_open(entry, current_review):",
+      "new": "            if False:"
+    },
+    {
+      "label": "a withdrawal is told as declined",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                # The reader ended it, not a maintainer.\n                review = None\n",
+      "new": ""
+    },
+    {
+      "label": "an unfinished withdrawal is told with its closed review",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            review, review_status = None, \"unknown\"\n",
+      "new": "            review_status = \"unknown\"\n"
+    },
+    {
+      "label": "a withdrawal is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        await _begin(entry, \"withdrawal\")\n",
+      "new": "        await _begin(entry, \"\")\n"
+    },
+    {
+      "label": "a change is not remembered before it is written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            await _begin(entry, \"change\")\n",
+      "new": "            await _begin(entry, \"\")\n"
+    },
+    {
+      "label": "the digest is trusted after a change that was not confirmed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        and not _unconfirmed(entry)\n",
+      "new": ""
+    },
+    {
+      "label": "a withdrawal is remembered after a new text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                    if key != \"unconfirmed\"\n",
+      "new": ""
+    },
+    {
+      "label": "a late copy of the first request opens a review again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            if _unconfirmed(existing) == \"withdrawal\":",
+      "new": "            if False:"
+    },
+    {
+      "label": "a review that was merged meanwhile is told as removed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if close_result == \"already-merged\":",
+      "new": "        if False:"
     }
   ]
 }

@@ -288,6 +288,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "                        : refused\n                            ? 'The service did not take the change",
       "new": "                        : true\n                            ? 'The service did not take the change"
+    },
+    {
+      "label": "a lost answer to a withdrawal is told as in review",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "title.textContent = unconfirmed || !refused ? 'Not confirmed' : before;",
+      "new": "title.textContent = unconfirmed ? 'Not confirmed' : before;"
+    },
+    {
+      "label": "a lost answer to a withdrawal is told as not done",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                                : refused\n                                    ? 'Contribution deletion",
+      "new": "                                : true\n                                    ? 'Contribution deletion"
+    },
+    {
+      "label": "a refused withdrawal is told as not known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "refused = status >= 400 && status < 500;\n                        title",
+      "new": "refused = false;\n                        title"
+    },
+    {
+      "label": "the title of a doubt stays after a look",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || title.textContent === 'Not confirmed') title",
+      "new": ") title"
     }
   ]
 }

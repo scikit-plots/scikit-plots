@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 
 from ......._hf_spaces_proxy._space import _server as proxy_app
 from ......._hf_spaces_proxy._space._utils import _storage as st
-from ......._hf_spaces_proxy._space._utils._contribution_ledger import MemoryContributionLedger
+from ......._hf_spaces_proxy._space._utils._contribution_ledger import MemoryContributionLedger, SQLiteContributionLedger
 
 DAY = 86_400
 TOKEN = "private-contribution-capability-" + "r" * 24
@@ -35,16 +35,33 @@ class GitHub:
     def __init__(self):
         self.branches = {"main": []}
         self.pulls = []
-        self.broken = ()  # beginnings of "METHOD path" that answer 503
+        # Beginnings of "METHOD path", and what becomes of such a request:
+        self.broken = ()  # it answers 503, and nothing is done
+        self.silent = ()  # no answer comes, and nothing is done
+        self.lost = ()  # it is done, and no answer comes
+        self.calls = []
+
+    def well(self):
+        self.broken = self.silent = self.lost = ()
 
     def __call__(self, request):
         path = request.url.path.replace("/repos/org/repo", "", 1)
         call = f"{request.method} {path}"
-        if any(call.startswith(one) for one in self.broken):
+        self.calls.append(call)
+        if call.startswith(tuple(self.broken)):
             return httpx.Response(503)
+        if call.startswith(tuple(self.silent)):
+            raise httpx.ReadTimeout("no answer", request=request)
+        answer = self.act(request, path, call)
+        if call.startswith(tuple(self.lost)):
+            raise httpx.ReadTimeout("no answer", request=request)
+        return answer
+
+    def act(self, request, path, call):
         body = json.loads(request.content or b"null")
         if call.startswith("GET /git/ref/heads/"):
-            return httpx.Response(200, json={"object": {"sha": "base"}})
+            there = path.removeprefix("/git/ref/heads/") in self.branches
+            return httpx.Response(200, json={"object": {"sha": "base"}}) if there else httpx.Response(404)
         if call == "POST /git/refs":
             name = body["ref"].removeprefix("refs/heads/")
             if name in self.branches:
@@ -66,9 +83,11 @@ class GitHub:
             self.pulls.append({"number": len(self.pulls) + 1, "state": "open", "merged_at": None,
                                "draft": False, "html_url": "", "head": {"ref": body["head"]}})
             return httpx.Response(201, json=self.pulls[-1])
-        found = re.fullmatch(r"/pulls/(\d+)", path)
+        found = re.fullmatch(r"/pulls/(\d+)(/merge)?", path)
         assert found, call
         pull = self.pulls[int(found[1]) - 1]
+        if found[2]:
+            body = {"state": "closed", "merged_at": "2026-12-25T00:00:00Z"}
         pull.update(body or {})
         return httpx.Response(200, json=pull)
 
@@ -180,6 +199,186 @@ def test_looking_and_withdrawing_open_nothing(github):
         assert client.delete(URL, headers=MINE).json()["status"] == "deleted"
         assert github.answers() == {}
         assert github.pulls == []
+
+
+FAULTS = ["broken", "silent", "lost"]
+
+
+@pytest.mark.parametrize("fault", FAULTS)
+@pytest.mark.parametrize("opened", ["broken", "silent"])
+def test_a_branch_without_a_review_is_removed_too(github, opened, fault):
+    # The branch was made and written, and then the review was not opened. No
+    # maintainer sees such a branch, so only the reader can have it removed.
+    with TestClient(proxy_app.app) as client:
+        setattr(github, opened, ("POST /pulls",))
+        assert client.post("/v1/contribute", headers=_identity(), json=_text("My phone is 555 0100")).status_code == 503
+        assert github.answers() == {BRANCH: ["My phone is 555 0100"]}
+        github.well()
+        setattr(github, fault, ("DELETE /git/",))
+        gone = client.delete(URL, headers=MINE)
+        if fault == "lost":  # It was done, and the service looks before it says so.
+            assert gone.json()["status"] == "deleted"
+        else:
+            assert gone.status_code == 503
+            assert client.get(URL, headers=MINE).json()["status"] == "quarantined"
+            github.well()
+            assert client.delete(URL, headers=MINE).json()["status"] == "deleted"
+        assert github.answers() == {}
+
+
+WITHDRAWN_WITH = ["GET /pulls", "PATCH /pulls/", "DELETE /git/", "GET /git/"]
+
+
+@pytest.mark.parametrize("next_step", ["withdraw", "look", "change"])
+@pytest.mark.parametrize("fault", FAULTS)
+@pytest.mark.parametrize("call", WITHDRAWN_WITH)
+def test_withdrawn_is_only_said_when_the_branch_is_gone(github, call, fault, next_step):
+    with TestClient(proxy_app.app) as client:
+        assert client.post("/v1/contribute", headers=_identity(), json=_text("My phone is 555 0100")).status_code == 200
+        # The branch is looked for only when its removal was not confirmed.
+        setattr(github, fault, (call, "DELETE /git/") if call == "GET /git/" else (call,))
+        said = client.delete(URL, headers=MINE)
+        assert said.status_code in {200, 503}, said.text
+        if said.status_code == 200:
+            assert github.answers() == {}
+            return
+        github.well()
+        # Whatever comes next: as long as the text is there, the receipt can withdraw it.
+        if next_step == "look":
+            told = client.get(URL, headers=MINE).json()
+            ended = told["status"] == "deleted" or told.get("reviewStatus") == "closed"
+            assert not (ended and github.answers()), told
+        if next_step == "change":
+            sent = client.put(URL, headers=MINE, json=_text("A clear answer"))
+            assert sent.status_code in {200, 409}, sent.text
+            if sent.status_code == 409:
+                assert github.answers() == {}
+            else:
+                assert github.answers()[BRANCH][-1] == "A clear answer"
+        assert client.delete(URL, headers=MINE).json()["status"] == "deleted"
+        assert github.answers() == {}
+        assert [one["state"] for one in github.pulls] == ["closed"]
+
+
+@pytest.fixture(params=["memory", "sqlite"])
+def ledger(request, github, monkeypatch, tmp_path):
+    """The ledger of the service: in its memory, and in a file."""
+    if request.param == "sqlite":
+        kept = SQLiteContributionLedger(str(tmp_path / "ledger.sqlite3"), max_pending_entries=10,
+                                        max_pending_bytes=10**6, max_receipts=20)
+        monkeypatch.setattr(proxy_app, "_CONTRIBUTION_LEDGER", kept)
+    return proxy_app._CONTRIBUTION_LEDGER
+
+
+@pytest.mark.parametrize("fault", ["broken", "silent"])
+def test_a_withdrawal_that_is_not_finished_ends_nothing(github, ledger, fault):
+    # The page drops the receipt when it hears that the review has ended.
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("My phone is 555 0100"))
+        setattr(github, fault, ("DELETE /git/",))
+        assert client.delete(URL, headers=MINE).status_code == 503
+        told = client.get(URL, headers=MINE).json()
+        assert (told["status"], told["reviewStatus"]) == ("quarantined", "unknown")
+        assert client.put(URL, headers=MINE, json=_text("two")).status_code == 503
+        assert github.answers() == {BRANCH: ["My phone is 555 0100"]}
+        github.well()
+        assert client.get(URL, headers=MINE).json()["status"] == "deleted"
+        assert github.answers() == {}
+
+
+def test_a_review_that_is_merged_meanwhile_is_not_told_as_removed(github, monkeypatch):
+    close = proxy_app._STORAGE.close_contribution_review
+
+    async def after_the_merge(*args, **more):
+        github.pulls[0].update({"state": "closed", "merged_at": "2026-12-25T00:00:00Z"})
+        return await close(*args, **more)
+
+    monkeypatch.setattr(proxy_app._STORAGE, "close_contribution_review", after_the_merge)
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("one"))
+        assert client.delete(URL, headers=MINE).status_code == 503
+        assert client.get(URL, headers=MINE).json()["status"] == "eligible"
+
+
+@pytest.mark.parametrize("provider", ["github", "gitlab", "bitbucket"])
+@pytest.mark.parametrize(("deleting", "looking", "gone"), [
+    (204, None, True), (404, 404, True), (404, 200, False), (422, 404, True), (403, 200, False),
+    (503, 404, True), (503, 200, False), (503, 503, False), (None, 404, True), (None, 200, False), (None, None, False)])
+def test_a_branch_is_gone_only_when_the_provider_says_so(monkeypatch, provider, deleting, looking, gone):
+    asked = []
+
+    def answers(request):
+        asked.append((request.method, request.url.path.rsplit("/", 1)[1]))
+        status = deleting if request.method == "DELETE" else looking
+        if status is None:
+            raise httpx.ReadTimeout("no answer", request=request)
+        return httpx.Response(status)
+
+    monkeypatch.setenv("REVIEW_TEXT_TOKEN", "server-only")
+    target = st.StorageTarget(id="one", label="one", provider=provider, role="primary",
+                              repo="org/repo", branch="main", token_env="REVIEW_TEXT_TOKEN")
+
+    async def play():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(answers)) as client:
+            await st.StorageCoordinator([target], client=client)._delete_review_branch(target, BRANCH)
+
+    if gone:
+        asyncio.run(play())
+    else:
+        with pytest.raises(st.StorageWriteError) as told:
+            asyncio.run(play())
+        assert told.value.transient
+    assert asked == [("DELETE", BRANCH)] + ([] if deleting == 204 else [("GET", BRANCH)])
+
+
+def test_a_new_text_takes_the_place_of_a_withdrawal_that_failed(github):
+    identity = _identity()
+    with TestClient(proxy_app.app) as client:
+        github.broken = ("POST /pulls",)
+        client.post("/v1/contribute", headers=identity, json=_text("one"))
+        github.broken = ("DELETE /git/",)
+        assert client.delete(URL, headers=MINE).status_code == 503
+        github.well()
+        # A copy of the first request that comes late is no new text.
+        assert client.post("/v1/contribute", headers=identity, json=_text("one")).status_code == 409
+        assert github.pulls == []
+        assert client.put(URL, headers=MINE, json=_text("one")).json()["reviewStatus"] == "open"
+        # A maintainer declines it: that is no withdrawal, and nothing is removed for it.
+        github.pulls[0]["state"] = "closed"
+        assert client.get(URL, headers=MINE).json()["reviewStatus"] == "closed"
+        assert github.answers() == {BRANCH: ["one"]}
+
+
+@pytest.mark.parametrize("place", ["the review", "the ledger"])
+def test_a_change_that_is_taken_back_leaves_the_review(github, ledger, monkeypatch, place):
+    # GitHub has written the change, and the service does not know it.
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("A clear answer"))
+        with monkeypatch.context() as patch:
+            if place == "the review":
+                github.lost = ("PUT /contents/",)
+            else:
+                async def fails(*_args, **_more):
+                    raise proxy_app.ContributionLedgerError("UNAVAILABLE")
+
+                patch.setattr(ledger, "replace_pending_payload", fails)
+            assert client.put(URL, headers=MINE, json=_text("My phone is 555 0100")).status_code == 503
+        github.well()
+        assert github.answers()[BRANCH][-1] == "My phone is 555 0100"
+        sent = client.put(URL, headers=MINE, json=_text("A clear answer"))
+        assert (sent.status_code, sent.json()["reviewUpdate"]) == (200, "updated")
+        assert github.answers()[BRANCH][-1] == "A clear answer"
+        # Now it is known again, and the same text makes no revision.
+        assert client.put(URL, headers=MINE, json=_text("A clear answer")).json()["reviewUpdate"] == "unchanged"
+
+
+def test_a_merge_counts_when_the_branch_is_not_removed(github, monkeypatch):
+    monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_TOKEN", "owner")
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("one"))
+        github.silent = ("DELETE /git/",)
+        done = client.post(f"{URL}/promote", headers={"Authorization": "Bearer owner"})
+        assert (done.status_code, done.json().get("status")) == (200, "eligible"), done.text
 
 
 def test_looking_finds_a_review_whose_opening_was_not_confirmed(github):

@@ -37302,7 +37302,7 @@
                             text.textContent = 'The service has it, but could not look at its review now. Check again later.';
                         } else {
                             if (state === 'quarantined') {
-                                if (res.status === 'outcome_unknown') title.textContent = 'Submitted for review';
+                                if (res.status === 'outcome_unknown' || title.textContent === 'Not confirmed') title.textContent = 'Submitted for review';
                                 res.status = state;
                                 res.reviewStatus = reviewState;
                                 _contributionSlotsOf(res.receiptId).forEach(function (slot) {
@@ -37379,12 +37379,15 @@
                                 'Check again in a minute. If it may have arrived before, send the removal request below to a maintainer.');
                             return;
                         }
-                        title.textContent = unconfirmed ? 'Not confirmed' : before;
-                        text.textContent = err && err.status === 409
+                        var status = Number(err && err.status) || 0, refused = status >= 400 && status < 500;
+                        title.textContent = unconfirmed || !refused ? 'Not confirmed' : before;
+                        text.textContent = status === 409
                             ? 'A review or withdrawal operation is already in progress; try again after it finishes.'
-                            : err && err.status === 404
+                            : status === 404
                                 ? 'No matching contribution receipt exists at this service.'
-                                : 'Contribution deletion/withdrawal could not be completed.';
+                                : refused
+                                    ? 'Contribution deletion/withdrawal could not be completed.'
+                                    : 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.';
                     }
                 });
             });

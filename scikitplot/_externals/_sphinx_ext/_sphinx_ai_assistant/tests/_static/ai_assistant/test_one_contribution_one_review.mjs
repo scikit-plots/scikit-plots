@@ -50,7 +50,7 @@ class Service {
   says(row, more = {}) {
     const review = this.repository.get(row.id);
     return this.reply(200, { status: row.state, receiptId: row.id, reviewMode: 'provider-pr', reviewProvider: 'test', reviewRevision: row.revision,
-      ...(review ? { reviewId: '7', reviewStatus: review.status } : {}), ...more });
+      ...(review && row.state === 'quarantined' ? { reviewId: '7', reviewStatus: review.status } : {}), ...more });
   }
   /** Bring the text of *row* into its review, and open that when there is none. */
   publish(row) {
@@ -544,12 +544,20 @@ for (const [what, status] of [['declined', 'closed'], ['accepted', 'merged']]) {
   service.will('slow', 'slow'); page.start(); await settled(); await page.minute(); await page.press('Delete pending / withdraw training use');
   t('while the service is asked to withdraw, the card does not say that it is still on its way', /^Withdrawing/.test(page.card()), page.card());
   await service.letGo(); service.will('offline'); await page.press('Delete pending / withdraw training use');
-  t('a withdrawal that did not arrive is told, and the receipt stays', /^Not confirmed.*could not be completed/.test(page.card()) && page.receipts().length === 1, page.card());
+  t('a withdrawal that did not arrive is told, and the receipt stays', /^Not confirmed.*not known whether it was withdrawn/.test(page.card()) && page.receipts().length === 1, page.card());
 }
 {
   const [service, page] = begin();
-  await page.start(); service.will('offline'); await page.press('Delete pending / withdraw training use');
-  t('and one that is in review keeps its title', /^Submitted for review.*could not be completed/.test(page.card()), page.card());
+  await page.start(); service.will(403); await page.press('Delete pending / withdraw training use');
+  t('one that was refused is in review as before', /^Submitted for review.*could not be completed/.test(page.card()) && page.receipts().length === 1, page.card());
+  service.will(503); await page.press('Delete pending / withdraw training use');
+  t('one that the service could not finish is not known, and the receipt stays', /^Not confirmed.*not known whether it was withdrawn/.test(page.card()) && page.receipts().length === 1, page.card());
+  await page.press('↻ Check status');
+  t('and when it is in review still, a look says so', /^Submitted for review.*IN REVIEW/.test(page.card()) && page.receipts().length === 1, page.card());
+  service.will('lost'); await page.press('Delete pending / withdraw training use');
+  t('one whose answer was lost is not told as in review', /^Not confirmed.*not known whether it was withdrawn/.test(page.card()) && same(service.states(), ['closed']), page.card());
+  await page.press('↻ Check status');
+  t('and a look says that it is gone', /DELETED/.test(page.card()) && !/NOT ACCEPTED/.test(page.card()) && page.receipts().length === 0, page.card());
 }
 
 // -- Every sentence is true -----------------------------------------------------
