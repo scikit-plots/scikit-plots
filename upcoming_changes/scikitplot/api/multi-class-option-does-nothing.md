@@ -3,6 +3,7 @@ title: "api: the option multi_class changes only the title of the legend"
 status: open
 kind: "bug"
 area: "scikitplot/api"
+decision: "Remove the option multi_class, which changes nothing today, or give it a meaning?"
 discovered_during: "A run of every public plot, read from what is drawn, on main 0942e9e (2026-12-25)"
 release_note: "required"
 towncrier_section: "scikitplot.api"
@@ -104,7 +105,7 @@ An option that does what its text says, or no option.
 
 ## Proposed direction
 
-Remove the option and its text in all three docstrings, with a release note. This is a change of the public interface, so say it in the plan.
+This changes the public interface, so the maintainer decides first. The proposal is to remove the option and its text in all three docstrings, with a release note.
 
 ## Verification / acceptance criteria
 
