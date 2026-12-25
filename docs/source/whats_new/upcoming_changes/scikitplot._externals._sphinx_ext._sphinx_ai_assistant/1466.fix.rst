@@ -1,0 +1,3 @@
+- A rating that did not arrive, or that you did not want to send, says so and can be sent
+  later: also after a reload, and also when all ratings are sent by themselves. It looked
+  like one that was sent. A rating that was accepted is not offered a second time.
