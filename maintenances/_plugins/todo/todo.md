@@ -392,8 +392,6 @@ verbatim under `../_maintenance/history/` (created with the first one).
 - A mark names the lines of a change and those around them, not its commit: #1471 kept its name in a rebase.
 - No votes: a fault ends only by a decision, or by the look of a chat that knew it (an answer can come late).
 - Nobody is sent to the branch of another by itself: a repair or an unfinished draft needs a named chat.
-- `Made by:` and `Repaired by:` are two lines, so a reader sees who did what. For the program both are the same:
-  neither checks the change. Only a repairer is no maker: then nobody is known, and nothing can be merged.
 
 ### Verification
 - `test_many_chats.py` (`MANY_CHATS_PLAYS=1500` plays more worlds) and `mutations/maint_many_chats.json`.
