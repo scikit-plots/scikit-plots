@@ -6780,8 +6780,9 @@
      * part, or something of theirs is lost or may get lost. A screen reader says it at once.
      *
      * @param {string} message
+     * @returns {HTMLElement}  The message, for whoever wants to take it away sooner.
      */
-    function showProblem(message) { _showMessage(message, true); }
+    function showProblem(message) { return _showMessage(message, true); }
 
     /** Only for the two above: at a call, a bare true or false does not say what it means. */
     function _showMessage(message, isProblem, duration) {
@@ -6803,6 +6804,7 @@
             el.classList.remove('show');
             setTimeout(function () { el.remove(); }, 300);
         }, duration || _notificationDuration(message));
+        return el;
     }
 
     /**
@@ -8874,13 +8876,6 @@
         };
     }
 
-    async function _deriveOperationManagement(envelope, purpose) {
-        void purpose;
-        if (!envelope || !/^[0-9a-f]{32}$/i.test(String(envelope.resourceId || '')) ||
-                typeof envelope.managementToken !== 'string' || envelope.managementToken.length < 32) return null;
-        return { resourceId: envelope.resourceId, managementToken: envelope.managementToken };
-    }
-
     function _safeUrlForLog(url) {
         try {
             var parsed = new URL(String(url || ''), (typeof location !== 'undefined' ? location.href : undefined));
@@ -8919,6 +8914,7 @@
         try {
             var method = String(opts.method || 'POST').toUpperCase();
             var fetchOptions = { method: method, headers: headers, keepalive: keepalive };
+            if (opts.signal) fetchOptions.signal = opts.signal;
             if (method !== 'GET' && method !== 'HEAD') fetchOptions.body = payload;
             _fetch(url, fetchOptions).then(async function (r) {
                 if (r.ok) {
@@ -9577,15 +9573,16 @@
      * @param {Object}   payload   Contribution payload (schemaVersion 4, versioned consent).
      * @param {Function} onSuccess Called with {contributed, rows} on success.
      * @param {Function} onError   Called with {status, message} on failure.
+     * @param {AbortSignal} [signal]  Stops the request.
      * @returns {void}
      *
      * @remarks
      * Developer: No auth token — the HF proxy uses its own HF_TOKEN server-side.
      * keepalive:false because the UI shows a spinner and must receive the response.
      */
-    function _postTrainingContribution(url, payload, envelope, onSuccess, onError) {
+    function _postTrainingContribution(url, payload, envelope, onSuccess, onError, signal) {
         _remotePost(url, '', payload, {
-            keepalive: false,
+            keepalive: false, signal: signal,
             headers: _operationHeaders(envelope),
             onSuccess: function (res) {
                 res = res && typeof res === 'object' ? res : {};
@@ -9599,13 +9596,13 @@
     }
 
     /** Replace an existing pending review using its participant capability. */
-    function _putTrainingContribution(url, payload, receipt, onSuccess, onError) {
+    function _putTrainingContribution(url, payload, receipt, onSuccess, onError, signal) {
         if (!(receipt && receipt.receiptId && receipt.deleteToken)) {
             if (typeof onError === 'function') onError({ status: 0, message: 'Missing contribution management capability' });
             return;
         }
         _remotePost(url.replace(/\/$/, '') + '/' + encodeURIComponent(receipt.receiptId), '', payload, {
-            method: 'PUT', keepalive: false,
+            method: 'PUT', keepalive: false, signal: signal,
             headers: { 'X-Contribution-Delete-Token': receipt.deleteToken },
             onSuccess: function (res) {
                 res = res && typeof res === 'object' ? res : {};
@@ -10001,12 +9998,22 @@
     var _CONTRIBUTION_MAX_RECORDS = 100;
     var _CONTRIBUTION_MAX_MESSAGES = 100;
     var _CONTRIBUTION_MAX_MESSAGE_CHARS = 100000;
+    var _CONTRIBUTION_TIMEOUT_MS = 60 * 1000;
     var _ACTIVE_CONTRIBUTION_REVIEW_KEY = 'ai-assistant-active-contribution-review-v1';
     var _activeContributionReviewMemory = {};
+    /** What is being sent now, by receipt. A later request about the same one stops it. */
+    var _contributionsOnTheirWay = Object.create(null);
 
+    /**
+     * Where the receipt of a contribution is kept: under its chat and what was
+     * chosen of it. An answer is known by the time it was given: another version of
+     * it has the same number.
+     */
     function _contributionReviewSlot(scope, answerIndex) {
-        var ai = Number.isInteger(answerIndex) ? String(answerIndex) : '-';
-        return _getConversationId() + '|' + String(scope || 'conversation') + '|' + ai;
+        if (scope !== 'qa') return _getConversationId() + '|' + (scope === 'rated' ? scope : 'conversation') + '|-';
+        var answer = _transcript.filter(function (entry) { return entry.role !== 'user'; })[answerIndex];
+        return _getConversationId() + '|qa|' + (Number.isInteger(answerIndex) ? answerIndex : '-') +
+            (answer && answer.ts ? '|' + answer.ts : '');
     }
 
     function _readActiveContributionReviews() {
@@ -10023,8 +10030,8 @@
         return out;
     }
 
-    function _activeContributionReview(scope, answerIndex, endpoint) {
-        var slot = _contributionReviewSlot(scope, answerIndex);
+    /** The receipt of *slot* at this service: of a review, or `outcome_unknown`. */
+    function _activeContributionReview(slot, endpoint) {
         var item = _readActiveContributionReviews()[slot];
         if (!item || typeof item !== 'object') return null;
         if (!/^[0-9a-f]{32}$/i.test(String(item.receiptId || ''))) return null;
@@ -10033,9 +10040,8 @@
         return item;
     }
 
-    function _rememberActiveContributionReview(res, endpoint, scope, answerIndex) {
+    function _rememberActiveContributionReview(slot, res, endpoint) {
         if (!(res && res.receiptId && res.deleteToken)) return;
-        var slot = _contributionReviewSlot(scope, answerIndex);
         var item = {
             receiptId: String(res.receiptId),
             deleteToken: String(res.deleteToken),
@@ -10050,8 +10056,10 @@
             expiresAt: res.expiresAt || null,
             savedAt: Date.now()
         };
+        // Its identity, to hand it in again, and what the service said of it last.
+        if (item.status === 'outcome_unknown') { item.envelope = res.envelope; item.known = String(res.known || ''); }
         _activeContributionReviewMemory[slot] = item;
-        if (!_persistEnabled()) return;
+        if (!_persistEnabled()) { item.onlyHere = true; return; }
         var all = _readActiveContributionReviews();
         all[slot] = item;
         // Bounded tab-local state: one active review per logical conversation scope.
@@ -10060,7 +10068,51 @@
             keys.sort(function (a, b) { return Number(all[a].savedAt || 0) - Number(all[b].savedAt || 0); });
             keys.slice(0, keys.length - 24).forEach(function (key) { delete all[key]; });
         }
-        _ssSet(_ACTIVE_CONTRIBUTION_REVIEW_KEY, JSON.stringify(all));
+        // A tab without room keeps nothing. The sheet says so.
+        delete item.onlyHere;
+        if (!_ssSet(_ACTIVE_CONTRIBUTION_REVIEW_KEY, JSON.stringify(all))) item.onlyHere = true;
+    }
+
+    /** Keep what the service said of a contribution whose review is not confirmed. */
+    function _noteContribution(receiptId, known) {
+        var all = _readActiveContributionReviews();
+        _contributionSlotsOf(receiptId).forEach(function (slot) {
+            if (all[slot].status === 'outcome_unknown') {
+                _rememberActiveContributionReview(slot, Object.assign({}, all[slot], { known: known }), all[slot].endpoint);
+            }
+        });
+    }
+
+    /**
+     * Where a contribution is whose review is not confirmed: the same words in the
+     * card, in "Activity" and beside the button.
+     *
+     * @returns {{title: string, text: string, next: string}}  *next* is for the chat
+     *     that it belongs to, where it can be sent again.
+     */
+    function _contributionWhereabouts(item) {
+        if (_contributionsOnTheirWay[item.receiptId]) {
+            return { title: 'On its way', text: 'No answer has come yet.', next: 'You can wait, send it again or withdraw it.' };
+        }
+        if (item.known === 'absent') {
+            return { title: 'Not at the service', text: 'The service did not have it when it was last asked.', next: '“Send again” hands it in.' };
+        }
+        if (item.known === 'not-open') {
+            return { title: 'Not in review yet', text: 'The service has it, but had not opened its review when it was last asked.', next: '“Send again” opens it.' };
+        }
+        if (item.known === 'held') {
+            return { title: 'Not confirmed', text: 'The service has it, but could not look for its review.', next: '“Check status” asks again.' };
+        }
+        return { title: 'Not confirmed', text: 'It is not known whether it has arrived.', next: '“Check status” asks the service.' };
+    }
+
+    /** Stop what is being sent under a receipt. Returns whether there was something. */
+    function _stopContribution(receiptId) {
+        var way = _contributionsOnTheirWay[receiptId];
+        if (!way) return false;
+        delete _contributionsOnTheirWay[receiptId];
+        way.stop();
+        return true;
     }
 
     function _forgetActiveContributionReviewSlot(slot) {
@@ -10080,8 +10132,14 @@
         return existed;
     }
 
-    function _forgetActiveContributionReview(scope, answerIndex) {
-        return _forgetActiveContributionReviewSlot(_contributionReviewSlot(scope, answerIndex));
+    /** The slots that hold a receipt: one, or none for a receipt that was loaded. */
+    function _contributionSlotsOf(receiptId) {
+        var all = _readActiveContributionReviews();
+        return Object.keys(all).filter(function (slot) { return all[slot] && all[slot].receiptId === receiptId; });
+    }
+
+    function _forgetActiveContributionReview(receiptId) {
+        _contributionSlotsOf(receiptId).forEach(function (slot) { _forgetActiveContributionReviewSlot(slot); });
     }
 
     function _forgetAllActiveContributionReviews() {
@@ -10089,6 +10147,85 @@
         _activeContributionReviewMemory = {};
         try { _ssSet(_ACTIVE_CONTRIBUTION_REVIEW_KEY, '{}'); } catch (_) {}
         return count;
+    }
+
+    /**
+     * Send the content of *slot*, and keep what is known about its review.
+     *
+     * The receipt is kept before the first request leaves. A lost answer or another
+     * chat cannot lose it, and what is sent later goes to the same review. Whether a
+     * request without an answer has arrived, a change finds out: 404 says that the
+     * service has nothing under this identity, and only then it is handed in again,
+     * with the same identity. The service takes an identity once, so the first
+     * request makes no second review either, however late it comes.
+     *
+     * What is being sent for the same receipt is stopped first. Otherwise an older
+     * text could arrive after a newer one, or after the reader has withdrawn it.
+     *
+     * @returns {Promise<{change: boolean, res: Object=, status: number=}|{stopped: true}|null>}
+     *     The answer, or the status it failed with (0: there was none), and whether that
+     *     was to a change of a review. It comes whenever it comes; how long a reader waits
+     *     is not decided here. `stopped`: a later request took over. null: this browser
+     *     cannot make an identity, and nothing was sent.
+     */
+    async function _deliverContribution(slot, endpoint, payload) {
+        var url = endpoint.replace(/\/$/, ''), receipt = _activeContributionReview(slot, endpoint);
+        var unknown = !!receipt && receipt.status === 'outcome_unknown', isNew = false, absent = false, answer = null;
+        var way = { request: null, stopped: false, stop: function () {
+            way.stopped = true;
+            if (way.request) way.request.abort();
+        } };
+        function take() {
+            _stopContribution(receipt.receiptId);
+            _contributionsOnTheirWay[receipt.receiptId] = way;
+        }
+        function leave() {
+            if (_contributionsOnTheirWay[receipt.receiptId] === way) delete _contributionsOnTheirWay[receipt.receiptId];
+        }
+        function send(change) {
+            if (way.stopped) return { change: change, status: 0 };
+            way.request = new AbortController();
+            return new Promise(function (resolve) {
+                function done(res) {
+                    // A review that was closed or merged is told in the same way as an open one.
+                    resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });
+                }
+                function failed(err) { resolve({ change: change, status: Number(err && err.status) || 0 }); }
+                if (change) _putTrainingContribution(url, payload, receipt, done, failed, way.request.signal);
+                else _postTrainingContribution(url, payload, receipt.envelope, done, failed, way.request.signal);
+            });
+        }
+        if (receipt) { take(); answer = await send(true); }
+        if (unknown && answer.status === 404) {
+            answer = await send(false);
+            // It has arrived just now, its review has ended, or its identity is too old for the service.
+            if (answer.status === 409) answer = await send(true);
+            else absent = true;
+        }
+        if (!way.stopped && (!receipt || (unknown && answer.change && answer.status === 404))) {
+            if (receipt) leave();
+            var envelope = await _newOperationEnvelope();
+            if (!envelope) return null;
+            isNew = true;
+            receipt = { receiptId: envelope.resourceId, deleteToken: envelope.managementToken,
+                status: 'outcome_unknown', envelope: envelope };
+            _rememberActiveContributionReview(slot, receipt, endpoint);
+            take();
+            answer = await send(false);
+        }
+        if (way.stopped) return { stopped: true };
+        leave();
+        if (answer.res && answer.res.status === 'quarantined') {
+            if (!answer.res.receiptId) answer.res.receiptId = receipt.receiptId;
+            _rememberActiveContributionReview(slot, answer.res, endpoint);
+        } else if (answer.res || (answer.change ? [404, 409, 410].indexOf(answer.status) >= 0
+                : isNew && answer.status >= 400 && answer.status < 500)) {
+            // The review has ended, or the service did not take this one: nothing is left to go on with.
+            _forgetActiveContributionReviewSlot(slot);
+        } else {
+            _noteContribution(receipt.receiptId, absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
+        }
+        return answer;
     }
 
     /** Resolve the active dataset-contribution endpoint without UI ownership. */
@@ -35671,8 +35808,14 @@
         var contributionContentOptions = _reviewContentPreset('contribution', contributionContentPreset);
         var contributionContentControl = null;
         var preparedPayload = null;
-        var pendingContributionOperation = null;
         var scopeButtons = Object.create(null);
+        // The slot that `result` speaks of, and those whose button waits for an answer.
+        var shownSlot = '';
+        var slotsOnTheirWay = new Map();
+        // The message that sends the reader here. It would lie on the tab that it names.
+        var wayBack = null;
+
+        function _selectedSlot() { return _contributionReviewSlot(selectedScope, context.answerIndex); }
 
         function _scopeButton(key, title, desc) {
             var btn = document.createElement('button');
@@ -35760,6 +35903,8 @@
                 contributionContentPreset = preset;
                 contributionContentOptions = options;
                 preparedPayload = null;
+                // The reader has agreed to what was ticked before.
+                consentCheck.checked = false;
                 _refresh(true);
             }
         );
@@ -35974,7 +36119,7 @@
         continuity.className = 'ai-assistant-panel-contribution-continuity';
         continuity.setAttribute('role', 'status');
         var continuityStrong = document.createElement('strong');
-        continuityStrong.textContent = 'One review per conversation';
+        continuityStrong.textContent = 'Each choice has its own review';
         var continuityText = document.createElement('span');
         continuity.appendChild(continuityStrong);
         continuity.appendChild(continuityText);
@@ -36629,21 +36774,25 @@
             var title = document.createElement('strong');
             title.textContent = kind;
             var meta = document.createElement('span');
-            meta.textContent = (item.reviewProvider || 'provider') + (item.reviewId ? ' #' + item.reviewId : '') + ' · revision ' + Math.max(1, Number(item.reviewRevision) || 1);
+            var where = kind !== 'Feedback' && (item.status === 'outcome_unknown' || _contributionsOnTheirWay[item.receiptId])
+                ? _contributionWhereabouts(item) : null;
+            meta.textContent = where ? where.title + ' · ' + where.text
+                : (item.reviewProvider || 'provider') + (item.reviewId ? ' #' + item.reviewId : '') + ' · revision ' + Math.max(1, Number(item.reviewRevision) || 1);
             var path = document.createElement('small');
-            path.textContent = item.reviewPath || 'Private management receipt remembered in this tab';
+            path.textContent = item.reviewPath || (item.onlyHere ? 'Private management receipt remembered on this page only' : 'Private management receipt remembered in this tab');
             card.appendChild(title); card.appendChild(meta); card.appendChild(path);
             var actions = document.createElement('div');
             actions.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-feedback-activity-actions';
             var manage = _feedbackWorkspaceButton('Manage');
             manage.addEventListener('click', function () {
                 var prefix = _getConversationId() + '|';
-                if (String(slot).indexOf(prefix) !== 0) {
-                    showProblem('This receipt belongs to an earlier conversation in this tab. Forget it here if you no longer need the private management capability, or use its separately saved receipt if management is still required.');
-                    return;
-                }
+                var ofThisChat = String(slot).indexOf(prefix) === 0;
                 var suffix = String(slot).slice(prefix.length);
                 if (kind === 'Feedback') {
+                    if (!ofThisChat) {
+                        showProblem('This receipt belongs to an earlier conversation in this tab. Forget it here if you no longer need the private management capability, or use its separately saved receipt if management is still required.');
+                        return;
+                    }
                     var parts = suffix.split('|');
                     var ai = Number(parts[1]);
                     if (parts[0] !== 'feedback' || !Number.isInteger(ai)) return;
@@ -36654,13 +36803,22 @@
                     _setWorkspaceTab('feedback');
                     return;
                 }
-                var cparts = suffix.split('|');
-                selectedScope = cparts[0] === 'qa' || cparts[0] === 'rated' ? cparts[0] : 'conversation';
-                var cai = Number(cparts[1]);
-                context.answerIndex = Number.isInteger(cai) && cai >= 0 ? cai : null;
-                preparedPayload = null;
+                if (ofThisChat) {
+                    var cparts = suffix.split('|');
+                    selectedScope = cparts[0] === 'qa' || cparts[0] === 'rated' ? cparts[0] : 'conversation';
+                    if (selectedScope === 'qa') context.answerIndex = Number(cparts[1]);
+                }
+                result.textContent = '';
                 _refresh(true);
                 _setWorkspaceTab('contribution');
+                var endpoint = _resolveContributionEndpoint();
+                if (item.endpoint !== _safeUrlForLog(endpoint)) {
+                    result.textContent = 'This receipt belongs to a different contribution service. Open the original site/service to manage it.';
+                } else if (slot !== _selectedSlot()) {
+                    // Of another chat, or of another version of the answer.
+                    _renderLoadedReceipt(item, endpoint);
+                }
+                result.scrollIntoView({ block: 'nearest' });
             });
             actions.appendChild(manage);
 
@@ -36671,12 +36829,19 @@
             _armActivityForget(forget, 'Confirm forget', function () {
                 if (kind === 'Feedback') _forgetActiveFeedbackReviewSlot(slot);
                 else _forgetActiveContributionReviewSlot(slot);
-                _refreshActivityWorkspace();
+                _afterForget();
                 showNotification('Forgot the tab-local ' + (kind === 'Feedback' ? 'feedback review' : 'dataset contribution') + ' receipt. Remote data and provider review state were not changed.');
             });
             actions.appendChild(forget);
             card.appendChild(actions);
             return card;
+        }
+
+        /** Neither the list nor the button and the card know a forgotten receipt. */
+        function _afterForget() {
+            _refreshActivityWorkspace();
+            result.textContent = '';
+            _refresh(false);
         }
 
         function _attachActivityForgetAll(section, kind, count, onForgetAll) {
@@ -36690,7 +36855,7 @@
             head.appendChild(button);
             _armActivityForget(button, 'Confirm all', function () {
                 var removed = typeof onForgetAll === 'function' ? Number(onForgetAll()) || 0 : 0;
-                _refreshActivityWorkspace();
+                _afterForget();
                 showNotification('Forgot ' + removed + ' tracked ' + kind + ' from this tab. No remote data was changed.');
             });
         }
@@ -36767,6 +36932,12 @@
 
         function _refresh(rebuildPayload) {
             var endpoint = _resolveContributionEndpoint();
+            var slot = endpoint ? _selectedSlot() : '';
+            if (slot !== shownSlot) {
+                // Another choice or another chat. The reader has agreed to what stood here before.
+                consentCheck.checked = false;
+                rebuildPayload = true;
+            }
             endpointNote.textContent = endpoint
                 ? 'Dataset contribution endpoint is configured. Content is not sent until you review and submit.'
                 : 'Dataset contribution endpoint is not configured.';
@@ -36802,14 +36973,20 @@
                 summary.textContent = '1 Q&A record · ' + _formatByteSize(bytes);
             }
 
-            var activeReview = endpoint
-                ? _activeContributionReview(selectedScope, context.answerIndex, endpoint)
-                : null;
-            submit.textContent = activeReview ? 'Update existing review' : 'Submit for review';
+            var onItsWay = slotsOnTheirWay.has(slot);
+            var activeReview = slot ? _activeContributionReview(slot, endpoint) : null;
+            var unknown = !!activeReview && activeReview.status === 'outcome_unknown';
+            submit.textContent = unknown || !activeReview
+                ? (onItsWay ? 'Submitting…' : unknown ? 'Send again' : 'Submit for review')
+                : (onItsWay ? 'Updating review…' : 'Update existing review');
             continuity.dataset.active = activeReview ? 'true' : 'false';
-            continuityText.textContent = activeReview
-                ? (' This tab remembers revision ' + Math.max(1, Number(activeReview.reviewRevision) || 1) + '. Changed reviewed content updates the same repository review; identical content creates no new commit.')
-                : ' Repeated submissions from this conversation are linked in this tab so reviewers receive one evolving PR/MR instead of duplicates.';
+            // Where nothing can be kept, a reload ends the right to withdraw.
+            var keeper = activeReview && activeReview.onlyHere ? 'Only this page' : 'This tab';
+            continuityText.textContent = !activeReview ? ' What you send again from here goes to the same review.'
+                : (unknown ? ' ' + _contributionWhereabouts(activeReview).text + ' Sending it again makes no second review.'
+                    : ' ' + keeper + ' remembers revision ' + Math.max(1, Number(activeReview.reviewRevision) || 1) +
+                        '. A changed text goes to the same review; the same text changes nothing.') +
+                    (activeReview.onlyHere ? ' The tab keeps nothing or is full: save the private receipt below, or you cannot withdraw it after you leave this page.' : '');
 
             var tooLarge = bytes > _CONTRIBUTION_MAX_CLIENT_BYTES;
             var validationError = payload ? _validateDatasetContributionPayload(payload) : '';
@@ -36819,7 +36996,7 @@
             } else {
                 delete summary.dataset.error;
             }
-            submit.disabled = !consentCheck.checked || !payload || !endpoint || tooLarge || !!validationError;
+            submit.disabled = onItsWay || !consentCheck.checked || !payload || !endpoint || tooLarge || !!validationError;
             inspectBtn.disabled = !payload;
             savedStructureBtn.disabled = !payload;
             copyPayloadBtn.disabled = !payload;
@@ -36827,21 +37004,12 @@
             _renderPayloadCode(preview, payload ? _readableJsonl(_contributionSavedJsonStructure(payload)) : '');
             _renderPayloadCode(savedStructurePreview, payload ? JSON.stringify(payload, null, 2) : '');
             _syncContributionPreviewDensity();
-            // Closing/reopening the panel must not hide an authority the tab still owns.
-            // Rehydrate the management actions whenever this logical conversation has
-            // an active receipt but the result card was cleared by sheet/context reset.
-            if (activeReview && !result.firstChild) {
-                _renderReceipt({
-                    status: 'quarantined',
-                    receiptId: activeReview.receiptId,
-                    deleteToken: activeReview.deleteToken,
-                    expiresAt: activeReview.expiresAt || null,
-                    reviewMode: activeReview.reviewMode || 'provider-pr',
-                    reviewProvider: activeReview.reviewProvider || '',
-                    reviewId: activeReview.reviewId || '',
-                    reviewPath: activeReview.reviewPath || '',
-                    reviewRevision: activeReview.reviewRevision || 1
-                }, endpoint);
+            // Closing/reopening the panel must not hide an authority the tab still owns,
+            // and the card of one selection must not stand below another one.
+            if (shownSlot !== slot || !result.firstChild) {
+                shownSlot = slot;
+                result.textContent = onItsWay ? 'Submitting reviewed contribution…' : '';
+                if (activeReview && !onItsWay) _renderReceipt(Object.assign({}, activeReview), endpoint);
             }
         }
 
@@ -36976,11 +37144,23 @@
             return true;
         }
 
-        function _renderReceipt(res, endpoint) {
+        /**
+         * The card of a receipt that the reader brought. It is no place for new content.
+         * What the tab knows about it counts more than what was saved.
+         */
+        function _renderLoadedReceipt(saved, endpoint) {
+            var held = _contributionSlotsOf(saved.receiptId)[0];
+            _renderReceipt(Object.assign({}, held ? _readActiveContributionReviews()[held] : saved), endpoint,
+                !held || held !== _selectedSlot());
+        }
+
+        /** The card of a receipt. *loaded*: it is not the one of what is selected. */
+        function _renderReceipt(res, endpoint, loaded) {
             result.textContent = '';
             var title = document.createElement('strong');
             var providerReview = !!(res && res.status === 'quarantined' && res.reviewMode === 'provider-pr');
             var updateKind = String(res && res.reviewUpdate || '');
+            var unconfirmed = !!(res && res.status === 'outcome_unknown');
             var revision = Math.max(1, Number(res && res.reviewRevision) || 1);
             title.textContent = updateKind === 'updated'
                 ? 'Review updated'
@@ -36988,7 +37168,7 @@
                     ? 'Already in review · no changes'
                     : res && res.status === 'quarantined'
                         ? 'Submitted for review'
-                        : (res && res.status === 'outcome_unknown' ? 'Outcome unknown' : 'Contribution management');
+                        : 'Contribution management';
             var text = document.createElement('p');
             text.textContent = updateKind === 'updated'
                 ? ('Status: IN REVIEW · revision ' + revision + ' updated in the same ' + String(res.reviewProvider || 'repository') + ' review thread. No duplicate review was opened.')
@@ -36998,15 +37178,27 @@
                         ? ('Status: IN REVIEW · revision ' + revision + ' queued in the ' + String(res.reviewProvider || 'repository') + ' review workflow; not training-eligible unless merged into the canonical branch.')
                         : res && res.status === 'quarantined'
                             ? 'Status: QUARANTINED · not training-eligible until an authorized review promotes it.'
-                        : res && res.status === 'outcome_unknown'
-                            ? 'The request may have reached the server. The recovery capability below resolves the deterministic receipt without resubmitting content.'
-                            : 'Management capability loaded. Check status before acting if this receipt was imported.';
-            result.appendChild(title); result.appendChild(text);
-            if (!(res && res.receiptId && res.deleteToken)) return;
-            if (res.status === 'quarantined' && res.status !== 'outcome_unknown') {
-                _rememberActiveContributionReview(res, endpoint, selectedScope, context.answerIndex);
+                        : 'Management capability loaded. Check status before acting if this receipt was imported.';
+            /** Say where it is, and what the reader can do: *last*, or what fits that place. *first* comes before. */
+            function sayWhere(first, last) {
+                var where = _contributionWhereabouts(res);
+                title.textContent = where.title;
+                text.textContent = (first ? first + ' ' : '') + where.text + (last ? ' ' + last : loaded ? '' : ' ' + where.next);
+            }
+            if (unconfirmed) sayWhere('');
+            if (loaded) {
+                if (!unconfirmed) { title.textContent = 'Contribution management'; text.textContent = ''; }
+                text.textContent = (text.textContent + ' This receipt is not for what is selected above. You can check it and withdraw it here. New content never goes into it.').trim();
+            }
+            /** The service has said something about one that is not confirmed. */
+            function learn(known, first, last) {
+                res.known = known;
+                _noteContribution(res.receiptId, known);
+                sayWhere(first, last);
                 _refresh(false);
             }
+            result.appendChild(title); result.appendChild(text);
+            if (!(res && res.receiptId && res.deleteToken)) return;
 
             var supportRef = document.createElement('div');
             supportRef.className = 'ai-assistant-panel-contribution-support-ref';
@@ -37090,10 +37282,12 @@
                         if (lifecycle && lifecycle.reviewPath) res.reviewPath = String(lifecycle.reviewPath);
                         res.reviewRevision = liveRevision;
                         if (state === 'eligible' || reviewState === 'merged') {
-                            _forgetActiveContributionReview(selectedScope, context.answerIndex);
+                            _forgetActiveContributionReview(res.receiptId);
+                            title.textContent = 'Accepted';
                             text.textContent = 'Status: APPROVED · revision ' + liveRevision + ' merged into the canonical training-eligible branch. Local tracking was cleared because this review is no longer pending.';
                         } else if (_reviewTrackingTerminal(state, reviewState)) {
-                            _forgetActiveContributionReview(selectedScope, context.answerIndex);
+                            _forgetActiveContributionReview(res.receiptId);
+                            title.textContent = 'No longer in review';
                             if (state === 'rejected' || state === 'closed' || reviewState === 'closed' || reviewState === 'rejected') {
                                 text.textContent = 'Status: NOT ACCEPTED · the repository review was closed without merge. Local tracking was cleared because no active review remains.';
                             } else if (state === 'deleted' || state === 'withdrawn') {
@@ -37101,22 +37295,36 @@
                             } else {
                                 text.textContent = 'Status: NOT ACTIVE · the repository review is expired, deleted, or otherwise no longer manageable. Local tracking was cleared.';
                             }
-                        } else if (state === 'quarantined' && lifecycle && lifecycle.reviewMode === 'provider-pr') {
-                            res.reviewRevision = liveRevision;
-                            res.status = state;
-                            res.reviewStatus = reviewState;
-                            _rememberActiveContributionReview(res, endpoint, selectedScope, context.answerIndex);
-                            text.textContent = 'Status: IN REVIEW · revision ' + liveRevision + ' awaiting maintainer merge or close in the repository review UI.';
+                        } else if (unconfirmed && res.status === 'outcome_unknown' && (reviewState === 'not-open' || (reviewState === 'unknown' && !lifecycle.reviewId))) {
+                            learn(reviewState === 'not-open' ? 'not-open' : 'held');
+                            return;
+                        } else if (reviewState === 'unknown') {
+                            text.textContent = 'The service has it, but could not look at its review now. Check again later.';
                         } else {
-                            text.textContent = 'Status: ' + state.toUpperCase() + '.';
+                            if (state === 'quarantined') {
+                                if (res.status === 'outcome_unknown' || title.textContent === 'Not confirmed') title.textContent = 'Submitted for review';
+                                res.status = state;
+                                res.reviewStatus = reviewState;
+                                _contributionSlotsOf(res.receiptId).forEach(function (slot) {
+                                    _rememberActiveContributionReview(slot, res, endpoint);
+                                });
+                            }
+                            text.textContent = state === 'quarantined' && lifecycle.reviewMode === 'provider-pr'
+                                ? 'Status: IN REVIEW · revision ' + liveRevision + ' awaiting maintainer merge or close in the repository review UI.'
+                                : 'Status: ' + state.toUpperCase() + '.';
                         }
                         _refresh(false);
                     },
                     onError: function (err) {
                         check.disabled = false;
                         var status = Number(err && err.status) || 0;
+                        if (status === 404 && res.status === 'outcome_unknown') {
+                            var coming = !!_contributionsOnTheirWay[res.receiptId];
+                            learn(coming ? '' : 'absent', coming ? 'The service does not have it yet.' : '');
+                            return;
+                        }
                         if (status === 404 || status === 410) {
-                            _forgetActiveContributionReview(selectedScope, context.answerIndex);
+                            _forgetActiveContributionReview(res.receiptId);
                             _refresh(false);
                             text.textContent = 'This contribution receipt or provider review is no longer available. Local tracking was cleared; no remote deletion was attempted.';
                             return;
@@ -37134,21 +37342,29 @@
             );
             manage.addEventListener('click', function () {
                 manage.disabled = true;
+                // What has not arrived must not arrive after the withdrawal.
+                var stopped = _stopContribution(res.receiptId), before = title.textContent;
+                title.textContent = 'Withdrawing…';
+                text.textContent = 'The service is asked to remove it.';
                 _remotePost(endpoint.replace(/\/$/, '') + '/' + encodeURIComponent(res.receiptId), '', {}, {
                     method: 'DELETE', keepalive: false,
                     headers: { 'X-Contribution-Delete-Token': res.deleteToken },
                     onSuccess: function (lifecycle) {
                         if (lifecycle && lifecycle.status === 'deleted') {
-                            _forgetActiveContributionReview(selectedScope, context.answerIndex);
+                            _forgetActiveContributionReview(res.receiptId);
                             _refresh(false);
                             manage.textContent = 'Pending data deleted';
-                            text.textContent = providerReview
+                            title.textContent = 'Withdrawn';
+                            text.textContent = res.status === 'outcome_unknown'
+                                ? 'It was removed. If its review was open, it is closed now. This does not claim physical erasure from provider Git history, caches, backups, or infrastructure snapshots.'
+                                : providerReview || res.reviewId
                                 ? 'Pending repository review closed and active receipt content cleared before merge. This does not claim physical erasure from provider Git history, caches, backups, or infrastructure snapshots.'
                                 : 'Pending contribution removed from the active review ledger before promotion. This does not claim forensic deletion from database pages, backups, or infrastructure snapshots.';
                         } else if (lifecycle && lifecycle.status === 'withdrawn') {
-                            _forgetActiveContributionReview(selectedScope, context.answerIndex);
+                            _forgetActiveContributionReview(res.receiptId);
                             _refresh(false);
                             manage.textContent = 'Training use withdrawn';
+                            title.textContent = 'Withdrawn';
                             text.textContent = 'Training withdrawal recorded. Current provider views were removed where possible; versioned provider history is not claimed physically erased.';
                         } else {
                             manage.textContent = 'Contribution lifecycle updated';
@@ -37157,11 +37373,21 @@
                     },
                     onError: function (err) {
                         manage.disabled = false;
-                        text.textContent = err && err.status === 409
+                        if (err && err.status === 404 && res.status === 'outcome_unknown') {
+                            // A service that has restarted does not know a review that is there. Only a maintainer can close it then.
+                            learn('absent', stopped ? 'It was still being sent, and that was stopped.' : 'Nothing was withdrawn.',
+                                'Check again in a minute. If it may have arrived before, send the removal request below to a maintainer.');
+                            return;
+                        }
+                        var status = Number(err && err.status) || 0, refused = status >= 400 && status < 500;
+                        title.textContent = unconfirmed || !refused ? 'Not confirmed' : before;
+                        text.textContent = status === 409
                             ? 'A review or withdrawal operation is already in progress; try again after it finishes.'
-                            : err && err.status === 404
+                            : status === 404
                                 ? 'No matching contribution receipt exists at this service.'
-                                : 'Contribution deletion/withdrawal could not be completed.';
+                                : refused
+                                    ? 'Contribution deletion/withdrawal could not be completed.'
+                                    : 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.';
                     }
                 });
             });
@@ -37178,7 +37404,7 @@
                 result.textContent = 'This private withdrawal code belongs to a different contribution service. Open the original site/service instead of sending the capability to the current endpoint.';
                 return;
             }
-            _renderReceipt(saved, endpoint);
+            _renderLoadedReceipt(saved, endpoint);
         });
         recoveryCode.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' && !_inComposition(event)) { event.preventDefault(); loadRecoveryCode.click(); }
@@ -37199,7 +37425,7 @@
                         result.textContent = 'This private management receipt belongs to a different contribution service. Open the original site/service instead of sending the capability to the current endpoint.';
                         return;
                     }
-                    _renderReceipt(saved, endpoint);
+                    _renderLoadedReceipt(saved, endpoint);
                 } catch (_) { result.textContent = 'Private management receipt is invalid or unsupported.'; }
             };
             reader.onerror = function () { result.textContent = 'Private management receipt could not be read.'; };
@@ -37207,80 +37433,61 @@
         });
 
 
-        function _sendUpdatedContribution(endpoint, reviewedPayload, activeReview) {
-            submit.disabled = true; submit.textContent = 'Updating review…';
-            result.textContent = 'Updating the existing repository review…';
-            _putTrainingContribution(endpoint, reviewedPayload, activeReview, function (res) {
-                consentCheck.checked = false;
-                submit.textContent = 'Update existing review';
-                _renderReceipt(res, endpoint);
-                _refresh(false);
-            }, function (err) {
-                var status = Number(err && err.status) || 0;
-                if (status === 409 || status === 404 || status === 410) {
-                    _forgetActiveContributionReview(selectedScope, context.answerIndex);
-                    submit.textContent = 'Submit for review';
-                    _refresh(false);
-                    result.textContent = status === 409
-                        ? 'The previous review is no longer open. Review the payload again and submit to create a new follow-up review.'
-                        : 'The previous review receipt is no longer available. Review the payload again and submit to create a new review.';
-                    return;
-                }
-                submit.textContent = 'Update existing review';
-                _refresh(false);
-                result.textContent = status === 422
-                    ? 'Update rejected: the reviewed payload does not match the current consent/schema limits.'
-                    : 'The existing review could not be updated. No new review was opened; retry keeps the same review identity.';
-            });
-        }
-
-        async function _sendReviewedContribution(endpoint, reviewedPayload, envelope) {
-            pendingContributionOperation = { endpoint: endpoint, payload: reviewedPayload, envelope: envelope };
-            submit.disabled = true; submit.textContent = 'Submitting…';
-            result.textContent = 'Submitting reviewed contribution…';
-            _postTrainingContribution(endpoint.replace(/\/$/, ''), reviewedPayload, envelope, function (res) {
-                pendingContributionOperation = null;
-                submit.textContent = 'Submit for review'; consentCheck.checked = false; _refresh(false);
-                _renderReceipt(res, endpoint);
-            }, async function (err) {
-                submit.textContent = 'Submit for review'; _refresh(false);
-                var status = Number(err && err.status) || 0;
-                if (status === 0 || status >= 500) {
-                    var derived = await _deriveOperationManagement(envelope, 'contribution');
-                    if (derived) {
-                        _renderReceipt({
-                            status: 'outcome_unknown', receiptId: derived.resourceId,
-                            deleteToken: derived.managementToken, expiresAt: null,
-                            consentVersion: _CONTRIBUTION_CONSENT_VERSION
-                        }, endpoint);
-                        var retry = document.createElement('button');
-                        retry.type = 'button'; retry.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-contribution-action-btn'; retry.textContent = 'Retry same operation safely';
-                        retry.addEventListener('click', function () {
-                            if (!pendingContributionOperation) return;
-                            _sendReviewedContribution(endpoint, pendingContributionOperation.payload, pendingContributionOperation.envelope);
-                        });
-                        result.appendChild(retry);
-                    } else {
-                        result.textContent = 'Outcome unknown. The request may have been accepted, but this browser cannot derive its recovery capability.';
-                    }
-                    return;
-                }
-                pendingContributionOperation = null;
-                result.textContent = status === 422
-                    ? 'Contribution rejected: the reviewed payload does not match the current consent/schema limits.'
-                    : status === 409 ? 'Contribution operation conflict or recovery window expired. Review the content again before starting a new operation.'
-                    : 'Contribution failed. No retry identity is being retained for this definite response.';
-            });
-        }
-
-        submit.addEventListener('click', async function () {
-            if (!consentCheck.checked) return;
-            var endpoint = _resolveContributionEndpoint(); var payload = _currentPayload();
-            if (!endpoint || !payload) { _refresh(false); return; }
-            var initialError = _validateDatasetContributionPayload(payload);
-            if (initialError || _datasetContributionPayloadBytes(payload) > _CONTRIBUTION_MAX_CLIENT_BYTES) {
-                result.textContent = initialError || 'Contribution is too large for one request. Reduce the selected scope.'; return;
+        /** Why a contribution was not accepted, for the reader. *kept*: its receipt is, and it can be sent again. */
+        function _failureText(answer, kept) {
+            if (!answer) return 'Secure browser randomness is unavailable, so a recoverable contribution cannot be created.';
+            var refused = answer.status >= 400 && answer.status < 500;
+            if (answer.status === 422) {
+                return (answer.change && !kept ? 'Update' : 'Contribution') + ' rejected: the reviewed payload does not match the current consent/schema limits.';
             }
+            if (kept) return 'The service did not take it this time. “Send again” goes on with the same one.';
+            if (answer.change) {
+                return answer.status === 409
+                    ? 'The previous review is no longer open. Review the payload again and submit to create a new follow-up review.'
+                    : answer.status === 404 || answer.status === 410
+                        ? 'The previous review receipt is no longer available. Review the payload again and submit to create a new review.'
+                        : refused
+                            ? 'The service did not take the change, so the review is as it was. Try again later.'
+                            : 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.';
+            }
+            return answer.status === 409 ? 'Contribution operation conflict or recovery window expired. Review the content again before starting a new operation.'
+                : refused ? 'Contribution failed. No retry identity is being retained for this definite response.'
+                : 'It is not known whether it has arrived, and you have removed its receipt.';
+        }
+
+        /** The button of *slot* waits no longer for *press*. It may wait for a later one. */
+        function _endWait(slot, press) {
+            if (slotsOnTheirWay.get(slot) === press) slotsOnTheirWay.delete(slot);
+        }
+
+        /** Whether the reader still looks at *slot*, and has not gone on to something else. */
+        function _looksAt(slot) {
+            return sheet.getAttribute('data-open') === 'true' && activeWorkspaceTab === 'contribution' && _selectedSlot() === slot;
+        }
+
+        /** Show what came of a contribution where it belongs, or tell a reader who has gone on. */
+        function _showAnswer(slot, endpoint, answer) {
+            // Who sent it again or withdrew it sees what comes of that.
+            if (answer && answer.stopped) return;
+            var receipt = _activeContributionReview(slot, endpoint), arrived = !!answer && !!answer.res;
+            var unknown = !arrived && !!receipt && receipt.status === 'outcome_unknown';
+            var refused = !answer || (answer.status >= 400 && answer.status < 500);
+            var failure = arrived || (unknown && !refused) ? '' : _failureText(answer, unknown);
+            if (!_looksAt(slot)) {
+                if (arrived) showNotification('Your contribution is in review.');
+                else wayBack = showProblem(failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
+            }
+            if (shownSlot === slot) {
+                if (arrived) consentCheck.checked = false;
+                if (failure) result.textContent = failure;
+                else _renderReceipt(arrived ? answer.res : Object.assign({}, receipt), endpoint);
+            }
+            _refresh(false);
+            if (activeWorkspaceTab === 'activity') _refreshActivityWorkspace();
+        }
+
+        /** Ask about private data, send, and show what comes of it. Nobody has to wait longer than a minute. */
+        async function _submitContribution(slot, endpoint, payload, press) {
             var opConversationId = _getConversationId();
             var review = await _privacyPreflightReview(payload, {
                 title: 'Review dataset contribution', destination: 'the dataset quarantine/review queue',
@@ -37291,16 +37498,42 @@
             if (reviewedError || _datasetContributionPayloadBytes(review.value) > _CONTRIBUTION_MAX_CLIENT_BYTES) {
                 result.textContent = reviewedError || 'The reviewed contribution is too large for one request.'; return;
             }
-            var activeReview = _activeContributionReview(selectedScope, context.answerIndex, endpoint);
-            if (activeReview) {
-                _sendUpdatedContribution(endpoint, review.value, activeReview);
-                return;
+            result.textContent = '';
+            _refresh(false);
+            var late = false, delivery = _deliverContribution(slot, endpoint, review.value).then(function (answer) {
+                _endWait(slot, press);
+                _showAnswer(slot, endpoint, answer);
+            });
+            await Promise.race([delivery, new Promise(function (over) {
+                setTimeout(function () { late = true; over(); }, _CONTRIBUTION_TIMEOUT_MS);
+            })]);
+            var receipt = _activeContributionReview(slot, endpoint);
+            if (!late || shownSlot !== slot || !receipt || !_contributionsOnTheirWay[receipt.receiptId]) return;
+            // It goes on, and its answer counts whenever it comes. The button can be pressed again.
+            if (receipt.status === 'outcome_unknown') _renderReceipt(Object.assign({}, receipt), endpoint);
+            else result.textContent = 'The change is still on its way. You can wait or send it again.';
+        }
+
+        submit.addEventListener('click', async function () {
+            if (!consentCheck.checked) return;
+            var endpoint = _resolveContributionEndpoint();
+            var slot = endpoint ? _selectedSlot() : '';
+            if (slot !== shownSlot) { _refresh(false); return; }
+            var payload = _currentPayload();
+            if (!endpoint || !payload) { _refresh(false); return; }
+            var initialError = _validateDatasetContributionPayload(payload);
+            if (initialError || _datasetContributionPayloadBytes(payload) > _CONTRIBUTION_MAX_CLIENT_BYTES) {
+                result.textContent = initialError || 'Contribution is too large for one request. Reduce the selected scope.'; return;
             }
-            var envelope = await _newOperationEnvelope();
-            if (!envelope) {
-                result.textContent = 'Secure browser randomness is unavailable, so a recoverable contribution cannot be created.'; return;
+            if (slotsOnTheirWay.has(slot)) return;
+            var press = {};
+            slotsOnTheirWay.set(slot, press);
+            try { await _submitContribution(slot, endpoint, payload, press); }
+            finally {
+                _endWait(slot, press);
+                _refresh(false);
+                if (activeWorkspaceTab === 'activity') _refreshActivityWorkspace();
             }
-            await _sendReviewedContribution(endpoint, review.value, envelope);
         });
 
 
@@ -37310,6 +37543,8 @@
             context.answerText = typeof d.answerText === 'string' ? d.answerText : '';
             context.questionText = typeof d.questionText === 'string' ? d.questionText : '';
             preparedPayload = null;
+            if (wayBack) wayBack.remove();
+            wayBack = null;
             selectedScope = d.scope === 'qa' && context.answerIndex != null ? 'qa'
                 : d.scope === 'rated' ? 'rated' : 'conversation';
             result.textContent = '';

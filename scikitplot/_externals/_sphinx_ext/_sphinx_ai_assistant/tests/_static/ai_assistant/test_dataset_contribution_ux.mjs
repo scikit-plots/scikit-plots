@@ -41,7 +41,7 @@ t('optional reviewer note exposes live character count',
 t('request JSON remains separately inspectable', contribution.includes("savedStructureBtn = _contributionActionButton('JSON'") && contribution.includes("savedStructureStrong.textContent = 'Request JSON'") && contribution.includes('JSON.stringify(payload, null, 2)'));
 t('inspect copy explains request/storage boundary', contribution.includes('JSON shows the exact browser request envelope') && contribution.includes('provider review/future main'));
 t('privacy review receives payload', contribution.includes('_privacyPreflightReview(payload'));
-t('submission uses reviewed value', contribution.includes('_sendReviewedContribution(endpoint, review.value, envelope)'));
+t('submission uses reviewed value', contribution.includes('_deliverContribution(slot, endpoint, review.value)'));
 t('quarantine copy exists', contribution.includes('not training-eligible until an authorized review promotes it'));
 t('provider-native review renders human IN REVIEW state', contribution.includes('Status: IN REVIEW') && contribution.includes("res.reviewMode === 'provider-pr'"));
 t('provider review status maps closed review to NOT ACCEPTED', contribution.includes('Status: NOT ACCEPTED') && contribution.includes("reviewState === 'closed'"));

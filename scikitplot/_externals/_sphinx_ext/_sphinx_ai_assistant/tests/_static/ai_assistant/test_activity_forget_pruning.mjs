@@ -55,8 +55,8 @@ const fcount=_forgetAllActiveFeedbackReviews();
 ok(fcount===23,'feedback Forget all reports removed count');
 ok(Object.keys(_readActiveFeedbackReviews()).length===0,'feedback Forget all clears tab ledger');
 
-_rememberActiveContributionReview({receiptId:'c'.repeat(32),deleteToken:'d'.repeat(43),reviewRevision:1,reviewProvider:'huggingface'},'https://svc/v1/contribute','conversation',null);
-_rememberActiveContributionReview({receiptId:'e'.repeat(32),deleteToken:'f'.repeat(43),reviewRevision:1,reviewProvider:'huggingface'},'https://svc/v1/contribute','qa',2);
+_rememberActiveContributionReview('conv-a|conversation|-',{receiptId:'c'.repeat(32),deleteToken:'d'.repeat(43),reviewRevision:1,reviewProvider:'huggingface'},'https://svc/v1/contribute');
+_rememberActiveContributionReview('conv-a|qa|2|7',{receiptId:'e'.repeat(32),deleteToken:'f'.repeat(43),reviewRevision:1,reviewProvider:'huggingface'},'https://svc/v1/contribute');
 let cm=_readActiveContributionReviews();
 ok(Object.keys(cm).length===2,'two contribution receipts are tracked');
 const cslot=Object.keys(cm)[0];
@@ -86,7 +86,7 @@ ok(forgot===2,'missing feedback review (404) is auto-pruned');
 const receiptFlow=section('            var check = _contributionActionButton(\'↻ Check status\'','        loadRecoveryCode.addEventListener');
 ok(receiptFlow.includes('_reviewTrackingTerminal(state, reviewState)'),'contribution lifecycle uses shared terminal-state detector');
 ok(receiptFlow.includes('status === 404 || status === 410'),'missing/expired contribution receipt is detected');
-ok(receiptFlow.includes('_forgetActiveContributionReview(selectedScope, context.answerIndex)'),'terminal contribution status clears active tracking');
+ok(receiptFlow.includes('_forgetActiveContributionReview(res.receiptId)'),'terminal contribution status clears active tracking');
 ok(receiptFlow.includes('no remote deletion was attempted'),'missing receipt cleanup is explicitly non-destructive');
 
 console.log(`${passed} passed, ${failed} failed`);

@@ -51,7 +51,7 @@ def said(body, member=True, at=NOW, by="me"):
     return {"body": body, "member": member, "at": at, "edited": at, "by": by, "review": False}
 
 
-def pull(number=7, files=CODE, content=V1, comments=(), body="Chat: claude-1\nClaims: none", **more):
+def pull(number=7, files=CODE, content=V1, comments=(), body="Made by: claude-1\nClaims: none", **more):
     return {
         "number": number, "title": f"change {number}", "body": body, "claims": mc["claims"](body, str(LEDGER)),
         "files": list(files), "needs": mc["needs"](files, mc["DEFAULTS"]), "content": content, "head": "a" * 40,
@@ -179,13 +179,20 @@ def test_no_answer_is_dropped_without_a_word():
 @pytest.mark.parametrize("line", [
     "Chat: a-1, b", "Chat:a-1,b", "**Chat:** a-1, b", "- **Chat**: `a-1`, `b`", "chat: A-1 (Opus 5), B (x, y)",
     "Chat: a-1\nChat: b.",
+    "Made by: a-1, b", "Made by: a-1\nRepaired by: b", "Repaired by: B (Gemini 3)\n\nMade by: A-1", "made by:a-1\nrepaired by:b",
+    "**Made by:** a-1\n**Repaired by:** b", "- **Made by**: `a-1`\n- **Repaired by**: `b`",
+    "Made by: a-1\nRepaired by: b\nRepaired by: a-1, b",
+    # an older pull request that is repaired now
+    "Chat: a-1\nRepaired by: b", "Chat: a-1\nMade by: b",
 ])
 def test_the_line_that_names_the_makers_can_be_written_in_many_ways(line):
     assert mc["makers"](pull(body=f"text\n{line}\nmore")) == {"a-1", "b"}
 
 
 @pytest.mark.parametrize("line", [
-    "We had a chat: a-1", "> Chat: a-1", "Chat:", "Chat: Claude Opus", "Chat: a-1 and b", "Chat: a-1\nChat: see above"])
+    "We had a chat: a-1", "> Chat: a-1", "Chat:", "Chat: Claude Opus", "Chat: a-1 and b", "Chat: a-1\nChat: see above",
+    "It was made by: a-1", "> Made by: a-1", "Made by:", "Made by: Claude Opus", "Made by a-1",
+    "Repaired by: b", "Made by: a-1\nRepaired by:", "Made by: a-1\nRepaired by: b and c", "Made by:\nRepaired by: b"])
 def test_makers_are_known_only_when_every_name_is(line):
     """Half of the makers is as bad as none: the other half could check its own change."""
     assert mc["makers"](pull(body=f"text\n{line}\nmore")) == set()
@@ -341,7 +348,7 @@ NO = say("claude-1", "read", "no")
     (pull(content=V3, comments=[say("x", "read", 1), BOTH[1], say("z", "again", 1, content=V2),
                                 say("person", "again", 1, content=V2)]), ["again:7"],
      "needs a second look"),
-    (pull(body="Chat: person", comments=[say("x", "read", 1), BOTH[1], say("person", "read", 0)]), [],
+    (pull(body="Made by: person", comments=[say("x", "read", 1), BOTH[1], say("person", "read", 0)]), [],
      "**can be merged**"),
     # nobody answers for what it made, and who repaired it is not independent any more
     (pull(comments=[say("claude-1", "read", 0), BOTH[1]]), ["check:7:read"], "needs a check"),
@@ -352,6 +359,10 @@ NO = say("claude-1", "read", "no")
     (pull(content=V2, body="Chat: claude-1, x", comments=[
         say("x", "read", 1), say("y", "break", 0, content=V2), say("z", "read", 0, content=V2)]), ["again:7"],
      "needs a second look"),
+    (pull(body="Made by: claude-1\nRepaired by: x", comments=[say("x", "read", 0), BOTH[1]]), ["check:7:read"],
+     "needs a check"),
+    (pull(body="Made by: claude-1\nRepaired by: person", comments=BOTH), [], "**can be merged**"),
+    (pull(body="Repaired by: z", comments=BOTH), [], "checked; its text does not say which chat made it"),
     (pull(comments=[say("x", "read", 1), say("person", "read", 0), BOTH[1]]), [], "**can be merged**"),
     # what is not for a chat
     (pull(draft=True, body="Chat: b, a"), [], "a draft by a, b"),
@@ -419,7 +430,7 @@ def test_the_page_shows_who_has_a_question_and_what_was_answered():
                                             "the rules of GitHub for main are met": "it has a conflict"}),
     (pull(comments=BOTH, fits="behind"), {"the rules of GitHub for main are met": "press 'Update branch'"}),
     (pull(comments=BOTH, draft=True), {"it is no draft": "its chat finishes it"}),
-    (pull(comments=BOTH, body="Chat of nobody"), {"it says which chat made it": "add a line such as 'Chat: claude-1'"}),
+    (pull(comments=BOTH, body="Chat of nobody"), {"it says which chat made it": "add a line such as 'Made by: claude-1'"}),
 ])
 def test_the_merge_rules_say_what_is_missing(one, missing):
     rules = stand(one)["rules"]
@@ -463,6 +474,31 @@ def test_the_same_name_gets_the_same_job_and_nobody_else_gets_it():
     more, new = give(again, "a", "c", "d")
     assert new["a"] == jobs["a"] and new["c"] not in jobs.values() and new["d"] is None
     assert len({entry["job"] for entry in more.values()}) == len(more) == 3
+
+
+@pytest.mark.parametrize("body", ["Made by: Claude-1482\nRepaired by: Gemini-1490", "Chat: Claude-1482, Gemini-1490"])
+def test_neither_who_made_nor_who_repaired_a_change_checks_it(body):
+    data = facts(pull(files=WORDS, body=body))
+    assert give(data, "claude-1482", "gemini-1490")[1] == {"claude-1482": None, "gemini-1490": None}
+    assert give(data, "gemini-1490", "chatgpt-1")[1] == {"gemini-1490": None, "chatgpt-1": "check:7:read"}
+    for name in ("claude-1482", "gemini-1490"):
+        assert mc["marks"](pull(body=body, comments=[say(name, "read", 0)])) == [], name
+        assert len(mc["marks"](pull(body=body, comments=[say(name, "read", 1)]))) == 1, name
+
+
+@pytest.mark.parametrize("alone", [False, True])
+@pytest.mark.parametrize("old", ["Made by: q", "Chat: q", "Made by: q\nRepaired by: w", "Chat: q, w"])
+def test_the_program_reads_the_lines_that_its_texts_ask_for(old, alone):
+    def asked(job, one):
+        text = mc["text_for"]("gemini-1", job, facts(one, issues=[{"id": "#5", "member": True}]), TEXTS, alone=alone)
+        return [x.strip() for x in text.split("\n") if re.match(r" *(Made by|Repaired by|Chat): ", x)]
+
+    line, = asked("repair:7", pull(body=old, comments=[say("x", "read", 1)]))
+    assert line == "Repaired by: gemini-1"
+    assert mc["makers"](pull(body=f"{old}\n{line}")) == mc["makers"](pull(body=old)) | {"gemini-1"}
+    if not alone:  # for a chat without the repository, the one that opens the pull request writes them
+        line, = asked("task:#5", pull())
+        assert line == "Made by: gemini-1" and mc["makers"](pull(body=line)) == {"gemini-1"}
 
 
 def test_nobody_checks_what_it_made_and_neither_of_two_decides():
@@ -1071,7 +1107,7 @@ class World:
                 if m["content"] == content and m["must"] not in ("0", "no") and self.dice.random() < 0.3:
                     self.write(name, one, text["line"].replace("QUESTION", m["question"]), text["knew"])
             if self.dice.random() < 0.8 and one["head"] == text["line"].split()[5]:  # else the push is refused
-                self.push(name, one, fits="yes", tests="ok")
+                self.push(name, one, fits="yes", tests="ok", repaired=True)
             return
         must = self.dice.choice((0, 0, 1, 2, "?")) if kind == "decide" else self.dice.choice((0, 0, 1))
         line = text["line"].replace("NUMBER", str(must))
@@ -1086,12 +1122,16 @@ class World:
             *next((n["footprint"] for n in self.notes if n["path"] == task), []), *files]
         self.pulls[self.next] = pull(
             self.next, files=files, draft=True, push=self.dice.choice(("origin", "https://github.com/me/r", "")),
-            body=f"Chat: {self.dice.choice((name, name.upper()))}\nClaims: {task}", older=[], **self.new())
+            body=f"{self.dice.choice(('Chat', 'Made by'))}: {self.dice.choice((name, name.upper()))}\nClaims: {task}",
+            older=[], **self.new())
 
-    def push(self, name, one, **more):
+    def push(self, name, one, repaired=False, **more):
         one["older"].append(one["content"])
         one.update(**self.new(), **more)
-        one["body"] = one["body"].replace("Chat: ", f"Chat: {name}, ", 1)
+        if not repaired:
+            one["body"] = one["body"].replace(": ", f": {name}, ", 1)
+        elif name not in self.makers(one):
+            one["body"] = one["body"].replace("\n", f"\nRepaired by: {name}\n", 1)
 
     def write(self, name, one, line, knew=None, member=True):
         """Write a comment. *knew* is when its author read what was there."""
@@ -1241,7 +1281,8 @@ class World:
 
     @staticmethod
     def makers(one):
-        return {n.strip().lower() for n in one["body"].split("\n")[0].partition("Chat: ")[2].split(",")}
+        lines = [line.split(": ") for line in one["body"].split("\n") if not line.startswith("Claims: ")]
+        return {name.strip().lower() for _, names in lines for name in names.split(",")}
 
     def judge(self, one):
         """Return each fault, whether it is gone for a reason, and who has said ``no`` to it."""
