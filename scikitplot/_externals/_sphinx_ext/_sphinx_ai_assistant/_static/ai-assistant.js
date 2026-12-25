@@ -9130,7 +9130,7 @@
             reviewWrap.appendChild(reviewActions);
             container.appendChild(reviewWrap);
         }
-        if (!_feedbackReviewEnabled) {
+        if (!_feedbackReviewEnabled || _ratingsKeptBack.has((_feedbackStore[answerIndex] || {}).feedbackId)) {
             _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg);
         }
     }
@@ -9762,6 +9762,9 @@
         return '';
     }
 
+    /** Ratings that the reader did not want to send when asked. They can be sent later. */
+    var _ratingsKeptBack = new Set();
+
     function _feedbackReviewRequest(detail, onResult, grantedAt) {
         if (!grantedAt && (!_feedbackReviewEnabled || !_feedbackReviewGrantedAt)) {
             if (typeof onResult === 'function') onResult({ skipped: true, reason: 'permission-off' });
@@ -9813,6 +9816,30 @@
             }
             if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message });
         }
+        // What was typed becomes public, so the reader is asked as for a contribution.
+        var conversationId = _getConversationId();
+        _privacyPreflightReview({ query: payload.query, answer: payload.answer, message: payload.message }, {
+            title: 'Review before sending', destination: 'a review that everybody can read',
+            cancelLabel: 'Do not send', continueLabel: 'Send unchanged'
+        }).then(function (review) {
+            // A key can open another chat while the question is open. The rating belongs to this one.
+            var left = conversationId !== _getConversationId();
+            if (left || review.action === 'cancel') {
+                _ratingsKeptBack.add(detail.feedbackId);
+                if (!left && typeof onResult === 'function') onResult({ skipped: true, reason: 'kept-back' });
+                return;
+            }
+            _ratingsKeptBack.delete(detail.feedbackId);
+            _sendFeedbackReview(endpoint, Object.assign({}, payload, review.value), active, _success, _error);
+        }, function () {
+            _ratingsKeptBack.add(detail.feedbackId);
+            _error({ status: 0, message: 'The check for private data failed. Nothing was sent.' });
+        });
+        return true;
+    }
+
+    /** Open a review for a rating, or change the *active* one. */
+    function _sendFeedbackReview(endpoint, payload, active, onSuccess, onError) {
         if (active && active.receiptId && active.deleteToken) {
             _remotePost(endpoint.replace(/\/$/, '') + '/' + encodeURIComponent(active.receiptId), '', payload, {
                 method: 'PUT', keepalive: false,
@@ -9821,11 +9848,11 @@
                     res = res && typeof res === 'object' ? res : {};
                     if (!res.deleteToken) res.deleteToken = active.deleteToken;
                     if (!res.receiptId) res.receiptId = active.receiptId;
-                    _success(res);
+                    onSuccess(res);
                 },
-                onError: _error
+                onError: onError
             });
-            return true;
+            return;
         }
         _newOperationEnvelope().then(function (envelope) {
             _remotePost(endpoint, '', payload, {
@@ -9834,12 +9861,11 @@
                     res = res && typeof res === 'object' ? res : {};
                     if (envelope && envelope.managementToken && !res.deleteToken) res.deleteToken = envelope.managementToken;
                     if (envelope && envelope.resourceId && !res.receiptId) res.receiptId = envelope.resourceId;
-                    _success(res);
+                    onSuccess(res);
                 },
-                onError: _error
+                onError: onError
             });
-        }).catch(function () { _error({ status: 0, message: 'Could not prepare feedback review capability.' }); });
-        return true;
+        }).catch(function () { onError({ status: 0, message: 'Could not prepare feedback review capability.' }); });
     }
 
     function _feedbackReviewStatus(answerIndex, onResult) {

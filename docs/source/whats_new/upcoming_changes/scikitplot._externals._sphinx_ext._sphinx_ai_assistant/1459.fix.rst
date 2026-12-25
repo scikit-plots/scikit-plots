@@ -1,0 +1,2 @@
+- A rating that holds something private, such as a mail address, asks before it is sent,
+  as a question and a contribution do. A rating that is not sent can be sent later.

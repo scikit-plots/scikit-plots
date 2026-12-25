@@ -31,6 +31,10 @@ canonical branch makes the reviewed row eligible. Closing/rejecting a review doe
 Withdrawal removes the active reviewed view according to provider/lifecycle semantics;
 it does not claim forensic deletion of immutable provider history or backups.
 
+When the question, the answer or the comment holds something that looks private, such as a mail address,
+the reader is asked first: **Do not send**, **Redact & continue** or **Send unchanged**. This is so for one
+rating and with the switch for all ratings. A rating that is not sent stays in the browser and can be sent later.
+
 ## Generic page feedback
 
 `POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only

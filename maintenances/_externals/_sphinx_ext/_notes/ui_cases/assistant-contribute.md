@@ -189,7 +189,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>contribute.rating-asks-about-an-address</code> (edge) A rating whose comment holds a mail address is not sent before the reader was asked</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-rating-is-sent-without-the-privacy-question.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -207,6 +207,17 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. Press the button **Send to the maintainers**
 15. Wait 1 s
 16. → 0 request(s) went to the feedback service since the page was opened
+17. → the button **Do not send** is inside the window and nothing covers it
+18. Press the button **Do not send**
+19. Wait 0.5 s
+20. → 0 request(s) went to the feedback service since the page was opened
+21. Press the button **Send to the maintainers**
+22. Wait 0.5 s
+23. Press the button **Redact & continue**
+24. Wait 1 s
+25. → 1 request(s) went to the feedback service since the page was opened
+26. → what went to the feedback service does not contain `jane.roe`
+27. → what went to the feedback service contains `What is an axis?`
 
 </details>
 
