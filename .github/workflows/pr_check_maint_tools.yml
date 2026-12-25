@@ -86,11 +86,19 @@ jobs:
       # because it installs more than the helpers above may need. Not on 3.8:
       # that leg is for the helpers. --noconftest: the one of the docs is for
       # their build. importlib: many of these files have the same name.
+      # Everything is installed here, so a check that was skipped has lost its
+      # module, for example to another name. Nobody would hear of it.
       - name: "📖 The user guides fit the code"
         if: matrix.python != '3.8'
         run: |
+          set -o pipefail
           python -m pip install --only-binary :all: -r requirements/default.txt -r requirements/ipymagic.txt tomli-w
-          python -m pytest -q -c /dev/null --rootdir . --noconftest --import-mode=importlib -ra docs/source/user_guide
+          python -m pytest -q -c /dev/null --rootdir . --noconftest --import-mode=importlib -ra docs/source/user_guide |
+            tee "${RUNNER_TEMP}/user_guides.txt"
+          if grep -qE '[0-9]+ skipped' "${RUNNER_TEMP}/user_guides.txt"; then
+            echo "::error::A check of the user guides was skipped. The line SKIPPED above names the module that it did not find."
+            exit 1
+          fi
 
   areas:
     name: "Maintenance areas (check_trackers.py)"
