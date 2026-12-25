@@ -138,8 +138,8 @@ MUTANTS: list[dict[str, str]] = [
             "The placeholder tells the model what sort of thing was removed so "
             "it can answer sensibly; a bare marker tells it nothing."
         ),
-        "find": "            out.push('[redacted:' + range.name + ']');",
-        "replace": "            out.push('[redacted]');",
+        "find": "            out.push(text.slice(from, original(range.start)), '[redacted:' + range.name + ']');",
+        "replace": "            out.push(text.slice(from, original(range.start)), '[redacted]');",
         "harness": "_static/ai_assistant/test_untrusted_context.mjs",
     },
     {
@@ -1686,15 +1686,15 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "privacy-preflight-finding-retains-source-text",
         "why": "The warning object itself must never become a secondary secret/PII store; findings are category/count only.",
-        "find": "                count: count\n            });",
-        "replace": "                count: count,\n                value: text\n            });",
+        "find": "place.rule.name.replace(/_/g, ' '), count: 1 });",
+        "replace": "place.rule.name.replace(/_/g, ' '), count: 1, value: place.form });",
         "harness": "_static/ai_assistant/test_privacy_preflight.mjs",
     },
     {
         "id": "privacy-preflight-redaction-keeps-invisible-controls",
         "why": "When the reader explicitly chooses Redact, bidi/zero-width controls must not remain hidden in the outgoing copy.",
-        "find": "        out = out.replace(_privacyFreshRegex(_INVISIBLE_CHARS_RE), '');",
-        "replace": "        void _INVISIBLE_CHARS_RE;",
+        "find": "                v = v.replace(_INVISIBLE_CHARS_RE, '');",
+        "replace": "                void _INVISIBLE_CHARS_RE;",
         "harness": "_static/ai_assistant/test_privacy_preflight.mjs",
     },
     {'id': 'privacy-preflight-share-race-guard-removed',
