@@ -1,7 +1,7 @@
 ---
 title: "Add locale-specific national identifier packs, one jurisdiction per pack"
 status: open
-kind: "other"
+kind: "enhancement"
 area: "scikitplot/cleanprompt"
 discovered_during: "internal review 2026-10-10 (entity coverage) and external comparison 2026-10-09"
 release_note: "required"

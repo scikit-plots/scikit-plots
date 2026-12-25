@@ -15,7 +15,7 @@ its checks apply. Run from the repository root.
 | The pull request touches | Run |
 |---|---|
 | any file | `python -B maintenances/_repo/_maintenance/tools/check_records.py`; `python -B tools/maint_tools/check_path_lengths.py check` |
-| `scikitplot/<area>/` (source) | that area's tests on the newest CPython and on Python 3.8 (`python -m pytest scikitplot/<area>`), with and without optional dependencies; `maintenances/<area>/_maintenance/check_trackers.py` when it exists; the probes under `maintenances/<area>/_maintenance/evidence/` |
+| `scikitplot/<area>/` (source) | that area's tests on the newest CPython and on Python 3.8 (`python -m pytest scikitplot/<area>`), with and without optional dependencies; `maintenances/<area>/_maintenance/check_trackers.py` when it exists; `python -B maintenances/<area>/_maintenance/tools/check_contract.py --update` where it exists, after the last change of the code; the probes under `maintenances/<area>/_maintenance/evidence/` |
 | a test module (`test_*.py`) | `python -B tools/maint_tools/check_test_module_names.py` |
 | a public name, signature or docstring of `scikitplot/` | `python tools/maint_tools/generate_usage_skills.py check` (needs the package with its optional dependencies; `sync` when stale) |
 | `plugins/scikitplot/` or `plugins/_shared/` (published) | `python tools/maint_tools/build_skills_repo.py build --out DIR --unversioned`, then compare `DIR` with a clone of `scikit-plots/skills` to list what the merge publishes (Rules 166, 170) |

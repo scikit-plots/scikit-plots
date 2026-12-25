@@ -1,0 +1,472 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_pr_prompt.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=.",
+    "-k",
+    "not without_a_hole"
+  ],
+  "mutations": [
+    {
+      "label": "not is ignored",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if true == unless:\n",
+      "new": "        if not true:\n"
+    },
+    {
+      "label": "one true condition is enough",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if true == unless:\n            return False\n    return True\n",
+      "new": "        if true != unless:\n            return True\n    return not conditions\n"
+    },
+    {
+      "label": "an area is only its own path",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            true = any(_inside(one, value) for one in have for value in values)\n        elif",
+      "new": "            true = not have.isdisjoint(values)\n        elif"
+    },
+    {
+      "label": "touches looks only down",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "_inside(one, value) or _inside(value, one) for one",
+      "new": "_inside(one, value) for one"
+    },
+    {
+      "label": "scikitplot/al holds scikitplot/alpha",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    return path == folder or path.startswith(folder + \"/\")\n",
+      "new": "    return path.startswith(folder)\n"
+    },
+    {
+      "label": "an unknown value passes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if not value or (allowed is not None and value not in allowed):\n",
+      "new": "            if not value:\n"
+    },
+    {
+      "label": "an unknown key passes as false",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if key not in known:\n            raise TextError",
+      "new": "        if key not in known:\n            continue\n            raise TextError"
+    },
+    {
+      "label": "a path that does not exist passes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if not (root / value).exists() and not any(_inside(area, value) for area in areas):\n",
+      "new": "                if not value:\n"
+    },
+    {
+      "label": "a second part with one name passes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if head.group(2) in {name for name, _, _ in found}:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "a comment that is not understood is printed",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if asked is None or line[asked.end():].strip():\n                    raise TextError(place, number,",
+      "new": "                if asked is None or line[asked.end():].strip():\n                    continue\n                    raise TextError(place, number,"
+    },
+    {
+      "label": "an empty field leaves a hole",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if not value.strip():\n",
+      "new": "                if False:\n"
+    },
+    {
+      "label": "a field is read again",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            lines.append(_FIELD.sub(fill, text))\n",
+      "new": "            lines.append(_FIELD.sub(fill, _FIELD.sub(fill, text)))\n"
+    },
+    {
+      "label": "a line that is left out leaves a gap",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": " or (not text and lines[-1:] in ([], [\"\"])):\n",
+      "new": "):\n"
+    },
+    {
+      "label": "the indent of a field is lost",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                return re.sub(r\"\\n(?=[^\\n])\", \"\\n\" + indent, value) if indent else value\n",
+      "new": "                return value\n"
+    },
+    {
+      "label": "text outside ASCII passes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if not line.isascii():\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "a setting twice passes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if key in seen:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "a limit of nothing passes",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "isinstance(value, bool) or value < 1:\n",
+      "new": "isinstance(value, bool):\n"
+    },
+    {
+      "label": "newer settings are read as old ones",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if policy[\"format\"] != 1:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the last way may have a condition",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if not parsed or parsed[-1][3]:\n",
+      "new": "    if not parsed:\n"
+    },
+    {
+      "label": "a file opened to write counts as read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return (\"w\",) if set(mode) & set(\"wax+\") else (\"r\",)\n",
+      "new": "        return (\"r\",)\n"
+    },
+    {
+      "label": "the new name of an import is not followed",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    parts.append(aliases.get(node.id, node.id) if isinstance(node, ast.Name) else \"?\")\n",
+      "new": "    parts.append(node.id if isinstance(node, ast.Name) else \"?\")\n"
+    },
+    {
+      "label": "one dot too few in a relative import",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                up = package[: len(package) - node.level + 1]\n",
+      "new": "                up = package[: len(package) - node.level]\n"
+    },
+    {
+      "label": "a guarded import is no optional package",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if top in extras or id(node) in guarded:\n",
+      "new": "            if top in extras:\n"
+    },
+    {
+      "label": "a package of an extra is not optional",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if top in extras or id(node) in guarded:\n",
+      "new": "            if id(node) in guarded:\n"
+    },
+    {
+      "label": "a list that is changed later counts as known",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                        public = listed if not has_public else None\n",
+      "new": "                        public = listed\n"
+    },
+    {
+      "label": "an import has to be named exactly",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    return kind in (\"imports\", \"calls\") and name.startswith(pattern + \".\")\n",
+      "new": "    return False\n"
+    },
+    {
+      "label": "a comment in pyproject counts as a package",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    _ITEM = re.compile(r\"\"\"^\\s*(?:",
+      "new": "    _ITEM = re.compile(r\"\"\"^[\\s#]*(?:"
+    },
+    {
+      "label": "a fence of the note ends the block",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    fence = \"~\" * max(4, longest + 1)\n",
+      "new": "    fence = \"~\" * 4\n"
+    },
+    {
+      "label": "the note in one folder is named only by its whole path",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            name = name[len(\"upcoming_changes/\"):]\n            if",
+      "new": "            if"
+    },
+    {
+      "label": "a name that means two notes takes the first",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if len(choices) > 1:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a package in libs is as good as the submodule",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        found = ours or found\n",
+      "new": "        found = found\n"
+    },
+    {
+      "label": "backslashes of Windows are not understood",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": ".replace(\"\\\\\", \"/\").rstrip(\"/\")\n",
+      "new": ".rstrip(\"/\")\n"
+    },
+    {
+      "label": "a note without a head is unknown",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if path not in self.by_path and path.endswith",
+      "new": "            if False and path.endswith"
+    },
+    {
+      "label": "a broken head gives a prompt",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if note[\"path\"] in self.broken:\n            raise",
+      "new": "        if False:\n            raise"
+    },
+    {
+      "label": "a claimed note is given out when it is named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if why and not args.anyway:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a decision does not hold a note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return (\"decision\", ()) if path in report[\"decisions\"] else (\"free\", ())\n",
+      "new": "        return \"free\", ()\n"
+    },
+    {
+      "label": "the note that was put off is free",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if path in self.deferred:\n            return \"deferred\", ()\n",
+      "new": ""
+    },
+    {
+      "label": "the part is ignored",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        report = self.plan(slot, area)\n",
+      "new": "        report = self.plan(slot, None)\n"
+    },
+    {
+      "label": "it does not say what holds the others",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if why:\n                lines.append",
+      "new": "            if False:\n                lines.append"
+    },
+    {
+      "label": "no answer of GitHub is no warning",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                self.warnings.append(f\"GitHub did not answer, so it is not known who works on what: {exc}\")\n",
+      "new": ""
+    },
+    {
+      "label": "GitHub is asked for the newest and not for this commit",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "commits?sha={self.sha}&per_page",
+      "new": "commits?per_page"
+    },
+    {
+      "label": "a short clone names a change",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return self.checkout.has_git and self._git(\"rev-parse\", \"--is-shallow-repository\") == \"false\"\n",
+      "new": "        return self.checkout.has_git\n"
+    },
+    {
+      "label": "changes without a commit are not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if changed:\n            self.warnings",
+      "new": "        if False:\n            self.warnings"
+    },
+    {
+      "label": "an old commit counts as the newest",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"newest\" if main == here and not changed else \"other\"",
+      "new": "\"newest\""
+    },
+    {
+      "label": "words of a pull request get into the prompt",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                self._changes[path] = tuple(int(one.group(1) or one.group(2)) for one in found if one is not None)\n",
+      "new": "                self._changes[path] = tuple(line for line in said.split(\"\\n\"))\n"
+    },
+    {
+      "label": "a key gets out",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            elif any(pattern.search(text) for pattern in secrets):\n",
+      "new": "            elif False:\n"
+    },
+    {
+      "label": "files that git does not know get out",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if listed is not None:\n            names = [name for name in listed",
+      "new": "        if False:\n            names = [name for name in listed"
+    },
+    {
+      "label": "without git the files get out",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if not self.checkout.has_git:\n            return \"Not here",
+      "new": "        if False:\n            return \"Not here"
+    },
+    {
+      "label": "a file of any length gets in",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            elif len(data) > room:\n",
+      "new": "            elif False:\n"
+    },
+    {
+      "label": "something that is no text gets in",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if b\"\\0\" in data:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "the checks name a program that is not there",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if script is None or not self.checkout.exists(script.group(1)):\n",
+      "new": "                if script is None:\n"
+    },
+    {
+      "label": "the last changes come from tests too",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            if _inside(path, self.home) or _is_test(path) or path == \"scikitplot/__init__.py\":\n",
+      "new": "            if path == \"scikitplot/__init__.py\":\n"
+    },
+    {
+      "label": "a file that this Python cannot read stops it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        except SyntaxError as exc:\n            return extra,",
+      "new": "        except ZeroDivisionError as exc:\n            return extra,"
+    },
+    {
+      "label": "prompts may go into the checkout",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if path == root or root in path.parents:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a changed file is written over",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if path != marker and (path.is_symlink() or _digest(path.read_bytes()) not in ours.get(name, ())):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "an old prompt stays",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if path != marker and path.relative_to(folder).as_posix() not in files:\n            path.unlink()\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "the list of files is written only at the end",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    mark({name: sorted({*ours.get(name, ()), *([digests[name]] if name in digests else ())}) for name in {*ours, *digests}})\n",
+      "new": ""
+    },
+    {
+      "label": "a zip of somebody else is written over",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if not mine:\n            raise ValueError",
+      "new": "        if False:\n            raise ValueError"
+    },
+    {
+      "label": "the zip has the time of today",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))\n",
+      "new": "            info = zipfile.ZipInfo(name, __import__('time').localtime(__import__('time').time_ns() // 10**5 % 10**9)[:6])\n"
+    },
+    {
+      "label": "the zip has the marker",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        archive.comment = ZIP_COMMENT\n",
+      "new": "        archive.comment = ZIP_COMMENT\n        archive.writestr(\".pr_prompt.json\", \"{}\")\n"
+    },
+    {
+      "label": "the text is printed as the computer likes it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    sys.stdout.buffer.write((text.rstrip(\"\\n\") + \"\\n\").encode(\"utf-8\"))\n",
+      "new": "    sys.stdout.write(text.rstrip(\"\\n\") + \"\\n\")\n"
+    },
+    {
+      "label": "a file name that two files have means the first",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "                if len(fits) == 1 and",
+      "new": "                if fits and"
+    },
+    {
+      "label": "an ordinary word counts everywhere",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        special = not _is_plain(name)\n",
+      "new": "        special = True\n"
+    },
+    {
+      "label": "the submodule in front of a name is not used",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "named, told or rest, texts)",
+      "new": "named, rest, texts)"
+    },
+    {
+      "label": "a folder that is not there yet counts as a file",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "(not self.checkout.exists(path) and Path(path).suffix)]",
+      "new": "not self.checkout.exists(path)]"
+    },
+    {
+      "label": "a new submodule has the records of the repository",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            return []  # ``owner`` would be the repository itself\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "a mistake in the settings names another line",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "text.find(json.dumps(entry[\"when\"]))",
+      "new": "text.find(entry[\"way\"])"
+    },
+    {
+      "label": "a name with its folder is not understood",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "note[\"path\"].endswith(f\"/{stem}.md\")]",
+      "new": "Path(note[\"path\"]).stem == stem]"
+    },
+    {
+      "label": "a missing path is not named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if not (set(path) & set(\"<>*\") or (root / path).exists() or f\"`{path}` (new)\" in text):\n            missing.append(path)\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "a part that never appears is not named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if part.name not in used and not any",
+      "new": "        if False and not any"
+    },
+    {
+      "label": "a path of the review is not checked",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            raise NotFree(f\"{area} does not exist yet",
+      "new": "            print(f\"{area} does not exist yet"
+    },
+    {
+      "label": "a decision is not asked for",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "## part: decision\n<!-- when: decision=yes -->\n",
+      "new": "## part: decision\n<!-- when: decision=no -->\n"
+    },
+    {
+      "label": "the prompt does not say that nobody was asked",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no -->\n",
+      "new": "GitHub was asked. <!-- when: github=no -->\n"
+    },
+    {
+      "label": "the disclosure of the pull request is gone",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "    The code has **not yet been reviewed** by a human.\n",
+      "new": "    The code is fine.\n"
+    },
+    {
+      "label": "names are treated as a repair",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/policy.json",
+      "old": "\"when\": \"kind=api; type=api\"",
+      "new": "\"when\": \"kind=api; type=feature\""
+    },
+    {
+      "label": "a shell is asked for nobody",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/questions.md",
+      "old": "find calls: subprocess,",
+      "new": "find calls: subprocesses,"
+    }
+  ]
+}

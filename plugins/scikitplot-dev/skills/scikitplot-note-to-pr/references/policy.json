@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "about": "Settings of pr_prompt.py. 'ways': the first one whose 'when' is true is the way of working (the same conditions as in template.md; the last one takes the rest; a way can have several rules). 'made_by' is the line of a pull request that says who made it, 'repaired_by' what a chat does that repairs the work of another one (many_chats.py reads both). 'title' is the first word of the pull request's title, 'heart' one sentence for the prompt. 'limits' are how many of each thing a prompt shows. 'records' are looked for in maintenances/<submodule>/. 'import_names' are packages that are imported under another name. 'repositories' are words that say a note also speaks of another repository.",
+  "repository": "scikit-plots/scikit-plots",
+  "made_by": "Chat: <your AI>-<the number of this pull request>",
+  "repaired_by": "add your name to the line `Chat:`",
+  "ways": [
+    {
+      "way": "new",
+      "when": "exists=no; area=scikitplot",
+      "title": "feat",
+      "heart": "The submodule does not exist yet: first its name, its border and its public names, then the smallest part that is useful alone."
+    },
+    {
+      "way": "names",
+      "when": "kind=api; type=api",
+      "title": "refactor",
+      "heart": "A table of old name, new name and place comes first, and my decision. Then every place at once, and no old name stays."
+    },
+    {
+      "way": "pack",
+      "when": "kind=packaging, build",
+      "title": "build",
+      "heart": "It counts what happens in an empty environment, not in yours."
+    },
+    {
+      "way": "words",
+      "when": "kind=docs-contract",
+      "title": "docs",
+      "heart": "The text and the code disagree: find out which one is right before you change either."
+    },
+    {
+      "way": "faster",
+      "when": "type=efficiency",
+      "title": "perf",
+      "heart": "Measure, change, measure again. The results stay the same."
+    },
+    {
+      "way": "add",
+      "when": "type=major-feature, feature",
+      "title": "feat",
+      "heart": "Design first, then the smallest part that is useful alone. Whoever does not use it notices nothing."
+    },
+    {
+      "way": "add",
+      "when": "kind=enhancement; type!=fix",
+      "title": "feat",
+      "heart": "Something that is there learns something more: first what it cannot do today, then the smallest part that is useful alone."
+    },
+    {
+      "way": "repair",
+      "when": "",
+      "title": "fix",
+      "heart": "Repeat it, find the root, look for the same root in other places, repair the root."
+    }
+  ],
+  "sizes": [
+    {"size": "mini", "files": "1", "lines": "up to 30", "result": "one pull request, a short text"},
+    {"size": "small", "files": "up to 3", "lines": "up to 200", "result": "one pull request"},
+    {"size": "medium", "files": "up to 10", "lines": "up to 800", "result": "one pull request, with a table of what changes"},
+    {
+      "size": "large",
+      "files": "more, or several submodules",
+      "lines": "more, or a decision of mine",
+      "result": "a list of pull requests in their order; the first is useful alone; the note gets smaller, it does not go"
+    }
+  ],
+  "limits": {
+    "places": 5,
+    "files": 3,
+    "names": 6,
+    "notes": 6,
+    "pages": 4,
+    "headings": 8,
+    "changes": 3,
+    "public_names": 8,
+    "with_code_kb": 400
+  },
+  "records": [
+    "MAINTAINING.md",
+    "REVIEW.json",
+    "_maintenance/RESUME.md",
+    "_maintenance/DESIGN.md",
+    "_maintenance/HISTORY.md",
+    "_maintenance/VERIFICATION.md",
+    "_maintenance/EVIDENCE.json",
+    "todo/todo.md",
+    "_notes/README.md",
+    "_notes/DESIGN.md",
+    "_notes/OPEN_WORK.md"
+  ],
+  "import_names": {
+    "beautifulsoup4": "bs4",
+    "faiss-cpu": "faiss",
+    "langchain-core": "langchain_core",
+    "opencv-python": "cv2",
+    "opencv-python-headless": "cv2",
+    "pillow": "PIL",
+    "pymupdf": "fitz",
+    "python-docx": "docx",
+    "python-pptx": "pptx",
+    "pyyaml": "yaml",
+    "scikit-image": "skimage",
+    "scikit-learn": "sklearn",
+    "sentence-transformers": "sentence_transformers"
+  },
+  "repositories": {
+    "learn": ["scikit-plots/learn", "`learn`"],
+    "template": ["sphinx-ai-learn-template", "template site"]
+  }
+}

@@ -708,6 +708,7 @@ CROSS_CUTTING_SKILLS = ("scikitplot-engineering-rules",)
 DEV_WORKFLOW_SKILLS = (
     "scikitplot-ci-failure-forecast",
     "scikitplot-many-chats",
+    "scikitplot-note-to-pr",
     "scikitplot-pr-impact-brief",
     "scikitplot-pr-pending-review",
     "scikitplot-pr-review-flow",
