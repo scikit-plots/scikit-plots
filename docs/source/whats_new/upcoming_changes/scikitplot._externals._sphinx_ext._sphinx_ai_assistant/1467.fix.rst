@@ -1,0 +1,4 @@
+- The question before sending knows what people really write for a password or a key: in JSON, YAML, an ``.env`` file, a command, a
+  sentence or the address of a database, in other languages, and up to its end. It also knows a bank account number (IBAN). It no
+  longer takes the results of a table, an array or the drawing of an icon for payment cards and IP addresses, and does not ask about
+  code that reads a password from somewhere else. A long text without blanks no longer stops the page.
