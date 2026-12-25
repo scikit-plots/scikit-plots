@@ -31,7 +31,7 @@
   /** What the author wrote for the model. */
   const instructionOf = draft => String(draft.instructions ?? draft.guidance ?? draft.provenance?.instructions ?? '').trim();
   /** The name of a model. On a computer of one's own it is often a path, and only its end is a name. */
-  const modelName = name => (/^(?:~|\.{0,2}[\\/]|[a-z]:[\\/]|file:)|\\/i.test(name) ? name.split(/[\\/]/).pop() : name);
+  const modelName = name => (/^(?:~|\.{0,2}[\\/]|[a-z]:[\\/]|file:)|\\/i.test(name) ? name.split(/[\\/]/).filter(Boolean).pop() || name : name);
 
   /** The rows of the box: a name and its values. */
   function rowsOf(draft, titles) {
@@ -95,8 +95,8 @@
    * ask: whether the box itself asks where this site publishes. A studio with a status line knows it already.
    */
   function bind(root, {records, request, refusal = () => '', name, wasSent = () => false, ask = false}) {
-    const box = one(root, '[data-publication-box]'), rows = one(box, '[data-publication-recipe]'), target = one(box, '[data-publication-target]'), save = one(box, '[data-publication-save]');
-    const choice = one(box, '[data-publication-instruction]'), tick = one(choice, 'input'), quote = one(choice, '[data-publication-instruction-text]'), late = one(choice, '[data-publication-instruction-late]');
+    const box = one(root, '[data-publication-box]'), rows = one(box, '[data-publication-recipe]'), target = one(box, '[data-publication-target]'), send = one(box, '[data-publication-send]'), save = one(box, '[data-publication-save]');
+    const choice = one(box, '[data-publication-instruction]'), tick = one(choice, 'input'), quote = one(choice, '[data-publication-instruction-text]'), late = one(choice, '[data-publication-instruction-late]'), changedWish = one(choice, '[data-publication-instruction-edited]');
     const status = one(box, '[role=status]');
     const titles = new Map(records.filter(row => row?.id).map(row => [row.id, String(row.title || row.id)]));
     let agreed = '', current = null, info = null, asked = false, changed = () => {};
@@ -109,11 +109,12 @@
       const file = Boolean(info) && !info.waiting && info.canPublish !== true;
       target.textContent = info ? [info.detail, file ? 'Save the file: the owner of the site can check and add it.' : ''].filter(Boolean).join(' ') : '';
       save?.classList.toggle('learn-primary', file);
+      send?.classList.toggle('learn-primary', !file);
       changed();
     }
     const blocked = () => info?.canPublish === false;
-    /** Answer where the reader pressed. */
-    const tell = text => { if (status) status.textContent = text; };
+    /** Answer at once where the reader pressed. On a phone that line can stand below the window. */
+    const tell = text => { if (status) { status.textContent = text; status.scrollIntoView?.({block: 'nearest'}); } };
 
     function show(draft, id = '') {
       current = draft;
@@ -128,6 +129,7 @@
       quote.textContent = instruction;
       choice.hidden = !instruction;
       if (late) late.hidden = !wasSent();
+      if (changedWish) changedWish.hidden = noted(draft).instruction_edited !== true;
       rows.replaceChildren(...rowsOf(sent(draft), titles).flatMap(([title, values]) => {
         const term = document.createElement('dt'), told = document.createElement('dd');
         term.textContent = title;
@@ -153,9 +155,9 @@
     function sent(draft) {
       const {instructions, guidance, ...rest} = draft;
       // The number of the call belongs to the account that paid.
-      const {instructions: brief, request_id: call, ...facts} = noted(rest), instruction = instructionOf(draft);
+      const {instructions: brief, request_id: call, instruction_edited: edited, ...facts} = noted(rest), instruction = instructionOf(draft);
       if (typeof facts.model === 'string') facts.model = modelName(facts.model);
-      if (tick?.checked && instruction) facts.public_instruction = instruction;
+      if (tick?.checked && instruction) Object.assign(facts, {public_instruction: instruction}, edited === true ? {instruction_edited: true} : {});
       return rest.provenance ? {...rest, provenance: facts} : facts;
     }
     /** The request for the draft that is shown, or `why` it cannot go out: as a pull request, or as a file. */

@@ -373,6 +373,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>contribute.redact-takes-out-links</code> (edge) Redact takes a mail address out of the target of a link too</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *contact*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:find security@`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Press `.ai-assistant-panel-contribution-submit`
+11. Wait 0.6 s
+12. → 0 request(s) went to the contribution service since the page was opened
+13. Press the button **Redact & continue**
+14. Wait 1.2 s
+15. → 1 request(s) went to the contribution service since the page was opened
+16. → what went to the contribution service contains `[redacted:email_address]`
+17. → what went to the contribution service does not contain `security@example.org`
+18. → what went to the contribution service does not contain `security%40example.org`
+
+</details>
+
 <details><summary><code>contribute.nothing-to-give</code> (edge) Without a conversation there is nothing to contribute</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none

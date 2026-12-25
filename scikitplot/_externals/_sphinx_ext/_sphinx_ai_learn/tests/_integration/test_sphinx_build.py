@@ -453,7 +453,7 @@ def test_a_page_says_how_its_texts_were_made(tmp_path):
     source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "",
               "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
     versions = [version(1), version(2, recipe={"from": [{"id": "topic-b", "generation": "g1"}, {"id": "source-hoerl"}], **choices}), version(3),
-                version(4, recipe={"from": [{"id": "source-gone"}], "skills": ["explain"], "instruction": "Say <b>why</b>.\nBriefly."})]
+                version(4, recipe={"from": [{"id": "source-gone"}], "skills": ["explain"], "instruction": "Say <b>why</b>.\nBriefly.", "instruction_edited": True})]
     topic = {**_topic("Step size"), "id": "topic-b", "created_at": "2026-12-01T08:00:00Z", "provenance": {"authorship": "ai-generated"},
              "recipe": {"from": [{"id": "source-hoerl"}], **choices},
              "sections": [{"id": "summary", "title": "Summary", "body": "Text 4.", "contributors": ["Bo"], "generations": versions, "active_generation_id": "g4"}]}
@@ -474,7 +474,7 @@ def test_a_page_says_how_its_texts_were_made(tmp_path):
     assert made(html) == [
         # The topic as a whole, then its published text, then an earlier one. The first text says nothing.
         [("Made from", book), general],
-        [("Made from", "source-gone"), ("Skills and roles", "explain"), ("Instruction", "“Say &lt;b&gt;why&lt;/b&gt;. Briefly.”"),
+        [("Made from", "source-gone"), ("Skills and roles", "explain"), ("Instruction", "“Say &lt;b&gt;why&lt;/b&gt;. Briefly.” changed by its author after the text was made"),
          ("Replaces", "the text of 2026-12-02 , which is kept")],
         [("Made from", "Step size (this topic, text of 2026-12-01) " + book), general, ("Replaces", "the text of 2026-12-01 , which is kept")]]
     # Every address in it leads somewhere.

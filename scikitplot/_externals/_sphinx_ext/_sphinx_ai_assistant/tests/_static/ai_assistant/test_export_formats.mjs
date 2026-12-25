@@ -108,7 +108,8 @@ const menuOf = (opts) => { const all = walk(build(opts)); return { trigger: all.
   t('the reader was asked about keys and hidden characters', asked.title, 'Review before saving');
   t('the message names the file', said.at(-1), 'Saved as chat.json');
   t('it is in the list', row.kind + row.format, 'downloadjson');
-  await save('json', { includeModel: false }); t('the sheet decides what is in its file', files[1], 'chat.json {"made":{"includeModel":false}}');
+  await save('json', { includeModel: false }); t('the sheet decides what is in its file, which always has the text of attached files', files[1], 'chat.json {"made":{"includeModel":false,"includeFileText":true}}');
+  t('a file of the menu has it too', JSON.parse(files[0].slice(10)).made.includeFileText, true);
   review = () => ({ action: 'redact', value: { made: 'clean' } }); await save('json');
   t('what was removed is not in the file', files[2], 'chat.json {"made":"clean"}'); t('and that is said', said.at(-1), 'Flagged values redacted. Saved as chat.json');
   review = () => ({ action: 'cancel' }); t('Go back saves nothing', await save('json'), null);

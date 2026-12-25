@@ -120,8 +120,9 @@ asks for something else.
 - What a model wrote says so where it stands: a text of a part, the summary of a record, a prompt, a skill. The name of a
   person beside it means that they proposed it. Where nobody knows, the page says nothing.
 - Below it stands *How this was made*, closed: the records that the model was given, for whom it was written, the
-  instruction if its author published it, and the text that it replaced, one press away. An earlier version has its own. A
-  record that was written as a whole says it once, at its top. A text from before says nothing extra.
+  instruction if its author published it, and whether it was changed after the text was made, and the text that it
+  replaced, one press away. An earlier version has its own. A record that was written as a whole says it once, at its top.
+  A text from before says nothing extra.
 
 ### Before a draft is sent
 
@@ -130,12 +131,14 @@ asks for something else.
 - The two ways out hold the same: **Open pull request**, and **Save as file** for a site without a service, on an intranet
   or offline. The box names the place where this site publishes, and never says "public" of a place that it does not know.
   Where a site cannot publish, the first button is off, the reason stands beside it, and the file is the main button.
-  It is also the main button while the service gives no answer; the first one can then still be tried.
+  It is also the main button while the service gives no answer; the first one can then still be tried. There is always one
+  main button.
 - The box is made from what leaves the browser, and from nothing else. A fact that goes along and is not in it is a fault.
-- An answer to either button, also a refusal, stands below the buttons.
+- An answer to either button, also a refusal, stands below the buttons, and comes into sight at the press.
 - The box says that whoever can open the pull request or the file reads it at once: a check comes after that.
 - The wish for the model is shown in it, unticked. Unticked, it does not leave the browser. A tick is for these words of
-  this draft, and goes when either changes. A draft that was sent already says that a later tick adds nothing.
+  this draft, and goes when either changes. A draft that was sent already says that a later tick adds nothing. An
+  instruction that its author changed after the text was made can be published, and the box and the page say so.
 - The box is not in *Copy page* and not in a question to the Assistant (`data-ai-assistant-skip`).
 
 ### Explore a topic

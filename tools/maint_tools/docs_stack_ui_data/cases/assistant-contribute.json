@@ -479,6 +479,32 @@
    ]
   },
   {
+   "id": "contribute.redact-takes-out-links",
+   "title": "Redact takes a mail address out of the target of a link too",
+   "kind": "edge",
+   "effect": "publish",
+   "steps": [
+    "open | contact",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:find security@",
+    "press | Enter",
+    "wait | 2.5",
+    "click | button: Contribute conversation…",
+    "wait | 0.5",
+    "click | css: .ai-assistant-panel-contribution-consent input",
+    "click | css: .ai-assistant-panel-contribution-submit",
+    "wait | 0.6",
+    "sent | contribution | 0",
+    "click | button: Redact & continue",
+    "wait | 1.2",
+    "sent | contribution | 1",
+    "sent-text | contribution | [redacted:email_address]",
+    "not-sent-text | contribution | security@example.org",
+    "not-sent-text | contribution | security%40example.org"
+   ]
+  },
+  {
    "id": "contribute.wrong-code",
    "title": "A wrong withdrawal code is refused and sends nothing",
    "kind": "failure",

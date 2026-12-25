@@ -83,6 +83,11 @@ def test_what_the_author_told_the_model_stays_private_unless_the_author_says_oth
     assert (b"my son" in whole, b"call-1" in whole, part_of(tree)["generations"][-1]["recipe"]["notes"]) == (False, False, True)
     publish(tree, part_draft(tree, minute=5, public_instruction=f"  {WISH}\n"), **HERE)
     assert part_of(tree)["generations"][-1]["recipe"]["instruction"] == WISH
+    # An instruction that was changed afterwards is not the one that the model got, and is told as such.
+    publish(tree, part_draft(tree, minute=6, public_instruction=WISH, instruction_edited=True), **HERE)
+    publish(tree, part_draft(tree, minute=7, instruction_edited=True), **HERE)
+    told = [row["recipe"] for row in part_of(tree)["generations"][-3:]]
+    assert [("instruction" in row, row.get("instruction_edited")) for row in told] == [(True, None), (True, True), (False, None)]
 
 
 def test_what_is_not_known_for_sure_is_left_out(tree):
@@ -277,7 +282,7 @@ def test_a_draft_that_says_nothing_has_no_recipe():
 @pytest.mark.parametrize("bad", [
     "x", {"by": "me"}, {"from": {}}, {"from": [{"digest": "0" * 16}]}, {"from": [{"id": "Owl"}]}, {"from": [{"id": "a", "digest": "z" * 16}]}, {"from": [{"id": "a", "digest": 3}]},
     {"from": [{"id": "a", "generation": "<b>"}]}, {"from": [{"id": "a", "title": "A"}]}, {"from": [{"id": "a"}, {"id": "a"}]}, {"from": [{"id": f"a{n}"} for n in range(65)]},
-    {"audiences": ["General readers"]}, {"skills": [f"s{n}" for n in range(13)]}, {"depth": "<deep>"}, {"depth": ""}, {"instruction": ""}, {"instruction": "x" * 6001}, {"instruction": "a\x00b"}, {"notes": "mine"}, {"notes": False}, {"drafting": ["Critical"]}])
+    {"audiences": ["General readers"]}, {"skills": [f"s{n}" for n in range(13)]}, {"depth": "<deep>"}, {"depth": ""}, {"instruction": ""}, {"instruction": "x" * 6001}, {"instruction": "a\x00b"}, {"notes": "mine"}, {"notes": False}, {"instruction": "x", "instruction_edited": "no"}, {"drafting": ["Critical"]}])
 def test_only_what_a_studio_writes_is_a_recipe(bad):
     with pytest.raises(LearnValidationError, match="^here"):
         checked_recipe(bad, "here")
@@ -314,5 +319,5 @@ def test_a_page_names_each_record_also_one_that_is_gone():
         "records": [{"id": "topic-owl", "title": "Owls", "kind": "topic", "own": True, "date": "2026-12-01"},
                     {"id": "source-book", "title": "A Book of Owls", "kind": "source", "own": False, "date": ""},
                     {"id": "source-gone", "title": "source-gone", "kind": "", "own": False, "date": ""}],
-        "written_for": "General readers and beginners, to understand", "lenses": "evidence audit and gaps · explainer · critical and evidence gaps", "instruction": "", "notes": True}
+        "written_for": "General readers and beginners, to understand", "lenses": "evidence audit and gaps · explainer · critical and evidence gaps", "instruction": "", "instruction_edited": False, "notes": True}
     assert shown_recipe(None, {}) == shown_recipe({}, {}) == {}

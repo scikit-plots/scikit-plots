@@ -1,0 +1,3 @@
+- An instruction that its author changed after a text was made can still be published, and the box and the page say that it was
+  changed. While the AI service gives no answer, **Save as file** is the only main button. On a phone the answer to
+  **Open pull request** and **Save as file** comes into sight, and a model that is a folder keeps its name.

@@ -102,6 +102,41 @@ ok(!redacted.records[0].text.includes(card), 'redaction removes payment-card-lik
 ok(!/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/.test(redacted.records[0].text), 'explicit redaction removes invisible/bidi controls');
 ok(redacted.records[0].text.includes('[redacted:email_address]'), 'redaction is type-labelled, not silent deletion');
 
+// Whatever the question has found is gone after "Redact", in every way to write it.
+const setting = (name, value) => `${name}="${value}"`;
+const ways = {
+  'an address in the target of a link': ['[Jane](mailto:jane.roe%40example.net)', '[Jane](mailto:[redacted:email_address])'],
+  'an address and its link': ['[jane@example.net](mailto:jane%40example.net)', '[[redacted:email_address]](mailto:[redacted:email_address])'],
+  'an address with the escapes of Markdown': ['Write to jane\\_roe@example\\.net.', 'Write to [redacted:email_address].'],
+  'an IP address in an expression': ['^10\\.20\\.30\\.40$', '^[redacted:ipv4_address]$'],
+  'a card with escapes': ['4111\\-1111\\-1111\\-1111', '[redacted:payment_card_number]'],
+  'a password in code': [`login(${setting('password', 'hunter2-hunter2')})`, `login(${setting('password', '[redacted:credential_assignment]')})`],
+  'a password with an escape': ['password\\=hunter2-hunter2', 'password\\=[redacted:credential_assignment]'],
+  'a key in a setting': [setting('api_key', secret), setting('api_key', '[redacted:openai_key]')],
+  'a key behind other letters': [`password=abc/${secret}`, 'password=[redacted:credential_assignment]'],
+  'an address with a hidden letter in it': ['jane.r\u200Boe@exa\u2060mple.net', '[redacted:email_address]'],
+};
+ok(scan(ways['an address with a hidden letter in it'][0]).personal_findings[0].count === 1, 'a hidden letter hides no address from the question');
+for (const [name, [text, left]] of Object.entries(ways)) {
+  ok(scan(text).flagged && redact(text) === left, name + ': ' + redact(text));
+  ok(!scan(redact(text)).flagged, name + ': nothing is found any more');
+}
+// The same for 2,000 texts put together at random, always the same ones. Without
+// card numbers: beside other digits one of them is a longer number.
+let seed = 7;
+const pick = (list) => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return list[(seed >>> 0) % list.length]; };
+const pieces = Object.entries(ways).filter(([name]) => name !== 'a card with escapes').map(([, [text]]) => text)
+  .concat([hf, jwt, phone, ip, 'mailto:', '%40', '@', '.com', 'password=', 'token', '\\', '\\\\', '"', ' ', '\n', '-', '_', '.', 'Z', '7', '\u202E']);
+const random = Array.from({ length: 2000 }, () => Array.from({ length: 6 }, () => pick(pieces)).join(''));
+ok(random.filter((text) => scan(text).flagged).length > 1000, 'most of them hold something');
+ok(random.find((text) => scan(redact(text)).flagged) === undefined, 'nothing is found after Redact: ' + random.find((text) => scan(redact(text)).flagged));
+ok(random.find((text) => !scan(text).flagged && redact(text) !== text) === undefined, 'a text without a finding is not changed');
+ok(scan('[us](mailto:Alice%40example.com)', site).flagged === false, 'a published address is the same one in a link');
+ok(redact(`${email} and me@home.example`, site) === `${email} and [redacted:email_address]`, 'what the site publishes stays, also after Redact');
+ok(redact(`password=example-only-1 ${secret}`, site) === 'password=example-only-1 [redacted:openai_key]', 'a published key does not');
+ok(!scan('Order 4111 1111 1111 1112').flagged && redact('Order 4111 1111 1111 1112') === 'Order 4111 1111 1111 1112', 'a long number is no card');
+ok(redact(null) === null && redact(7) === 7 && redact('') === '', 'what is no text stays as it is');
+
 const review = section('function _privacyPreflightReview(value, options)', 'var _HIDDEN_SELECTORS = [');
 ok(review.includes("'Redact & continue'"), 'dialog offers explicit redaction action');
 ok(review.includes("'Continue unchanged'"), 'dialog offers explicit unchanged action');
@@ -115,7 +150,9 @@ const submit = section('async function handleAIPanelSubmit(request)', '// ──
 ok(submit.includes('await _privacyPreflightReview(outboundCandidate'), 'inference uses privacy preflight');
 ok(submit.indexOf('await _privacyPreflightReview(outboundCandidate') < submit.indexOf('_appendPanelMessage(questionText'), 'inference preflight runs before transcript mutation');
 ok(submit.includes("page_context: reviewed ? '' : preparedPageContext.text"), 'the pages are part of what the reader is asked about, once');
-ok(/_privacyPreflightScan\(outboundCandidate\)\.flagged\s*\? await _publishedOnPages\(/.test(submit), 'the site is asked only when something was found');
+ok(/reviewed === 'redact' \|\| _privacyPreflightScan\(outboundCandidate\)\.flagged\s*\? await _publishedOnPages\(/.test(submit), 'the site is asked only when something was found');
+ok(submit.includes('_privacyRedactValue(preparedPageContext.text, published)'), 'the next question about redacted pages has the same text as the first');
+ok(review.includes('_privacyRedactValue(value, options.published)'), 'Redact knows what the question knew');
 ok(submit.includes('published: published'), 'and the reader is asked about the rest');
 ok(submit.includes("cancelLabel: 'Edit message'"), 'cancel preserves edit workflow');
 

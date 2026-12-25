@@ -54,6 +54,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
       "old": "    \"[data-ai-assistant-skip]\",  # what a page itself keeps out (README.md)\n",
       "new": ""
+    },
+    {
+      "label": "the text of a template is in the file of a page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    \"template\",  # Newer selectors (soupsieve 4) do not look into it.\n",
+      "new": ""
     }
   ]
 }

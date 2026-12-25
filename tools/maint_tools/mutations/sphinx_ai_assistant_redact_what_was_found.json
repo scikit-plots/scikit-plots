@@ -1,0 +1,95 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_privacy_preflight"
+  ],
+  "mutations": [
+    {
+      "label": "an address in a link is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:@|%40)[A-Z0-9.-]+",
+      "new": "@[A-Z0-9.-]+"
+    },
+    {
+      "label": "the site's address in a link is another one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "form: function (found) { return found.replace(/%40/g, '@').toLowerCase(); }",
+      "new": "form: function (found) { return found; }"
+    },
+    {
+      "label": "the name of a setting goes with its value",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "start: match.index + (match[1] || '').length",
+      "new": "start: match.index"
+    },
+    {
+      "label": "every long number is a card",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "rule.valid && !rule.valid(form) || ",
+      "new": ""
+    },
+    {
+      "label": "Redact looks at the text with its escapes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var removed = _withoutEscapes(text).removed,",
+      "new": "var removed = [],"
+    },
+    {
+      "label": "Redact takes out what the site publishes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "finish('redact', _privacyRedactValue(value, options.published));",
+      "new": "finish('redact', _privacyRedactValue(value));"
+    },
+    {
+      "label": "Redact does not know what is published",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_withoutPlaces(v, _privatePlaces(v, _PRIVACY_RULES, known))",
+      "new": "_withoutPlaces(v, _privatePlaces(v, _PRIVACY_RULES))"
+    },
+    {
+      "label": "Redact forgets the personal data",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_withoutPlaces(v, _privatePlaces(v, _PRIVACY_RULES, known))",
+      "new": "_withoutPlaces(v, _privatePlaces(v, _SECRET_PATTERNS, known))"
+    },
+    {
+      "label": "hidden characters stay after Redact",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                v = v.replace(_INVISIBLE_CHARS_RE, '');\n                return",
+      "new": "                return"
+    },
+    {
+      "label": "hidden characters are no reason to ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "flagged: !!(places.length || hidden)",
+      "new": "flagged: !!places.length"
+    },
+    {
+      "label": "the next question sends the site's address redacted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var published = reviewed === 'redact' || ",
+      "new": "var published = "
+    },
+    {
+      "label": "a hidden letter hides an address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_privatePlaces(v.replace(_INVISIBLE_CHARS_RE, ''), _PRIVACY_RULES, known)",
+      "new": "_privatePlaces(v, _PRIVACY_RULES, known)"
+    },
+    {
+      "label": "an address is called a secret",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return personal === _PRIVACY_PERSONAL_PATTERNS",
+      "new": "return personal !== _PRIVACY_PERSONAL_PATTERNS"
+    }
+  ]
+}

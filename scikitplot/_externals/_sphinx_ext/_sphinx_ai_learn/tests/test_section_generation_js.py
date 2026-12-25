@@ -259,10 +259,10 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
     assert "instructions" not in out["silent"]
     assert out["open"]["provenance"]["public_instruction"] == "For my son Ada."
     assert out["kept"] == ["", "For Ada, who is ill."]
-    # A yes is for these words, and not for the next ones.
+    # A yes is for these words, and not for the next ones. Another instruction does not change who wrote the text.
     assert out["stays"] is True
     assert out["edited"][0] is False
-    assert "edited by you" in out["edited"][1]
+    assert "edited by you" not in out["edited"][1]
     assert out["open"]["body"] == "Text 2"
     # A published text keeps its first recipe. Who sent it already is told so before the next press.
     assert out["later"] == [False, True, False]
@@ -314,12 +314,15 @@ def test_what_cannot_go_out_is_said_below_the_button_before_it_leaves(text, most
       where = () => reply({{...{json.dumps(CAPABILITY)}, max_request_bytes: {most}}});
       service = async body => body.action ? reply({{contract: 'learn.publication-receipt.v1', status: 'queued', message: 'Queued.', repository: 'a/b'}}, 202) : answer({json.dumps(text)});
       const t = await tab(), STATUS = '[data-section-ai-publication-status]'; await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN); await tick();
+      let shown = 0; t.find('pitfalls', STATUS).scrollIntoView = way => {{ shown += way.block === 'nearest'; }};
       await t.press('pitfalls', '[data-publication-save]'); const file = t.says('pitfalls', STATUS); await t.press('pitfalls', '[data-section-ai-publish]');
-      return [saved.length, sent.filter(row => row.body.action).length, file, t.says('pitfalls', STATUS)];
+      return [saved.length, sent.filter(row => row.body.action).length, file, t.says('pitfalls', STATUS), shown];
     """)
     assert out[:2] == [saved, sent]
     assert out[2].startswith("Saved as step-size-pitfalls.json") if saved else says in out[2]
     assert says in out[3]
+    # On a phone the line can stand below the window. It comes into sight at the press, and not when the answer comes much later.
+    assert out[4] == 2
 
 
 def test_a_name_from_a_table_loses_its_tab_and_a_long_one_is_refused_in_words():
@@ -333,6 +336,19 @@ def test_a_name_from_a_table_loses_its_tab_and_a_long_one_is_refused_in_words():
     assert out["name"] == {"display_name": "Ada Lovelace"}
     assert out["file"] == out["online"] == "Contributor credit must be plain text of at most 80 characters."
     assert (out["dead"], out["saved"], out["sent"]) == (False, 1, 0)
+
+
+def test_an_instruction_that_was_changed_later_is_not_told_as_the_one_the_model_got():
+    out = run("""
+      const NOTE = '[data-publication-instruction-edited]', TICK = '[data-publication-instruction] input', file = async () => { await t.press('pitfalls', '[data-publication-save]'); return JSON.parse(await saved.at(-1).text()).draft.provenance; };
+      const t = await tab(); await t.press('pitfalls', OPEN); t.type('pitfalls', '[data-section-ai-instructions]', 'Say that pandas is slow.'); await t.press('pitfalls', RUN);
+      t.find('pitfalls', TICK).checked = true; const notes = [t.find('pitfalls', NOTE).hidden], first = await file();
+      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'Be fair to every library.'); await t.press('pitfalls', SAVE); await t.press('pitfalls', OPEN); notes.push(t.find('pitfalls', NOTE).hidden);
+      const silent = await file(); t.find('pitfalls', TICK).checked = true; const told = await file();
+      return [/Say that pandas is slow/.test(sent[0].body.user_message), notes, [first, silent, told].map(row => [row.public_instruction ?? null, row.instruction_edited ?? null, row.authorship])];
+    """)
+    # The box says it, and the page will. Without the tick nobody needs to know that there was something to change.
+    assert out == [True, [True, False], [["Say that pandas is slow.", None, "ai-generated"], [None, None, "ai-generated"], ["Be fair to every library.", True, "ai-generated"]]]
 
 
 def test_an_edit_without_a_change_is_still_the_text_of_the_model():
@@ -370,7 +386,7 @@ def test_the_settings_of_a_new_record_are_named_as_the_page_will_name_them():
 
 def test_only_a_path_is_shortened_to_the_name_of_the_model():
     names = {"openai/gpt-x": "openai/gpt-x", "claude": "claude", "/srv/models/a.gguf": "a.gguf", "~/m/a.gguf": "a.gguf", "./a.gguf": "a.gguf", "../m/a.gguf": "a.gguf", "C:\\Users\\Ada\\a.gguf": "a.gguf",
-             "file:///home/ada/a.gguf": "a.gguf", "models\\a.gguf": "a.gguf", "hf:lab/small": "hf:lab/small"}
+             "/data/models/llama-3/": "llama-3", "C:\\\\models\\\\x\\\\": "x", "/": "/", "file:///home/ada/a.gguf": "a.gguf", "models\\a.gguf": "a.gguf", "hf:lab/small": "hf:lab/small"}
     assert box_functions(f"{json.dumps(list(names))}.map(box.modelName)") == list(names.values())
 
 
@@ -424,14 +440,14 @@ def test_the_box_names_the_place_where_this_site_publishes(capability, says, can
       const later = await tab(); await later.press('summary', EDIT); await tick();
       const button = t.find('summary', '[data-section-ai-publish]'), sentBefore = sent.length, asksBefore = asks;
       if (!button.disabled) await t.press('summary', '[data-section-ai-publish]');
-      return {{early, texts, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, main: t.find('summary', '[data-publication-save]').classList.contains('learn-primary'), question: asked[0] || '', sent: sent.length - sentBefore}};
+      return {{early, texts, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, main: ['[data-section-ai-publish]', '[data-publication-save]'].map(part => t.find('summary', part).classList.contains('learn-primary')), question: asked[0] || '', sent: sent.length - sentBefore}};
     """)
     known = capability is CAPABILITY
     assert out["target"] == says
     assert (out["disabled"], out["sent"]) == ((False, 1) if can else (True, 0))
     # Without a pull request there is always the file.
     assert not out["file"]
-    assert out["main"] is not known
+    assert out["main"] == [known, not known]
     # Nobody is asked before there is something to publish, or for an edit; and then once for all drafts.
     assert (out["early"], out["texts"]) == (0, 2)
     assert out["asks"] == (1 if capability else 0)

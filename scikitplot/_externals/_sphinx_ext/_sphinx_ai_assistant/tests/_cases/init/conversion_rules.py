@@ -551,6 +551,13 @@ def test_a_page_file_holds_the_content_and_nothing_around_it(tmp_path):
         assert noise not in out, noise
 
 
+def test_a_template_is_no_content_of_a_page_file(tmp_path):
+    """A browser shows nothing of it, and newer selectors do not look into it."""
+    body = "<h1>T</h1><template><div data-ai-assistant-skip>For Ada</div><button>Generate Now</button><p>Desk</p></template>"
+    out = page_md(tmp_path, f"<article class='bd-article'>{body}</article>")
+    assert out.strip() == "# T"
+
+
 def test_the_text_of_a_closed_tab_is_content(tmp_path):
     out = page_md(tmp_path, PYDATA_PAGE)
     assert "Linux" in out and "apt install it" in out

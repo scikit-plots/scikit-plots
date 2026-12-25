@@ -40,8 +40,8 @@
     {
       "label": "the menu file has another content than the sheet's",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "_buildConversationSnapshot(contentOptions || _conversationContentPreset('complete'))",
-      "new": "_buildConversationSnapshot(contentOptions)"
+      "old": "contentOptions || _conversationContentPreset('complete'), {",
+      "new": "contentOptions, {"
     },
     {
       "label": "the menu stays open",

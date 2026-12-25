@@ -15,7 +15,7 @@
     "--rootdir=.",
     "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
     "-k",
-    "recipe or becomes_public or did_not_fit or how_its_texts or pull_request_would or names_the_place or goes_out or cannot_go_out or public_fact or loses_its_tab or without_a_change or has_a_name or only_a_path or settings_of or same_rules"
+    "recipe or becomes_public or did_not_fit or how_its_texts or pull_request_would or names_the_place or goes_out or cannot_go_out or public_fact or loses_its_tab or without_a_change or has_a_name or only_a_path or settings_of or same_rules or changed_later"
   ],
   "mutations": [
     {
@@ -39,8 +39,8 @@
     {
       "label": "a guess when something was published since",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "mark = record_digest(known) if unchanged and known else noticed.get(name)",
-      "new": "mark = record_digest(known) if known else noticed.get(name)"
+      "old": "_given(facts, records if unchanged else {}, own, read)",
+      "new": "_given(facts, records, own, read)"
     },
     {
       "label": "the own record gets a mark that its text changes",
@@ -105,8 +105,8 @@
     {
       "label": "any field is a recipe",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
-      "old": "(\"from\", *RECIPE_CHOICES, \"depth\", \"notes\", \"instruction\"), (), where",
-      "new": "(\"from\", *RECIPE_CHOICES, \"depth\", \"notes\", \"instruction\", \"by\"), (), where"
+      "old": "            \"instruction_edited\",\n        ),\n        (),\n",
+      "new": "            \"instruction_edited\",\n            \"by\",\n        ),\n        (),\n"
     },
     {
       "label": "any text is a mark",
@@ -333,8 +333,8 @@
     {
       "label": "the draft is believed while the records can tell",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "mark = record_digest(known) if unchanged and known else noticed.get(name)",
-      "new": "mark = noticed.get(name) or (record_digest(known) if unchanged and known else None)"
+      "old": "mark = record_digest(known) if known else noticed.get(name)",
+      "new": "mark = noticed.get(name) or (record_digest(known) if known else None)"
     },
     {
       "label": "any version is believed",
@@ -435,8 +435,8 @@
     {
       "label": "notes can hold words",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
-      "old": "if value[\"notes\"] is not True:",
-      "new": "if not value[\"notes\"]:"
+      "old": "if value[key] is not True:",
+      "new": "if not value[key]:"
     },
     {
       "label": "an old draft takes back a newer text",
@@ -501,8 +501,8 @@
     {
       "label": "the number of the call leaves the browser",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "const {instructions: brief, request_id: call, ...facts}",
-      "new": "const {instructions: brief, ...facts}"
+      "old": "{instructions: brief, request_id: call, instruction_edited: edited, ...facts}",
+      "new": "{instructions: brief, instruction_edited: edited, ...facts}"
     },
     {
       "label": "a home folder is published with the model",
@@ -603,20 +603,80 @@
     {
       "label": "an edit without a change is one",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "if (!cut && same(title, draft.title)",
-      "new": "if (false && same(title, draft.title)"
+      "old": "if (!cut && !written && !wished) {",
+      "new": "if (false) {"
     },
     {
       "label": "a text without its end cannot be accepted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "if (!cut && same(title, draft.title)",
-      "new": "if (same(title, draft.title)"
+      "old": "if (!cut && !written && !wished) {",
+      "new": "if (!written && !wished) {"
     },
     {
       "label": "a tab in a name is refused",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
       "old": ".replace(/[\\t\\r\\n]+/g, ' ')",
       "new": ""
+    },
+    {
+      "label": "a changed instruction is told as the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "if facts.get(\"instruction_edited\") is True:",
+      "new": "if False:"
+    },
+    {
+      "label": "a page is silent about a changed instruction",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/how.html",
+      "old": "{% if row.recipe.instruction_edited %}",
+      "new": "{% if false %}"
+    },
+    {
+      "label": "a changed instruction leaves the browser as the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "edited === true ? {instruction_edited: true} : {}",
+      "new": "{}"
+    },
+    {
+      "label": "the box is silent about a changed instruction",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (changedWish) changedWish.hidden = noted(draft).instruction_edited !== true;",
+      "new": ""
+    },
+    {
+      "label": "a changed instruction is not noted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "...(wished ? {instruction_edited: true} : {})",
+      "new": ""
+    },
+    {
+      "label": "another instruction makes the text the author's",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "...(cut || written ? {authorship",
+      "new": "...(true ? {authorship"
+    },
+    {
+      "label": "a folder has no name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": ".filter(Boolean).pop() || name",
+      "new": ".pop()"
+    },
+    {
+      "label": "two main buttons",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "send?.classList.toggle('learn-primary', !file);",
+      "new": ""
+    },
+    {
+      "label": "the answer stays below the window",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "status.scrollIntoView?.({block: 'nearest'});",
+      "new": ""
+    },
+    {
+      "label": "the first answer to Open pull request stays below the window",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "publication.box.tell(workflowMessage(messages,'publishing',",
+      "new": "void (workflowMessage(messages,'publishing',"
     }
   ]
 }

@@ -16,32 +16,32 @@
   {
    "label": "the site's own address stops a question",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-   "old": "return !known || known.indexOf(one) < 0;",
-   "new": "return true;"
+   "old": "|| known && known[form]) continue;",
+   "new": ") continue;"
   },
   {
    "label": "everything is taken for published",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-   "old": "return !known || known.indexOf(one) < 0;",
-   "new": "return !known;"
+   "old": "|| known && known[form]) continue;",
+   "new": "|| known) continue;"
   },
   {
    "label": "a key passes because the page shows it",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-   "old": "_privacyCountPatterns(v, secretSpecs), 'secret_findings'",
-   "new": "_privacyCountPatterns(v, secretSpecs, published), 'secret_findings'"
+   "old": "            if (_SECRET_PATTERNS.indexOf(place.rule) < 0) known[place.form] = true;",
+   "new": "            known[place.form] = true;"
   },
   {
    "label": "an example password from the page is a finding",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-   "old": "_privacyCountPatterns(v, _PRIVACY_EXTRA_SECRET_PATTERNS, published)",
-   "new": "_privacyCountPatterns(v, _PRIVACY_EXTRA_SECRET_PATTERNS)"
+   "old": "            if (_SECRET_PATTERNS.indexOf(place.rule) < 0) known[place.form] = true;",
+   "new": "            if (_PRIVACY_PERSONAL_PATTERNS.indexOf(place.rule) >= 0) known[place.form] = true;"
   },
   {
    "label": "a card number from the page is a finding",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-   "old": "_privacyCardFindings(v, published)",
-   "new": "_privacyCardFindings(v)"
+   "old": "            if (_SECRET_PATTERNS.indexOf(place.rule) < 0) known[place.form] = true;",
+   "new": "            if (_SECRET_PATTERNS.indexOf(place.rule) < 0 && !place.rule.valid) known[place.form] = true;"
   },
   {
    "label": "another site is asked",
@@ -70,7 +70,7 @@
   {
    "label": "the site is asked with every question",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-   "old": "var published = _privacyPreflightScan(outboundCandidate).flagged\n                ? await",
+   "old": "var published = reviewed === 'redact' || _privacyPreflightScan(outboundCandidate).flagged\n                ? await",
    "new": "var published = true\n                ? await"
   },
   {

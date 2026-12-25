@@ -166,7 +166,7 @@
       const pubStatus=publication.statusNode||null,pubLink=publication.linkNode||null,sentId=options.draftId?.();
       // The reader may look at another draft meanwhile; the answer belongs to the one that was sent.
       const shown=()=>options.draftId?.()===sentId;
-      if(pubStatus)pubStatus.textContent=workflowMessage(messages,'publishing','Sending reviewed draft for repository validation…',{draft});
+      publication.box.tell(workflowMessage(messages,'publishing','Sending reviewed draft for repository validation…',{draft}));
       if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}
       try{
         const ui=generationUi();

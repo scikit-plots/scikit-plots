@@ -454,6 +454,25 @@ The numbers began beside the name of the language and were one too many (until 2
 
 </details>
 
+<details><summary><code>answer.share-keeps-marked-words</code> (normal) Share below an answer has the marked words of the question</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Mark the text of `article p >> nth=0` with the mouse
+3. Press the button **Ask about this**
+4. Wait 0.8 s
+5. Type into the textbox **Your question**: `Why is that so?`
+6. Press the key `Enter`
+7. Wait 2.5 s
+8. Press the button **More actions**
+9. Press the menuitem **Share this answer**
+10. → the clipboard holds `Why is that so?`
+11. → the clipboard holds `“plot_roc draws one line per class”`
+12. → the clipboard holds something, and `The reader marked this on the page` is not in it
+
+</details>
+
 <details><summary><code>answer.rating-is-private-first</code> (edge) A thumb alone sends nothing, "Send" sends that one</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
@@ -958,6 +977,25 @@ On learn the second press comes too late to be sent; the same code runs there.
 7. Press the button **Download code**
 8. Wait 0.5 s
 9. → a file named `.*-1\.sh` was saved
+
+</details>
+
+<details><summary><code>answer.share-leaves-files-out</code> (edge) Share below an answer gives the question without the attached file</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `text`
+5. Type into the textbox **Your question**: `What color is it?`
+6. Press the key `Enter`
+7. Wait 2.5 s
+8. Press the button **More actions**
+9. Press the menuitem **Share this answer**
+10. → the clipboard holds `Q: What color is it?`
+11. → the clipboard holds something, and `The whale in this file is blue.` is not in it
+12. → the clipboard holds something, and `notes.txt` is not in it
 
 </details>
 
