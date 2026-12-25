@@ -1,0 +1,6 @@
+- One click on ``CD Docs stack`` (``ci_docs_stack.yml``) now also updates the
+  Hugging Face Space: with the new checkbox, on by default, ``status`` and
+  ``propose`` deploy when learn and sphinx-ai-learn-template are current and the
+  Space is behind. ``propose`` asks only the site that is behind. The daily run
+  and the runs after a merge still never deploy, and a Space whose state is not
+  known, or that runs a newer commit, is left alone.

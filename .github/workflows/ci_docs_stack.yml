@@ -3,19 +3,23 @@
 #
 #   Actions > "CD 📚 Docs stack" > Run workflow (from branch main)
 #     status   (default) where each target stands against this commit
-#     propose  ask learn and the template to re-vendor this commit; each opens
-#              its own pull request through its own one-click workflow
+#     propose  ask the sites that are behind to re-vendor this commit; each
+#              opens its own pull request through its own one-click workflow
 #              (learn: vendor-update, template: Vendor upstream)
-#     deploy   deploy this commit to the Space, only if learn and the template
-#              already run the same extensions (merge their pull requests first)
+#     deploy   deploy this commit to the Space, also when nothing in it changed;
+#              only if learn and the template already run the same extensions
+#              (merge their pull requests first)
+#   Update the Space (a checkbox, on by default): `status` and `propose` also
+#     deploy to the Space when learn and the template are current and the Space
+#     is behind. That restarts it. Untick the box to only look.
 #
 # Also: a daily `status` run (the summary is the tracker), and, when the
 # repository variable DOCS_STACK_AUTO_PROPOSE is "true", an automatic
 # `propose` on every push to main that changes the extensions. Nothing is
-# merged and nothing is deployed automatically.
+# merged automatically, and only a click deploys: these runs never do.
 #
 # The order on an update day: merge here -> propose -> merge the two
-# pull requests -> deploy -> status shows every target current.
+# pull requests -> status, which updates the Space and checks every target.
 #
 # Setup: none is needed for `status` and `deploy`, and none for updating by
 # hand: run these two, keep the values they suggest, merge what they open.
@@ -49,13 +53,17 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "status, propose (re-vendor downstream) or deploy (the Space)"
+        description: "status, propose (re-vendor downstream) or deploy (the Space, also when it is current)"
         type: choice
         options:
           - status
           - propose
           - deploy
         default: status
+      update_space:
+        description: "Update the Space when learn and the template are OK and it is behind (restarts it)"
+        type: boolean
+        default: true
   schedule:
     - cron: "37 5 * * *"
   push:
@@ -78,6 +86,11 @@ jobs:
     if: github.repository == 'scikit-plots/scikit-plots' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
+    outputs:
+      # The sites to ask, separated by a space; empty when both are current.
+      propose: ${{ steps.compare.outputs.propose }}
+      # "true": the box is ticked, both sites are current, the Space is behind.
+      update_space: ${{ steps.compare.outputs.update_space }}
     steps:
       - name: "📥 Check out the helper"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,24 +100,28 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: "🧭 Compare learn, the template and the Space with this commit"
+        id: compare
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # deploy needs learn and the template current; status only reports.
           GATE: ${{ inputs.action == 'deploy' && '--require-aligned' || '' }}
+          # Empty on the daily run and on a push: those have no box to tick.
+          UPDATE: ${{ (inputs.update_space || inputs.action == 'deploy') && '--update-space' || '' }}
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086 # GATE is empty or one fixed flag.
-          python3 tools/maint_tools/docs_stack_status.py \
-            --commit "${GITHUB_SHA}" --summary "${GITHUB_STEP_SUMMARY}" ${GATE}
+          # shellcheck disable=SC2086 # Each is empty or one fixed flag.
+          python3 tools/maint_tools/docs_stack_status.py --github-output "${GITHUB_OUTPUT}" \
+            --commit "${GITHUB_SHA}" --summary "${GITHUB_STEP_SUMMARY}" ${GATE} ${UPDATE}
 
   propose:
-    name: "Ask learn and the template to re-vendor"
+    name: "Ask the sites that are behind to re-vendor"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: status
     if: >-
       github.repository == 'scikit-plots/scikit-plots'
       && github.ref == 'refs/heads/main'
+      && needs.status.outputs.propose != ''
       && (inputs.action == 'propose'
           || (github.event_name == 'push' && vars.DOCS_STACK_AUTO_PROPOSE == 'true'))
     environment: docs-stack
@@ -148,21 +165,29 @@ jobs:
       - name: "🚀 Start their one-click workflows at this commit"
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
+          SITES: ${{ needs.status.outputs.propose }}
         run: |
           set -euo pipefail
+          targets=()
+          for site in ${SITES}; do
+            case "${site}" in
+              learn) targets+=("learn:vendor-update.yml") ;;
+              template) targets+=("sphinx-ai-learn-template:vendor-upstream.yml") ;;
+              *) echo "::error::unknown site ${site}"; exit 1 ;;
+            esac
+          done
           started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           dispatch() {  # repo workflow
             gh api --method POST "repos/scikit-plots/$1/actions/workflows/$2/dispatches" \
               -f ref=main -f "inputs[ref]=${GITHUB_SHA}" >/dev/null
           }
-          dispatch learn vendor-update.yml
-          dispatch sphinx-ai-learn-template vendor-upstream.yml
+          for target in "${targets[@]}"; do dispatch "${target%%:*}" "${target#*:}"; done
           {
             echo "### Re-vendor requested at \`${GITHUB_SHA:0:12}\`"
             echo ""
           } >> "${GITHUB_STEP_SUMMARY}"
           # Link the runs it started; they open the pull requests.
-          for target in learn:vendor-update.yml sphinx-ai-learn-template:vendor-upstream.yml; do
+          for target in "${targets[@]}"; do
             repo="${target%%:*}" file="${target#*:}" url=""
             for _ in $(seq 1 12); do
               url="$(gh api "repos/scikit-plots/${repo}/actions/workflows/${file}/runs?event=workflow_dispatch&created=%3E%3D${started}&per_page=1" \
@@ -173,7 +198,7 @@ jobs:
             echo "- ${repo}: ${url:-the run did not appear within a minute; check its Actions tab}" >> "${GITHUB_STEP_SUMMARY}"
           done
           echo "" >> "${GITHUB_STEP_SUMMARY}"
-          echo "Merge both pull requests, then run this workflow with \`deploy\`." >> "${GITHUB_STEP_SUMMARY}"
+          echo "Merge what they open, then run this workflow again: \`status\` also updates the Space." >> "${GITHUB_STEP_SUMMARY}"
 
   deploy:
     name: "Deploy to the Space"
@@ -181,7 +206,7 @@ jobs:
     if: >-
       github.repository == 'scikit-plots/scikit-plots'
       && github.ref == 'refs/heads/main'
-      && inputs.action == 'deploy'
+      && (inputs.action == 'deploy' || needs.status.outputs.update_space == 'true')
     permissions:
       contents: read
     # HF_SPACE_TOKEN must be passed by name: a called workflow sees only the
