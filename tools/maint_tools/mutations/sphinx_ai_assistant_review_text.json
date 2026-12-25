@@ -62,8 +62,8 @@
     {
       "label": "a provider that is down is told as nothing",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "            review_status = \"unknown\"\n",
-      "new": ""
+      "old": "            review, review_status = None, \"unknown\"\n",
+      "new": "            review = None\n"
     },
     {
       "label": "a withdrawal does not wait for a change",

@@ -1,7 +1,8 @@
 {
  "against": "installed",
  "tests": [
-  "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests/test_utils.py"
+  "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests/test_utils.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests/test_build.py"
  ],
  "pytest_args": [
   "-x",
@@ -33,6 +34,24 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
    "old": "    if _privacy_enabled(node.get(\"privacy_mode\")) and platform_url_privacy:",
    "new": "    if False and platform_url_privacy:"
+  },
+  {
+   "label": "the player has the ids of the node again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "    self.body.append(self.starttag(player, \"iframe\", **attrs))\n",
+   "new": "    self.body.append(self.starttag(node, \"iframe\", **attrs))\n"
+  },
+  {
+   "label": "the player loses the classes of the node",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "    self.body.append(self.starttag(player, \"iframe\", **attrs))\n",
+   "new": "    self.body.append(self.starttag({}, \"iframe\", **attrs))\n"
+  },
+  {
+   "label": "the wrapper loses the label",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "    self.body.append(self.starttag(node, \"div\", **div_attrs))\n",
+   "new": "    self.body.append(self.starttag({}, \"div\", **div_attrs))\n"
   }
  ]
 }

@@ -282,7 +282,9 @@ def test_a_withdrawal_that_is_not_finished_ends_nothing(github, ledger, fault):
         assert client.put(URL, headers=MINE, json=_text("two")).status_code == 503
         assert github.answers() == {BRANCH: ["My phone is 555 0100"]}
         github.well()
-        assert client.get(URL, headers=MINE).json()["status"] == "deleted"
+        told = client.get(URL, headers=MINE).json()
+        # Without a word of the closed review: "not accepted" would be a maintainer's doing.
+        assert (told["status"], "reviewStatus" in told) == ("deleted", False)
         assert github.answers() == {}
 
 
@@ -493,6 +495,34 @@ def test_a_withdrawal_waits_for_the_change_that_came_before_it(github, monkeypat
     assert (change.status_code, withdrawal.json()["status"]) == (200, "deleted")
     assert [one["state"] for one in github.pulls] == ["closed"]
     assert not proxy_app._CONTRIBUTION_LOCKS, "a lock that nobody holds is kept"
+
+
+def test_a_change_that_stops_half_way_does_not_hold_up_the_next_one(github):
+    # A phone that loses its network has sent the half of its text, and nobody tells the service.
+    half_sent = asyncio.Event()
+
+    async def half():
+        text = json.dumps(_text("half")).encode()
+        yield text[: len(text) // 2]
+        half_sent.set()
+        await asyncio.Event().wait()
+
+    async def play():
+        transport = httpx.ASGITransport(app=proxy_app.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            await client.post("/v1/contribute", headers=_identity(), json=_text("first"))
+            stopped = asyncio.create_task(client.put(URL, headers=MINE, content=half()))
+            await asyncio.wait_for(half_sent.wait(), 5)
+            try:
+                sent = await asyncio.wait_for(client.put(URL, headers=MINE, json=_text("second")), 5)
+                gone = await asyncio.wait_for(client.delete(URL, headers=MINE), 5)
+                return sent, gone, stopped.done()
+            finally:
+                stopped.cancel()
+
+    sent, gone, first_ended = asyncio.run(play())
+    assert (sent.status_code, sent.json()["reviewUpdate"], first_ended) == (200, "updated", False)
+    assert gone.json()["status"] == "deleted"
 
 
 def test_a_promotion_opens_the_review_when_there_is_none(github, monkeypatch):

@@ -242,6 +242,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import hashlib
 import hmac
 import json
@@ -907,6 +908,83 @@ async def _consume_rate_limit(
         count += 1
         store[identity] = (count, window_start)
         return count <= limit, count
+
+
+#: One lock for each review that is being changed. It is gone when nobody holds it.
+_REVIEW_CHANGE_LOCKS: weakref.WeakValueDictionary[str, asyncio.Lock] = (
+    weakref.WeakValueDictionary()
+)
+
+
+def _one_change_at_a_time(
+    handler: Callable[[str, Request], Awaitable[JSONResponse]],
+) -> Callable[[str, Request], Awaitable[JSONResponse]]:
+    """
+    Let the changes of one review follow each other.
+
+    Parameters
+    ----------
+    handler : callable
+        Route handler that changes the review of a receipt.
+
+    Returns
+    -------
+    callable
+        The same handler; a second change of the same receipt waits for the first.
+
+    Notes
+    -----
+    **Developer note** -- A change is judged by the revision that is stored, so
+    that revision must not move while the change is on its way. Only changes wait
+    here: reading the state and withdrawing never do.
+    """
+
+    @functools.wraps(handler)
+    async def change(receipt_id: str, request: Request) -> JSONResponse:
+        lock = _REVIEW_CHANGE_LOCKS.setdefault(
+            f"{handler.__name__}:{receipt_id}", asyncio.Lock()
+        )
+        async with lock:
+            return await handler(receipt_id, request)
+
+    return change
+
+
+def _next_review_revision(operation: Mapping[str, Any]) -> int:
+    """
+    Return the revision that a new text of an open review will have.
+
+    Parameters
+    ----------
+    operation : mapping
+        The ``operation`` of the ledger entry; it holds the current revision.
+
+    Returns
+    -------
+    int
+        The current revision plus one.
+
+    Raises
+    ------
+    fastapi.HTTPException
+        429 when the review has ``REVIEW_MAX_REVISIONS`` revisions.
+
+    Notes
+    -----
+    **Developer note** -- The answer is never 409: the page takes that for a
+    review that was closed and drops the receipt, and with the receipt the
+    reader loses the way to withdraw.
+    """
+    revision = max(1, int(operation.get("reviewRevision") or 1)) + 1
+    if revision > REVIEW_MAX_REVISIONS:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "This review has its largest number of revisions. "
+                "It can still be withdrawn."
+            ),
+        )
+    return revision
 
 
 def _hf_space_public_base() -> str:
@@ -2854,6 +2932,26 @@ FEEDBACK_REVIEW_RATE_LIMIT_PER_HOUR: int = max(
 CONTRIBUTION_RATE_LIMIT_PER_HOUR: int = max(
     1, min(_safe_int(os.environ.get("CONTRIBUTION_RATE_LIMIT_PER_HOUR"), 5), 10_000)
 )
+#: Changes of what was sent have numbers of their own, so that a correction
+#: takes nothing away from what a reader may send anew.
+FEEDBACK_REVIEW_UPDATE_RATE_LIMIT_PER_HOUR: int = max(
+    1,
+    min(
+        _safe_int(os.environ.get("FEEDBACK_REVIEW_UPDATE_RATE_LIMIT_PER_HOUR"), 40),
+        10_000,
+    ),
+)
+CONTRIBUTION_UPDATE_RATE_LIMIT_PER_HOUR: int = max(
+    1,
+    min(
+        _safe_int(os.environ.get("CONTRIBUTION_UPDATE_RATE_LIMIT_PER_HOUR"), 20),
+        10_000,
+    ),
+)
+#: Revisions that one contribution or one rating can have; the first counts.
+REVIEW_MAX_REVISIONS: int = max(
+    1, min(_safe_int(os.environ.get("REVIEW_MAX_REVISIONS"), 20), 1000)
+)
 
 #: Whether this proxy forwards the reasoning-control parameters that the
 #: documentation panel can send (``reasoning_effort`` for OpenAI-compatible
@@ -3062,6 +3160,10 @@ _contrib_rl: dict[str, tuple[int, float]] = {}
 _contrib_rl_lock = asyncio.Lock()
 _feedback_review_rl: dict[str, tuple[int, float]] = {}
 _feedback_review_rl_lock = asyncio.Lock()
+_contrib_update_rl: dict[str, tuple[int, float]] = {}
+_contrib_update_rl_lock = asyncio.Lock()
+_feedback_review_update_rl: dict[str, tuple[int, float]] = {}
+_feedback_review_update_rl_lock = asyncio.Lock()
 #: One deployment-wide counter for the spend guard (a single identity, so it
 #: cannot be split by rotating client addresses).
 _paid_rl: dict[str, tuple[int, float]] = {}
@@ -9082,7 +9184,7 @@ async def update_pending_contribution(
         )
 
 
-async def _replace_pending_contribution(
+async def _replace_pending_contribution(  # ruff: ignore[too-many-branches]
     receipt_id: str,
     request: Request,
     payload: dict[str, Any],
@@ -9171,7 +9273,20 @@ async def _replace_pending_contribution(
     encoded = ("\n".join(json.dumps(r, ensure_ascii=False) for r in normalized)).encode(
         "utf-8"
     )
-    next_revision = max(1, int(operation.get("reviewRevision") or 1)) + 1
+    next_revision = _next_review_revision(operation)
+    allowed, _count = await _consume_rate_limit(
+        _contrib_update_rl,
+        _contrib_update_rl_lock,
+        _client_ip(request),
+        limit=CONTRIBUTION_UPDATE_RATE_LIMIT_PER_HOUR,
+        scope="contribution-update",
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded.",
+            headers={"Retry-After": "3600"},
+        )
     review = current_review
     opens = review is None and _provider_review_enabled()
     if review is not None:
@@ -10709,6 +10824,7 @@ async def create_feedback_review(request: Request) -> JSONResponse:
 
 
 @app.put("/v1/feedback/review/{receipt_id}")
+@_one_change_at_a_time
 async def update_feedback_review(receipt_id: str, request: Request) -> JSONResponse:
     """Update one open feedback review; identical content is a no-op."""
     entry = await _authorized_feedback_review_entry(receipt_id, request)
@@ -10756,7 +10872,20 @@ async def update_feedback_review(receipt_id: str, request: Request) -> JSONRespo
         payload, server_ts_ms=int(_time.time() * 1000), receipt_id=receipt_id
     )
     encoded = json.dumps(record, ensure_ascii=False).encode("utf-8")
-    next_revision = max(1, int(operation.get("reviewRevision") or 1)) + 1
+    next_revision = _next_review_revision(operation)
+    allowed, _count = await _consume_rate_limit(
+        _feedback_review_update_rl,
+        _feedback_review_update_rl_lock,
+        _client_ip(request),
+        limit=FEEDBACK_REVIEW_UPDATE_RATE_LIMIT_PER_HOUR,
+        scope="feedback-review-update",
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded.",
+            headers={"Retry-After": "3600"},
+        )
     try:
         review = await _STORAGE.update_feedback_review(
             receipt_id=receipt_id,

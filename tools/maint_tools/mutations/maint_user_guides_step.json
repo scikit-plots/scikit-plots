@@ -1,0 +1,57 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_user_guides_step.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a check that fails is hidden by tee",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "          set -o pipefail\n          python -m pip install --only-binary",
+      "new": "          python -m pip install --only-binary"
+    },
+    {
+      "label": "a skipped check is told, and the step stays green",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "above names the module that it did not find.\"\n            exit 1\n",
+      "new": "above names the module that it did not find.\"\n"
+    },
+    {
+      "label": "nobody looks for skipped checks",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "          if grep -qE '[0-9]+ skipped'",
+      "new": "          if false && grep -qE '[0-9]+ skipped'"
+    },
+    {
+      "label": "only a line without colors counts",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "'[0-9]+ skipped'",
+      "new": "'^SKIPPED'"
+    },
+    {
+      "label": "every run counts as skipped",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "'[0-9]+ skipped'",
+      "new": "'[0-9]+ '"
+    },
+    {
+      "label": "the log does not name the lost module",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "--import-mode=importlib -ra docs/source/user_guide |",
+      "new": "--import-mode=importlib docs/source/user_guide |"
+    },
+    {
+      "label": "the reader is not told what is wrong",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "            echo \"::error::A check of the user guides was skipped.",
+      "new": "            echo \"A check of the user guides was skipped."
+    }
+  ]
+}
