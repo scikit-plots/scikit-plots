@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_files_stay_private or test_attachment_replay"
+  ],
+  "mutations": [
+    {
+      "label": "the last block counts, so a saved chat gets out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "value.indexOf(_ATTACHMENT_CANONICAL_PREFIX)",
+      "new": "value.lastIndexOf(_ATTACHMENT_CANONICAL_PREFIX)"
+    },
+    {
+      "label": "a conversation holds the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "content: _questionWithoutFiles(m)",
+      "new": "content: m.text"
+    },
+    {
+      "label": "a question and answer holds the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "query: _questionWithoutFiles(latestUser)",
+      "new": "query: latestUser.text"
+    },
+    {
+      "label": "the sheet speaks of a file when only a page went along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "item && item.kind !== 'page'",
+      "new": "!!item"
+    },
+    {
+      "label": "a picture is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            items.some(",
+      "new": "            [].some("
+    },
+    {
+      "label": "rated answers are not looked at",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(scope === 'qa' ? [answerIndex] : Object.keys(_feedbackStore))",
+      "new": "[answerIndex]"
+    }
+  ]
+}
