@@ -103,15 +103,16 @@ ok(!/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/.test(redacted
 ok(redacted.records[0].text.includes('[redacted:email_address]'), 'redaction is type-labelled, not silent deletion');
 
 // Whatever the question has found is gone after "Redact", in every way to write it.
+const setting = (name, value) => `${name}="${value}"`;
 const ways = {
   'an address in the target of a link': ['[Jane](mailto:jane.roe%40example.net)', '[Jane](mailto:[redacted:email_address])'],
   'an address and its link': ['[jane@example.net](mailto:jane%40example.net)', '[[redacted:email_address]](mailto:[redacted:email_address])'],
   'an address with the escapes of Markdown': ['Write to jane\\_roe@example\\.net.', 'Write to [redacted:email_address].'],
   'an IP address in an expression': ['^10\\.20\\.30\\.40$', '^[redacted:ipv4_address]$'],
   'a card with escapes': ['4111\\-1111\\-1111\\-1111', '[redacted:payment_card_number]'],
-  'a password in code': ['login(password="hunter2-hunter2")', 'login(password="[redacted:credential_assignment]")'],
+  'a password in code': [`login(${setting('password', 'hunter2-hunter2')})`, `login(${setting('password', '[redacted:credential_assignment]')})`],
   'a password with an escape': ['password\\=hunter2-hunter2', 'password\\=[redacted:credential_assignment]'],
-  'a key in a setting': [`api_key="${secret}"`, 'api_key="[redacted:openai_key]"'],
+  'a key in a setting': [setting('api_key', secret), setting('api_key', '[redacted:openai_key]')],
   'a key behind other letters': [`password=abc/${secret}`, 'password=[redacted:credential_assignment]'],
   'an address with a hidden letter in it': ['jane.r\u200Boe@exa\u2060mple.net', '[redacted:email_address]'],
 };
