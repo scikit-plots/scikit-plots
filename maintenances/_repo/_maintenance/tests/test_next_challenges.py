@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import runpy
 from pathlib import Path
 
@@ -169,16 +170,101 @@ def test_a_missing_list_differs_from_an_empty_one(tree):
     assert unknown["open_prs"] == empty["open_prs"] == []
     assert unknown["slots"] == empty["slots"]
     assert unknown["fingerprint"] == empty["fingerprint"]
-    assert "No open pull requests given" in render(unknown)
-    assert "No open pull requests given" not in render(empty)
-
-
-def test_a_missing_list_differs_from_an_empty_one(tree):
-    """``None`` marks the open pull requests unknown; ``[]`` means there are none."""
-    unknown, empty = plan(read_notes(tree), None), plan(read_notes(tree), [])
-    assert (unknown["open_prs_given"], empty["open_prs_given"]) == (False, True)
-    assert unknown["open_prs"] == empty["open_prs"] == []
-    assert unknown["slots"] == empty["slots"]
-    assert unknown["fingerprint"] == empty["fingerprint"]
     assert "No open pull requests given" in nc["render"](unknown)
     assert "No open pull requests given" not in nc["render"](empty)
+
+
+def _files(root, *paths):
+    for rel in paths:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x\n", encoding="utf-8")
+
+
+def _footprint(root, *names, area="scikitplot/a"):
+    _note(root, "n.md", area=area, paths=names)
+    return read_notes(root)[0]["footprint"]
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        (["_static/p.js"], ["scikitplot/a/_static/p.js"]),  # a file of the area
+        (["_static/"], ["scikitplot/a/_static"]),  # a folder of the area
+        (["_static"], ["scikitplot/a/_static"]),  # it exists, so it needs no slash
+        (["README.md"], ["scikitplot/a/README.md"]),  # the area comes before the top
+        (["pyproject.toml"], ["pyproject.toml"]),  # above the area: the top
+        (["b/m.py"], ["scikitplot/b/m.py"]),  # above the area: the folder between
+        (["../b/m.py"], ["scikitplot/b/m.py"]),
+        (["./_static/p.js"], ["scikitplot/a/_static/p.js"]),
+        (["new.py"], ["scikitplot/a"]),  # nowhere: the whole area
+        (["gone/"], ["scikitplot/a"]),
+        (["_static/*.js"], ["scikitplot/a"]),  # a pattern is no file
+        (["../../../outside.txt"], ["scikitplot/a"]),  # never out of the repository
+        (["/"], ["scikitplot/a"]),
+    ],
+)
+def test_a_short_name_is_never_dropped(tmp_path, names, expected):
+    """A top-level name beside it does not hide a short one."""
+    root = tmp_path / "repo"
+    _files(root, "scikitplot/a/_static/p.js", "scikitplot/a/README.md", "scikitplot/b/m.py",
+           "README.md", "pyproject.toml", "../outside.txt")
+    assert _footprint(root, *names) == expected
+    if names != ["/"]:
+        assert _footprint(root, "tools/t.py", *names) == sorted([*expected, "tools/t.py"])
+
+
+def test_an_absolute_name_is_not_looked_up_outside_the_repository(tmp_path):
+    root = tmp_path / "repo"
+    _files(root, "../outside.txt")
+    name = (tmp_path / "outside.txt").as_posix()
+    assert _footprint(root, "tools/t.py", name) == ["scikitplot/a", "tools/t.py"]
+
+
+def test_code_words_and_owner_records_stay_out(tmp_path):
+    """A word without a slash or a file ending is a name only when it exists."""
+    _files(tmp_path, "maintenances/a/x.md")
+    words = ["_showThanks", "CLUSTERS", ".panel-hint", "pillow>=6.2.0", "corpus.LevenshteinRanker",
+             "maintenances/a/", "maintenances/a/x.md", "maintenances/a/gone.md"]
+    assert _footprint(tmp_path, "tools/t.py", *words) == ["tools/t.py"]
+
+
+def test_the_whole_area_and_a_folder_count_with_a_shared_file_inside(tmp_path):
+    """Only what lies in a shared place is shared, not the folder around it."""
+    _files(tmp_path, "docs/source/apis_reference.py", "docs/source/whats_new/upcoming_changes/x.rst")
+    assert _footprint(tmp_path, "tools/t.py", "new.rst", area="docs/source") == ["docs/source", "tools/t.py"]
+    assert _footprint(tmp_path, "whats_new/", area="docs/source") == ["docs/source/whats_new"]
+    shared = ["apis_reference.py", "whats_new/upcoming_changes/", "whats_new/upcoming_changes/x.rst"]
+    assert _footprint(tmp_path, "tools/t.py", *shared, area="docs/source") == ["tools/t.py"]
+
+
+def test_a_short_name_can_begin_like_a_top_folder(tmp_path):
+    """The top comes first, then the area; a new file keeps the name it has."""
+    _files(tmp_path, "scikitplot/a/tools/mine.py", "scikitplot/a/tools/both.py", "tools/both.py")
+    assert _footprint(tmp_path, "tools/mine.py") == ["scikitplot/a/tools/mine.py"]
+    assert _footprint(tmp_path, "tools/both.py") == ["tools/both.py"]
+    assert _footprint(tmp_path, "tools/new.py") == ["tools/new.py"]
+
+
+def test_a_note_without_an_area_keeps_its_names(tmp_path):
+    _files(tmp_path, "pyproject.toml")
+    assert _footprint(tmp_path, "pyproject.toml", "gone.py", area="") == ["pyproject.toml"]
+
+
+def test_an_open_pull_request_on_a_short_name_makes_the_note_busy(tmp_path):
+    """The case that was seen: the note says ``_static/p.js``, the pull request the full path."""
+    _files(tmp_path, "scikitplot/a/_static/p.js", "pyproject.toml")
+    _note(tmp_path, "a/one.md", paths=["_static/p.js", "tools/t.py"])
+    _note(tmp_path, "b/two.md", area="build/two", paths=["pyproject.toml", "tools/two.py"])
+    _note(tmp_path, "c/three.md", area="build/three", paths=["pyproject.toml", "tools/three.py"])
+    prs = [{"number": 1, "title": "t", "body": "Claims: none", "files": ["scikitplot/a/_static/p.js"]}]
+    report = plan(read_notes(tmp_path), prs)
+    assert report["busy"] == {"upcoming_changes/a/one.md": [1]}
+    assert [s["path"] for s in report["slots"]] == ["upcoming_changes/b/two.md"]
+    assert report["waiting"] == {"upcoming_changes/c/three.md": "upcoming_changes/b/two.md"}
+
+
+def test_no_two_tests_share_a_name():
+    """The second of two equal names replaces the first, which then never runs."""
+    names = re.findall(r"^def (test_\w+)", Path(__file__).read_text(encoding="utf-8"), re.MULTILINE)
+    assert sorted(names) == sorted(set(names))
