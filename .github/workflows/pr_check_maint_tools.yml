@@ -7,6 +7,10 @@
 # Some tests are repository gates, e.g. test_check_cpu_isa.py refuses a
 # host-only CPU flag (-march=native ...) in any build recipe.
 #
+# The last step runs the checks that lie beside the user guides
+# (docs/source/user_guide/**/test_*.py). They need no build either, but they
+# run the examples of the guides, so the step installs what the package needs.
+#
 # Job "areas": every live maintenance area's checker (maintenances/<area>/
 # _maintenance/check_trackers.py; 22 areas) must report maintenance=PASS, so an
 # area whose runtime changed without its records fails here instead of on the
@@ -16,6 +20,8 @@
 # Locally:
 #   python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
 #   python -B tools/maint_tools/area_evidence.py check
+#   python -m pip install -r requirements/default.txt -r requirements/ipymagic.txt tomli-w
+#   python -m pytest -q -c /dev/null --rootdir . --noconftest --import-mode=importlib docs/source/user_guide
 ---
 name: "PRs 🧰 Maintenance helpers (tools/maint_tools tests)"
 
@@ -75,6 +81,16 @@ jobs:
       # (meson-python would write it twice: "Duplicate name").
       - name: "📦 No file is installed twice"
         run: python -B tools/maint_tools/check_install_overlap.py check
+
+      # Every page is linked, every name exists, every example runs. Last,
+      # because it installs more than the helpers above may need. Not on 3.8:
+      # that leg is for the helpers. --noconftest: the one of the docs is for
+      # their build. importlib: many of these files have the same name.
+      - name: "📖 The user guides fit the code"
+        if: matrix.python != '3.8'
+        run: |
+          python -m pip install --only-binary :all: -r requirements/default.txt -r requirements/ipymagic.txt tomli-w
+          python -m pytest -q -c /dev/null --rootdir . --noconftest --import-mode=importlib -ra docs/source/user_guide
 
   areas:
     name: "Maintenance areas (check_trackers.py)"
