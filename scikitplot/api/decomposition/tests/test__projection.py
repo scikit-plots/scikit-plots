@@ -3,7 +3,9 @@ import unittest
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.datasets import load_iris as load_data
+from sklearn.datasets import load_wine
 from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
 from scikitplot.api.decomposition import plot_pca_2d_projection
 
@@ -113,3 +115,88 @@ class TestDimensions(unittest.TestCase):
         ):  # fmt: skip
             with self.subTest(dims=dims), self.assertRaises(error):
                 plot_pca_2d_projection(self.clf, self.X, self.y, dimensions=dims)
+
+
+class _Scalings:
+    """A model like LDA whose weights the test chooses."""
+
+    def __init__(self, weights, offset=0.0):
+        self.scalings_ = np.asarray(weights, dtype=float)
+        self.offset = offset
+
+    def transform(self, X):
+        return np.asarray(X) @ self.scalings_ + self.offset
+
+
+class TestBiplotArrows(unittest.TestCase):
+    """The arrow of a feature points where its two weights point."""
+
+    def setUp(self):
+        self.X, self.y = load_data(return_X_y=True)
+
+    def tearDown(self):
+        plt.close("all")
+
+    def _arrows(self, clf, X, y, **kwargs):
+        """Return the axes, the ends of the arrows and the places of the names."""
+        ax = plot_pca_2d_projection(clf, X, y, biplot=True, **kwargs)
+        ends = np.array([text.xy for text in ax.texts if not text.get_text()])
+        names = np.array([text.get_position() for text in ax.texts if text.get_text()])
+        return ax, ends, names
+
+    def _check(self, clf, X, y):
+        ax, ends, names = self._arrows(clf, X, y)
+        signs = np.sign(clf.scalings_[:, :2])
+        np.testing.assert_array_equal(np.sign(ends), signs)
+        np.testing.assert_array_equal(np.sign(names), signs)
+        # Matplotlib does not draw an arrow that ends outside the view.
+        for column, (low, high) in enumerate((ax.get_xlim(), ax.get_ylim())):
+            assert low <= min(0, ends[:, column].min())
+            assert high >= max(0, ends[:, column].max())
+        return ends
+
+    def test_lda_arrows_have_the_signs_of_the_weights(self):
+        for load in (load_data, load_wine):
+            X, y = load(return_X_y=True)
+            for solver in ("svd", "eigen"):
+                with self.subTest(data=load.__name__, solver=solver):
+                    self._check(LinearDiscriminantAnalysis(solver=solver).fit(X, y), X, y)
+
+    def test_lda_arrows_stay_visible_with_uneven_groups(self):
+        keep = np.r_[0:5, 50:150]  # 5 rows of the first class, all of the others
+        X, y = self.X[keep], self.y[keep]
+        self._check(LinearDiscriminantAnalysis().fit(X, y), X, y)
+
+    def test_weights_below_zero_equal_or_zero(self):
+        for weights in (
+            [[-1, -2], [-3, -1], [-2, -2], [-1, -1]],
+            [[0, 1], [-1, 0], [0, 0], [2, -1]],
+            [[-2, -2]] * 4,
+        ):
+            for offset in (0.0, -500.0):
+                with self.subTest(weights=weights, offset=offset):
+                    self._check(_Scalings(weights, offset), self.X, self.y)
+
+    def test_only_the_length_of_an_lda_arrow_is_scaled(self):
+        clf = LinearDiscriminantAnalysis().fit(self.X, self.y)
+        ends = self._check(clf, self.X, self.y)
+        weights = clf.scalings_[:, :2]
+        edge = clf.transform(self.X)[:, :2].max(axis=0)
+        np.testing.assert_allclose(ends, weights / np.abs(weights).max() * edge)
+
+    def test_the_limits_of_the_user_stay(self):
+        fig, ax = plt.subplots()
+        ax.set_xlim(-2, 2)
+        ax.set_ylim(-1, 1)
+        clf = LinearDiscriminantAnalysis().fit(self.X, self.y)
+        ax, _, _ = self._arrows(clf, self.X, self.y, ax=ax, fig=fig)
+        assert (ax.get_xlim(), ax.get_ylim()) == ((-2, 2), (-1, 1))
+
+    def test_pca_is_not_changed(self):
+        clf = PCA(random_state=0).fit(self.X)
+        ax, ends, names = self._arrows(clf, self.X, self.y)
+        expected = clf.components_[:2].T * clf.transform(self.X)[:, :2].max(axis=0)
+        np.testing.assert_allclose(ends, expected)
+        np.testing.assert_allclose(names, expected * 1.05)
+        plain = plot_pca_2d_projection(clf, self.X, self.y)
+        assert (ax.get_xlim(), ax.get_ylim()) == (plain.get_xlim(), plain.get_ylim())

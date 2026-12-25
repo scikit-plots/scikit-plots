@@ -1,0 +1,76 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/decomposition/tests/test__projection.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "TestBiplotArrows"
+ ],
+ "mutations": [
+  {
+   "label": "the weights are pressed into 0 to 1 again",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            vectors = vectors / np.max(np.abs(vectors))\n",
+   "new": "            vectors = (vectors - np.min(vectors)) / (np.max(vectors) - np.min(vectors))\n"
+  },
+  {
+   "label": "every weight loses its sign",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            vectors = vectors / np.max(np.abs(vectors))\n",
+   "new": "            vectors = np.abs(vectors) / np.max(np.abs(vectors))\n"
+  },
+  {
+   "label": "divided by the largest weight, which can be below zero",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            vectors = vectors / np.max(np.abs(vectors))\n",
+   "new": "            vectors = vectors / np.max(vectors)\n"
+  },
+  {
+   "label": "the length is not scaled",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            vectors = vectors / np.max(np.abs(vectors))\n",
+   "new": "            vectors = vectors / 1\n"
+  },
+  {
+   "label": "the edge keeps its sign",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            edge = np.abs(edge)\n",
+   "new": "            edge = edge * 1\n"
+  },
+  {
+   "label": "the view does not follow the arrows",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            ax.update_datalim(np.vstack([[0, 0], vectors * edge]))\n",
+   "new": "            ax.stale = True\n"
+  },
+  {
+   "label": "the view ends before the arrows",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            ax.update_datalim(np.vstack([[0, 0], vectors * edge]))\n",
+   "new": "            ax.update_datalim(np.vstack([[0, 0], vectors * edge / 2]))\n"
+  },
+  {
+   "label": "the view leaves out the start of the arrows",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            ax.update_datalim(np.vstack([[0, 0], vectors * edge]))\n",
+   "new": "            ax.update_datalim(vectors * edge)\n"
+  },
+  {
+   "label": "the limits of the user are thrown away",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "            ax.update_datalim(np.vstack([[0, 0], vectors * edge]))\n",
+   "new": "            ax.update_datalim(np.vstack([[0, 0], vectors * edge]))\n            ax.autoscale()\n"
+  },
+  {
+   "label": "PCA is scaled like LDA",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "        if model_type == \"LDA\":\n",
+   "new": "        if model_type in (\"LDA\", \"PCA\"):\n"
+  }
+ ]
+}

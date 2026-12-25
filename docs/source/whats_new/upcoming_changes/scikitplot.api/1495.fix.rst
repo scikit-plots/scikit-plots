@@ -1,0 +1,5 @@
+- :func:`~scikitplot.api.decomposition.plot_pca_2d_projection` with
+  ``biplot=True`` draws the arrows of an LDA model in the direction of their
+  weights. A weight below zero was drawn as if it were above zero, so most
+  arrows pointed the wrong way. The view makes room for the arrows, also with
+  ``solver="eigen"``. The arrows of PCA are not changed.
