@@ -486,7 +486,12 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
     if node["align"] is not None:
         div_attrs["CLASS"] += " align-%s" % node["align"]
     self.body.append(self.starttag(node, "div", **div_attrs))
-    self.body.append(self.starttag(node, "iframe", **attrs))
+    # -- scikit-plots local patch: an id stands once in a page ---------------
+    # `starttag` writes the ids of the node it is given. A label belongs to the
+    # wrapper above, so the player gets only the classes of the node.
+    player = {"classes": node.get("classes", [])}
+    self.body.append(self.starttag(player, "iframe", **attrs))
+    # -- end scikit-plots local patch ----------------------------------------
     self.body.append("</iframe></div>")
 
 

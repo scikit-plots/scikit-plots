@@ -1,0 +1,1 @@
+- A label in front of a video gives its id only to the frame around the player. The player had the same id, so the page was not valid HTML.
