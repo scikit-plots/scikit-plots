@@ -306,8 +306,9 @@ topics, open problems, sources and media (`section-start.html`, `section-end.htm
 4. **Who wrote it and what it rests on**: "Written by AI (model) · date" or "Contributed by …"
    (`byline()` in `_generation.py`), and whether somebody has checked the sources. A text of a model without a
    source says that it needs a check.
-5. **Was This Helpful?** and, when there was another text before, *Accepted generations* with the earlier
-   texts to read.
+5. **Was This Helpful?** and, when there was another text before, *Versions*: the published one and the newest
+   others to read, five in all (`_versions.py`). *All … versions* leads to pages of their own, fifty on each. They
+   are no documents, so an old text is in no search, and a page is as long with a thousand versions as with six.
 6. **What can be done**, in sight: *Generate Now*, *Review sources* or *Add evidence*, and for a medium its
    studio and the list of all media of its kind.
 

@@ -1,0 +1,8 @@
+{# One version of a text in a list. `_versions.py` gives the row. `above`: its text stands on the page already. #}
+{% from "learn/who.html" import who %}
+{% from "learn/how.html" import how %}
+{% macro version(row, above=false) %}{% set line %}{{ who(row) }}{% if row.votes.total != '0 ratings' %} · {{ row.votes.total }}{% endif %}{% if row.published %} · <strong>published</strong>{% endif %}{% endset %}
+<li value="{{ row.number }}">{% if above %}<span id="text-{{ row.id|e }}">{{ line }}</span>{% else %}<details id="text-{{ row.id|e }}"><summary>{{ line }}</summary>
+{{ row.html }}
+{{ how(row) }}
+</details>{% endif %}</li>{% endmacro %}

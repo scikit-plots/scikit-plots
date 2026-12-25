@@ -311,10 +311,9 @@ def test_the_author_reads_the_same_words_before_it_is_public():
 
 
 def test_a_page_names_each_record_also_one_that_is_gone():
-    own = {**OWL, "sections": [{"id": "summary", "generations": [{"id": "g1", "created_at": "2026-12-01T10:00:00Z"}]}]}
     recipe = {"from": [{"id": "topic-owl", "generation": "g1"}, {"id": "source-book", "digest": "0" * 16}, {"id": "source-gone"}], **CHOICES, "skills": ["evidence-audit", "gaps"],
               "drafting": ["critical", "evidence-gaps"], "notes": True}
-    shown = shown_recipe(recipe, {"topic-owl": own, "source-book": BOOK}, own=own)
+    shown = shown_recipe(recipe, {"topic-owl": OWL, "source-book": BOOK}, own=OWL, dates={"g1": "2026-12-01"})
     assert shown == {
         "records": [{"id": "topic-owl", "title": "Owls", "kind": "topic", "own": True, "date": "2026-12-01"},
                     {"id": "source-book", "title": "A Book of Owls", "kind": "source", "own": False, "date": ""},

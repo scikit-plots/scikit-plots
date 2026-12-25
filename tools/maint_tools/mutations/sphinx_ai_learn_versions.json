@@ -1,0 +1,208 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__versions.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_long_lists_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+    "-k",
+    "version or earlier or how_its_texts"
+  ],
+  "mutations": [
+    {
+      "label": "a version without words is counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "written = [row for row in rows if row[\"body\"].strip()]",
+      "new": "written = list(rows)"
+    },
+    {
+      "label": "the oldest version is the first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "for number, row in reversed(list(enumerate(written, 1)))",
+      "new": "for number, row in enumerate(written, 1)"
+    },
+    {
+      "label": "a version replaced the wrong one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "(number, row, before[number - 1])",
+      "new": "(number, row, before[max(0, number - 2)])"
+    },
+    {
+      "label": "a page leads to all versions when it has all",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "if self.app.builder.name not in BUILDERS or len(self.versions) <= SHOWN:",
+      "new": "if self.app.builder.name not in BUILDERS:"
+    },
+    {
+      "label": "a link leads to the wrong page of versions",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "pages[(len(self.versions) - number) // ON_A_PAGE]",
+      "new": "pages[number // ON_A_PAGE - 1]"
+    },
+    {
+      "label": "the published version is not the first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "key=lambda row: row[1][\"id\"] != self.published)",
+      "new": "key=lambda row: 0)"
+    },
+    {
+      "label": "a page has all versions again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "return first[:SHOWN]",
+      "new": "return first"
+    },
+    {
+      "label": "an e-book gets pages that it cannot open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "if self.app.builder.name not in BUILDERS or len(self.versions) <= SHOWN:",
+      "new": "if len(self.versions) <= SHOWN:"
+    },
+    {
+      "label": "a text with five versions gets a page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "len(self.versions) <= SHOWN:",
+      "new": "len(self.versions) < SHOWN:"
+    },
+    {
+      "label": "a search engine finds an old text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "content=\"noindex\"",
+      "new": "content=\"index\""
+    },
+    {
+      "label": "a link to a version on this page leaves it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "near = before[\"id\"] in on_this_page",
+      "new": "near = False"
+    },
+    {
+      "label": "the words of a version are markup",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "\"html\": text_html(row[\"body\"]),",
+      "new": "\"html\": row[\"body\"],"
+    },
+    {
+      "label": "nobody sees which text was read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "own=record, dates=dates)",
+      "new": "own=record)"
+    },
+    {
+      "label": "the other pages of versions cannot be reached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "if 0 <= other < len(pages)",
+      "new": "if False"
+    },
+    {
+      "label": "a page gets the history of its record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "for key, value in section.items() if key != \"generations\"}",
+      "new": "for key, value in section.items()}"
+    },
+    {
+      "label": "the published text does not say how it was made",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "made = (\"created_at\", \"provenance\", \"recipe\")",
+      "new": "made = ()"
+    },
+    {
+      "label": "old versions fill the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "canonical_bytes([published_only(subject) for subject in subjects])",
+      "new": "canonical_bytes(subjects)"
+    },
+    {
+      "label": "the pages get the whole catalog",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+      "old": "app._ai_learn_catalog = tree.published",
+      "new": "app._ai_learn_catalog = tree.catalog"
+    },
+    {
+      "label": "a link to a version does not open it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+      "old": "const open=()=>{const target=aimed();if(target&&list.contains(target))reveal(target);};",
+      "new": "const open=()=>{};"
+    },
+    {
+      "label": "only the innermost box opens",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+      "old": "while (closed) { closed.open = true;",
+      "new": "while (closed) {"
+    },
+    {
+      "label": "the list says 0 ratings on every line",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/version.html",
+      "old": "{% if row.votes.total != '0 ratings' %}",
+      "new": "{% if true %}"
+    },
+    {
+      "label": "the list hides how many there are",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+      "old": "<summary>Versions · {{ '{:,}'.format(versions) }}</summary>",
+      "new": "<summary>Versions</summary>"
+    },
+    {
+      "label": "a version loses its number",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/version.html",
+      "old": "<li value=\"{{ row.number }}\">",
+      "new": "<li>"
+    },
+    {
+      "label": "the AI answers from a text that was replaced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+      "old": "<div class=\"learn-rating\" data-ai-assistant-skip",
+      "new": "<div class=\"learn-rating\""
+    },
+    {
+      "label": "the line names the last version, not the published one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "if row[\"id\"] == section[\"active_generation_id\"]:\n                made",
+      "new": "if True:\n                made"
+    },
+    {
+      "label": "an earlier text cannot be read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "\"html\": text_html(row[\"body\"]),",
+      "new": "\"html\": \"\","
+    },
+    {
+      "label": "every version has the ratings of the published one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "votes = ratings.get((record[\"id\"], part[\"id\"], row[\"id\"]), ())",
+      "new": "votes = ratings.get((record[\"id\"], part[\"id\"], self.published), ())"
+    },
+    {
+      "label": "the published text is repeated below itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+      "old": "version(row, above=row.published)",
+      "new": "version(row)"
+    },
+    {
+      "label": "a record that a version was made from has no address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "source[\"href\"] = record_href(app, docname, catalog[source[\"id\"]])",
+      "new": "pass"
+    },
+    {
+      "label": "the title of a record is markup in the head of the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "\"title\": escape(f\"{title} · {record['title']}\"),",
+      "new": "\"title\": f\"{title} · {record['title']}\","
+    },
+    {
+      "label": "the title of a record is markup in the way back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+      "old": "\"title\": escape(record[\"title\"])}],",
+      "new": "\"title\": record[\"title\"]}],"
+    }
+  ]
+}

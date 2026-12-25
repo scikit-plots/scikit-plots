@@ -1,0 +1,14 @@
+{# A page with all versions of one text, the newest first. Everything on it is written by `_versions.py`. #}
+{% from "learn/version.html" import version %}
+<section class="learn-versions">
+<h1>{{ title|e }}</h1>
+<p><a href="{{ home|e }}">{{ record.title|e }}</a> · {{ '{:,}'.format(versions) }} versions, the newest first{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+<ol class="learn-generations" data-digits="{{ versions|string|length }}">
+{% for row in rows %}{{ version(row) }}
+{% endfor %}
+</ol>
+{% if pages > 1 %}<nav class="learn-actions" aria-label="More versions">
+{% if newer|default('') %}<a class="learn-button" rel="prev" href="{{ newer|e }}">Newer versions</a>{% endif %}
+{% if older|default('') %}<a class="learn-button" rel="next" href="{{ older|e }}">Older versions</a>{% endif %}
+</nav>{% endif %}
+</section>

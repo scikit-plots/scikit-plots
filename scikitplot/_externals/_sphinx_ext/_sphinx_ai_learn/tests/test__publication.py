@@ -26,7 +26,7 @@ from _sphinx_ext._sphinx_ai_learn._publication import (
 )
 from _sphinx_ext._sphinx_ai_learn._publication_cli import main as publication_cli
 from _sphinx_ext._sphinx_ai_learn._publication_request_cli import plan_publication_request
-from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError, validate_subject
+from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError, published_only, validate_subject
 
 
 
@@ -149,7 +149,7 @@ def test_a_new_record_says_that_ai_wrote_it(authorship):
     known = {"by_ai": True, "edited": authorship == "ai-assisted", "model": "Small-1", "names": ["Ada"], "date": "2026-12-24"}
     written = [row for row in record["sections"] if row["body"].strip()]
     assert byline(record) == known and len(written) >= 3
-    assert all(byline(row) == known for row in written)
+    assert all(byline(row) == known for row in published_only(record)["sections"] if row["body"].strip())
     # Only what is meant for everybody becomes public.
     assert record["provenance"] == {"authorship": authorship, "model": "Small-1"}
     assert all(row["generations"][0]["provenance"] == record["provenance"] for row in written)
@@ -187,7 +187,7 @@ def test_a_new_record_is_written_and_read_again_with_its_author(tmp_path):
     for relative, raw in canonical_record_json_files(record, ()).items():
         (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / relative).write_bytes(raw)
-    (read,) = load_content_tree(tmp_path).catalog["subjects"]
+    (read,) = load_content_tree(tmp_path).published["subjects"]
     assert byline(read) == byline(record)
     assert [byline(row) for row in read["sections"] if row["body"].strip()] == [byline(record)] * sum(bool(row["body"].strip()) for row in record["sections"])
 
@@ -214,7 +214,7 @@ def test_an_overview_that_is_published_says_that_ai_wrote_it(tmp_path):
     request = {"contract": "learn.publication-request.v1", "action": "publish", "draft": draft, "base_revision": revision, "subject_id": "topic-new",
                "section_id": "summary", "section_title": "Summary", "contributor": {"display_name": "Bo"}}
     (raw,) = plan_publication_request(tmp_path, request)["files"].values()
-    assert byline(json.loads(raw)["section"]) == {"by_ai": True, "edited": False, "model": "Small-1", "names": ["Bo"], "date": "2026-12-25"}
+    assert byline(json.loads(raw)["section"]["generations"][-1]) == {"by_ai": True, "edited": False, "model": "Small-1", "names": ["Bo"], "date": "2026-12-25"}
     assert b"private" not in raw
 
 

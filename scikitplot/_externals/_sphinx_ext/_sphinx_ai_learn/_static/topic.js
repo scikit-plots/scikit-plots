@@ -20,6 +20,15 @@
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href=url; a.download=name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  /** The place that the address of the page names, or null. */
+  const aimed = () => { try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return null; } };
+  /** Open what is closed around a place, and go there. */
+  const reveal = target => {
+    const next = target.nextElementSibling;
+    let closed = target.closest('details') || (next?.matches('details') ? next : null);
+    while (closed) { closed.open = true; closed = closed.parentElement.closest('details'); }
+    target.scrollIntoView();
+  };
   const rstEscape = value => value.replace(/[\\`*_<>|]/g, '\\$&');
   const heading = (title, mark) => { const value=rstEscape(title); return value+'\n'+mark.repeat(value.length)+'\n\n'; };
   const sha = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -114,15 +123,11 @@
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
     /** A link to a part of the page shows it, also when it is closed, hidden or switched off. */
     function revealHash() {
-      let target=null;
-      try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+      const target=aimed(), place=target?.closest('section');
       if (!target || !page.contains(target)) return;
-      const place=target.closest('section'), next=target.nextElementSibling;
-      let closed=target.closest('details') || (next?.matches('details') ? next : null);
-      while (closed) { closed.open=true; closed=closed.parentElement.closest('details'); }
       if (place) place.hidden=false;
       one(place,':scope > .learn-section [data-collapse][aria-expanded="false"]')?.click();
-      target.scrollIntoView();
+      reveal(target);
     }
     window.addEventListener('hashchange',revealHash);revealHash();
     } catch (error) {
@@ -130,6 +135,11 @@
       const message=one(page,'.learn-message');
       if(message)message.textContent='Some interactive controls could not initialize. Reload this page and check the browser console.';
     }
+  });
+  // A page with all versions of a text: a link to one of them opens it.
+  all(document,'.learn-versions').forEach(list=>{
+    const open=()=>{const target=aimed();if(target&&list.contains(target))reveal(target);};
+    window.addEventListener('hashchange',open);open();
   });
   // Browser-local Bookmarks and Collections pages. These share stable keys
   // with topic-page controls and migrate the previous revision-scoped keys.

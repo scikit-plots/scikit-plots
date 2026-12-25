@@ -1182,12 +1182,65 @@
    "steps": [
     "open | a topic",
     "click | css: [data-section=summary] .learn-generations > summary",
-    "says | css: [data-section=summary] .learn-generations | Accepted generations · 2",
+    "says | css: [data-section=summary] .learn-generations | Versions · 2",
     "says | css: [data-section=summary] .learn-generations li:first-child | published",
     "not-see | css: [data-section=summary] .learn-generations li p",
     "click | css: [data-section=summary] .learn-generations li summary",
     "says | css: [data-section=summary] .learn-generations li:last-child | 2026-09-19",
     "says | css: [data-section=summary] .learn-generations li p | Bayesian linear regression places probability"
+   ]
+  },
+  {
+   "id": "learn.many-versions",
+   "title": "A text with 120 versions: the page shows five, and a page of their own has all",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "why": "A text can be made again as often as somebody wants.",
+   "steps": [
+    "open | a topic with 120 versions",
+    "says | css: [data-section=summary] .learn-prose | Leaf 120 has five points.",
+    "click | css: [data-section=summary] .learn-generations > summary",
+    "count | css: [data-section=summary] .learn-generations li | 5",
+    "says | css: [data-section=summary] .learn-generations li:first-child | published",
+    "click | link: All 120 versions",
+    "says | css: h1 | All versions of Summary",
+    "count | css: .learn-versions li | 50",
+    "not-see | link: Newer versions",
+    "click | css: #text-text-71 > summary",
+    "says | css: #text-text-71 | Leaf 71 has five points.",
+    "click | css: #text-text-71 .learn-how > summary",
+    "click | css: #text-text-71 .learn-how a[href*='#text-text-70']",
+    "says | css: .learn-versions > p | page 2 of 3",
+    "says | css: #text-text-70[open] | Leaf 70 has five points.",
+    "click | link: Older versions",
+    "count | css: .learn-versions li | 20",
+    "not-see | link: Older versions",
+    "click | css: .learn-versions > p a",
+    "says | css: h1 | Maple"
+   ]
+  },
+  {
+   "id": "learn.link-to-a-version",
+   "title": "A link to one of many versions opens it",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "steps": [
+    "open | an old version",
+    "says | css: #text-text-40[open] | Leaf 40 has five points.",
+    "reachable | css: #text-text-40 > summary",
+    "count | css: .learn-versions details[open] | 1"
    ]
   },
   {

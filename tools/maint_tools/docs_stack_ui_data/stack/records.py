@@ -10,7 +10,7 @@ Give a copy of the template many records, or none, for ``docs_stack_ui.py``.
 A list is written in pages of twelve. With the template's two topics, *many* has
 forty-two, on three pages. By identifier, the later pages hold what goes wrong
 there: the newest topic, a category that no other topic has (``poisonous``), and a
-title from right to left. Two videos and two whiteboards make the other kinds of
+title from right to left. The text of the topic *Maple* has 120 versions. Two videos and two whiteboards make the other kinds of
 lists; one title is a word wider than a phone. The videos belong to the topic *Yew*.
 
 *stores* has an inventory as the text of its topic. It keeps its files outside the site, as ``ai_learn_media_store`` allows. The
@@ -55,6 +55,17 @@ WALNUT = {
                         "instruction": "Say how it smells. <img src=x onerror=\"window.__canary=1\">"}}],
     }],
 }
+#: A text that was made again 119 times. Each version says what it replaced.
+MAPLE = {
+    "sections": [{
+        "id": "summary", "title": "Summary", "body": "Leaf 120 has five points.", "citations": [], "links": [], "contributors": ["Bo"], "active_generation_id": "text-120",
+        "generations": [
+            {"id": f"text-{number}", "created_at": f"{date(2026, 6, 1) + timedelta(days=number)}T08:00:00Z", "body": f"Leaf {number} has five points.",
+             "citations": [], "links": [], "contributors": [("Bo", "Ada")[number % 2]], "provenance": AI,
+             "recipe": {"from": [{"id": "topic-maple", **({"generation": f"text-{number - 1}"} if number > 1 else {})}, {"id": "topic-oak"}], **CHOICES}}
+            for number in range(1, 121)],
+    }],
+}
 LONG = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft"
 PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#486"/></svg>'
 
@@ -67,7 +78,7 @@ def records():
         text = {"title": name, "summary": f"How to know the {word} by its leaves, bark and fruit."}
         out.append({"kind": "topic", "id": f"topic-{word}", "created_at": f"{day}T08:00:00Z",
                     "domains": ["trees", "poisonous"] if name == "Yew" else ["trees"], "related": [],
-                    "sections": [], **text, **{"Ash": ASH, "Olive": OLIVE, "Walnut": WALNUT}.get(name, {})})
+                    "sections": [], **text, **{"Ash": ASH, "Maple": MAPLE, "Olive": OLIVE, "Walnut": WALNUT}.get(name, {})})
     for number, title in enumerate(("Planting a tree", "Reading the rings"), 1):
         out.append({"kind": "video", "id": f"video-tree-{number}", "created_at": f"2026-10-0{number}T09:00:00Z",
                     "title": title, "summary": "A short film.", "domains": ["trees"], "related": ["topic-yew"], "sections": [],

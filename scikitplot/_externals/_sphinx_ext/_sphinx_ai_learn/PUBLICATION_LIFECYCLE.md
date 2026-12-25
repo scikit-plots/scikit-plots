@@ -317,9 +317,13 @@ Authorship and participation are intentionally different metadata layers:
 ``learn.section.v1`` remains a valid legacy contract. A reviewed *content update*
 projects its previously accepted non-empty content into a deterministic legacy
 generation and writes ``learn.section.v2`` with an explicit ``active_generation_id``
-plus a bounded append-only ``generations`` ledger. Empty placeholders are scaffolding
+plus an append-only ``generations`` ledger. Empty placeholders are scaffolding
 and are never fabricated into generation history. New accepted generations are
-appended; older accepted generations are not overwritten. Promotion of the
+appended; older accepted generations are not overwritten or deleted. Their number has
+no limit, only their file has one (``MAX_JSON_BYTES``, room for about 5,000 texts of 3,000
+letters). The planner and the checks read all of them. The pages, the lists and the search
+get a record with its published texts only (``published_only``), and only those count for the
+size of a site (``MAX_BYTES``). Promotion of the
 published/active generation remains a reviewed repository decision and is never
 performed automatically by ratings.
 

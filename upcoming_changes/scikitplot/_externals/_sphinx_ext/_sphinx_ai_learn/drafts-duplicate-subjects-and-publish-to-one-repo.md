@@ -232,10 +232,15 @@ Increments, one root cause each:
    e. draft-library grouping by settings. Done: every studio, section and overview
       keeps each result with its settings, numbers the versions, and asks before the
       same settings are sent again (`_static/draft-store.js`);
-   f. many versions and repeated generations. The number of a generation is made
-      from its time too (`_generation.py`), so the same words become another
-      generation and another pull request, and the 33rd is refused
-      (`MAX_SECTION_GENERATIONS`). Proposed to the maintainer on 2026-12-25:
+   f. many versions and repeated generations.
+      Done on 2026-12-25: any number of versions. A page shows the published text and the
+      newest four, and a page of its own has all of them (`_versions.py`). The data of a
+      page, the lists and the size of a site hold published texts only. Measured with 200
+      versions of one text: the topic page has 227 KB, it had 1.7 MB; all pages of the trial
+      site 7 MB, they had 34 MB. With 4,000 versions the site is built in 5.5 s.
+      Left, as proposed to the maintainer on 2026-12-25. The number of a generation is made
+      from its time too (`_generation.py`), so the same words become another generation and
+      another pull request:
       - the same settings again: the page first shows what exists, the reader's own
         drafts and the published text with this recipe;
       - the same words again, compared without provenance, time or credit: nothing
@@ -245,9 +250,6 @@ Increments, one root cause each:
       - one published text for each kind of reader. A switch "Written for" stands
         above the text, and the box asks "Where it goes": beside the others or in the
         place of one;
-      - a page shows the newest five versions, and older ones on request. The limit of
-        32 goes, and nothing is deleted. The data of a page no longer carries
-        `generations`, which no script reads (234 KB become 348 KB with 32 versions);
       - when another review of the same subject is open, the receipt links to it.
    g. what a reviewer is told: the pull request names the records of a recipe that are
       not in the catalog. Today only the page shows an identifier in the place of a title.
