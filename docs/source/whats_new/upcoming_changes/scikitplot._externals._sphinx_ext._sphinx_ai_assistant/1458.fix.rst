@@ -1,0 +1,3 @@
+- The text of an attached file is no longer a part of a contribution. It was sent with
+  every setting. The sheet says so when something was attached. A rating leaves the file
+  out too when the file is a saved chat.
