@@ -35,6 +35,42 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>contribute.withdraw-from-an-earlier-chat</code> (normal) What was given in an earlier chat can be withdrawn, and takes nothing of the chat that is open</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Press `.ai-assistant-panel-contribution-submit`
+11. Wait 1.5 s
+12. Press the key `Escape`
+13. Wait 0.5 s
+14. Press the button **Start a new chat**
+15. Wait 0.8 s
+16. Type into the textbox **Your question**: `What is a legend?`
+17. Press the key `Enter`
+18. Wait 2 s
+19. Press the button **Contribute conversation…**
+20. Wait 0.5 s
+21. Press the tab **Activity**
+22. Press the button **Manage**
+23. Wait 0.5 s
+24. → `.ai-assistant-panel-contribution-submit` says `Submit for review`
+25. → `.ai-assistant-panel-contribution-result` says `not for what is selected above`
+26. → `.ai-assistant-panel-contribution-result >> css=strong >> nth=0` is inside the window and nothing covers it
+27. Press the button **Delete pending / withdraw training use**
+28. Wait 1.5 s
+29. → the button **Pending data deleted** is visible
+
+</details>
+
 <details><summary><code>contribute.sheet-is-readable</code> (normal) The texts of the sheet stand out from their ground</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-contribution-sheet-is-hard-to-read-and-to-reach.md`
@@ -263,6 +299,35 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>contribute.each-choice-has-its-card</code> (edge) The card of one choice is not shown below another one</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Press `.ai-assistant-panel-contribution-submit`
+11. Wait 1.5 s
+12. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+13. Press the key `Escape`
+14. Wait 0.5 s
+15. Press the button **Feedback options**
+16. Press the button **Contribute this question and answer to dataset review**
+17. Wait 0.5 s
+18. → `.ai-assistant-panel-contribution-submit` says `Submit for review`
+19. → the button **Check contribution status** is not visible
+20. Press `[data-scope=conversation]`
+21. → `.ai-assistant-panel-contribution-submit` says `Update existing review`
+22. → the button **Check contribution status** is visible
+
+</details>
+
 <details><summary><code>contribute.model-of-each-answer</code> (edge) Each contributed answer names the model that wrote it</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contributed-answers-get-the-wrong-model.md`
@@ -414,9 +479,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>contribute.lost-reply-once</code> (failure) After a lost reply the main button does not make a second contribution</summary>
+<details><summary><code>contribute.lost-reply-once</code> (failure) After a lost reply, sending again does not make a second contribution</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-lost-reply-makes-a-second-contribution.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -431,7 +496,69 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `.ai-assistant-panel-contribution-submit`
 12. Wait 1.5 s
 13. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
-14. → `.ai-assistant-panel-contribution-submit` cannot be used
+14. → `.ai-assistant-panel-contribution-submit` says `Send again`
+15. Let every service answer normally again
+16. Press `.ai-assistant-panel-contribution-submit`
+17. Wait 1.5 s
+18. → `.ai-assistant-panel-contribution-result` says `Already in review`
+19. → `.ai-assistant-panel-contribution-submit` says `Update existing review`
+
+</details>
+
+<details><summary><code>contribute.lost-reply-after-reload</code> (failure) A contribution with a lost reply is known after a reload, and sent again it is the same one</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Let the contribution service answer `lost`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 1.5 s
+13. Let every service answer normally again
+14. Reload the page
+15. Wait 1.5 s
+16. Press the button **Contribute conversation…**
+17. Wait 0.5 s
+18. → `.ai-assistant-panel-contribution-submit` says `Send again`
+19. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
+20. Press `.ai-assistant-panel-contribution-consent input`
+21. Press `.ai-assistant-panel-contribution-submit`
+22. Wait 1.5 s
+23. → `.ai-assistant-panel-contribution-result` says `Already in review`
+
+</details>
+
+<details><summary><code>contribute.never-arrived</code> (failure) A contribution that never arrived can be sent again</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Let the contribution service answer `offline`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 1.5 s
+13. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
+14. Let every service answer normally again
+15. Press the button **Check contribution status**
+16. Wait 1 s
+17. → `.ai-assistant-panel-contribution-result` says `nothing was submitted`
+18. Press `.ai-assistant-panel-contribution-submit`
+19. Wait 1.5 s
+20. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
 
 </details>
 

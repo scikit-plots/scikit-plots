@@ -457,11 +457,12 @@ first submit         -> PR/MR #42, revision 1
 same content again   -> no-op; PR/MR #42 unchanged
 conversation changed -> PR/MR #42, revision 2
 changed again        -> PR/MR #42, revision 3
+no answer came back  -> send again; still PR/MR #42, also when it had arrived
 withdraw             -> close/decline PR/MR #42
 ```
 
-The sheet says **Update existing review** while this continuity is active and
-shows the revision number. Maintainers should review the latest commit; older
+The sheet says **Update existing review** while this continuity is active
+(**Send again** while no answer has come back) and shows the revision number. Maintainers should review the latest commit; older
 commits provide an audit trail. Provider review IDs are persisted with the
 receipt so normal status/update operations do not scan a 100- or 1000-item
 review queue.

@@ -208,6 +208,54 @@ def test_contribution_envelope_keeps_raw_delete_capability_client_side_and_repla
         assert deleted.json()["status"] == "deleted"
 
 
+def test_a_change_tells_whether_a_contribution_has_arrived():
+    """The page asks this way after a lost answer, so that there is one review only."""
+    raw_token = "private-contribution-capability-" + "z" * 24
+    resource_id = "3" * 32
+    headers = _operation_headers(resource_id, raw_token, "contribop" + "c" * 23)
+
+    with TestClient(proxy_app.app) as client:
+
+        def hand_in(answer, **more):
+            return client.post("/v1/contribute", headers={**headers, **more}, json=_contribution(answer))
+
+        def change(answer, resource=resource_id):
+            return client.put(
+                f"/v1/contribute/{resource}",
+                headers={"X-Contribution-Delete-Token": raw_token},
+                json=_contribution(answer),
+            )
+
+        # It never arrived: nothing is there, and nothing is made by asking.
+        assert change("first").status_code == 404
+        assert not proxy_app._contrib_quarantine
+
+        # It arrived, and only its answer was lost.
+        assert hand_in("first").status_code == 200
+        assert change("first").json()["reviewUpdate"] == "unchanged"
+        changed = change("second").json()
+        assert (changed["reviewUpdate"], changed["reviewRevision"]) == ("updated", 2)
+
+        # The first request comes once more, late: it changes nothing.
+        assert hand_in("first").status_code == 409
+        assert len(proxy_app._contrib_quarantine) == 1
+        assert change("second").json()["reviewUpdate"] == "unchanged"
+
+        # A review that has ended takes no new content.
+        client.delete(
+            f"/v1/contribute/{resource_id}", headers={"X-Contribution-Delete-Token": raw_token}
+        )
+        assert change("third").status_code == 409
+
+        # An identity of the day before yesterday is not taken, and nothing is there.
+        old = {
+            "X-AI-Resource-Id": "4" * 32,
+            "X-AI-Operation-Created-At": str(int((time.time() - 2 * 86400) * 1000)),
+        }
+        assert hand_in("first", **old).status_code == 409
+        assert change("first", "4" * 32).status_code == 404
+
+
 def test_schema_v4_rejects_reviewed_limits_instead_of_silent_truncation():
     too_many_records = _contribution()
     too_many_records["records"] = [

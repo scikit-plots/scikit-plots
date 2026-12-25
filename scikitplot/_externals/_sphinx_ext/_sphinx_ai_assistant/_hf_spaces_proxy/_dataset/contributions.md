@@ -347,14 +347,23 @@ same tab/session authority.
 | First submit | Open one native PR/MR | One new review appears |
 | Submit again with identical reviewed bytes | Return `reviewUpdate="unchanged"` | No new PR/MR and no new commit |
 | Conversation changed, then submit again | `PUT` the pending contribution and commit revision N+1 to the same review | Same PR/MR, latest commit is authoritative |
+| No answer came back, then **Send again** | `PUT` first. Only when that says 404 (nothing arrived), `POST` once more with the same operation identity | One PR/MR, whether the first request arrived or not |
 | Check status | Look up the persisted provider review ID directly | No queue scan in the normal path |
 | Withdraw while pending | Close/decline the same review | Review cannot be merged accidentally |
 | Review already merged/closed | Update fails closed | Reader must explicitly start a new follow-up review |
 
 The UI changes **Submit for review** to **Update existing review** while that
-receipt remains active. It also shows the remembered review revision. This
+receipt remains active, and to **Send again** while no answer has come for it.
+It also shows the remembered review revision. This
 continuity is tab/session scoped because the management capability is sensitive;
 it is not a global browser fingerprint.
+
+The page keeps the receipt before the first request leaves, so a lost answer, a
+reload or another chat cannot lose it. A receipt belongs to the conversation, the
+scope and the answer it was made for: another scope, another answer and another
+version of an answer have reviews of their own. A receipt of an earlier
+conversation (**Activity**, **Manage**) and one that was loaded from a private
+code or file can be checked and withdrawn, but never take new content.
 
 The provider implementation keeps the native review identity stable:
 
