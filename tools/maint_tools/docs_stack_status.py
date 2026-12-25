@@ -44,6 +44,8 @@ Usage
 for the reference (``--targets`` changes the set); a target whose state
 cannot be read counts as not current, so a deploy gate fails closed.
 ``--summary FILE`` appends the table as Markdown (``$GITHUB_STEP_SUMMARY``).
+``--github-output FILE`` appends what ``ci_docs_stack.yml`` does next (see
+:func:`next_jobs`); ``--update-space`` allows it to update the Space.
 
 Notes
 -----
@@ -440,7 +442,41 @@ def report(fetch: Fetch, reference: str) -> Dict[str, Any]:
     return {"reference": reference, "targets": rows}
 
 
-def next_steps(data: Dict[str, Any]) -> List[str]:
+def next_jobs(data: Dict[str, Any], update_space: bool = False) -> Dict[str, str]:
+    """
+    Decide which jobs of ``ci_docs_stack.yml`` have something to do.
+
+    Parameters
+    ----------
+    data : dict
+        A :func:`report` result.
+    update_space : bool, optional
+        Whether the person who started the run allows it to update the Space.
+
+    Returns
+    -------
+    dict
+        ``propose``: the sites that are not current, separated by a space;
+        empty when both are. ``update_space``: ``true`` or ``false``.
+
+    Notes
+    -----
+    **User note** -- The Space is updated only when learn and the template are
+    current and the Space is known to be behind. A Space that cannot be read,
+    or that runs a commit this run does not have, is left alone: an older
+    run started again must not take the Space back.
+
+    **Developer note** -- A site that cannot be read counts as not current: it
+    is asked to update, which at most opens a pull request there, and the
+    Space waits.
+    """
+    rows = {row["name"]: row for row in data["targets"]}
+    sites = [name for name in DEFAULT_REQUIRED if not rows[name]["aligned"]]
+    update = update_space and not sites and rows["space"]["relation"].startswith("behind by ")
+    return {"propose": " ".join(sites), "update_space": "true" if update else "false"}
+
+
+def next_steps(data: Dict[str, Any], update_space: bool = False) -> List[str]:
     """
     Say what brings every target to the reference, in the order it must happen.
 
@@ -448,6 +484,8 @@ def next_steps(data: Dict[str, Any]) -> List[str]:
     ----------
     data : dict
         A :func:`report` result.
+    update_space : bool, optional
+        As for :func:`next_jobs`.
 
     Returns
     -------
@@ -469,8 +507,16 @@ def next_steps(data: Dict[str, Any]) -> List[str]:
         )
     space = rows.get("space")
     if space and "space" not in unread and not space["aligned"]:
-        after = "After those merges, run" if stale else "Run"
-        steps.append(f"{after} `deploy` here to update the Space.")
+        if not space["relation"].startswith("behind by "):
+            steps.append(
+                f"The Space runs a commit that is not older than this one ({space['relation']}). "
+                "Only `deploy` replaces it."
+            )
+        elif next_jobs(data, update_space)["update_space"] == "true":
+            steps.append("The Space is behind: this run updates it now.")
+        else:
+            after = "After those merges, run" if stale else "Run"
+            steps.append(f"{after} `deploy` here to update the Space.")
     docs = rows.get("docs")
     if docs and "docs" not in unread and not docs["aligned"]:
         steps.append(
@@ -481,7 +527,7 @@ def next_steps(data: Dict[str, Any]) -> List[str]:
     return steps
 
 
-def markdown(data: Dict[str, Any]) -> str:
+def markdown(data: Dict[str, Any], update_space: bool = False) -> str:
     """
     Render a report as a Markdown table, with the next steps below it.
 
@@ -489,6 +535,8 @@ def markdown(data: Dict[str, Any]) -> str:
     ----------
     data : dict
         A :func:`report` result.
+    update_space : bool, optional
+        As for :func:`next_jobs`.
 
     Returns
     -------
@@ -507,7 +555,7 @@ def markdown(data: Dict[str, Any]) -> str:
             f"| [{row['name']}]({row['link']}) | {commit} | {mark} {row['relation']} "
             f"| {row['detail']} |"
         )
-    steps = next_steps(data)
+    steps = next_steps(data, update_space)
     if steps:
         lines += ["", "**Next**", ""]
         lines += [f"{number}. {step}" for number, step in enumerate(steps, 1)]
@@ -537,6 +585,9 @@ def main(argv: Optional[Sequence[str]] = None, fetch: Optional[Fetch] = None) ->
     parser.add_argument("--commit", default="main", help="upstream branch, tag or commit (default: main)")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument("--summary", help="append the Markdown table to this file")
+    parser.add_argument("--github-output", help="append the next jobs to this file, as name=value lines")
+    parser.add_argument("--update-space", action="store_true",
+                        help="this run may update the Space when learn and the template are current")
     parser.add_argument("--require-aligned", action="store_true",
                         help="exit 1 unless the --targets are current for the reference")
     parser.add_argument("--targets", default=",".join(DEFAULT_REQUIRED),
@@ -556,11 +607,14 @@ def main(argv: Optional[Sequence[str]] = None, fetch: Optional[Fetch] = None) ->
         sys.stderr.write(f"docs_stack_status: {exc}\n")
         return 1
     data = report(fetch, reference)
-    table = markdown(data)
+    table = markdown(data, args.update_space)
     sys.stdout.write(json.dumps(data, indent=2) + "\n" if args.json else table)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as handle:
             handle.write(table)
+    if args.github_output:
+        with open(args.github_output, "a", encoding="utf-8") as handle:
+            handle.writelines(f"{k}={v}\n" for k, v in next_jobs(data, args.update_space).items())
     if args.require_aligned:
         behind = [r for r in data["targets"] if r["name"] in required and not r["aligned"]]
         if behind:

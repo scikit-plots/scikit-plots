@@ -52,15 +52,25 @@ Space from this repository, and reports the main documentation, too. Run it from
 | action | what it does |
 |---|---|
 | `status` (default; also daily) | a table of each target against this commit: `identical`, `up to date` (older, but nothing it copies changed since), `behind by N` (stale), `unknown` |
-| `propose` | starts learn's **vendor-update** and the template's **Vendor upstream** at this commit; each opens its own PR. Automatic on pushes that change the extensions when the repository variable `DOCS_STACK_AUTO_PROPOSE` is `true` |
-| `deploy` | deploys this commit to the Space, only when learn and the template are current; afterwards checks that all three are |
+| `propose` | starts learn's **vendor-update** and the template's **Vendor upstream** at this commit, only for the one that is behind; each opens its own PR. Automatic on pushes that change the extensions when the repository variable `DOCS_STACK_AUTO_PROPOSE` is `true` |
+| `deploy` | deploys this commit to the Space, only when learn and the template are current, but also when nothing in the Space changed; afterwards checks that all three are |
+
+**Update the Space** is a checkbox, on by default. With it, one click on `status` (or `propose`)
+also deploys, when learn and the template are current and the Space is behind. A deploy restarts
+the Space, and what it keeps in memory is gone; untick the box to only look. Two things are
+decided here:
+
+- Only a click deploys. The daily run and the runs after a merge have no box and never do.
+- A guess never deploys. A Space that cannot be read, or that runs a newer commit than the run
+  (an old run started again), stays as it is; the table says so, and `deploy` replaces it.
 
 An update day:
 
 1. Merge the change in scikit-plots.
 2. **Docs stack** → `propose`, then review and merge the two PRs it links. Read the Docs rebuilds
    learn and the template.
-3. **Docs stack** → `deploy`; approve the `hf-space` environment when asked.
+3. **Docs stack** → **Run workflow**, as it is: it updates the Space. Approve the `hf-space`
+   environment when asked.
 4. Start the CircleCI pipeline on `main` with `run_docs_build` = `true`: the main documentation
    is not rebuilt by itself.
 5. The run's summary ends with every target current. In the Space's startup log,
@@ -96,6 +106,7 @@ Setup, once:
 | Downstream run ends "nothing to propose" | The extensions did not change since the commit it already runs | Nothing to do; `status` reports it as current |
 | `deploy` stops at the status job: `not aligned with <sha>: learn (behind by N)` | A resync PR is not merged yet, or was never proposed | Run `propose`, merge both PRs, run `deploy` again |
 | `deploy` succeeds, but the Space still shows an older commit and date | Every file on the Space is the same already, and Hugging Face makes no empty commit. The summary says "Already up to date, nothing was uploaded" | Nothing to do. A change of the assistant in the browser is not on the Space: readers see it when learn and the main documentation are rebuilt |
+| `status` did not update the Space | The box was not ticked, a site is behind, the Space is current already, or its state is not known | The run's table says which |
 | `deploy` waits with "Waiting for review" | The `hf-space` environment has required reviewers | Approve it in the run |
 | `build` is skipped | The workflow was run from a branch other than `main` | Run it from `main` |
 | `HF_SPACE_TOKEN is not set in the hf-space environment` | The secret is missing or is a repository secret | Add it as an *environment* secret of `hf-space` |
@@ -109,7 +120,7 @@ Setup, once:
 
 ## Deploy to the Space
 
-Normally through **CD 📚 Docs stack** → `deploy` (above), which first checks learn and the
+Normally through **CD 📚 Docs stack** (above), which first checks learn and the
 template. Directly, without that check: **Actions > "CD 🤗 HF Space proxy" > Run workflow**
 (`.github/workflows/ci_hf_space_deploy.yml`).
 
