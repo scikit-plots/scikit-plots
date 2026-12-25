@@ -36,6 +36,7 @@ The question, the answer, the model and the rating always go. **Content & privac
 | Safe source page | | | yes |
 
 The choice is kept in this browser, as the switch for all ratings is, so a reload never sends more.
+When it is changed after a rating was sent, the answer offers **Send the change**, which updates the same review.
 The identifiers are random numbers. They let a rating that is changed after its review was merged
 replace the earlier one in the dataset.
 

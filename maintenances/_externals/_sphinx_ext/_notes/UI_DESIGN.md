@@ -187,6 +187,8 @@ asks for something else.
 - A press never throws a typed text away, a lost reply never counts twice, and a refusal says why (rules 4 and 7).
 - Below an answer of the panel a thumb changes the rating and never the comment. A form with an unsaved comment stays open and
   shows the new rating; its button saves both. What is typed is kept with the chat, except a text that holds a key.
+- Below an answer of the panel stands whether the rating was sent, and a button when it was not. The rating itself keeps
+  that (`sent`). The switch for all ratings, a receipt and the open tab do not know it for long enough.
 
 ### A long list
 

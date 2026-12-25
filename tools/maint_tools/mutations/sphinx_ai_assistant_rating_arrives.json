@@ -126,6 +126,18 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
       "old": "    scroll-padding-bottom: 2.75rem;     /* what is brought into view stops above it */\n",
       "new": ""
+    },
+    {
+      "label": "a changed setting is told as a changed rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(stored.sent ? 'what goes along with a rating' : 'this rating')",
+      "new": "'this rating'"
+    },
+    {
+      "label": "a changed rating is told as a changed setting",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(stored.sent ? 'what goes along with a rating' : 'this rating')",
+      "new": "'what goes along with a rating'"
     }
   ]
 }

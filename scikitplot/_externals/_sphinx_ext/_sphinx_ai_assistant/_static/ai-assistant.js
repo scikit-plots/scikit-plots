@@ -9010,7 +9010,7 @@
         if (active && active.fingerprint === _feedbackReviewFingerprint(payload)) return;
 
         text.textContent = active
-            ? 'You changed this rating. The change is only in this browser.'
+            ? 'You changed ' + (stored.sent ? 'what goes along with a rating' : 'this rating') + '. The change is only in this browser.'
             : 'Saved in this browser only. You can send it with this question and answer. They become public, and may be used to improve a model.';
         offer.appendChild(text);
         var send = document.createElement('button');

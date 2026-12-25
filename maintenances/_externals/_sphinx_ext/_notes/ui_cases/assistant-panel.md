@@ -582,6 +582,24 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 
 </details>
 
+<details><summary><code>panel.lowest-lines-can-be-pressed</code> (edge) A button in the lowest lines of the conversation can be pressed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-lowest-lines-cannot-be-pressed.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:listing`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Turn the wheel over `#ai-assistant-panel-body` by 90000 px (less than 0: up)
+8. Wait 0.6 s
+9. Turn the wheel over `#ai-assistant-panel-body` by -140 px (less than 0: up)
+10. Wait 0.6 s
+11. → the button **Copy this answer** is inside the window and nothing covers it
+
+</details>
+
 <details><summary><code>panel.keyboard-icon</code> (edge) The keyboard icon explains the shortcut and does not hide the panel</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md`
