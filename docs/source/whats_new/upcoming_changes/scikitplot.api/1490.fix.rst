@@ -1,0 +1,6 @@
+- The legends of :func:`~scikitplot.api.metrics.plot_roc` and
+  :func:`~scikitplot.api.metrics.plot_precision_recall` name the classes. ``class_names``
+  was ignored, and every class was called by the number of its column: with
+  ``class_index=2`` the third class was "Class 1". Without names the labels of ``y_true``
+  are shown now, and with ``class_index`` the other curve is called "Not NAME". A wrong
+  number of names raises ``ValueError``.

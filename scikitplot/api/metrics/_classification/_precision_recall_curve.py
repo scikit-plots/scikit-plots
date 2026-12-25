@@ -38,6 +38,7 @@ from ..._utils.validation import (
 )
 from ....utils._matplotlib import save_plot_decorator
 from ...._docstrings import _docstring
+from ._curve_names import curve_names_decorator
 
 ## Define __all__ to specify the public interface of the module,
 # not required default all above func
@@ -197,6 +198,7 @@ def plot_precision_recall_curve(
 
 @validate_plotting_kwargs_decorator
 @validate_shapes_decorator
+@curve_names_decorator
 @validate_y_true_decorator
 @validate_y_probas_decorator
 @validate_y_probas_bounds_decorator
@@ -245,7 +247,9 @@ def plot_precision_recall(
         or multiclass classification with the ``class_index``.
 
     class_names : list of str, optional, default=None
-        List of class names for the legend. Order should match the order of classes in `y_probas`.
+        One name for each class, in the order of the columns of `y_probas`.
+        If None, the legend shows the labels of `y_true`. With ``class_index``
+        the other curve is called "Not NAME".
 
     multi_class : {'ovr', 'multinomial', None}, optional, default=None
         Strategy for handling multiclass classification:
@@ -448,8 +452,6 @@ def plot_precision_recall(
         )
         # to plot
         if to_plot:
-            if class_names is None:
-                class_names = classes
             color = plt.get_cmap(cmap)(float(i) / len(classes))
             # https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/metrics/_plot/precision_recall_curve.py#L190
             ax.plot(
@@ -459,7 +461,7 @@ def plot_precision_recall(
                 lw=2,
                 color=color,
                 label=(
-                    f"Class {classes[i]} "
+                    f"{class_names[i]} "
                     f"(area = {average_precision_dict[i]:0>{digits}.{digits}f})"
                 ),
                 **line_kwargs,

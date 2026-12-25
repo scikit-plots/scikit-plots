@@ -1,0 +1,112 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/metrics/_classification/tests/test__curve_names.py",
+  "scikitplot/api/metrics/_classification/tests/test__roc_curve.py",
+  "scikitplot/api/metrics/_classification/tests/test__precision_recall_curve.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the given names are ignored",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if class_names is None:\n        names = list(labels)\n",
+   "new": "    if True:\n        names = list(labels)\n"
+  },
+  {
+   "label": "the labels are replaced by numbers",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        names = list(labels)\n",
+   "new": "        names = list(range(len(labels)))\n"
+  },
+  {
+   "label": "one string counts as many names",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        names = [class_names] if isinstance(class_names, str) else list(class_names)\n",
+   "new": "        names = list(class_names)\n"
+  },
+  {
+   "label": "a wrong number of names is not told",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        if len(names) != classes:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "too many names are taken",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        if len(names) != classes:\n",
+   "new": "        if len(names) < classes:\n"
+  },
+  {
+   "label": "the classes are counted in the labels only",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        classes = shape[1] if wide else max(len(labels), 2)\n",
+   "new": "        classes = max(len(labels), 2)\n"
+  },
+  {
+   "label": "one column in two dimensions counts as one class",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        wide = len(shape) == 2 and shape[1] > 1\n",
+   "new": "        wide = len(shape) == 2\n"
+  },
+  {
+   "label": "with two classes one curve is called Not",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "len(names) > 2 and 0 <=",
+   "new": "0 <="
+  },
+  {
+   "label": "the first class is never the one",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "0 <= class_index <",
+   "new": "0 < class_index <"
+  },
+  {
+   "label": "an index out of range breaks here",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": " and 0 <= class_index < len(names):",
+   "new": ":"
+  },
+  {
+   "label": "the two curves change places",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "[f\"Not {names[class_index]}\", f\"Class {names[class_index]}\"]",
+   "new": "[f\"Class {names[class_index]}\", f\"Not {names[class_index]}\"]"
+  },
+  {
+   "label": "the options of the plot get lost",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "**{**kwargs, \"class_names\": curve_names(**given)}",
+   "new": "class_names=curve_names(**given)"
+  },
+  {
+   "label": "_roc_curve: the number of the column is shown",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "f\"{class_names[i]} \"\n",
+   "new": "f\"Class {classes[i]} \"\n"
+  },
+  {
+   "label": "_roc_curve: the names are made after the labels are gone",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "@curve_names_decorator\n@validate_y_true_decorator\n",
+   "new": "@validate_y_true_decorator\n@curve_names_decorator\n"
+  },
+  {
+   "label": "_precision_recall_curve: the number of the column is shown",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "f\"{class_names[i]} \"\n",
+   "new": "f\"Class {classes[i]} \"\n"
+  },
+  {
+   "label": "_precision_recall_curve: the names are made after the labels are gone",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "@curve_names_decorator\n@validate_y_true_decorator\n",
+   "new": "@validate_y_true_decorator\n@curve_names_decorator\n"
+  }
+ ]
+}
