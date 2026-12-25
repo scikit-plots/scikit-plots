@@ -85,6 +85,14 @@ class _Reviews:
         self.rows.setdefault(receipt_id, {"number": len(self.rows) + 1, "status": "open", "content": content})
         return await self._get(receipt_id)
 
+    async def _open_or_replace(self, *, receipt_id, content, **_hints):
+        """Open a review with this text, or bring the text into the one that is there."""
+        review = await self._get(receipt_id)
+        if review:
+            _storage.StorageCoordinator._refuse_ended_review(review)
+            return await self._update(receipt_id=receipt_id, content=content)
+        return await self._open(receipt_id=receipt_id, content=content)
+
     async def _update(self, *, receipt_id, content, **_hints):
         self.rows[receipt_id]["content"] = content
         return await self._get(receipt_id)
@@ -96,7 +104,7 @@ class _Reviews:
     async def _nothing(self, *_paths, **_hints):
         return {}
 
-    open_contribution_review = open_feedback_review = _open
+    open_contribution_review, open_feedback_review = _open_or_replace, _open
     update_contribution_review = update_feedback_review = _update
     get_contribution_review = get_feedback_review = _get
     close_contribution_review = close_feedback_review = _close

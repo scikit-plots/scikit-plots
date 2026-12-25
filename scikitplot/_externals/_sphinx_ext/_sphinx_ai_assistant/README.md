@@ -462,7 +462,7 @@ withdraw             -> close/decline PR/MR #42
 ```
 
 The sheet says **Update existing review** while this continuity is active
-(**Send again** while no answer has come back) and shows the revision number. Maintainers should review the latest commit; older
+(**Send again** while it is not confirmed) and shows the revision number. Maintainers should review the latest commit; older
 commits provide an audit trail. Provider review IDs are persisted with the
 receipt so normal status/update operations do not scan a 100- or 1000-item
 review queue.

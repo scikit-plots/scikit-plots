@@ -299,6 +299,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>contribute.agreement-for-the-options</code> (edge) Who has agreed to Minimal has not agreed to Complete</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=1`
+10. Press `.ai-assistant-panel-contribution-consent input`
+11. → `.ai-assistant-panel-contribution-submit` can be used
+12. Press `#ai-assistant-panel-feedback-workspace-pane-contribution .ai-assistant-conv-share-preset >> nth=2`
+13. → `.ai-assistant-panel-contribution-submit` cannot be used
+14. → 0 request(s) went to the contribution service since the page was opened
+
+</details>
+
 <details><summary><code>contribute.each-choice-has-its-card</code> (edge) The card of one choice is not shown below another one</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
@@ -495,7 +516,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Let the contribution service answer `lost`
 11. Press `.ai-assistant-panel-contribution-submit`
 12. Wait 1.5 s
-13. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
+13. → `.ai-assistant-panel-contribution-result` says `Not confirmed`
 14. → `.ai-assistant-panel-contribution-submit` says `Send again`
 15. Let every service answer normally again
 16. Press `.ai-assistant-panel-contribution-submit`
@@ -527,7 +548,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 16. Press the button **Contribute conversation…**
 17. Wait 0.5 s
 18. → `.ai-assistant-panel-contribution-submit` says `Send again`
-19. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
+19. → `.ai-assistant-panel-contribution-result` says `Not confirmed`
 20. Press `.ai-assistant-panel-contribution-consent input`
 21. Press `.ai-assistant-panel-contribution-submit`
 22. Wait 1.5 s
@@ -551,14 +572,50 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Let the contribution service answer `offline`
 11. Press `.ai-assistant-panel-contribution-submit`
 12. Wait 1.5 s
-13. → `.ai-assistant-panel-contribution-result` says `Outcome unknown`
+13. → `.ai-assistant-panel-contribution-result` says `Not confirmed`
 14. Let every service answer normally again
 15. Press the button **Check contribution status**
 16. Wait 1 s
-17. → `.ai-assistant-panel-contribution-result` says `nothing was submitted`
-18. Press `.ai-assistant-panel-contribution-submit`
-19. Wait 1.5 s
-20. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+17. → `.ai-assistant-panel-contribution-result` says `The service did not have it`
+18. → `.ai-assistant-panel-contribution-continuity` says `The service did not have it`
+19. Press the tab **Activity**
+20. → `.ai-assistant-panel-feedback-activity-card` says `The service did not have it`
+21. Press the button **Manage**
+22. Wait 0.5 s
+23. → `.ai-assistant-panel-contribution-result` says `The service did not have it`
+24. Press `.ai-assistant-panel-contribution-submit`
+25. Wait 1.5 s
+26. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+
+</details>
+
+<details><summary><code>contribute.message-leads-back</code> (failure) The message about a contribution without an answer names the way back to it, and does not lie on it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Let the contribution service answer `silent`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 0.5 s
+13. Press the key `Escape`
+14. Wait 0.5 s
+15. Press the button **Start a new chat**
+16. Wait 0.8 s
+17. Let every service answer normally again
+18. Wait 0.4 s
+19. → `.ai-assistant-notifications` says `“Contribute” and then “Activity” leads back to it`
+20. Press “Contribute”
+21. Wait 0.5 s
+22. Press the tab **Activity**
+23. → `.ai-assistant-panel-feedback-activity-card` says `Not confirmed`
 
 </details>
 

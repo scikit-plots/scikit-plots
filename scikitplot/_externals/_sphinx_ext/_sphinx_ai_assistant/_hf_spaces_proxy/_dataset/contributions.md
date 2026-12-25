@@ -348,18 +348,35 @@ same tab/session authority.
 | Submit again with identical reviewed bytes | Return `reviewUpdate="unchanged"` | No new PR/MR and no new commit |
 | Conversation changed, then submit again | `PUT` the pending contribution and commit revision N+1 to the same review | Same PR/MR, latest commit is authoritative |
 | No answer came back, then **Send again** | `PUT` first. Only when that says 404 (nothing arrived), `POST` once more with the same operation identity | One PR/MR, whether the first request arrived or not |
-| Check status | Look up the persisted provider review ID directly | No queue scan in the normal path |
-| Withdraw while pending | Close/decline the same review | Review cannot be merged accidentally |
+| The review could not be opened (503), then **Send again** | Store the text that came now, then open the review with it | One new review. A text that was corrected in between is never in it |
+| Space restarted and lost the receipt, then **Send again** | `PUT` says 404; `POST` finds the review by its branch or title and commits the text that came now | Same PR/MR, latest commit is authoritative. 409 when it was merged or closed |
+| Check status | Look up the persisted provider review ID directly. Never opens a review; `reviewStatus` is `not-open` when there is none and `unknown` when the provider does not answer | No queue scan in the normal path |
+| Withdraw while pending | Close/decline the same review. Never opens one | Review cannot be merged accidentally |
 | Review already merged/closed | Update fails closed | Reader must explicitly start a new follow-up review |
 
+Opening a review makes its text public, and the provider keeps the history. Only a
+request that brings the text (`POST`, `PUT`) may do it, or the owner who promotes it.
+
 The UI changes **Submit for review** to **Update existing review** while that
-receipt remains active, and to **Send again** while no answer has come for it.
+receipt remains active, and to **Send again** while it is not confirmed.
 It also shows the remembered review revision. This
 continuity is tab/session scoped because the management capability is sensitive;
 it is not a global browser fingerprint.
 
-The page keeps the receipt before the first request leaves, so a lost answer, a
-reload or another chat cannot lose it. A receipt belongs to the conversation, the
+After one minute without an answer the button can be pressed again. The request goes
+on, and its answer counts whenever it comes. Sending again and withdrawing stop it
+first, so an older text cannot arrive after a newer one or after a withdrawal. A
+request that has already left the computer cannot be stopped; **Check status** tells
+whether it arrived.
+
+The page keeps the receipt before the first request leaves, so a lost answer or
+another chat cannot lose it, and a reload only where the tab can keep it: not when
+chats are kept **Nowhere**, and not when the storage of the tab is full. The sheet says
+so and asks to save the private receipt. Receipts that a page before 2026-12-25 has
+kept have other names: the button does not go on with them, but **Activity** lists
+them, and they can be checked and withdrawn there.
+
+A receipt belongs to the conversation, the
 scope and the answer it was made for: another scope, another answer and another
 version of an answer have reviews of their own. A receipt of an earlier
 conversation (**Activity**, **Manage**) and one that was loaded from a private
@@ -676,7 +693,10 @@ backend=memory durability=process_local shared=False
 ```
 
 then a restart can lose the local receipt lifecycle authority even though the
-provider review still exists.
+provider review still exists. A page that never got its answer hands the
+contribution in again with **Send again** and goes on with that review. Until then the
+service cannot withdraw it: the page says that nothing was withdrawn and points to
+**Copy removal request**.
 
 For one restart-durable instance, use SQLite on persistent storage:
 

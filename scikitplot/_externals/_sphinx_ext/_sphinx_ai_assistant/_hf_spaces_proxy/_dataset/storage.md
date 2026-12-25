@@ -787,6 +787,10 @@ quarantined + reviewStatus=open
                                      (browser: NOT ACCEPTED)
 ```
 
+`reviewStatus=not-open` means that the review could not be opened yet, and `unknown`
+that the provider did not answer. Asking opens nothing: the next request that brings
+the text does.
+
 The proxy writes the future eligible bytes to their final canonical path inside
 the isolated provider review ref. They do not become part of the canonical branch
 until merge. A later **Check status** observes a manual merge and atomically

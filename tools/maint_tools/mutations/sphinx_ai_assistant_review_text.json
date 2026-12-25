@@ -1,0 +1,123 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__contribution_ledger.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "looking opens a review",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    review = await _find_provider_review(entry)\n    if review is None or review.status != \"merged\":",
+      "new": "    review = await _ensure_provider_review(entry)\n    if review is None or review.status != \"merged\":"
+    },
+    {
+      "label": "a review is opened with the text before",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        review = await _open_provider_review(\n            updated,\n",
+      "new": "        review = await _open_provider_review(\n            entry,\n"
+    },
+    {
+      "label": "a review that was opened now is told as unchanged",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            review_update=\"\" if opens else \"unchanged\",",
+      "new": "            review_update=\"unchanged\","
+    },
+    {
+      "label": "a review that was opened now is told as updated",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        review_update=\"\" if opens else \"updated\",",
+      "new": "        review_update=\"updated\","
+    },
+    {
+      "label": "the file has the day on which the service took it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    return float(made_at or entry.get(\"receivedAt\") or _time.time())",
+      "new": "    return float(entry.get(\"receivedAt\") or _time.time())"
+    },
+    {
+      "label": "a review that was found is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if review is not None and not known:\n        await _bind_provider_review(entry, review)\n",
+      "new": ""
+    },
+    {
+      "label": "a review that has ended is told as a fault of the service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if exc.code in {\"REVIEW_CLOSED\", \"REVIEW_MERGED\"}:\n            raise HTTPException(",
+      "new": "        if False:\n            raise HTTPException("
+    },
+    {
+      "label": "no review is told as nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "review_status = \"\" if review is not None else \"not-open\"",
+      "new": "review_status = \"\""
+    },
+    {
+      "label": "a provider that is down is told as nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            review_status = \"unknown\"\n",
+      "new": ""
+    },
+    {
+      "label": "a withdrawal does not wait for a change",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    async with _contribution_lock(receipt_id):\n        return await _delete_or_withdraw(receipt_id, request)",
+      "new": "    return await _delete_or_withdraw(receipt_id, request)"
+    },
+    {
+      "label": "a promotion does not look for the review",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "await _find_provider_review(\n                entry\n            ) or await _ensure_provider_review(entry)",
+      "new": "await _ensure_provider_review(entry)"
+    },
+    {
+      "label": "a review that is there keeps its text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "                self._refuse_ended_review(existing)\n                await self._update_review_target(\n                    target,\n                    review=existing,\n                    path=path,\n                    content=content,\n                    message=f\"{title} · sent again\",\n                )\n",
+      "new": "                self._refuse_ended_review(existing)\n"
+    },
+    {
+      "label": "a review that has ended gets a text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "                self._refuse_ended_review(existing)\n",
+      "new": ""
+    },
+    {
+      "label": "a branch that is left over keeps its text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        await self._delete_review_branch(target, branch)\n        return await create()\n",
+      "new": "        return status\n"
+    },
+    {
+      "label": "the same text makes a revision",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "            return  # Sent again: the same text makes no revision.\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "the file of a review that was found is not known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "            return replace(\n                found, path=review_record_path(target, receipt_id, path_timestamp)\n            )\n",
+      "new": "            return found\n"
+    },
+    {
+      "label": "a change does not wait for the first text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    async with _contribution_lock(receipt_id):\n        try:\n            await _CONTRIBUTION_LEDGER.create(entry)",
+      "new": "    if True:\n        try:\n            await _CONTRIBUTION_LEDGER.create(entry)"
+    },
+    {
+      "label": "a change that is under way does not hold the lock",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    async with _contribution_lock(receipt_id):\n        return await _replace_pending_contribution(",
+      "new": "    if True:\n        return await _replace_pending_contribution("
+    }
+  ]
+}

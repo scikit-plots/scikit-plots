@@ -28,12 +28,15 @@ import threading
 import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 
 from ._shared_logic import _resolve_first_env_value
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 Provider = Literal["huggingface", "github", "gitlab", "bitbucket"]
 Role = Literal["primary", "mirror"]
@@ -967,12 +970,20 @@ class StorageCoordinator:
         path_timestamp: float | None = None,
     ) -> ReviewReceipt:
         """
-        Create or recover a native provider review for one contribution.
+        Open the native provider review of one contribution, with this content.
 
         The contribution is written to its final canonical path on an isolated
         review ref.  The configured canonical branch remains the only
         training-eligible authority.  The operation is idempotent by a
         receipt-derived, non-identifying review branch/title.
+
+        A review that is there already gets the content: after a restart the
+        ledger does not know it, and what the reader sent last counts.
+
+        Raises
+        ------
+        StorageWriteError
+            ``REVIEW_MERGED`` or ``REVIEW_CLOSED`` when that review has ended.
         """
         target = self.primary
         if target is None:
@@ -985,7 +996,20 @@ class StorageCoordinator:
         branch = review_branch_for(receipt_id)
         title = review_title_for(receipt_id)
         async with self._locks[target.id]:
-            return await self._open_review_target(
+            existing = await self._discover_review_target(
+                target, branch=branch, key=key, title=title
+            )
+            if existing is not None:
+                self._refuse_ended_review(existing)
+                await self._update_review_target(
+                    target,
+                    review=existing,
+                    path=path,
+                    content=content,
+                    message=f"{title} · sent again",
+                )
+                return replace(existing, record_id=rid, path=path)
+            return await self._create_review_target(
                 target,
                 branch=branch,
                 key=key,
@@ -996,6 +1020,14 @@ class StorageCoordinator:
                 message=commit_message,
                 description=review_description_for(key, target.branch),
             )
+
+    @staticmethod
+    def _refuse_ended_review(review: ReviewReceipt) -> None:
+        """Raise when a review takes no content any more."""
+        if review.status == "merged":
+            raise StorageWriteError("REVIEW_MERGED")
+        if review.status in {"closed", "rejected"}:
+            raise StorageWriteError("REVIEW_CLOSED")
 
     async def update_contribution_review(
         self,
@@ -1035,10 +1067,7 @@ class StorageCoordinator:
             )
             if review is None:
                 raise StorageWriteError("REVIEW_NOT_FOUND")
-            if review.status == "merged":
-                raise StorageWriteError("REVIEW_MERGED")
-            if review.status in {"closed", "rejected"}:
-                raise StorageWriteError("REVIEW_CLOSED")
+            self._refuse_ended_review(review)
             await self._update_review_target(
                 target,
                 review=review,
@@ -1179,13 +1208,18 @@ class StorageCoordinator:
             return "closed"
 
     async def get_contribution_review(
-        self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
+        self,
+        receipt_id: str,
+        *,
+        review_hint: dict[str, Any] | None = None,
+        path_timestamp: float | None = None,
     ) -> ReviewReceipt | None:
         """Return provider review state, preferring a direct persisted locator.
 
         ``review_hint`` is the receipt-scoped metadata captured when the review
         was first created.  It avoids O(N) repository discussion scans as the
         review queue grows; deterministic discovery remains a recovery fallback.
+        ``path_timestamp`` dates the file of a review that was discovered.
         """
         target = self.primary
         if target is None or not target.token:
@@ -1199,8 +1233,13 @@ class StorageCoordinator:
             )
             if hinted is not None:
                 return await self._refresh_review_target(target, hinted)
-            return await self._discover_review_target(
+            found = await self._discover_review_target(
                 target, branch=branch, key=key, title=title
+            )
+            if found is None or path_timestamp is None:
+                return found
+            return replace(
+                found, path=review_record_path(target, receipt_id, path_timestamp)
             )
 
     async def close_contribution_review(
@@ -1461,11 +1500,38 @@ class StorageCoordinator:
         message: str,
         description: str | None = None,
     ) -> ReviewReceipt:
+        """Return the review of *branch*, and create it when there is none."""
         existing = await self._discover_review_target(
             target, branch=branch, key=key, title=title
         )
         if existing is not None:
             return replace(existing, record_id=record_id, path=path)
+        return await self._create_review_target(
+            target,
+            branch=branch,
+            key=key,
+            title=title,
+            path=path,
+            record_id=record_id,
+            content=content,
+            message=message,
+            description=description,
+        )
+
+    async def _create_review_target(
+        self,
+        target: StorageTarget,
+        *,
+        branch: str,
+        key: str,
+        title: str,
+        path: str,
+        record_id: str,
+        content: bytes,
+        message: str,
+        description: str | None = None,
+    ) -> ReviewReceipt:
+        """Create the review of *branch*. The caller knows that there is none."""
         if target.provider == "huggingface":
             return await self._open_hf_review(
                 target,
@@ -1680,6 +1746,42 @@ class StorageCoordinator:
                 transient=status is None or status in _TRANSIENT_STATUS,
             ) from exc
 
+    async def _new_review_branch(
+        self,
+        target: StorageTarget,
+        branch: str,
+        exists: int,
+        create: Callable[[], Awaitable[int]],
+    ) -> int:
+        """
+        Create the branch of a review that is not there yet.
+
+        A branch of this name is left over from a try that broke off before its
+        review was opened. It holds the text of that try, which the reader may have
+        corrected since, so it starts anew.
+
+        Parameters
+        ----------
+        target : StorageTarget
+            Where the review is.
+        branch : str
+            Its name, made from the receipt.
+        exists : int
+            What the provider answers when the branch is there.
+        create : callable
+            Asks the provider for the branch and returns the HTTP status.
+
+        Returns
+        -------
+        int
+            HTTP status of the last request.
+        """
+        status = await create()
+        if status != exists:
+            return status
+        await self._delete_review_branch(target, branch)
+        return await create()
+
     async def _open_github_review(  # ruff: ignore[too-many-positional-arguments]
         self,
         target,
@@ -1712,12 +1814,17 @@ class StorageCoordinator:
         create_ref = (
             f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/git/refs"
         )
-        status = await self._request_no_body(
-            "POST",
-            create_ref,
-            headers=headers,
-            json={"ref": f"refs/heads/{branch}", "sha": sha},
-            timeout=5.0,
+        status = await self._new_review_branch(
+            target,
+            branch,
+            422,
+            lambda: self._request_no_body(
+                "POST",
+                create_ref,
+                headers=headers,
+                json={"ref": f"refs/heads/{branch}", "sha": sha},
+                timeout=5.0,
+            ),
         )
         if status not in {201, 422}:
             raise StorageWriteError(
@@ -1820,12 +1927,17 @@ class StorageCoordinator:
         project = quote(target.repo, safe="")
         headers = {"PRIVATE-TOKEN": target.token}
         branch_url = f"{base}/projects/{project}/repository/branches"
-        status = await self._request_no_body(
-            "POST",
-            branch_url,
-            headers=headers,
-            params={"branch": branch, "ref": target.branch},
-            timeout=5.0,
+        status = await self._new_review_branch(
+            target,
+            branch,
+            400,
+            lambda: self._request_no_body(
+                "POST",
+                branch_url,
+                headers=headers,
+                params={"branch": branch, "ref": target.branch},
+                timeout=5.0,
+            ),
         )
         if status not in {201, 400}:
             raise StorageWriteError(
@@ -1925,12 +2037,17 @@ class StorageCoordinator:
             "Accept": "application/json",
         }
         branch_url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/refs/branches"
-        status = await self._request_no_body(
-            "POST",
-            branch_url,
-            headers=headers,
-            json={"name": branch, "target": {"hash": target.branch}},
-            timeout=5.0,
+        status = await self._new_review_branch(
+            target,
+            branch,
+            400,
+            lambda: self._request_no_body(
+                "POST",
+                branch_url,
+                headers=headers,
+                json={"name": branch, "target": {"hash": target.branch}},
+                timeout=5.0,
+            ),
         )
         if status not in {201, 400}:
             raise StorageWriteError(
@@ -2494,6 +2611,11 @@ class StorageCoordinator:
             raise StorageWriteError(
                 "GITHUB_REVIEW_UPDATE_LOOKUP", transient=status in _TRANSIENT_STATUS
             )
+        if (
+            status == 200  # ruff: ignore[magic-value-comparison]
+            and _github_content_bytes(current) == content
+        ):
+            return  # Sent again: the same text makes no revision.
         payload = {
             "message": message,
             "content": base64.b64encode(content).decode("ascii"),

@@ -8,10 +8,10 @@ assert.ok(source.includes('ai-assistant-active-contribution-review-v1'));
 assert.ok(source.includes('Update existing review'));
 assert.ok(source.includes('Already in review · no changes'));
 assert.ok(source.includes('No duplicate review was opened'));
-assert.ok(source.includes('Changed reviewed content updates the same repository review'));
-assert.ok(source.includes('identical content creates no new commit'));
+assert.ok(source.includes('A changed text goes to the same review'));
+assert.ok(source.includes('the same text changes nothing'));
 assert.ok(source.includes('_forgetActiveContributionReview'));
-assert.ok(source.includes('No new review was opened; retry keeps the same review identity.'));
+assert.ok(source.includes('sends it again, to the same review.'));
 assert.ok(source.includes('made identical resubmits look like new revisions'));
 
 assert.ok(source.includes('Recover withdrawal access'));
