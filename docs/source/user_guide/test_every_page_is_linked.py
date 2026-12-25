@@ -74,7 +74,7 @@ def _lost_pages(guide: Path) -> list[str]:
         Paths below `guide`. A page that says ``:orphan:`` is alone on purpose.
     """
     texts = {page: page.read_text(encoding="utf-8") for page in guide.rglob("*.rst")}
-    named = {guide / "index.rst"}
+    named = {(guide / "index.rst").resolve()}
     for page, text in texts.items():
         for entry in _entries(text):
             if "://" in entry:
@@ -86,7 +86,7 @@ def _lost_pages(guide: Path) -> list[str]:
     return sorted(
         page.relative_to(guide).as_posix()
         for page, text in texts.items()
-        if page not in named and ":orphan:" not in text.splitlines()
+        if page.resolve() not in named and ":orphan:" not in text.splitlines()
     )
 
 
@@ -167,4 +167,4 @@ Write it like this::
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(text, encoding="utf-8")
     lost = ["code.rst", "comment.rst", "example.rst", "sentence.rst"]
-    assert _lost_pages(guide.resolve()) == lost
+    assert _lost_pages(guide) == lost
