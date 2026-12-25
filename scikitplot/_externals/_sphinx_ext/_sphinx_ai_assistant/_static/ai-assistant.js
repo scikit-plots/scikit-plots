@@ -8973,8 +8973,12 @@
     function _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg) {
         var container = document.querySelector('.ai-assistant-panel-feedback[data-answer-index="' + answerIndex + '"]');
         if (!container || container.getAttribute('data-feedback-state') !== 'thanks') return;
+        // It grows when a button comes. Whoever saw all of it sees the button too.
+        var list = document.getElementById('ai-assistant-panel-body').getBoundingClientRect(), box = container.getBoundingClientRect();
+        var seen = box.top >= list.top && box.bottom <= list.bottom;
         container.innerHTML = '';
         _showFeedbackThanks(container, answerIndex, answerText, questionText, cfg || _cfg());
+        if (seen) container.scrollIntoView({ block: 'nearest' });
     }
 
     function _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText) {
@@ -9016,20 +9020,27 @@
         }, grantedAt);
     }
 
-    /** Offer to send one saved rating; nothing has left the browser before. */
+    /** Say that a rating was sent, or offer to send it; nothing has left the browser before. */
     function _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg) {
         var stored = _feedbackStore[answerIndex];
         if (!stored || cfg.panelFeedbackReviewDefault === false || !_resolveFeedbackReviewEndpoint()) return;
         var active = _getActiveFeedbackReview(answerIndex);
-        if (_ratingsOnTheirWay.has(stored.feedbackId) || (stored.sent && !active)) return;
+        if (_ratingsOnTheirWay.has(stored.feedbackId)) return;
+        var offer = document.createElement('div'), text = document.createElement('p');
+        offer.className = 'ai-assistant-panel-feedback-offer';
+        if (stored.sent && !active) {
+            text.textContent = 'Sent to the maintainers.';
+            offer.appendChild(text);
+            container.appendChild(offer);
+            return;
+        }
+        // A rating of an older version does not know it. With the switch on it was sent, as a rule.
+        if (stored.sent === undefined && !active && _feedbackReviewEnabled) return;
         var detail = Object.assign({}, stored, { answerIndex: answerIndex });
         var payload = _feedbackReviewPayload(detail);
         if (_feedbackReviewPayloadIssue(payload)) return;
         if (active && active.fingerprint === _feedbackReviewFingerprint(payload)) return;
 
-        var offer = document.createElement('div');
-        offer.className = 'ai-assistant-panel-feedback-offer';
-        var text = document.createElement('p');
         text.textContent = active
             ? 'You changed this rating. The change is only in this browser.'
             : 'Saved in this browser only. You can send it with this question and answer. They become public, and may be used to improve a model.';
@@ -9167,6 +9178,7 @@
             answer:         (typeof answerText === 'string') ? answerText : '',
             model:          _buildModelInfo(cfg),
             feedbackId:     id,
+            sent:           false,              // see _feedbackReviewRequest
             conversationId: _sessionId,
             page:           _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
         };
@@ -17535,7 +17547,8 @@
                 message: typeof fb.message === 'string' ? fb.message.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS) : '',
                 ts: Number.isFinite(Number(fb.ts)) ? Number(fb.ts) : null,
                 feedbackId: String(fb.feedbackId).slice(0, 256),
-                sent: fb.sent === true
+                sent: fb.sent,
+                page: typeof fb.page === 'string' ? fb.page.slice(0, 2048) : ''
             };
         });
         Object.keys(_unsavedComments).forEach(function (key) {
@@ -17608,7 +17621,8 @@
                     message: typeof fb.message === 'string' ? fb.message.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS) : '',
                     ts: Number.isFinite(Number(fb.ts)) ? Number(fb.ts) : null,
                     feedbackId: currentId,
-                    sent: fb.sent === true,
+                    sent: typeof fb.sent === 'boolean' ? fb.sent : undefined,
+                    page: typeof fb.page === 'string' ? fb.page.slice(0, 2048) : '',
                     conversationId: _getConversationId()
                 };
                 _feedbackStore[idx] = entry; _feedbackGivenSet.add(idx);

@@ -31,10 +31,11 @@ const context = vm.createContext({
   _privacyPreflightReview: async (value, options) => { questions.push([value, options]); return context.answer(value); },
   answer: (value) => ({ action: 'continue', value }),
 });
-vm.runInContext("var _feedbackReviewEnabled = false, _feedbackReviewGrantedAt = null, _feedbackStore = { 0: { feedbackId: 'first', ratingValue: -1, ts: 5, message: '' } }, endpoint = 'https://proxy/review', active = null, _ratingsOnTheirWay = new Set();\n" +
+vm.runInContext("var _feedbackReviewEnabled = false, _feedbackReviewGrantedAt = null, _feedbackStore = { 0: { feedbackId: 'first', ratingValue: -1, ts: 5, message: '', sent: false } }, endpoint = 'https://proxy/review', active = null, _ratingsOnTheirWay = new Set();\n" +
   ['_queueFeedbackReview', '_appendFeedbackSendOffer', '_feedbackReviewPayload', '_feedbackReviewPayloadIssue', '_feedbackReviewFingerprint', '_feedbackReviewRequest', '_sendFeedbackReview'].map(take).join('\n'), context);
 const offer = (cfg = {}) => { const box = new Node('div'); context._appendFeedbackSendOffer(box, 0, '', '', cfg); return box.kids[0]; };
-const detail = { answerIndex: 0, feedbackId: 'first', ratingValue: -1, ts: 5, message: '' };
+const detail = { answerIndex: 0, feedbackId: 'first', ratingValue: -1, ts: 5, message: '', sent: false };
+const said = () => (offer() ? offer().kids.map((kid) => kid.textContent).join('|') : 'nothing');
 const answered = async (how, value = {}) => { context.request[how](value); await settled(); };
 
 context._queueFeedbackReview(detail, 0, '', '', {});
@@ -49,7 +50,7 @@ t('attached files are left out', asked[0].query === 'why?');
 t('nothing is offered while it is on its way', !offer());
 await answered('onSuccess');
 t('what was sent is noted with the rating, and kept', context._feedbackStore[0].sent === true && context.saved === 1);
-t('it is not offered again, also without a receipt of the service', !offer());
+t('it says so and is not offered again, also without a receipt of the service', said() === 'Sent to the maintainers.');
 t('the next rating is private again', (context._queueFeedbackReview(detail, 0, '', '', {}), await settled(), asked.length === 1));
 
 context.active = { fingerprint: context._feedbackReviewFingerprint(context._feedbackReviewPayload(detail)) };
@@ -57,7 +58,11 @@ context._feedbackStore[0] = { ...detail };
 t('a rating that is in an open review is not offered', !offer());
 context._feedbackStore[0] = { ...detail, feedbackId: 'second', ratingValue: 1 };
 t('a changed rating is offered as a change', /change/.test(offer().kids[1].textContent));
-context.active = null;
+context.active = null; context._feedbackStore[0] = { ...detail, sent: undefined };
+t('a rating of an older version, which does not know it, is offered', /Send to/.test(said()));
+context._feedbackReviewEnabled = true;
+t('... but not with the switch for all ratings, which has sent it', said() === 'nothing');
+context._feedbackReviewEnabled = false; context._feedbackStore[0] = { ...detail };
 t('a site can leave the offer out', !offer({ panelFeedbackReviewDefault: false }));
 context.endpoint = '';
 t('without a review service there is no offer', !offer());
@@ -87,7 +92,7 @@ context.answer = (value) => ({ action: 'redact', value: { ...value, message: 'ma
 await press(context._feedbackStore[0]);
 t('"Redact" sends the text without it', asked.length === 1 && asked[0].message === 'mail [redacted]' && asked[0].ratingValue === -1);
 await answered('onSuccess');
-t('what has arrived is not offered any more', !offer() && context._feedbackStore[0].sent === true);
+t('what has arrived is not offered any more', said() === 'Sent to the maintainers.' && context._feedbackStore[0].sent === true);
 context.active = { receiptId: 'r', deleteToken: 't', fingerprint: 'old' };
 await press(one('c'));
 t('a change is asked about too, and changes the same review', questions.length === 1 && methods[0] === 'PUT' && asked[0].message === 'mail [redacted]');
@@ -102,6 +107,16 @@ context.answer = () => { throw new Error('broken'); };
 await press(one('f'));
 t('a question that cannot be asked sends nothing, and says so', asked.length === 0 && context.problems.length === 1);
 t('the rating can still be sent', context.drawn === 1 && !!offer());
+
+// The box grows when a button comes. The list goes from 100 to 500.
+const scrolled = (top, bottom) => {
+  const how = [], box = { getAttribute: () => 'thanks', getBoundingClientRect: () => ({ top, bottom }), scrollIntoView: (x) => how.push(x.block) };
+  const c = vm.createContext({ document: { querySelector: () => box, getElementById: () => ({ getBoundingClientRect: () => ({ top: 100, bottom: 500 }) }) }, _showFeedbackThanks: () => how.push('drawn'), _cfg: () => ({}) });
+  vm.runInContext(take('_refreshFeedbackThanksIfVisible') + '_refreshFeedbackThanksIfVisible(0, "", "");', c);
+  return how.join();
+};
+t('whoever sees the box sees its new button too', scrolled(400, 500) === 'drawn,nearest' && scrolled(100, 200) === 'drawn,nearest');
+t('whoever reads something else is left alone', scrolled(480, 520) === 'drawn' && scrolled(-300, -200) === 'drawn' && scrolled(90, 200) === 'drawn');
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

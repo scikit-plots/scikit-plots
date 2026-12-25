@@ -84,7 +84,9 @@ ok((css.match(/\.ai-assistant-panel-speak-row > \* \{ transform:\s*none; \}/g) |
 ok(/\[data-collapsed="true"\] > \* \{[\s\S]*?transform:\s*none/.test(css),'collapsed children also stay out of transform-based lifting');
 ok(!/\.ai-assistant-panel-speak-row[^\n{]*[\s\S]{0,180}?translateY\(-100%\)/.test(css),'the speak row no longer depends on a zero-height translate layer');
 ok(!/position:\s*absolute/.test(rowBase),'it is not absolutely positioned against an ancestor it does not have');
-ok(/\.ai-assistant-panel:has\(\.ai-assistant-panel-speak-row\) \.ai-assistant-panel-body \{[^}]*padding-bottom:\s*2\.75rem/.test(css),'the transcript keeps end padding so the pill never sits on the final line');
+const reserved = (css.match(/\.ai-assistant-panel:has\(\.ai-assistant-panel-speak-row\) \.ai-assistant-panel-body \{([^}]*)\}/) || [])[1] || '';
+ok(/(?:^|\s)padding-bottom:\s*2\.75rem/.test(reserved),'the transcript keeps end padding so the pill never sits on the final line');
+ok(/scroll-padding-bottom:\s*2\.75rem/.test(reserved),'what is brought into view stops above the pill, so a press reaches it');
 ok((css.match(/:has\(\.ai-assistant-panel-speak-row/g) || []).length === 1,'one reservation rule, covering both states');
 // ── Both ends read as the same kind of thing ─────────────────────────────
 //

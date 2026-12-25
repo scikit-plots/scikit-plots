@@ -20732,6 +20732,7 @@ button.ai-md-artifact-download-label:focus-visible,
    it has to be paid whichever form the control is in. */
 .ai-assistant-panel:has(.ai-assistant-panel-speak-row) .ai-assistant-panel-body {
     padding-bottom: 2.75rem;
+    scroll-padding-bottom: 2.75rem;     /* what is brought into view stops above it */
 }
 
 /* ── Chevron triggers, wherever they are ───────────────────────────────────

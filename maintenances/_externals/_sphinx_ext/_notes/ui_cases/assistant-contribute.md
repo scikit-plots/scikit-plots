@@ -450,7 +450,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
 15. Wait 1.2 s
 16. → `.ai-assistant-notifications` says `Your rating could not be sent.`
-17. → the button **Send to the maintainers** is visible
+17. → the button **Send to the maintainers** is inside the window and nothing covers it
 18. Let every service answer normally again
 19. Press the button **Send to the maintainers**
 20. Wait 1.2 s

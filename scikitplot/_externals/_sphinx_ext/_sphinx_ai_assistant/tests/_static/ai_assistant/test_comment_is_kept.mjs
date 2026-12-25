@@ -98,8 +98,10 @@ t('a very long one that somebody put there is cut', page({ ratings: JSON.stringi
 
 // Whether a rating was sent is known on the next page too: only one that was not is offered.
 tab = {}; p = page(tab); p.thumb('up'); p.thumb('down', 1); p.run._feedbackStore[1].sent = true; p.leave(); p.run._saveFeedbackState();
-next = page(tab); t('a rating keeps whether it was sent', [next.run._feedbackStore[0].sent, next.run._feedbackStore[1].sent], [false, true]);
-t('damaged: a rating is not sent because somebody wrote "yes"', page({ ratings: tab.ratings.replace('"sent":true', '"sent":"yes"') }).run._feedbackStore[1].sent, false);
+next = page(tab); t('a rating keeps whether it was sent, and its page', [0, 1].map((i) => [next.run._feedbackStore[i].sent, next.run._feedbackStore[i].page]), [[false, 'p'], [true, 'p']]);
+const older = page({ ratings: tab.ratings.replace('"sent":true', '"sent":"yes"').replace('"sent":false,', '') }).run;
+t('damaged, or of an older version: nobody knows', [0, 1].map((i) => String(older._feedbackStore[i].sent)), ['undefined', 'undefined']);
+older._saveFeedbackState(); t('... also not on the page after that', /"sent"/.test(JSON.stringify(older._ratingsToKeep())), false);
 for (const on of [false, true]) { p = page({}, { reviewEnabled: on }); p.thumb('up'); t(`a saved rating asks for its offer (switch for all: ${on})`, p.offered > 0); }
 
 // One place for one thing.

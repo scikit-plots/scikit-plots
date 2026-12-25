@@ -389,7 +389,7 @@
     "click | css: .ai-assistant-fbk-quick-btn[data-value='1']",
     "wait | 1.2",
     "says | css: .ai-assistant-notifications | Your rating could not be sent.",
-    "see | button: Send to the maintainers",
+    "reachable | button: Send to the maintainers",
     "answer-normally",
     "click | button: Send to the maintainers",
     "wait | 1.2",
