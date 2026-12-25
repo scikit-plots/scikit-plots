@@ -114,10 +114,10 @@ It needs a repair: {why}
    {no}
    Its second line: Tried by <your model>, an AI (chat {chat}). No human has checked this.
 3. {push}
-4. Did another chat make this change? Then add this line to the description of the pull request,
-   below "Made by:" ("Chat:" in an older one):
+4. Does the description of the pull request not name you yet? Then add this line to it, exactly as it
+   is here, below the one that says who made the change:
    Repaired by: {chat}
-   Such a line is there already? Add your name to it. Who repairs a change does not check it.
+   Who repairs a change does not check it.
 
 ## finish
 
@@ -129,8 +129,9 @@ Your job: finish the draft pull request #{number}. A chat began it and stopped.
 3. Show me in a few sentences and one picture what is still missing, and wait for my yes.
 4. Finish it, with a test that fails before and passes after. Nothing else.
 5. {push}
-6. Add your name to the line "Made by:" in the description ("Chat:" in an older one). When
-   everything passes, mark the pull request as ready, and say what you did not try. You are an
+6. Does the description not name you yet? Then add this line at its beginning, exactly as it is here:
+   Made by: {chat}
+   When everything passes, mark the pull request as ready, and say what you did not try. You are an
    AI (chat {chat}): say that too.
 
 ## rest

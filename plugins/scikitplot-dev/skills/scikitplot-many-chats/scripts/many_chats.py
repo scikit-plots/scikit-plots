@@ -123,8 +123,16 @@ _LOG = re.compile(r"^<!-- many-chats: (\{.*\}) -->$", re.MULTILINE)
 #: What can stand around a word to make it bold or code.
 _MD = "[*_` ]*"
 _NUMBERS = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@", re.MULTILINE)
-#: Who made a change, and who repaired it. The line ``Chat:`` of older pull requests says both.
-_MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
+#: Signs in a line, no letters or digits.
+_SIGNS = r"(?:[^\w\n]|_)*"
+#: A line that begins with who made a change or who repaired it. ``Chat:`` of older pull requests says both. Signs
+#: and numbers can stand before it, as in a list, but it is no quote and no row of a table. ``names`` is what comes
+#: after the colon. Without a colon the line is found too, because it can name somebody, but it cannot be read.
+_WORKED = re.compile(
+    rf"^(?:[^\w\n>|]|[\d_])*(?:(?P<made>Made{_SIGNS}by|Chat(?={_SIGNS}:))|Repaired{_SIGNS}by)(?![^\W_])"
+    rf"(?:{_SIGNS}:(?P<names>.*)|.*)$",
+    re.MULTILINE | re.IGNORECASE,
+)
 _CLAIMS = re.compile(rf"^(?:- )?{_MD}Claims{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +(#\d+)", re.IGNORECASE)
 
@@ -269,19 +277,30 @@ def lost(pull: dict[str, Any]) -> list[str]:
     return out + list(dict.fromkeys(own))
 
 
-def makers(pull: dict[str, Any]) -> set[str]:
+def _worked(body: str) -> tuple[set[str], str]:
     """
-    Return the chats that worked on *pull*: who made it and who repaired it.
+    Return the chats that the text of a pull request names, and the first line of it that cannot be read.
 
-    The lines ``Made by: NAME`` and ``Repaired by: NAME`` of its text say so, or ``Chat: NAME, NAME``
-    in an older one. What stands in brackets behind a name is left out. When one of the names cannot
-    be read, or only who repaired it is there, nobody is known: otherwise the one that is missing
-    could check its own change.
+    The lines ``Made by: NAME`` and ``Repaired by: NAME`` name them, or ``Chat: NAME, NAME`` in an
+    older one. What stands in brackets behind a name is left out. When a line cannot be read, or
+    only who repaired it is there, nobody is known: otherwise the one that is missing could check
+    its own change.
     """
-    lines = [(word.lower(), re.sub(r"\([^()]*\)", "", line)) for word, line in _MAKERS.findall(pull["body"])]
-    names = [name.strip("*_`. ").lower() for _, line in lines for name in line.split(",")]
-    known = any(word != "repaired by" for word, _ in lines) and all(NAME.fullmatch(name) for name in names)
-    return set(names) if known else set()
+    chats: set[str] = set()
+    made = False
+    for line in _WORKED.finditer(body):
+        said = re.sub(r"\([^()]*\)", "", line["names"] or "")
+        names = [name.strip("*_`. \t\xa0").lower() for name in said.split(",")]
+        if not all(NAME.fullmatch(name) for name in names):
+            return set(), line[0]
+        chats.update(names)
+        made = made or line["made"] is not None
+    return (chats if made else set()), ""
+
+
+def makers(pull: dict[str, Any]) -> set[str]:
+    """Return the chats that worked on *pull*: who made it and who repaired it. None when they are not known."""
+    return _worked(pull["body"])[0]
 
 
 def faults(pull: dict[str, Any]) -> list[dict[str, Any]]:
@@ -378,7 +397,8 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
     the maintainer decides whether another round is worth it, and with that yes the rounds
     are counted anew.
     """
-    number, newest, found, every, made = pull["number"], pull["content"], marks(pull), faults(pull), makers(pull)
+    number, newest, found, every = pull["number"], pull["content"], marks(pull), faults(pull)
+    made, unread = _worked(pull["body"])
     has = {entry["job"]: chat for chat, entry in log.items()}
     told = [m for m in found if m["must"] != "no"]
     answers = [m for m in told if m["chat"] == PERSON or m["chat"] not in made]
@@ -414,7 +434,9 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
                       for now in ("disputed", "open"))
     rules = [
         (not pull["outside"], "it comes from a member", "you decide; no chat loads it"),
-        (bool(made), "it says which chat made it", "add a line such as 'Made by: claude-1'"),
+        (bool(made), "it says which chat made it",
+         f"write this line like 'Made by: claude-1' or 'Repaired by: claude-2, gemini-1': {_plain(unread)}" if unread
+         else "add a line such as 'Made by: claude-1'"),
         (not pull["draft"], "it is no draft", "its chat finishes it"),
         (not missing, "its questions are answered: " + ", ".join(q.capitalize() for q in pull["needs"]),
          ", ".join(q.capitalize() for q in missing)),
@@ -438,7 +460,8 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         "cells": cells, "open": undone, "jobs": [], "ask": [], "why": "", "rules": rules,
         "merge": all(met for met, _, _ in rules),
     }
-    unknown = "" if made else "; its text does not say which chat made it"
+    unknown = "" if made else "; a line about who worked on it cannot be read" if unread \
+        else "; its text does not say which chat made it"
     if pull["outside"]:
         return {**out, "now": "from outside: you decide"}
     if pull["draft"]:
