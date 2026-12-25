@@ -1,0 +1,4 @@
+- A contribution is one review, also when no answer came back and you send it again, or when
+  you went to another page meanwhile. It arrived twice then. It stays with the chat, the
+  choice and the answer it was made for; a later one could replace it. What you gave in an
+  earlier chat of the tab can be withdrawn: press **Manage** under **Activity**.
