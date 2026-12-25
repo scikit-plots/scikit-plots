@@ -33,6 +33,10 @@ Checking what readers see and press (UI, UX, pages, buttons):
 - `.claude/ui-audit-prompt.md` - the whole task for one area; several chats
   can work at once.
 
+Several AI chats at once, of any maker and in any number:
+- `.claude/many-chats.md` - who is free gets one job as a text to paste;
+  `look` shows what can be merged.
+
 Notes and release notes:
 - `upcoming_changes/README.md` - how a ledger note is written and closed.
 - `docs/source/whats_new/upcoming_changes/README.md` - fragment sections,

@@ -1,0 +1,8 @@
+- Several AI chats, of any maker and in any number, can share one GitHub
+  repository. The new skill ``scikitplot-many-chats`` of the ``scikitplot-dev``
+  plugin gives each named chat one job as a text to paste: a check, a second
+  look at a repaired change, a decision when two chats disagree, or a task.
+  ``look`` shows what can be merged, and for one pull request which merge
+  rules are met. GitHub holds everything, so a chat can stop at any time and
+  another one goes on. ``.claude/many-chats.md`` is the door for a chat
+  without the plugin.
