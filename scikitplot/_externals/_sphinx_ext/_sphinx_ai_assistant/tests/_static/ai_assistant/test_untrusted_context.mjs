@@ -270,7 +270,7 @@ const t = (name, got, want) => {
     }
     globalThis._SECRET_PATTERNS = (0, eval)('(' + src.slice(start, end + 1) + ')');
   }
-  globalThis._withoutEscapes = (0, eval)('(' + extract('_withoutEscapes') + ')');
+  for (const name of ['_withoutEscapes', '_privatePlaces', '_withoutPlaces', '_countPlaces']) globalThis[name] = (0, eval)('(' + extract(name) + ')');
   const _redactSecrets = (0, eval)('(' + extract('_redactSecrets') + ')');
   const _redactionSummary = (0, eval)('(' + extract('_redactionSummary') + ')');
 
