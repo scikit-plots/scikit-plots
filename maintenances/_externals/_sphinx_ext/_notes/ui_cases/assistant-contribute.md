@@ -105,7 +105,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>contribute.question-in-maximized-panel</code> (edge) The privacy question can be answered in the maximized panel</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-privacy-question-is-behind-the-maximized-panel.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -116,6 +116,38 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. Press the key `Enter`
 8. Wait 1 s
 9. → the button **Send unchanged** is inside the window and nothing covers it
+10. → the button **Edit message** is inside the window and nothing covers it
+11. → the keyboard is in the button **Edit message**
+12. Press the button **Redact & continue**
+13. Wait 1.5 s
+14. → 1 request(s) went to the chat service since the page was opened
+15. → what went to the chat service does not contain `jane.roe`
+
+</details>
+
+<details><summary><code>contribute.asks-in-maximized-panel</code> (edge) A contribution from the maximized panel asks above the panel, and Escape sends nothing</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Maximize panel**
+5. Wait 0.5 s
+6. Type into the textbox **Your question**: `What is an axis?`
+7. Press the key `Enter`
+8. Wait 2 s
+9. Press the button **Contribute conversation…**
+10. Wait 0.5 s
+11. Type into `.ai-assistant-panel-contribution-note textarea >> nth=0`: `Write to jane.roe@example.net`
+12. Press `.ai-assistant-panel-contribution-consent input`
+13. Press `.ai-assistant-panel-contribution-submit`
+14. Wait 0.6 s
+15. → the button **Submit reviewed JSON** is inside the window and nothing covers it
+16. Press the key `Escape`
+17. Wait 0.5 s
+18. → the button **Submit reviewed JSON** is not visible
+19. → 0 request(s) went to the contribution service since the page was opened
 
 </details>
 

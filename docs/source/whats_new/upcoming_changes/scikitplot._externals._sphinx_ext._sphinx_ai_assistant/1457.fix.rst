@@ -1,0 +1,2 @@
+- In the maximized panel the question about private data opened behind the panel, so
+  **Send** seemed to do nothing. It is in front now.
