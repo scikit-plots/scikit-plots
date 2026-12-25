@@ -1,0 +1,2 @@
+- After a change of what goes along with a rating (**Content & privacy**), an answer that was rated before no longer says
+  that you changed the rating. It says what was changed. **Send the change** updates the same review, as before.
