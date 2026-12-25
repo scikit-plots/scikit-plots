@@ -1,8 +1,10 @@
 {% from "learn/who.html" import who %}
+{% from "learn/how.html" import how %}
 {% set writable = spec.generation.mode|default('none') == 'chat' %}
 {% set references = citations|length ~ ' reference' ~ ('' if citations|length == 1 else 's') ~ ' attached.' %}
 {% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
 {% if byline %}<p class="learn-meta learn-byline">{{ who(byline) }}</p>{% endif %}
+{{ how(generations|first) }}
 <p class="learn-meta" data-review>{% if review %}Evidence reviewed by {{ review.by|e }} · {{ review.at[:10]|e }} · {{ references }}{% elif citations %}Evidence review pending · {{ references }}{% elif unsourced %}No references attached · check this text before you rely on it.{% else %}No references attached · evidence review not applicable.{% endif %}</p>
 {% set ratable = generation_id|default('') %}
 {% if ratable or generations|length > 1 %}{% include "learn/rating.html" %}{% endif %}

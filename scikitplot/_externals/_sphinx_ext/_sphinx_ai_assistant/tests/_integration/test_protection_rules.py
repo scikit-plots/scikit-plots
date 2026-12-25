@@ -314,7 +314,7 @@ def test_the_converter_uses_the_exact_text_and_leaves_controls_out():
     start = panel.index("function _convertContentElementToMarkdown(content)")
     converter = panel[start : panel.index("return ts.turndown(", start)]
     assert "return _codeBlockMarkdown(node);" in converter
-    for control in (".headerlink", ".sphinx-feedback-mount", ".sk-collection-controls", ".linenos"):
+    for control in (".headerlink", ".sphinx-feedback-mount", ".sk-collection-controls", "[data-ai-assistant-skip]", ".linenos"):
         assert f"'{control}'" in converter
 
 

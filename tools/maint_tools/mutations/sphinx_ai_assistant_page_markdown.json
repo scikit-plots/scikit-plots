@@ -48,6 +48,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
       "old": "    'button:not([role=\"tab\"])',",
       "new": "    'button',"
+    },
+    {
+      "label": "a part that a page keeps out is in its file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    \"[data-ai-assistant-skip]\",  # what a page itself keeps out (README.md)\n",
+      "new": ""
     }
   ]
 }

@@ -1,0 +1,2 @@
+- An element with the attribute ``data-ai-assistant-skip`` stays out of the copied page, of the Markdown file of a page, and of the page
+  that goes along with a question. AI Learn uses it for the box that holds what an author has not published yet.

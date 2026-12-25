@@ -415,7 +415,8 @@
 
 
   function normalizePublicationCredit(value) {
-    value = String(value || '');
+    // A name copied from a table or a letter brings a tab or a line break along.
+    value = String(value || '').replace(/[\t\r\n]+/g, ' ');
     if (/[\u0000-\u001f\u007f]/.test(value)) throw new Error('Contributor credit must not contain control characters.');
     value = value.replace(/\s+/g, ' ').trim();
     if (value.length > 80) throw new Error('Contributor credit must be plain text of at most 80 characters.');

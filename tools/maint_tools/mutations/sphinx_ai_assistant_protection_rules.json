@@ -186,6 +186,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "192\\.0\\.2\\.|",
       "new": "192\\.|"
+    },
+    {
+      "label": "a part that a page keeps out is in the copied page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            '[data-ai-assistant-skip]', 'button.copybtn',",
+      "new": "            'button.copybtn',"
     }
   ]
 }

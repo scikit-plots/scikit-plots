@@ -41,8 +41,20 @@ NEWEST = date(2026, 10, 14)
 OLIVE = {"title": "شجرة الزيتون", "summary": "شجرة دائمة الخضرة (Olea europaea) تعيش مئات السنين."}
 #: Every case fails when content of a page runs as a script.
 ASH = {"summary": "How to know the ash. </td></tr></table><img src=x onerror=\"window.__canary=1\">"}
-#: As a topic is published that a model wrote.
-WALNUT = {"authors": ["Ada"], "provenance": {"authorship": "ai-generated", "model": "lab/Small-1"}}
+#: As a topic is published that a model wrote, and a newer version of its first text. One record that it was made from is gone.
+AI = {"authorship": "ai-generated", "model": "lab/Small-1"}
+CHOICES = {"audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer"], "depth": "balanced"}
+WALNUT = {
+    "authors": ["Ada"], "provenance": AI, "recipe": {"from": [{"id": "topic-oak"}, {"id": "topic-gone"}], **CHOICES},
+    "sections": [{
+        "id": "summary", "title": "Summary", "body": "Rub a leaf: it smells of lemon.", "citations": [], "links": [], "contributors": ["Bo"], "active_generation_id": "text-2",
+        "generations": [
+            {"id": "text-1", "created_at": "2026-10-12T08:00:00Z", "body": "Its nuts are round.", "citations": [], "links": [], "contributors": ["Ada"], "provenance": AI},
+            {"id": "text-2", "created_at": "2026-10-20T08:00:00Z", "body": "Rub a leaf: it smells of lemon.", "citations": [], "links": [], "contributors": ["Bo"], "provenance": AI,
+             "recipe": {"from": [{"id": "topic-walnut", "generation": "text-1"}, {"id": "topic-oak"}], **CHOICES, "audiences": ["general", "young-learner"],
+                        "instruction": "Say how it smells. <img src=x onerror=\"window.__canary=1\">"}}],
+    }],
+}
 LONG = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft"
 PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#486"/></svg>'
 

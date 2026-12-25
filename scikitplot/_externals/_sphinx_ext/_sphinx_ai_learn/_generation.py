@@ -39,6 +39,24 @@ def generation_identifier(*, section_id, created_at, body, provenance=None):
     return "generation-" + digest
 
 
+def noted(draft):
+    """
+    Return the place where a draft says how it was made.
+
+    Parameters
+    ----------
+    draft : dict
+        A draft of a studio.
+
+    Returns
+    -------
+    dict
+        Its ``provenance``, or the draft itself (the overview of a page).
+    """
+    facts = draft.get("provenance")
+    return facts if isinstance(facts, dict) else draft
+
+
 def draft_provenance(draft):
     """
     Return what a draft says about who wrote it.
@@ -46,21 +64,19 @@ def draft_provenance(draft):
     Parameters
     ----------
     draft : dict
-        A draft of a studio. The facts stand in its ``provenance``, or in the draft
-        itself (the overview of a page).
+        A draft of a studio.
 
     Returns
     -------
     dict
         The facts of ``_schema.PROVENANCE`` that it has. Everything else that a studio
-        noted stays out, because this becomes public.
+        noted stays out, because this becomes public. So does the number of the call: it
+        belongs to the account that paid, and nobody else can use it.
     """
-    source = draft.get("provenance")
-    if not isinstance(source, dict):
-        source = draft
+    source = noted(draft)
     result = {}
     for key, limit in PROVENANCE.items():
-        if isinstance(source.get(key), str):
+        if key != "request_id" and isinstance(source.get(key), str):
             result[key] = source[key].strip()
             if len(result[key]) > limit:
                 raise LearnValidationError(f"draft.provenance.{key}: exceeds limit")

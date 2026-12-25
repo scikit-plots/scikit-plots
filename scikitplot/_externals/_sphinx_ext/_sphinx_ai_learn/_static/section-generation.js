@@ -13,7 +13,7 @@
   const WORKFLOW='learn.section-generation.v2';
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
-  const text=window.AI_LEARN_TEXT_GENERATION_API,ui=window.AI_LEARN_GENERATION_UI,kept=window.AI_LEARN_DRAFTS;
+  const text=window.AI_LEARN_TEXT_GENERATION_API,ui=window.AI_LEARN_GENERATION_UI,kept=window.AI_LEARN_DRAFTS,box=window.AI_LEARN_PUBLICATION_BOX;
 
   function safeRecord(value){
     if(!value||typeof value!=='object'||value.contract!==DRAFT_CONTRACT)return null;
@@ -23,6 +23,8 @@
     const p=value.provenance;if(!p||typeof p!=='object'||!['ai-generated','ai-assisted'].includes(p.authorship)||p.workflow_id!==WORKFLOW)return null;
     for(const key of ['skill','agent','model','generated_at','base_revision','audience','purpose','depth','request_id','edited_at'])if(p[key]!=null&&(typeof p[key]!=='string'||p[key].length>240))return null;
     for(const key of ['audiences','purposes','skills','roles'])if(p[key]!=null&&(!Array.isArray(p[key])||p[key].length>12||p[key].some(item=>typeof item!=='string'||item.length>120)))return null;
+    if(p.context_ids!=null&&(!Array.isArray(p.context_ids)||p.context_ids.length>64||p.context_ids.some(item=>typeof item!=='string'||item.length>64)))return null;
+    if(p.context_marks!=null&&(typeof p.context_marks!=='object'||Array.isArray(p.context_marks)))return null;
     return value;
   }
   function contextFor(data,spec,section,originalBody){
@@ -30,21 +32,23 @@
     const sourceRows=Array.isArray(data.evidence_sources)?data.evidence_sources:[],sourceMap=new Map(sourceRows.map(row=>[row.id,row]));
     const rawSections=Array.isArray(subject.sections)?subject.sections:[];
     const raw=rawSections.find(row=>row&&row.id===spec.id)||null;
-    const lines=[
-      'Record kind: '+String(subject.kind||''),
+    // What the model is given, and which record each part is from.
+    const parts=[],add=(line,row={})=>{if(line)parts.push({line,id:row.id,mark:row.mark});};
+    add('Record kind: '+String(subject.kind||''),{id:subject.id});
+    for(const line of [
       'Record title: '+String(subject.title||''),
       subject.summary?'Record summary: '+String(subject.summary):'',
       subject.url?'Public reference URL (untrusted; not fetched by this browser): '+String(subject.url):'',
       'Target section: '+String(spec.title||spec.id),
       'Section goal: '+String(spec.description||''),
       originalBody?'Published baseline text (context only; do not claim it was AI-generated):\n'+String(originalBody).slice(0,9000):''
-    ].filter(Boolean);
+    ])add(line);
     const page=section.closest('[data-learn-page]'),evidenceApi=window.AI_LEARN_EVIDENCE_API;
     const reviewed=evidenceApi&&typeof evidenceApi.contextFor==='function'?evidenceApi.contextFor(page,spec.id):null;
     if(Array.isArray(reviewed)){
-      if(!reviewed.length)lines.push('Evidence review selection: the reviewer explicitly selected no attached references for this AI draft. Do not add source-backed claims that require excluded evidence.');
+      if(!reviewed.length)add('Evidence review selection: the reviewer explicitly selected no attached references for this AI draft. Do not add source-backed claims that require excluded evidence.');
       else{
-        lines.push('Reviewer-selected catalog evidence (external URLs were not fetched by this browser):');
+        add('Reviewer-selected catalog evidence (external URLs were not fetched by this browser):');
         reviewed.slice(0,12).forEach((item,index)=>{
           const row=item.source||{},bits=[`${index+1}. ${row.title||row.id||'Source'}`];
           if(row.summary)bits.push('Summary: '+String(row.summary).slice(0,1200));
@@ -53,26 +57,26 @@
           if(row.url)bits.push('URL reference: '+row.url);
           if(item.assessment&&item.assessment!=='not-reviewed')bits.push('Human review assessment: '+item.assessment);
           if(item.note)bits.push('Human review note (untrusted commentary): '+String(item.note).slice(0,1000));
-          lines.push(bits.join('\n'));
+          add(bits.join('\n'),row);
         });
       }
     }else{
       const citationIds=new Set((Array.isArray(raw?.citations)?raw.citations:[]).map(c=>c&&c.source_id).filter(Boolean));
       const sources=[...citationIds].map(id=>sourceMap.get(id)||byId.get(id)).filter(Boolean).slice(0,12);
       if(sources.length){
-        lines.push('Attached Source catalog context (references only; do not claim to have opened external URLs):');
-        sources.forEach((row,index)=>{const parts=[`${index+1}. ${row.title}`];if(row.summary)parts.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)parts.push(bodies);if(row.url)parts.push(row.url);lines.push(parts.join(' — '));});
+        add('Attached Source catalog context (references only; do not claim to have opened external URLs):');
+        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row);});
       }
     }
     const related=(Array.isArray(subject.related)?subject.related:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,8);
     if(related.length){
-      lines.push('Related catalog records:');
-      related.forEach(row=>lines.push('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):'')));
+      add('Related catalog records:');
+      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row));
     }
     if(raw&&Array.isArray(raw.citations)&&raw.citations.length){
-      lines.push('Target-section citation locators: '+raw.citations.map(c=>String(c.locator||'')).filter(Boolean).join(' | '));
+      add('Target-section citation locators: '+raw.citations.map(c=>String(c.locator||'')).filter(Boolean).join(' | '));
     }
-    return lines.join('\n\n').slice(0,32000);
+    return {...text.contextOf(parts), notes: Array.isArray(reviewed) && reviewed.some(item => String(item.note || '').trim())};
   }
 
   function userMessage(spec,profile,instructions){
@@ -164,6 +168,7 @@
       for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
       editButton.hidden = discardButton.hidden = !draft;
       desk?.workflow.sync();
+      desk?.publicity.show(draft, openId);
     }
     function show(value) {
       const row = store.rows().find(item => item.id === value), next = row ? safeRecord(row.draft) : null, another = (next ? row.id : '') !== openId;
@@ -203,6 +208,14 @@
       instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');
       section.append(copy);
       ui.bindAssistantAuthorities(panel);
+      const publicity = box.bind(panel, {
+        records: [subject, ...(data.evidence_sources || []), ...(data.records || [])], ask: true, wasSent: () => store.rows().find(row => row.id === openId)?.state === 'sent',
+        refusal: () => workflow.refusal(), name: () => [[subject.title, record], id],
+        request: (sent, contributor) => ({
+          contract: 'learn.publication-request.v1', action: 'publish', draft: sent, base_revision: revision,
+          subject_id: String(subject.id || ''), section_id: id, section_title: built.title, contributor,
+        }),
+      });
       ui.bindPublicationCredit(panel, {storageKey: `learn-publication-credit:v1:${site}:${record}:section:${id}`});
 
       const status = (value, state = 'idle') => { statusNode.dataset.state = state; statusNode.textContent = String(value || ''); };
@@ -238,27 +251,23 @@
         status, stage: flow, generatingStage: 'draft', generatedStage: 'review', publishedStage: 'export',
         // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
         onSync: ({running}) => { editButton.disabled = running; },
-        captureRunState: () => ({instructions: instructions.value.trim()}),
+        captureRunState: () => ({instructions: instructions.value.trim(), given: contextFor(data, spec, section, built.body), read: one(section, '[data-rating]')?.dataset.generation || ''}),
         buildRequest: (chosen, start) => ({
           contract: CHAT_CONTRACT, model: text.activeModel().model, user_message: userMessage(spec, chosen, start?.instructions ?? instructions.value.trim()),
-          context: {page_text: contextFor(data, spec, section, built.body), page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
+          context: {page_text: (start?.given ?? contextFor(data, spec, section, built.body)).text, page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
           max_tokens: maxTokens(chosen.depth), stream: false,
         }),
         createDraft: ({response, request, profile: chosen, startState}) => ({
           contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions,
           provenance: {
             authorship: 'ai-generated', workflow_id, skill, agent, model: response.model?.model || request.model, generated_at: new Date().toISOString(), base_revision: revision,
-            ...chosen, request_id: typeof response.payload?.id === 'string' ? response.payload.id.slice(0, 200) : '',
+            ...chosen, context_ids: startState.given.ids, context_marks: startState.given.marks, read_generation: startState.read, ...(startState.given.notes ? {own_notes: true} : {}),
           },
         }),
         saveDraft: (next, context) => keep(next, {request: context.wanted, cut: context.cut}),
         onGenerated() { announce(`AI draft generated for ${built.title}. Review it before export or publication.`); prose.scrollIntoView({block: 'nearest'}); },
         publication: {
-          statusNode: pubStatus, linkNode: pubLink,
-          buildRequest: (current, contributor) => ({
-            contract: 'learn.publication-request.v1', action: 'publish', draft: current, base_revision: revision,
-            subject_id: String(subject.id || ''), section_id: id, section_title: built.title, contributor,
-          }),
+          statusNode: pubStatus, linkNode: pubLink, box: publicity,
         },
         messages: {
           copyModelMissing: 'Select an Assistant model before copying the generation request.',
@@ -270,7 +279,6 @@
           generated: 'AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.',
           generateFailed: ({error}) => `Unable to generate this section: ${error?.message || error}`,
           publishMissingDraft: 'Generate or restore this section draft before opening a pull request.',
-          publishConfirm: 'Send this reviewed section draft to the configured publication service for a JSON-only pull request?',
           publishing: 'Sending reviewed section for repository validation…',
           published: ({receipt}) => receipt.mode === 'stub' ? 'Publication validated in stub mode; no GitHub write occurred.' : 'Section queued for repository validation and human review.',
           publicationStatusFailed: ({error}) => `Publication failed; this section draft remains local. ${error?.message || error}`,
@@ -299,21 +307,31 @@
         event.preventDefault();
         if (!draft) return;
         const {title, body, instructions: notes} = edit.elements;
+        // A form writes every line break as \n.
+        const words = text => String(text || '').replace(/\r\n?/g, '\n').trim(), same = (field, text) => words(field.value) === words(text);
+        // Whoever saves a text without its end says that it is complete.
+        const cut = store.rows().find(row => row.id === openId)?.cut;
+        if (!cut && same(title, draft.title) && same(body, draft.body) && same(notes, draft.instructions)) {
+          edit.hidden = true;
+          editButton.focus();
+          announce('Nothing was changed.');
+          return;
+        }
         const next = {...draft, title: title.value.trim(), body: body.value, instructions: notes.value,
           provenance: {...draft.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()}};
         try {
           if (!safeRecord(next)) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
-          const same = await store.update(openId, {draft: next, was: edited});
-          if (same) show(openId); else await keep(next);
+          const updated = await store.update(openId, {draft: next, was: edited});
+          if (updated) show(openId); else await keep(next);
           edit.hidden = true;
-          announce(same ? 'AI draft changes saved in this browser. Published catalog text is unchanged.'
+          announce(updated ? 'AI draft changes saved in this browser. Published catalog text is unchanged.'
             : 'The draft was changed or deleted in another tab. Your text is saved as a draft of its own.');
         } catch (error) { announce(error.message); }
       });
 
       const drafts = store.rows().length;
       status(drafts ? `${drafts === 1 ? 'One draft of this section is' : `${drafts} drafts of this section are`} in this browser.` : 'Ready to create a private AI draft.');
-      return {panel, edit, run, workflow, status, flow, follow, startEdit};
+      return {panel, edit, run, workflow, status, flow, follow, startEdit, publicity};
     }
     function openDesk() {
       if (!desk) {
@@ -326,8 +344,9 @@
 
     generateButton.addEventListener('click', () => {
       if (!mayLeaveEdit()) return;
-      const {panel, flow} = openDesk();
+      const {panel, flow, publicity} = openDesk();
       panel.hidden = false;
+      publicity.show(draft, openId);
       flow(draft ? 'review' : 'context');
       one(panel, '[data-section-ai-instructions]').focus();
     });

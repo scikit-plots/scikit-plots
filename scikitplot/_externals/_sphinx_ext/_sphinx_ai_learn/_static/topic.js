@@ -118,8 +118,8 @@
       try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
       if (!target || !page.contains(target)) return;
       const place=target.closest('section'), next=target.nextElementSibling;
-      const closed=target.closest('details') || (next?.matches('details') ? next : null);
-      if (closed) closed.open=true;
+      let closed=target.closest('details') || (next?.matches('details') ? next : null);
+      while (closed) { closed.open=true; closed=closed.parentElement.closest('details'); }
       if (place) place.hidden=false;
       one(place,':scope > .learn-section [data-collapse][aria-expanded="false"]')?.click();
       target.scrollIntoView();

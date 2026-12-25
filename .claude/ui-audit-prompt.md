@@ -47,7 +47,7 @@ One area is one unit of work. Several people can work at once, because areas do 
 | `learn-media-studios` | audio, video, document, whiteboard | `_sphinx_ai_learn` |
 | `learn-section-studios` | section and overview drafts inside a topic page | `_sphinx_ai_learn` |
 | `learn-library` | bookmarks page, private library, drafts after a reload | `_sphinx_ai_learn` |
-| `learn-publication` | Open pull request, Download handoff, same subject, refusals | `_sphinx_ai_learn` |
+| `learn-publication` | Open pull request, Save as file, what becomes public, same subject, refusals | `_sphinx_ai_learn` |
 | `feedback-widget` | Helpful, Not helpful, detailed form, limits, offline | `_sphinx_feedback` |
 | `gallery-video` | search, filters, sorting, cards | `_sphinx_youtube_gallery` |
 | `video-player` | the players of YouTube, Vimeo and PeerTube: picture and title visible, sizes, hidden, on paper | `_sphinxcontrib_youtube` |

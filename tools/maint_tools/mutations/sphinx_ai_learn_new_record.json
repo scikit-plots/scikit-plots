@@ -31,8 +31,8 @@
     {
       "label": "everything is called AI",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
-      "old": "if made.get(\"authorship\") in AI_AUTHORSHIP else {}",
-      "new": "if True else {}"
+      "old": "    if made[\"provenance\"].get(\"authorship\") not in AI_AUTHORSHIP:\n        return {}\n    return {**made",
+      "new": "    return {**made"
     },
     {
       "label": "a new record loses its summary",
@@ -61,8 +61,8 @@
     {
       "label": "what a studio noted becomes public",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
-      "old": "    for key, limit in PROVENANCE.items():\n        if isinstance(source.get(key), str):",
-      "new": "    for key, limit in {**PROVENANCE, 'base_revision': 200}.items():\n        if isinstance(source.get(key), str):"
+      "old": "    for key, limit in PROVENANCE.items():\n",
+      "new": "    for key, limit in {**PROVENANCE, 'base_revision': 200}.items():\n"
     },
     {
       "label": "a fact of any length is kept",

@@ -39,7 +39,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
@@ -50,14 +50,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-open-problem</code> (normal) Write an open problem draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-open-problem</code> (normal) Write an open problem draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -68,14 +68,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -86,14 +86,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, download it, delete it</summary>
+<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -104,7 +104,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
 7. → the clipboard holds `Gradient descent, draft`
-8. Press the button **Download handoff**
+8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
@@ -172,6 +172,74 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 6. → `[data-record-publication-status]` says `Publication queued`
 7. → 1 request(s) went to the publication service since the page was opened
 8. → the link **Review GitHub Actions run** is visible
+
+</details>
+
+<details><summary><code>learn.what-becomes-public</code> (normal) Before a text is sent, its author sees what becomes public; the wish for the model is not, until the author says so</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
+
+A wish can hold something private, and it went to the public pull request service without a word.
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
+4. → `[data-section=summary] [data-publication-box]` is not visible
+5. Press `[data-section=summary] [data-section-ai-run]`
+6. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+7. → `[data-section=summary] [data-publication-recipe]` says `Bayesian Regression`
+8. → `[data-section=summary] [data-publication-recipe]` says `General readers, to understand · balanced`
+9. → `[data-section=summary] [data-publication-instruction]` says `For my sister Ada`
+10. → every text in `[data-section=summary] [data-publication-box]` stands out from its ground (contrast 4.5, large text 3)
+11. Press `[data-section=summary] [data-section-ai-publish]`
+12. → `[data-section=summary] [data-section-ai-publication-status]` says `Publication queued`
+13. → what went to the publication service contains `context_ids`
+14. → what went to the publication service does not contain `my sister`
+15. → what went to the publication service does not contain `instruction`
+16. Press `[data-section=summary] [data-publication-instruction] input`
+17. Press `[data-section=summary] [data-section-ai-publish]`
+18. → what went to the publication service contains `For my sister Ada`
+
+</details>
+
+<details><summary><code>learn.what-becomes-public-of-a-record</code> (normal) The same box for a new topic: the brief stays in the browser</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain it to my sister Ada`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → `[data-publication-recipe]` says `General readers, to understand · balanced`
+6. → `[data-publication-recipe]` says `evidence gaps`
+7. → `[data-publication-instruction]` says `Explain it to my sister Ada`
+8. → `[data-record-result-preview]` does not say `my sister`
+9. Press the button **Open pull request**
+10. → `[data-record-publication-status]` says `Publication queued`
+11. → what went to the publication service contains `Gradient descent, draft`
+12. → what went to the publication service does not contain `my sister`
+13. → `[data-publication-instruction-late]` is visible
+14. Press `[data-publication-instruction] input`
+15. → `[data-record-result-preview]` says `my sister`
+
+</details>
+
+<details><summary><code>learn.what-becomes-public-of-an-overview</code> (normal) The same box for an overview, with a name for the author</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-overview-generate]`
+3. Type into `[data-overview-instructions]`: `For my sister Ada`
+4. Press `[data-overview-run]`
+5. → `[data-overview-status]` says `AI overview ready`
+6. → `[data-overview] [data-publication-recipe]` says `Bayesian Regression`
+7. Type into `[data-overview] [data-publication-credit]`: `Bo`
+8. Press `[data-overview] [data-publication-instruction] input`
+9. Press `[data-overview-publish]`
+10. → `[data-overview-publication-status]` says `Publication queued`
+11. → what went to the publication service contains `"display_name":"Bo"`
+12. → what went to the publication service contains `For my sister Ada`
 
 </details>
 
@@ -1269,14 +1337,54 @@ The public template has no AI service.
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Type into `[data-publication-credit]`: `sample:refuse`
-4. Press the button **Generate Now**
-5. → `[data-record-result]` says `Gradient descent, draft`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Type into `[data-publication-credit]`: `sample:refuse`
 6. Press the button **Open pull request**
 7. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
 8. → the button **Open pull request** cannot be used
 9. → `[data-studio-status]` says `Refused`
 10. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.the-box-is-not-in-a-copied-page</code> (failure) Copy page leaves out what the author has not published</summary>
+
+`_sphinx_ai_learn` · sites: learn · windows: desktop · effect: model
+
+Copy page, and a question about the page, took the private wish along.
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
+4. Press `[data-section=summary] [data-section-ai-run]`
+5. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+6. → `[data-section=summary] [data-publication-instruction]` says `For my sister Ada`
+7. Press the button **Copy page as Markdown**
+8. → the clipboard holds `# Bayesian Regression`
+9. → the clipboard holds something, and `my sister` is not in it
+10. → the clipboard holds something, and `What is published with this` is not in it
+
+</details>
+
+<details><summary><code>learn.a-file-instead</code> (failure) GitHub refuses a text: the box says so, and the same text goes out as a file</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
+
+A person on a laptop and a team on an intranet had no way from a draft into their site.
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. Press `[data-section=summary] [data-section-ai-run]`
+4. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+5. → `[data-section=summary] [data-publication-target]` says `opens a`
+6. Type into `[data-section=summary] [data-publication-credit]`: `sample:refuse`
+7. Press `[data-section=summary] [data-section-ai-publish]`
+8. → `[data-section=summary] [data-publication-target]` says `Save the file: the owner of the site`
+9. → `[data-section=summary] [data-section-ai-publish]` cannot be used
+10. Press `[data-section=summary] [data-publication-save]`
+11. → a file named `.*-summary.json` was saved
+12. → `[data-section=summary] [data-section-ai-publication-status]` says `Saved as`
 
 </details>
 
@@ -1545,9 +1653,9 @@ Drafts become pull requests in a public repository.
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Type into `[data-publication-credit]`: `@TOKEN@`
-4. Press the button **Generate Now**
-5. → `[data-record-result]` says `Gradient descent, draft`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Type into `[data-publication-credit]`: `@TOKEN@`
 6. Press the button **Open pull request**
 7. → `[data-record-publication-status]` says `looks like it holds a GitHub token`
 8. → `[data-record-result]` says `Gradient descent, draft`

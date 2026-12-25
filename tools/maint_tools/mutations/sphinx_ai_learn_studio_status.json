@@ -94,14 +94,14 @@
     {
       "label": "the button ignores the site's answer",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-      "old": "button.disabled=publishing||info?.canPublish===false",
+      "old": "button.disabled=publishing||publicity.blocked()",
       "new": "button.disabled=publishing"
     },
     {
       "label": "the button is disabled on an unknown answer",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-      "old": "button.disabled=publishing||info?.canPublish===false",
-      "new": "button.disabled=publishing||info?.canPublish!==true"
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const blocked = () => info?.canPublish === false;",
+      "new": "const blocked = () => !info?.canPublish;"
     },
     {
       "label": "a click publishes on a site that cannot",
@@ -111,9 +111,9 @@
     },
     {
       "label": "the question does not name the target",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-      "old": "(target?.canPublish?target.detail:",
-      "new": "(false?target.detail:"
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "info?.canPublish ? info.detail : ",
+      "new": "false ? info.detail : "
     },
     {
       "label": "a refused destination looks unconfigured",

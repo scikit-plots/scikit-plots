@@ -63,7 +63,7 @@
   },
   {
    "id": "learn.generate-topic",
-   "title": "Write a topic draft, copy it, download it, delete it",
+   "title": "Write a topic draft, copy it, save it as a file, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -78,7 +78,7 @@
     "sent | chat | 1",
     "click | button: Copy draft JSON",
     "copied | Gradient descent, draft",
-    "click | button: Download handoff",
+    "click | button: Save as file",
     "downloaded | .*json",
     "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
@@ -86,7 +86,7 @@
   },
   {
    "id": "learn.generate-open-problem",
-   "title": "Write an open problem draft, copy it, download it, delete it",
+   "title": "Write an open problem draft, copy it, save it as a file, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -100,7 +100,7 @@
     "sent | chat | 1",
     "click | button: Copy draft JSON",
     "copied | Gradient descent, draft",
-    "click | button: Download handoff",
+    "click | button: Save as file",
     "downloaded | .*json",
     "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
@@ -108,7 +108,7 @@
   },
   {
    "id": "learn.generate-skill",
-   "title": "Write a skill draft, copy it, download it, delete it",
+   "title": "Write a skill draft, copy it, save it as a file, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -122,7 +122,7 @@
     "sent | chat | 1",
     "click | button: Copy draft JSON",
     "copied | Gradient descent, draft",
-    "click | button: Download handoff",
+    "click | button: Save as file",
     "downloaded | .*json",
     "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
@@ -130,7 +130,7 @@
   },
   {
    "id": "learn.generate-topic-prompt",
-   "title": "Write a topic prompt draft, copy it, download it, delete it",
+   "title": "Write a topic prompt draft, copy it, save it as a file, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -144,7 +144,7 @@
     "sent | chat | 1",
     "click | button: Copy draft JSON",
     "copied | Gradient descent, draft",
-    "click | button: Download handoff",
+    "click | button: Save as file",
     "downloaded | .*json",
     "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
@@ -284,14 +284,133 @@
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "fill | css: [data-publication-credit] | sample:refuse",
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
+    "fill | css: [data-publication-credit] | sample:refuse",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | Publication failed; this draft is still local.",
     "disabled | button: Open pull request",
     "says | css: [data-studio-status] | Refused",
     "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.what-becomes-public",
+   "title": "Before a text is sent, its author sees what becomes public; the wish for the model is not, until the author says so",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "A wish can hold something private, and it went to the public pull request service without a word.",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-generate]",
+    "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
+    "not-see | css: [data-section=summary] [data-publication-box]",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section=summary] [data-publication-recipe] | Bayesian Regression",
+    "says | css: [data-section=summary] [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-section=summary] [data-publication-instruction] | For my sister Ada",
+    "readable | css: [data-section=summary] [data-publication-box]",
+    "click | css: [data-section=summary] [data-section-ai-publish]",
+    "says | css: [data-section=summary] [data-section-ai-publication-status] | Publication queued",
+    "sent-text | publication | context_ids",
+    "not-sent-text | publication | my sister",
+    "not-sent-text | publication | instruction",
+    "click | css: [data-section=summary] [data-publication-instruction] input",
+    "click | css: [data-section=summary] [data-section-ai-publish]",
+    "sent-text | publication | For my sister Ada"
+   ]
+  },
+  {
+   "id": "learn.what-becomes-public-of-a-record",
+   "title": "The same box for a new topic: the brief stays in the browser",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain it to my sister Ada",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "says | css: [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-publication-recipe] | evidence gaps",
+    "says | css: [data-publication-instruction] | Explain it to my sister Ada",
+    "not-says | css: [data-record-result-preview] | my sister",
+    "click | button: Open pull request",
+    "says | css: [data-record-publication-status] | Publication queued",
+    "sent-text | publication | Gradient descent, draft",
+    "not-sent-text | publication | my sister",
+    "see | css: [data-publication-instruction-late]",
+    "click | css: [data-publication-instruction] input",
+    "says | css: [data-record-result-preview] | my sister"
+   ]
+  },
+  {
+   "id": "learn.the-box-is-not-in-a-copied-page",
+   "title": "Copy page leaves out what the author has not published",
+   "kind": "failure",
+   "sites": ["learn"],
+   "effect": "model",
+   "why": "Copy page, and a question about the page, took the private wish along.",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-generate]",
+    "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section=summary] [data-publication-instruction] | For my sister Ada",
+    "click | button: Copy page as Markdown",
+    "copied | # Bayesian Regression",
+    "not-copied | my sister",
+    "not-copied | What is published with this"
+   ]
+  },
+  {
+   "id": "learn.what-becomes-public-of-an-overview",
+   "title": "The same box for an overview, with a name for the author",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-overview-generate]",
+    "fill | css: [data-overview-instructions] | For my sister Ada",
+    "click | css: [data-overview-run]",
+    "says | css: [data-overview-status] | AI overview ready",
+    "says | css: [data-overview] [data-publication-recipe] | Bayesian Regression",
+    "fill | css: [data-overview] [data-publication-credit] | Bo",
+    "click | css: [data-overview] [data-publication-instruction] input",
+    "click | css: [data-overview-publish]",
+    "says | css: [data-overview-publication-status] | Publication queued",
+    "sent-text | publication | \"display_name\":\"Bo\"",
+    "sent-text | publication | For my sister Ada"
+   ]
+  },
+  {
+   "id": "learn.a-file-instead",
+   "title": "GitHub refuses a text: the box says so, and the same text goes out as a file",
+   "kind": "failure",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "A person on a laptop and a team on an intranet had no way from a draft into their site.",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-generate]",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section=summary] [data-publication-target] | opens a",
+    "fill | css: [data-section=summary] [data-publication-credit] | sample:refuse",
+    "click | css: [data-section=summary] [data-section-ai-publish]",
+    "says | css: [data-section=summary] [data-publication-target] | Save the file: the owner of the site",
+    "disabled | css: [data-section=summary] [data-section-ai-publish]",
+    "click | css: [data-section=summary] [data-publication-save]",
+    "downloaded | .*-summary.json",
+    "says | css: [data-section=summary] [data-section-ai-publication-status] | Saved as"
    ]
   },
   {
@@ -1385,9 +1504,9 @@
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "fill | css: [data-publication-credit] | @TOKEN@",
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
+    "fill | css: [data-publication-credit] | @TOKEN@",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | looks like it holds a GitHub token",
     "says | css: [data-record-result] | Gradient descent, draft"

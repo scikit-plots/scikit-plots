@@ -44,13 +44,29 @@
 .learn-evidence .learn-sources { margin:.4rem 0 0; font-size:.88rem; line-height:1.6; }
 .learn-evidence .learn-sources p { margin:0; }
 .learn-byline { display:block; }
+.learn-overview .learn-byline { font-size:.78rem; }
+/* How a text was made (how.html), and what becomes public with a draft (publication-box.html). */
+/* These lists have no class of their own: themes give a `dl` with a class wide margins. */
+:is(.learn-how,.learn-publication-box) dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:.35rem 1.1rem; margin:.6rem 0; font-size:.9rem; line-height:1.55; }
+:is(.learn-how,.learn-publication-box) dt { margin:0; font-weight:600; color:var(--pst-color-text-muted,#596573); }
+:is(.learn-how,.learn-publication-box) dl>dd { margin:0; overflow-wrap:anywhere; }
+.learn-how .learn-instruction { white-space:pre-line; }
+@media(max-width:600px) { :is(.learn-how,.learn-publication-box) dl { grid-template-columns:minmax(0,1fr); gap:0; } :is(.learn-how,.learn-publication-box) dl>dd { margin-bottom:.5rem; } }
+.learn-publication-box { margin-top:1rem; padding:.9rem 1rem; border:1px solid var(--learn-line); border-radius:10px; background:var(--pst-color-background,#fff); }
+.learn-publication-box h4 { margin:0; font-size:1rem; }
+.learn-publication-box .learn-actions+.learn-meta { margin-top:.6rem; }
+.learn-publication-wish { margin:.6rem 0; font-size:.9rem; }
+.learn-publication-wish label { font-weight:600; }
+.learn-publication-wish .learn-meta { margin:.25rem 0 0; }
+.learn-publication-box input::placeholder { color:var(--pst-color-text-muted,#596573); opacity:1; }
+.learn-publication-box q { display:block; max-height:9rem; margin-top:.25rem; overflow:auto; font-weight:400; white-space:pre-line; overflow-wrap:anywhere; }
 .learn-primary-actions+.learn-meta { margin-top:.8rem; }
 .learn-original { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .8rem; }
 .learn-original .learn-meta { margin:0; }
 /* A draft stands in the place of the text, and only its reader sees it. What belongs to the published text goes. */
 .learn-section[data-state=ai-draft] { border-color:color-mix(in srgb,var(--learn-accent) 42%,var(--learn-line)); }
 .learn-section[data-state=ai-draft] .learn-state { color:var(--learn-accent); }
-.learn-section[data-state=ai-draft] :is(.learn-evidence,.learn-byline,.learn-rating) { display:none; }
+.learn-section[data-state=ai-draft] :is(.learn-evidence,.learn-byline,.learn-how,.learn-rating) { display:none; }
 /* The text of a prompt that is off until a reader wants it. topic.js takes the class away. */
 @media (scripting:enabled) { .learn-off { display:none; } }
 .learn-page details { margin:.8rem 0; }
@@ -932,13 +948,16 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
   max-width:32rem;
 }
 .learn-publication-credit label { display:grid; gap:.35rem; margin:0; }
-.learn-publication-credit-label { font-weight:700; }
+.learn-publication-credit-label { font-size:.85rem; font-weight:700; }
+.learn-publication-credit-label .learn-meta { display:inline; }
 .learn-publication-credit input {
   box-sizing:border-box;
   width:100%;
   min-width:0;
   min-height:2.5rem;
   margin:0;
+  padding:.4rem .6rem;
+  font-size:.9rem;
 }
 .learn-publication-credit .learn-meta { margin:0; }
 
@@ -980,7 +999,7 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-rating [data-rating-status]:empty { margin:0; }
 .learn-page .learn-generations { margin:.55rem 0 0; font-size:.9rem; line-height:1.6; }
 .learn-generations ol { margin:.4rem 0 0; }
-.learn-generations li details { margin:0; }
+.learn-generations li details { margin:0; white-space:normal; }
 .learn-generations li summary { font-weight:400; }
 @media (scripting:none) { .learn-rating>:not(details),.learn-rating:not(:has(details)) { display:none; } }
 @container learn-user-library (max-width:40rem) {

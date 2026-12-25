@@ -124,14 +124,15 @@
 
   /**
    * Where a reviewed draft goes. canPublish is true, false, or null when
-   * unknown (the server still decides when the reader tries).
+   * unknown (the server still decides when the reader tries). maxBytes is the
+   * largest request that the service takes, and waiting says that no answer came yet.
    */
   function describePublication(status, doc) {
     function result(state, label, detail, canPublish, repository) {
       return describe(state, label, detail, {canPublish: canPublish, repository: repository || ''});
     }
     if (status === 'offline') return result('off', 'Offline', 'Publishing needs an AI endpoint.', false);
-    if (status === 'pending') return result('pending', 'Checking', 'Checking where this site publishes.', null);
+    if (status === 'pending') return Object.assign(result('pending', 'Checking', 'Checking where this site publishes.', null), {waiting: true});
     if (status === 'unreachable' || !doc || doc.contract !== CAPABILITY_CONTRACT || typeof doc.enabled !== 'boolean') {
       return result('pending', 'Unknown', 'The AI service did not say where this site publishes.', null);
     }
@@ -150,7 +151,9 @@
       return result('off', 'Refused', 'GitHub refused this site\'s publishing key for ' + repository + ' a moment ago. Only the site\'s owner can fix this.', false, repository);
     }
     if (doc.ready !== true) return result('off', 'Not ready', 'Publishing to ' + repository + ' is not set up on the AI service yet.', false, repository);
-    return result('ready', repository, 'A reviewed draft opens a ' + request + ' in ' + repository + '.', true, repository);
+    var most = Number(doc.max_request_bytes);
+    return Object.assign(result('ready', repository, 'A reviewed draft opens a ' + request + ' in ' + repository + '.', true, repository),
+      most > 0 ? {maxBytes: most} : {});
   }
 
   function ui() { return window.AI_LEARN_GENERATION_UI || null; }

@@ -156,6 +156,7 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     section = (templates / 'section-desk.html').read_text(encoding='utf-8')
     record = (templates / 'record-generation.html').read_text(encoding='utf-8')
     overview = (templates / 'overview-actions.html').read_text(encoding='utf-8')
+    box = (templates / 'publication-box.html').read_text(encoding='utf-8')
     shared = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding='utf-8')
     text_workflow = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js').read_text(encoding='utf-8')
     overview_js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding='utf-8')
@@ -164,23 +165,22 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     assert 'autocomplete="off"' in credit
     assert 'do not enter email addresses or other private contact details' in credit
     assert 'never sent to the AI model' in credit
-    assert 'learn/publication-credit.html' in section
-    assert 'learn/publication-credit.html' in record
-    assert 'learn/publication-credit.html' in overview
+    # The name stands where the draft is sent, and not among the wishes for the model.
+    assert box.index('learn/publication-credit.html') < box.index('Open pull request')
+    assert overview.index('data-overview-output') < overview.index('learn/publication-box.html')
+    for page, run in ((section, 'learn/text-generation-actions.html'), (record, 'learn/generation-actions.html'), (overview, 'learn/text-generation-actions.html')):
+        assert page.index(run) < page.index('learn/publication-box.html') and 'publication-credit' not in page
     # Nothing is published from a media studio, so it does not ask for a name.
     assert 'publication-credit' not in (templates / 'media-generation.html').read_text(encoding='utf-8')
-    assert overview.index('learn/publication-credit.html') < overview.index('learn/text-generation-actions.html')
     assert 'data-overview-run' in _render_text_generation_actions('overview', 'Generate AI Overview', '-request')
-    assert record.index('learn/publication-credit.html') < record.index('learn/generation-actions.html')
     assert 'normalizePublicationCredit' in shared and 'bindPublicationCredit' in shared and 'publicationContributor' in shared
     assert shared.index('/[\\u0000-\\u001f\\u007f]/.test(value)') < shared.index("value = value.replace(/\\s+/g, ' ').trim()")
     assert 'localStorage.setItem(storageKey, value)' in shared
-    assert "publicationContributor?.(options.root)" in text_workflow
-    assert "publicationContributor?.(root)" in record_js
+    # Every request is made in the box, so the name, and what stays in the browser, is decided once.
+    assert "publicationContributor?.(root)" in (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js').read_text(encoding='utf-8')
+    assert "publicationContributor" not in text_workflow + record_js + overview_js
     assert 'bindPublicationCredit?.(panel' in overview_js
-    assert "buildRequest:(current,contributor)" in overview_js
-    assert 'Contributor credit above is used only if you open a reviewed pull request.' in overview
-    assert 'credit stays outside the AI generation request' in record
+    assert "request:(sent,contributor)" in overview_js
 
 
 def test_compact_feedback_count_scale_and_rollover():
@@ -701,8 +701,7 @@ def test_page_ai_overview_is_record_aware_chat_backed_and_not_topic_ambiguous():
     assert "openButton.textContent='Review AI Overview'" in js
     assert "run.textContent='Regenerate AI Overview'" in js
     assert "restoreLensProfile?.(panel,'overview'" in js
-    assert "[data-overview-copy-result]" in js and "[data-overview-download]" in js
-    assert "new Blob([JSON.stringify(draft,null,2)]" in js
+    assert "[data-overview-copy-result]" in js
     assert 'contexts:contextState.contexts' in js and 'depth:contextState.depth' in js and 'guidance:contextState.guidance' in js
     assert '`Depth: ${depth}.`' in js
     assert "function maxTokens(depth){return depth==='concise'?900:depth==='deep'?2800:1800;}" in js
@@ -749,7 +748,6 @@ def test_section_and_overview_share_one_text_generation_workflow_kernel():
     assert "if(publishing||running)return false" in shared
     assert "await options.saveDraft(draft,context)" in shared
     assert 'learn/text-generation-actions.html' in panel
-    assert 'data-section-ai-publish disabled' in _render_text_generation_actions('section-ai', 'Generate Now')
 
 
 def test_evidence_review_controls_are_local_non_verifying_and_feed_ai_context():
@@ -1046,13 +1044,15 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
     record_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding="utf-8")
     overview_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
 
-    assert 'data-record-publish' in record
-    assert 'data-record-metadata-reviewed' in record
-    overview_actions = _render_text_generation_actions('overview', 'Generate AI Overview', '-request')
-    assert overview.count('data-overview-publish') + overview_actions.count('data-overview-publish') == 2
-    assert 'data-overview-publish disabled>Open pull request' in overview_actions
-    section_actions = _render_text_generation_actions('section-ai', 'Generate Now')
-    assert 'data-section-ai-publish' in section_actions
+    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
+    # One box for the three studios: what becomes public, a name, one button.
+    for page, scope, review in ((record, 'record', 'I reviewed the Source URL'), (overview, 'overview', ''), (section, 'section-ai', '')):
+        assert f"set publication_scope = '{scope}'" in page and f'data-{scope}-publish' not in page
+        box = env.get_template('learn/publication-box.html').render(publication_scope=scope, publication_review=review)
+        assert 'data-publication-box data-ai-assistant-skip hidden' in box and box.count(f'data-{scope}-publish disabled>Open pull request') == 1
+        assert f'data-{scope}-publication-status' in box and f'data-{scope}-publication-link hidden' in box
+        assert ('data-record-metadata-reviewed' in box) is bool(review) and 'data-publication-save>Save as file' in box
+    assert "if creation_kind == 'source' else ''" in record
     assert 'function submitPublication' in shared
     assert "resolveEndpoint('publication')" in shared
     assert "credentials:'omit'" in shared
@@ -1094,9 +1094,9 @@ def test_every_studio_uses_one_bounded_redirect_safe_transport():
 def test_record_generation_freezes_request_provenance_and_requires_durable_local_result():
     js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding="utf-8")
     assert 'runProfile=profile()' in js and 'runAdvanced=advanced()' in js
-    assert 'runContextIds=selectedContext().map(row=>row.id)' in js
+    assert 'runGiven=given()' in js
     assert 'runSourceUrl=sourceUrl()' in js
-    assert 'profile:runProfile,advanced:runAdvanced,context_ids:runContextIds' in js
+    assert 'profile:runProfile,advanced:runAdvanced,context_ids:runGiven.ids' in js
     assert 'sanitizeDraft(kind,parsed,runSourceUrl)' in js
     assert 'if(controller||publishing)' in js
     assert 'submit.disabled=!!controller||publishing' in js

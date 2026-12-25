@@ -128,8 +128,8 @@ Design rules (the guideline every increment follows):
    Space, through the same code and contracts, and the page names the mode
    it is in:
    - *offline* (`runtime = "none"`, or no endpoint reachable): the studios
-     still build context and the request; "Copy request" and "Download
-     handoff" work; nothing pretends to generate;
+     still build context and the request; "Copy request" and "Save as
+     file" work; nothing pretends to generate;
    - *local* (`runtime = "endpoint"` pointed at a loopback proxy, such as
      `dev_proxy.py`, a local model server, or `stub` models): the same
      generation contract, marked "local";
@@ -166,12 +166,12 @@ Design rules (the guideline every increment follows):
 
 - Titles that differ only in case, punctuation or spacing (one subject).
 - A draft of an existing subject with more, fewer or renamed sections.
-- Two pull requests adding generations to the same section (both merge;
-  order is the merge order).
+- Two pull requests adding generations to the same section. They conflict in Git
+  today, because both write to the end of one list; the second must be planned again.
 - A new record whose ID was taken meanwhile by the same kind (becomes a
   generation) or another kind (conflict).
-- A context record deleted since generation (conflict) or changed (drift
-  report).
+- A context record deleted since generation (a new record fails; a text is published,
+  and its recipe names the record) or changed (drift report).
 - An identical request sent twice, and a lost response retried.
 - A prompt or skill created while Topics were added (fan-out recomputed).
 - A site with publication off, a target whose token is missing, a dispatch
@@ -221,22 +221,34 @@ Increments, one root cause each:
       (they showed a static strip), and no "Publishing: Separate step"
       claim on media pages that have no such step. Publishing is disabled,
       with the reason, when the proxy says the site cannot publish;
-   b. offline handoff: "Download handoff" saves the bare draft, which
-      `learn_content.py apply` refuses (`unsupported contract
-      'learn.record-creation-draft.v1'`), and "Copy request" needs a
-      selected model, so rule 8 does not hold yet. The download becomes the
-      `learn.publication-request.v1` the online route sends;
+   b. offline handoff. Done: **Save as file** in the box below every draft, also
+      of a section, saves the `learn.publication-request.v1` that the online
+      route sends, and `learn_content.py apply` takes it. Left of it: "Copy
+      request" needs a selected model;
    c. outcome tracking after dispatch;
    d. "How this works";
    e. draft-library grouping by settings. Done: every studio, section and overview
       keeps each result with its settings, numbers the versions, and asks before the
       same settings are sent again (`_static/draft-store.js`);
-   f. "already published": the number of a generation is made from its time too
-      (`_generation.py`), so a text that is published already becomes another
-      generation and another pull request. A text equal to a published generation,
-      compared without provenance, time or credit, opens nothing: the reader gets
-      its link. When another review of the same subject is open, the receipt links
-      to it.
+   f. many versions and repeated generations. The number of a generation is made
+      from its time too (`_generation.py`), so the same words become another
+      generation and another pull request, and the 33rd is refused
+      (`MAX_SECTION_GENERATIONS`). Proposed to the maintainer on 2026-12-25:
+      - the same settings again: the page first shows what exists, the reader's own
+        drafts and the published text with this recipe;
+      - the same words again, compared without provenance, time or credit: nothing
+        opens, and the reader gets the link of the published text;
+      - the same recipe with other words: it takes the place of the text for those
+        readers, and the reviewer is told that it is a repeat;
+      - one published text for each kind of reader. A switch "Written for" stands
+        above the text, and the box asks "Where it goes": beside the others or in the
+        place of one;
+      - a page shows the newest five versions, and older ones on request. The limit of
+        32 goes, and nothing is deleted. The data of a page no longer carries
+        `generations`, which no script reads (234 KB become 348 KB with 32 versions);
+      - when another review of the same subject is open, the receipt links to it.
+   g. the way with the keyboard from a new text to the tick in the box: 36 presses of
+      Tab on 2026-12-25.
 5. Cutover: resync learn and the template, deploy the Space, and run the
    live matrix (each studio, each site, duplicate and concurrent
    publications).

@@ -23,7 +23,7 @@
   {% set flow_draft_detail = 'Private generation' %}
   {% set flow_review_detail = 'Human judgment' %}
   {% set flow_final_stage = 'export' %}
-  {% set flow_handoff_detail = 'Copy / export' %}
+  {% set flow_handoff_detail = 'Pull request or file' %}
   {% include "learn/generation-private-flow.html" %}
   {% set generation_kind = 'section' %}
   {% set authority_id = 'section' %}
@@ -53,13 +53,12 @@
     <textarea name="generation-instructions" data-section-ai-instructions maxlength="4000" rows="4"></textarea>
   </label>
   <p class="learn-meta">Catalog context and attached Source metadata are sent only to the configured Assistant endpoint. URLs are references; this browser does not fetch them for the model.</p>
-  {% include "learn/publication-credit.html" %}
   {% set generation_action_scope = 'section-ai' %}
   {% set generation_action_run_label = 'Generate Now' %}
   {% set generation_action_copy_suffix = '' %}
   {% include "learn/text-generation-actions.html" %}
   <p class="learn-section-ai-status" data-section-ai-status role="status" aria-live="polite" aria-atomic="true">Ready to create a private AI draft.</p>
-  <p class="learn-meta" data-section-ai-publication-status role="status" aria-live="polite">Local only · publication not requested.</p>
-  <p class="learn-meta" data-section-ai-publication-link hidden></p>
+  {% set publication_scope = 'section-ai' %}
+  {% include "learn/publication-box.html" %}
 </div>
 </template>

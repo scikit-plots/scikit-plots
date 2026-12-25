@@ -29,6 +29,18 @@ next one. The engine must not know the subject.
 | Site owner | choose the words, the parts, the places, the services | to change code |
 | Maintainer | decide what becomes public | to trust a model |
 
+### Where it runs, and for whom
+
+| | One person, offline | A team on an intranet | A public site |
+|---|---|---|---|
+| read | the built files, from the disk | an own web server | any host |
+| make | a model on this computer behind an own service, and the pages over an own web server (a service refuses a page from the disk); without a model by hand in the files | an own service with own keys | a service with a key, or the reader's own |
+| **mine**: drafts, answers, marks, switched-on prompts | in this browser | in the browser of each member | in the browser of each reader |
+| **published**: the same for everybody | file, `learn_content.py apply` | pull request, or the same file | pull request, read by a person |
+
+It is one page, one request and one planner in all columns. What is personal is never sent by itself, and what is
+published is never personal.
+
 ## How it fits together
 
 ```text
@@ -60,12 +72,13 @@ next one. The engine must not know the subject.
 | 4 | Nothing becomes public before a person has looked. What AI wrote says so. | A model can be wrong with confidence. | `test__publication.py`, `test__disclosure_markers.py`, `catalogue.who-wrote-a-topic` |
 | 5 | Nothing is made up. A gap, a failure and a missing source are said as they are, and an answer names its records. | One invented source costs the trust in all others. | `learn.cut-reply`, `learn.no-text` |
 | 6 | What somebody typed, made or paid for is not lost: not by a press, a reload, a second tab or a failure. | It cannot be made again. | `test_draft_store_js.py`, `learn.draft-after-reload` |
-| 7 | Nothing leaves the browser before a press that says so. Keys are at the proxy, never in a page, a record or a setting. | A page is public, and so is its source. | `test__credentials.py`, `learn.secret-in-draft` |
+| 7 | Nothing leaves the browser before a press that says so, and what becomes public is shown before it. Keys are at the proxy, never in a page, a record or a setting. | A page is public, and so is its source. | `test__credentials.py`, `learn.secret-in-draft`, `learn.what-becomes-public`, `learn.a-file-instead` |
 | 8 | A record, a draft, an address and the reply of a model are data. They are never run and never obeyed. | Anybody can write one. | `test_url_sinks_js.py`, `learn.hostile-draft` |
 | 9 | One function for one thing, one place for one action. The old way goes when the new one comes. | Two ways drift apart, and each repair is then done once too few. | review |
 | 10 | It works with no record, with one and with thousands. What a page carries grows with that page, not with the site. | A site that grows for years must not get slower for its first reader. | sites `empty` and `many` of `docs_stack_ui.py`; the limits that are left are in `one-template-for-any-subject-domain.md` |
 | 11 | It works for every subject and every language. No list in the code decides what a subject is. | The next site is about owls, in Turkish. | review |
 | 12 | We learn from others why something works. We copy neither look nor words. | The product is its own, and so is its license. | review |
+| 13 | Every version of a text keeps its recipe: the records that it was made from, the model, for whom it was written. What nobody knows is left out. | Only then can it be made again, compared, and found out of date. | `test__recipe.py`, `catalogue.how-a-text-was-made` |
 
 When two rules pull in different directions: **true, then safe (nothing private gets out, nothing is lost), then usable
 by everybody, then simple, then fast, then pretty.**
@@ -119,6 +132,8 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-24 | The template serves any subject, one person as well as a team, and a topic that is not there yet can be started. | `one-template-for-any-subject-domain.md` |
 | 2026-12-24 | The panel can be moved, and an open one comes along to the next page, but not on a phone (#1435, #1438). | `UI_DESIGN.md`, "The panel" |
 | 2026-12-24 | A reader asks about marked text; it goes with one question and never before **Send** (#1441). | `UI_DESIGN.md`, "The panel" |
+| 2026-12-24 | Every version keeps its recipe. On it stand, in this order: make it again with one press, say when a source has changed since, compare and combine, sources without a web address, room for thousands of topics, then the words and parts of a site's own. | `one-template-for-any-subject-domain.md` |
+| 2026-12-24 | What an author wrote for the model becomes public only when the author ticks it, for each draft again. | `UI_DESIGN.md`, "Before a draft is sent" |
 | 2026-12-24 | `_sphinx_rawfiles` stays in the tree. Its removal is put off (#1406). | this row |
 | 2026-12-24 | The check before sending asks about what the reader brings, not about what the site publishes itself. | `_publishedOnPages` in `ai-assistant.js` |
 | 2026-12-25 | A question that did not arrive waits and goes by itself. A failure is one card with one thing to do, not an answer with buttons. | `UI_DESIGN.md`, "An answer that did not come" |

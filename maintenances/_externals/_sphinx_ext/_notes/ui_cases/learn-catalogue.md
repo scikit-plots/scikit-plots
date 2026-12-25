@@ -98,6 +98,30 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 </details>
 
+<details><summary><code>catalogue.how-a-text-was-made</code> (normal) A text and a topic say how they were made, and the text before is one press away</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+1. Open the page *topics*
+2. Press the link **Walnut**
+3. → `.learn-overview .learn-how dl` is not visible
+4. Press `.learn-overview .learn-how > summary`
+5. → `.learn-overview .learn-how` says `Oak (topic)`
+6. → `.learn-overview .learn-how` says `topic-gone`
+7. → `.learn-overview .learn-how` says `General readers, to understand · balanced`
+8. Press `[data-section=summary] .learn-how > summary`
+9. → `[data-section=summary] .learn-how` says `Walnut (this topic, text of 2026-10-12)`
+10. → `[data-section=summary] .learn-how` says `General readers and young learners`
+11. → `[data-section=summary] .learn-how` says `Say how it smells. <img`
+12. → every text in `[data-section=summary] .learn-how` stands out from its ground (contrast 4.5, large text 3)
+13. → “Its nuts are round.” is not visible
+14. Press the link **the text of 2026-10-12**
+15. → “Its nuts are round.” is visible
+16. Press `[data-section=summary] .learn-how dd a[href*="index.html"]`
+17. → `h1` says `Oak`
+
+</details>
+
 <details><summary><code>catalogue.plain-words</code> (normal) A list uses the reader's words, not those of its storage</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none

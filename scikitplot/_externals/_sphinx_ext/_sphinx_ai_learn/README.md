@@ -466,7 +466,10 @@ Published state and evidence-review state are rendered separately. Record-level
 when a reviewed update/feedback requires it. A draft that a model wrote (`provenance.authorship` is
 `ai-generated` or `ai-assisted`) keeps its `provenance` when it is published, as a new record, a new version, a
 prompt or a skill, so the page says "Written by AI" with the model and names the contributor as the one who
-proposed it. Only the facts of `_schema.PROVENANCE` become public. An answer to "Was This Helpful?" is `+1` or `-1` from a thumb,
+proposed it. Only the facts of `_schema.PROVENANCE` become public. Beside it stands the `recipe`, which the
+page shows under "How this was made": the records that the model was given (`from`), `audiences`, `purposes`,
+`skills`, `roles`, `depth`, and the `instruction` only when its author published it (see "The recipe of a text" in
+`PUBLICATION_LIFECYCLE.md`). An answer to "Was This Helpful?" is `+1` or `-1` from a thumb,
 or `-5` to `+5` with an optional text and an optional public name from the form. Its sign is the vote; a zero
 is none, and so a text that a reader adds to an answer counts as no second vote. What a
 page shows is counted from merged answers only. An answer has one random ID until its arrival is
@@ -744,8 +747,12 @@ than rereading live controls after validation. `overview-generation.js` and
 token budget, draft contract and publication target. The shared workflow asks before
 it sends the same request again (`drafts`, `again`) and marks a sent draft
 (`draftId`).
-Their common five-button lifecycle bar is rendered by
-`text-generation-actions.html`; Overview-only result handoff actions remain in the
+Their common four-button lifecycle bar is rendered by
+`text-generation-actions.html`, and what becomes public, the name and **Open pull request** by
+`publication-box.html` with `publication-box.js`, for new records as well. A draft leaves the browser only
+as `AI_LEARN_PUBLICATION_BOX.bind(root, {...}).ready()` returns it, as a pull request or as a file, or `why` it cannot:
+the wish for the model stays unless its author ticked it. Build the request to a model with `contextOf(parts)`, which says
+which records fit into it and in which state, and note them as `context_ids` and `context_marks`; Overview-only result handoff actions remain in the
 Overview template. Their visible private-generation lifecycle is rendered by
 `generation-private-flow.html` with the shared vocabulary **Choose context →
 Generate draft → Review → Handoff**.

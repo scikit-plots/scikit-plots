@@ -6,4 +6,5 @@
 <span aria-hidden="true"><span>off</span><span>on</span></span>
 </label>
 </div>
+{% from "learn/how.html" import how %}{{ how({'recipe': recipe|default({})}) }}
 <div class="learn-prompt-instruction">
