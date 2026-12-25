@@ -318,6 +318,13 @@ def test_the_converter_uses_the_exact_text_and_leaves_controls_out():
         assert f"'{control}'" in converter
 
 
+def test_the_isolated_mode_leaves_out_what_a_page_keeps_out():
+    """There the page leaves for another origin, as plain text when it is long."""
+    host = (RUNTIME_ROOT / "_static" / "ai-assistant-isolation-host.js").read_text(encoding="utf-8")
+    start = host.index("function _stripContextNode(clone)")
+    assert "'[data-ai-assistant-skip]'" in host[start : host.index("function _readPageContext()", start)]
+
+
 # --- What must not become public --------------------------------------------
 #
 # Feedback, drafts and contributions become pull requests in public

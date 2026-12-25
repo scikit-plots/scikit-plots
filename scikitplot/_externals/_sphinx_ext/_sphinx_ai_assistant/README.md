@@ -751,7 +751,8 @@ The converted Markdown includes:
 Give an element the attribute `data-ai-assistant-skip` when it is on the page but
 must not leave it by itself, for example a form that holds what its reader wrote.
 It is then neither in the copied page, nor in the `.md` file, nor in the page that
-goes along with a question in the panel.
+goes along with a question in the panel, also when the panel has an address of its
+own (`ai_assistant_isolation_origin`).
 
 ### AI Chat Integration
 

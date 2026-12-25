@@ -184,7 +184,8 @@
         var remove = [
             'script','style','noscript','template','iframe','object','embed','base','meta','link','form',
             'input','textarea','select','button','.ai-assistant-container',
-            '.ai-assistant-panel','nav','.sidebar','[hidden]','[aria-hidden="true"]'
+            '.ai-assistant-panel','nav','.sidebar','[hidden]','[aria-hidden="true"]',
+            '[data-ai-assistant-skip]'
         ];
         remove.forEach(function (sel) {
             try { clone.querySelectorAll(sel).forEach(function (el) { el.remove(); }); } catch (_) {}
