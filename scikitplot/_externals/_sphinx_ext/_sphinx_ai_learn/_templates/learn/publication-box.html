@@ -8,12 +8,13 @@
   <div class="learn-publication-wish" data-publication-instruction hidden>
     <label><input type="checkbox"> Also publish my instruction</label>
     <q data-publication-instruction-text dir="auto"></q>
+    <p class="learn-meta" data-publication-instruction-edited hidden>You changed it after the text was made. The page will say so.</p>
     <p class="learn-meta" data-publication-instruction-late hidden>This draft was sent already. If it is published, a later tick adds nothing to it.</p>
   </div>
   {% include "learn/publication-credit.html" %}
   {% if publication_review|default('') %}<label class="learn-generation-check"><input type="checkbox" data-{{ publication_scope }}-metadata-reviewed> {{ publication_review|e }}</label>{% endif %}
   <p class="learn-meta">A person checks it before it stands on a page. Whoever can open the pull request or the file reads it at once, so leave out what is private. <span data-publication-target></span></p>
-  <div class="learn-actions"><button type="button" class="learn-primary" data-{{ publication_scope }}-publish disabled>Open pull request</button><button type="button" data-publication-save>Save as file</button></div>
+  <div class="learn-actions"><button type="button" class="learn-primary" data-publication-send data-{{ publication_scope }}-publish disabled>Open pull request</button><button type="button" data-publication-save>Save as file</button></div>
   <p class="learn-meta" data-{{ publication_scope }}-publication-status role="status" aria-live="polite">Nothing was sent. This draft is only in this browser.</p>
   <p class="learn-meta" data-{{ publication_scope }}-publication-link hidden></p>
 </div>

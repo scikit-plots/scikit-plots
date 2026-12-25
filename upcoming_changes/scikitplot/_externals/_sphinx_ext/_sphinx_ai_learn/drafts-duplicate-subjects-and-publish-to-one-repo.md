@@ -173,6 +173,8 @@ Design rules (the guideline every increment follows):
 - A context record deleted since generation (a new record fails; a text is published,
   and its recipe names the record) or changed (drift report).
 - An identical request sent twice, and a lost response retried.
+- A text that was cut in the middle of an emoji. The planner ends with a traceback
+  today, not with a sentence.
 - A prompt or skill created while Topics were added (fan-out recomputed).
 - A site with publication off, a target whose token is missing, a dispatch
   that fails: each reported on the page with its reason.
@@ -247,7 +249,9 @@ Increments, one root cause each:
         32 goes, and nothing is deleted. The data of a page no longer carries
         `generations`, which no script reads (234 KB become 348 KB with 32 versions);
       - when another review of the same subject is open, the receipt links to it.
-   g. the way with the keyboard from a new text to the tick in the box: 36 presses of
+   g. what a reviewer is told: the pull request names the records of a recipe that are
+      not in the catalog. Today only the page shows an identifier in the place of a title.
+   h. the way with the keyboard from a new text to the tick in the box: 36 presses of
       Tab on 2026-12-25.
 5. Cutover: resync learn and the template, deploy the Space, and run the
    live matrix (each studio, each site, duplicate and concurrent

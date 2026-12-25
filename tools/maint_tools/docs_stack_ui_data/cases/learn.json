@@ -322,7 +322,15 @@
     "not-sent-text | publication | instruction",
     "click | css: [data-section=summary] [data-publication-instruction] input",
     "click | css: [data-section=summary] [data-section-ai-publish]",
-    "sent-text | publication | For my sister Ada"
+    "sent-text | publication | For my sister Ada",
+    "not-see | css: [data-section=summary] [data-publication-instruction-edited]",
+    "click | css: [data-section=summary] [data-edit]",
+    "fill | css: [data-section=summary] [data-ai-edit] [name=instructions] | For a child",
+    "click | css: [data-section=summary] [data-ai-edit] [type=submit]",
+    "click | css: [data-section=summary] [data-generate]",
+    "says | css: [data-section=summary] [data-publication-instruction] | For a child",
+    "see | css: [data-section=summary] [data-publication-instruction-edited]",
+    "not-says | css: [data-section=summary] [data-publication-recipe] | edited by you"
    ]
   },
   {
@@ -410,7 +418,10 @@
     "disabled | css: [data-section=summary] [data-section-ai-publish]",
     "click | css: [data-section=summary] [data-publication-save]",
     "downloaded | .*-summary.json",
-    "says | css: [data-section=summary] [data-section-ai-publication-status] | Saved as"
+    "says | css: [data-section=summary] [data-section-ai-publication-status] | Saved as",
+    "reachable | css: [data-section=summary] [data-section-ai-publication-status]",
+    "see | css: [data-section=summary] [data-publication-save].learn-primary",
+    "not-see | css: [data-section=summary] [data-section-ai-publish].learn-primary"
    ]
   },
   {

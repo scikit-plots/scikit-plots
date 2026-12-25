@@ -86,6 +86,30 @@ def _drafting(advanced):
     ]
 
 
+def _given(facts, records, own, read):
+    """
+    Return the records that a model was given, each with the mark of its state.
+
+    The marks are made from `records`. For a record that is not among them the draft
+    itself says in which state the model was given it.
+    """
+    noticed = facts.get("context_marks")
+    if not isinstance(noticed, dict):
+        noticed = {}
+    rows = []
+    for name in facts.get("context_ids") or ():
+        row, known = {"id": name}, records.get(name)
+        mark = record_digest(known) if known else noticed.get(name)
+        # Its own record changes with this very text, so its version is the mark.
+        if name == own:
+            if read:
+                row["generation"] = read
+        elif mark:
+            row["digest"] = mark
+        rows.append(row)
+    return rows
+
+
 def recipe_of(draft, records, *, unchanged, own="", read=""):
     """
     Return the recipe that a draft becomes when it is published.
@@ -119,20 +143,7 @@ def recipe_of(draft, records, *, unchanged, own="", read=""):
     if not isinstance(profile, dict):
         profile = facts
     recipe = {}
-    noticed = facts.get("context_marks")
-    if not isinstance(noticed, dict):
-        noticed = {}
-    rows = []
-    for name in facts.get("context_ids") or ():
-        row, known = {"id": name}, records.get(name)
-        mark = record_digest(known) if unchanged and known else noticed.get(name)
-        # Its own record changes with this very text, so its version is the mark.
-        if name == own:
-            if read:
-                row["generation"] = read
-        elif mark:
-            row["digest"] = mark
-        rows.append(row)
+    rows = _given(facts, records if unchanged else {}, own, read)
     if rows:
         recipe["from"] = rows
     chosen = {**profile, "drafting": _drafting(facts.get("advanced"))}
@@ -148,6 +159,8 @@ def recipe_of(draft, records, *, unchanged, own="", read=""):
     # and says nothing about whether others may read it.
     if facts.get("public_instruction"):
         recipe["instruction"] = facts["public_instruction"]
+        if facts.get("instruction_edited") is True:
+            recipe["instruction_edited"] = True
     return checked_recipe(recipe, "draft")
 
 
@@ -205,8 +218,8 @@ def shown_recipe(recipe, catalog, *, own=None):
     -------
     dict
         ``records`` (``id``, ``title``, ``kind``, ``own`` and the ``date`` of the version
-        that was read; the page adds ``href``), ``notes``, ``written_for``, ``lenses``
-        and ``instruction``. Empty without a recipe.
+        that was read; the page adds ``href``), ``notes``, ``written_for``, ``lenses``,
+        ``instruction`` and ``instruction_edited``. Empty without a recipe.
     """
     if not recipe:
         return {}
@@ -234,4 +247,5 @@ def shown_recipe(recipe, catalog, *, own=None):
         "written_for": written_for(recipe),
         "lenses": " · ".join(part for part in lenses if part),
         "instruction": recipe.get("instruction", ""),
+        "instruction_edited": recipe.get("instruction_edited", False),
     }

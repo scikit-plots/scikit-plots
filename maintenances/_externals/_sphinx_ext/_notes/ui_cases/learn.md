@@ -199,6 +199,14 @@ A wish can hold something private, and it went to the public pull request servic
 16. Press `[data-section=summary] [data-publication-instruction] input`
 17. Press `[data-section=summary] [data-section-ai-publish]`
 18. → what went to the publication service contains `For my sister Ada`
+19. → `[data-section=summary] [data-publication-instruction-edited]` is not visible
+20. Press `[data-section=summary] [data-edit]`
+21. Type into `[data-section=summary] [data-ai-edit] [name=instructions]`: `For a child`
+22. Press `[data-section=summary] [data-ai-edit] [type=submit]`
+23. Press `[data-section=summary] [data-generate]`
+24. → `[data-section=summary] [data-publication-instruction]` says `For a child`
+25. → `[data-section=summary] [data-publication-instruction-edited]` is visible
+26. → `[data-section=summary] [data-publication-recipe]` does not say `edited by you`
 
 </details>
 
@@ -1385,6 +1393,9 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 10. Press `[data-section=summary] [data-publication-save]`
 11. → a file named `.*-summary.json` was saved
 12. → `[data-section=summary] [data-section-ai-publication-status]` says `Saved as`
+13. → `[data-section=summary] [data-section-ai-publication-status]` is inside the window and nothing covers it
+14. → `[data-section=summary] [data-publication-save].learn-primary` is visible
+15. → `[data-section=summary] [data-section-ai-publish].learn-primary` is not visible
 
 </details>
 
