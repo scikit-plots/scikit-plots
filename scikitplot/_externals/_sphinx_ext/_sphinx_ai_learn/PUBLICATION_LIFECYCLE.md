@@ -197,7 +197,7 @@ text: in the new generation of a section, or once in a record, prompt or skill t
 | `generation` | the version of this very part that the model read |
 | `digest` | a mark of what a studio gives to a model of a record (`_recipe.record_digest`): title, summary and address, and of a source also its parts. When it is another one today, the record has changed since |
 | where both come from | the records themselves while nothing was published since the draft was made; otherwise what the page noted when the draft was made (`context_marks`, `read_generation`). A version that the text never had, or that is younger than the draft, is not believed |
-| neither of them | nobody can say for sure what was read: the record is gone, the draft is older than these notes, or it is an overview that was not given the parts of its record |
+| neither of them | nobody can say for sure what was read: the record is gone, the draft is older than these notes, or it is the own record of a text that was not given its parts (an overview from the summary alone, a new record that became versions of one that is there) |
 | `audiences`, `purposes`, `skills`, `roles`, `depth`, `drafting` | only what a studio offers (`_schema.RECIPE_CHOICES`). `drafting` has the advanced settings of a new record |
 | `notes` | the author gave the model words of their own: notes beside a source, or the text in the tab *Prompt*. Only that there were some |
 | `instruction` | only from `public_instruction`, which the browser writes when the author ticks the box. `instructions` or `guidance` in a draft are never published |

@@ -34,7 +34,7 @@ next one. The engine must not know the subject.
 | | One person, offline | A team on an intranet | A public site |
 |---|---|---|---|
 | read | the built files, from the disk | an own web server | any host |
-| make | a model on this computer, behind an own service; without one, by hand in the files | an own service with own keys | a service with a key, or the reader's own |
+| make | a model on this computer behind an own service, and the pages over an own web server (a service refuses a page from the disk); without a model by hand in the files | an own service with own keys | a service with a key, or the reader's own |
 | **mine**: drafts, answers, marks, switched-on prompts | in this browser | in the browser of each member | in the browser of each reader |
 | **published**: the same for everybody | file, `learn_content.py apply` | pull request, or the same file | pull request, read by a person |
 
