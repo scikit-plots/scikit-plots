@@ -1,0 +1,104 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_docs_stack_one_click.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "the Space is updated without the tick",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "    update = update_space and not sites and rows[\"space\"][\"relation\"].startswith(\"behind by \")\n",
+      "new": "    update = not sites and rows[\"space\"][\"relation\"].startswith(\"behind by \")\n"
+    },
+    {
+      "label": "the Space does not wait for the sites",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "    update = update_space and not sites and rows[\"space\"][\"relation\"].startswith(\"behind by \")\n",
+      "new": "    update = update_space and rows[\"space\"][\"relation\"].startswith(\"behind by \")\n"
+    },
+    {
+      "label": "a Space that is not known to be behind is updated",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "    update = update_space and not sites and rows[\"space\"][\"relation\"].startswith(\"behind by \")\n",
+      "new": "    update = update_space and not sites and not rows[\"space\"][\"aligned\"]\n"
+    },
+    {
+      "label": "a Space that is current is updated",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "    update = update_space and not sites and rows[\"space\"][\"relation\"].startswith(\"behind by \")\n",
+      "new": "    update = update_space and not sites\n"
+    },
+    {
+      "label": "a site that is current is asked",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "    sites = [name for name in DEFAULT_REQUIRED if not rows[name][\"aligned\"]]\n",
+      "new": "    sites = [] if all(rows[n][\"aligned\"] for n in DEFAULT_REQUIRED) else list(DEFAULT_REQUIRED)\n"
+    },
+    {
+      "label": "a newer Space is told to be behind",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "        if not space[\"relation\"].startswith(\"behind by \"):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the file of the runner is overwritten",
+      "file": "tools/maint_tools/docs_stack_status.py",
+      "old": "        with open(args.github_output, \"a\", encoding=\"utf-8\") as handle:\n",
+      "new": "        with open(args.github_output, \"w\", encoding=\"utf-8\") as handle:\n"
+    },
+    {
+      "label": "propose asks for nothing",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "      && needs.status.outputs.propose != ''\n",
+      "new": ""
+    },
+    {
+      "label": "only deploy deploys",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "      && (inputs.action == 'deploy' || needs.status.outputs.update_space == 'true')\n",
+      "new": "      && inputs.action == 'deploy'\n"
+    },
+    {
+      "label": "deploy deploys only a Space that is behind",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "      && (inputs.action == 'deploy' || needs.status.outputs.update_space == 'true')\n",
+      "new": "      && needs.status.outputs.update_space == 'true'\n"
+    },
+    {
+      "label": "a run without a click may deploy",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "          UPDATE: ${{ (inputs.update_space || inputs.action == 'deploy') && '--update-space' || '' }}\n",
+      "new": "          UPDATE: --update-space\n"
+    },
+    {
+      "label": "the box is ignored",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "          UPDATE: ${{ (inputs.update_space || inputs.action == 'deploy') && '--update-space' || '' }}\n",
+      "new": "          UPDATE: ${{ inputs.action == 'deploy' && '--update-space' || '' }}\n"
+    },
+    {
+      "label": "the box is off by default",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "        type: boolean\n        default: true\n",
+      "new": "        type: boolean\n        default: false\n"
+    },
+    {
+      "label": "the answers do not leave the job",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "      update_space: ${{ steps.compare.outputs.update_space }}\n",
+      "new": ""
+    },
+    {
+      "label": "both sites are always asked",
+      "file": ".github/workflows/ci_docs_stack.yml",
+      "old": "          for site in ${SITES}; do\n",
+      "new": "          for site in learn template; do\n"
+    }
+  ]
+}
