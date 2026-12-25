@@ -142,6 +142,7 @@ VERBS = {
     "fetched": (2, 2, "→ the page fetched {1} address(es) with `{0}` since it was opened"),
     "comes-from": (2, 2, "→ {0} plays or is shown, and comes from an address with `{1}`"),
     "copied": (1, 1, "→ the clipboard holds `{0}`"),
+    "not-copied": (1, 1, "→ the clipboard holds something, and `{0}` is not in it"),
     "downloaded": (1, 1, "→ a file named `{0}` was saved"),
     "new-tab": (1, 1, "→ a new tab opened at `{0}`"),
     "address": (1, 1, "→ the address contains `{0}`"),
@@ -1332,6 +1333,13 @@ class Reader:
     def do_copied(self, text):
         self._until(lambda: text in self.page.evaluate("() => navigator.clipboard.readText()"),
                     lambda: f"the clipboard holds {self.page.evaluate('() => navigator.clipboard.readText()')[:200]!r}")
+
+    def do_not_copied(self, text):
+        held = self.page.evaluate("() => navigator.clipboard.readText()")
+        if not held.strip():
+            raise Failed("the clipboard is empty, so this proves nothing")
+        if text in held:
+            raise Failed(f"{text!r} is in the clipboard")
 
     def do_downloaded(self, name):
         self._until(lambda: any(re.fullmatch(name.replace("*", ".*"), item) for item in self.files),

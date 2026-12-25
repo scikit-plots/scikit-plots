@@ -61,8 +61,8 @@
     {
       "label": "what a studio noted becomes public",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
-      "old": "    for key, limit in PROVENANCE.items():\n        if isinstance(source.get(key), str):",
-      "new": "    for key, limit in {**PROVENANCE, 'base_revision': 200}.items():\n        if isinstance(source.get(key), str):"
+      "old": "    for key, limit in PROVENANCE.items():\n",
+      "new": "    for key, limit in {**PROVENANCE, 'base_revision': 200}.items():\n"
     },
     {
       "label": "a fact of any length is kept",

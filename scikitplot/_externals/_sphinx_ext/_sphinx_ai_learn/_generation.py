@@ -70,12 +70,13 @@ def draft_provenance(draft):
     -------
     dict
         The facts of ``_schema.PROVENANCE`` that it has. Everything else that a studio
-        noted stays out, because this becomes public.
+        noted stays out, because this becomes public. So does the number of the call: it
+        belongs to the account that paid, and nobody else can use it.
     """
     source = noted(draft)
     result = {}
     for key, limit in PROVENANCE.items():
-        if isinstance(source.get(key), str):
+        if key != "request_id" and isinstance(source.get(key), str):
             result[key] = source[key].strip()
             if len(result[key]) > limit:
                 raise LearnValidationError(f"draft.provenance.{key}: exceeds limit")

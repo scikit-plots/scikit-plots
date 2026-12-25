@@ -336,11 +336,36 @@
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
     "says | css: [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-publication-recipe] | evidence gaps",
     "says | css: [data-publication-instruction] | Explain it to my sister Ada",
+    "not-says | css: [data-record-result-preview] | my sister",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | Publication queued",
     "sent-text | publication | Gradient descent, draft",
-    "not-sent-text | publication | my sister"
+    "not-sent-text | publication | my sister",
+    "see | css: [data-publication-instruction-late]",
+    "click | css: [data-publication-instruction] input",
+    "says | css: [data-record-result-preview] | my sister"
+   ]
+  },
+  {
+   "id": "learn.the-box-is-not-in-a-copied-page",
+   "title": "Copy page leaves out what the author has not published",
+   "kind": "failure",
+   "sites": ["learn"],
+   "effect": "model",
+   "why": "Copy page, and a question about the page, took the private wish along.",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-generate]",
+    "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section=summary] [data-publication-instruction] | For my sister Ada",
+    "click | button: Copy page as Markdown",
+    "copied | # Bayesian Regression",
+    "not-copied | my sister",
+    "not-copied | What is published with this"
    ]
   },
   {
@@ -384,7 +409,8 @@
     "says | css: [data-section=summary] [data-publication-target] | Save the file: the owner of the site",
     "disabled | css: [data-section=summary] [data-section-ai-publish]",
     "click | css: [data-section=summary] [data-publication-save]",
-    "downloaded | .*-summary.json"
+    "downloaded | .*-summary.json",
+    "says | css: [data-section=summary] [data-section-ai-publication-status] | Saved as"
    ]
   },
   {

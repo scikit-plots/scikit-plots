@@ -55,6 +55,7 @@ from ._publication import (
     TOPIC_PROMPT_DRAFT_CONTRACT,
     publication_plan,
     record_from_draft,
+    same_definition,
     suggested_artifact_id,
 )
 from ._publication_cli import _write_bundle
@@ -220,7 +221,7 @@ def _kept(tree, draft, review, own="", section_id=""):
     review : dict
         Says whether something was published since the draft was made.
     own, section_id : str, optional
-        The record and the part that the draft belongs to.
+        The record, and the part of it whose text the model was given.
     """
     known = _records(tree)
     subject = known.get(own, {})
@@ -229,11 +230,13 @@ def _kept(tree, draft, review, own="", section_id=""):
         if section["id"] == section_id:
             read = section_generation_id(subject, section)
             if review["stale_base"]:
-                versions = {
-                    read,
-                    *(row["id"] for row in section.get("generations", ())),
-                }
+                # The draft says it, for a version that was there when it was made.
+                made = _generation_created_at(draft, subject)
+                rows = section.get("generations", ())
+                versions = {row["id"] for row in rows if row["created_at"] <= made}
                 said = noted(draft).get("read_generation")
+                if not rows:
+                    versions = {read}
                 read = said if isinstance(said, str) and said in versions else ""
     recipe = recipe_of(
         draft, known, unchanged=not review["stale_base"], own=own, read=read
@@ -288,7 +291,13 @@ def _generation_operations(draft, subject, *, contributor, metadata_reviewed, ke
 
 
 def _check_context(tree, draft):
-    """Fail when a context record the draft was generated from is gone."""
+    """
+    Return the records that a draft was made from.
+
+    A new record fails when one of them is gone: a press makes it again. A text of a
+    record does not, because its author may have edited it by hand. Its recipe names a
+    record that is gone by its identifier.
+    """
     ids = noted(draft).get("context_ids", [])
     if not isinstance(ids, list) or len(ids) > MAX_RECIPE_RECORDS:
         raise LearnValidationError("draft.provenance.context_ids: invalid list")
@@ -298,7 +307,11 @@ def _check_context(tree, draft):
             raise LearnValidationError(
                 "draft.provenance.context_ids: invalid identifier"
             )
-        if value not in known:
+        if value not in known and draft.get("contract") in {
+            RECORD_DRAFT_CONTRACT,
+            TOPIC_PROMPT_DRAFT_CONTRACT,
+            SKILL_DRAFT_CONTRACT,
+        }:
             raise LearnValidationError(
                 f"draft.provenance.context_ids: context record {value!r} no longer "
                 "exists; regenerate the draft"
@@ -323,6 +336,39 @@ def _existing_subject_operations(tree, request, draft, same, review):
     )
 
 
+def _new_identifier(tree, draft, wanted, review):
+    """
+    Return the identifier of a new record, prompt or skill, and note it in ``review``.
+
+    A prompt or skill that is published in the same words keeps its identifier: a file
+    that is applied twice, or two authors of the same words, make one.
+    """
+    taken = [
+        row["id"]
+        for rows in (tree.catalog["subjects"], tree.prompts, tree.skills)
+        for row in rows
+    ]
+    definitions = {
+        TOPIC_PROMPT_DRAFT_CONTRACT: tree.prompts,
+        SKILL_DRAFT_CONTRACT: tree.skills,
+    }.get(draft.get("contract"), ())
+    same = same_definition(definitions, draft)
+    review["identity"] = "new-record"
+    if wanted != "auto":
+        wanted = _text(wanted, path="artifact_id", limit=64)
+        if wanted in taken:
+            raise LearnValidationError(
+                f"artifact_id: {wanted!r} is taken; leave it 'auto' or choose another"
+            )
+    elif same is not None:
+        review["identity"] = "same-definition"
+        wanted = same["id"]
+    else:
+        wanted = suggested_artifact_id(draft, existing_ids=taken)
+    review["subject_id"] = wanted
+    return wanted
+
+
 def _creation_operation(tree, request, draft, contributor, review):
     """Return the operation(s) that publish a record, prompt or skill draft.
 
@@ -332,9 +378,6 @@ def _creation_operation(tree, request, draft, contributor, review):
     decision is written to ``review`` (``identity`` and ``subject_id``).
     """
     contract = draft.get("contract")
-    existing_ids = [subject["id"] for subject in tree.catalog["subjects"]]
-    existing_ids.extend(prompt["id"] for prompt in tree.prompts)
-    existing_ids.extend(skill["id"] for skill in tree.skills)
     as_new_record = request.get("as_new_record", False)
     if not isinstance(as_new_record, bool):
         raise LearnValidationError("as_new_record: expected true or false")
@@ -347,16 +390,7 @@ def _creation_operation(tree, request, draft, contributor, review):
         same = _same_subject(tree, draft)
         if same is not None:
             return _existing_subject_operations(tree, request, draft, same, review)
-    if artifact_id == "auto":
-        artifact_id = suggested_artifact_id(draft, existing_ids=existing_ids)
-    else:
-        artifact_id = _text(artifact_id, path="artifact_id", limit=64)
-        if artifact_id in existing_ids:
-            raise LearnValidationError(
-                f"artifact_id: {artifact_id!r} is taken; leave it 'auto' or choose another"
-            )
-    review["identity"] = "new-record"
-    review["subject_id"] = artifact_id
+    artifact_id = _new_identifier(tree, draft, artifact_id, review)
     kept = _kept(tree, draft, review)
 
     if contract == TOPIC_PROMPT_DRAFT_CONTRACT:
@@ -604,7 +638,13 @@ def _request_operation(root, request, review):  # noqa: PLR0912
                 "authorship": "ai-generated",
                 **draft_provenance(draft),
             },
-            **_kept(tree, draft, review, subject_id),
+            **_kept(
+                tree,
+                draft,
+                review,
+                subject_id,
+                section_id if "sections" in (draft.get("contexts") or ()) else "",
+            ),
         }
 
     if contract == SECTION_DRAFT_CONTRACT:

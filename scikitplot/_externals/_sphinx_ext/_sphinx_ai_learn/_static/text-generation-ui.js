@@ -158,9 +158,9 @@
 
     async function publish(){
       if(publishing||running)return false;
-      const draft=currentDraft(),why=refusal();
-      if(why){status(why,'warning');sync();return false;}
       if(!publication?.box){status('Publication workflow is unavailable.','error');return false;}
+      const draft=currentDraft(),{why,request:publicationRequest}=publication.box.ready();
+      if(why){status(why,'warning');publication.box.tell(why);sync();return false;}
       if(!window.confirm(publication.box.question()))return false;
       publishing=true;sync();
       const pubStatus=publication.statusNode||null,pubLink=publication.linkNode||null,sentId=options.draftId?.();
@@ -169,11 +169,12 @@
       if(pubStatus)pubStatus.textContent=workflowMessage(messages,'publishing','Sending reviewed draft for repository validation…',{draft});
       if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}
       try{
-        const ui=generationUi(),publicationRequest=publication.box.request(draft);
+        const ui=generationUi();
         const receipt=await ui?.submitPublication?.(publicationRequest);
         if(!receipt)throw new Error('Publication transport is unavailable.');
         const answer=ui?.publicationReceiptMessage?.(receipt)||String(receipt.message||'Publication request completed.');
         if(options.drafts&&receipt.mode!=='stub')await options.drafts.update(sentId,{state:'sent',message:answer});
+        if(shown())publication.box.show(draft,sentId);
         if(pubStatus&&shown())pubStatus.textContent=answer;
         if(pubLink&&shown())ui?.appendPublicationReceiptLink?.(pubLink,receipt);
         stage(options.publishedStage||'handoff');

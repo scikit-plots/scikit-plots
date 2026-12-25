@@ -63,8 +63,8 @@
     {
       "label": "explicit id overwrite allowed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "        if artifact_id in existing_ids:\n",
-      "new": "        if False:\n"
+      "old": "        if wanted in taken:",
+      "new": "        if False:"
     },
     {
       "label": "source summary into wrong section",

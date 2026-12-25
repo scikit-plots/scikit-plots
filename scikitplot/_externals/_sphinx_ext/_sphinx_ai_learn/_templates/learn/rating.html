@@ -20,7 +20,7 @@
 <details class="learn-generations"><summary>Accepted generations · {{ generations|length }}</summary>
 <ol>
 {% for row in generations %}
-<li>{% if row.published %}{{ who(row) }} · {{ row.votes.total }} · published{% else %}<details id="text-{{ row.id|e }}"><summary>{{ who(row) }} · {{ row.votes.total }}</summary>
+{% if row.published %}<li id="text-{{ row.id|e }}">{{ who(row) }} · {{ row.votes.total }} · published{% else %}<li><details id="text-{{ row.id|e }}"><summary>{{ who(row) }} · {{ row.votes.total }}</summary>
 {{ row.html }}
 {{ how(row) }}
 </details>{% endif %}</li>

@@ -4015,6 +4015,7 @@ _PAGE_FURNITURE: tuple[str, ...] = (
     ".ai-assistant-container",
     ".sphinx-feedback-mount",
     ".sk-collection-controls",
+    "[data-ai-assistant-skip]",  # what a page itself keeps out (README.md)
     # What nobody sees. The panel of a closed tab is content: a click shows it.
     '[hidden]:not([role="tabpanel"])',
     '[aria-hidden="true"]:not([role="tabpanel"])',

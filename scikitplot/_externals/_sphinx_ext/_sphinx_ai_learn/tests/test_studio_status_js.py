@@ -75,7 +75,7 @@ let drafts = null;
 const doc = {querySelectorAll: s => s === '[data-studio-status]' ? [list] : (s === '[data-record-generation]' && scenario.record ? [root] : []),
   querySelector: () => null, addEventListener() {}, removeEventListener() {}, createElement: () => node({append() {}, focus() {}})};
 const ctx = {window, document: doc, console, URL, URLSearchParams, Map, Set, Promise, Date, JSON, Object, Array, String, Number, Boolean,
-  RegExp, Error, AbortController, TextDecoder, Response, Headers, Blob, setTimeout, clearTimeout, fetch: fetchFake,
+  RegExp, Error, AbortController, TextDecoder, TextEncoder, Response, Headers, Blob, setTimeout, clearTimeout, fetch: fetchFake,
   CustomEvent: Event_, localStorage: store, location: {search: ''}, navigator: {}};
 ctx.globalThis = ctx; window.localStorage = store;
 vm.createContext(ctx);

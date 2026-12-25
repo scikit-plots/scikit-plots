@@ -76,7 +76,7 @@
     if(raw&&Array.isArray(raw.citations)&&raw.citations.length){
       add('Target-section citation locators: '+raw.citations.map(c=>String(c.locator||'')).filter(Boolean).join(' | '));
     }
-    return text.contextOf(parts);
+    return {...text.contextOf(parts), notes: Array.isArray(reviewed) && reviewed.some(item => String(item.note || '').trim())};
   }
 
   function userMessage(spec,profile,instructions){
@@ -209,8 +209,8 @@
       section.append(copy);
       ui.bindAssistantAuthorities(panel);
       const publicity = box.bind(panel, {
-        records: [subject, ...(data.evidence_sources || []), ...(data.records || [])], ask: true, say: (value, state) => status(value, state),
-        refusal: () => workflow.refusal(), name: () => `${subject.title || record} ${id}`,
+        records: [subject, ...(data.evidence_sources || []), ...(data.records || [])], ask: true, wasSent: () => store.rows().find(row => row.id === openId)?.state === 'sent',
+        refusal: () => workflow.refusal(), name: () => [[subject.title, record], id],
         request: (sent, contributor) => ({
           contract: 'learn.publication-request.v1', action: 'publish', draft: sent, base_revision: revision,
           subject_id: String(subject.id || ''), section_id: id, section_title: built.title, contributor,
@@ -261,7 +261,7 @@
           contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions,
           provenance: {
             authorship: 'ai-generated', workflow_id, skill, agent, model: response.model?.model || request.model, generated_at: new Date().toISOString(), base_revision: revision,
-            ...chosen, context_ids: startState.given.ids, context_marks: startState.given.marks, read_generation: startState.read, request_id: typeof response.payload?.id === 'string' ? response.payload.id.slice(0, 200) : '',
+            ...chosen, context_ids: startState.given.ids, context_marks: startState.given.marks, read_generation: startState.read, ...(startState.given.notes ? {own_notes: true} : {}),
           },
         }),
         saveDraft: (next, context) => keep(next, {request: context.wanted, cut: context.cut}),
@@ -307,14 +307,24 @@
         event.preventDefault();
         if (!draft) return;
         const {title, body, instructions: notes} = edit.elements;
+        // A form writes every line break as \n.
+        const words = text => String(text || '').replace(/\r\n?/g, '\n').trim(), same = (field, text) => words(field.value) === words(text);
+        // Whoever saves a text without its end says that it is complete.
+        const cut = store.rows().find(row => row.id === openId)?.cut;
+        if (!cut && same(title, draft.title) && same(body, draft.body) && same(notes, draft.instructions)) {
+          edit.hidden = true;
+          editButton.focus();
+          announce('Nothing was changed.');
+          return;
+        }
         const next = {...draft, title: title.value.trim(), body: body.value, instructions: notes.value,
           provenance: {...draft.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()}};
         try {
           if (!safeRecord(next)) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
-          const same = await store.update(openId, {draft: next, was: edited});
-          if (same) show(openId); else await keep(next);
+          const updated = await store.update(openId, {draft: next, was: edited});
+          if (updated) show(openId); else await keep(next);
           edit.hidden = true;
-          announce(same ? 'AI draft changes saved in this browser. Published catalog text is unchanged.'
+          announce(updated ? 'AI draft changes saved in this browser. Published catalog text is unchanged.'
             : 'The draft was changed or deleted in another tab. Your text is saved as a draft of its own.');
         } catch (error) { announce(error.message); }
       });

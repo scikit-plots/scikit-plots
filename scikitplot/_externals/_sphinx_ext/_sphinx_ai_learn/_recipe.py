@@ -25,7 +25,13 @@ from __future__ import annotations
 import hashlib
 
 from ._generation import noted
-from ._schema import RECIPE_CHOICES, canonical_bytes, checked_recipe
+from ._schema import (
+    RECIPE_CHOICES,
+    RECIPE_DEPTHS,
+    LearnValidationError,
+    canonical_bytes,
+    checked_recipe,
+)
 
 
 def record_digest(record):
@@ -40,8 +46,8 @@ def record_digest(record):
     Returns
     -------
     str
-        16 hexadecimal digits. Votes, dates, tags, relations and parts without a text do
-        not change them.
+        16 hexadecimal digits. Only what a studio gives to a model changes them: the
+        parts of a source, but of any other record its title, summary and address alone.
     """
     read = {
         key: record.get(key, "")
@@ -50,9 +56,34 @@ def record_digest(record):
     read["sections"] = [
         {key: row.get(key, "") for key in ("id", "title", "body")}
         for row in record.get("sections", [])
-        if row.get("body", "").strip()
+        if record.get("kind") == "source" and row.get("body", "").strip()
     ]
     return hashlib.sha256(canonical_bytes(read)).hexdigest()[:16]
+
+
+def _chosen(draft_value, offered, key):
+    """Return the choices of a draft, or fail on one that no studio offers."""
+    rows = draft_value if isinstance(draft_value, list) else [draft_value]
+    for row in rows:
+        if row not in offered:
+            raise LearnValidationError(f"draft.{key}: {row!r} is no choice of a studio")
+    return draft_value
+
+
+def _drafting(advanced):
+    """Return the advanced settings of a new record as choices, except the usual strategy."""
+    if not isinstance(advanced, dict):
+        return []
+    strategy = advanced.get("strategy", "balanced")
+    return [
+        *([] if strategy == "balanced" else [strategy]),
+        *(["evidence-gaps"] if advanced.get("surface_evidence_gaps") is True else []),
+        *(
+            ["review-questions"]
+            if advanced.get("include_review_questions") is True
+            else []
+        ),
+    ]
 
 
 def recipe_of(draft, records, *, unchanged, own="", read=""):
@@ -104,11 +135,15 @@ def recipe_of(draft, records, *, unchanged, own="", read=""):
         rows.append(row)
     if rows:
         recipe["from"] = rows
-    for key in RECIPE_CHOICES:
-        if profile.get(key):
-            recipe[key] = profile[key]
-    if profile.get("depth") or facts.get("depth"):
-        recipe["depth"] = profile.get("depth") or facts["depth"]
+    chosen = {**profile, "drafting": _drafting(facts.get("advanced"))}
+    for key, offered in RECIPE_CHOICES.items():
+        if chosen.get(key):
+            recipe[key] = _chosen(chosen[key], offered, key)
+    depth = profile.get("depth") or facts.get("depth")
+    if depth:
+        recipe["depth"] = _chosen(depth, RECIPE_DEPTHS, "depth")
+    if facts.get("own_notes") is True:
+        recipe["notes"] = True
     # Only this field: `instructions` in a draft is what its author wrote for the model,
     # and says nothing about whether others may read it.
     if facts.get("public_instruction"):
@@ -170,8 +205,8 @@ def shown_recipe(recipe, catalog, *, own=None):
     -------
     dict
         ``records`` (``id``, ``title``, ``kind``, ``own`` and the ``date`` of the version
-        that was read; the page adds ``href``), ``written_for``, ``lenses`` and
-        ``instruction``. Empty without a recipe.
+        that was read; the page adds ``href``), ``notes``, ``written_for``, ``lenses``
+        and ``instruction``. Empty without a recipe.
     """
     if not recipe:
         return {}
@@ -182,7 +217,7 @@ def shown_recipe(recipe, catalog, *, own=None):
     }
     lenses = [
         _listed([name.replace("-", " ") for name in recipe.get(key, ())])
-        for key in ("skills", "roles")
+        for key in ("skills", "roles", "drafting")
     ]
     return {
         "records": [
@@ -195,6 +230,7 @@ def shown_recipe(recipe, catalog, *, own=None):
             }
             for row in recipe.get("from", ())
         ],
+        "notes": recipe.get("notes", False),
         "written_for": written_for(recipe),
         "lenses": " · ".join(part for part in lenses if part),
         "instruction": recipe.get("instruction", ""),

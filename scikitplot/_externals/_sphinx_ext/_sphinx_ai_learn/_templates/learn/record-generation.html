@@ -79,7 +79,7 @@
 
   <section class="learn-generation-card learn-record-result" data-record-result hidden>
     <div class="learn-section-ai-heading"><div><p class="learn-kicker">Private AI draft</p><h3 data-record-result-title>Generated draft</h3></div><span class="learn-section-ai-badge">Review required</span></div>
-    <pre class="learn-record-result-preview" data-record-result-preview></pre>
+    <pre class="learn-record-result-preview" data-record-result-preview data-ai-assistant-skip></pre>
     <div class="learn-actions"><button type="button" data-record-copy-result>Copy draft JSON</button><button type="button" data-record-discard>Delete draft…</button></div>
     {% set publication_scope = 'record' %}
     {% set publication_noun = 'draft' %}
@@ -91,6 +91,6 @@
   {% set library_title = {'topic':'Your Topics','source':'Your Sources','problem':'Your Open Problems','skill':'Your Skills','topic-prompt':'Your Topic Prompts'}[creation_kind] %}
   {% set library_plural = {'topic':'topic drafts','source':'source drafts','problem':'open problem drafts','skill':'skill drafts','topic-prompt':'topic prompt drafts'}[creation_kind] %}
   {% set library_empty_title = 'You have not made ' ~ {'topic':'a topic','source':'a source','problem':'an open problem','skill':'a skill','topic-prompt':'a topic prompt'}[creation_kind] ~ ' in this browser yet.' %}
-  {% set library_empty_help = 'Every draft you generate stays here until you delete it. Open one to read, copy, download or send it for review.' %}
+  {% set library_empty_help = 'Every draft you generate stays here until you delete it. Open one to read, copy, save or send it for review.' %}
   {% include "learn/generation-library.html" %}
 </section>

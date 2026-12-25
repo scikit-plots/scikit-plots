@@ -55,6 +55,10 @@
 .learn-publication-box { margin-top:1rem; padding:.9rem 1rem; border:1px solid var(--learn-line); border-radius:10px; background:var(--pst-color-background,#fff); }
 .learn-publication-box h4 { margin:0; font-size:1rem; }
 .learn-publication-box .learn-actions+.learn-meta { margin-top:.6rem; }
+.learn-publication-wish { margin:.6rem 0; font-size:.9rem; }
+.learn-publication-wish label { font-weight:600; }
+.learn-publication-wish .learn-meta { margin:.25rem 0 0; }
+.learn-publication-box input::placeholder { color:var(--pst-color-text-muted,#596573); opacity:1; }
 .learn-publication-box q { display:block; max-height:9rem; margin-top:.25rem; overflow:auto; font-weight:400; white-space:pre-line; overflow-wrap:anywhere; }
 .learn-primary-actions+.learn-meta { margin-top:.8rem; }
 .learn-original { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .8rem; }

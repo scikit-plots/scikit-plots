@@ -23,7 +23,7 @@
     const pubStatus=one(panel,'[data-overview-publication-status]'),pubLink=one(panel,'[data-overview-publication-link]'),unsent=pubStatus?.textContent||'';
     const shown=window.AI_LEARN_DRAFTS.bindShown(result,{store,published:'No draft',revision,show:value=>show(value)});
     const again=window.AI_LEARN_DRAFTS.bindAgain(status,{open:value=>{show(value);announce('Nothing was sent.');result?.scrollIntoView({block:'nearest'});},make:()=>workflow?.generate(true)});
-    const publicity=window.AI_LEARN_PUBLICATION_BOX.bind(panel,{records:[subject,...(data.evidence_sources||[]),...(data.records||[])],ask:true,say:(value,state)=>announce(value,state),refusal:()=>workflow.refusal(),name:()=>`${subject.title||subject.id} summary`,
+    const publicity=window.AI_LEARN_PUBLICATION_BOX.bind(panel,{records:[subject,...(data.evidence_sources||[]),...(data.records||[])],ask:true,wasSent:()=>store.rows().find(row=>row.id===openId)?.state==='sent',refusal:()=>workflow.refusal(),name:()=>[[subject.title,subject.id],'summary'],
       request:(sent,contributor)=>({contract:'learn.publication-request.v1',action:'publish',draft:sent,base_revision:String(data.revision||''),subject_id:String(subject.id||''),section_id:'summary',section_title:'Summary',contributor})});
     window.AI_LEARN_GENERATION_UI?.bindPublicationCredit?.(panel,{storageKey:'learn-publication-credit:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':overview'});
     function announce(value,state='idle'){if(status){status.dataset.state=state;status.textContent=String(value||'');}}
@@ -77,7 +77,7 @@
       generatingStage:'draft',
       generatedStage:'review',
       publishedStage:'handoff',
-      createDraft:({response,profile,startState})=>{const contextState=startState||selectedContextState(),given=buildContext(contextState);return{contract:'learn.page-overview-draft.v1',body:response.reply,model:response.model.model,generated_at:new Date().toISOString(),base_revision:String(data.revision||''),profile,contexts:contextState.contexts,source_ids:contextState.source_ids,depth:contextState.depth,guidance:contextState.guidance,context_ids:given.ids,context_marks:given.marks};},
+      createDraft:({response,profile,startState})=>{const contextState=startState||selectedContextState(),given=buildContext(contextState);return{contract:'learn.page-overview-draft.v1',body:response.reply,model:response.model.model,generated_at:new Date().toISOString(),base_revision:String(data.revision||''),profile,contexts:contextState.contexts,source_ids:contextState.source_ids,depth:contextState.depth,guidance:contextState.guidance,context_ids:given.ids,context_marks:given.marks,...(contextState.contexts.includes('sections')?{read_generation:document.querySelector('.learn-section[data-section=summary] [data-rating]')?.dataset.generation||''}:{})};},
       saveDraft:(next,context)=>keep(next,context.wanted,context.cut),
       onGenerated:()=>result?.scrollIntoView({block:'nearest'}),
       publication:{

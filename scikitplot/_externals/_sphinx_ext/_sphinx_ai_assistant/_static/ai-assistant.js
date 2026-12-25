@@ -6123,7 +6123,7 @@
         _stripModelOnlyLiveNodes(content, cloned);
         // Controls and line numbers are around the content, not part of it.
         ['.headerlink', '.ai-assistant-container', '.sphinx-feedback-mount', '.sk-collection-controls',
-            'button.copybtn', '.linenos', 'script', 'style', '.sidebar', 'nav'].forEach(function (sel) {
+            '[data-ai-assistant-skip]', 'button.copybtn', '.linenos', 'script', 'style', '.sidebar', 'nav'].forEach(function (sel) {
             cloned.querySelectorAll(sel).forEach(function (el) { el.remove(); });
         });
 

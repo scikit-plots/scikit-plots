@@ -1049,7 +1049,7 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
     for page, scope, review in ((record, 'record', 'I reviewed the Source URL'), (overview, 'overview', ''), (section, 'section-ai', '')):
         assert f"set publication_scope = '{scope}'" in page and f'data-{scope}-publish' not in page
         box = env.get_template('learn/publication-box.html').render(publication_scope=scope, publication_review=review)
-        assert 'data-publication-box hidden' in box and box.count(f'data-{scope}-publish disabled>Open pull request') == 1
+        assert 'data-publication-box data-ai-assistant-skip hidden' in box and box.count(f'data-{scope}-publish disabled>Open pull request') == 1
         assert f'data-{scope}-publication-status' in box and f'data-{scope}-publication-link hidden' in box
         assert ('data-record-metadata-reviewed' in box) is bool(review) and 'data-publication-save>Save as file' in box
     assert "if creation_kind == 'source' else ''" in record

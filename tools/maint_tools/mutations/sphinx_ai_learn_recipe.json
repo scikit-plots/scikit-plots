@@ -1,6 +1,7 @@
 {
   "tests": [
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__recipe.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__credentials.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
   ],
@@ -14,7 +15,7 @@
     "--rootdir=.",
     "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
     "-k",
-    "recipe or becomes_public or did_not_fit or how_its_texts or pull_request_would or names_the_place"
+    "recipe or becomes_public or did_not_fit or how_its_texts or pull_request_would or names_the_place or goes_out or cannot_go_out or public_fact or loses_its_tab or without_a_change or has_a_name or only_a_path or settings_of or same_rules"
   ],
   "mutations": [
     {
@@ -32,8 +33,8 @@
     {
       "label": "parts without a text change the mark",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "        if row.get(\"body\", \"\").strip()\n",
-      "new": ""
+      "old": "if record.get(\"kind\") == \"source\" and row.get(\"body\", \"\").strip()",
+      "new": "if record.get(\"kind\") == \"source\""
     },
     {
       "label": "a guess when something was published since",
@@ -68,8 +69,8 @@
     {
       "label": "the depth of an overview is lost",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "    if profile.get(\"depth\") or facts.get(\"depth\"):\n        recipe[\"depth\"] = profile.get(\"depth\") or facts[\"depth\"]",
-      "new": "    if profile.get(\"depth\"):\n        recipe[\"depth\"] = profile[\"depth\"]"
+      "old": "    depth = profile.get(\"depth\") or facts.get(\"depth\")\n",
+      "new": "    depth = profile.get(\"depth\")\n"
     },
     {
       "label": "a record that is gone stops the page",
@@ -92,8 +93,8 @@
     {
       "label": "roles are lost",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
-      "old": "        for key in (\"skills\", \"roles\")\n    ]\n    return {",
-      "new": "        for key in (\"skills\",)\n    ]\n    return {"
+      "old": "for key in (\"skills\", \"roles\", \"drafting\")",
+      "new": "for key in (\"skills\", \"drafting\")"
     },
     {
       "label": "two readers are joined with a comma only",
@@ -104,8 +105,8 @@
     {
       "label": "any field is a recipe",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
-      "old": "(\"from\", *RECIPE_CHOICES, \"depth\", \"instruction\"), (), where)",
-      "new": "(\"from\", *RECIPE_CHOICES, \"depth\", \"instruction\", \"by\"), (), where)"
+      "old": "(\"from\", *RECIPE_CHOICES, \"depth\", \"notes\", \"instruction\"), (), where",
+      "new": "(\"from\", *RECIPE_CHOICES, \"depth\", \"notes\", \"instruction\", \"by\"), (), where"
     },
     {
       "label": "any text is a mark",
@@ -182,8 +183,8 @@
     {
       "label": "the second time is another version",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
-      "old": "                        \"provenance\",\n                    )\n                    if any(",
-      "new": "                        \"provenance\",\n                        \"recipe\",\n                    )\n                    if any("
+      "old": "immutable_keys = (\"id\", \"created_at\", \"body\", \"provenance\")",
+      "new": "immutable_keys = (\"id\", \"created_at\", \"body\", \"provenance\", \"recipe\")"
     },
     {
       "label": "an operation is not checked",
@@ -212,7 +213,7 @@
     {
       "label": "an overview has none",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "            **_kept(tree, draft, review, subject_id),\n",
+      "old": "            **_kept(\n                tree,\n                draft,\n                review,\n                subject_id,\n                section_id if \"sections\" in (draft.get(\"contexts\") or ()) else \"\",\n            ),\n",
       "new": ""
     },
     {
@@ -356,13 +357,13 @@
     {
       "label": "the file holds the private wish",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "const whole = requestFor(current)",
-      "new": "const whole = request(current, {display_name: 'Anonymous'})"
+      "old": "whole = request(sent(current),",
+      "new": "whole = request(current,"
     },
     {
       "label": "a cut draft goes out as a file",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "const why = current ? refusal() : 'There is no draft to save.';",
+      "old": "const why = current ? refusal() : 'There is no draft here.';",
       "new": "const why = '';"
     },
     {
@@ -394,6 +395,228 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
       "old": "info?.canPublish ? info.detail : ",
       "new": "false ? info.detail : "
+    },
+    {
+      "label": "a topic changes its mark with a part that no model read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "if record.get(\"kind\") == \"source\" and row.get(\"body\", \"\").strip()",
+      "new": "if row.get(\"body\", \"\").strip()"
+    },
+    {
+      "label": "a choice that no studio offers is a fact",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "        if row not in offered:",
+      "new": "        if False:"
+    },
+    {
+      "label": "the strategy of a new record is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "*([] if strategy == \"balanced\" else [strategy])",
+      "new": "*[]"
+    },
+    {
+      "label": "the notes of the author are not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "if facts.get(\"own_notes\") is True:",
+      "new": "if False:"
+    },
+    {
+      "label": "a page is silent about the notes of the author",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "\"notes\": recipe.get(\"notes\", False)",
+      "new": "\"notes\": False"
+    },
+    {
+      "label": "an audience of the studio is refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "        \"decision-maker\",\n",
+      "new": ""
+    },
+    {
+      "label": "notes can hold words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "if value[\"notes\"] is not True:",
+      "new": "if not value[\"notes\"]:"
+    },
+    {
+      "label": "an old draft takes back a newer text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "                    _sync_active_generation(section)\n                    continue\n",
+      "new": "                    _sync_active_generation(section)\n"
+    },
+    {
+      "label": "a source that was attached later makes a collision",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "immutable_keys = (\"id\", \"created_at\", \"body\", \"provenance\")",
+      "new": "immutable_keys = (\"id\", \"created_at\", \"body\", \"provenance\", \"links\")"
+    },
+    {
+      "label": "the same prompt is made twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "elif same is not None:",
+      "new": "elif False:"
+    },
+    {
+      "label": "another prompt with one word more is the same",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "[row[key] for key in (\"title\", \"description\", \"instruction\")] == said",
+      "new": "[row[key] for key in (\"title\", \"description\")] == said[:2]"
+    },
+    {
+      "label": "a text is refused when a record beside it is gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "if value not in known and draft.get(\"contract\") in {",
+      "new": "if value not in known and draft.get(\"contract\") not in {"
+    },
+    {
+      "label": "a version younger than the draft was read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "versions = {row[\"id\"] for row in rows if row[\"created_at\"] <= made}",
+      "new": "versions = {row[\"id\"] for row in rows}"
+    },
+    {
+      "label": "an overview that read no part names its version",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "section_id if \"sections\" in (draft.get(\"contexts\") or ()) else \"\"",
+      "new": "section_id"
+    },
+    {
+      "label": "an overview that read the part does not name its version",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "section_id if \"sections\" in (draft.get(\"contexts\") or ()) else \"\"",
+      "new": "\"\""
+    },
+    {
+      "label": "the number of the call is published",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+      "old": "key != \"request_id\" and isinstance",
+      "new": "isinstance"
+    },
+    {
+      "label": "the box shows the draft and not what is sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "rowsOf(sent(draft), titles)",
+      "new": "rowsOf(draft, titles)"
+    },
+    {
+      "label": "the number of the call leaves the browser",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const {instructions: brief, request_id: call, ...facts}",
+      "new": "const {instructions: brief, ...facts}"
+    },
+    {
+      "label": "a home folder is published with the model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (typeof facts.model === 'string') facts.model = modelName(facts.model);",
+      "new": ""
+    },
+    {
+      "label": "a name with a slash is taken for a path",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "(/^(?:~|\\.{0,2}[\\\\/]|",
+      "new": "(/^(?:~|.*[\\\\/]|"
+    },
+    {
+      "label": "a draft of an earlier build goes out with the new one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (made) whole.base_revision = made;",
+      "new": ""
+    },
+    {
+      "label": "a key is saved in a file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (key) return {why:",
+      "new": "if (false) return {why:"
+    },
+    {
+      "label": "a key with a Markdown escape is not seen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "new Set([value, value.replace(/\\\\(?=[!-/:-@[-`{-~])/g, '')])",
+      "new": "new Set([value])"
+    },
+    {
+      "label": "a file that nobody accepts is saved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (size > MOST_BYTES) return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "the limit of the service is not known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (size > most && !asFile) return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "a file has the limit of the service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (size > most && !asFile) return",
+      "new": "if (size > most) return"
+    },
+    {
+      "label": "a sent draft says nothing about a later tick",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (late) late.hidden = !wasSent();",
+      "new": ""
+    },
+    {
+      "label": "a refused name throws",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "catch (error) { return {why: String(error?.message || error)}; }",
+      "new": "catch (error) { throw error; }"
+    },
+    {
+      "label": "the question is silent about the instruction",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "tick?.checked && !choice.hidden ? 'Your instruction goes along.' : ''",
+      "new": "''"
+    },
+    {
+      "label": "without an answer the file is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const file = Boolean(info) && !info.waiting && info.canPublish !== true;",
+      "new": "const file = blocked();"
+    },
+    {
+      "label": "a name with accents loses letters",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": ".normalize('NFKD').replace(/\\p{M}/gu, '')",
+      "new": ""
+    },
+    {
+      "label": "a title without Latin letters gives no name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "[choices].flat().map(slug).find(Boolean)",
+      "new": "slug([choices].flat()[0])"
+    },
+    {
+      "label": "a refusal is not said below the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "publication.box.tell(why);",
+      "new": ""
+    },
+    {
+      "label": "the note about a later tick waits for a reload",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "if(shown())publication.box.show(draft,sentId);",
+      "new": ""
+    },
+    {
+      "label": "an edit without a change is one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (!cut && same(title, draft.title)",
+      "new": "if (false && same(title, draft.title)"
+    },
+    {
+      "label": "a text without its end cannot be accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (!cut && same(title, draft.title)",
+      "new": "if (same(title, draft.title)"
+    },
+    {
+      "label": "a tab in a name is refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": ".replace(/[\\t\\r\\n]+/g, ' ')",
+      "new": ""
     }
   ]
 }

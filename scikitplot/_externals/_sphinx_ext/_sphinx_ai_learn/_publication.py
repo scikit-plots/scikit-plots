@@ -935,7 +935,6 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                     # generation history without fabricating an empty ancestor.
                     section["generations"] = []
                     section.pop("active_generation_id", None)
-                section["title"] = operation["title"]
                 existing = next(
                     (
                         row
@@ -959,15 +958,10 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                 if existing is not None:
                     # Participant credit is not generation identity. Replaying the
                     # same accepted content under another public nickname appends
-                    # that participant rather than duplicating the generation.
-                    immutable_keys = (
-                        "id",
-                        "created_at",
-                        "body",
-                        "citations",
-                        "links",
-                        "provenance",
-                    )
+                    # that participant rather than duplicating the generation. The
+                    # text that is shown stays: another one may be newer. Sources may
+                    # have been attached to a version since, so they do not count.
+                    immutable_keys = ("id", "created_at", "body", "provenance")
                     if any(
                         existing.get(key, {} if key == "provenance" else None)
                         != generation.get(key, {} if key == "provenance" else None)
@@ -984,12 +978,14 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                                 "publication.upsert-section: contributor limit reached"
                             )
                         credits.append(contributor)
-                else:
-                    if len(section["generations"]) >= MAX_SECTION_GENERATIONS:
-                        raise LearnValidationError(
-                            "publication.upsert-section: generation limit reached"
-                        )
-                    section["generations"].append(generation)
+                    _sync_active_generation(section)
+                    continue
+                if len(section["generations"]) >= MAX_SECTION_GENERATIONS:
+                    raise LearnValidationError(
+                        "publication.upsert-section: generation limit reached"
+                    )
+                section["generations"].append(generation)
+                section["title"] = operation["title"]
                 section["active_generation_id"] = generation_id
                 _sync_active_generation(section)
             continue
@@ -1067,6 +1063,36 @@ def apply_publication(  # ruff: ignore[too-many-branches]
     return validate_catalog(proposed)
 
 
+def same_definition(rows, draft):
+    """
+    Return the prompt or skill that says the same as a draft, or None.
+
+    Parameters
+    ----------
+    rows : iterable of dict
+        The published prompts, or the published skills.
+    draft : dict
+        A draft of one, or another definition.
+
+    Returns
+    -------
+    dict or None
+        The one with the same title, description and instruction.
+    """
+    said = [
+        str(draft.get(key) or "").strip()
+        for key in ("title", "description", "instruction")
+    ]
+    return next(
+        (
+            row
+            for row in rows
+            if [row[key] for key in ("title", "description", "instruction")] == said
+        ),
+        None,
+    )
+
+
 def _proposed_prompts(current_prompts, publication):
     prompts = [dict(prompt) for prompt in current_prompts]
     by_id = {prompt["id"]: prompt for prompt in prompts}
@@ -1084,7 +1110,7 @@ def _proposed_prompts(current_prompts, publication):
         )
         existing = by_id.get(prompt["id"])
         if existing is not None:
-            if existing != prompt:
+            if same_definition([existing], prompt) is None:
                 raise LearnValidationError(
                     "publication.create-topic-prompt: identifier collision",
                 )
@@ -1119,7 +1145,7 @@ def _proposed_skills(
         )
         existing = by_id.get(skill["id"])
         if existing is not None:
-            if existing != skill:
+            if same_definition([existing], skill) is None:
                 raise LearnValidationError(
                     "publication.create-skill: identifier collision"
                 )

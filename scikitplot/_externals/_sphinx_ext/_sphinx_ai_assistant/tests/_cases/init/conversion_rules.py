@@ -520,6 +520,7 @@ PYDATA_PAGE = """<html><body><main>
 <p>Set <strong>ax</strong> to draw into a figure.</p>
 <iframe src="https://www.youtube-nocookie.com/embed/JXtISpdDPNY"></iframe>
 <span hidden class="data">{"version": 1}</span>
+<div data-ai-assistant-skip><p>For Ada, who is ill</p></div>
 <button>Copy</button><select><option>Ascending</option></select>
 <button role="tab">Linux</button><div role="tabpanel" hidden><p>apt install it</p></div>
 </section></article>
@@ -546,7 +547,7 @@ def test_a_page_file_holds_the_content_and_nothing_around_it(tmp_path):
     assert out.startswith("# Plots\n")
     assert "Set **ax** to draw" in out and "****" not in out
     assert "[YouTube video](https://youtu.be/JXtISpdDPNY)" in out
-    for noise in ("](#", "Show Source", "On this page", "previous", "menu", "Guide", '"version"', "Copy", "Ascending"):
+    for noise in ("](#", "Show Source", "On this page", "previous", "menu", "Guide", '"version"', "Copy", "Ascending", "Ada"):
         assert noise not in out, noise
 
 

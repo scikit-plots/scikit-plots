@@ -130,8 +130,13 @@ asks for something else.
 - The two ways out hold the same: **Open pull request**, and **Save as file** for a site without a service, on an intranet
   or offline. The box names the place where this site publishes, and never says "public" of a place that it does not know.
   Where a site cannot publish, the first button is off, the reason stands beside it, and the file is the main button.
+  It is also the main button while the service gives no answer; the first one can then still be tried.
+- The box is made from what leaves the browser, and from nothing else. A fact that goes along and is not in it is a fault.
+- An answer to either button, also a refusal, stands below the buttons.
+- The box says that whoever can open the pull request or the file reads it at once: a check comes after that.
 - The wish for the model is shown in it, unticked. Unticked, it does not leave the browser. A tick is for these words of
-  this draft, and goes when either changes.
+  this draft, and goes when either changes. A draft that was sent already says that a later tick adds nothing.
+- The box is not in *Copy page* and not in a question to the Assistant (`data-ai-assistant-skip`).
 
 ### Explore a topic
 

@@ -149,11 +149,13 @@ asks for a separate record instead; an explicit `artifact_id` that is taken fail
 The request names the catalog revision its draft was generated against. The
 planner always plans against the *current* tree, and each operation fails closed
 only when its own target is gone: the subject of a section generation, a context
-record the draft was generated from (`provenance.context_ids`), an explicit ID that
-is taken. A merge of anything else in between does not invalidate a contribution, so
+record that a new record was generated from (`provenance.context_ids`), an explicit ID
+that is taken. A section or an overview is not refused for a record that is gone,
+because its author may have edited it by hand; its recipe names the record. A merge of anything else in between does not invalidate a contribution, so
 two contributors can publish to one subject, or to different ones, from the same
 catalog. The plan's `review` object (copied into the review bundle) records the
-decision for the reviewer: `identity` (`new-record` or `new-generation`),
+decision for the reviewer: `identity` (`new-record`, `new-generation`, or
+`same-definition` for a prompt or skill that is published in the same words),
 `subject_id`, `generated_against`, `current_revision`, `stale_base` and
 `context_ids`. Nothing is rebased silently: the generated text is unchanged and the
 reviewer sees that the catalog moved.
@@ -185,7 +187,7 @@ text: in the new generation of a section, or once in a record, prompt or skill t
     {"id": "source-linear-models", "digest": "3a2f850c7066f511"}
   ],
   "audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer"],
-  "depth": "balanced",
+  "depth": "balanced", "drafting": ["critical"], "notes": true,
   "instruction": "Say in plain words when it is worth the effort."
 }
 ```
@@ -193,13 +195,18 @@ text: in the new generation of a section, or once in a record, prompt or skill t
 | Field | Rule |
 |---|---|
 | `generation` | the version of this very part that the model read |
-| `digest` | a mark of what a model reads of a record (`_recipe.record_digest`). When it is another one today, the record has changed since |
-| where both come from | the records themselves while nothing was published since the draft was made; otherwise what the page noted when the draft was made (`context_marks`, `read_generation`). A version that the text never had is not believed |
-| neither of them | the draft is older than these notes, so nobody can say for sure what was read |
+| `digest` | a mark of what a studio gives to a model of a record (`_recipe.record_digest`): title, summary and address, and of a source also its parts. When it is another one today, the record has changed since |
+| where both come from | the records themselves while nothing was published since the draft was made; otherwise what the page noted when the draft was made (`context_marks`, `read_generation`). A version that the text never had, or that is younger than the draft, is not believed |
+| neither of them | nobody can say for sure what was read: the record is gone, the draft is older than these notes, or it is an overview that was not given the parts of its record |
+| `audiences`, `purposes`, `skills`, `roles`, `depth`, `drafting` | only what a studio offers (`_schema.RECIPE_CHOICES`). `drafting` has the advanced settings of a new record |
+| `notes` | the author gave the model words of their own: notes beside a source, or the text in the tab *Prompt*. Only that there were some |
 | `instruction` | only from `public_instruction`, which the browser writes when the author ticks the box. `instructions` or `guidance` in a draft are never published |
 
+A recipe is what the author's browser says. The planner refuses what no studio writes, but it was not there when the
+text was made, so a reviewer reads it as a claim, like the name of the model.
+
 A recipe is no part of the identity of a generation: the same draft sent twice stays one generation with its
-first recipe. A record that a recipe names may be deleted later; the page then shows its identifier. A text
+first recipe. The second time adds the name of who sent it, and never takes a newer text back. A record that a recipe names may be deleted later; the page then shows its identifier. A text
 without a recipe is valid, and the page says nothing about it.
 
 ### Without a service
@@ -207,7 +214,8 @@ without a recipe is valid, and the page says nothing about it.
 **Save as file** in the box below a draft saves the same `learn.publication-request.v1` that **Open pull request**
 sends. `tools/learn_content.py apply FILE` of the template gives it to the planner of the workflow
 (`plan_publication_request`), so the site gets the same JSON. Applying a file twice changes nothing. A draft whose end
-is missing, a source that nobody reviewed, and a request above 60,000 bytes leave the browser in neither way.
+is missing, a source that nobody reviewed, a text with a key in it, and a request above 60,000 bytes leave the browser
+in neither way. A service can take less (`max_request_bytes`, usually 49,152); a larger draft goes out as a file.
 
 ### Definition fan-out
 

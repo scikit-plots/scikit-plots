@@ -98,6 +98,9 @@ const RUN = '[data-section-ai-run]', OPEN = '[data-generate]', EDIT = '[data-edi
 """
 
 
+CAPABILITY = {"contract": "learn.publication-capability.v2", "site_id": "s", "enabled": True, "mode": "github", "ready": True, "repository": "lab/owls", "draft_pull_requests": False}
+
+
 def run(story):
     pages = json.dumps({"r1": page(), "r2": page("r2")})
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + HARNESS + "(async () => { const out = await (async () => {" + story +
@@ -234,16 +237,16 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
       const t = await tab(), BOX = '[data-publication-box]', TICK = '[data-publication-instruction] input', box = () => t.find('pitfalls', BOX), tick = () => t.find('pitfalls', TICK), asks = () => t.find('pitfalls', '[data-publication-instruction]');
       const send = async () => { await t.press('pitfalls', '[data-section-ai-publish]'); return sent[sent.length - 1].body.draft; };
       await t.press('pitfalls', OPEN); const before = box().hidden;
-      await t.press('pitfalls', RUN); const plain = [box().hidden, asks().hidden, t.says('pitfalls', '[data-publication-recipe]')], given = sent[0].body.context.page_text, first = await send();
-      t.type('pitfalls', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('pitfalls', RUN); const quote = t.says('pitfalls', '[data-publication-instruction-text]'), ticked = tick().checked, silent = await send();
+      await t.press('pitfalls', RUN); const plain = [box().hidden, asks().hidden, t.says('pitfalls', '[data-publication-recipe]')], given = sent[0].body.context.page_text, first = await send(), later = [t.find('pitfalls', '[data-publication-instruction-late]').hidden];
+      t.type('pitfalls', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('pitfalls', RUN); const quote = t.says('pitfalls', '[data-publication-instruction-text]'), ticked = tick().checked; later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden); const silent = await send(); later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden);
       tick().checked = true; const open = await send(), stays = tick().checked;
       await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'For Ada, who is ill.'); await t.press('pitfalls', SAVE); await t.press('pitfalls', OPEN);
-      return {before, plain, given, first, quote, ticked, silent, open, stays, edited: [tick().checked, t.says('pitfalls', '[data-publication-recipe]')], kept: drafts().map(row => row.draft.instructions)};
+      return {before, plain, given, first, quote, ticked, silent, open, stays, later, asked, described: [tick().getAttribute('aria-describedby'), t.find('pitfalls', '[data-publication-instruction-text]').id], edited: [tick().checked, t.says('pitfalls', '[data-publication-recipe]')], kept: drafts().map(row => row.draft.instructions)};
     """)
     assert out["before"] is True
     hidden, no_question, rows = out["plain"]
     assert (hidden, no_question) == (False, True)
-    assert rows.startswith("Model small, 20")
+    assert rows.startswith("Model lab/small, 20")
     assert rows.endswith("Made from Step size · A Book · Loss Written for General readers, to understand · balanced Skills and roles explain · explainer")
     # A draft names each record that the model was given, and no other.
     assert out["first"]["provenance"]["context_ids"] == ["topic-step", "source-book", "topic-loss"]
@@ -261,6 +264,113 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
     assert out["edited"][0] is False
     assert "edited by you" in out["edited"][1]
     assert out["open"]["body"] == "Text 2"
+    # A published text keeps its first recipe. Who sent it already is told so before the next press.
+    assert out["later"] == [False, True, False]
+    assert ["Your instruction goes along." in text for text in out["asked"]] == [False, False, True]
+    assert out["described"][0] == out["described"][1] != ""
+
+
+def test_the_box_shows_each_public_fact_and_nothing_else_goes_along():
+    """The box is made from the draft as it leaves the browser."""
+    out = run("""
+      const t = await tab(); await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN);
+      const row = drafts()[0]; row.draft.provenance = {...row.draft.provenance, model: '/home/ada/models/small-7b.gguf', request_id: 'call-1', own_notes: true};
+      const later = await tab(); await later.press('pitfalls', OPEN); await later.press('pitfalls', '[data-publication-save]');
+      return [later.says('pitfalls', '[data-publication-recipe]'), JSON.parse(await saved[0].text()).draft.provenance, drafts()[0].draft.provenance.model];
+    """)
+    box, facts, kept = out
+    assert facts["model"] == "small-7b.gguf"
+    assert "Model small-7b.gguf, 20" in box
+    assert "ada" not in json.dumps(facts)
+    assert "request_id" not in facts
+    assert kept == "/home/ada/models/small-7b.gguf"
+    assert facts["own_notes"] is True
+    assert "your own notes, which are not published" in box
+
+
+def test_a_draft_of_an_earlier_build_goes_out_with_its_own_build():
+    out = run("""
+      service = async body => body.action === 'publish' ? reply({contract: 'learn.publication-receipt.v1', status: 'queued', message: 'Queued.', repository: 'a/b'}, 202) : answer('A text.');
+      const t = await tab(); await t.press('summary', OPEN); await t.press('summary', RUN);
+      const later = await tab({revision: 'r2'}), menu = later.find('summary', '.learn-drafts-shown select');
+      menu.value = drafts()[0].id; menu.dispatchEvent(new later.page.Event('change')); await tick(); await later.press('summary', OPEN);
+      await later.press('summary', '[data-publication-save]'); await later.press('summary', '[data-section-ai-publish]');
+      return [JSON.parse(await saved[0].text()), sent[sent.length - 1].body].map(whole => [whole.base_revision, whole.draft.provenance.base_revision]);
+    """)
+    assert out == [["r1", "r1"], ["r1", "r1"]]
+
+
+@pytest.mark.parametrize(("text", "most", "saved", "sent", "says"), [
+    ("Short.", 49152, 1, 1, "Queued."),
+    ("\u4e2d" * 17000, 49152, 1, 0, "too large for the service of this site"),
+    ("\u4e2d" * 17000, 0, 1, 1, "Queued."),
+    ("\u4e2d" * 25000, 49152, 0, 0, "too large to be published. Shorten it first."),
+    ("Use hf_" + "Ab3" * 9 + " here.", 49152, 0, 0, "looks like it holds a Hugging Face token"),
+    ("Use hf\\_" + "Ab3" * 9 + " here.", 49152, 0, 0, "looks like it holds a Hugging Face token"),
+])
+def test_what_cannot_go_out_is_said_below_the_button_before_it_leaves(text, most, saved, sent, says):
+    out = run(f"""
+      where = () => reply({{...{json.dumps(CAPABILITY)}, max_request_bytes: {most}}});
+      service = async body => body.action ? reply({{contract: 'learn.publication-receipt.v1', status: 'queued', message: 'Queued.', repository: 'a/b'}}, 202) : answer({json.dumps(text)});
+      const t = await tab(), STATUS = '[data-section-ai-publication-status]'; await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN); await tick();
+      await t.press('pitfalls', '[data-publication-save]'); const file = t.says('pitfalls', STATUS); await t.press('pitfalls', '[data-section-ai-publish]');
+      return [saved.length, sent.filter(row => row.body.action).length, file, t.says('pitfalls', STATUS)];
+    """)
+    assert out[:2] == [saved, sent]
+    assert out[2].startswith("Saved as step-size-pitfalls.json") if saved else says in out[2]
+    assert says in out[3]
+
+
+def test_a_name_from_a_table_loses_its_tab_and_a_long_one_is_refused_in_words():
+    out = run("""
+      const t = await tab(), STATUS = '[data-section-ai-publication-status]'; await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN);
+      t.type('pitfalls', '[data-publication-credit]', 'Ada\\tLovelace\\n'); await t.press('pitfalls', '[data-publication-save]'); const name = JSON.parse(await saved[0].text()).contributor;
+      t.type('pitfalls', '[data-publication-credit]', 'A'.repeat(81)); await t.press('pitfalls', '[data-publication-save]'); const file = t.says('pitfalls', STATUS);
+      await t.press('pitfalls', '[data-section-ai-publish]'); const online = t.says('pitfalls', STATUS), dead = t.find('pitfalls', '[data-section-ai-publish]').disabled;
+      return {name, file, online, dead, saved: saved.length, sent: sent.filter(row => row.body.action).length};
+    """)
+    assert out["name"] == {"display_name": "Ada Lovelace"}
+    assert out["file"] == out["online"] == "Contributor credit must be plain text of at most 80 characters."
+    assert (out["dead"], out["saved"], out["sent"]) == (False, 1, 0)
+
+
+def test_an_edit_without_a_change_is_still_the_text_of_the_model():
+    out = run("""
+      service = async () => answer('One.\\r\\nTwo.');
+      const t = await tab(), made = () => [drafts()[0].draft.provenance.authorship, 'edited_at' in drafts()[0].draft.provenance]; await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN);
+      await t.press('pitfalls', EDIT); await t.press('pitfalls', SAVE); const same = [...made(), t.message(), t.find('pitfalls', '[data-ai-edit]').hidden];
+      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=body]', 'Mine'); await t.press('pitfalls', SAVE); const mine = made();
+      // A text that was cut off is complete when its author saves it as it is.
+      service = async () => answer('Half a sent', 'length'); await t.press('summary', OPEN); await t.press('summary', RUN); const cut = () => drafts().at(-1).cut, before = cut();
+      await t.press('summary', EDIT); await t.press('summary', SAVE); return [same, mine, [before, cut()]];
+    """)
+    assert out == [["ai-generated", False, "Nothing was changed.", True], ["ai-assisted", True], [True, False]]
+
+
+def box_functions(code):
+    """Run an expression with the functions of the box, which need no page."""
+    code = "const window = {}; " + (HERE.parent / "_static/publication-box.js").read_text(encoding="utf-8") + f"const box = window.AI_LEARN_PUBLICATION_BOX; process.stdout.write(JSON.stringify({code}));"
+    done = subprocess.run([NODE, "-"], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
+    return json.loads(done.stdout)
+
+
+def test_a_file_has_a_name_that_every_system_can_store():
+    names = [["Caf\u00e9 au lait", "summary"], ["I\u015f\u0131k h\u0131z\u0131", "summary"], [["\u8d1d\u53f6\u65af", "topic-bayes"], "summary"], ["\u8d1d\u53f6\u65af", ["\u65af"]], ["../..", "a/b"]]
+    assert box_functions(f"{json.dumps(names)}.map(row => box.fileName(...row))") == [
+        "cafe-au-lait-summary.json", "isik-hizi-summary.json", "topic-bayes-summary.json", "learn-draft.json", "a-b.json"]
+
+
+def test_the_settings_of_a_new_record_are_named_as_the_page_will_name_them():
+    from _sphinx_ext._sphinx_ai_learn._recipe import _drafting
+
+    rows = [{}, {"strategy": "balanced", "surface_evidence_gaps": False}, {"strategy": "critical", "surface_evidence_gaps": True, "include_review_questions": True}, {"surface_evidence_gaps": "yes"}]
+    assert box_functions(f"{json.dumps(rows)}.map(box.drafting)") == [_drafting(row) for row in rows] == [[], [], ["critical", "evidence-gaps", "review-questions"], []]
+
+
+def test_only_a_path_is_shortened_to_the_name_of_the_model():
+    names = {"openai/gpt-x": "openai/gpt-x", "claude": "claude", "/srv/models/a.gguf": "a.gguf", "~/m/a.gguf": "a.gguf", "./a.gguf": "a.gguf", "../m/a.gguf": "a.gguf", "C:\\Users\\Ada\\a.gguf": "a.gguf",
+             "file:///home/ada/a.gguf": "a.gguf", "models\\a.gguf": "a.gguf", "hf:lab/small": "hf:lab/small"}
+    assert box_functions(f"{json.dumps(list(names))}.map(box.modelName)") == list(names.values())
 
 
 def test_a_record_that_did_not_fit_into_the_request_is_not_named():
@@ -272,17 +382,14 @@ def test_a_record_that_did_not_fit_into_the_request_is_not_named():
     assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}}, {"text": "abc\n\n", "ids": ["a"], "marks": {}}, {"text": "", "ids": [], "marks": {}}]
 
 
-CAPABILITY = {"contract": "learn.publication-capability.v2", "site_id": "s", "enabled": True, "mode": "github", "ready": True, "repository": "lab/owls", "draft_pull_requests": False}
-
-
 def test_the_file_holds_what_the_pull_request_would_hold():
     """One person, a team on an intranet and a site without a service get the same result."""
     out = run("""
       const t = await tab(), SAVE_FILE = '[data-publication-save]';
       const whole = service; service = async () => answer('Half a sent', 'length');
-      await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', SAVE_FILE); const cut = [t.says('summary'), saved.length]; service = whole;
+      await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', SAVE_FILE); const cut = [t.says('summary', '[data-section-ai-publication-status]'), saved.length]; service = whole;
       t.type('summary', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('summary', RUN);
-      t.type('summary', '[data-publication-credit]', 'Bo'); await t.press('summary', SAVE_FILE); const says = t.says('summary');
+      t.type('summary', '[data-publication-credit]', 'Bo'); await t.press('summary', SAVE_FILE); const says = t.says('summary', '[data-section-ai-publication-status]');
       await t.press('summary', '[data-section-ai-publish]'); const online = sent[sent.length - 1].body;
       t.find('summary', '[data-publication-instruction] input').checked = true; await t.press('summary', SAVE_FILE);
       const files = await Promise.all(saved.map(async blob => JSON.parse(await blob.text())));
@@ -290,6 +397,7 @@ def test_the_file_holds_what_the_pull_request_would_hold():
     """)
     assert out["cut"][0].startswith("This draft is not sent")
     assert out["cut"][1] == 0
+    # The answer stands where the button is.
     assert out["says"] == "Saved as step-size-summary.json. It holds what a pull request would hold."
     first, second = out["files"]
     assert first == out["online"]
@@ -303,7 +411,8 @@ def test_the_file_holds_what_the_pull_request_would_hold():
 @pytest.mark.parametrize(("capability", "says", "can"), [
     (CAPABILITY, "A reviewed draft opens a pull request in lab/owls.", True),
     ({**CAPABILITY, "enabled": False, "reason": "site-publication-off"}, "Publishing is turned off for this site. Your drafts stay in this browser. Save the file: the owner of the site can check and add it.", False),
-    (None, "The AI service did not say where this site publishes.", True),
+    ({"contract": "other"}, "The AI service did not say where this site publishes. Save the file: the owner of the site can check and add it.", True),
+    (None, "The AI service did not say where this site publishes. Save the file: the owner of the site can check and add it.", True),
 ])
 def test_the_box_names_the_place_where_this_site_publishes(capability, says, can):
     out = run(f"""
@@ -314,15 +423,17 @@ def test_the_box_names_the_place_where_this_site_publishes(capability, says, can
       const later = await tab(); await later.press('summary', EDIT); await tick();
       const button = t.find('summary', '[data-section-ai-publish]'), sentBefore = sent.length, asksBefore = asks;
       if (!button.disabled) await t.press('summary', '[data-section-ai-publish]');
-      return {{early, texts, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, question: asked[0] || '', sent: sent.length - sentBefore}};
+      return {{early, texts, asks: asksBefore, again: asks, target: t.says('summary', '[data-publication-target]'), disabled: button.disabled, file: t.find('summary', '[data-publication-save]').disabled, main: t.find('summary', '[data-publication-save]').classList.contains('learn-primary'), question: asked[0] || '', sent: sent.length - sentBefore}};
     """)
+    known = capability is CAPABILITY
     assert out["target"] == says
     assert (out["disabled"], out["sent"]) == ((False, 1) if can else (True, 0))
     # Without a pull request there is always the file.
     assert not out["file"]
+    assert out["main"] is not known
     # Nobody is asked before there is something to publish, or for an edit; and then once for all drafts.
     assert (out["early"], out["texts"]) == (0, 2)
     assert out["asks"] == (1 if capability else 0)
     # After a failure the service is asked again: it may know the reason now.
     assert out["again"] == out["asks"] + bool(capability and can)
-    assert out["question"].startswith(says if capability and can else "Send this reviewed draft to the AI service" if can else "")
+    assert out["question"].startswith(says if known else "Send this reviewed draft to the AI service" if can else "")

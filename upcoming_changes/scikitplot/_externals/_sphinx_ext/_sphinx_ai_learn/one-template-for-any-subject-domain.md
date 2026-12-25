@@ -182,7 +182,7 @@ Design rules:
   stop at about 400 full Topics; phase 0 removes them before any pack invites
   an inventory or a species catalogue (pagination, build time and incremental
   rebuilds stay bounded).
-- The 33rd generation of a section.
+- The 33rd generation of a section (step 4f of the publication note).
 - Right-to-left and non-Latin vocabularies in packs.
 
 ## Proposed direction

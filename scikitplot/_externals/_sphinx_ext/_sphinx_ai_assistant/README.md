@@ -734,7 +734,8 @@ ai_assistant_providers = {
 When you click "Copy content":
 
 1. The extension identifies the main content area of the page
-2. Removes non-content elements (navigation, headers, footers, etc.)
+2. Removes non-content elements (navigation, headers, footers, etc.) and every
+   element with the attribute `data-ai-assistant-skip`
 3. Converts the HTML to clean Markdown using [Turndown.js](https://github.com/mixmark-io/turndown)
 4. Copies the result to your clipboard
 5. Shows a confirmation notification
@@ -746,6 +747,11 @@ The converted Markdown includes:
 - Links and images
 - Lists and tables
 - Block quotes
+
+Give an element the attribute `data-ai-assistant-skip` when it is on the page but
+must not leave it by itself, for example a form that holds what its reader wrote.
+It is then neither in the copied page, nor in the `.md` file, nor in the page that
+goes along with a question in the panel.
 
 ### AI Chat Integration
 

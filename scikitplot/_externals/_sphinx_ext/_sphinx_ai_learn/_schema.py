@@ -268,8 +268,47 @@ def checked_provenance(value, where):
     }
 
 
-#: The lists of choices that a studio offers for a text.
-RECIPE_CHOICES = ("audiences", "purposes", "skills", "roles")
+#: The lists of choices that a studio offers for a text (ai-lens-profile.html and the
+#: advanced settings of a new record). `_recipe.recipe_of` takes no other, because a page
+#: shows them as facts. A record that is already published may hold one that is gone.
+RECIPE_CHOICES = {
+    "audiences": (
+        "general",
+        "young-learner",
+        "beginner",
+        "student",
+        "practitioner",
+        "decision-maker",
+        "educator",
+        "researcher",
+        "expert",
+    ),
+    "purposes": ("understand", "apply", "teach", "compare", "research"),
+    "skills": (
+        "explain",
+        "evidence-audit",
+        "compare",
+        "applications",
+        "gaps",
+        "structure",
+    ),
+    "roles": (
+        "explainer",
+        "analyst",
+        "skeptic",
+        "practitioner",
+        "educator",
+        "research-scout",
+    ),
+    "drafting": (
+        "structured",
+        "exploratory",
+        "critical",
+        "evidence-gaps",
+        "review-questions",
+    ),
+}
+RECIPE_DEPTHS = ("concise", "balanced", "deep")
 _MAX_CHOICES = 12
 MAX_RECIPE_RECORDS = 64
 
@@ -283,7 +322,8 @@ def checked_recipe(value, where):
     value : dict
         ``from`` (the records that the model was given: ``id``, and what tells that one
         has changed since, the ``digest`` of a record or the ``generation`` of the text
-        that was read), the lists of :data:`RECIPE_CHOICES`, ``depth`` and
+        that was read), the lists of :data:`RECIPE_CHOICES`, ``depth``, ``notes`` (true
+        when its author gave the model words of their own, which are not published) and
         ``instruction``. Each may be missing.
     where : str
         Its place, for a message.
@@ -298,7 +338,9 @@ def checked_recipe(value, where):
     LearnValidationError
         For another field, or a value that no studio writes.
     """
-    _object(value, ("from", *RECIPE_CHOICES, "depth", "instruction"), (), where)
+    _object(
+        value, ("from", *RECIPE_CHOICES, "depth", "notes", "instruction"), (), where
+    )
     result = {}
     if "from" in value:
         rows = _list(value["from"], where + ".from", MAX_RECIPE_RECORDS)
@@ -319,6 +361,10 @@ def checked_recipe(value, where):
             result[key] = _ids(value[key], f"{where}.{key}", _MAX_CHOICES)
     if "depth" in value:
         result["depth"] = _id(value["depth"], where + ".depth")
+    if "notes" in value:
+        if value["notes"] is not True:
+            raise LearnValidationError(where + ".notes: expected true")
+        result["notes"] = True
     if "instruction" in value:
         result["instruction"] = _text(
             value["instruction"], where + ".instruction", 6000, multiline=True

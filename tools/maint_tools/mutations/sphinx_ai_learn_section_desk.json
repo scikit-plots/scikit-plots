@@ -46,7 +46,7 @@
     {
       "label": "an edit that could not be saved is lost",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "if (same) show(openId); else await keep(next);",
+      "old": "if (updated) show(openId); else await keep(next);",
       "new": "show(openId);"
     },
     {

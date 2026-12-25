@@ -211,11 +211,16 @@ A wish can hold something private, and it went to the public pull request servic
 3. Press the button **Generate Now**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → `[data-publication-recipe]` says `General readers, to understand · balanced`
-6. → `[data-publication-instruction]` says `Explain it to my sister Ada`
-7. Press the button **Open pull request**
-8. → `[data-record-publication-status]` says `Publication queued`
-9. → what went to the publication service contains `Gradient descent, draft`
-10. → what went to the publication service does not contain `my sister`
+6. → `[data-publication-recipe]` says `evidence gaps`
+7. → `[data-publication-instruction]` says `Explain it to my sister Ada`
+8. → `[data-record-result-preview]` does not say `my sister`
+9. Press the button **Open pull request**
+10. → `[data-record-publication-status]` says `Publication queued`
+11. → what went to the publication service contains `Gradient descent, draft`
+12. → what went to the publication service does not contain `my sister`
+13. → `[data-publication-instruction-late]` is visible
+14. Press `[data-publication-instruction] input`
+15. → `[data-record-result-preview]` says `my sister`
 
 </details>
 
@@ -1343,6 +1348,25 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.the-box-is-not-in-a-copied-page</code> (failure) Copy page leaves out what the author has not published</summary>
+
+`_sphinx_ai_learn` · sites: learn · windows: desktop · effect: model
+
+Copy page, and a question about the page, took the private wish along.
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
+4. Press `[data-section=summary] [data-section-ai-run]`
+5. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+6. → `[data-section=summary] [data-publication-instruction]` says `For my sister Ada`
+7. Press the button **Copy page as Markdown**
+8. → the clipboard holds `# Bayesian Regression`
+9. → the clipboard holds something, and `my sister` is not in it
+10. → the clipboard holds something, and `What is published with this` is not in it
+
+</details>
+
 <details><summary><code>learn.a-file-instead</code> (failure) GitHub refuses a text: the box says so, and the same text goes out as a file</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
@@ -1360,6 +1384,7 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 9. → `[data-section=summary] [data-section-ai-publish]` cannot be used
 10. Press `[data-section=summary] [data-publication-save]`
 11. → a file named `.*-summary.json` was saved
+12. → `[data-section=summary] [data-section-ai-publication-status]` says `Saved as`
 
 </details>
 
