@@ -30,6 +30,7 @@ SPEC.loader.exec_module(MODULE)
 
 MAIN = "a" * 40
 OLD = "b" * 40
+SERVICE = "d" * 40
 COMPARE = MODULE.GITHUB_API + "/repos/scikit-plots/scikit-plots/compare/"
 
 
@@ -346,11 +347,19 @@ class DeploySaysWhatItDid(unittest.TestCase):
     """
 
     WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "ci_hf_space_deploy.yml"
+    #: What `/health` says, one after another; the last one stays. "down" is no answer.
     HUB = textwrap.dedent("""
-        import enum, io, os, urllib.request
+        import enum, io, json, os, time, urllib.request
         from types import SimpleNamespace as N
         SpaceStage = enum.Enum("SpaceStage", "BUILD_ERROR RUNTIME_ERROR CONFIG_ERROR NO_APP_FILE STOPPED PAUSED RUNNING")
-        urllib.request.urlopen = lambda *a, **k: type("R", (io.BytesIO,), {"status": 200})(b"{}")
+        said = json.loads(os.environ["HEALTH"])
+        def urlopen(url, timeout):
+            assert url == "https://space.test/health", url
+            now = said.pop(0) if len(said) > 1 else said[0]
+            if now == "down":
+                raise OSError("no answer")
+            return io.BytesIO(json.dumps(now).encode())
+        urllib.request.urlopen, time.sleep = urlopen, lambda seconds: None
         class HfApi:
             def __init__(self, token): pass
             def space_info(self, space): return N(sha="b" * 40, host="https://space.test")
@@ -358,7 +367,7 @@ class DeploySaysWhatItDid(unittest.TestCase):
             def get_space_runtime(self, space): return N(stage=SpaceStage.RUNNING, raw={"sha": os.environ["AFTER"]})
     """)
 
-    def deploy(self, after):
+    def run_deploy(self, after, health):
         text = self.WORKFLOW.read_text(encoding="utf-8")
         script = textwrap.dedent(text.split("python - <<'PY'\n", 1)[1].split("\n          PY", 1)[0])
         with tempfile.TemporaryDirectory() as folder:
@@ -367,10 +376,15 @@ class DeploySaysWhatItDid(unittest.TestCase):
             done = subprocess.run(
                 [sys.executable, "-c", script], capture_output=True, text=True, check=False, cwd=folder,
                 env={**os.environ, "PYTHONPATH": folder, "AFTER": after, "HF_TOKEN": "x", "SPACE": "a/b", "COMMIT": MAIN,
-                     "FINGERPRINT": "sha256:x", "RUNNER_TEMP": folder, "GITHUB_STEP_SUMMARY": str(summary)},
+                     "SOURCE_COMMIT": SERVICE, "HEALTH": json.dumps(health), "FINGERPRINT": "sha256:x",
+                     "RUNNER_TEMP": folder, "GITHUB_STEP_SUMMARY": str(summary)},
             )
-            self.assertEqual(done.returncode, 0, done.stderr)
-            return done.stdout, summary.read_text(encoding="utf-8")
+            return done, summary.read_text(encoding="utf-8") if summary.exists() else ""
+
+    def deploy(self, after, *health):
+        done, summary = self.run_deploy(after, health or [{"source_commit": SERVICE}])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout, summary
 
     def test_new_files_are_a_deploy(self):
         log, summary = self.deploy("c" * 40)
@@ -384,6 +398,95 @@ class DeploySaysWhatItDid(unittest.TestCase):
         self.assertNotIn("uploaded:", log)
         self.assertTrue(summary.startswith("### Already up to date, nothing was uploaded\n"), summary)
         self.assertIn("\n\n- Space commit: https://hub.test/c\n", summary)
+
+    def test_it_waits_until_the_new_copy_answers(self):
+        """The old copy goes on answering while the new one starts."""
+        log, summary = self.deploy(
+            "c" * 40, {"status": "ok"}, {"source_commit": OLD}, "down", {"source_commit": SERVICE})
+        self.assertIn(f"/health: it shows None\nhttps://space.test/health: it shows {OLD}\n", log)
+        self.assertIn(f"/health shows {SERVICE}\n", log)
+        self.assertIn(f"- `https://space.test/health` shows the newest change of the service: `{SERVICE}`\n", summary)
+
+    def test_an_old_copy_that_stays_is_no_deploy(self):
+        for health, why in (({"source_commit": OLD}, f"it shows {OLD}"), ({"status": "ok"}, "it shows None"),
+                            ("down", "no answer"), (["not", "an", "object"], "no attribute")):
+            with self.subTest(health=health):
+                done, summary = self.run_deploy("c" * 40, [health])
+                self.assertEqual(done.returncode, 1, done.stdout)
+                self.assertIn(f"::error::https://space.test/health does not show {SERVICE}: ", done.stderr)
+                self.assertIn(why, done.stderr)
+                self.assertEqual(summary, "")
+
+
+@unittest.skipUnless(shutil.which("git") and shutil.which("bash"), "needs git and bash")
+class TheUnitNamesTheChangeOfTheService(unittest.TestCase):
+    """What is uploaded holds the newest commit that changed the service, for `/health`.
+
+    With the newest commit of main in it, every deploy would restart the Space,
+    and what the service keeps in memory would be gone.
+    """
+
+    WORKFLOW = DeploySaysWhatItDid.WORKFLOW
+
+    def step(self, name):
+        """The commands of the step whose name contains *name*."""
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        after = text.split(name, 1)[1].split("        run: |\n", 1)[1]
+        return textwrap.dedent(after.split("\n\n      - name:", 1)[0])
+
+    def bash(self, repo, script, folder, **env):
+        out = folder / "output"
+        out.write_text("", encoding="utf-8")
+        done = subprocess.run(
+            ["bash", "-c", script], cwd=repo, capture_output=True, text=True, check=False,
+            env={**os.environ, "DEPLOY_DIR": "a/b/proxy", "RUNNER_TEMP": str(folder), "GITHUB_OUTPUT": str(out),
+                 "GITHUB_STEP_SUMMARY": str(folder / "summary.md"), **env})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines())
+
+    def commit(self, repo, path, text):
+        file = repo / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+        subprocess.run([*git, "add", "-A"], cwd=repo, check=True)
+        subprocess.run([*git, "commit", "-q", "-m", path], cwd=repo, check=True)
+        return subprocess.run([*git, "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def pack(self, repo):
+        """Run both steps as the workflow does; the unit's digest and the commit in it."""
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            ref = self.bash(repo, self.step("Record the commit"), folder)
+            digest = self.bash(repo, self.step("Pack the deploy unit"), folder, COMMIT=ref["commit"],
+                               SOURCE_COMMIT=ref["source_commit"], FINGERPRINT="x")["digest"]
+            said = subprocess.run(["tar", "-xOf", str(folder / "space.tar"), "./_space/source_commit"],
+                                  check=True, capture_output=True, text=True).stdout
+            return ref, digest, said
+
+    def test_only_a_change_of_the_service_changes_the_unit(self):
+        with tempfile.TemporaryDirectory() as name:
+            repo = Path(name)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            first = self.commit(repo, "a/b/proxy/_space/_server.py", "one")
+            ref, digest, said = self.pack(repo)
+            self.assertEqual((ref["commit"], ref["source_commit"], said), (first, first, first + "\n"))
+
+            other = self.commit(repo, "docs/guide.md", "not the service")
+            again, same, said = self.pack(repo)
+            self.assertEqual((again["commit"], again["source_commit"], said), (other, first, first + "\n"))
+            self.assertEqual(same, digest, "a deploy without a change must upload the same files")
+
+            newest = self.commit(repo, "a/b/proxy/_space/_server.py", "two")
+            ref, changed, said = self.pack(repo)
+            self.assertEqual((ref["source_commit"], said), (newest, newest + "\n"))
+            self.assertNotEqual(changed, digest)
+
+    def test_the_build_has_the_history(self):
+        """With one commit only, `git log` calls the newest commit the last change of everything."""
+        build = self.WORKFLOW.read_text(encoding="utf-8").split("\n  build:\n", 1)[1].split("\n  deploy:\n", 1)[0]
+        checkout = build.split("uses: actions/checkout@", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("\n          fetch-depth: 0\n", checkout)
 
 
 class NextStepsTests(unittest.TestCase):
