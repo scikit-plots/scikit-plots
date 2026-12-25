@@ -573,6 +573,7 @@ def plot_precision_recall(
     # equalize the scales
     # plt.axis('equal')
     # ax.set_aspect(aspect='equal', adjustable='box')
-    plt.tight_layout()
+    # Twice: the first pass can change the ticks that the second one measures.
+    fig.tight_layout()
     fig.tight_layout()
     return ax

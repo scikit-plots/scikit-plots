@@ -1,11 +1,17 @@
 import unittest
+import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pytest
+from matplotlib.figure import Figure
+from sklearn.cluster import KMeans
 from sklearn.datasets import load_iris as load_data
 from sklearn.decomposition import PCA
+from sklearn.linear_model import LogisticRegression
 
 import scikitplot as sp
+from scikitplot.api import decomposition, estimators, metrics
 
 
 class TestPlotPCAComponentVariance(unittest.TestCase):
@@ -188,3 +194,63 @@ class TestValidateLabels(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+X, Y = load_data(return_X_y=True)
+MIXED = np.random.RandomState(0).permutation(len(X))
+X, Y = X[MIXED], Y[MIXED]
+MODEL = LogisticRegression(max_iter=1000).fit(X, Y)
+GUESS, SCORES = MODEL.predict(X), MODEL.predict_proba(X)
+FEW = np.arange(20.0)
+PLOTS = {
+    "roc": lambda **more: metrics.plot_roc(Y, SCORES, **more),
+    "precision_recall": lambda **more: metrics.plot_precision_recall(Y, SCORES, **more),
+    "confusion_matrix": lambda **more: metrics.plot_confusion_matrix(Y, GUESS, **more),
+    "classifier_eval": lambda **more: metrics.plot_classifier_eval(Y, GUESS, **more),
+    "calibration": lambda **more: metrics.plot_calibration(Y == 1, [np.c_[1 - SCORES[:, 1], SCORES[:, 1]]], **more),
+    "silhouette": lambda **more: metrics.plot_silhouette(X, Y, **more),
+    "residuals": lambda **more: metrics.plot_residuals_distribution(FEW, FEW + np.sin(FEW), **more),
+    "importances": lambda **more: estimators.plot_feature_importances(MODEL, **more),
+    "learning_curve": lambda **more: estimators.plot_learning_curve(MODEL, X, Y, cv=2, **more),
+    "elbow": lambda **more: estimators.plot_elbow(KMeans(n_init=1), X, cluster_ranges=[2, 3], **more),
+    "component_variance": lambda **more: decomposition.plot_pca_component_variance(PCA().fit(X), **more),
+    "projection": lambda **more: decomposition.plot_pca_2d_projection(PCA().fit(X), X, Y, **more),
+}
+
+
+@pytest.fixture
+def two_figures():
+    """The figure that a plot is given, and another one that is current."""
+    plt.close("all")
+    mine = plt.figure()
+    other, axes = plt.subplots(1, 2)
+    axes[0].plot([1, 2])
+    yield mine, other
+    plt.close("all")
+
+
+def _look(fig):
+    """What stands where in a figure."""
+    return [(ax.get_position().bounds, len(ax.get_children()), ax.get_legend()) for ax in fig.axes]
+
+
+@pytest.mark.parametrize("name", PLOTS)
+def test_a_plot_touches_only_its_own_figure(two_figures, monkeypatch, name):
+    mine, other = two_figures
+    before, saved = _look(other), []
+    monkeypatch.setattr(Figure, "savefig", lambda self, *_args, **_more: saved.append(self))
+    PLOTS[name](fig=mine, save_fig=True)
+    assert mine.axes
+    assert _look(other) == before
+    assert saved == [mine]
+    assert plt.get_fignums() == [mine.number, other.number]
+
+
+@pytest.mark.parametrize("plot", [metrics.plot_confusion_matrix, sp.api.plotters.plot_confusion_matrix])
+def test_the_colour_bar_is_beside_its_own_plot(two_figures, plot):
+    mine, _other = two_figures
+    with warnings.catch_warnings():
+        # Matplotlib warns when a colour bar is asked for at another figure.
+        warnings.filterwarnings("error", message="Adding colorbar to a different Figure")
+        plot(Y, GUESS, ax=mine.subplots())
+    assert len(mine.axes) == 2
