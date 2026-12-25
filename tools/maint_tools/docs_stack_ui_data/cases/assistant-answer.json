@@ -1243,6 +1243,50 @@
    ]
   },
   {
+   "id": "answer.share-leaves-files-out",
+   "title": "Share below an answer gives the question without the attached file",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | text",
+    "fill | textbox: Your question | What color is it?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | button: More actions",
+    "click | menuitem: Share this answer",
+    "copied | Q: What color is it?",
+    "not-copied | The whale in this file is blue.",
+    "not-copied | notes.txt"
+   ]
+  },
+  {
+   "id": "answer.share-keeps-marked-words",
+   "title": "Share below an answer has the marked words of the question",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "mark | css: article p >> nth=0",
+    "click | button: Ask about this",
+    "wait | 0.8",
+    "fill | textbox: Your question | Why is that so?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | button: More actions",
+    "click | menuitem: Share this answer",
+    "copied | Why is that so?",
+    "copied | “plot_roc draws one line per class”",
+    "not-copied | The reader marked this on the page"
+   ]
+  },
+  {
    "id": "answer.arrow-keys-in-more",
    "title": "The arrow keys move through More, and Escape goes back to its button",
    "kind": "edge",

@@ -1,4 +1,5 @@
-- A link to a conversation no longer holds the text of an attached file. It was on the
-  public page with every setting. The sheet says so when something was attached; a file
+- A link to a conversation no longer holds the text of an attached file, and neither
+  does *Share* below an answer. The sheet says so when something was attached; a file
   that is saved on the device keeps the text. Words that were marked on the page stay a
-  part of the question, also in contributions and ratings.
+  part of the question, also in contributions and ratings. Links that were made before
+  keep the file until they end: *Update public link* or *Delete link* helps at once.

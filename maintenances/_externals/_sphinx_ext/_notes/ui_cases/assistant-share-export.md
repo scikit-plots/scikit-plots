@@ -193,7 +193,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 16. → what went to the share service does not contain `The whale in this file is blue.`
 17. → what went to the share service does not contain `notes.txt`
 18. Press `#ai-assistant-panel-conv-share-sheet [data-key=download]`
-19. → `.ai-assistant-conv-share-attached` is not visible
+19. → “What was attached to a question, such as a file, is in this copy.” is visible
 
 </details>
 

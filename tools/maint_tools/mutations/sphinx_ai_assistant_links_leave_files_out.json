@@ -10,7 +10,7 @@
     "no:randomly",
     "--rootdir=.",
     "-k",
-    "test_files_stay_private or test_share_conversation or test_export_formats or test_artifact_contextual_naming"
+    "test_files_stay_private or test_share_conversation or test_export_formats or test_artifact_contextual_naming or test_answer_menu or test_copy"
   ],
   "mutations": [
     {
@@ -64,20 +64,20 @@
     {
       "label": "the sheet does not say that something is missing",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "attachedNote.hidden = _staysOnDevice(selectedDestination) || !_contributionHadAttachments('conversation');",
+      "old": "attachedNote.hidden = !_contributionHadAttachments('conversation');",
       "new": "attachedNote.hidden = true;"
     },
     {
-      "label": "it is said of a file on the device",
+      "label": "a copy on the device is called a link without the file",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "attachedNote.hidden = _staysOnDevice(selectedDestination) || ",
-      "new": "attachedNote.hidden = "
+      "old": "is ' + (_staysOnDevice(selectedDestination)",
+      "new": "is ' + (false"
     },
     {
       "label": "it is said when nothing was attached",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "attachedNote.hidden = _staysOnDevice(selectedDestination) || !_contributionHadAttachments('conversation');",
-      "new": "attachedNote.hidden = _staysOnDevice(selectedDestination);"
+      "old": "attachedNote.hidden = !_contributionHadAttachments('conversation');",
+      "new": "attachedNote.hidden = false;"
     },
     {
       "label": "the words that were marked are lost",
@@ -108,6 +108,54 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "return _artifactNameSlug(_splitQuestionWithAttachments(entry.text).question);",
       "new": "return _artifactNameSlug(entry.text);"
+    },
+    {
+      "label": "a link is called a copy with the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "is ' + (_staysOnDevice(selectedDestination)",
+      "new": "is ' + (true"
+    },
+    {
+      "label": "a screen reader does not hear it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_selectDestination(key) && !attachedNote.hidden) _tellScreenReader(",
+      "new": "if (_selectDestination(key) && false) _tellScreenReader("
+    },
+    {
+      "label": "a screen reader hears it when nothing was attached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_selectDestination(key) && !attachedNote.hidden) _tellScreenReader(",
+      "new": "if (_selectDestination(key)) _tellScreenReader("
+    },
+    {
+      "label": "Share below an answer gives the file away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.asked ? _questionWithoutFiles(answer.asked) : null",
+      "new": "answer.asked ? answer.asked.text : null"
+    },
+    {
+      "label": "the address goes along with its search words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var pageUrl = _sanitizePage(_pageUrl());",
+      "new": "var pageUrl = _pageUrl();"
+    },
+    {
+      "label": "the folder of a file goes along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (/^https?:/i.test(pageUrl)) { payload +=",
+      "new": "if (pageUrl) { payload +="
+    },
+    {
+      "label": "a title of several lines",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "title: (questionText || aiName).replace(/\\s+/g, ' '), text: payload",
+      "new": "title: questionText || aiName, text: payload"
+    },
+    {
+      "label": "an answer without its question cannot be shared",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.asked ? _questionWithoutFiles(answer.asked) : null",
+      "new": "_questionWithoutFiles(answer.asked)"
     }
   ]
 }

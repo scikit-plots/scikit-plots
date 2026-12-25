@@ -20155,7 +20155,7 @@
      * answerText : string
      *     Exact bubble text from _transcript.
      * questionText : string | null
-     *     Paired user question, or null.
+     *     The question as the panel shows it (_questionWithoutFiles), or null.
      * bubbleEl : HTMLElement | null
      *     Assistant bubble element; used to read data-raw markdown.
      * btn : HTMLElement | null
@@ -20176,7 +20176,7 @@
         var raw    = _bubbleRawText(bubbleEl, answerText);
         var cfg    = _cfg();
         var aiName = cfg.panelTitle || 'AI Assistant';
-        var pageUrl = ((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''));
+        var pageUrl = _sanitizePage(_pageUrl());
 
         // ── Resolve model attribution from transcript ─────────────────────────
         var modelLine = '';
@@ -20216,7 +20216,8 @@
             ? 'Q: ' + questionText + modelLine + '\n\nA: '
             : '';
         var payload = questionPart + raw + ratingLine;
-        if (pageUrl) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
+        // Not the place of a file on this computer.
+        if (/^https?:/i.test(pageUrl)) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
 
         // ── Flash button label (visual confirmation) ──────────────────────────
         function flash(label) {
@@ -20235,7 +20236,7 @@
 
         // Tier 1: Web Share API — native share sheet (mobile + modern desktop).
         if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-            navigator.share({ title: questionText || aiName, text: payload })
+            navigator.share({ title: (questionText || aiName).replace(/\s+/g, ' '), text: payload })
                 .then(function () { flash('Shared!'); })
                 .catch(function (err) {
                     // AbortError: the reader cancelled. Anything else: the browser refused.
@@ -20622,7 +20623,8 @@
      *
      * To ask again stands at the question, with its versions and *Edit*.
      *
-     * @param {{text: string, question: ?string, bubble: HTMLElement, answerIndex: number}} answer
+     * @param {{text: string, asked: ?object, bubble: HTMLElement, answerIndex: number}} answer
+     *     `asked` is the question in the transcript, or null.
      * @returns {HTMLElement}  The button, and its menu while it is open.
      */
     function _buildBubbleMore(answer) {
@@ -20669,10 +20671,10 @@
             var share = _answerMenuEntry(ICONS.shareAns, 'Share', 'Share this answer');
             share.title = 'Share Q & A \u2014 send question + answer to another app or clipboard';
             share.addEventListener('click', function () {
-                _shareAnswer(answer.text, answer.question, answer.bubble, share, answer.answerIndex);
+                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share, answer.answerIndex);
             });
             menu.appendChild(share);
-            _addBookmark(menu, answer.text, answer.question || '');
+            _addBookmark(menu, answer.text, answer.asked ? answer.asked.text : '');
             menu.setAttribute('data-open', 'true');
             toggle.setAttribute('aria-expanded', 'true');
             wrapper.appendChild(menu);
@@ -38503,7 +38505,6 @@
         body.appendChild(globalUnavailable);
         var attachedNote = document.createElement('p');
         attachedNote.className = 'ai-assistant-conv-share-subnote ai-assistant-conv-share-attached';
-        attachedNote.textContent = 'What was attached to a question, such as a file, is not in the link. If an answer quotes it, the quote is.';
         attachedNote.hidden = true;
         body.appendChild(attachedNote);
 
@@ -38722,7 +38723,9 @@
             }
             var content = meta.buildStr(snapshot) || '';
             var bytes = _utf8ByteLength(content);
-            attachedNote.hidden = _staysOnDevice(selectedDestination) || !_contributionHadAttachments('conversation');
+            attachedNote.hidden = !_contributionHadAttachments('conversation');
+            attachedNote.textContent = 'What was attached to a question, such as a file, is ' + (_staysOnDevice(selectedDestination)
+                ? 'in this copy.' : 'not in the link. If an answer quotes it, the quote is.');
             var questions = (snapshot.turns || []).length;
             summary.textContent = questions + (questions === 1 ? ' question · ' : ' questions · ') + _formatByteSize(bytes);
             advancedStats.textContent = meta.label + ' · ' + _formatByteSize(bytes) + ' · ' +
@@ -38837,7 +38840,9 @@
             return true;
         }
         Object.keys(destinationButtons).forEach(function (key) {
-            destinationButtons[key].addEventListener('click', function () { _selectDestination(key); });
+            destinationButtons[key].addEventListener('click', function () {
+                if (_selectDestination(key) && !attachedNote.hidden) _tellScreenReader(attachedNote.textContent);
+            });
         });
 
         function _addArtifact(artifact) {
@@ -48406,7 +48411,7 @@
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
             if (fbkFloat) actions.appendChild(fbkFloat);
 
-            actions.appendChild(_buildBubbleMore({ text: text, question: retryQ, bubble: bubble, answerIndex: answerIndex }));
+            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble, answerIndex: answerIndex }));
 
             body.appendChild(actions);
 

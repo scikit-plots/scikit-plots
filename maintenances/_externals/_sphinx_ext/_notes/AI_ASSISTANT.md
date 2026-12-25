@@ -70,7 +70,7 @@ The browser and proxy distinguish:
 
 Bearer-like management capabilities must not be copied into transcripts, shared conversations, exports, or public build artifacts.
 
-The text of an attached file goes to the AI service and to nobody else. A link, a contribution and a rating hold a question as the panel shows it (`_questionWithoutFiles`); only a copy that stays on the device (`_staysOnDevice`) has the text of the files. A new way to send a conversation uses the same two functions.
+The text of an attached file goes to the AI service and to nobody else. A link, a contribution, a rating and *Share* below an answer hold a question as the panel shows it (`_questionWithoutFiles`); only a copy that stays on the device (`_staysOnDevice`) has the text of the files. A new way to send a question uses the same two functions, and gives the address of the page without its search words (`_sanitizePage`).
 
 ## Activity and generated-file previews
 

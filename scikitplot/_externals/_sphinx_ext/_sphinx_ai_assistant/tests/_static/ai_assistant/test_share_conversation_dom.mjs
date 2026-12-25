@@ -52,7 +52,7 @@ globalThis._forgetManagedConversationArtifact=(0,eval)('('+extract('_forgetManag
 globalThis._conversationContentPreset=(0,eval)('('+extract('_conversationContentPreset')+')');
 // Supplied because the sheet now asks it for the destination's default; a stub
 // would let the harness pass against a sheet that never consults it.
-globalThis._staysOnDevice=(0,eval)('('+extract('_staysOnDevice')+')');let attached=false;globalThis._contributionHadAttachments=scope=>scope==='conversation'&&attached;
+globalThis._staysOnDevice=(0,eval)('('+extract('_staysOnDevice')+')');let attached=false,told=[];globalThis._tellScreenReader=text=>told.push(text);globalThis._contributionHadAttachments=scope=>scope==='conversation'&&attached;
 globalThis._conversationPresetForDestination=(0,eval)('('+extract('_conversationPresetForDestination')+')');
 globalThis._normalizeConversationContentOptions=(0,eval)('('+extract('_normalizeConversationContentOptions')+')');
 globalThis._buildConversationSnapshot=(options)=>{const o=_normalizeConversationContentOptions(options);return{schema_version:'2.1',session:{page_url:o.includeSafeSourcePage?'https://docs.example.test/page':null,page_title:o.includePageTitle?'Page':null,id:o.includeSessionId?'sid':null},turns:[{turn_index:0,user:{text:'Hello'},assistant:{text:'World'}}],records:[{turn_index:0,message_index:0,role:'user',text:'Hello',ts:o.includeTimestamps?1:null,model_id:null,feedback_rating_value:null,session_id:o.includeSessionId?'sid':null,page_url:o.includeSafeSourcePage?'https://docs.example.test/page':null},{turn_index:0,message_index:1,role:'assistant',text:'World',ts:o.includeTimestamps?2:null,model_id:o.includeModel?'m':null,feedback_rating_value:o.includeRatings?1:null,session_id:o.includeSessionId?'sid':null,page_url:o.includeSafeSourcePage?'https://docs.example.test/page':null}]}};
@@ -92,11 +92,12 @@ await go('download');t('nobody chose: the default of a file comes back',shown(),
 await minimalPreset.click();await go('local');await go('global');t('a chosen preset stays when the destination changes',shown(),'Minimal:00000000');
 await go('download');await completePreset.click();await go('self_contained');t('Complete chosen for a file does not go into a link',shown(),'Standard:00001000');
 await go('local');t('after that the defaults apply again',shown(),'Complete:11111110');const firstBox=privacyGrid.querySelectorAll('input')[0];firstBox.checked=false;firstBox.dispatch('change');await go('global');t('a changed box alone is a choice',shown(),'Customize:01111110');await completePreset.click();await go('local');await go('global');await go('download');await go('global');
-// The text of an attached file stays here: a file and a preview have it, a link has not, and says so.
+// The text of an attached file stays here: a file and a preview have it, a link has not, and the sheet says which.
 {const real=globalThis._buildConversationSnapshot,note=sheet.querySelector('.ai-assistant-conv-share-attached');let asked;globalThis._buildConversationSnapshot=options=>{asked=options;return real(options)};
-const at=async()=>{const rows=[];for(const key of ['download','local','self_contained','global']){await go(key);rows.push(`${asked.includeFileText} ${note.hidden?'':'said'}`.trim())}return rows.join()};
-t('nothing attached: nothing is said',await at(),'true,true,false,false');attached=true;t('only a link leaves files out, and says so',await at(),'true,true,false said,false said');
+const at=async()=>{const rows=[];for(const key of ['download','local','self_contained','global']){await go(key);rows.push(`${asked.includeFileText} ${note.hidden?'':/ is (not )?in /.exec(note.textContent)[0].trim()}`.trim())}return rows.join()};
+t('nothing attached: nothing is said, also not to a screen reader',await at()+told.join(),'true,true,false,false');attached=true;t('only a link leaves files out, and the sheet says so',await at(),'true is in,true is in,false is not in,false is not in');
 t('what an answer quotes is not promised away',note.textContent,'What was attached to a question, such as a file, is not in the link. If an answer quotes it, the quote is.');
+t('a screen reader hears it with every press',told.length===4&&told[0].endsWith(' is in this copy.')&&told[3]===note.textContent);
 await completePreset.click();t('Complete does not bring it into a link',asked.includeFileText,false);await go('local');await go('global');attached=false;globalThis._buildConversationSnapshot=real;sheet._beforeOpen();}
 t('Standard remains active while merely viewing options',standardPreset?.getAttribute('aria-pressed'),'true');
 t('Customize is not selected merely because options are visible',customizePreset?.getAttribute('aria-pressed'),'false');

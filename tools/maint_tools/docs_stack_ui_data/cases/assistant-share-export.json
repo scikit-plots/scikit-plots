@@ -57,7 +57,7 @@
     "not-sent-text | share | The whale in this file is blue.",
     "not-sent-text | share | notes.txt",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=download]",
-    "not-see | css: .ai-assistant-conv-share-attached"
+    "see | text: What was attached to a question, such as a file, is in this copy."
    ]
   },
   {

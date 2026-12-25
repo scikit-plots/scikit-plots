@@ -31,10 +31,10 @@ const c = shipped(js, ['_bindAnswerMenuDismiss', '_answerMenuEntry', '_answerMen
   _selectQuickModel: (id) => { state.active = id; said.push('model ' + id); }, _giveKeyboard: ([el]) => said.push('keyboard ' + (el.getAttribute('aria-label') || el.textContent)),
   _positionBubbleMoreMenuWithinPanelBody: (m) => said.push('placed ' + m.getAttribute('data-open')), _schedulePinnedFeedbackPopupPosition() {}, _ensureFeedbackPopupBoundaryObservers() {},
   _dispatchAssistantEvent: (e) => said.push(e.name + ' ' + e.detail.opener.getAttribute('aria-label')), CustomEvent: class { constructor(name, { detail }) { this.name = name; this.detail = detail; } },
-  _panelTTSToggle: (b, text) => { said.push('speaks ' + text); b.setAttribute('data-speech', 'true'); }, _shareAnswer: (text, q, _b, _btn, n) => said.push(['shares', text, q, n].join(' ')),
+  _panelTTSToggle: (b, text) => { said.push('speaks ' + text); b.setAttribute('data-speech', 'true'); }, _questionWithoutFiles: (asked) => 'typed:' + asked.text, _shareAnswer: (text, q, _b, _btn, n) => said.push(['shares', text, q, n].join(' ')),
   _answerBookmarkId: (a, q) => a + q, _isAnswerBookmarked: (id) => marks.has(id), _setAnswerBookmarked: (id, on) => { if (state.store) { if (on) marks.add(id); else marks.delete(id); } return state.store; }, showNotification: (m) => said.push(m), showProblem: (m) => said.push(m),
 });
-const make = (n) => c._buildBubbleMore({ text: 'A' + n, question: 'Q' + n, bubble: {}, answerIndex: n });
+const make = (n) => c._buildBubbleMore({ text: 'A' + n, asked: { text: 'Q' + n }, bubble: {}, answerIndex: n });
 const press = (el) => { el.on.click({}); return said.splice(0); };
 const menu = (more) => more.kids[1] || null, entries = (more) => menu(more).kids.filter((k) => k.at.role === 'menuitem').map((k) => k.textContent);
 const entry = (more, text) => menu(more).all().find((k) => k.tag === 'button' && k.textContent.includes(text));
@@ -86,7 +86,11 @@ is('no models: no such entry', entries(first), ['Listen', 'Share', 'Bookmark ans
 is('listen', press(entry(first, 'Listen')), ['speaks A1']);
 press(first.kids[0]); press(first.kids[0]);
 is('it still says that it speaks after the menu was closed', entry(first, 'Listen').at['data-speech'], 'true');
-is('share', press(entry(first, 'Share')), ['shares A1 Q1 1']);
+is('share gives the question as the panel shows it, not all that the AI got', press(entry(first, 'Share')), ['shares A1 typed:Q1 1']);
+const alone = c._buildBubbleMore({ text: 'A9', asked: null, bubble: {}, answerIndex: 9 });
+press(alone.kids[0]);
+is('an answer without its question can be shared too', press(entry(alone, 'Share')), ['shares A9  9']);
+press(alone.kids[0]); press(first.kids[0]);
 press(entry(first, 'Bookmark')); press(first.kids[0]); press(first.kids[0]);
 is('a bookmark is known when the menu is opened again', entries(first)[2], 'Remove bookmark');
 press(entry(first, 'Remove'));
