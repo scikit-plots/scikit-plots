@@ -40,13 +40,19 @@ p = LogisticRegression().fit(X, y).predict_proba(X)
 
 def curves(**options):
     ax = skplt.metrics.plot_calibration(y, [p], **options)
-    return [line.get_ydata().round(2).tolist() for line in ax.get_lines() if "Clf" in line.get_label()]
+    return [
+        line.get_ydata().round(2).tolist()
+        for line in ax.get_lines()
+        if "Clf" in line.get_label()
+    ]
 
 
 print("drawn:        ", curves())
 print("right:        ", calibration_curve(y, p[:, 1], n_bins=10)[0].round(2).tolist())
 print("class 0 drawn:", curves(to_plot_class_index=0))
-print("class 0 right:", calibration_curve(1 - y, p[:, 0], n_bins=10)[0].round(2).tolist())
+print(
+    "class 0 right:", calibration_curve(1 - y, p[:, 0], n_bins=10)[0].round(2).tolist()
+)
 ```
 
 It prints:
