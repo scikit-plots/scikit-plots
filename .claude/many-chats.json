@@ -1,0 +1,25 @@
+{
+  "read_first": ".claude/init, then section 9 of .claude/new-chat-template.md",
+  "ledger": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+  "wide": [
+    ".circleci/*",
+    ".claude/*",
+    ".github/*",
+    "AGENTS.md",
+    "MEMORY.md",
+    "plugins/*",
+    "requirements/*",
+    "scikitplot/_externals/_sphinx_ext/*",
+    "!scikitplot/_externals/_sphinx_ext/*.md",
+    "!scikitplot/_externals/_sphinx_ext/*/tests/*"
+  ],
+  "quiet": [
+    "*.md",
+    "*.rst",
+    "*.txt",
+    "*/tests/*",
+    "!*conftest.py",
+    "tools/maint_tools/docs_stack_ui_data/cases/*",
+    "tools/maint_tools/mutations/*"
+  ]
+}
