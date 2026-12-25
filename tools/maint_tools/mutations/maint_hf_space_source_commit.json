@@ -1,0 +1,84 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_docs_stack_status.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "commit or DeploySaysWhatItDid or TheUnitNames"
+  ],
+  "mutations": [
+    {
+      "label": "the deploy does not look at what answers",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "                  if said == expected:\n",
+      "new": "                  if True:\n"
+    },
+    {
+      "label": "an old copy that stays is a deploy",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "              sys.exit(f\"::error::{host}/health does not show {expected}: {last}\")\n",
+      "new": "              print(last)\n"
+    },
+    {
+      "label": "the wait ends when nothing answers for a moment",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "              except Exception as exc:  # noqa: BLE001 - retried, then reported\n                  last = exc\n              print(",
+      "new": "              except ValueError as exc:\n                  last = exc\n              print("
+    },
+    {
+      "label": "the unit names the newest commit of main",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "source_commit=\"$(git log -1 --format=%H -- \"${DEPLOY_DIR}\")\"",
+      "new": "source_commit=\"$(git rev-parse HEAD)\""
+    },
+    {
+      "label": "the unit has no file with the commit",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "          echo \"${SOURCE_COMMIT}\" > \"${out}/_space/source_commit\"\n",
+      "new": ""
+    },
+    {
+      "label": "the unit names the commit it was built from",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "echo \"${SOURCE_COMMIT}\" > \"${out}/_space/source_commit\"",
+      "new": "echo \"${COMMIT}\" > \"${out}/_space/source_commit\""
+    },
+    {
+      "label": "the build has one commit only",
+      "file": ".github/workflows/ci_hf_space_deploy.yml",
+      "old": "          fetch-depth: 0\n",
+      "new": ""
+    },
+    {
+      "label": "the health answer does not show the commit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            \"source_commit\": SOURCE_COMMIT,\n",
+      "new": ""
+    },
+    {
+      "label": "whatever is in the file becomes public",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "return commit if re.fullmatch(r\"[0-9a-f]{40}\", commit) else None",
+      "new": "return commit or None"
+    },
+    {
+      "label": "text behind the commit becomes public",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "re.fullmatch(r\"[0-9a-f]{40}\", commit)",
+      "new": "re.match(r\"[0-9a-f]{40}\", commit)"
+    },
+    {
+      "label": "a file that cannot be read stops the service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    except (OSError, UnicodeDecodeError):\n        return None\n    return commit if",
+      "new": "    except FileNotFoundError:\n        return None\n    return commit if"
+    }
+  ]
+}

@@ -127,9 +127,18 @@ A weakness that works on a public site is not an issue report: use the private w
 | Look at | It is right when |
 |---|---|
 | the front page of the Space | each site has its own row, and nothing is "missing" that a site needs |
-| `GET /health` | `generation_catalog` lists the models that can answer now; `source_commit` is the one you expect |
+| `GET /health` | `generation_catalog` lists the models that can answer now; `source_commit` is the newest commit that changed the service (command below) |
 | the panel's model list, on a site | one button for each provider that has a key; one without credit says so and can still be tried |
 | the models "Stub · …" in that menu | each does what its name says; they are free |
+
+The commit to expect in `source_commit`:
+
+```sh
+git fetch origin main
+git log -1 --format=%H origin/main -- scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy
+```
+
+An older one means that the repair on `main` is not deployed yet. `null` means that the service was started by hand.
 
 The answer *"The AI provider's account for this site has no credit left"* is correct behaviour of
 the proxy. A reader sees it only when no other model could answer, or when they chose that very
