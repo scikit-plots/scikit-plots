@@ -999,6 +999,29 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 </details>
 
+<details><summary><code>answer.share-keeps-the-rating-private</code> (edge) Share below an answer does not give the private rating and comment along</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-gives-the-private-rating-along.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Press `.ai-assistant-panel-feedback-btn >> nth=0`
+10. Type into `.ai-assistant-panel-feedback-text`: `My boss will not like it`
+11. Press the button **Send feedback**
+12. Wait 0.5 s
+13. Press the button **More actions**
+14. Press the menuitem **Share this answer**
+15. → the clipboard holds `Q: What is an axis?`
+16. → the clipboard holds something, and `My boss will not like it` is not in it
+
+</details>
+
 <details><summary><code>answer.arrow-keys-in-more</code> (edge) The arrow keys move through More, and Escape goes back to its button</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -1018,6 +1041,42 @@ On learn the second press comes too late to be sent; the same code runs there.
 13. → the keyboard is in the menuitem **Change model for the next message**
 14. Press the key `Escape`
 15. → the keyboard is in the button **More actions**
+
+</details>
+
+<details><summary><code>answer.more-with-models-in-reach</code> (edge) With the list of models open, every entry of More can be pressed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-more-menu-reaches-behind-the-input-area.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More actions**
+8. Wait 0.4 s
+9. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+10. Press the menuitem **Change model for the next message**
+11. Wait 0.5 s
+12. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>answer.small-words-can-be-read</code> (edge) The time below a question and the words after a rating stand out from their ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/small-words-are-too-pale.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
+8. Wait 0.6 s
+9. → every text in `.ai-assistant-panel-bubble-time` stands out from its ground (contrast 4.5, large text 3)
+10. → every text in `.ai-assistant-panel-feedback-thanks` stands out from its ground (contrast 4.5, large text 3)
 
 </details>
 

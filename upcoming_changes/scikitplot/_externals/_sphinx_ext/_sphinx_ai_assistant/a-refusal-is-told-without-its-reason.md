@@ -14,7 +14,7 @@ towncrier_fragment: ""
 
 ## Summary
 
-The proxy answers a refusal with a sentence that says what to do. The page drops it and shows its own, which names no reason or a wrong one.
+The proxy answers a refusal with a sentence that says what to do. The page drops it and shows its own, which names no reason or a wrong one. A question in the chat has the same fault.
 
 ## Why it matters
 
@@ -34,17 +34,27 @@ Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test p
 
 A contribution can be sent five times in an hour, a rating twenty times, so that 429 is not rare.
 
+The chat, on main commit `05fd59ec` (2026-12-25), with answers made up in the browser:
+
+| Status | The chat says |
+|---|---|
+| 401, 403 | "The AI proxy rejected the request (HTTP 401). Check server-side authentication and endpoint permissions." |
+| 404 | "The configured AI endpoint was not found (HTTP 404). Check the proxy route in Endpoint Configuration." |
+| 413 | "The AI endpoint rejected the request (HTTP 413). Check model and proxy configuration." |
+
+A reader can do nothing of this. The sentence that came with the status is dropped, and **Try again** below it asks the same thing once more.
+
 ## Root cause / current understanding
 
-`_remotePost` gives `message` to `onError`. `_queueFeedbackReview`, `_sendReviewedContribution` and `_sendUpdatedContribution` look only at `status`. Every 5xx counts as unknown.
+`_remotePost` gives `message` to `onError`. `_queueFeedbackReview`, `_sendReviewedContribution` and `_sendUpdatedContribution` look only at `status`. Every 5xx counts as unknown. In the chat, `_requestFailureDisplayText` has sentences for the codes of a provider, and for a status without a code (`AI_HTTP_ERROR`) one for the owner of the site.
 
 ## Expected behavior
 
-The sentence of the proxy, and when it can be tried again (`Retry-After`). "Unknown" only when no answer came.
+The sentence of the proxy, and when it can be tried again (`Retry-After`). "Unknown" only when no answer came. In the chat first what the reader can do, such as another model or a shorter question, then one short sentence for the owner of the site.
 
 ## Affected paths and ownership
 
-- `_static/ai-assistant.js`: `_queueFeedbackReview`, `_sendReviewedContribution`, `_sendUpdatedContribution`, `_withdrawFeedbackReview`, `_remotePost`
+- `_static/ai-assistant.js`: `_queueFeedbackReview`, `_sendReviewedContribution`, `_sendUpdatedContribution`, `_withdrawFeedbackReview`, `_remotePost`, `_requestFailureDisplayText`
 
 ## Constraints and non-goals
 

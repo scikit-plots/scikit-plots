@@ -1287,6 +1287,31 @@
    ]
   },
   {
+   "id": "answer.share-keeps-the-rating-private",
+   "title": "Share below an answer does not give the private rating and comment along",
+   "kind": "edge",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-gives-the-private-rating-along.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "click | css: .ai-assistant-panel-feedback-btn >> nth=0",
+    "fill | css: .ai-assistant-panel-feedback-text | My boss will not like it",
+    "click | button: Send feedback",
+    "wait | 0.5",
+    "click | button: More actions",
+    "click | menuitem: Share this answer",
+    "copied | Q: What is an axis?",
+    "not-copied | My boss will not like it"
+   ]
+  },
+  {
    "id": "answer.arrow-keys-in-more",
    "title": "The arrow keys move through More, and Escape goes back to its button",
    "kind": "edge",
@@ -1307,6 +1332,50 @@
     "focus-in | menuitem: Change model for the next message",
     "press | Escape",
     "focus-in | button: More actions"
+   ]
+  },
+  {
+   "id": "answer.more-with-models-in-reach",
+   "title": "With the list of models open, every entry of More can be pressed",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-more-menu-reaches-behind-the-input-area.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More actions",
+    "wait | 0.4",
+    "reachable | menuitem: Bookmark this answer",
+    "click | menuitem: Change model for the next message",
+    "wait | 0.5",
+    "reachable | menuitem: Bookmark this answer"
+   ]
+  },
+  {
+   "id": "answer.small-words-can-be-read",
+   "title": "The time below a question and the words after a rating stand out from their ground",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/small-words-are-too-pale.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0",
+    "wait | 0.6",
+    "readable | css: .ai-assistant-panel-bubble-time",
+    "readable | css: .ai-assistant-panel-feedback-thanks"
    ]
   }
  ]

@@ -44,6 +44,66 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>share.no-question-about-an-address-of-the-site</code> (normal) A link is made without a question about an address that the site prints itself</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-privacy-question-comes-when-nothing-private-goes-out.md`
+
+1. Open the page *contact*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:find security@`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Share a link…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+12. Wait 1 s
+13. → the button **Go back** is not visible
+14. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Public link ready`
+
+</details>
+
+<details><summary><code>share.no-question-about-a-file-on-this-device</code> (normal) A conversation is saved on the device without a question about private data</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-privacy-question-comes-when-nothing-private-goes-out.md`
+
+1. Open the page *contact*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:find security@`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Save as HTML…**
+9. Wait 1 s
+10. → the button **Go back** is not visible
+11. → a file named `.*html` was saved
+
+</details>
+
+<details><summary><code>share.preview-of-yaml-stays</code> (normal) The preview of a YAML copy stays open</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-preview-of-yaml-closes-at-once.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Share a link…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=local]`
+11. Press `#ai-assistant-panel-conv-share-sheet button:has-text('YAML')`
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+13. Wait 1.5 s
+14. → a new tab opened at `blob:`
+
+</details>
+
 <details><summary><code>share.link-mode-chooses-a-link</code> (normal) Share a link… opens the sheet with a public link chosen</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
