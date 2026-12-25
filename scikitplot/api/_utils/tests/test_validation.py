@@ -4,7 +4,15 @@ import numpy as np
 import pytest
 import re
 
+from sklearn.datasets import load_breast_cancer, load_iris
+from sklearn.metrics import auc, precision_recall_curve, roc_auc_score, roc_curve
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+from ....decile.kds import decile_table
+from ...metrics import plot_calibration, plot_precision_recall, plot_roc
 from ..validation import (
+    validate_inputs,
     validate_plotting_kwargs_decorator,
     validate_shapes_decorator,
     validate_y_probas_bounds_decorator,
@@ -524,3 +532,96 @@ class TestValidateYProbasBounds:
             ValueError, match="`y_probas` must be an array of numerical values."
         ):
             self.dummy_function("invalid_input")
+
+
+def calibration(y_true, y_probas, **kwargs):
+    """`plot_calibration` for one model, called like the other functions"""
+    return plot_calibration(y_true, [y_probas], **kwargs)
+
+
+# Every public function that uses the check
+CHECKED = [plot_roc, plot_precision_recall, calibration, decile_table]
+
+
+class TestTableOfOnlyZeroAndOne:
+    """A table of probabilities is accepted, one column of `predict` is not"""
+
+    REFUSED = "one column with only two values.*`predict_proba`"
+
+    @pytest.fixture(autouse=True)
+    def close_figures(self):
+        yield
+        plt.close("all")
+
+    @staticmethod
+    def tree(load):
+        """The true labels, `predict_proba` and `predict` of a default tree"""
+        X, X_test, y, y_test = train_test_split(*load(return_X_y=True), random_state=0)
+        model = DecisionTreeClassifier(random_state=0).fit(X, y)
+        table = model.predict_proba(X_test)
+        assert np.array_equal(np.unique(table), [0, 1])
+        return y_test, table, model.predict(X_test)
+
+    # The curves of a tree are those of scikit-learn, for two and three classes
+    @pytest.mark.parametrize("load", [load_breast_cancer, load_iris])
+    def test_roc_of_a_tree(self, load):
+        y_true, table, _ = self.tree(load)
+        lines = plot_roc(y_true, table).get_lines()
+        for i, y_score in enumerate(table.T):
+            fpr, tpr, _ = roc_curve(y_true == i, y_score)
+            np.testing.assert_allclose(lines[i].get_xdata(), fpr)
+            np.testing.assert_allclose(lines[i].get_ydata(), tpr)
+            area = auc(lines[i].get_xdata(), lines[i].get_ydata())
+            assert area == pytest.approx(roc_auc_score(y_true == i, y_score))
+
+    @pytest.mark.parametrize("load", [load_breast_cancer, load_iris])
+    def test_precision_recall_of_a_tree(self, load):
+        y_true, table, _ = self.tree(load)
+        lines = plot_precision_recall(y_true, table).get_lines()
+        for i, y_score in enumerate(table.T):
+            precision, recall, _ = precision_recall_curve(y_true == i, y_score)
+            area = auc(lines[i].get_xdata(), lines[i].get_ydata())
+            assert area == pytest.approx(auc(recall, precision))
+
+    # class_index takes one column out of the table: it is still a table
+    @pytest.mark.parametrize("load", [load_breast_cancer, load_iris])
+    @pytest.mark.parametrize("function", CHECKED)
+    def test_one_class_of_the_table(self, function, load):
+        y_true, table, _ = self.tree(load)
+        function(y_true, table, class_index=1)
+
+    def test_calibration_of_a_tree(self):
+        y_true, table, _ = self.tree(load_iris)
+        calibration(y_true, table)
+
+    # decile_table takes class_index=1 when nothing is said
+    def test_decile_table_of_a_tree(self):
+        y_true, table, _ = self.tree(load_breast_cancer)
+        deciles = decile_table(y_true, table)
+        assert deciles["cnt_resp"].sum() == y_true.sum()
+        assert deciles["prob_max"].iloc[0] == 1
+        assert deciles["prob_min"].iloc[-1] == 0
+
+    @pytest.mark.parametrize("function", CHECKED)
+    @pytest.mark.parametrize("shape", [(-1,), (-1, 1)])
+    def test_one_column_is_refused(self, function, shape):
+        y_true, _, labels = self.tree(load_breast_cancer)
+        with pytest.raises(ValueError, match=self.REFUSED):
+            function(y_true, labels.reshape(shape))
+
+    # Scores that are 0 and 1 only after they were scaled
+    def test_scaled_table(self):
+        scores = np.array([[3.0, -3.0], [-3.0, 3.0], [3.0, -3.0]])
+        y_true = [0, 1, 1]
+        expected = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 0.0]])
+        np.testing.assert_array_equal(validate_inputs(y_true, scores)[1], expected)
+
+    def test_scaled_class_of_the_table(self):
+        scores = np.array([[3.0, -3.0, 0.0], [-3.0, 3.0, 1.0], [3.0, -3.0, 2.0]])
+        result = validate_inputs([0, 1, 2], scores, class_index=1)[1]
+        np.testing.assert_array_equal(result, [0.0, 1.0, 0.0])
+
+    @pytest.mark.parametrize("labels", [[-1, 1, 1], [1, 2, 2]])
+    def test_scaled_labels_are_refused(self, labels):
+        with pytest.raises(ValueError, match=self.REFUSED):
+            validate_inputs(labels, labels)

@@ -1,0 +1,46 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/_utils/tests/test_validation.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "TestTableOfOnlyZeroAndOne"
+ ],
+ "mutations": [
+  {
+   "label": "a table is asked too",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    return y_probas.ndim == 1 or y_probas.shape[1] == 1\n",
+   "new": "    return True\n"
+  },
+  {
+   "label": "a table with one column is not asked",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    return y_probas.ndim == 1 or y_probas.shape[1] == 1\n",
+   "new": "    return y_probas.ndim == 1\n"
+  },
+  {
+   "label": "one column of predict is accepted",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    if _is_one_column(y_probas):\n        _refuse_labels(y_probas)\n",
+   "new": ""
+  },
+  {
+   "label": "the question comes after the column was taken",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    one_column = _is_one_column(y_probas)\n    y_probas = validate_y_probas(y_probas, class_index)\n",
+   "new": "    y_probas = validate_y_probas(y_probas, class_index)\n    one_column = _is_one_column(y_probas)\n"
+  },
+  {
+   "label": "scaled labels are accepted",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    if one_column:\n",
+   "new": "    if False:\n"
+  }
+ ]
+}
