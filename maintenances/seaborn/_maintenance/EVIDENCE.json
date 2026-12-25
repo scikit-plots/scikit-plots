@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
-  "updated_at": "2026-12-06",
-  "runtime_fingerprint": "bb5962c44c771019cb88eee9c20329b4b6c3419ea4a63c8aba471dd27a5837c3",
+  "updated_at": "2026-12-25",
+  "runtime_fingerprint": "b5ba1cbf0ba44662ea704dc08b6c6559fbe3820df200ed431fe602ecec9247a3",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -57,7 +57,7 @@
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "24c10d5af8cd61e77fd093e67dc8bcae21b5ba3d0a18f6813ecfde34d34add17",
+      "sha256": "f20a4203d0a1e72dae048c4b6475b8be54f34b20bcf1bedbdfb22addef5e45fe",
       "note": "22/22 maintenance mutation/regression tests pass, including a synthetically repaired runtime shape."
     },
     "mutation_testing": {
