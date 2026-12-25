@@ -95,6 +95,13 @@
       "summary": "The vendored fallback scikitplot.externals._seaborn still contains 92 absolute 'seaborn' imports (the seaborn Makefile target uses the v1 import rewriter), so without seaborn installed the fallback fails with ModuleNotFoundError; seaborn is only an optional extra.",
       "status": "resolved",
       "resolution": "Fixed 2026-12-06: the tools/Makefile seaborn target now runs the AST import rewriter (all 92 imports, TYPE_CHECKING included, become package-relative; comments and layout kept after fixing the rewriter, _build_utils BLD-IMPORT-001) and one scikit-plots patch (tools/submodules/patches/seaborn/axisgrid.patch: FacetGrid recognised seaborn's own functions by module name, so lmplot failed in the vendored copy). Without seaborn installed the 184 applicable tests pass; test__vendored_fallback.py exercises the fallback in every environment."
+    },
+    {
+      "id": "SBN-AUC-001",
+      "severity": "medium",
+      "summary": "aucplot carried a copy of evalplot's check, which needs scores from 0 to 1 for its threshold. Decision scores gave an empty plot and a warning about allow_probs, an option aucplot does not have.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-26: aucplot asks for finite scores and two classes, nothing more. Scores are taken as given, not as seaborn converts them for the axis: text became positions and a log scale dropped negative scores, and both would have drawn a wrong curve once the range check was gone. evalplot keeps its check. Tests: TestScores in tests/test__auc.py."
     }
   ]
 }

@@ -12,4 +12,13 @@ KILLED   decileplot: linspace decile assignment
 KILLED   decileplot: unweighted mean score with weights
 KILLED   decileplot: hue_order and hue_norm not forwarded
 KILLED   decileplot: palette not forwarded
-13 killed, 0 survived
+KILLED   aucplot: only scores from 0 to 1 again (the reported defect)
+KILLED   aucplot: text and dates taken as scores
+KILLED   aucplot: numbers of a categorical column refused
+KILLED   aucplot: scores moved to the scale of the axis
+KILLED   aucplot: a row with an infinite score is kept
+KILLED   aucplot: missing values not set aside
+KILLED   aucplot: classes counted after the cut to integers
+KILLED   aucplot: any number of classes
+KILLED   aucplot: infinite labels accepted
+22 killed, 0 survived

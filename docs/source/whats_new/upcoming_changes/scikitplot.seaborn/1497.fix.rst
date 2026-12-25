@@ -1,0 +1,4 @@
+- :func:`~scikitplot.seaborn.aucplot` draws the curve for any finite score, such as
+  the ``decision_function`` of a support vector machine. Scores below 0 or above 1 gave
+  an empty plot before. Text or dates given as scores are refused with a warning that
+  says so; two different words were drawn as if they were scores.
