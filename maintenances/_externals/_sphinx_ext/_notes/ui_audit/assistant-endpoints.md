@@ -38,7 +38,9 @@
   closed part, "For site owners". A reader who looks for the switches passes it all today. Source: UI_DESIGN.md, rule 3
 - One view of what a profile can do. The chips on the cards, the table of resolved endpoints and the comparison table say
   the same three times. Source: UI_DESIGN.md, rule 3
-- Words beside or instead of ⎘, ↗ and ⬤ in the table. Source: UI_DESIGN.md, rule 2
+- The table under **Advanced**: words beside or instead of ⎘, ↗ and ⬤, and the parts of a route below each other, as #1432
+  did for the list. On 2026-12-25 (`05fd59ec`) it was 768 px wide in 292 px, on a phone 704 in 322, and 18 letters of an
+  address could be read. Source: UI_DESIGN.md, rule 2
 - Larger targets: **Show URLs** is 20 px high, **Delete profile** 20 px wide, the switches 21 px high, measured on both
   window sizes. Source: UI_DESIGN.md, rule 6
 - "Dataset write token type: Unknown" stands beside a green "Detected" (`_renderTokenRow`). Say "Not declared", as the row

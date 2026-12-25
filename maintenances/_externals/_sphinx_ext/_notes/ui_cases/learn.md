@@ -1514,6 +1514,19 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 </details>
 
+<details><summary><code>learn.offline-says-so</code> (failure) No connection: the studio says that, and not a message of the browser</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md`
+
+1. Open the page *new topic*
+2. Let the chat service answer `offline`
+3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+4. Press the button **Generate Now**
+5. Wait 1.5 s
+6. → `[data-generation-status-message]` does not say `Failed to fetch`
+
+</details>
+
 <details><summary><code>learn.media-refused</code> (failure) The service refuses: the reader hears why and keeps the form and the last result</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model

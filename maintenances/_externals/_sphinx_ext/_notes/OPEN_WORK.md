@@ -11,7 +11,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 
 | # | Note, under `upcoming_changes/scikitplot/_externals/_sphinx_ext/` | In one line |
 |---|---|---|
-| 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents and refusals are misreported |
+| 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents, refusals and a lost connection are misreported |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4c-4h | a text for other readers takes the place of the published one, and the same text again opens another pull request; nobody learns what became of a sent draft |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
@@ -33,6 +33,27 @@ time.
 
 Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/cases/`; see
 [`UI_TESTING.md`](UI_TESTING.md).
+
+## Repairs in the panel (audit of 2026-12-25)
+
+Each row is one pull request, in this order. The first three are about what a reader gives away: take them before row 3
+above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_changes/tools/maint_tools/`.
+
+| Note | In one line |
+|---|---|
+| `share-gives-the-private-rating-along.md` | **Share** below an answer copies the rating and its comment |
+| `the-service-keeps-a-file-that-an-older-page-sends.md` | a link made on an older version shows the text of a file |
+| `the-privacy-question-comes-when-nothing-private-goes-out.md` | it asks about an address that the page prints, and about a file that stays here |
+| `the-more-menu-reaches-behind-the-input-area.md` | *Listen*, *Share* and *Bookmark* cannot be reached |
+| `a-fresh-installation-answers-with-test-words.md` | a new site answers "Stub echo", with a wrong warning |
+| `the-command-for-ollama-misses-two-things.md` | not for a page from the disk, and a long page is cut without a word |
+| `small-words-are-too-pale.md` | eleven texts below 4.5 to 1 |
+| `a-public-link-shows-raw-text.md` | no tables, no code. The maintainer has a picture of the new page and has not decided yet |
+| `a-saved-conversation-shows-what-was-written-for-the-ai.md` | words for the AI stand in the reader's question |
+| `a-preview-of-yaml-closes-at-once.md` | the sheet says "ready", and nothing is there |
+| `the-copy-check-of-learn-gives-up-at-once.md` | red, because GitHub was busy for a moment |
+
+All of this was seen in Chrome. Safari, Firefox, a real phone and a screen reader were not tried in this audit.
 
 ## Plan: lists, library, videos (2026-12-23)
 

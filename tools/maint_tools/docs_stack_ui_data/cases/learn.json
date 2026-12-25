@@ -504,6 +504,20 @@
    ]
   },
   {
+   "id": "learn.offline-says-so",
+   "title": "No connection: the studio says that, and not a message of the browser",
+   "kind": "failure",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md",
+   "steps": [
+    "open | new topic",
+    "answer | chat | offline",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "wait | 1.5",
+    "not-says | css: [data-generation-status-message] | Failed to fetch"
+   ]
+  },
+  {
    "id": "learn.hostile-draft",
    "title": "A draft with scripts and tracking pictures is only text",
    "kind": "hostile",

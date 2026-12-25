@@ -25,6 +25,11 @@ Observed in a real browser with a fake provider for each case:
 |---|---|
 | A document was cut by the length limit (`finish_reason: length`) | nothing: it is reported as "ready" |
 | GitHub refuses the publication (403) | the button stays enabled and invites the same failure |
+| No connection | "Unable to generate draft: Failed to fetch", while the head still says "Generation Ready" |
+| The proxy cannot be reached | the head is right ("Unreachable", "No answer from the AI service …"), and **Generate Now** can still be pressed and says "Failed to fetch" |
+
+The last two on 2026-12-25, main commit `05fd59ec`: no connection on learn and on template (`learn.offline-says-so`), no
+proxy on template. The assistant has a sentence for each of them (`_requestFailureDisplayText`).
 
 The text studios, sections and overviews read the reason since #1369. The proxy's
 `_document_generation.py` does not return it.
@@ -37,6 +42,8 @@ are repaired there.
 
 ## Expected behavior
 
+- Without a connection, or without an answer of the proxy, the studio says that in the words of the assistant, keeps the brief,
+  and never shows a sentence of the browser.
 - A cut document is said to be cut, is kept, and is not published before the reader
   completes it, as a section is.
 - After `destination-refused`, *Propose for publication* gives way to *Download the
@@ -55,7 +62,8 @@ shape, an unknown code from a newer proxy, a server that is not this proxy.
 
 ## Verification / acceptance criteria
 
-One real-browser case per table row, with the expected sentence and focus.
+One real-browser case per table row, with the expected sentence and focus. For no connection it is there: remove `known`
+from `learn.offline-says-so` in `docs_stack_ui_data/cases/learn.json`.
 
 ## Release-note promotion
 

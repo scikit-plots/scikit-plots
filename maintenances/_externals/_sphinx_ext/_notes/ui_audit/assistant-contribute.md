@@ -52,7 +52,8 @@
 - One sheet with one question, "Give this conversation?", and what goes, where, public or not. The sheet is 2,762 px high on a phone of 844 px,
   has 31 controls, and the consent and the main button are at its end. JSON, JSONL and receipts belong behind **Details**. Source: UI_DESIGN.md, rules 3 and 8
 - Words of a reader: "Submitted. A maintainer looks at it." instead of "queued in the github review workflow; not training-eligible unless merged
-  into the canonical branch". Source: UI_DESIGN.md, rule 1
+  into the canonical branch". The same below a rating that was sent: "IN REVIEW · revision 1 · github · merge required for training
+  eligibility" (`_feedbackReviewBadgeText`). Source: UI_DESIGN.md, rule 1
 - One field for the comment, below the answer. The center has a second one for the same text. Source: UI_DESIGN.md, rule 3
 - The withdrawal code for a rating as well: a contribution has one, a rating ends with its tab. Source: `a-chat-ends-with-its-tab.md`
 - Take the consent away when the scope changes: ticked for **Rated answers**, it also counts for **Whole conversation**. Source: UI_DESIGN.md, rule 8
