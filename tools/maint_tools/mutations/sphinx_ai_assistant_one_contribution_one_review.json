@@ -1,0 +1,317 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_one_contribution_one_review"
+  ],
+  "mutations": [
+    {
+      "label": "another version of an answer is the same",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            (answer && answer.ts ? '|' + answer.ts : '');\n",
+      "new": "            '';\n"
+    },
+    {
+      "label": "the number of the answer counts for the whole chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(scope === 'rated' ? scope : 'conversation') + '|-';",
+      "new": "(scope === 'rated' ? scope : 'conversation') + '|' + answerIndex;"
+    },
+    {
+      "label": "the receipt is kept only with the answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                status: 'outcome_unknown', envelope: envelope };\n            _rememberActiveContributionReview(slot, receipt, endpoint);\n",
+      "new": "                status: 'outcome_unknown', envelope: envelope };\n"
+    },
+    {
+      "label": "the identity is not kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ item.envelope = res.envelope; item.known",
+      "new": "{ item.known"
+    },
+    {
+      "label": "one that never arrived is given up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (unknown && answer.status === 404) {\n            answer = await send(false);\n",
+      "new": "        if (unknown && answer.status === 404) {\n            answer = { change: false, status: 500 };\n"
+    },
+    {
+      "label": "one that arrived just now is given up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (answer.status === 409) answer = await send(true);\n",
+      "new": ""
+    },
+    {
+      "label": "an identity that is too old is sent for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!way.stopped && (!receipt || (unknown && answer.change && answer.status === 404))) {",
+      "new": "        if (!way.stopped && !receipt) {"
+    },
+    {
+      "label": "something in between ends the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!way.stopped && (!receipt || (unknown && answer.change && answer.status === 404))) {",
+      "new": "        if (!way.stopped && (!receipt || (unknown && answer.status === 404))) {"
+    },
+    {
+      "label": "a refusal of the second try forgets the first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                : isNew && answer.status >= 400",
+      "new": "                : answer.status >= 400"
+    },
+    {
+      "label": "a refused one stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                : isNew && answer.status >= 400 && answer.status < 500)) {",
+      "new": "                : false)) {"
+    },
+    {
+      "label": "a review that has ended stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(answer.change ? [404, 409, 410].indexOf(answer.status) >= 0\n",
+      "new": "(answer.change ? false\n"
+    },
+    {
+      "label": "the page waits for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                setTimeout(function () { late = true; over(); }, _CONTRIBUTION_TIMEOUT_MS);\n",
+      "new": ""
+    },
+    {
+      "label": "the card of another choice stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (shownSlot !== slot || !result.firstChild) {\n",
+      "new": "            if (!result.firstChild) {\n"
+    },
+    {
+      "label": "an answer is shown below something else",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (shownSlot === slot) {\n                if (arrived)",
+      "new": "            if (true) {\n                if (arrived)"
+    },
+    {
+      "label": "another chat is sent unseen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (slot !== shownSlot) { _refresh(false); return; }\n",
+      "new": ""
+    },
+    {
+      "label": "the agreement holds for another choice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                consentCheck.checked = false;\n                rebuildPayload = true;\n",
+      "new": "                rebuildPayload = true;\n"
+    },
+    {
+      "label": "a second press sends too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (slotsOnTheirWay.has(slot)) return;\n",
+      "new": ""
+    },
+    {
+      "label": "the button does not wait",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            submit.disabled = onItsWay || !consentCheck.checked",
+      "new": "            submit.disabled = !consentCheck.checked"
+    },
+    {
+      "label": "the agreement holds for the next one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (arrived) consentCheck.checked = false;\n",
+      "new": ""
+    },
+    {
+      "label": "the button does not say that it goes on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "unknown ? 'Send again' : 'Submit for review'",
+      "new": "'Submit for review'"
+    },
+    {
+      "label": "checking files a loaded receipt under what is open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                                _contributionSlotsOf(res.receiptId).forEach(function (slot) {",
+      "new": "                                [_selectedSlot()].forEach(function (slot) {"
+    },
+    {
+      "label": "withdrawing forgets what is open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                            _forgetActiveContributionReview(res.receiptId);\n                            _refresh(false);\n                            manage.textContent = 'Pending data deleted';",
+      "new": "                            _forgetActiveContributionReviewSlot(_selectedSlot());\n                            _refresh(false);\n                            manage.textContent = 'Pending data deleted';"
+    },
+    {
+      "label": "a loaded receipt looks like the one of the chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                !held || held !== _selectedSlot());",
+      "new": "                false);"
+    },
+    {
+      "label": "a forgotten receipt keeps its card",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _refreshActivityWorkspace();\n            result.textContent = '';\n            _refresh(false);\n        }",
+      "new": "            _refreshActivityWorkspace();\n        }"
+    },
+    {
+      "label": "a check forgets one that can be sent again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        if (status === 404 && res.status === 'outcome_unknown') {",
+      "new": "                        if (false) {"
+    },
+    {
+      "label": "another service gets the right to withdraw",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (item.endpoint !== _safeUrlForLog(endpoint)) {\n                    result",
+      "new": "                if (false) {\n                    result"
+    },
+    {
+      "label": "who has closed the sheet is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!_looksAt(slot)) {\n",
+      "new": "            if (false) {\n"
+    },
+    {
+      "label": "a newer request does not stop the older one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _stopContribution(receipt.receiptId);\n            _contributionsOnTheirWay",
+      "new": "            _contributionsOnTheirWay"
+    },
+    {
+      "label": "a withdrawal does not stop what is on its way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                var stopped = _stopContribution(res.receiptId), before",
+      "new": "                var stopped = false, before"
+    },
+    {
+      "label": "stopping does not reach the request",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (way.request) way.request.abort();\n",
+      "new": ""
+    },
+    {
+      "label": "the signal is not given to the browser",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (opts.signal) fetchOptions.signal = opts.signal;\n",
+      "new": ""
+    },
+    {
+      "label": "what was stopped still counts as an answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (way.stopped) return { stopped: true };\n",
+      "new": ""
+    },
+    {
+      "label": "an answer that comes after the minute is dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                _endWait(slot, press);\n                _showAnswer(slot, endpoint, answer);",
+      "new": "                _endWait(slot, press);\n                if (!late) _showAnswer(slot, endpoint, answer);"
+    },
+    {
+      "label": "an older wait ends a newer one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (slotsOnTheirWay.get(slot) === press) slotsOnTheirWay.delete(slot);",
+      "new": "            slotsOnTheirWay.delete(slot);"
+    },
+    {
+      "label": "a review that has ended is told as open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });",
+      "new": "resolve({ change: change, res: res });"
+    },
+    {
+      "label": "a review that is not open is told as open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(reviewState === 'not-open' || (reviewState === 'unknown' && !lifecycle.reviewId))",
+      "new": "false"
+    },
+    {
+      "label": "what the service said is not kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                res.known = known;\n                _noteContribution(res.receiptId, known);\n",
+      "new": "                res.known = known;\n"
+    },
+    {
+      "label": "what the second try learned is not kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "absent && answer.status >= 400 && answer.status < 500 ? 'absent' : ''",
+      "new": "''"
+    },
+    {
+      "label": "what is on its way is told as not arrived",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_contributionsOnTheirWay[item.receiptId]) {\n",
+      "new": "        if (false) {\n"
+    },
+    {
+      "label": "a saved code makes the tab forget",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_renderReceipt(Object.assign({}, held ? _readActiveContributionReviews()[held] : saved), endpoint,",
+      "new": "_renderReceipt(Object.assign({}, saved), endpoint,"
+    },
+    {
+      "label": "a full tab is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "JSON.stringify(all))) item.onlyHere = true;",
+      "new": "JSON.stringify(all))) item.onlyHere = false;"
+    },
+    {
+      "label": "a tab that keeps nothing is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ item.onlyHere = true; return; }",
+      "new": "return;"
+    },
+    {
+      "label": "the agreement holds for other options",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                // The reader has agreed to what was ticked before.\n                consentCheck.checked = false;\n",
+      "new": ""
+    },
+    {
+      "label": "the message stays on the tab that it names",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (wayBack) wayBack.remove();\n",
+      "new": ""
+    },
+    {
+      "label": "a refusal speaks of a review that is not there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (kept) return 'The service did not take it this time.",
+      "new": "            if (false) return 'The service did not take it this time."
+    },
+    {
+      "label": "a lost answer to a change is told as refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        : refused\n                            ? 'The service did not take the change",
+      "new": "                        : true\n                            ? 'The service did not take the change"
+    },
+    {
+      "label": "a lost answer to a withdrawal is told as in review",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "title.textContent = unconfirmed || !refused ? 'Not confirmed' : before;",
+      "new": "title.textContent = unconfirmed ? 'Not confirmed' : before;"
+    },
+    {
+      "label": "a lost answer to a withdrawal is told as not done",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                                : refused\n                                    ? 'Contribution deletion",
+      "new": "                                : true\n                                    ? 'Contribution deletion"
+    },
+    {
+      "label": "a refused withdrawal is told as not known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "refused = status >= 400 && status < 500;\n                        title",
+      "new": "refused = false;\n                        title"
+    },
+    {
+      "label": "the title of a doubt stays after a look",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || title.textContent === 'Not confirmed') title",
+      "new": ") title"
+    }
+  ]
+}

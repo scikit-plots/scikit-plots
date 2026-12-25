@@ -8334,41 +8334,162 @@ def _provider_review_content(entry: dict[str, Any]) -> bytes:
     )
 
 
-async def _ensure_provider_review(entry: dict[str, Any]):
-    """Resolve one native review, opening it only for legacy/unbound receipts."""
+#: One request at a time for each contribution. Without it a text could be
+#: opened for review while a newer one is being stored.
+_CONTRIBUTION_LOCKS: weakref.WeakValueDictionary[str, asyncio.Lock] = (
+    weakref.WeakValueDictionary()
+)
+
+
+def _contribution_lock(receipt_id: str) -> asyncio.Lock:
+    """Return the lock of one contribution. It is gone when nobody holds it."""
+    return _CONTRIBUTION_LOCKS.setdefault(receipt_id.lower(), asyncio.Lock())
+
+
+def _review_path_timestamp(entry: dict[str, Any]) -> float:
+    """
+    Return the time that dates the file of a contribution in its review.
+
+    Notes
+    -----
+    **Developer note** -- The path holds the day. The time at which the browser
+    made the identity is the same for every request of it, also after a restart
+    has lost the receipt, so a text that is sent again replaces its own file.
+    """
+    operation = entry.get("operation")
+    made_at = operation.get("createdAt") if isinstance(operation, dict) else None
+    return float(made_at or entry.get("receivedAt") or _time.time())
+
+
+def _unconfirmed(entry: dict[str, Any]) -> str:
+    """Return what was begun at the review and not confirmed: see :func:`_begin`."""
+    storage = entry.get("storage")
+    return str(storage.get("unconfirmed") or "") if isinstance(storage, dict) else ""
+
+
+async def _keep_storage(entry: dict[str, Any], storage: dict[str, Any]) -> None:
+    """Keep in the ledger what is known about the review of a pending receipt."""
+    try:
+        kept = await _CONTRIBUTION_LEDGER.set_pending_storage(
+            str(entry.get("receiptId") or ""), storage=storage
+        )
+    except ContributionLedgerError as exc:
+        raise StorageWriteError("REVIEW_BIND_LEDGER", transient=True) from exc
+    entry["storage"] = kept.get("storage") or storage
+
+
+async def _begin(entry: dict[str, Any], what: str) -> None:
+    """
+    Remember that a ``"change"`` or a ``"withdrawal"`` begins at the review.
+
+    Notes
+    -----
+    **Developer note** -- This is written before the provider is asked, because its
+    answer may never come. Until the end is confirmed the ledger cannot tell which
+    text the review holds, or whether the branch is gone. A new text that is stored,
+    or the end of the receipt, clears it.
+    """
+    await _keep_storage(entry, {**(entry.get("storage") or {}), "unconfirmed": what})
+
+
+async def _bind_provider_review(entry: dict[str, Any], review: Any) -> None:
+    """Remember in the ledger which review belongs to a pending receipt."""
+    if str(entry.get("state") or "") != "quarantined":
+        return
+    storage, what = review.storage_metadata(), _unconfirmed(entry)
+    await _keep_storage(entry, {**storage, "unconfirmed": what} if what else storage)
+
+
+async def _find_provider_review(entry: dict[str, Any]) -> Any | None:
+    """
+    Look for the native review of a receipt. This never opens one.
+
+    Parameters
+    ----------
+    entry : dict
+        Entry of the contribution ledger; a review that was found is bound to it.
+
+    Returns
+    -------
+    ReviewReceipt or None
+        ``None`` when the receipt has no review yet.
+
+    Raises
+    ------
+    StorageWriteError
+        When the provider does not answer, or a review that was there is gone.
+    """
     if not _provider_review_enabled():
         return None
     if _STORAGE.primary is None:
         raise StorageWriteError("NO_PRIMARY_TARGET")
-    receipt_id = str(entry.get("receiptId") or "")
-    storage_hint = (
-        entry.get("storage") if isinstance(entry.get("storage"), dict) else {}
+    hint = entry.get("storage") if isinstance(entry.get("storage"), dict) else {}
+    known = isinstance(hint.get("review"), dict)
+    review = await _STORAGE.get_contribution_review(
+        str(entry.get("receiptId") or ""),
+        review_hint=hint,
+        path_timestamp=_review_path_timestamp(entry),
     )
-    if isinstance(storage_hint.get("review"), dict):
-        review = await _STORAGE.get_contribution_review(
-            receipt_id, review_hint=storage_hint
-        )
-        if review is None:
-            raise StorageWriteError("REVIEW_NOT_FOUND")
-        return review
+    if review is None and known:
+        raise StorageWriteError("REVIEW_NOT_FOUND")
+    if review is not None and not known:
+        await _bind_provider_review(entry, review)
+    return review
+
+
+async def _ensure_provider_review(entry: dict[str, Any]):
+    """
+    Return the native review of a receipt, and open it when there is none.
+
+    Notes
+    -----
+    **Developer note** -- Opening makes the text of ``entry`` public. Only a
+    request that brought this very text may do it, or the owner who promotes it.
+    Whoever only looks, checks or withdraws asks :func:`_find_provider_review`.
+    """
+    if not _provider_review_enabled():
+        return None
+    if isinstance(entry.get("storage"), dict) and isinstance(
+        entry["storage"].get("review"), dict
+    ):
+        return await _find_provider_review(entry)
+    if _STORAGE.primary is None:
+        raise StorageWriteError("NO_PRIMARY_TARGET")
     review = await _STORAGE.open_contribution_review(
-        receipt_id=receipt_id,
+        receipt_id=str(entry.get("receiptId") or ""),
         content=_provider_review_content(entry),
         commit_message=(
             "Automated dataset contribution review. "
             "Merge to make this record training-eligible; close/decline to reject it."
         ),
-        path_timestamp=float(entry.get("receivedAt") or _time.time()),
+        path_timestamp=_review_path_timestamp(entry),
     )
-    if str(entry.get("state") or "") == "quarantined":
-        try:
-            bound = await _CONTRIBUTION_LEDGER.set_pending_storage(
-                receipt_id, storage=review.storage_metadata()
-            )
-            entry["storage"] = bound.get("storage") or review.storage_metadata()
-        except ContributionLedgerError as exc:
-            raise StorageWriteError("REVIEW_BIND_LEDGER", transient=True) from exc
+    await _bind_provider_review(entry, review)
     return review
+
+
+async def _open_provider_review(entry: dict[str, Any], detail: str) -> Any | None:
+    """
+    Answer a request that brought the text of *entry* with its review.
+
+    Raises
+    ------
+    fastapi.HTTPException
+        409 when the review has ended, else 503 with *detail*. The text stays in
+        quarantine, so sending it again tries once more.
+    """
+    try:
+        return await _ensure_provider_review(entry)
+    except StorageWriteError as exc:
+        logger.error(
+            json.dumps({"event": "contribute.review_open_fail", "code": exc.code})
+        )
+        if exc.code in {"REVIEW_CLOSED", "REVIEW_MERGED"}:
+            raise HTTPException(
+                status_code=409,
+                detail="The existing repository review is no longer open for updates.",
+            ) from exc
+        raise HTTPException(status_code=503, detail=detail) from exc
 
 
 async def _sync_provider_review_merge(
@@ -8377,7 +8498,7 @@ async def _sync_provider_review_merge(
     """Observe manual provider-UI merges and ratchet the local lifecycle forward."""
     if not _provider_review_enabled() or str(entry.get("state") or "") != "quarantined":
         return entry, None
-    review = await _ensure_provider_review(entry)
+    review = await _find_provider_review(entry)
     if review is None or review.status != "merged":
         return entry, review
     try:
@@ -8870,18 +8991,14 @@ async def contribute(  # ruff: ignore[too-many-branches]
             _provider_review_enabled()
             and str(existing.get("state") or "") == "quarantined"
         ):
-            try:
-                review = await _ensure_provider_review(existing)
-            except StorageWriteError as exc:
-                logger.error(
-                    json.dumps(
-                        {"event": "contribute.review_recover_fail", "code": exc.code}
-                    )
-                )
+            if _unconfirmed(existing) == "withdrawal":
+                # A copy of the first request that comes late, not a new wish.
                 raise HTTPException(
-                    status_code=503,
-                    detail="Contribution review could not be recovered.",
-                ) from exc
+                    status_code=409, detail="This contribution is being withdrawn."
+                )
+            review = await _open_provider_review(
+                existing, "Contribution review could not be recovered."
+            )
         return _contribution_replay_response(
             existing,
             receipt_id=receipt_id,
@@ -8891,7 +9008,8 @@ async def contribute(  # ruff: ignore[too-many-branches]
             review=review,
         )
 
-    replay = await _replay_if_same()
+    async with _contribution_lock(receipt_id):
+        replay = await _replay_if_same()
     if replay is not None:
         logger.info(json.dumps({"event": "contribute.create_replay"}))
         return replay
@@ -8962,31 +9080,29 @@ async def contribute(  # ruff: ignore[too-many-branches]
         },
         "rowCount": len(normalized),
     }
-    try:
-        await _CONTRIBUTION_LEDGER.create(entry)
-    except ContributionLedgerError as exc:
-        if envelope and exc.code == "DUPLICATE_RECEIPT":
-            replay = await _replay_if_same()
-            if replay is not None:
-                return replay
-        raise _contribution_ledger_http_error(exc) from exc
-
-    review = None
-    if _provider_review_enabled():
+    if envelope:
+        # Checked by _operation_envelope.
+        entry["operation"]["createdAt"] = (
+            int(request.headers["X-AI-Operation-Created-At"]) / 1000
+        )
+    async with _contribution_lock(receipt_id):
         try:
-            review = await _ensure_provider_review(entry)
-        except StorageWriteError as exc:
-            # Leave the receipt in quarantine on ambiguous provider outcomes so
-            # the create-once replay can recover the deterministic native review.
-            # Definite failures are also retained for bounded TTL rather than
-            # pretending the submission never existed after consented intake.
-            logger.error(
-                json.dumps({"event": "contribute.review_open_fail", "code": exc.code})
+            await _CONTRIBUTION_LEDGER.create(entry)
+        except ContributionLedgerError as exc:
+            if envelope and exc.code == "DUPLICATE_RECEIPT":
+                replay = await _replay_if_same()
+                if replay is not None:
+                    return replay
+            raise _contribution_ledger_http_error(exc) from exc
+
+        review = None
+        if _provider_review_enabled():
+            # The receipt stays in quarantine when this fails, for a bounded time:
+            # the submission was taken, and sending it again tries once more.
+            review = await _open_provider_review(
+                entry,
+                "Contribution was quarantined but its provider review could not be opened. Retry the same submission.",
             )
-            raise HTTPException(
-                status_code=503,
-                detail="Contribution was quarantined but its provider review could not be opened. Retry the same submission.",
-            ) from exc
 
     logger.info(
         json.dumps(
@@ -9045,17 +9161,53 @@ def _validate_contribution_update_payload(payload: Any) -> list[Any]:
 
 
 @app.put("/v1/contribute/{receipt_id}")
-@_one_change_at_a_time
-async def update_pending_contribution(  # ruff: ignore[too-many-branches]
+async def update_pending_contribution(
     receipt_id: str, request: Request
 ) -> JSONResponse:
     """Replace a pending review instead of opening a duplicate PR/MR."""
     ledger_manifest = _CONTRIBUTION_LEDGER.manifest()
+    # Who may not change it gets the answer before the text is read, and a slow
+    # text does not hold the lock.
+    await _authorized_contribution_entry(receipt_id, request)
+    raw = await _read_limited_body(request, CONTRIBUTION_MAX_BODY_BYTES, "Contribution")
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="Invalid JSON body.") from exc
+    records = _validate_contribution_update_payload(payload)
+    payload = _canonicalize_contribution_payload(payload)
+    records = payload["records"]
+    payload_digest = _canonical_payload_digest(payload)
+    async with _contribution_lock(receipt_id):
+        return await _replace_pending_contribution(
+            receipt_id, request, payload, payload_digest, ledger_manifest
+        )
+
+
+async def _replace_pending_contribution(  # ruff: ignore[too-many-branches]
+    receipt_id: str,
+    request: Request,
+    payload: dict[str, Any],
+    payload_digest: str,
+    ledger_manifest: dict[str, Any],
+) -> JSONResponse:
+    """
+    Put *payload* in the place of the pending text, in the ledger and in the review.
+
+    Notes
+    -----
+    **Developer note** -- The caller holds the lock of the receipt. A receipt
+    without a review gets its new text first, and its review is opened with that:
+    the text before it may be one that the reader has corrected.
+    """
+    records = payload["records"]
     entry = await _authorized_contribution_entry(receipt_id, request)
     current_review = None
     if str(entry.get("state") or "") == "quarantined" and _provider_review_enabled():
         try:
             entry, current_review = await _sync_provider_review_merge(entry)
+            if _withdrawal_is_open(entry, current_review):
+                entry = await _withdraw_pending(entry)
         except StorageWriteError as exc:
             logger.warning(
                 json.dumps(
@@ -9070,31 +9222,23 @@ async def update_pending_contribution(  # ruff: ignore[too-many-branches]
         raise HTTPException(
             status_code=409, detail="Only a pending contribution review can be updated."
         )
-
-    raw = await _read_limited_body(request, CONTRIBUTION_MAX_BODY_BYTES, "Contribution")
-    try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise HTTPException(status_code=400, detail="Invalid JSON body.") from exc
-    records = _validate_contribution_update_payload(payload)
-    payload = _canonicalize_contribution_payload(payload)
-    records = payload["records"]
-    payload_digest = _canonical_payload_digest(payload)
     operation = (
         entry.get("operation") if isinstance(entry.get("operation"), dict) else {}
     )
     current_digest = str(operation.get("payloadDigest") or "")
 
-    if current_digest and secrets.compare_digest(current_digest, payload_digest):
+    # The digest says what the review holds only when nothing is unconfirmed there.
+    if (
+        current_digest
+        and not _unconfirmed(entry)
+        and secrets.compare_digest(current_digest, payload_digest)
+    ):
         review = current_review
-        if review is None and _provider_review_enabled():
-            try:
-                review = await _ensure_provider_review(entry)
-            except StorageWriteError as exc:
-                raise HTTPException(
-                    status_code=503,
-                    detail="Contribution review could not be recovered.",
-                ) from exc
+        opens = review is None and _provider_review_enabled()
+        if opens:
+            review = await _open_provider_review(
+                entry, "Contribution review could not be recovered."
+            )
         logger.info(json.dumps({"event": "contribute.review_duplicate_suppressed"}))
         return _contribution_replay_response(
             entry,
@@ -9103,7 +9247,7 @@ async def update_pending_contribution(  # ruff: ignore[too-many-branches]
             ledger_manifest=ledger_manifest,
             replay=True,
             review=review,
-            review_update="unchanged",
+            review_update="" if opens else "unchanged",
         )
 
     server_ts_ms = int(_time.time() * 1000)
@@ -9144,19 +9288,17 @@ async def update_pending_contribution(  # ruff: ignore[too-many-branches]
             headers={"Retry-After": "3600"},
         )
     review = current_review
-    if _provider_review_enabled():
+    opens = review is None and _provider_review_enabled()
+    if review is not None:
         eligible_bytes = _provider_review_content({"records": normalized})
         try:
+            await _begin(entry, "change")
             review = await _STORAGE.update_contribution_review(
                 receipt_id=receipt_id,
                 content=eligible_bytes,
                 commit_message=f"Update dataset contribution review (revision {next_revision})",
-                path_timestamp=float(entry.get("receivedAt") or _time.time()),
-                review_hint=(
-                    entry.get("storage")
-                    if isinstance(entry.get("storage"), dict)
-                    else None
-                ),
+                path_timestamp=_review_path_timestamp(entry),
+                review_hint=entry["storage"],
             )
         except StorageWriteError as exc:
             if exc.code in {"REVIEW_CLOSED", "REVIEW_MERGED", "REVIEW_NOT_FOUND"}:
@@ -9187,11 +9329,11 @@ async def update_pending_contribution(  # ruff: ignore[too-many-branches]
             storage=(
                 review.storage_metadata()
                 if review is not None
-                else (
-                    entry.get("storage")
-                    if isinstance(entry.get("storage"), dict)
-                    else {}
-                )
+                else {
+                    key: value
+                    for key, value in (entry.get("storage") or {}).items()
+                    if key != "unconfirmed"
+                }
             ),
         )
     except ContributionLedgerError as exc:
@@ -9201,6 +9343,11 @@ async def update_pending_contribution(  # ruff: ignore[too-many-branches]
             )
         )
         raise _contribution_ledger_http_error(exc) from exc
+    if opens:
+        review = await _open_provider_review(
+            updated,
+            "The new text was quarantined but its provider review could not be opened. Send it again.",
+        )
 
     logger.info(
         json.dumps(
@@ -9224,7 +9371,62 @@ async def update_pending_contribution(  # ruff: ignore[too-many-branches]
         ledger_manifest=ledger_manifest,
         replay=False,
         review=review,
-        review_update="updated",
+        review_update="" if opens else "updated",
+    )
+
+
+async def _withdraw_pending(entry: dict[str, Any]) -> dict[str, Any]:
+    """
+    Close the review of a pending receipt, remove its branch, and then its text here.
+
+    Returns
+    -------
+    dict
+        The ledger entry, now ``deleted``.
+
+    Raises
+    ------
+    StorageWriteError
+        When the provider did not confirm that the branch is gone, or the review was
+        merged meanwhile. The receipt stays then, so that the reader can try again.
+    fastapi.HTTPException
+        When the ledger refuses.
+    """
+    receipt_id = str(entry.get("receiptId") or "")
+    if _provider_review_enabled():
+        await _begin(entry, "withdrawal")
+        close_result = await _STORAGE.close_contribution_review(
+            receipt_id, review_hint=entry["storage"]
+        )
+        logger.info(
+            json.dumps({"event": "contribute.review_closed", "result": close_result})
+        )
+        if close_result == "already-merged":
+            # It was merged just now: the next try withdraws it from the training data.
+            raise StorageWriteError("REVIEW_MERGED")
+    try:
+        deleted = await _CONTRIBUTION_LEDGER.delete_pending(receipt_id)
+    except ContributionLedgerError as exc:
+        raise _contribution_ledger_http_error(exc) from exc
+    logger.info(json.dumps({"event": "contribute.pending_deleted"}))
+    return deleted
+
+
+def _withdrawal_is_open(entry: dict[str, Any], review: Any | None) -> bool:
+    """
+    Whether a withdrawal closed the review, and the rest of it is not confirmed.
+
+    Notes
+    -----
+    **Developer note** -- A page drops the receipt when it hears that the review has
+    ended, and nobody could remove the branch after that. So whoever would say it
+    finishes the withdrawal first.
+    """
+    return (
+        str(entry.get("state") or "") == "quarantined"
+        and _unconfirmed(entry) == "withdrawal"
+        and review is not None
+        and review.status in {"closed", "rejected"}
     )
 
 
@@ -9251,28 +9453,48 @@ async def _authorized_contribution_entry(
 async def contribution_status(receipt_id: str, request: Request) -> JSONResponse:
     """Return capability-protected lifecycle status without returning content."""
     entry = await _authorized_contribution_entry(receipt_id, request)
-    review = None
+    review, review_status = None, ""
     if _provider_review_enabled() and str(entry.get("state") or "") == "quarantined":
         try:
             entry, review = await _sync_provider_review_merge(entry)
+            # Looking opens nothing: the text may be one that was corrected since.
+            review_status = "" if review is not None else "not-open"
+            if _withdrawal_is_open(entry, review):
+                async with _contribution_lock(receipt_id):
+                    entry = await _authorized_contribution_entry(receipt_id, request)
+                    if _withdrawal_is_open(entry, review):
+                        entry = await _withdraw_pending(entry)
+                # The reader ended it, not a maintainer.
+                review = None
         except StorageWriteError as exc:
+            review, review_status = None, "unknown"
             logger.warning(
                 json.dumps({"event": "contribute.review_status_fail", "code": exc.code})
             )
     body = _contribution_status_payload(entry)
     body["reviewMode"] = CONTRIBUTION_REVIEW_MODE
     if review is not None:
-        body["reviewProvider"] = review.provider
-        body["reviewStatus"] = review.status
+        body["reviewProvider"], review_status = review.provider, review.status
+    if review_status:
+        body["reviewStatus"] = review_status
     body.update(_contribution_review_reference(entry, review))
     return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
 
 @app.delete("/v1/contribute/{receipt_id}")
-async def delete_or_withdraw_contribution(  # ruff: ignore[too-many-branches]
+async def delete_or_withdraw_contribution(
     receipt_id: str, request: Request
 ) -> JSONResponse:
-    """Delete pending data or withdraw a previously promoted contribution.
+    """Delete pending data or withdraw a promoted one, one request at a time."""
+    async with _contribution_lock(receipt_id):
+        return await _delete_or_withdraw(receipt_id, request)
+
+
+async def _delete_or_withdraw(  # ruff: ignore[too-many-branches]
+    receipt_id: str, request: Request
+) -> JSONResponse:
+    """
+    Delete pending data or withdraw a previously promoted contribution.
 
     Pending deletion removes content from the active mutable ledger before it
     leaves for training storage.  It is not represented as forensic filesystem
@@ -9284,24 +9506,13 @@ async def delete_or_withdraw_contribution(  # ruff: ignore[too-many-branches]
     entry = await _authorized_contribution_entry(receipt_id, request)
     state = str(entry.get("state") or "")
 
-    if state == "quarantined" and _provider_review_enabled():
+    if state == "quarantined":
         try:
             entry, _review = await _sync_provider_review_merge(entry)
             state = str(entry.get("state") or "")
             if state == "quarantined":
-                close_result = await _STORAGE.close_contribution_review(
-                    receipt_id,
-                    review_hint=(
-                        entry.get("storage")
-                        if isinstance(entry.get("storage"), dict)
-                        else None
-                    ),
-                )
-                logger.info(
-                    json.dumps(
-                        {"event": "contribute.review_closed", "result": close_result}
-                    )
-                )
+                entry = await _withdraw_pending(entry)
+                state = str(entry.get("state") or "")
         except StorageWriteError as exc:
             logger.error(
                 json.dumps({"event": "contribute.review_close_fail", "code": exc.code})
@@ -9311,18 +9522,6 @@ async def delete_or_withdraw_contribution(  # ruff: ignore[too-many-branches]
                 detail="Contribution review could not be closed safely.",
             ) from exc
 
-    if state == "quarantined":
-        try:
-            deleted = await _CONTRIBUTION_LEDGER.delete_pending(receipt_id)
-        except ContributionLedgerError as exc:
-            raise _contribution_ledger_http_error(exc) from exc
-        logger.info(json.dumps({"event": "contribute.pending_deleted"}))
-        return JSONResponse(
-            {
-                "deleted": True,
-                **_contribution_status_payload(deleted),
-            }
-        )
     if state == "deleted":
         return JSONResponse({"deleted": True, **_contribution_status_payload(entry)})
     if state == "expired":
@@ -9460,7 +9659,9 @@ async def promote_contribution(  # ruff: ignore[too-many-branches]
         if _provider_review_enabled():
             # The native provider review already contains these exact eligible
             # bytes. Merge the PR/MR instead of creating a second direct commit.
-            prepared_review = await _ensure_provider_review(entry)
+            prepared_review = await _find_provider_review(
+                entry
+            ) or await _ensure_provider_review(entry)
             merged_review = await _STORAGE.merge_contribution_review(
                 receipt_id,
                 review_hint=(

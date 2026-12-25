@@ -16,8 +16,8 @@
     {
       "label": "a problem sounds like news",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "function showProblem(message) { _showMessage(message, true); }",
-      "new": "function showProblem(message) { _showMessage(message, false); }"
+      "old": "function showProblem(message) { return _showMessage(message, true); }",
+      "new": "function showProblem(message) { return _showMessage(message, false); }"
     },
     {
       "label": "news sounds like a problem",
