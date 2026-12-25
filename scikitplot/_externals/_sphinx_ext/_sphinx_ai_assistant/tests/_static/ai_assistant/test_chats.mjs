@@ -22,7 +22,7 @@ const SOURCE = [
   between('    var _SECRET_PATTERNS = [', '\n    ];') + '\n    ];\n', between("    var _DEVICE_DB = '", '    var _ANSWER_FILE_MAX_BYTES'),
   between('    var _deviceWork = ', '    /** The mark that this browser holds something'), '    var _deviceMarked = false;\n',
   between("    var _CONVERSATION_ID_KEY = '", '    /**'), between('    var _CHATS_TO_SEARCH = ', '\n'), between('    var _KEEP_ASKED_KEY = ', '\n'),
-  ...['_safeInt', '_redactSecrets', '_withoutEscapes', '_ssGet', '_ssSet', '_ssDel', '_newConversationId', '_getConversationId', '_rotateConversationId',
+  ...['_safeInt', '_redactSecrets', '_privatePlaces', '_withoutPlaces', '_countPlaces', '_withoutEscapes', '_ssGet', '_ssSet', '_ssDel', '_newConversationId', '_getConversationId', '_rotateConversationId',
     '_messagesToKeep', '_saveTranscript', '_saveTranscriptInTab', '_loadTranscript', '_messagesFrom', '_persistenceRestoredShortfall', '_sayShortfall', '_onDevice', '_deviceMark', '_deviceMayHold', '_filesOfChats',
     '_tidyDevice', '_unkeepAnswerFiles', '_answerFileKeys', '_waitsForFile', '_chatPlaceText', '_bindChats', '_withVersions', '_askWhereToKeep'].map(take),
 ].join('\n');

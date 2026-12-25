@@ -144,9 +144,10 @@ state, credentials, URL query strings, and fragments are not contribution conten
 The server independently repeats that minimization and sanitizes page provenance so
 legacy/custom clients cannot bypass the browser boundary.
 
-The text of an attached file never goes along, in any scope and with any setting. A question is sent
-as the reader typed it, and the sheet says so when something was attached. If an answer quotes the
-file, the quote is a part of the answer.
+The text of an attached file never goes along, in any scope and with any setting, and the sheet says
+so when one was attached. A question is sent as the panel shows it: the beginning of the words that
+the reader marked on the page, and what the reader typed. If an answer quotes the file, the quote is a
+part of the answer.
 
 A successful provider-native submission shows wording similar to:
 

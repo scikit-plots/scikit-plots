@@ -76,7 +76,7 @@ ok(css.includes('@media (max-width: 480px)') && css.includes('width: 94%'), 'res
 
 ok(attachmentContext.includes("item.kind === 'text'") && attachmentContext.includes('_readAttachmentText'), 'local-only binary/image bytes remain excluded while text is read lazily');
 ok(effective.includes('_prepareComposerAttachmentPlan(snapshotItems)') && effective.includes('_mergeAttachmentContexts(plan.text, sourceReplayContext)'), 'only Send-time fresh files plus the captured Retry/Edit replay context can enter file context');
-ok(src.split('_splitQuestionWithAttachments(entry.text)').length === 3, 'Ask again and Edit take the words of the files from the question itself');
+ok(['_askAgain', '_editQuestion'].every((name) => extract(name).includes('_splitQuestionWithAttachments(entry.text)')), 'Ask again and Edit take the words of the files from the question itself');
 
 // Execute the resource snapshot helpers together so page/file status cannot
 // drift even when source-level strings still look correct.

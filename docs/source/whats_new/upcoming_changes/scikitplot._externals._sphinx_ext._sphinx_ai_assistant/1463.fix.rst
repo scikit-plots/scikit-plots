@@ -1,0 +1,3 @@
+- **Redact & continue** takes out everything that the question has found: also a mail
+  address in the target of a link, and an address or a number with the backslashes of
+  Markdown in it. Of a password in code only the value goes, so the code stays readable.

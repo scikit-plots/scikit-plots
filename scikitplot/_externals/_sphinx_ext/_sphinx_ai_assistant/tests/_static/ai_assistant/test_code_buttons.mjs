@@ -37,7 +37,7 @@ function answer(pieces, { asked = 'How do I plot?', end = false } = {}) {
 const saved = [], shown = [], menus = [];
 const c = shipped(js, ['_artifactNameSlug', '_artifactNameFromHeading', '_artifactNameFromQuestion', '_artifactContextualFilename', '_unnamedCode', '_codeFile', '_downloadAllCode', '_previewCode', '_codeCard', '_finishCode', '_buildCodeMenu'], {
   document: { createElement: (tag) => new El(tag) }, _CODE_CARD_MIN_LINES: Number(/var _CODE_CARD_MIN_LINES = (\d+);/.exec(js)[1]),
-  _ARTIFACT_NAME_MAX_CHARS: 48, _ARTIFACT_NAME_RESERVED: /^con$/, _LANG_EXT: { python: 'py', bash: 'sh' }, _transcript: [{ role: 'user', text: 'A later question' }],
+  _splitQuestionWithAttachments: (text) => ({ question: text }), _ARTIFACT_NAME_MAX_CHARS: 48, _ARTIFACT_NAME_RESERVED: /^con$/, _LANG_EXT: { python: 'py', bash: 'sh' }, _transcript: [{ role: 'user', text: 'A later question' }],
   _generatedArtifactSafePath: (p) => (p.includes('..') ? '' : p), _generatedArtifactLedger: {}, _generatedArtifactIsAvailable: () => false, _fileOverflowItems: () => [], _promoteSnippetToFile: () => null, _generatedArtifactContinueEditing() {},
   _syncExplicitCodeArtifacts: () => ['named'], _collapseArtifactPreBlocks() {}, _numberRemainingCodeBlocks() {},
   _attachmentLineCount: (t) => t.split('\n').length, _utf8ByteLength: (t) => t.length, _isoFileStamp: () => 'now', _artifactNameSlugPreservingExtension: (x) => x,

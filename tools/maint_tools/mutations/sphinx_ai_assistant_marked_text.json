@@ -162,6 +162,30 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
    "old": "if (!again) _takeMarkedText();",
    "new": "_takeMarkedText();"
+  },
+  {
+   "label": "a slash in the marked words is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": ".replace(/\\//g, '\\u2215')",
+   "new": ""
+  },
+  {
+   "label": "a backslash in the marked words is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": ".replace(/\\\\/g, '\\u29f5')",
+   "new": ""
+  },
+  {
+   "label": "the stand-in for a slash is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": ".replace(/\\u2215/g, '/')",
+   "new": ""
+  },
+  {
+   "label": "the stand-in for a backslash is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": ".replace(/\\u29f5/g, '\\\\')",
+   "new": ""
   }
  ]
 }
