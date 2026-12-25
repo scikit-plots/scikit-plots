@@ -38,10 +38,10 @@
       "new": "if (review.action === 'cancel') {"
     },
     {
-      "label": "a rating that was kept back is forgotten",
+      "label": "a rating that was not sent is never offered",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "_ratingsKeptBack.add(detail.feedbackId);\n                if (!left",
-      "new": "\n                if (!left"
+      "old": "                _ratingsOnTheirWay.delete(detail.feedbackId);\n                if (!left",
+      "new": "                if (!left"
     },
     {
       "label": "a change opens a second review",

@@ -21,17 +21,17 @@ const THUMB = { up: { value: 1, slug: 'helpful', title: 'Helpful' }, down: { val
 const FACES = [{ emoji: 'a', value: 'bad', title: 'Bad' }, { emoji: 'b', value: 'fine', title: 'Fine' }, { emoji: 'c', value: 'great', title: 'Great' }];
 let ids = 0;
 /** A page with *answers* answers; *tab* is its storage. */
-function page(tab = {}, { answers = 2, config = {} } = {}) {
-  const p = { blocks: [], said: [], sent: [], kept: 0 };
+function page(tab = {}, { answers = 2, config = {}, reviewEnabled = true } = {}) {
+  const p = { blocks: [], said: [], sent: [], kept: 0, offered: 0 };
   const names = ['_saveRating', '_rateWithThumb', '_noteComment', '_drawFeedbackBlock', '_rebuildFeedbackFormIn', '_buildFeedbackBlock', '_showFeedbackThanks', '_syncFeedbackRatingControls',
     '_feedbackLineageFromPrior', '_ratingsToKeep', '_saveRatingsInTab', '_saveFeedbackState', '_loadFeedbackState', '_takeRatings', '_saveTyped'];
   p.run = shipped(src, names, { window: { crypto: { randomUUID: () => 'id-' + ++ids } }, _cfg: () => ({ panelFeedbackOptions: FACES, ...config }), Set,
     document: { createElement: (tag) => new Node(tag), querySelectorAll: () => [], querySelector: (what) => p.blocks[/index="(\d+)"/.exec(what)[1]] || null },
-    _feedbackStore: {}, _feedbackGivenSet: new Set(), _unsavedComments: {}, _ratingsKeptBack: new Set(), _commentWasTyped: false, _FEEDBACK_LINEAGE_MAX_IDS: 1000, _CONTRIBUTION_NOTE_MAX_CHARS: 2000, _FEEDBACK_STATE_KEY: 'ratings', _FEEDBACK_DEFAULTS: FACES,
+    _feedbackStore: {}, _feedbackGivenSet: new Set(), _unsavedComments: {}, _commentWasTyped: false, _FEEDBACK_LINEAGE_MAX_IDS: 1000, _CONTRIBUTION_NOTE_MAX_CHARS: 2000, _FEEDBACK_STATE_KEY: 'ratings', _FEEDBACK_DEFAULTS: FACES,
     _sessionId: 's', _transcript: [1], _persistEnabled: () => true, _ssGet: (k) => tab[k] ?? null, _ssSet: (k, v) => { tab[k] = v; return true; }, _ssDel: (k) => { delete tab[k]; },
     _redactSecrets: (text) => ({ text, findings: /sk-/.test(text) ? [1] : [] }), _contributionQaAtIndex: (i) => i < answers, _getConversationId: () => 'chat', _keepOpenChat: () => { p.kept++; }, _saveDraft() { p.drafted = true; },
-    _deriveDefaultScale: () => [-1, 0, 1], _getFeedbackTier: () => 1, _buildModelInfo: () => null, _sanitizePage: (x) => x, _pageUrl: () => 'p', _dispatchFeedbackIntegrationEvent() {}, _getActiveFeedbackReview: () => null, _feedbackReviewEnabled: true,
-    _appendFeedbackSendOffer() {}, _queueFeedbackReview: (detail) => p.sent.push([detail.ratingValue, detail.message, detail.editCount]), showProblem: (text) => p.said.push(text) });
+    _deriveDefaultScale: () => [-1, 0, 1], _getFeedbackTier: () => 1, _buildModelInfo: () => null, _sanitizePage: (x) => x, _pageUrl: () => 'p', _dispatchFeedbackIntegrationEvent() {}, _getActiveFeedbackReview: () => null, _feedbackReviewEnabled: reviewEnabled,
+    _appendFeedbackSendOffer: () => { p.offered++; }, _queueFeedbackReview: (detail) => p.sent.push([detail.ratingValue, detail.message, detail.editCount]), showProblem: (text) => p.said.push(text) });
   p.run._loadFeedbackState();
   p.draw = () => { for (let i = 0; i < answers; i++) p.blocks[i] = p.run._buildFeedbackBlock(i, 'A' + i, 'Q' + i); };
   p.draw();
@@ -95,6 +95,14 @@ next = page(tab, { answers: 300 });
 t('300 long comments are all there on the next page', [tab.ratings.length > 500000, next.rating(0)[1].length, next.rating(299)[1].length], [true, 2000, 2000]);
 for (const bad of ['{"0":{"unsaved":5}}', '{"0":{"unsaved":{"x":1}}}', '{"-1":{"unsaved":"x"}}', '{"a":{"unsaved":"x"}}', '[]', '{"0":null}', '{"half']) t('damaged: ' + bad, page({ ratings: bad }).field(), ['']);
 t('a very long one that somebody put there is cut', page({ ratings: JSON.stringify({ 0: { unsaved: 'x'.repeat(9000) } }) }).field()[0].length, 2000);
+
+// Whether a rating was sent is known on the next page too: only one that was not is offered.
+tab = {}; p = page(tab); p.thumb('up'); p.thumb('down', 1); p.run._feedbackStore[1].sent = true; p.leave(); p.run._saveFeedbackState();
+next = page(tab); t('a rating keeps whether it was sent, and its page', [0, 1].map((i) => [next.run._feedbackStore[i].sent, next.run._feedbackStore[i].page]), [[false, 'p'], [true, 'p']]);
+const older = page({ ratings: tab.ratings.replace('"sent":true', '"sent":"yes"').replace('"sent":false,', '') }).run;
+t('damaged, or of an older version: nobody knows', [0, 1].map((i) => String(older._feedbackStore[i].sent)), ['undefined', 'undefined']);
+older._saveFeedbackState(); t('... also not on the page after that', /"sent"/.test(JSON.stringify(older._ratingsToKeep())), false);
+for (const on of [false, true]) { p = page({}, { reviewEnabled: on }); p.thumb('up'); t(`a saved rating asks for its offer (switch for all: ${on})`, p.offered > 0); }
 
 // One place for one thing.
 t('one place saves a rating, one builds the form', [src.split('_feedbackStore[answerIndex] = ').length - 1, src.split("className = 'ai-assistant-panel-feedback-text'").length - 1], [1, 1]);

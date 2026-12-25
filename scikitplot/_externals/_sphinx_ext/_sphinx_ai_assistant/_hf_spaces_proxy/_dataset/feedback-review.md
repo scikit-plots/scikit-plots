@@ -46,7 +46,8 @@ it does not claim forensic deletion of immutable provider history or backups.
 
 When the question, the answer or the comment holds something that looks private, such as a mail address,
 the reader is asked first: **Do not send**, **Redact & continue** or **Send unchanged**. This is so for one
-rating and with the switch for all ratings. A rating that is not sent stays in the browser and can be sent later.
+rating and with the switch for all ratings. A rating that is not sent, or that did not arrive, stays in the
+browser. The answer says so and offers to send it, also after a reload. When it was sent, the answer says that.
 
 ## Generic page feedback
 

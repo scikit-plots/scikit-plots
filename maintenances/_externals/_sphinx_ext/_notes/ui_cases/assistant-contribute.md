@@ -221,6 +221,48 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>contribute.kept-rating-after-reload</code> (edge) A rating that the reader did not send is offered after a reload, also with the switch for all ratings</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Open feedback center…**
+9. Wait 0.6 s
+10. Press `[data-feedback-review-toggle] >> nth=0`
+11. Press the key `Escape`
+12. Wait 0.5 s
+13. Press the button **Feedback options**
+14. Press the button **Show detailed feedback form**
+15. Wait 0.8 s
+16. Type into the textbox **Feedback details**: `Write to jane.roe@example.net`
+17. Press `.ai-assistant-panel-feedback-btn >> nth=0`
+18. Press the button **Send feedback**
+19. Wait 0.8 s
+20. Press the button **Do not send**
+21. Wait 0.5 s
+22. → the button **Send to the maintainers** is visible
+23. Reload the page
+24. Wait 1.5 s
+25. Press the button **Feedback options**
+26. Press the button **Show detailed feedback form**
+27. Wait 0.8 s
+28. → the button **Send to the maintainers** is visible
+29. → 0 request(s) went to the feedback service since the page was opened
+30. Press the button **Send to the maintainers**
+31. Wait 0.5 s
+32. Press the button **Redact & continue**
+33. Wait 1 s
+34. → 1 request(s) went to the feedback service since the page was opened
+35. → what went to the feedback service does not contain `jane.roe`
+
+</details>
+
 <details><summary><code>contribute.model-of-each-answer</code> (edge) Each contributed answer names the model that wrote it</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contributed-answers-get-the-wrong-model.md`
@@ -410,6 +452,34 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `.ai-assistant-panel-contribution-submit`
 12. Wait 1 s
 13. → `.ai-assistant-panel-contribution-result` does not say `No retry identity is being retained`
+
+</details>
+
+<details><summary><code>contribute.rating-that-did-not-arrive</code> (failure) A rating that did not arrive says so, and one press sends it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Open feedback center…**
+9. Wait 0.6 s
+10. Press `[data-feedback-review-toggle] >> nth=0`
+11. Press the key `Escape`
+12. Wait 0.5 s
+13. Let the feedback service answer `offline`
+14. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+15. Wait 1.2 s
+16. → `.ai-assistant-notifications` says `Your rating could not be sent.`
+17. → the button **Send to the maintainers** is inside the window and nothing covers it
+18. Let every service answer normally again
+19. Press the button **Send to the maintainers**
+20. Wait 1.2 s
+21. → what went to the feedback service contains `What is an axis?`
 
 </details>
 

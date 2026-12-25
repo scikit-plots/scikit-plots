@@ -1,0 +1,131 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_rating_is_private or test_comment_is_kept or test_chats or test_speak_hint_collapse"
+  ],
+  "mutations": [
+    {
+      "label": "a rating that did not arrive is not offered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        function _error(err) {\n            _ratingsOnTheirWay.delete(detail.feedbackId);",
+      "new": "        function _error(err) {"
+    },
+    {
+      "label": "it is offered while it is on its way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _ratingsOnTheirWay.add(detail.feedbackId);\n",
+      "new": ""
+    },
+    {
+      "label": "nobody notes that it was sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                stored.sent = true;\n",
+      "new": ""
+    },
+    {
+      "label": "it is noted, but not kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                stored.sent = true;\n                _saveFeedbackState();",
+      "new": "                stored.sent = true;"
+    },
+    {
+      "label": "the newer rating is called sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (stored && stored.feedbackId === detail.feedbackId) {",
+      "new": "if (stored) {"
+    },
+    {
+      "label": "a sent rating is offered again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (stored.sent && !active) {",
+      "new": "if (false) {"
+    },
+    {
+      "label": "a change of a sent rating is not offered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (stored.sent && !active) {",
+      "new": "if (stored.sent || active) {"
+    },
+    {
+      "label": "with the switch on nothing is offered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg);\n    }\n",
+      "new": "        if (!_feedbackReviewEnabled) _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg);\n    }\n"
+    },
+    {
+      "label": "after a reload a sent rating looks unsent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                sent: fb.sent,\n",
+      "new": ""
+    },
+    {
+      "label": "after a reload nobody reads that it was sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    sent: typeof fb.sent === 'boolean' ? fb.sent : undefined,\n",
+      "new": ""
+    },
+    {
+      "label": "a closed review is told as a lost connection",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status === 409 ? ",
+      "new": "false ? "
+    },
+    {
+      "label": "a rating of an older version is offered although it was sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (stored.sent === undefined && !active && _feedbackReviewEnabled) return;",
+      "new": ""
+    },
+    {
+      "label": "a rating of an older version is never offered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (stored.sent === undefined && !active && _feedbackReviewEnabled) return;",
+      "new": "if (stored.sent === undefined && !active) return;"
+    },
+    {
+      "label": "what somebody wrote into the storage counts as sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "typeof fb.sent === 'boolean' ? fb.sent : undefined",
+      "new": "!!fb.sent"
+    },
+    {
+      "label": "the page of a rating is not kept, so it looks changed after a reload",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                sent: fb.sent,\n                page: typeof fb.page === 'string' ? fb.page.slice(0, 2048) : ''\n",
+      "new": "                sent: fb.sent\n"
+    },
+    {
+      "label": "the page of a rating is not read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    page: typeof fb.page === 'string' ? fb.page.slice(0, 2048) : '',\n",
+      "new": ""
+    },
+    {
+      "label": "the new button is out of view",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (seen) container.scrollIntoView({ block: 'nearest' });",
+      "new": ""
+    },
+    {
+      "label": "whoever reads something else is moved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (seen) container.scrollIntoView({ block: 'nearest' });",
+      "new": "container.scrollIntoView({ block: 'nearest' });"
+    },
+    {
+      "label": "the hint lies on what was brought into view",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    scroll-padding-bottom: 2.75rem;     /* what is brought into view stops above it */\n",
+      "new": ""
+    }
+  ]
+}
