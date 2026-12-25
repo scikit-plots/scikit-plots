@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_assistant: A new contribution replaces an earlier one, because its receipt is filed under what is open now"
+title: "_sphinx_ai_assistant: A rating makes a second review or replaces another one, because its receipt is filed under what is open now"
 status: open
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,38 +10,38 @@ towncrier_type: "fix"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: A new contribution replaces an earlier one, because its receipt is filed under what is open now
+# _sphinx_ai_assistant: A rating makes a second review or replaces another one, because its receipt is filed under what is open now
 
 ## Summary
 
-The receipt of a contribution or a rating is kept under the chat and the scope that are open when the reply arrives or **Check status** is pressed, not under those it was made for. The next contribution then says **Update existing review** and replaces the content of the other one.
+A rating has no receipt until its answer has arrived, and the receipt is then kept under the chat and the number of the answer that are open at that moment. After a lost answer the next press opens a second review. A rating of another chat, or of another version of the answer, replaces the content of the first one. Contributions had the same faults and are repaired; ratings are what is left.
 
 ## Why it matters
 
-Loses data: what the reader gave first is overwritten with another conversation, and its receipt now belongs to that. Reviewers see a review whose content changes the subject.
+Loses data: what the reader gave first is overwritten with another answer, and its receipt now belongs to that. Reviewers see a review whose content changes the subject, or the same rating twice. A rating that did arrive can no longer be taken back.
 
 ## Current evidence
 
-Main commits `0971d7fc` and `6634bfbf` (with #1449), local build with the test proxy, Chrome. Seen on main and on learn. For this one the test proxy got a review repository in memory, because the one of the UI tool has none; routes and ledger were the real ones. Four ways, each ends with one review whose second revision is the other content:
+Main commit `05fd59ec`, local build with the test proxy of the UI tool and its review repository in memory, Chrome, main:
 
-1. **Submit for review**, and start a new chat before the reply arrives. In the new chat the button says **Update existing review**.
-2. The same with **Send to the maintainers**. The first answer of the new chat is shown as IN REVIEW, and **Send the change** replaces the rating of the old chat.
-3. Contribute **Rated answers**, choose **Whole conversation**, **Check status** (the card of the other scope is still there), **Submit**.
-4. In a second chat, **Load private code** of the first one, **Check status**, **Submit**.
+1. **Send to the maintainers** while the connection breaks after the request has arrived: "Your rating could not be sent." **Send to the maintainers** again: two reviews with the same content.
+2. Rate an answer and send it, press **Ask this question again**, rate the new answer. The button says **Send the change**, and a press replaces the first rating: one review, two revisions, two different answers.
 
-Related: after **Forget** in **Activity** the sheet still says **Update existing review**, and a press makes a second review.
+Main commits `0971d7fc` and `6634bfbf` (with #1449), main and learn:
+
+3. **Send to the maintainers**, and start a new chat before the reply arrives. The first answer of the new chat is shown as IN REVIEW, and **Send the change** replaces the rating of the old chat.
 
 ## Root cause / current understanding
 
-`_contributionReviewSlot` and `_feedbackReviewSlot` ask `_getConversationId()` when they are called. `_renderReceipt` and its buttons read `selectedScope` and `context.answerIndex` at the press. **Forget** does not refresh the contribution.
+`_sendFeedbackReview` makes a new envelope for each press and keeps it nowhere. `_feedbackReviewSlot` asks `_getConversationId()` when it is called, and knows only the number of the answer, which every version of it has.
 
 ## Expected behavior
 
-A receipt belongs to the chat, scope and answer it was made for, for ever. One that was loaded from a code or a file is never the place for new content.
+As for a contribution: the receipt is kept before the request leaves, sending again goes on with the same review, and a receipt belongs to the chat and the answer it was made for, for ever.
 
 ## Affected paths and ownership
 
-- `_static/ai-assistant.js`: `_contributionReviewSlot`, `_rememberActiveContributionReview`, `_forgetActiveContributionReview`, `_feedbackReviewSlot`, `_rememberActiveFeedbackReview`, `_feedbackReviewRequest`, `_buildDatasetContributionSheet`
+- `_static/ai-assistant.js`: `_feedbackReviewSlot`, `_rememberActiveFeedbackReview`, `_feedbackReviewRequest`, `_sendFeedbackReview`
 
 ## Constraints and non-goals
 
@@ -50,17 +50,17 @@ Only what this note names. The other findings of the audit have their own notes.
 ## Edge cases to cover
 
 - the reply arrives after the chat was changed, and after it was changed back
-- an earlier chat that is opened again
-- withdraw and forget in another scope: they must not forget the wrong receipt
-- two contributions on their way at the same time
+- a reload between the lost answer and the next press
+- a rating that is changed while the first one is on its way
+- the switch for all ratings: several on their way at the same time, and nobody presses a button after a lost answer
 
 ## Proposed direction
 
-Make the slot once, when the operation starts, and pass it to everything that follows, the card included. Show a card only for its own slot. `opConversationId` in the click handler does this for the privacy question already.
+The way of `_contributionReviewSlot` and `_deliverContribution`: make the slot once, when the operation starts, keep the receipt under it before sending, and ask with a change (`PUT`) whether one with an unknown outcome has arrived.
 
 ## Verification / acceptance criteria
 
-A unit test for each of the four ways: two reviews at the end, each with its own content. The UI tool cannot do a late reply, and its proxy has no review repository.
+A unit test for each of the three ways, as in `test_one_contribution_one_review.mjs`, and cases for 1 and 2 in `docs_stack_ui_data/cases/assistant-contribute.json`: the test proxy has a review repository in memory. The UI tool cannot do a late reply.
 
 ## Documentation impact
 

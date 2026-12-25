@@ -98,7 +98,8 @@ Get the newest main branch first, and run the program from there.
   A chat that has changed its mind changes the number in that line. A second answer takes nothing back: both
   count.
   Read a patch completely before you run anything from it; then open its pull request, with that chat in
-  the line `Chat:`. What is meant for the person alone never goes to GitHub.
+  the line `Made by:`, or push the repair, with that chat in the line `Repaired by:`. What is meant for the
+  person alone never goes to GitHub.
 - **An answer that does not count:** `look` says why. Its first line cannot be read, it is about another pull
   request, it is in a review and not in a comment, or somebody wrote it who may not push. When you have repeated
   its proof, write the line yourself, with a link to the answer: `give NAME=check:1471:break` without `--write`
@@ -107,8 +108,8 @@ Get the newest main branch first, and run the program from there.
   first line of that answer, with the name `person` and `must=0`, or the number that must be repaired. When
   the rounds are over, it is the line that `give NAME=again:1471` shows. Its second line says: "Decided by
   the maintainer, written down by an AI." A number is a yes to another round.
-- **`1471 is by NAME`:** put the line `Chat: NAME` into the text of the pull request, or `Chat: person` when a
-  human made it.
+- **`1471 is by NAME`:** put the line `Made by: NAME` into the text of the pull request, or `Made by: person`
+  when a human made it.
 
 ## 3. What the program sees to
 
@@ -123,8 +124,10 @@ Get the newest main branch first, and run the program from there.
 - **Four questions.** Only words or tests changed: Read. Anything else: Read and Break. Private data, keys or
   many people are reached: also Protect and Use. Words that give orders to an AI, such as `AGENTS.md` or a
   skill, are no quiet words: they get all four.
-- **Nobody checks itself.** The line `Chat: NAME, NAME` in the text of a pull request says who made and who
-  repaired it. That such a chat finds nothing does not count; what it finds does.
+- **Nobody checks itself.** The text of a pull request says `Made by: NAME`, and `Repaired by: NAME` when
+  another chat repaired it. NAME is the name under which a chat got its job. It got none? Then it is the AI and
+  the number of its own pull request, such as `Claude-1482`. In older pull requests one line, `Chat: NAME, NAME`,
+  says both. That such a chat finds nothing does not count; what it finds does.
 - **No fault gets lost.** That another chat saw nothing does not remove it. It goes away when somebody who
   knew it has looked at a repaired version, when it was decided, or when its own answer is changed. So an
   answer that comes late still counts, and asks for another look.

@@ -123,7 +123,8 @@ _LOG = re.compile(r"^<!-- many-chats: (\{.*\}) -->$", re.MULTILINE)
 #: What can stand around a word to make it bold or code.
 _MD = "[*_` ]*"
 _NUMBERS = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@", re.MULTILINE)
-_MAKERS = re.compile(rf"^(?:- )?{_MD}Chat{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
+#: Who made a change, and who repaired it. The line ``Chat:`` of older pull requests says both.
+_MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLAIMS = re.compile(rf"^(?:- )?{_MD}Claims{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +(#\d+)", re.IGNORECASE)
 
@@ -270,14 +271,17 @@ def lost(pull: dict[str, Any]) -> list[str]:
 
 def makers(pull: dict[str, Any]) -> set[str]:
     """
-    Return the chats that worked on *pull*, from the lines ``Chat: NAME, NAME`` of its text.
+    Return the chats that worked on *pull*: who made it and who repaired it.
 
-    What stands in brackets behind a name is left out. When one of the names cannot be read,
-    nobody is known: otherwise that one could check its own change.
+    The lines ``Made by: NAME`` and ``Repaired by: NAME`` of its text say so, or ``Chat: NAME, NAME``
+    in an older one. What stands in brackets behind a name is left out. When one of the names cannot
+    be read, or only who repaired it is there, nobody is known: otherwise the one that is missing
+    could check its own change.
     """
-    lines = [re.sub(r"\([^()]*\)", "", line) for line in _MAKERS.findall(pull["body"])]
-    names = [name.strip("*_`. ").lower() for line in lines for name in line.split(",")]
-    return set(names) if all(NAME.fullmatch(name) for name in names) else set()
+    lines = [(word.lower(), re.sub(r"\([^()]*\)", "", line)) for word, line in _MAKERS.findall(pull["body"])]
+    names = [name.strip("*_`. ").lower() for _, line in lines for name in line.split(",")]
+    known = any(word != "repaired by" for word, _ in lines) and all(NAME.fullmatch(name) for name in names)
+    return set(names) if known else set()
 
 
 def faults(pull: dict[str, Any]) -> list[dict[str, Any]]:
@@ -413,7 +417,7 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
                       for now in ("disputed", "open"))
     rules = [
         (not pull["outside"], "it comes from a member", "you decide; no chat loads it"),
-        (bool(made), "it says which chat made it", "add a line such as 'Chat: claude-1'"),
+        (bool(made), "it says which chat made it", "add a line such as 'Made by: claude-1'"),
         (not pull["draft"], "it is no draft", "its chat finishes it"),
         (not missing, "its questions are answered: " + ", ".join(q.capitalize() for q in pull["needs"]),
          ", ".join(q.capitalize() for q in missing)),

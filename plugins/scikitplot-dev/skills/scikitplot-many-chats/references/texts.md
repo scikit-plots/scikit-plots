@@ -115,8 +115,10 @@ It needs a repair: {why}
    {no}
    Its second line: Tried by <your model>, an AI (chat {chat}). No human has checked this.
 3. {push}
-4. Add your name to the line "Chat:" in the description of the pull request: who repairs it
-   does not check it.
+4. Did another chat make this change? Then add this line to the description of the pull request,
+   below "Made by:" ("Chat:" in an older one):
+   Repaired by: {chat}
+   Such a line is there already? Add your name to it. Who repairs a change does not check it.
 
 ## finish
 
@@ -128,8 +130,9 @@ Your job: finish the draft pull request #{number}. A chat began it and stopped.
 3. Show me in a few sentences and one picture what is still missing, and wait for my yes.
 4. Finish it, with a test that fails before and passes after. Nothing else.
 5. {push}
-6. Add your name to the line "Chat:" in the description. When everything passes, mark the pull
-   request as ready, and say what you did not try. You are an AI (chat {chat}): say that too.
+6. Add your name to the line "Made by:" in the description ("Chat:" in an older one). When
+   everything passes, mark the pull request as ready, and say what you did not try. You are an
+   AI (chat {chat}): say that too.
 
 ## rest
 
@@ -180,7 +183,7 @@ Task: {task}{outside}
 1. Load the newest {base}. Is the problem still there, and does no open pull request claim
    it? If not, say so and stop.
 2. Claim it before you work, with a draft pull request. Its description begins with:
-   Chat: {chat}
+   Made by: {chat}
    Claims: {claim}
    You cannot write on GitHub? Then give me your change as a patch file at the end.
 3. Show me in a few sentences and one picture what you want to change, and wait for my yes.
