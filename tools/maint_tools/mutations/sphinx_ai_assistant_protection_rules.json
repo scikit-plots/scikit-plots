@@ -142,8 +142,8 @@
     {
       "label": "panel: Markdown escapes hide a secret",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        var view = _withoutEscapes(text);\n",
-      "new": "        var view = { plain: text, removed: [] };\n"
+      "old": "        var plain = _withoutEscapes(text).plain, places = [];",
+      "new": "        var plain = text, places = [];"
     },
     {
       "label": "panel: positions are not moved back",
@@ -154,8 +154,8 @@
     {
       "label": "panel: the end of a secret stays behind",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (last && range.start < last.end) last.end = Math.max(last.end, range.end);\n            else joined.push(range);",
-      "new": "            if (!last || range.start >= last.end) joined.push(range);\n            else last.end = Math.min(last.end, range.end);"
+      "old": "            if (last && place.start < last.end) last.end = Math.max(last.end, place.end);",
+      "new": "            if (last && place.start < last.end) last.end = Math.min(last.end, place.end);"
     },
     {
       "label": "panel: a fence inside a block ends it",

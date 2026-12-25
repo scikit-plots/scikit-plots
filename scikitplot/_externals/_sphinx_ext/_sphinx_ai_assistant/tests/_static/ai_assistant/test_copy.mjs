@@ -16,15 +16,15 @@ function browser({ api, old, share } = {}) {
     if (api === 'refuses') return Promise.reject(new Error('NotAllowedError'));
     b.clipboard = text; return Promise.resolve();
   } };
-  if (share) navigator.share = () => share === 'works' ? Promise.resolve() : Promise.reject(Object.assign(new Error(share), { name: share }));
+  if (share) navigator.share = (what) => { b.shared = what; return share === 'works' ? Promise.resolve() : Promise.reject(Object.assign(new Error(share), { name: share })); };
   const document = { activeElement: button, body: { appendChild(node) { field = node; b.fields++; } },
     createElement: () => ({ value: '', style: {}, select() { b.focused = 'field'; }, remove() { b.fields--; } }) };
   if (old !== undefined) document.execCommand = () => { if (old === 'throws') throw new Error('no'); if (old === true) b.clipboard = field.value; return old; };
   const label = { textContent: 'Share' };
   b.btn = { disabled: false, querySelector: () => label }; b.label = () => label.textContent;
-  const own = ['_copyText', '_copyBySelection', '_copyAndSay', '_shareAnswer', 'copyAnswer', 'handleCopyMarkdown'];
+  const own = ['_copyText', '_copyBySelection', '_copyAndSay', '_sanitizePage', '_shareAnswer', 'copyAnswer', 'handleCopyMarkdown'];
   b.run = shipped(src, own, { navigator, document, setTimeout() {}, location: { href: 'https://docs.example.org/' }, _transcript: [], _feedbackStore: {},
-    showNotification: (text) => b.said.push(text), showProblem: (text) => b.said.push('red: ' + text), _cfg: () => ({}), _pageUrl: () => 'https://docs.example.org/', _bubbleRawText: (_, text) => text, _log() {},
+    showNotification: (text) => b.said.push(text), showProblem: (text) => b.said.push('red: ' + text), _cfg: () => ({}), _pageUrl: () => b.page || 'https://docs.example.org/', URL, _bubbleRawText: (_, text) => text, _log() {},
     _copyMode: () => 'browser', convertToMarkdown: () => Promise.resolve('# Page'), closeDropdown() {}, showInlineSuccessState() { b.inline = true; } });
   return b;
 }
@@ -69,6 +69,13 @@ t('the reader cancels: nothing happens', await shares({ share: 'AbortError', api
 t('the browser refuses to share: it is copied', await shares({ share: 'NotAllowedError', api: 'works' }), [true, ['Question and answer copied'], 'Copied!']);
 t('no sharing here: it is copied', await shares({ api: 'works' }), [true, ['Question and answer copied'], 'Copied!']);
 t('neither: that is said', await shares({ share: 'NotAllowedError', api: 'refuses', old: false }), [false, [REFUSED], 'Share']);
+
+// What is shared goes to other people: no search words of the address, and no folder of this computer.
+for (const [page, last] of [['https://docs.example.org/guide.html?token=SECRET#part', 'A\n\n\u2014 AI Assistant \u00b7 https://docs.example.org/guide.html'], ['file:///home/jane/docs/guide.html', 'Q: Two\n\nlines\n\nA: A']]) {
+  const b = browser({ share: 'works' }); b.page = page; b.run._shareAnswer('A', 'Two\n\nlines', {}, b.btn, 0);
+  t('the address that goes along: ' + page, [b.shared.text.endsWith(last), /SECRET|jane|file:/.test(JSON.stringify(b.shared))], [true, false]);
+  t('... and the title is one line', b.shared.title, 'Two lines');
+}
 
 // One function for one thing.
 const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
