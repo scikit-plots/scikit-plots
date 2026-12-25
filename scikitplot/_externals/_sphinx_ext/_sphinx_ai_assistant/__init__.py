@@ -4017,6 +4017,7 @@ _PAGE_FURNITURE: tuple[str, ...] = (
     ".sk-collection-controls",
     "[data-ai-assistant-skip]",  # what a page itself keeps out (README.md)
     # What nobody sees. The panel of a closed tab is content: a click shows it.
+    "template",  # Newer selectors (soupsieve 4) do not look into it.
     '[hidden]:not([role="tabpanel"])',
     '[aria-hidden="true"]:not([role="tabpanel"])',
     # Controls. A tab's button is its title.

@@ -1,0 +1,3 @@
+- What a page marks with ``data-ai-assistant-skip`` also stays out of a question when the panel has an address of its own
+  (``ai_assistant_isolation_origin``). The Markdown file of a page no longer holds the text of a ``<template>``, such as the
+  labels of a form that nobody has opened.
