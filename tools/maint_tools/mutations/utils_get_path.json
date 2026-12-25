@@ -1,0 +1,156 @@
+{
+  "package": "utils",
+  "with": [
+    "_api",
+    "_compat",
+    "_docstrings",
+    "_globals",
+    "_testing",
+    "_utils",
+    "annoy",
+    "cexternals",
+    "environment_variables",
+    "exceptions",
+    "experimental",
+    "externals",
+    "impute",
+    "logging"
+  ],
+  "test_paths": [
+    "tests/test__path.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "mutations": [
+    {
+      "label": "a type in upper case is unknown",
+      "file": "_path.py",
+      "old": "    if given.lower() in allowed_exts:\n",
+      "new": "    if given in allowed_exts:\n"
+    },
+    {
+      "label": "the type in the name does not count",
+      "file": "_path.py",
+      "old": "        return stem, ext or given\n",
+      "new": "        return stem, ext or \".png\"\n"
+    },
+    {
+      "label": "the type in the name wins over ext",
+      "file": "_path.py",
+      "old": "        return stem, ext or given\n",
+      "new": "        return stem, given or ext\n"
+    },
+    {
+      "label": "ext is added to the type in the name",
+      "file": "_path.py",
+      "old": "        return stem, ext or given\n",
+      "new": "        return (filename if ext else stem), ext or given\n"
+    },
+    {
+      "label": "ext needs its dot",
+      "file": "_path.py",
+      "old": "    if ext and not ext.startswith(\".\"):\n        ext = f\".{ext}\"\n",
+      "new": ""
+    },
+    {
+      "label": "a number at the end is told as a type",
+      "file": "_path.py",
+      "old": "    if not ext and len(given) > 1 and not given[1:].isdigit():\n",
+      "new": "    if not ext and len(given) > 1:\n"
+    },
+    {
+      "label": "a dot at the end is told as a type",
+      "file": "_path.py",
+      "old": "    if not ext and len(given) > 1 and not given[1:].isdigit():\n",
+      "new": "    if not ext and given and not given[1:].isdigit():\n"
+    },
+    {
+      "label": "an unknown type is told although ext is given",
+      "file": "_path.py",
+      "old": "    if not ext and len(given) > 1 and not given[1:].isdigit():\n",
+      "new": "    if len(given) > 1 and not given[1:].isdigit():\n"
+    },
+    {
+      "label": "an unknown type is not told",
+      "file": "_path.py",
+      "old": "    if not ext and len(given) > 1 and not given[1:].isdigit():\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the warning points into the module",
+      "file": "_path.py",
+      "old": "            stacklevel=3,\n",
+      "new": "            stacklevel=2,\n"
+    },
+    {
+      "label": "an unknown ending is cut off",
+      "file": "_path.py",
+      "old": "    return filename, ext or \".png\"\n",
+      "new": "    return stem, ext or \".png\"\n"
+    },
+    {
+      "label": "the folder is cleaned like the name",
+      "file": "_path.py",
+      "old": "    folder, filename = os.path.split(os.fspath(filename or \"\"))\n",
+      "new": "    folder, filename = os.path.split(os.fspath(filename or \"\"))\n    folder = re.sub(r'[<>:\"|?*; ]', \"_\", folder)\n"
+    },
+    {
+      "label": "the name is not cleaned",
+      "file": "_path.py",
+      "old": "    filename = _filename_sanitizer(filename) or \"plot_image\"\n",
+      "new": "    filename = filename or \"plot_image\"\n"
+    },
+    {
+      "label": "a folder without a name has no default",
+      "file": "_path.py",
+      "old": "    filename = _filename_sanitizer(filename) or \"plot_image\"\n",
+      "new": "    filename = _filename_sanitizer(filename)\n"
+    },
+    {
+      "label": "an unknown ext is taken",
+      "file": "_path.py",
+      "old": "    if ext.lower() not in allowed_exts:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the time takes letters away",
+      "file": "_path.py",
+      "old": "        filename = f\"{filename}_{timestamp}\"\n",
+      "new": "        filename = f\"{filename.rstrip(ext)}_{timestamp}\"\n"
+    },
+    {
+      "label": "every name goes to result_images",
+      "file": "_path.py",
+      "old": "        if not folder:\n            file_path = os.path.join(file_path, \"result_images\")",
+      "new": "        if True:\n            file_path = os.path.join(file_path, \"result_images\")"
+    },
+    {
+      "label": "no name goes to result_images",
+      "file": "_path.py",
+      "old": "        if not folder:\n            file_path = os.path.join(file_path, \"result_images\")",
+      "new": "        if False:\n            file_path = os.path.join(file_path, \"result_images\")"
+    },
+    {
+      "label": "the folder in the name is dropped",
+      "file": "_path.py",
+      "old": "    if folder:\n        file_path = os.path.join(",
+      "new": "    if False:\n        file_path = os.path.join("
+    },
+    {
+      "label": "the home folder is not known",
+      "file": "_path.py",
+      "old": "os.path.expanduser(folder)",
+      "new": "folder"
+    },
+    {
+      "label": "the subfolder is dropped",
+      "file": "_path.py",
+      "old": "    if subfolder:\n        file_path = os.path.join(  # noqa: PTH118\n",
+      "new": "    if False:\n        file_path = os.path.join(  # noqa: PTH118\n"
+    }
+  ]
+}

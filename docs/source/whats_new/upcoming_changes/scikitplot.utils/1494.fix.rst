@@ -1,0 +1,7 @@
+- ``save_fig_filename`` and :func:`scikitplot.utils.get_path` save a plot where
+  and as what the user asks: ``"plots/roc.pdf"`` is a PDF in the folder
+  ``plots``. Before, it was a PNG with the name ``plots_roc.pdf.png`` in
+  ``result_images``. A name without a folder still goes to ``result_images``,
+  and a name without a type is still a PNG. All types that Matplotlib can write
+  are taken; another one gives a warning and a PNG. ``ext`` wins over the type
+  in the name. ``add_timestamp=True`` no longer cuts letters off the name.
