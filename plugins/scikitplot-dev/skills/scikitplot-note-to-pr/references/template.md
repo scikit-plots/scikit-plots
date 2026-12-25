@@ -553,8 +553,8 @@ Wait. I say "look at the comments"? Then:
 5. Tell me. After two rounds I decide.
 
 Another chat checks your work, never you. I say `look` in my main chat, and it hands out the texts for
-the checks (`.claude/many-chats.md`). Do you repair what another chat has made? Then {repaired_by}: who
-repairs it does not check it.
+the checks (`.claude/many-chats.md`). Do you repair what another chat has made? Then
+{repaired_by}: who repairs it does not check it.
 
 ## part: trouble
 
