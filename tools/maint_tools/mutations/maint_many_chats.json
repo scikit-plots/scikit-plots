@@ -163,13 +163,55 @@
     {
       "label": "a bold line names no maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "{_MD}Chat{_MD}:(.*)$",
-      "new": "Chat:(.*)$"
+      "old": "{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$",
+      "new": "(Made by|Repaired by|Chat):(.*)$"
+    },
+    {
+      "label": "the new line names no maker",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(Made by|Repaired by|Chat)",
+      "new": "(Repaired by|Chat)"
+    },
+    {
+      "label": "who repaired it can check it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(Made by|Repaired by|Chat)",
+      "new": "(Made by|Chat)"
+    },
+    {
+      "label": "the makers of an older pull request are lost",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(Made by|Repaired by|Chat)",
+      "new": "(Made by|Repaired by)"
+    },
+    {
+      "label": "that only the repairer is known is enough",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "any(word != \"repaired by\" for word, _ in lines) and ",
+      "new": ""
+    },
+    {
+      "label": "a capital letter makes a maker of who repaired it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "[(word.lower(), ",
+      "new": "[(word, "
+    },
+    {
+      "label": "a repair is not written down",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   Repaired by: {chat}\n",
+      "new": ""
+    },
+    {
+      "label": "a task is claimed without the name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   Made by: {chat}\n",
+      "new": ""
     },
     {
       "label": "half of the makers is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "return set(names) if all(NAME.fullmatch(name) for name in names) else set()",
+      "old": "return set(names) if known else set()",
       "new": "return {name for name in names if NAME.fullmatch(name)}"
     },
     {

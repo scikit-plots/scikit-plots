@@ -1,0 +1,5 @@
+- The text of a pull request says ``Made by: Claude-1482``, and
+  ``Repaired by: Gemini-1490`` when another chat repaired it, so everybody
+  sees which AI worked on it. ``many_chats.py`` reads both lines, and neither
+  of the two chats checks the change. The line ``Chat:`` of older pull
+  requests still counts.
