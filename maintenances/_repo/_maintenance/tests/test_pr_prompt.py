@@ -496,11 +496,13 @@ def test_the_disclosure_is_the_one_of_agents_md():
 def test_a_note_or_a_part_is_found_by_its_name(town):
     note(town, "libs/alpha/other", area="libs/alpha")
     note(town, "scikitplot/_externals/_deep/x", area="scikitplot/_externals/_deep")
+    note(town, "scikitplot/_alpha/y", area="scikitplot/_alpha")
+    note(town, "scikitplot/_externals/_deep/alpha/z", area="scikitplot/_externals/_deep/alpha")
     here = desk(town)
     path = "upcoming_changes/scikitplot/alpha/late-is-wrong.md"
     for name in (path, path[:-3], "late-is-wrong", "late-is-wrong.md", "alpha/late-is-wrong", "scikitplot/alpha/late-is-wrong", f"./{path}", path.replace("/", "\\")):
         assert here.find(name)[0]["path"] == path, name
-    for name, area in (("alpha", "scikitplot/alpha"), ("scikitplot/alpha", "scikitplot/alpha"), ("deep", "scikitplot/_externals/_deep"),
+    for name, area in (("alpha", "scikitplot/alpha"), ("scikitplot/alpha", "scikitplot/alpha"), ("_alpha", "scikitplot/_alpha"), ("deep", "scikitplot/_externals/_deep"),
                        ("upcoming_changes/scikitplot", "scikitplot"), ("upcoming_changes/scikitplot/beta/", "scikitplot/beta"), ("libs/alpha", "libs/alpha")):
         assert here.find(name) == (None, area), name
 
@@ -511,12 +513,15 @@ def test_a_note_or_a_part_is_found_by_its_name(town):
         ("late-is-wrnog", "Do you mean late-is-wrong"),
         ("is-slow", "Do you mean late-is-slow?"),
         ("same", "can mean: upcoming_changes/scikitplot/alpha/same.md, upcoming_changes/scikitplot/beta/same.md"),
+        ("core", "'core' can mean: scikitplot/alpha/_core, scikitplot/beta/_core. Write one of these"),
         ("upcoming_changes/scikitplot/alpha/gone.md", "it may be solved already"),
     ],
 )
 def test_a_name_that_says_nothing_or_too_much_is_wrong_input(town, name, said):
     note(town, "scikitplot/alpha/same")
     note(town, "scikitplot/beta/same", area="scikitplot/beta")
+    note(town, "scikitplot/alpha/_core/one", area="scikitplot/alpha/_core")
+    note(town, "scikitplot/beta/_core/two", area="scikitplot/beta/_core")
     assert said in run(town, name, code=2)[1]
     assert "beta/same.md" in run(town, "beta/same")[0]
 

@@ -1009,6 +1009,10 @@ class Desk:
         # `corpus` is the submodule and `libs/corpus` its package: the submodule is meant.
         ours = [area for area in found if _inside(area, "scikitplot")]
         found = ours or found
+        # `api` is `scikitplot/api`, also when there is a `scikitplot/_api`.
+        found = [area for area in found if f"/{area}".endswith(f"/{name}")] or found
+        # `utils` is `scikitplot/utils`, not a folder of that name deep inside another part.
+        found = [area for area in found if area.count("/") == min(one.count("/") for one in found)]
         choices = [note["path"] for note in named] + found
         if len(choices) > 1:
             raise ValueError(f"{name!r} can mean: {', '.join(choices)}. Write one of these")

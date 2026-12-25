@@ -467,6 +467,18 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/questions.md",
       "old": "find calls: subprocess,",
       "new": "find calls: subprocesses,"
+    },
+    {
+      "label": "a private folder with the same name hides the submodule",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        found = [area for area in found if f\"/{area}\".endswith(f\"/{name}\")] or found\n",
+      "new": ""
+    },
+    {
+      "label": "a folder deep inside another part hides the submodule",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        found = [area for area in found if area.count(\"/\") == min(one.count(\"/\") for one in found)]\n",
+      "new": ""
     }
   ]
 }
