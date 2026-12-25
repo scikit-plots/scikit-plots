@@ -44,8 +44,20 @@
     {
       "label": "the log does not name the lost module",
       "file": ".github/workflows/pr_check_maint_tools.yml",
-      "old": "--import-mode=importlib -ra docs/source/user_guide |",
-      "new": "--import-mode=importlib docs/source/user_guide |"
+      "old": "--continue-on-collection-errors -ra docs/source/user_guide |",
+      "new": "--continue-on-collection-errors docs/source/user_guide |"
+    },
+    {
+      "label": "one guide that cannot be imported stops the others",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "--continue-on-collection-errors -ra docs/source/user_guide |",
+      "new": "-ra docs/source/user_guide |"
+    },
+    {
+      "label": "a package without a version range",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "-r requirements/default.txt -r requirements/ipymagic.txt \"tomli-w>=1.0\"\n          python -m pytest",
+      "new": "-r requirements/default.txt -r requirements/ipymagic.txt tomli-w\n          python -m pytest"
     },
     {
       "label": "the reader is not told what is wrong",

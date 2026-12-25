@@ -10,6 +10,7 @@ The step's own lines run here, as GitHub starts them, on a small guide. Only
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -79,6 +80,23 @@ class TheStepOfTheUserGuides(unittest.TestCase):
             with self.subTest(files=files):
                 self.files = files
                 self.assertNotEqual(self.run_step()[0], 0)
+
+    def test_a_guide_that_cannot_be_imported_does_not_stop_the_others(self):
+        self.files = {"test_a.py": "import a_module_that_is_not_here\n", "test_b.py": RUNS}
+        code, said = self.run_step()
+        self.assertEqual((code, "1 passed, 1 error" in said, "::error::" in said), (1, True, False), said)
+
+    def test_every_package_has_a_version_range(self):
+        lines = [line.strip() for line in WORKFLOW.read_text(encoding="utf-8").splitlines()]
+        installs = [line.split(" pip install ", 1)[1] for line in lines if line[:1] != "#" and " pip install " in line]
+        self.assertGreaterEqual(len(installs), 2)
+        for install in installs:
+            words = shlex.split(install.replace("--only-binary :all:", ""))
+            packages = [word for before, word in zip([""] + words, words) if "-r" not in (before, word)]
+            for package in packages:
+                with self.subTest(package=package):
+                    self.assertRegex(package, r"^[\w-]+>=\d")
+
 
 
 if __name__ == "__main__":

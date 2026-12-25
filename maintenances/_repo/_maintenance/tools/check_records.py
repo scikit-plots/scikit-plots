@@ -704,6 +704,7 @@ CROSS_CUTTING_SKILLS = ("scikitplot-engineering-rules",)
 #: in the users' plugin: using the library needs none of them.
 DEV_WORKFLOW_SKILLS = (
     "scikitplot-ci-failure-forecast",
+    "scikitplot-many-chats",
     "scikitplot-pr-impact-brief",
     "scikitplot-pr-pending-review",
     "scikitplot-pr-review-flow",

@@ -381,3 +381,20 @@ verbatim under `../_maintenance/history/` (created with the first one).
 
 ### Next
 - Benchmark recall, memory, time and reliability against similar tools.
+
+## Task: CI-15 - many AI chats share one repository (2026-12-25)
+
+### Decisions
+- Workflow skill `scikitplot-many-chats` in the developers' plugin: one program without AI inside, the words of
+  all texts in `references/texts.md`, and `.claude/many-chats.md` as the door for a chat without the plugin.
+- GitHub is the only memory, so any chat can stop. First lines of members' comments say what was checked; the
+  text of one issue says who has which job (a comment there would notify every watcher, an edit does not).
+- A mark names the lines of a change and those around them, not its commit: #1471 kept its name in a rebase.
+- No votes: a fault ends only by a decision, or by the look of a chat that knew it (an answer can come late).
+- Nobody is sent to the branch of another by itself: a repair or an unfinished draft needs a named chat.
+
+### Verification
+- `test_many_chats.py` (`MANY_CHATS_PLAYS=1500` plays more worlds) and `mutations/maint_many_chats.json`.
+
+### Next
+- One file instead of GitHub, for any topic; then the skill for users (a merge publishes it).
