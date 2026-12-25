@@ -345,3 +345,6 @@ facts and reach the same decision (Rule 179).
    `next_challenges.py`, and checks that its branch still merges; a
    conflict is resolved by rebasing your own branch, not by changing a
    merged one.
+8. **Somebody hands out the jobs?** With `.claude/many-chats.md` one chat
+   gives each other chat, of any AI, one job as a text: a check, a second
+   look, a decision or a task. Then steps 2 and 5 are done for you.
