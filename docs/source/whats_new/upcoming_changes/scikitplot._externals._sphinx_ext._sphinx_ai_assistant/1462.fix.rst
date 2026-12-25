@@ -1,0 +1,4 @@
+- A link to a conversation no longer holds the text of an attached file. It was on the
+  public page with every setting. The sheet says so when something was attached; a file
+  that is saved on the device keeps the text. Words that were marked on the page stay a
+  part of the question, also in contributions and ratings.
