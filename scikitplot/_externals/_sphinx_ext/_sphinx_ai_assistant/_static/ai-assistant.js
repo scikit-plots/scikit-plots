@@ -16768,7 +16768,8 @@
 
     /** The beginning of a marked text, in quotes. */
     function _markedWords(item) {
-        return '\u201c' + item.name.slice(_MARKED_NAME.length).replace(/\.md$/, '') + '\u201d';
+        return '\u201c' + item.name.slice(_MARKED_NAME.length).replace(/\.md$/, '')
+            .replace(/\u2215/g, '/').replace(/\u29f5/g, '\\') + '\u201d';
     }
 
     /** A page or a marked text is a line, everything else a card. */
@@ -45379,7 +45380,9 @@
         var section = heading ? heading.textContent.replace(/\s*[\u00b6#]\s*$/, '').replace(/\s+/g, ' ').trim() : '';
         var title = _currentContextPageTitle();
         var fence = (text.match(/`{3,}/g) || []).concat('``').sort().pop() + '`';
-        var start = text.replace(/\s+/g, ' ').trim();
+        // The words are kept in a name, and a name holds no slash: two letters
+        // that look the same stand in for them. See `_markedWords`.
+        var start = text.replace(/\s+/g, ' ').trim().replace(/\//g, '\u2215').replace(/\\/g, '\u29f5');
         return {
             range: range,
             name: _MARKED_NAME + (start.length > 60 ? start.slice(0, 60).trim() + '\u2026' : start.replace(/\.$/, '')) + '.md',

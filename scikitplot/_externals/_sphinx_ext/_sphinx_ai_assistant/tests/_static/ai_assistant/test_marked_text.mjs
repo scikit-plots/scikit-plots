@@ -56,6 +56,9 @@ is('a site that does not want it', read('Some text', { cfg: { panelAskAboutMarke
 
 const name = (text) => page(text).c._markedText().name;
 is('the name is the beginning', [name('plot_roc draws\n one line.'), name('x'.repeat(70))], ['Marked text - plot_roc draws one line.md', 'Marked text - ' + 'x'.repeat(60) + '….md']);
+const { _attachmentSafeName, _markedWords } = shipped(js, ['_attachmentSafeName', '_markedWords'], { _MARKED_NAME: 'Marked text - ' });
+const shown = (text) => _markedWords({ name: _attachmentSafeName(name(text)) });
+is('the words are shown as they were marked, slashes too', [shown('precision/recall, and/or 50 km/h'), shown('\\n in C:\\data')], ['“precision/recall, and/or 50 km/h”', '“\\n in C:\\data”']);
 
 // ── To the question ─────────────────────────────────────────────────────────
 
