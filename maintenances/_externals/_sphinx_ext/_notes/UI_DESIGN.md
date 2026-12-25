@@ -123,6 +123,9 @@ asks for something else.
   instruction if its author published it, and whether it was changed after the text was made, and the text that it
   replaced, one press away. An earlier version has its own. A record that was written as a whole says it once, at its top.
   A text from before says nothing extra.
+- *Versions* has the published text first and then the newest others, five in all. The rest is one press away, on a page
+  that has every version, the newest first. A version keeps its number, and a link to one opens it. The list says who,
+  when and how it was rated; it does not say "0 ratings" a hundred times.
 
 ### Before a draft is sent
 

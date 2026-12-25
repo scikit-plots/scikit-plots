@@ -60,8 +60,6 @@ SKILL_DRAFT_CONTRACT = "learn.skill-draft.v1"
 #: The part of a page that shows the summary of a draft, for each kind of record.
 SUMMARY_SECTION = {"topic": "summary", "problem": "statement", "source": "overview"}
 MAX_OPERATIONS = 32
-MAX_SECTION_GENERATIONS = 32
-MAX_GENERATION_FEEDBACK = 256
 _ID_SAFE = re.compile(r"[^a-z0-9-]+")
 
 
@@ -980,10 +978,6 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                         credits.append(contributor)
                     _sync_active_generation(section)
                     continue
-                if len(section["generations"]) >= MAX_SECTION_GENERATIONS:
-                    raise LearnValidationError(
-                        "publication.upsert-section: generation limit reached"
-                    )
                 section["generations"].append(generation)
                 section["title"] = operation["title"]
                 section["active_generation_id"] = generation_id

@@ -999,6 +999,10 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-rating [data-rating-status]:empty { margin:0; }
 .learn-page .learn-generations { margin:.55rem 0 0; font-size:.9rem; line-height:1.6; }
 .learn-generations ol { margin:.4rem 0 0; }
+.learn-generations>p { margin:.5rem 0 .15rem; }
+/* Room for the number of the last version, which is the longest one. */
+:is(.learn-generations ol,ol.learn-generations)[data-digits="3"] { padding-inline-start:2.6em; }
+:is(.learn-generations ol,ol.learn-generations)[data-digits="4"] { padding-inline-start:3.2em; }
 .learn-generations li details { margin:0; white-space:normal; }
 .learn-generations li summary { font-weight:400; }
 @media (scripting:none) { .learn-rating>:not(details),.learn-rating:not(:has(details)) { display:none; } }

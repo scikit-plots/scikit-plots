@@ -54,6 +54,13 @@ A site that was made from the template before: its build says which file and whi
 
 One pull request in each site after it has the new extensions, then one here that takes the two views out of the set.
 
+The same pull request can take what else only the site can repair, seen on 2026-12-25:
+
+- Learn, `docs/source/youtube/index.rst`, line 125: the title "eep Learning Design Patterns" lost its first letter.
+- Learn, `docs/source/conf.py`: `language = None` gives a warning in every build. It is `"en"`.
+- Template, `docs/guide/authoring.rst`: it does not say which marks a text can have. The table is in
+  `_sphinx_ai_learn/README.md`.
+
 ## Verification / acceptance criteria
 
 Both sites build. A test with `explorer_header` on a list expects the error.

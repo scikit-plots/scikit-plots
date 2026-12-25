@@ -438,9 +438,9 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     # The earlier text can be read, and it says when it was written.
     history = r'<details class="learn-generations">(.*?)</ol>'
     assert said("summary", history) == [
-        "Accepted generations · 2 Written by AI ( Small-1 ) · 2026-12-02 · 2 ratings · published Written by AI ( Small-1 ) · 2026-12-01 · 1 rating The first words."]
+        "Versions · 2 Written by AI ( Small-1 ) · 2026-12-02 · 2 ratings · published Written by AI ( Small-1 ) · 2026-12-01 · 1 rating The first words."]
     assert said("what-it-is", history) == [
-        "Accepted generations · 2 Written by AI ( Small-1 ) · 2026-12-03 · 0 ratings · published Written by AI ( Small-1 ) · 2026-12-05 · 0 ratings A later try."]
+        "Versions · 2 Written by AI ( Small-1 ) · 2026-12-03 · published Written by AI ( Small-1 ) · 2026-12-05 A later try."]
     assert "learn-generations" not in parts["continue-learning"]
 
 
@@ -484,6 +484,55 @@ def test_a_page_says_how_its_texts_were_made(tmp_path):
         assert html.count(f'id="{link[1:]}"') == 1 if link.startswith("#") else (page.parent / link).resolve().is_file(), link
     (detail,) = made((out / "learn-ai" / "topic-prompts" / "eli14" / "index.html").read_text(encoding="utf-8"))
     assert detail == [("Made from", book), ("Skills and roles", "explainer")]
+
+
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+def test_a_text_can_have_any_number_of_versions(tmp_path, builder):
+    def topic(name, count):
+        versions = [{"id": f"g{number}", "created_at": f"2026-10-01T08:{number // 60:02d}:{number % 60:02d}Z", "body": f"Text {number}.", "contributors": ["Bo"],
+                     "recipe": {"from": [{"id": "source-hoerl"}]}} for number in range(1, count + 1)]
+        return {**_topic(name), "id": f"topic-{name.lower()}", "title": f"{name} <img src=x>", "sections": [
+            {"id": "summary", "title": "Summary", "body": f"Text {count}.", "contributors": ["Bo"], "generations": versions, "active_generation_id": f"g{count}"}]}
+
+    source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl 1970", "url": "https://example.org/ridge.pdf", "summary": "",
+              "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic("Few", 6), topic("Many", 130), source], builder=builder)
+    assert result.returncode == 0, result.stderr
+    pages = sorted(path.relative_to(out).as_posix() for path in out.rglob("*.html") if "/versions/" in path.as_posix())
+    # The theme prints the title of a record in the head of a page and in the way back. It is no markup.
+    assert not [page for page in pages if "<img src=x" in (out / page).read_text(encoding="utf-8")]
+    leaf = "{}/index.html" if builder == "dirhtml" else "{}.html"
+    names = {page.split("/versions/")[1] for page in pages}
+    assert names == {("summary/index.html" if name == "index" else "summary/" + leaf.format(name)) for name in ("index", "page-2", "page-3")}
+    assert len(pages) == 4
+
+    def of(name):
+        (path,) = (path for path in (out / "learn-ai" / "topics").glob("*/index.html") if f'data-subject="topic-{name}"' in path.read_text(encoding="utf-8"))
+        return path, path.read_text(encoding="utf-8")
+
+    # The page of a topic does not grow with the versions of its text, and neither does what a script reads.
+    (few, few_html), (many, many_html) = of("few"), of("many")
+    assert abs(len(many_html) - len(few_html)) < 200
+    for html in (few_html, many_html, (out / leaf.format("hub")).read_text(encoding="utf-8")):
+        assert '"generations"' not in html
+    # Every address below a text and on the pages with all versions leads to a file, and each version is on one of them.
+    listed = [path for path in out.rglob("*.html") if "learn-generations" in path.read_text(encoding="utf-8")]
+    assert {few, many} < set(listed)
+    assert len(listed) == 4 + len(pages)  # The page of a topic, and the one of its text alone.
+    shown = []
+    for path in listed:
+        html = path.read_text(encoding="utf-8")
+        body = html.split('<section class="learn-versions">')[-1]
+        for link in re.findall(r'href="([^"#]+)', body if "/versions/" in path.as_posix() else html.split('<details class="learn-generations">')[1]):
+            target = (path.parent / link).resolve()
+            assert "://" in link or (target / "index.html" if target.is_dir() else target).is_file(), (path, link)
+        if "/versions/" in path.as_posix() and many.parent in path.parents:
+            shown += re.findall('<details id="text-g([0-9]+)">', body)
+    assert sorted(map(int, shown)) == list(range(1, 131))
+    # A text that was replaced is in no search.
+    index = (out / "searchindex.js").read_text(encoding="utf-8")
+    assert "learn-ai" in index
+    assert "versions/summary" not in index
 
 
 @pytest.mark.parametrize("builder", ["html", "text", "latex"])

@@ -39,6 +39,7 @@ from ._schema import (
     LearnValidationError,
 )
 from ._stores import StoreError, media_stores
+from ._versions import setup_versions
 
 logger_sphinx = logging_sphinx.getLogger(__name__)
 
@@ -52,7 +53,7 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
     "right_button_rating": "right",
 }
 _ASSETS = Path(__file__).parent / "_static"
-_ENV_SCHEMA_REVISION = "learn-json-materializer-v3"
+_ENV_SCHEMA_REVISION = "learn-json-materializer-v4"
 # Raise it when a template needs something new from `_pages.py`: a cached page holds what the older code gave it.
 _ENV_VERSION = 7
 
@@ -361,7 +362,8 @@ def _configure(  # ruff: ignore[too-many-branches]
         ) from exc
 
     _check_files(app, tree.catalog["subjects"])
-    app._ai_learn_catalog = tree.catalog
+    app._ai_learn_catalog = tree.published
+    app._ai_learn_versions = tree.versions
     app._ai_learn_routes = tree.routes
     app._ai_learn_prompts = tree.prompts
     app._ai_learn_skills = tree.skills
@@ -540,6 +542,7 @@ def setup_extension(app):
     )
     setup_pages(app)
     setup_explorer(app)
+    setup_versions(app)
     app.add_directive("ai-learn", LearnDirective)
     app.add_directive("ai-learn-models", ModelsDirective)
     app.connect("config-inited", _configure)

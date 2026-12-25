@@ -1,0 +1,3 @@
+- A text of AI Learn can have any number of versions. The page shows the published one and the newest four, and *All versions* leads to
+  pages that have every one of them. A page no longer grows with the versions of its texts, old texts are in no search, and only
+  published texts count for the size of a site. The limit of 32 versions is gone.

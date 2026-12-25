@@ -75,7 +75,7 @@ published is never personal.
 | 7 | Nothing leaves the browser before a press that says so, and what becomes public is shown before it. Keys are at the proxy, never in a page, a record or a setting. | A page is public, and so is its source. | `test__credentials.py`, `learn.secret-in-draft`, `learn.what-becomes-public`, `learn.a-file-instead` |
 | 8 | A record, a draft, an address and the reply of a model are data. They are never run and never obeyed. | Anybody can write one. | `test_url_sinks_js.py`, `learn.hostile-draft` |
 | 9 | One function for one thing, one place for one action. The old way goes when the new one comes. | Two ways drift apart, and each repair is then done once too few. | review |
-| 10 | It works with no record, with one and with thousands. What a page carries grows with that page, not with the site. | A site that grows for years must not get slower for its first reader. | sites `empty` and `many` of `docs_stack_ui.py`; the limits that are left are in `one-template-for-any-subject-domain.md` |
+| 10 | It works with no record, with one and with thousands, and with thousands of versions of one text. What a page carries grows with that page, not with the site and not with its history. | A site that grows for years must not get slower for its first reader. | sites `empty` and `many` of `docs_stack_ui.py`, `learn.many-versions`; the limits that are left are in `one-template-for-any-subject-domain.md` |
 | 11 | It works for every subject and every language. No list in the code decides what a subject is. | The next site is about owls, in Turkish. | review |
 | 12 | We learn from others why something works. We copy neither look nor words. | The product is its own, and so is its license. | review |
 | 13 | Every version of a text keeps its recipe: the records that it was made from, the model, for whom it was written. What nobody knows is left out. | Only then can it be made again, compared, and found out of date. | `test__recipe.py`, `catalogue.how-a-text-was-made` |
@@ -136,6 +136,7 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-24 | What an author wrote for the model becomes public only when the author ticks it, for each draft again. | `UI_DESIGN.md`, "Before a draft is sent" |
 | 2026-12-24 | `_sphinx_rawfiles` stays in the tree. Its removal is put off (#1406). | this row |
 | 2026-12-24 | The check before sending asks about what the reader brings, not about what the site publishes itself. | `_publishedOnPages` in `ai-assistant.js` |
+| 2026-12-25 | A text can be made again without a limit, and no version is deleted. The page shows the published one and the newest four; a page of their own has all. | `UI_DESIGN.md`, "Who wrote it" |
 | 2026-12-25 | A question that did not arrive waits and goes by itself. A failure is one card with one thing to do, not an answer with buttons. | `UI_DESIGN.md`, "An answer that did not come" |
 
 ## Not decided yet

@@ -1,11 +1,11 @@
 {# "Was This Helpful?" One press on a thumb sends that answer. The arrow opens the form with eleven faces, a text and a name: rating.js. #}
-{% from "learn/who.html" import who %}
-{% from "learn/how.html" import how %}
+{% from "learn/version.html" import version %}
 {% macro thumb(value, label, count, side, path) %}
 {% set number %}<span class="learn-rating-count" data-side="{{ side }}" aria-hidden="true">{{ count }}</span>{% endset %}
 <button type="button" data-rate="{{ value }}" aria-pressed="false" aria-label="{{ label }}: {{ count }} {{ 'reader' if count == '1' else 'readers' }}" title="{{ label }}: one press sends this answer">{% if side == 'left' %}{{ number }}{% endif %}<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="{{ path }}"></path></svg><span class="learn-rating-word" aria-hidden="true">{{ label }}</span>{% if side == 'right' %}{{ number }}{% endif %}</button>
 {% endmacro %}
-<div class="learn-rating" data-tone="{{ votes.tone }}"{% if ratable %} data-rating data-generation="{{ generation_id|e }}" data-rated-section="{{ feedback_section_id|e }}"{% endif %}>
+{# The Assistant reads the published text. Earlier ones are not for its answers, so it leaves this out. #}
+<div class="learn-rating" data-ai-assistant-skip data-tone="{{ votes.tone }}"{% if ratable %} data-rating data-generation="{{ generation_id|e }}" data-rated-section="{{ feedback_section_id|e }}"{% endif %}>
 {% if ratable %}
 <span class="learn-rating-question">Was This Helpful?</span>
 <div class="learn-rating-choice" role="group" aria-label="Was this helpful?">
@@ -16,15 +16,14 @@
 <span class="learn-rating-total">{{ votes.total }}</span>
 <p class="learn-meta" data-rating-status role="status"></p>
 {% endif %}
-{% if generations|length > 1 %}
-<details class="learn-generations"><summary>Accepted generations · {{ generations|length }}</summary>
-<ol>
-{% for row in generations %}
-{% if row.published %}<li id="text-{{ row.id|e }}">{{ who(row) }} · {{ row.votes.total }} · published{% else %}<li><details id="text-{{ row.id|e }}"><summary>{{ who(row) }} · {{ row.votes.total }}</summary>
-{{ row.html }}
-{{ how(row) }}
-</details>{% endif %}</li>
+{% if versions|default(0) > 1 %}
+<details class="learn-generations"><summary>Versions · {{ '{:,}'.format(versions) }}</summary>
+<ol data-digits="{{ versions|string|length }}">
+{% for row in generations %}{{ version(row, above=row.published) }}
 {% endfor %}
-</ol></details>
+</ol>
+{% if all_versions %}<p><a class="learn-button" href="{{ all_versions|e }}">All {{ '{:,}'.format(versions) }} versions</a></p>
+{% elif versions > generations|length %}<p class="learn-meta">The published one and the newest others. {{ '{:,}'.format(versions) }} are kept.</p>{% endif %}
+</details>
 {% endif %}
 </div>

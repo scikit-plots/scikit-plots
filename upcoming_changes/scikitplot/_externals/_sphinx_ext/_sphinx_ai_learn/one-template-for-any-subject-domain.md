@@ -52,7 +52,7 @@ code to become anything else.
   theme, nothing about the subject.
 - **Size.** Measured on 2026-12-21 with generated Topics of the full page
   structure (31 files each): the catalog is refused between 400 and 450 Topics
-  ("catalog: encoded size exceeds limit", `_schema.MAX_BYTES`, 2 MiB). Next
+  (`_schema.MAX_BYTES`, 2 MiB for all records with their published texts). Next
   come `MAX_JSON_FILES` 20,000 (about 620 such Topics) and `MAX_SUBJECTS` 1,000.
   Speed is not the limit: 400 Topics load in 1.8 s and write in 4.9 s with a
   104 MiB peak.
@@ -64,9 +64,9 @@ code to become anything else.
   2.0 MB and 0.2 s for 1,000 records, 10 MB and 1 s for 5,000.
 - **The library holds the catalog too.** Bookmarks, Collections and the three collections each contain the whole catalog, about 270 bytes a
   record: 7.6 of 37 KiB with 28 records, 2.7 MiB with 10,000.
-- **Years of re-generation.** `MAX_SECTION_GENERATIONS` is 32 per section. A
-  section re-made monthly is full in under three years, and nothing says what
-  happens then.
+- **Years of re-generation: done on 2026-12-25.** A text can have any number of versions, and
+  they do not count for the 2 MiB. The file of one text has room for about 5,000
+  (`_materialize.MAX_JSON_BYTES`, 16 MiB), and the planner names the file when it is full.
 - **Tried on 2026-12-24** with a checklist, an inventory, an animal and a Turkish building as topics of a copy of the
   template, made with `tools/learn_content.py new`:
   - The records, categories of any name (`#safety`, `#birds`) and headings of their own work without a change of code.
