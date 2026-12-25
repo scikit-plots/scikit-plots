@@ -679,9 +679,11 @@ def test_a_note_without_files_and_one_with_a_folder(town):
 
 def test_a_submodule_that_does_not_exist_yet(town):
     note(town, "scikitplot/gamma/idea", area="scikitplot/gamma", kind="other", type="feature", paths=["scikitplot/gamma"])
+    write(town, "maintenances/_repo/MAINTAINING.md", "# the records of the whole repository\n")
     text = prompt(town, "idea")
     assert "| The note names | `scikitplot/gamma` (new) |" in text and "| Records | none yet |" in text
     assert "This note names one file" not in text and "## What was missing" in text and "## What was wrong" not in text
+    assert "One bullet in the records" not in text and "One bullet in the records" in prompt(town, "late-is-wrong")
     assert "standin gamma DEST" in text and "## How to work: a submodule that does not exist yet" in text
     note(town, "build/wheels/two", area="build/wheels", kind="build", paths=["pyproject.toml"])
     text = prompt(town, "two")
