@@ -3,6 +3,47 @@
 Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-share-export.json`. Do not edit it.
 How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
+<details><summary><code>share.link-keeps-marked-words</code> (normal) A question about marked text has the marked words in the link too</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Mark the text of `article p >> nth=0` with the mouse
+3. Press the button **Ask about this**
+4. Wait 0.8 s
+5. Type into the textbox **Your question**: `Why is that so?`
+6. Press the key `Enter`
+7. Wait 2.5 s
+8. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+9. Press the menuitem **Share a link…**
+10. Wait 0.5 s
+11. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+12. → `.ai-assistant-conv-share-attached` is not visible
+13. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+14. Wait 1.5 s
+15. → what went to the share service contains `“plot_roc draws one line per class”\n\nWhy is that so?`
+16. → what went to the share service does not contain `The reader marked this on the page`
+
+</details>
+
+<details><summary><code>share.nothing-attached</code> (normal) Without an attached file the sheet does not speak of one</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Share a link…**
+9. Wait 0.5 s
+10. → `#ai-assistant-panel-conv-share-sheet [data-key=global][aria-pressed=true]` is visible
+11. → `.ai-assistant-conv-share-attached` is not visible
+
+</details>
+
 <details><summary><code>share.link-mode-chooses-a-link</code> (normal) Share a link… opens the sheet with a public link chosen</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -127,6 +168,32 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 13. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
 14. Wait 1.5 s
 15. → what went to the share service does not contain `"name":"Plotting a ROC curve"`
+
+</details>
+
+<details><summary><code>share.link-leaves-files-out</code> (edge) A public link never holds an attached file, and the sheet says so</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `text`
+5. Type into the textbox **Your question**: `What color is it?`
+6. Press the key `Enter`
+7. Wait 2.5 s
+8. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+9. Press the menuitem **Share a link…**
+10. Wait 0.5 s
+11. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+12. → “What was attached to a question, such as a file, is not in the link.” is visible
+13. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+14. Wait 1.5 s
+15. → what went to the share service contains `What color is it?`
+16. → what went to the share service does not contain `The whale in this file is blue.`
+17. → what went to the share service does not contain `notes.txt`
+18. Press `#ai-assistant-panel-conv-share-sheet [data-key=download]`
+19. → `.ai-assistant-conv-share-attached` is not visible
 
 </details>
 

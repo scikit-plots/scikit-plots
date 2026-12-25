@@ -1391,7 +1391,7 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "local-save-redacted-like-a-published-share",
         "why": "Share redaction strips timestamps, model attribution, the session id and the source page. Applied to a local device file it protects nobody and removes the provenance a saved transcript is kept for -- a real export produced a file where every one of those fields was null.",
-        "find": "        return (destination === 'download' || destination === 'local')\n            ? 'complete' : 'standard';",
+        "find": "        return _staysOnDevice(destination) ? 'complete' : 'standard';",
         "replace": "        return 'standard';",
         "harness": "_static/ai_assistant/test_share_conversation.mjs",
     },

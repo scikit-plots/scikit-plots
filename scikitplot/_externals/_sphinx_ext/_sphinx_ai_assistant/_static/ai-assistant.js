@@ -3100,12 +3100,12 @@
         return _artifactNameSlug(heading);
     }
 
-    /** The question of this answer, slugified; while it is written, that is the last one. */
+    /** What was typed for this answer, slugified; while it is written, that is the last question. */
     function _artifactNameFromQuestion(root) {
         if (root && typeof root._asked === 'string') return _artifactNameSlug(root._asked);
         for (var i = _transcript.length - 1; i >= 0; i--) {
             var entry = _transcript[i];
-            if (entry && entry.role === 'user' && typeof entry.text === 'string') return _artifactNameSlug(entry.text);
+            if (entry && entry.role === 'user') return _artifactNameSlug(_splitQuestionWithAttachments(entry.text).question);
         }
         return '';
     }
@@ -10017,16 +10017,21 @@
             : '';
     }
 
-    /** What the reader wrote in a question. The text of attached files is never a part of it. */
+    /**
+     * A question as the panel shows it: the words that the reader marked on the
+     * page, and what they wrote. The text of attached files is never a part of it.
+     */
     function _questionWithoutFiles(entry) {
-        return _splitQuestionWithAttachments(entry && entry.text).question;
+        var items = (entry && entry.resources && entry.resources.items) || [];
+        return items.filter(function (item) { return item && item.sourceKind === 'marked'; }).map(_markedWords)
+            .concat(_splitQuestionWithAttachments(entry && entry.text).question).join('\n\n');
     }
 
-    /** Whether something went to the AI with a question, such as a file. A page of the site does not count. */
+    /** Whether a question had something that it does not show itself, such as a file. */
     function _hadAttachments(entry) {
         var items = (entry && entry.resources && entry.resources.items) || [];
-        return !!_splitQuestionWithAttachments(entry && entry.text).attachmentContext ||
-            items.some(function (item) { return item && item.kind !== 'page'; });
+        return items.length ? items.some(function (item) { return item && !_hasChip(item); })
+            : !!_splitQuestionWithAttachments(entry && entry.text).attachmentContext;
     }
 
     /** Return one transcript Q&A by rendered answer index. Error entries count for alignment. */
@@ -16710,7 +16715,7 @@
     /** A page or a marked text that goes, or went, with a question: a line with its name, which opens what goes of it. */
     function _pageChip(page) {
         var chip = document.createElement('span'), marked = page.sourceKind === 'marked';
-        var name = marked ? '\u201c' + page.name.slice(_MARKED_NAME.length).replace(/\.md$/, '') + '\u201d' : page.name;
+        var name = marked ? _markedWords(page) : page.name;
         chip.className = 'ai-assistant-panel-page-chip';
         var open = document.createElement('button');
         open.type = 'button';
@@ -16759,6 +16764,11 @@
             chip.appendChild(leave);
             row.appendChild(chip);
         });
+    }
+
+    /** The beginning of a marked text, in quotes. */
+    function _markedWords(item) {
+        return '\u201c' + item.name.slice(_MARKED_NAME.length).replace(/\.md$/, '') + '\u201d';
     }
 
     /** A page or a marked text is a line, everything else a card. */
@@ -18533,12 +18543,20 @@
             includeErrors: _flag('includeErrors', true),
             includePageTitle: _flag('includePageTitle', true),
             includeFileNames: _flag('includeFileNames', true),
+            // Not a box of the sheet: only a copy that stays on the device has
+            // the text of attached files.
+            includeFileText: _flag('includeFileText', false),
             includeSafeSourcePage: _flag('includeSafeSourcePage', true),
             // Share defaults deliberately omit the stable session identifier.
             // Local downloads preserve the historical complete export unless
             // the caller explicitly asks otherwise.
             includeSessionId: _flag('includeSessionId', !sharePolicy),
         };
+    }
+
+    /** A file and a preview are for the reader alone. Everything else goes to other people. */
+    function _staysOnDevice(destination) {
+        return destination === 'download' || destination === 'local';
     }
 
     /**
@@ -18553,8 +18571,7 @@
      * @returns {string} Preset name for :func:`_conversationContentPreset`.
      */
     function _conversationPresetForDestination(destination) {
-        return (destination === 'download' || destination === 'local')
-            ? 'complete' : 'standard';
+        return _staysOnDevice(destination) ? 'complete' : 'standard';
     }
 
     /** Resolve one named content preset into canonical snapshot options. */
@@ -18637,6 +18654,7 @@
         }).map(function (source, index) {
             var r = Object.assign({}, source || {});
             r.message_index = index;
+            if (r.role === 'user' && !opt.includeFileText) r.text = _questionWithoutFiles(r);
             if (!opt.includeTimestamps) {
                 r.ts = null;
                 r.ts_iso = null;
@@ -18717,7 +18735,8 @@
      */
     async function _saveConversationFile(fmt, contentOptions) {
         var meta = _getExportFormat(fmt);
-        var snapshot = meta && _buildConversationSnapshot(contentOptions || _conversationContentPreset('complete'));
+        var snapshot = meta && _buildConversationSnapshot(Object.assign({},
+            contentOptions || _conversationContentPreset('complete'), { includeFileText: true }));
         if (!snapshot) { showProblem('There is no conversation to save yet'); return null; }
         var conversationId = _getConversationId();
         var reviewed = await _privacyPreflightReview(snapshot, {
@@ -38482,6 +38501,11 @@
         globalUnavailable.className = 'ai-assistant-conv-share-session-note';
         globalUnavailable.style.display = 'none';
         body.appendChild(globalUnavailable);
+        var attachedNote = document.createElement('p');
+        attachedNote.className = 'ai-assistant-conv-share-subnote ai-assistant-conv-share-attached';
+        attachedNote.textContent = 'What was attached to a question, such as a file, is not in the link. If an answer quotes it, the quote is.';
+        attachedNote.hidden = true;
+        body.appendChild(attachedNote);
 
         function _collapsible(titleText, suffix) {
             var wrap = document.createElement('div');
@@ -38679,7 +38703,7 @@
         });
 
         function _currentSnapshot() {
-            return _buildConversationSnapshot(contentOptions);
+            return _buildConversationSnapshot(Object.assign({}, contentOptions, { includeFileText: _staysOnDevice(selectedDestination) }));
         }
         function _currentMeta() { return _getExportFormat(selectedFmt) || liveFormats[0]; }
         function _serializedCurrent(snapshot) {
@@ -38698,6 +38722,7 @@
             }
             var content = meta.buildStr(snapshot) || '';
             var bytes = _utf8ByteLength(content);
+            attachedNote.hidden = _staysOnDevice(selectedDestination) || !_contributionHadAttachments('conversation');
             var questions = (snapshot.turns || []).length;
             summary.textContent = questions + (questions === 1 ? ' question · ' : ' questions · ') + _formatByteSize(bytes);
             advancedStats.textContent = meta.label + ' · ' + _formatByteSize(bytes) + ' · ' +
@@ -39474,7 +39499,7 @@
         /** "Share a link…" was pressed: a link is chosen, a public one where the site can store it. */
         function _chooseLink() {
             _refreshGlobalAvailability();
-            if (selectedDestination === 'global' || selectedDestination === 'self_contained') return;
+            if (!_staysOnDevice(selectedDestination)) return;
             _selectDestination(destinationButtons.global.disabled ? 'self_contained' : 'global');
         }
 
@@ -48101,7 +48126,7 @@
             var bubbleActivity = turnMeta && turnMeta.activity ? turnMeta.activity : null;
             _showAnswerEnd(bubble, text, _answerEndMark(turnMeta && (turnMeta.end || (bubbleActivity && bubbleActivity.end))));
             var asked = question || _questionOf(_transcript.length - 1);
-            bubble._asked = asked ? String(asked.text || '') : '';
+            bubble._asked = _splitQuestionWithAttachments(asked && asked.text).question;
             var bubbleChangedFiles = _finishCode(bubble, bubbleActivity);
             _appendChangedFileSummary(bubble, bubbleChangedFiles, bubbleActivity);
         } else if (role === 'user') {

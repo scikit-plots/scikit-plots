@@ -56,6 +56,7 @@ for (const name of [
 // runtime file too, so schema-version changes cannot silently stale this harness.
 globalThis._CONVERSATION_SCHEMA_VERSION = (0,eval)(extractVar('_CONVERSATION_SCHEMA_VERSION'));
 globalThis._answerTextToKeep = (entry) => entry.text;
+globalThis._questionWithoutFiles = (entry) => entry.text;
 globalThis._TURN_RESOURCE_LIVE_MAX_ITEMS = 512;
 
 globalThis.location = { href:'https://user:pass@docs.example.test/guide/?token=SECRET#frag' };

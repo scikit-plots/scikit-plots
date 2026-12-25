@@ -1,0 +1,113 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_files_stay_private or test_share_conversation or test_export_formats or test_artifact_contextual_naming"
+  ],
+  "mutations": [
+    {
+      "label": "a link holds the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (r.role === 'user' && !opt.includeFileText) r.text",
+      "new": "if (false) r.text"
+    },
+    {
+      "label": "a copy on the device lacks the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (r.role === 'user' && !opt.includeFileText) r.text",
+      "new": "if (r.role === 'user') r.text"
+    },
+    {
+      "label": "whoever does not say what it is for gets the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_flag('includeFileText', false)",
+      "new": "_flag('includeFileText', true)"
+    },
+    {
+      "label": "a file that is saved lacks what was attached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_conversationContentPreset('complete'), { includeFileText: true }",
+      "new": "_conversationContentPreset('complete'), { includeFileText: false }"
+    },
+    {
+      "label": "the sheet gives a link everything",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "includeFileText: _staysOnDevice(selectedDestination)",
+      "new": "includeFileText: true"
+    },
+    {
+      "label": "a preview lacks what was attached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "includeFileText: _staysOnDevice(selectedDestination)",
+      "new": "includeFileText: selectedDestination === 'download'"
+    },
+    {
+      "label": "a link is made from everything in the first place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return destination === 'download' || destination === 'local';",
+      "new": "return destination !== 'global';"
+    },
+    {
+      "label": "a new way to share counts as this device",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return destination === 'download' || destination === 'local';",
+      "new": "return destination !== 'global' && destination !== 'self_contained';"
+    },
+    {
+      "label": "the sheet does not say that something is missing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "attachedNote.hidden = _staysOnDevice(selectedDestination) || !_contributionHadAttachments('conversation');",
+      "new": "attachedNote.hidden = true;"
+    },
+    {
+      "label": "it is said of a file on the device",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "attachedNote.hidden = _staysOnDevice(selectedDestination) || ",
+      "new": "attachedNote.hidden = "
+    },
+    {
+      "label": "it is said when nothing was attached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "attachedNote.hidden = _staysOnDevice(selectedDestination) || !_contributionHadAttachments('conversation');",
+      "new": "attachedNote.hidden = _staysOnDevice(selectedDestination);"
+    },
+    {
+      "label": "the words that were marked are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return item && item.sourceKind === 'marked'; }).map(_markedWords)",
+      "new": "return false; }).map(_markedWords)"
+    },
+    {
+      "label": "a file is named in the question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return item && item.sourceKind === 'marked'; }).map(_markedWords)",
+      "new": "return item && item.kind !== 'page'; }).map(_markedWords)"
+    },
+    {
+      "label": "marked words are called missing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "items.some(function (item) { return item && !_hasChip(item); })",
+      "new": "items.some(function (item) { return item && item.kind !== 'page'; })"
+    },
+    {
+      "label": "a file beside marked words is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "items.some(function (item) { return item && !_hasChip(item); })",
+      "new": "items.every(function (item) { return item && !_hasChip(item); })"
+    },
+    {
+      "label": "code is named after the attached file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _artifactNameSlug(_splitQuestionWithAttachments(entry.text).question);",
+      "new": "return _artifactNameSlug(entry.text);"
+    }
+  ]
+}
