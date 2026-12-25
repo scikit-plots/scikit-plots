@@ -415,8 +415,8 @@
     {
       "label": "running tests keep the rules",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "(pull[\"tests\"] == \"ok\", \"the tests on GitHub",
-      "new": "(pull[\"tests\"] in (\"ok\", \"running\"), \"the tests on GitHub"
+      "old": "(tests == \"ok\", \"the tests on GitHub",
+      "new": "(tests in (\"ok\", \"running\"), \"the tests on GitHub"
     },
     {
       "label": "a branch that is behind keeps the rules",
@@ -799,8 +799,8 @@
     {
       "label": "a cancelled test has passed",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "if end == {\"cancelled\"})",
-      "new": "if not end)"
+      "old": "told = [end for end in told if end] or [{\"cancelled\"}]",
+      "new": "told = [end for end in told if end] or [{\"success\"}]"
     },
     {
       "label": "a cancelled test stops a change that has passed it",
@@ -811,8 +811,8 @@
     {
       "label": "a test that has failed once can never pass",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "ends[test] = next(filter(None, told), {\"cancelled\"})",
-      "new": "ends[test] = set().union(*told) or {\"cancelled\"}"
+      "old": "if end] or [{\"cancelled\"}]\n",
+      "new": "if end] or [{\"cancelled\"}]\n        told = [set().union(*told)]\n"
     },
     {
       "label": "the oldest run of a test counts",
@@ -973,8 +973,8 @@
     {
       "label": "a chat is not asked whether it made the change",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
-      "old": "Did you work on this change yourself? Then say so and stop: somebody else has to look at\n   it. If not, load it, and look at the change:\n",
-      "new": "Load it, and look at the change:\n"
+      "old": "Did you work on this change yourself? Then say so and stop: somebody else has to look at\n   it. If not, load it, and look at the change.\n   {history}",
+      "new": "Load it, and look at the change.\n   {history}"
     },
     {
       "label": "the text loads a version by a name that moves",
@@ -1011,6 +1011,96 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
       "old": "Checked by <your model>, an AI (chat {chat}), for the maintainer. No human has checked this.\n",
       "new": "Checked by {chat}.\n"
+    },
+    {
+      "label": "the run for a push hides behind the one for the pull request",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(run[\"workflow_id\"], run[\"event\"])",
+      "new": "run[\"workflow_id\"]"
+    },
+    {
+      "label": "a test that failed and was then skipped is a failure",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "ends[test] = {\"left out\"} if told[0] == {\"skipped\"} and tried & bad else tried",
+      "new": "ends[test] = tried"
+    },
+    {
+      "label": "a test that failed and was then skipped has passed without a word",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "ends[test] = {\"left out\"} if told[0] == {\"skipped\"} and tried & bad else tried",
+      "new": "ends[test] = told[0]"
+    },
+    {
+      "label": "every test that was skipped is a question",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "if told[0] == {\"skipped\"} and tried & bad else tried",
+      "new": "if told[0] == {\"skipped\"} else tried"
+    },
+    {
+      "label": "a failure in the same run is taken for a skipped one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "if told[0] == {\"skipped\"} and tried & bad else tried",
+      "new": "if tried & bad else tried"
+    },
+    {
+      "label": "a skipped test hides behind one that has to run again",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "for word, names in ((\"failed\", failed), (\"cancelled\", cancelled), (\"skipped\", skipped)):",
+      "new": "for word, names in ((\"failed\", failed), (\"skipped\", skipped), (\"cancelled\", cancelled)):"
+    },
+    {
+      "label": "the person is not asked about a skipped test",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if left:\n        return",
+      "new": "    if left and False:\n        return"
+    },
+    {
+      "label": "a skipped test stops the checks",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if disputed:\n        return {**out, \"now\": \"two chats disagree",
+      "new": "    if left:\n        return {**out, \"jobs\": [], \"now\": left}\n    if disputed:\n        return {**out, \"now\": \"two chats disagree"
+    },
+    {
+      "label": "a skipped test meets the rules",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(tests == \"ok\", \"the tests on GitHub",
+      "new": "(tests == \"ok\" or bool(left), \"the tests on GitHub"
+    },
+    {
+      "label": "who looks at a change does not hear of a short clone",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "look at the change.\n   {history}\n",
+      "new": "look at the change.\n"
+    },
+    {
+      "label": "who repairs does not hear of a short clone",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "Take its newest version.\n   {history}\n",
+      "new": "Take its newest version.\n"
+    },
+    {
+      "label": "a short clone stays short",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   git fetch --unshallow origin\n",
+      "new": "   git fetch origin\n"
+    },
+    {
+      "label": "nobody asks before the push whether it is still open",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   Before you push: is {url}/pull/{number} still open? Its branch can stay after a merge. Then the\n   push works, and nobody sees your work. Is it merged or closed? Do not push: stop, and tell me.\n",
+      "new": ""
+    },
+    {
+      "label": "nobody looks after the push whether it arrived",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   After the push, look again: is it still open, and does it show your commit? If not, tell me.\n",
+      "new": ""
+    },
+    {
+      "label": "another reference is named for what the pull request shows",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "git ls-remote origin refs/pull/{number}/head",
+      "new": "git ls-remote origin refs/pull/{number}/merge"
     }
   ]
 }
