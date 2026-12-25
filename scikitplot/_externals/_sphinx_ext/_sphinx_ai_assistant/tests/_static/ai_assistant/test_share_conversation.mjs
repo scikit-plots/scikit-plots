@@ -32,7 +32,8 @@ t('outer defaults to local Save file destination',outer.includes("var selectedDe
 // A real local save produced a file whose every timestamp, model field,
 // session id and page url was null.
 t('outer owns content preset',outer.includes("var contentPreset = _conversationPresetForDestination('download');"));
-t('local destinations default to complete provenance',src.includes("return (destination === 'download' || destination === 'local')") && src.includes("? 'complete' : 'standard';"));
+const presetFor=new Function('_staysOnDevice','return '+extract('_conversationPresetForDestination'))((0,eval)('('+extract('_staysOnDevice')+')'));
+t('only a copy that stays on the device begins with everything',['download','local','self_contained','global','a new one'].map(presetFor).join(),'complete,complete,standard,standard,standard');
 t('outer owns one result state',outer.includes('var resultState = null;'));
 t('page-memory managed artifact registry exists',src.includes('var _managedConversationArtifacts = [];'));
 t('Share sheet consumes page-memory artifact registry',outer.includes('var managedArtifacts = _managedConversationArtifacts;'));
@@ -65,7 +66,7 @@ t('granular timestamp control exists',outer.includes("['includeTimestamps','Time
 t('granular model control exists',outer.includes("['includeModel','Model and provider']"));
 t('granular ratings control exists',outer.includes("['includeRatings','Ratings and feedback']"));
 t('Advanced no longer owns a duplicate download path',outer.includes('Download current snapshot'),false);
-t('current snapshot uses content options before serializer',/function _currentSnapshot\(\)[\s\S]*_buildConversationSnapshot\(contentOptions\)/.test(outer));
+t('current snapshot uses content options before serializer',/function _currentSnapshot\(\)[\s\S]*_buildConversationSnapshot\(Object\.assign\(\{\}, contentOptions,/.test(outer));
 t('share preflight reviews canonical snapshot',/await _privacyPreflightReview\(snapshot/.test(outer));
 t('redacted review value becomes outbound snapshot',outer.includes('return reviewed.value;'));
 

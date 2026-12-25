@@ -3100,12 +3100,12 @@
         return _artifactNameSlug(heading);
     }
 
-    /** The question of this answer, slugified; while it is written, that is the last one. */
+    /** What was typed for this answer, slugified; while it is written, that is the last question. */
     function _artifactNameFromQuestion(root) {
         if (root && typeof root._asked === 'string') return _artifactNameSlug(root._asked);
         for (var i = _transcript.length - 1; i >= 0; i--) {
             var entry = _transcript[i];
-            if (entry && entry.role === 'user' && typeof entry.text === 'string') return _artifactNameSlug(entry.text);
+            if (entry && entry.role === 'user') return _artifactNameSlug(_splitQuestionWithAttachments(entry.text).question);
         }
         return '';
     }
@@ -10017,16 +10017,21 @@
             : '';
     }
 
-    /** What the reader wrote in a question. The text of attached files is never a part of it. */
+    /**
+     * A question as the panel shows it: the words that the reader marked on the
+     * page, and what they wrote. The text of attached files is never a part of it.
+     */
     function _questionWithoutFiles(entry) {
-        return _splitQuestionWithAttachments(entry && entry.text).question;
+        var items = (entry && entry.resources && entry.resources.items) || [];
+        return items.filter(function (item) { return item && item.sourceKind === 'marked'; }).map(_markedWords)
+            .concat(_splitQuestionWithAttachments(entry && entry.text).question).join('\n\n');
     }
 
-    /** Whether something went to the AI with a question, such as a file. A page of the site does not count. */
+    /** Whether a question had something that it does not show itself, such as a file. */
     function _hadAttachments(entry) {
         var items = (entry && entry.resources && entry.resources.items) || [];
-        return !!_splitQuestionWithAttachments(entry && entry.text).attachmentContext ||
-            items.some(function (item) { return item && item.kind !== 'page'; });
+        return items.length ? items.some(function (item) { return item && !_hasChip(item); })
+            : !!_splitQuestionWithAttachments(entry && entry.text).attachmentContext;
     }
 
     /** Return one transcript Q&A by rendered answer index. Error entries count for alignment. */
@@ -16710,7 +16715,7 @@
     /** A page or a marked text that goes, or went, with a question: a line with its name, which opens what goes of it. */
     function _pageChip(page) {
         var chip = document.createElement('span'), marked = page.sourceKind === 'marked';
-        var name = marked ? '\u201c' + page.name.slice(_MARKED_NAME.length).replace(/\.md$/, '') + '\u201d' : page.name;
+        var name = marked ? _markedWords(page) : page.name;
         chip.className = 'ai-assistant-panel-page-chip';
         var open = document.createElement('button');
         open.type = 'button';
@@ -16759,6 +16764,12 @@
             chip.appendChild(leave);
             row.appendChild(chip);
         });
+    }
+
+    /** The beginning of a marked text, in quotes. */
+    function _markedWords(item) {
+        return '\u201c' + item.name.slice(_MARKED_NAME.length).replace(/\.md$/, '')
+            .replace(/\u2215/g, '/').replace(/\u29f5/g, '\\') + '\u201d';
     }
 
     /** A page or a marked text is a line, everything else a card. */
@@ -18533,12 +18544,20 @@
             includeErrors: _flag('includeErrors', true),
             includePageTitle: _flag('includePageTitle', true),
             includeFileNames: _flag('includeFileNames', true),
+            // Not a box of the sheet: only a copy that stays on the device has
+            // the text of attached files.
+            includeFileText: _flag('includeFileText', false),
             includeSafeSourcePage: _flag('includeSafeSourcePage', true),
             // Share defaults deliberately omit the stable session identifier.
             // Local downloads preserve the historical complete export unless
             // the caller explicitly asks otherwise.
             includeSessionId: _flag('includeSessionId', !sharePolicy),
         };
+    }
+
+    /** A file and a preview are for the reader alone. Everything else goes to other people. */
+    function _staysOnDevice(destination) {
+        return destination === 'download' || destination === 'local';
     }
 
     /**
@@ -18553,8 +18572,7 @@
      * @returns {string} Preset name for :func:`_conversationContentPreset`.
      */
     function _conversationPresetForDestination(destination) {
-        return (destination === 'download' || destination === 'local')
-            ? 'complete' : 'standard';
+        return _staysOnDevice(destination) ? 'complete' : 'standard';
     }
 
     /** Resolve one named content preset into canonical snapshot options. */
@@ -18637,6 +18655,7 @@
         }).map(function (source, index) {
             var r = Object.assign({}, source || {});
             r.message_index = index;
+            if (r.role === 'user' && !opt.includeFileText) r.text = _questionWithoutFiles(r);
             if (!opt.includeTimestamps) {
                 r.ts = null;
                 r.ts_iso = null;
@@ -18717,7 +18736,8 @@
      */
     async function _saveConversationFile(fmt, contentOptions) {
         var meta = _getExportFormat(fmt);
-        var snapshot = meta && _buildConversationSnapshot(contentOptions || _conversationContentPreset('complete'));
+        var snapshot = meta && _buildConversationSnapshot(Object.assign({},
+            contentOptions || _conversationContentPreset('complete'), { includeFileText: true }));
         if (!snapshot) { showProblem('There is no conversation to save yet'); return null; }
         var conversationId = _getConversationId();
         var reviewed = await _privacyPreflightReview(snapshot, {
@@ -20136,7 +20156,7 @@
      * answerText : string
      *     Exact bubble text from _transcript.
      * questionText : string | null
-     *     Paired user question, or null.
+     *     The question as the panel shows it (_questionWithoutFiles), or null.
      * bubbleEl : HTMLElement | null
      *     Assistant bubble element; used to read data-raw markdown.
      * btn : HTMLElement | null
@@ -20157,7 +20177,7 @@
         var raw    = _bubbleRawText(bubbleEl, answerText);
         var cfg    = _cfg();
         var aiName = cfg.panelTitle || 'AI Assistant';
-        var pageUrl = ((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''));
+        var pageUrl = _sanitizePage(_pageUrl());
 
         // ── Resolve model attribution from transcript ─────────────────────────
         var modelLine = '';
@@ -20197,7 +20217,8 @@
             ? 'Q: ' + questionText + modelLine + '\n\nA: '
             : '';
         var payload = questionPart + raw + ratingLine;
-        if (pageUrl) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
+        // Not the place of a file on this computer.
+        if (/^https?:/i.test(pageUrl)) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
 
         // ── Flash button label (visual confirmation) ──────────────────────────
         function flash(label) {
@@ -20216,7 +20237,7 @@
 
         // Tier 1: Web Share API — native share sheet (mobile + modern desktop).
         if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-            navigator.share({ title: questionText || aiName, text: payload })
+            navigator.share({ title: (questionText || aiName).replace(/\s+/g, ' '), text: payload })
                 .then(function () { flash('Shared!'); })
                 .catch(function (err) {
                     // AbortError: the reader cancelled. Anything else: the browser refused.
@@ -20603,7 +20624,8 @@
      *
      * To ask again stands at the question, with its versions and *Edit*.
      *
-     * @param {{text: string, question: ?string, bubble: HTMLElement, answerIndex: number}} answer
+     * @param {{text: string, asked: ?object, bubble: HTMLElement, answerIndex: number}} answer
+     *     `asked` is the question in the transcript, or null.
      * @returns {HTMLElement}  The button, and its menu while it is open.
      */
     function _buildBubbleMore(answer) {
@@ -20650,10 +20672,10 @@
             var share = _answerMenuEntry(ICONS.shareAns, 'Share', 'Share this answer');
             share.title = 'Share Q & A \u2014 send question + answer to another app or clipboard';
             share.addEventListener('click', function () {
-                _shareAnswer(answer.text, answer.question, answer.bubble, share, answer.answerIndex);
+                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share, answer.answerIndex);
             });
             menu.appendChild(share);
-            _addBookmark(menu, answer.text, answer.question || '');
+            _addBookmark(menu, answer.text, answer.asked ? answer.asked.text : '');
             menu.setAttribute('data-open', 'true');
             toggle.setAttribute('aria-expanded', 'true');
             wrapper.appendChild(menu);
@@ -38482,6 +38504,10 @@
         globalUnavailable.className = 'ai-assistant-conv-share-session-note';
         globalUnavailable.style.display = 'none';
         body.appendChild(globalUnavailable);
+        var attachedNote = document.createElement('p');
+        attachedNote.className = 'ai-assistant-conv-share-subnote ai-assistant-conv-share-attached';
+        attachedNote.hidden = true;
+        body.appendChild(attachedNote);
 
         function _collapsible(titleText, suffix) {
             var wrap = document.createElement('div');
@@ -38679,7 +38705,7 @@
         });
 
         function _currentSnapshot() {
-            return _buildConversationSnapshot(contentOptions);
+            return _buildConversationSnapshot(Object.assign({}, contentOptions, { includeFileText: _staysOnDevice(selectedDestination) }));
         }
         function _currentMeta() { return _getExportFormat(selectedFmt) || liveFormats[0]; }
         function _serializedCurrent(snapshot) {
@@ -38698,6 +38724,9 @@
             }
             var content = meta.buildStr(snapshot) || '';
             var bytes = _utf8ByteLength(content);
+            attachedNote.hidden = !_contributionHadAttachments('conversation');
+            attachedNote.textContent = 'What was attached to a question, such as a file, is ' + (_staysOnDevice(selectedDestination)
+                ? 'in this copy.' : 'not in the link. If an answer quotes it, the quote is.');
             var questions = (snapshot.turns || []).length;
             summary.textContent = questions + (questions === 1 ? ' question · ' : ' questions · ') + _formatByteSize(bytes);
             advancedStats.textContent = meta.label + ' · ' + _formatByteSize(bytes) + ' · ' +
@@ -38812,7 +38841,9 @@
             return true;
         }
         Object.keys(destinationButtons).forEach(function (key) {
-            destinationButtons[key].addEventListener('click', function () { _selectDestination(key); });
+            destinationButtons[key].addEventListener('click', function () {
+                if (_selectDestination(key) && !attachedNote.hidden) _tellScreenReader(attachedNote.textContent);
+            });
         });
 
         function _addArtifact(artifact) {
@@ -39474,7 +39505,7 @@
         /** "Share a link…" was pressed: a link is chosen, a public one where the site can store it. */
         function _chooseLink() {
             _refreshGlobalAvailability();
-            if (selectedDestination === 'global' || selectedDestination === 'self_contained') return;
+            if (!_staysOnDevice(selectedDestination)) return;
             _selectDestination(destinationButtons.global.disabled ? 'self_contained' : 'global');
         }
 
@@ -45349,7 +45380,9 @@
         var section = heading ? heading.textContent.replace(/\s*[\u00b6#]\s*$/, '').replace(/\s+/g, ' ').trim() : '';
         var title = _currentContextPageTitle();
         var fence = (text.match(/`{3,}/g) || []).concat('``').sort().pop() + '`';
-        var start = text.replace(/\s+/g, ' ').trim();
+        // The words are kept in a name, and a name holds no slash: two letters
+        // that look the same stand in for them. See `_markedWords`.
+        var start = text.replace(/\s+/g, ' ').trim().replace(/\//g, '\u2215').replace(/\\/g, '\u29f5');
         return {
             range: range,
             name: _MARKED_NAME + (start.length > 60 ? start.slice(0, 60).trim() + '\u2026' : start.replace(/\.$/, '')) + '.md',
@@ -48101,7 +48134,7 @@
             var bubbleActivity = turnMeta && turnMeta.activity ? turnMeta.activity : null;
             _showAnswerEnd(bubble, text, _answerEndMark(turnMeta && (turnMeta.end || (bubbleActivity && bubbleActivity.end))));
             var asked = question || _questionOf(_transcript.length - 1);
-            bubble._asked = asked ? String(asked.text || '') : '';
+            bubble._asked = _splitQuestionWithAttachments(asked && asked.text).question;
             var bubbleChangedFiles = _finishCode(bubble, bubbleActivity);
             _appendChangedFileSummary(bubble, bubbleChangedFiles, bubbleActivity);
         } else if (role === 'user') {
@@ -48381,7 +48414,7 @@
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
             if (fbkFloat) actions.appendChild(fbkFloat);
 
-            actions.appendChild(_buildBubbleMore({ text: text, question: retryQ, bubble: bubble, answerIndex: answerIndex }));
+            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble, answerIndex: answerIndex }));
 
             body.appendChild(actions);
 

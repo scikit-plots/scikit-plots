@@ -30,6 +30,80 @@
    ]
   },
   {
+   "id": "share.link-leaves-files-out",
+   "title": "A public link never holds an attached file, and the sheet says so",
+   "kind": "edge",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "attach | text",
+    "fill | textbox: Your question | What color is it?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Share a link…",
+    "wait | 0.5",
+    "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
+    "see | text: What was attached to a question, such as a file, is not in the link.",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
+    "wait | 1.5",
+    "sent-text | share | What color is it?",
+    "not-sent-text | share | The whale in this file is blue.",
+    "not-sent-text | share | notes.txt",
+    "click | css: #ai-assistant-panel-conv-share-sheet [data-key=download]",
+    "see | text: What was attached to a question, such as a file, is in this copy."
+   ]
+  },
+  {
+   "id": "share.link-keeps-marked-words",
+   "title": "A question about marked text has the marked words in the link too",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "mark | css: article p >> nth=0",
+    "click | button: Ask about this",
+    "wait | 0.8",
+    "fill | textbox: Your question | Why is that so?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Share a link…",
+    "wait | 0.5",
+    "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
+    "not-see | css: .ai-assistant-conv-share-attached",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
+    "wait | 1.5",
+    "sent-text | share | “plot_roc draws one line per class”\\n\\nWhy is that so?",
+    "not-sent-text | share | The reader marked this on the page"
+   ]
+  },
+  {
+   "id": "share.nothing-attached",
+   "title": "Without an attached file the sheet does not speak of one",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is a ROC curve?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Share a link…",
+    "wait | 0.5",
+    "see | css: #ai-assistant-panel-conv-share-sheet [data-key=global][aria-pressed=true]",
+    "not-see | css: .ai-assistant-conv-share-attached"
+   ]
+  },
+  {
    "id": "share.shown-setting-is-used",
    "title": "The setting that is shown is the one that is used",
    "kind": "edge",

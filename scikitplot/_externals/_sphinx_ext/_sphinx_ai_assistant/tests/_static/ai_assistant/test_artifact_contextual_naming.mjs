@@ -14,11 +14,12 @@ function extract(n){const st=src.indexOf('function '+n+'(');if(st<0)throw new Er
   if(c==='/'&&x==='/'){l=true;i++;continue;} if(c==='/'&&x==='*'){bl=true;i++;continue;}
   if(c==='"'||c==="'"||c==='`'){q=c;continue;} if(c==='{'){d++;b=true;}else if(c==='}'&&--d===0&&b)return src.slice(st,i+1);}
  throw new Error('unterminated '+n);}
+const files = 'var _ATTACHMENT_MAX_TEXT_CHARS = 48000;' + src.slice(src.indexOf('    var _ATTACHMENT_CANONICAL_PREFIX ='), src.indexOf('    function _mergeAttachmentContexts('));
 function build(transcript){
   return new Function('_transcript','_ARTIFACT_NAME_MAX_CHARS','_ARTIFACT_NAME_RESERVED',
-    [extract('_artifactNameSlug'),extract('_artifactNameFromHeading'),
+    [files, extract('_artifactNameSlug'),extract('_artifactNameFromHeading'),
      extract('_artifactNameFromQuestion'),extract('_artifactContextualFilename'),
-     'return {slug:_artifactNameSlug, name:_artifactContextualFilename};'].join('\n'))(
+     'return {slug:_artifactNameSlug, name:_artifactContextualFilename, compose:_composeQuestionWithAttachments};'].join('\n'))(
     transcript, 48, /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i);
 }
 let n=0,f=0; const ok=(c,m)=>{c?n++:(f++,console.error('FAIL '+m));};
@@ -31,6 +32,9 @@ ok(/^[a-z0-9-]+\.py$/.test(one) && one.startsWith('generate-an-annoy-python-file
 ok(one.length <= 48 + 3,'name stays within the slug budget plus extension');
 ok(three !== one && /-3?\d\.py$/.test(three) === false || three.endsWith('-1.py'),'multi-block gets an index suffix');
 ok(!three.includes('--'),'suffix never produces a double dash');
+// A question with a file has more text for the AI. None of it is a name.
+b = build([{role:'user',text:b.compose('fix','Attachment: salary.txt (text/plain)\nPRIVATE')}]);
+ok(b.name(null,null,'python','py',0,1) === 'fix.py','the name comes from what was typed, not from an attached file');
 b = build([]);
 ok(b.name(null,null,'rst','rst',0,1)==='rst-snippet.rst','language fallback keeps the rst extension');
 ok(b.name(null,null,'','txt',0,1)==='snippet.txt','empty language still yields a name');

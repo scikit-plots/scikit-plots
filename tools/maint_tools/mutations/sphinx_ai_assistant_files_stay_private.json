@@ -34,14 +34,14 @@
     {
       "label": "the sheet speaks of a file when only a page went along",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "item && item.kind !== 'page'",
-      "new": "!!item"
+      "old": "items.some(function (item) { return item && !_hasChip(item); })",
+      "new": "items.some(function (item) { return !!item; })"
     },
     {
       "label": "a picture is not told",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            items.some(",
-      "new": "            [].some("
+      "old": "items.length ? items.some(",
+      "new": "items.length ? [].some("
     },
     {
       "label": "rated answers are not looked at",
