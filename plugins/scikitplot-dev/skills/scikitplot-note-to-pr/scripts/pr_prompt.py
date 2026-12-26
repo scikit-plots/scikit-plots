@@ -1929,7 +1929,7 @@ class Facts:
         return self.desk.policy["made_by"]
 
     def _field_names(self) -> str:
-        found = [f"`{name}` ({path}:{line})" for name, path, line in self.names]
+        found = [f"`{name}` (`{path}:{line}`)" for name, path, line in self.names]
         return _listed(found, self.limits["names"], ticks=False) or "the code defines none of them"
 
     def _field_needs(self) -> str:
@@ -2291,19 +2291,20 @@ def write_zip(root: Path, path: Path, files: Dict[str, bytes]) -> None:
 # ---------------------------------------------------------------------------
 # --check
 
-_PATH = re.compile(
-    r"(?<![\w./<>~-])((?:scikitplot|libs|docs|galleries|tools|plugins|upcoming_changes|maintenances|\.claude|\.github)/[\w./<>*()-]*[\w>*/)]"
-    r"|AGENTS\.md|MEMORY\.md|pyproject\.toml)"
-)
+_TOP = r"(?:scikitplot|libs|docs|galleries|tools|plugins|upcoming_changes|maintenances|\.claude|\.github)/"
+_PATH = re.compile(rf"(?<![\w./<>~-])({_TOP}[\w./<>*()-]*[\w>*/)]|AGENTS\.md|MEMORY\.md|pyproject\.toml)")
+#: A path with a space in it, perhaps with a line. Only its two marks say where it ends.
+_SPACED = re.compile(rf"`({_TOP}[^`\n]* [^`\n]*?)(?::\d+)?`")
 
 
 def missing_paths(text: str, root: Path) -> List[str]:
     """Return the paths a prompt names that do not exist and are not marked as ``(new)`` or ``(not here`` anywhere in it."""
     missing = []
-    for path in dict.fromkeys(_PATH.findall(text)):
+    rest = _SPACED.sub(lambda found: "" if os.path.exists(root / found.group(1)) else found.group(), text)
+    for path in dict.fromkeys(_PATH.findall(rest)):
         while path.endswith(")") and path.count(")") > path.count("("):
             path = path[:-1]
-        if not (set(path) & set("<>*") or (root / path).exists() or f"`{path}` (new)" in text or f"`{path}` (not here" in text):
+        if not (set(path) & set("<>*") or os.path.exists(root / path) or f"`{path}` (new)" in text or f"`{path}` (not here" in text):
             missing.append(path)
     return missing
 
