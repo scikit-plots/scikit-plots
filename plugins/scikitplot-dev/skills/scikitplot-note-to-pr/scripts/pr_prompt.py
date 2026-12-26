@@ -304,9 +304,11 @@ def parse_questions(text: str, place: str) -> Tuple[Group, ...]:
 
 #: The settings and the type of each.
 _POLICY = {
-    "format": int, "about": str, "repository": str, "made_by": str, "repaired_by": str, "ways": list, "sizes": list, "limits": dict,
-    "records": list, "import_names": dict, "repositories": dict,
+    "format": int, "about": str, "repository": str, "attribution": str, "made_by": str, "repaired_by": str, "ways": list, "sizes": list,
+    "limits": dict, "records": list, "import_names": dict, "repositories": dict,
 }
+#: What ``.claude/contributor-profile.md`` offers.
+_ATTRIBUTIONS = ("model-only", "full", "none")
 _LIMITS = (
     "places", "files", "names", "notes", "pages", "headings", "changes", "public_names", "with_code_kb",
 )
@@ -339,6 +341,8 @@ def parse_policy(text: str, place: str) -> Dict[str, Any]:
             raise TextError(place, line_of(key), f"unknown setting {key!r}")
     if policy["format"] != 1:
         raise TextError(place, line_of("format"), f"format {policy['format']!r} is newer than this program")
+    if policy["attribution"] not in _ATTRIBUTIONS:
+        raise TextError(place, line_of("attribution"), f"'attribution' has to be one of: {', '.join(_ATTRIBUTIONS)}")
     for key in _LIMITS:
         value = policy["limits"].get(key)
         if not isinstance(value, int) or isinstance(value, bool) or value < 1:
@@ -866,6 +870,7 @@ class Subject(NamedTuple):
 FIELDS = {
     "area": "the area of the note, such as scikitplot/corpus",
     "area_name": "its short name, such as corpus",
+    "attribution": "what a commit says about its writer (policy.json)",
     "branch": "* the branch name that everybody would choose",
     "changes": "the last merged pull requests of these files",
     "checks": "the commands of gates-by-path.md for these paths",
@@ -1124,7 +1129,7 @@ class Desk:
         end = "/" + (name if name.endswith(".md") else f"{name}.md")
         gone = [path for path in self.gone if f"/{path}".endswith(end)]
         if gone and not any(path.endswith(end) for path in self.by_path):
-            raise ValueError(f"no open note is at {gone[0]}: main has it no more, so it is solved, or it has another name there")
+            raise ValueError(f"no open note is at {gone[0]}: main has it no more, so it is solved, or it has another name there. Is the fault back? Then give the note a new file name")
         if name.startswith("upcoming_changes/"):
             name = name[len("upcoming_changes/"):]
             if name.endswith(".md") and f"upcoming_changes/{name}" not in self.broken:
@@ -1785,6 +1790,9 @@ class Facts:
 
     def _field_area_name(self) -> str:
         return self.part.name or self.subject.area.split("/")[-1]
+
+    def _field_attribution(self) -> str:
+        return self.desk.policy["attribution"]
 
     def _field_branch(self) -> str:
         area = re.sub(r"[^a-z0-9]+", "-", (self.note["area"].split("/", 1)[-1] or "repo").lower()).strip("-")
