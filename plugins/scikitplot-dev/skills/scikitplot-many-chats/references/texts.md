@@ -182,8 +182,8 @@ Give me your change as a patch file, and say which tests you could run. I bring 
 Your job: solve one task with one pull request.
 Task: {task}{outside}
 
-1. Load the newest {base}. Is the problem still there, and does no open pull request claim
-   it? If not, say so and stop.
+1. Load the newest {base}. Is the problem still there, and does no open pull request of a
+   member claim it? If not, say so and stop.
 2. Claim it before you work, with a draft pull request. Its description begins with:
    Made by: {chat}
    Claims: {claim}

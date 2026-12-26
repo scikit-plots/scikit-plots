@@ -112,10 +112,10 @@
       "new": "\"files\": files})"
     },
     {
-      "label": "a word that is no text is taken",
+      "label": "a word is taken for true or false",
       "file": "maintenances/_repo/_maintenance/tools/orient.py",
-      "old": "(*fields, *who.values())",
-      "new": "fields"
+      "old": "            and all(isinstance(one, bool) for one in who.values())\n",
+      "new": ""
     }
   ]
 }
