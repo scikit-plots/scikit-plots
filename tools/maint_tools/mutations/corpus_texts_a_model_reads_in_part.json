@@ -1,0 +1,108 @@
+{
+  "package": "corpus",
+  "with": [
+    "levenshtein",
+    "_distributions",
+    "lean",
+    "logging"
+  ],
+  "test_paths": [
+    "_embeddings/tests/test__embedding.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "nothing is checked",
+      "file": "_embeddings/_embedding.py",
+      "old": "        _unread.check(model, texts)\n",
+      "new": ""
+    },
+    {
+      "label": "a text of exactly the limit counts as too long",
+      "file": "_embeddings/_embedding.py",
+      "old": "if size > limit]",
+      "new": "if size >= limit]"
+    },
+    {
+      "label": "the warning comes again and again",
+      "file": "_embeddings/_embedding.py",
+      "old": "            if unread:\n                self._done = True\n",
+      "new": "            if unread:\n"
+    },
+    {
+      "label": "threads repeat the warning",
+      "file": "_embeddings/_embedding.py",
+      "old": "        with self._lock:\n            if self._done:\n                return\n            try:\n",
+      "new": "        with self._lock:\n            try:\n"
+    },
+    {
+      "label": "the model's own tokenizer is used",
+      "file": "_embeddings/_embedding.py",
+      "old": "copy.deepcopy(model.tokenizer)",
+      "new": "model.tokenizer"
+    },
+    {
+      "label": "the tokenizer is copied for every call",
+      "file": "_embeddings/_embedding.py",
+      "old": "                if self._tokenizer is None:\n",
+      "new": "                if True:\n"
+    },
+    {
+      "label": "the texts are cut before they are counted",
+      "file": "_embeddings/_embedding.py",
+      "old": "list(texts), truncation=False,",
+      "new": "list(texts), truncation=True,"
+    },
+    {
+      "label": "the tokenizer adds a warning of its own",
+      "file": "_embeddings/_embedding.py",
+      "old": ", padding=False, verbose=False\n",
+      "new": ", padding=False\n"
+    },
+    {
+      "label": "a failing count stops the embedding",
+      "file": "_embeddings/_embedding.py",
+      "old": "            except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure\n",
+      "new": "            except MemoryError as exc:\n"
+    },
+    {
+      "label": "a failing count is tried and reported each time",
+      "file": "_embeddings/_embedding.py",
+      "old": "so they still come.\n                self._done = True\n",
+      "new": "so they still come.\n"
+    },
+    {
+      "label": "a failing count is a warning",
+      "file": "_embeddings/_embedding.py",
+      "old": "                logger.info(\n                    \"EmbeddingEngine: the tokens of model",
+      "new": "                logger.warning(\n                    \"EmbeddingEngine: the tokens of model"
+    },
+    {
+      "label": "a limit that is not a whole number is used",
+      "file": "_embeddings/_embedding.py",
+      "old": "not isinstance(limit, int)",
+      "new": "limit is None"
+    },
+    {
+      "label": "a silent logger uses the warning up",
+      "file": "_embeddings/_embedding.py",
+      "old": "        if not logger.isEnabledFor(logging.WARNING):\n            return  #",
+      "new": "        if False:\n            return  #"
+    },
+    {
+      "label": "the number of all texts is wrong",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    len(sizes),\n",
+      "new": "                    len(unread),\n"
+    },
+    {
+      "label": "the longest text is wrong",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    max(unread),\n",
+      "new": "                    min(unread),\n"
+    }
+  ]
+}

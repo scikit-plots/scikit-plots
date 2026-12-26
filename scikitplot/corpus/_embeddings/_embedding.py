@@ -47,6 +47,7 @@ call time when not installed.
 
 from __future__ import annotations
 
+import copy
 import logging
 import pathlib
 import threading
@@ -376,6 +377,87 @@ def _l2_normalise_rows(matrix: npt.NDArray[np.floating]) -> npt.NDArray[np.float
 # ---------------------------------------------------------------------------
 
 
+class _UnreadTextNotice:
+    """Say once that a model reads only the beginning of some texts.
+
+    Parameters
+    ----------
+    model_name : str
+        The model, as the message names it.
+
+    Notes
+    -----
+    **User.** sentence-transformers cuts a text after ``max_seq_length``
+    tokens and says nothing: two texts that differ only after that get the
+    same vector.
+
+    **Developer.** Texts are counted with a copy of the model's tokenizer. A
+    fast tokenizer keeps "cut or do not cut" as state: counting with the
+    model's own one while another thread encodes gave wrong vectors, because
+    a text reached the model uncut. After the message nothing is counted.
+    """
+
+    def __init__(self, model_name: str) -> None:
+        self._model_name = model_name
+        self._tokenizer: Any = None
+        self._done = False
+        self._lock = threading.Lock()
+
+    def check(self, model: Any, texts: list[str]) -> None:
+        """Warn if ``model`` does not read all of ``texts`` to their end.
+
+        Parameters
+        ----------
+        model : SentenceTransformer
+            The loaded model. One without an integer ``max_seq_length`` (no
+            limit is known) is not checked.
+        texts : list of str
+            The texts as they are sent to the model.
+        """
+        limit = getattr(model, "max_seq_length", None)
+        if self._done or not isinstance(limit, int):
+            return
+        if not logger.isEnabledFor(logging.WARNING):
+            return  # nobody would see it now; a later call can still say it
+        with self._lock:
+            if self._done:
+                return
+            try:
+                if self._tokenizer is None:
+                    self._tokenizer = copy.deepcopy(model.tokenizer)
+                ids = self._tokenizer(
+                    list(texts), truncation=False, padding=False, verbose=False
+                )["input_ids"]
+                sizes = [len(tokens) for tokens in ids]
+            except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure
+                # The vectors do not depend on the count, so they still come.
+                self._done = True
+                logger.info(
+                    "EmbeddingEngine: the tokens of model %r cannot be counted"
+                    " (%s: %s); texts that it reads only in part are not"
+                    " reported.",
+                    self._model_name,
+                    type(exc).__name__,
+                    exc,
+                )
+                return
+            unread = [size for size in sizes if size > limit]
+            if unread:
+                self._done = True
+                logger.warning(
+                    "EmbeddingEngine: %d of %d texts are longer than the %d"
+                    " tokens that model %r reads (the longest has %d). The"
+                    " model does not see the rest of them. Make the chunks"
+                    " smaller, or use a model that reads more. This is said"
+                    " once for each engine.",
+                    len(unread),
+                    len(sizes),
+                    limit,
+                    self._model_name,
+                    max(unread),
+                )
+
+
 def _make_sentence_transformers_fn(
     model_name: str,
     batch_size: int,
@@ -422,6 +504,7 @@ def _make_sentence_transformers_fn(
     revision under the recorded one.
     """
     _model: list[Any] = []  # mutable container for lazy init
+    _unread = _UnreadTextNotice(model_name)
 
     def embed(texts: list[str]) -> npt.NDArray[np.float32]:
         """Embed texts with sentence-transformers, loading model on first call."""
@@ -446,6 +529,7 @@ def _make_sentence_transformers_fn(
             )
 
         model = _model[0]
+        _unread.check(model, texts)
         result = model.encode(
             texts,
             batch_size=batch_size,
@@ -619,6 +703,12 @@ class EmbeddingEngine:
     left as zero vectors rather than producing NaN. The normalisation guard in
     :class:`~scikitplot.corpus.similarity.RetrievalIndex` will warn if any zero
     vectors are detected at search time.
+
+    **Long texts:** A sentence-transformers model reads only the first
+    ``max_seq_length`` tokens of a text and drops the rest without a word. The
+    engine counts what it sends and logs one warning when a text is longer.
+    Vectors that come from the disk cache are not counted, because the model is
+    not loaded for them, and neither are the texts of the other backends.
 
     Examples
     --------

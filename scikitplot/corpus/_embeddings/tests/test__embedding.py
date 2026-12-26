@@ -452,6 +452,171 @@ class TestMakeSentenceTransformersFn:
 
 
 # ===========================================================================
+# Texts that a model reads only in part
+# ===========================================================================
+
+
+class _WordTokenizer:
+    """One token for each word, and two that frame the text."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.copies: list[_WordTokenizer] = []
+
+    def __deepcopy__(self, memo: dict) -> _WordTokenizer:
+        self.copies.append(_WordTokenizer())
+        return self.copies[-1]
+
+    def __call__(self, texts: list[str], **kwargs: Any) -> dict:
+        self.calls.append(kwargs)
+        return {"input_ids": [[0, *text.split(), 0] for text in texts]}
+
+
+class _ShortModel:
+    """A sentence-transformers model that reads 8 tokens."""
+
+    def __init__(self, limit: Any = 8, tokenizer: Any = None) -> None:
+        if limit != "missing":
+            self.max_seq_length = limit
+        self.tokenizer = _WordTokenizer() if tokenizer is None else tokenizer
+
+    def encode(self, texts: list[str], **kwargs: Any) -> np.ndarray:
+        read = [text.split()[:6] for text in texts]
+        return np.array([[len(words), 1.0] for words in read], dtype=np.float32)
+
+
+class TestTextsReadOnlyInPart:
+    """The engine says when a model does not see the end of a text."""
+
+    fits = "one two three four five six"
+    too_long = fits + " seven"
+
+    @pytest.fixture
+    def make(self, monkeypatch: pytest.MonkeyPatch):
+        """Return a maker of engines that load the given model."""
+
+        def make(model: Any, name: str = "short-model") -> EmbeddingEngine:
+            module = types.ModuleType("sentence_transformers")
+            module.SentenceTransformer = lambda *args, **kwargs: model
+            monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+            return EmbeddingEngine(model_name=name, enable_cache=False)
+
+        return make
+
+    @pytest.fixture
+    def said(self, captured_logger, caplog: pytest.LogCaptureFixture):
+        """Return the messages of the engine, as ``(level, text)``."""
+        with captured_logger(logging.DEBUG, logger):
+            yield lambda: [
+                (record.levelname, record.getMessage())
+                for record in caplog.records
+                if "tokens" in record.getMessage()
+            ]
+
+    def test_one_warning_with_the_numbers(self, make, said) -> None:
+        make(_ShortModel()).embed(["short", self.too_long + " eight", self.too_long])
+        ((level, text),) = said()
+        assert level == "WARNING"
+        assert "2 of 3 texts are longer than the 8 tokens" in text
+        assert "'short-model'" in text
+        assert "the longest has 10" in text
+
+    def test_a_text_of_exactly_the_limit_is_read_whole(self, make, said) -> None:
+        engine = make(_ShortModel())
+        engine.embed([self.fits])
+        assert said() == []
+        engine.embed([self.too_long])
+        assert len(said()) == 1
+
+    def test_it_is_said_once_for_each_engine(self, make, said) -> None:
+        model = _ShortModel()
+        engine = make(model)
+        for _ in range(3):
+            engine.embed([self.too_long])
+        assert len(said()) == 1
+        (counter,) = model.tokenizer.copies
+        assert len(counter.calls) == 1
+        make(_ShortModel()).embed([self.too_long])
+        assert len(said()) == 2
+
+    def test_threads_say_it_once(self, make, said) -> None:
+        engine = make(_ShortModel())
+        engine.embed([self.fits])
+        start = threading.Barrier(8)
+
+        def work() -> None:
+            start.wait()
+            engine.embed([self.too_long])
+
+        threads = [threading.Thread(target=work) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert len(said()) == 1
+
+    def test_a_silent_logger_does_not_use_the_warning_up(
+        self, make, captured_logger, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        model = _ShortModel()
+        engine = make(model)
+        with captured_logger(logging.ERROR, logger):
+            engine.embed([self.too_long])
+        assert model.tokenizer.copies == []
+        with captured_logger(logging.WARNING, logger):
+            engine.embed([self.too_long])
+        assert [record.levelname for record in caplog.records] == ["WARNING"]
+
+    @pytest.mark.parametrize(
+        ("text", "search_text", "messages"),
+        [("short", too_long, 1), (too_long, "short", 0), (too_long, None, 1)],
+    )
+    def test_the_text_that_is_sent_is_counted(
+        self, make, said, text: str, search_text: str | None, messages: int
+    ) -> None:
+        make(_ShortModel()).embed_documents([_Doc(text, normalized_text=search_text)])
+        assert len(said()) == messages
+
+    def test_the_tokenizer_of_the_model_is_left_alone(self, make) -> None:
+        # Its setting "cut or do not cut" is shared by all threads.
+        model = _ShortModel()
+        make(model).embed([self.too_long])
+        assert model.tokenizer.calls == []
+        (counter,) = model.tokenizer.copies
+        assert counter.calls == [
+            {"truncation": False, "padding": False, "verbose": False}
+        ]
+
+    @pytest.mark.parametrize("limit", ["missing", None, float("inf")])
+    def test_no_known_limit_no_warning(self, make, said, limit: Any) -> None:
+        model = _ShortModel(limit)
+        assert make(model).embed([self.too_long]).shape == (1, 2)
+        assert said() == []
+        assert model.tokenizer.copies == []
+
+    @pytest.mark.parametrize("tokenizer", ["no tokenizer", lambda texts, **kw: {}])
+    def test_the_vectors_come_when_counting_fails(
+        self, make, said, tokenizer: Any
+    ) -> None:
+        engine = make(_ShortModel(tokenizer=tokenizer))
+        for _ in range(2):
+            assert engine.embed([self.too_long]).shape == (1, 2)
+        ((level, text),) = said()
+        assert level == "INFO"
+        assert "'short-model' cannot be counted" in text
+
+    def test_the_vectors_are_those_of_the_model(self, make) -> None:
+        texts = ["short", self.fits, self.too_long]
+        np.testing.assert_array_equal(
+            make(_ShortModel()).embed(texts), _ShortModel().encode(texts)
+        )
+
+    def test_a_custom_provider_is_not_counted(self, said) -> None:
+        _make_custom_engine().embed([self.too_long * 100])
+        assert said() == []
+
+
+# ===========================================================================
 # _make_openai_fn
 # ===========================================================================
 
