@@ -4,6 +4,24 @@ Historical A00-A21 campaign material and the previously-live maintenance files
 are retained under `history/`. They may explain why code exists, but they do not
 establish current build/test status.
 
+## 2026-12-26 - the import loads NumPy and the compiled index only (#1503)
+
+- `_mixins/_vectors.py` imported scikit-learn at its top, so every
+  `import scikitplot.annoy` loaded it, SciPy and, with scikit-learn 1.3.2 and
+  1.5.2, pandas. The ledger note named `scikitplot.utils` and `_lib` as the
+  cause; the import chain showed that neither is imported by the index.
+- `_sklearn_validation()` imports it at the first call and keeps the result.
+  `_raise_if_not_built` imports `NotFittedError` when it raises it. Both name
+  scikit-learn and how to get it where it is missing; the type and the `name`
+  of the error stay those of the cause.
+- Measured after NumPy, 15 runs each, the middle one, on an installed Meson
+  build, Python 3.13, NumPy 2.4.6 and scikit-learn 1.10: 250 ms and 42 MiB
+  before, 48 ms and 9 MiB now.
+- Seen, not changed here: no query calls `_validate_query_matrix`; its calls
+  are commented out. So scikit-learn is needed today only for the error of an
+  index that is not built. `tests/test___init__.py` checks in fresh
+  interpreters what the import and an ordinary use load.
+
 ## 2026-11-29 - records refreshed after ten runtime changes
 
 Ten pull requests changed the runtime after the records were last refreshed
