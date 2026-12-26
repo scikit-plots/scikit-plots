@@ -22132,7 +22132,12 @@
 
             var edge = Math.min(12, Math.max(6, bodyRect.height * 0.03));
             var safeTop = bodyRect.top + edge;
-            var safeBottom = bodyRect.bottom - edge;
+            // The row with the microphone floats over the end of the body.
+            var speakRow = document.querySelector('.ai-assistant-panel-speak-row');
+            var bottom = speakRow && speakRow.offsetHeight
+                ? Math.min(bodyRect.bottom, speakRow.getBoundingClientRect().top)
+                : bodyRect.bottom;
+            var safeBottom = bottom - edge;
             var usableHeight = Math.max(1, safeBottom - safeTop);
 
             // We do not need the whole form visible to make the reveal useful;
@@ -37295,6 +37300,10 @@
                             } else {
                                 text.textContent = 'Status: NOT ACTIVE · the repository review is expired, deleted, or otherwise no longer manageable. Local tracking was cleared.';
                             }
+                        } else if (state === 'withdrawal_uncertain') {
+                            // It was merged and then withdrawn, and the service could not remove its text everywhere.
+                            title.textContent = 'Not confirmed';
+                            text.textContent = 'The withdrawal is not finished yet. “Check status” goes on with it.';
                         } else if (unconfirmed && res.status === 'outcome_unknown' && (reviewState === 'not-open' || (reviewState === 'unknown' && !lifecycle.reviewId))) {
                             learn(reviewState === 'not-open' ? 'not-open' : 'held');
                             return;

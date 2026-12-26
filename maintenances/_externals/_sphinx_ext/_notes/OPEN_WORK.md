@@ -36,18 +36,17 @@ Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/ca
 
 ## Repairs in the panel (audit of 2026-12-25)
 
-Each row is one pull request, in this order. The first three are about what a reader gives away: take them before row 3
+Each row is one pull request, in this order. The first two are about what a reader gives away: take them before row 3
 above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_changes/tools/maint_tools/`.
 
 | Note | In one line |
 |---|---|
 | `share-gives-the-private-rating-along.md` | **Share** below an answer copies the rating and its comment |
-| `the-service-keeps-a-file-that-an-older-page-sends.md` | a link made on an older version shows the text of a file |
 | `the-privacy-question-comes-when-nothing-private-goes-out.md` | it asks about an address that the page prints, and about a file that stays here |
 | `the-more-menu-reaches-behind-the-input-area.md` | *Listen*, *Share* and *Bookmark* cannot be reached |
 | `a-fresh-installation-answers-with-test-words.md` | a new site answers "Stub echo", with a wrong warning |
 | `the-command-for-ollama-misses-two-things.md` | not for a page from the disk, and a long page is cut without a word |
-| `small-words-are-too-pale.md` | eleven texts below 4.5 to 1 |
+| `small-words-are-too-pale.md` | sixteen texts below 4.5 to 1, half of them in **Endpoint Configuration** |
 | `a-public-link-shows-raw-text.md` | no tables, no code. The maintainer has a picture of the new page and has not decided yet |
 | `a-saved-conversation-shows-what-was-written-for-the-ai.md` | words for the AI stand in the reader's question |
 | `a-preview-of-yaml-closes-at-once.md` | the sheet says "ready", and nothing is there |

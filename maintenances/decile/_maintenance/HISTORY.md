@@ -31,3 +31,12 @@ never modified in practice (`_check_input` returns a copy), so results are
 unchanged. Tested against a built install (the package imports the compiled
 `scikitplot._lib`): 191 passed. `decile_plotting_scope_defaults.json`
 (`"against": "installed"`, PR 1246): 2 of 2 killed.
+
+## 2026-12-26 — `print_labels` explains the columns of the table (PR 1499)
+
+Closed `upcoming_changes/scikitplot/decile/explained-names-are-not-in-the-table.md`.
+The text is written by hand and kept three names that the table does not have.
+It now has one line for each of the 20 columns, in their order, and
+`TestPrintLabels` compares it with a table. The columns keep their names. Two
+gallery notebooks (`kds_notebook`, `plot_kds_report_notebook`) show the old text
+in their saved output until they are run again.

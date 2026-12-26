@@ -199,7 +199,8 @@ _PRESS_AREA = """(button, [width, height]) => {
 }"""
 #: Texts of some elements with less contrast than WCAG 2.2, 1.4.3 asks for. The
 #: grounds are painted over each other as the browser does it, opacity included;
-#: a control that cannot be used is left out, as the rule says.
+#: a control that cannot be used is left out, as the rule says. So is what a screen
+#: reader skips inside of an element, mostly signs; a case that names it means it.
 _FAINT = """all => all.map(root => {
   const brush = Object.assign(document.createElement('canvas'), {width: 1, height: 1})
     .getContext('2d', {willReadFrequently: true});
@@ -212,7 +213,8 @@ _FAINT = """all => all.map(root => {
   const faint = new Set(), texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const text = texts.currentNode.data.trim(), box = texts.currentNode.parentElement;
-    if (!text || box.closest(':disabled,[aria-disabled="true"],[aria-hidden="true"]')
+    const quiet = box.closest('[aria-hidden="true"]');
+    if (!text || box.closest(':disabled,[aria-disabled="true"]') || (quiet && quiet !== root && root.contains(quiet))
         || !box.checkVisibility({opacityProperty: true, visibilityProperty: true})) continue;
     const line = []; for (let e = box; e; e = e.parentElement) line.unshift(getComputedStyle(e));
     const ground = line.reduce((under, style) => paint(style.backgroundColor, under), [255, 255, 255]);

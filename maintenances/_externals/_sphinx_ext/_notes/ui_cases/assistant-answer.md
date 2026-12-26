@@ -1065,7 +1065,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.small-words-can-be-read</code> (edge) The time below a question and the words after a rating stand out from their ground</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/small-words-are-too-pale.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1076,7 +1076,106 @@ On learn the second press comes too late to be sent; the same code runs there.
 7. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
 8. Wait 0.6 s
 9. → every text in `.ai-assistant-panel-bubble-time` stands out from its ground (contrast 4.5, large text 3)
-10. → every text in `.ai-assistant-panel-feedback-thanks` stands out from its ground (contrast 4.5, large text 3)
+10. → every text in `.ai-assistant-fbk-quick-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+11. → every text in `.ai-assistant-panel-feedback-thanks` stands out from its ground (contrast 4.5, large text 3)
+12. Press `.ai-assistant-fbk-quick-btn[data-value='-1'] >> nth=0`
+13. Wait 0.6 s
+14. → every text in `.ai-assistant-fbk-quick-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>answer.small-words-can-be-read-in-dark</code> (edge) The time below a question and the words after a rating stand out from their ground, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. Type into the textbox **Your question**: `What is an axis?`
+8. Press the key `Enter`
+9. Wait 2 s
+10. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
+11. Wait 0.6 s
+12. → every text in `.ai-assistant-panel-bubble-time` stands out from its ground (contrast 4.5, large text 3)
+13. → every text in `.ai-assistant-fbk-quick-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+14. → every text in `.ai-assistant-panel-feedback-thanks` stands out from its ground (contrast 4.5, large text 3)
+15. Press `.ai-assistant-fbk-quick-btn[data-value='-1'] >> nth=0`
+16. Wait 0.6 s
+17. → every text in `.ai-assistant-fbk-quick-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>answer.number-beside-a-face-can-be-read</code> (edge) The number beside a chosen face stands out from the face's colour</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Press `.ai-assistant-panel-feedback-btn[data-value='-1']`
+11. Wait 0.3 s
+12. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+13. Put the mouse pointer on the textbox **Your question** and leave it there
+14. Wait 0.3 s
+15. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+16. Press `.ai-assistant-panel-feedback-btn[data-value='3']`
+17. Wait 0.3 s
+18. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+19. Put the mouse pointer on the textbox **Your question** and leave it there
+20. Wait 0.3 s
+21. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+22. Press `.ai-assistant-panel-feedback-btn[data-value='4']`
+23. Wait 0.3 s
+24. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+25. Put the mouse pointer on the textbox **Your question** and leave it there
+26. Wait 0.3 s
+27. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>answer.number-beside-a-face-can-be-read-in-dark</code> (edge) The number beside a chosen face stands out from the face's colour, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. Type into the textbox **Your question**: `What is an axis?`
+8. Press the key `Enter`
+9. Wait 2 s
+10. Press the button **Feedback options**
+11. Press the button **Show detailed feedback form**
+12. Wait 0.8 s
+13. Press `.ai-assistant-panel-feedback-btn[data-value='-1']`
+14. Wait 0.3 s
+15. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+16. Put the mouse pointer on the textbox **Your question** and leave it there
+17. Wait 0.3 s
+18. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+19. Press `.ai-assistant-panel-feedback-btn[data-value='3']`
+20. Wait 0.3 s
+21. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+22. Put the mouse pointer on the textbox **Your question** and leave it there
+23. Wait 0.3 s
+24. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+25. Press `.ai-assistant-panel-feedback-btn[data-value='4']`
+26. Wait 0.3 s
+27. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
+28. Put the mouse pointer on the textbox **Your question** and leave it there
+29. Wait 0.3 s
+30. → every text in `.ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score` stands out from its ground (contrast 4.5, large text 3)
 
 </details>
 

@@ -3,6 +3,7 @@ title: "Public API spells 'score cutoff' 2 ways (score_cutoff, threshold)"
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `threshold` be the one name for the lowest score that counts, in place of `score_cutoff`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

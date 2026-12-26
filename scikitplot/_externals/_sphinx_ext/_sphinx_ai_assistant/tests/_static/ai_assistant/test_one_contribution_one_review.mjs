@@ -626,6 +626,15 @@ for (const [what, status] of [['declined', 'closed'], ['accepted', 'merged']]) {
   t('a card of something withdrawn has that as its title and says no more that it is in review', !/IN REVIEW/.test(page.card()) && /^Withdrawn/.test(page.card()) && same(service.states(), ['closed']), page.card());
 }
 {
+  // It was merged and then withdrawn, and the repository did not remove the text everywhere.
+  const [service, page] = begin();
+  await page.start(); const [row] = service.receipts.values(); row.state = 'withdrawal_uncertain';
+  await page.press('\u21bb Check status');
+  t('a withdrawal that is not finished is told, and the receipt stays', /^Not confirmedThe withdrawal is not finished yet/.test(page.card()) && page.receipts().length === 1 && !!page.button('Delete pending / withdraw training use'), page.card());
+  row.state = 'withdrawn'; await page.press('\u21bb Check status');
+  t('and so is its end', /WITHDRAWN/.test(page.card()) && !/Accepted/.test(page.card()) && page.receipts().length === 0, page.card());
+}
+{
   // Receipts of a page before 2026-12-25 have other names. They are not looked for (contributions.md).
   const [service, page] = begin();
   await page.start();

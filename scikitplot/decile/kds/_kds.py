@@ -107,27 +107,30 @@ def print_labels(**kwargs):
       >>> kds.print_labels()
 
     """
+    # One line for each column of decile_table, in its order. TestPrintLabels
+    # compares the names with a table.
     print(
         "LABELS INFO:\n\n",
+        "decile           : Number of the decile, 1 has the highest probabilities\n",
         "prob_min         : Minimum probability in a particular decile\n",
-        "prob_max         : Minimum probability in a particular decile\n",
+        "prob_max         : Maximum probability in a particular decile\n",
         "prob_avg         : Average probability in a particular decile\n",
-        "cnt_events       : Count of events in a particular decile\n",
+        "cnt_cust         : Count of customers in a particular decile\n",
         "cnt_resp         : Count of responders in a particular decile\n",
         "cnt_non_resp     : Count of non-responders in a particular decile\n",
-        "cnt_resp_rndm    : Count of responders if events assigned randomly in a particular decile\n",
+        "cnt_resp_rndm    : Count of responders if customers assigned randomly in a particular decile\n",
         "cnt_resp_wiz     : Count of best possible responders in a particular decile\n",
         "resp_rate        : Response Rate in a particular decile [(cnt_resp/cnt_cust)*100]\n",
-        "cum_events       : Cumulative sum of events decile-wise \n",
+        "cum_cust         : Cumulative sum of customers decile-wise \n",
         "cum_resp         : Cumulative sum of responders decile-wise \n",
         "cum_resp_wiz     : Cumulative sum of best possible responders decile-wise \n",
         "cum_non_resp     : Cumulative sum of non-responders decile-wise \n",
-        "cum_events_pct   : Cumulative sum of percentages of events decile-wise \n",
+        "cum_cust_pct     : Cumulative sum of percentages of customers decile-wise \n",
         "cum_resp_pct     : Cumulative sum of percentages of responders decile-wise \n",
         "cum_resp_pct_wiz : Cumulative sum of percentages of best possible responders decile-wise \n",
         "cum_non_resp_pct : Cumulative sum of percentages of non-responders decile-wise \n",
         "KS               : KS Statistic decile-wise \n",
-        "lift             : Cumuative Lift Value decile-wise",
+        "lift             : Cumulative Lift Value decile-wise",
     )
 
 
