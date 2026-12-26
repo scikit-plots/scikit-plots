@@ -560,6 +560,74 @@
     "click | button: Copy Share endpoint",
     "says | css: .ai-assistant-notifications | Not copied: your browser did not allow it."
    ]
+  },
+  {
+   "id": "endpoints.display-can-be-read-under-the-mouse",
+   "title": "Simple and Advanced can be read while the mouse is on them",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "point | css: .ai-assistant-panel-ep-mode-btn--active >> nth=0",
+    "wait | 0.4",
+    "readable | css: .ai-assistant-panel-ep-mode-btn",
+    "point | css: .ai-assistant-panel-ep-mode-btn:not(.ai-assistant-panel-ep-mode-btn--active) >> nth=0",
+    "wait | 0.4",
+    "readable | css: .ai-assistant-panel-ep-mode-btn"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "endpoints.display-can-be-read-in-dark",
+   "title": "Simple and Advanced can be read while the mouse is on them, in dark mode",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Color mode",
+    "click | button: Dark",
+    "wait | 0.6",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "point | css: .ai-assistant-panel-ep-mode-btn--active >> nth=0",
+    "wait | 0.4",
+    "readable | css: .ai-assistant-panel-ep-mode-btn",
+    "point | css: .ai-assistant-panel-ep-mode-btn:not(.ai-assistant-panel-ep-mode-btn--active) >> nth=0",
+    "wait | 0.4",
+    "readable | css: .ai-assistant-panel-ep-mode-btn"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "endpoints.small-words-can-be-read",
+   "title": "Every word of the list of endpoints stands out from its ground",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/small-words-are-too-pale.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "readable | css: #ai-assistant-panel-ep-sheet"
+   ],
+   "windows": [
+    "desktop"
+   ]
   }
  ]
 }

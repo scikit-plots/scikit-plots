@@ -728,6 +728,31 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 
 </details>
 
+<details><summary><code>panel.space-can-be-read</code> (edge) The key in the hint for speaking stands out from its ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → every text in `.ai-assistant-mic-shortcut-kbd` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>panel.space-can-be-read-in-dark</code> (edge) The key in the hint for speaking stands out from its ground, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. → every text in `.ai-assistant-mic-shortcut-kbd` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
 <details><summary><code>panel.leave-while-answering</code> (failure) Leaving the page during an answer is not reported as a network failure</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model

@@ -949,6 +949,37 @@
     "sent | chat | 1",
     "see | css: .ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']"
    ]
+  },
+  {
+   "id": "panel.space-can-be-read",
+   "title": "The key in the hint for speaking stands out from its ground",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "readable | css: .ai-assistant-mic-shortcut-kbd"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.space-can-be-read-in-dark",
+   "title": "The key in the hint for speaking stands out from its ground, in dark mode",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Color mode",
+    "click | button: Dark",
+    "wait | 0.6",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "readable | css: .ai-assistant-mic-shortcut-kbd"
+   ],
+   "windows": [
+    "desktop"
+   ]
   }
  ]
 }

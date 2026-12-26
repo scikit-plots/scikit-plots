@@ -10,6 +10,7 @@
  * ours writes data-bs-theme. The --pst-* colours change by themselves, so a
  * [data-theme="dark"] rule is needed only where the light rule writes a fixed colour.
  * Text on --pst-color-primary or -danger is --pst-color-primary-text or -danger-text.
+ * Small text in such a color is --ai-assistant-main-text, -good-text or -bad-text.
  * Only .ai-assistant-* selectors are defined here.
  */
 
@@ -426,6 +427,26 @@
 
     display: none;          /* JS sets display:flex when open */
     flex-direction: column;
+
+    /* Small text in a color of the theme. That color alone has less than 4.5 to 1 on a
+       part of the grounds of the panel (3.7 on a tinted one), so some of the text color
+       goes in: a word gets darker in light mode and lighter in dark mode, and keeps its
+       hue. An `opacity` on small text does the opposite. */
+    --ai-assistant-main-text: color-mix(
+        in srgb,
+        var(--pst-color-primary, var(--color-brand-primary, #2980b9)) 60%,
+        var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a))
+    );
+    --ai-assistant-good-text: color-mix(
+        in srgb,
+        var(--pst-color-success, #16a34a) 60%,
+        var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a))
+    );
+    --ai-assistant-bad-text: color-mix(
+        in srgb,
+        var(--pst-color-danger, var(--color-problematic, #dc2626)) 60%,
+        var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a))
+    );
 
     background-color: var(
         --pst-color-surface,
@@ -2228,7 +2249,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     line-height: 1.2;
     font-variant-numeric: tabular-nums; /* fixed-width digits — no layout jitter */
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
-    opacity: 0.70;
     -webkit-user-select: none;
     user-select: none;
     cursor: default;
@@ -2810,6 +2830,17 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     display: inline;
 }
 
+/* The number has a ground of its own: the grounds of the faces go from light to dark,
+   and no single color of text can be read on all of them. The margins take back the
+   width of the ground: a row of eight faces has no room for more. */
+.ai-assistant-panel-feedback-btn .ai-fbk-score {
+    margin: 0 -0.26rem 0 -0.1rem;
+    padding: 0.12rem 0.18rem;
+    border-radius: 999px;
+    background: var(--pst-color-surface, var(--color-background-primary, #fff));
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
+}
+
 /* ── Generic selected fallback (any value without a specific rule below) ──── */
 .ai-assistant-panel-feedback-btn[aria-pressed="true"] {
     background: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
@@ -2944,7 +2975,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 .ai-assistant-panel-feedback-thanks {
     margin: 0.4rem 0 0;
     font-size: 0.8rem;
-    color: var(--pst-color-success, #2e7d32);
+    color: var(--ai-assistant-good-text);
 }
 
 /* "Edit feedback" inline link shown after any feedback submission.
@@ -6601,7 +6632,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     font: inherit;
     font-size: 0.62rem;
     line-height: 1.25;
-    opacity: 0.72;
 }
 
 /* ─── Loading and empty states ───────────────────────────────────────────── */
@@ -7600,13 +7630,13 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-filter-chip--active {
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background: rgba(41, 128, 185, 0.09);
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+    color: var(--ai-assistant-main-text);
 }
 
 .ai-assistant-panel-filter-chip--active:hover {
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background: rgba(41, 128, 185, 0.15);
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+    color: var(--ai-assistant-main-text);
 }
 
 .ai-assistant-panel-filter-chip:focus                { outline: none; }
@@ -7632,8 +7662,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 
 .ai-assistant-panel-filter-page-info {
     font-size: 0.72rem;
-    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #888));
-    opacity: 0.75;
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6a737d));
     line-height: 1;
 }
 
@@ -8609,7 +8638,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-conv-share-format-btn[aria-selected="true"] {
     background: rgba(9, 105, 218, 0.1);
     border-color: rgba(9, 105, 218, 0.22);
-    color: var(--color-accent, #0969da);
+    color: var(--ai-assistant-main-text);
 }
 
 .ai-assistant-conv-share-format-btn:focus-visible {
@@ -8624,7 +8653,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 [data-theme="dark"] .ai-assistant-conv-share-format-btn[aria-selected="true"] {
     background: rgba(88, 166, 255, 0.06);
     border-color: rgba(88, 166, 255, 0.26);
-    color: var(--pst-color-primary, #58a6ff);
+    color: var(--ai-assistant-main-text);
 }
 
 .ai-assistant-conv-share-format-icon {
@@ -8835,11 +8864,9 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-conv-share-session-note {
     margin: 0;
     font-size: 0.74rem;
-    color: var(--color-foreground-muted, #8c959f);
+    color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
     line-height: 1.45;
 }
-
-[data-theme="dark"] .ai-assistant-conv-share-session-note { color: var(--pst-color-text-muted, #6e7681); }
 
 /* ── Action row (Create share link button) ───────────────────────────────── */
 
@@ -8984,7 +9011,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 
 /* Dark-mode badge overrides */
 [data-theme="dark"] .ai-assistant-conv-share-fmt-badge {
-    color: #8b949e;
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #c9d1d9));
     background-color: rgba(139, 148, 158, 0.12);
     border-color: rgba(139, 148, 158, 0.2);
 }
@@ -8996,13 +9023,13 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 }
 
 [data-theme="dark"] .ai-assistant-conv-share-fmt-html {
-    color: #58a6ff;
+    color: var(--ai-assistant-main-text);
     background-color: rgba(88, 166, 255, 0.1);
     border-color: rgba(88, 166, 255, 0.25);
 }
 
 [data-theme="dark"] .ai-assistant-conv-share-fmt-txt {
-    color: #8b949e;
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #c9d1d9));
     background-color: rgba(139, 148, 158, 0.1);
     border-color: rgba(139, 148, 158, 0.22);
 }
@@ -9691,12 +9718,12 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     white-space: nowrap;
 }
 
-.ai-assistant-panel-ep-mode-btn:hover {
+.ai-assistant-panel-ep-mode-btn:not(.ai-assistant-panel-ep-mode-btn--active):hover {
     border-color: var(
         --pst-color-primary,
         var(--color-brand-primary, #2563eb)
     );
-    color: var(--pst-color-primary, var(--color-brand-primary, #2563eb));
+    color: var(--ai-assistant-main-text);
 }
 
 .ai-assistant-panel-ep-mode-btn--active {
@@ -12390,12 +12417,12 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
 }
 /* Pressed states — sentiment colours */
 .ai-assistant-fbk-quick-btn[data-sentiment="positive"][aria-pressed="true"] {
-    color: #16a34a;
+    color: var(--ai-assistant-good-text);
     background-color: rgba(34, 197, 94, 0.12);
     padding: 0 0.3rem;
 }
 .ai-assistant-fbk-quick-btn[data-sentiment="negative"][aria-pressed="true"] {
-    color: #dc2626;
+    color: var(--ai-assistant-bad-text);
     background-color: rgba(239, 68, 68, 0.10);
     padding: 0 0.3rem;
 }
@@ -13379,7 +13406,7 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
     background: color-mix(
         in srgb, var(--pst-color-primary, #2980b9) 6%, transparent
     );
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+    color: var(--ai-assistant-main-text);
     font: inherit;
     font-size: 0.72rem;
     font-weight: 500;
@@ -13571,7 +13598,7 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
     background: none;
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--pst-color-link, var(--color-brand-content, #0d6efd));
+    color: var(--ai-assistant-main-text);
     cursor: pointer;
 }
 .ai-assistant-panel-own-key-toggle:hover { text-decoration: underline; }
