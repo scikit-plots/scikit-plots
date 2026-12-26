@@ -79,32 +79,32 @@
     {
       "label": "everybody holds an area",
       "file": "tools/maint_tools/ui_audit.py",
-      "old": "if match and pull.get(\"author_association\", MEMBERS[0]) in MEMBERS:",
+      "old": "if match and pull.get(\"member\", True):",
       "new": "if match:"
     },
     {
       "label": "a list that does not say who opened it holds nothing",
       "file": "tools/maint_tools/ui_audit.py",
-      "old": "pull.get(\"author_association\", MEMBERS[0])",
-      "new": "pull.get(\"author_association\")"
+      "old": "pull.get(\"member\", True)",
+      "new": "pull.get(\"member\")"
     },
     {
-      "label": "a contributor holds an area",
+      "label": "GitHub's answer does not say who opened it",
       "file": "tools/maint_tools/ui_audit.py",
-      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
-      "new": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\", \"CONTRIBUTOR\")"
+      "old": ", \"member\": by_member(one, repository)}",
+      "new": "}"
     },
     {
-      "label": "a collaborator holds nothing",
+      "label": "where the branch is, is not asked",
       "file": "tools/maint_tools/ui_audit.py",
-      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
-      "new": "MEMBERS = (\"OWNER\", \"MEMBER\")"
+      "old": "author_association, user, head}\"],",
+      "new": "author_association, user}\"],"
     },
     {
-      "label": "GitHub is not asked who opened it",
+      "label": "another repository is asked about",
       "file": "tools/maint_tools/ui_audit.py",
-      "old": "{number, title, author_association}\"],",
-      "new": "{number, title}\"],"
+      "old": "by_member(one, repository)",
+      "new": "by_member(one, \"scikit-plots/scikit-plots\")"
     }
   ]
 }
