@@ -3,6 +3,7 @@ title: "The scikit-learn requirement opts into pre-releases and names a floor th
 status: open
 kind: "packaging"
 area: "build/dependencies"
+decision: "Which is the oldest scikit-learn that we promise: 1.6, 1.4.2 or 1.3.0?"
 discovered_during: "PR 1084: CI of PR 1070 installed scikit-learn 1.10.0rc1 (2026-12-04)"
 release_note: "required"
 towncrier_section: "unknown"

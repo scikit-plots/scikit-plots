@@ -3,6 +3,7 @@ title: "Public API spells 'language' 3 ways (default_language, lang, language)"
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `language` be the one name for a language, in place of `lang` and `default_language`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"
