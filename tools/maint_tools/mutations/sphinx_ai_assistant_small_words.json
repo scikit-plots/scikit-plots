@@ -1,0 +1,101 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_small_words"
+  ],
+  "mutations": [
+    {
+      "label": "the theme's own color again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "var(--pst-color-primary, var(--color-brand-primary, #2980b9)) 60%,\n        var(--pst-color-text-base",
+      "new": "var(--pst-color-primary, var(--color-brand-primary, #2980b9)) 90%,\n        var(--pst-color-text-base"
+    },
+    {
+      "label": "green without the text color",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "var(--pst-color-success, #16a34a) 60%",
+      "new": "var(--pst-color-success, #16a34a) 95%"
+    },
+    {
+      "label": "a dark green where the theme has none",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "var(--pst-color-success, #16a34a) 60%",
+      "new": "var(--pst-color-success, #1b5e20) 60%"
+    },
+    {
+      "label": "red without the text color",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "var(--pst-color-danger, var(--color-problematic, #dc2626)) 60%",
+      "new": "var(--pst-color-danger, var(--color-problematic, #dc2626)) 95%"
+    },
+    {
+      "label": "the time is transparent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-bubble-time {\n",
+      "new": ".ai-assistant-panel-bubble-time {\n    opacity: 0.70;\n"
+    },
+    {
+      "label": "Space is transparent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "\n.ai-assistant-mic-shortcut-kbd {\n",
+      "new": "\n.ai-assistant-mic-shortcut-kbd {\n    opacity: 0.72;\n"
+    },
+    {
+      "label": "the page of the list is transparent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "\n.ai-assistant-panel-filter-page-info {\n",
+      "new": "\n.ai-assistant-panel-filter-page-info {\n    opacity: 0.75;\n"
+    },
+    {
+      "label": "the number of a face has no ground",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    padding: 0.12rem 0.18rem;\n    border-radius: 999px;\n    background: var(--pst-color-surface, var(--color-background-primary, #fff));\n",
+      "new": "    padding: 0.12rem 0.18rem;\n    border-radius: 999px;\n"
+    },
+    {
+      "label": "the ground of the number is wider",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    margin: 0 -0.26rem 0 -0.1rem;\n    padding: 0.12rem 0.18rem;",
+      "new": "    margin: 0 -0.26rem 0 -0.1rem;\n    padding: 0.12rem 0.28rem;"
+    },
+    {
+      "label": "a fixed grey for the notes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    font-size: 0.74rem;\n    color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));",
+      "new": "    font-size: 0.74rem;\n    color: var(--color-foreground-muted, #8c959f);"
+    },
+    {
+      "label": "the mouse takes the text of the chosen one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-ep-mode-btn:not(.ai-assistant-panel-ep-mode-btn--active):hover {",
+      "new": ".ai-assistant-panel-ep-mode-btn:hover {"
+    },
+    {
+      "label": "a fixed blue for the format, in dark",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "[data-theme=\"dark\"] .ai-assistant-conv-share-fmt-html {\n    color: var(--ai-assistant-main-text);",
+      "new": "[data-theme=\"dark\"] .ai-assistant-conv-share-fmt-html {\n    color: #58a6ff;"
+    },
+    {
+      "label": "a fixed blue for the chosen format",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    border-color: rgba(9, 105, 218, 0.22);\n    color: var(--ai-assistant-main-text);",
+      "new": "    border-color: rgba(9, 105, 218, 0.22);\n    color: var(--color-accent, #0969da);"
+    },
+    {
+      "label": "the main color on Add model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-custom-new-btn:hover:not(:disabled) {\n",
+      "new": ".ai-assistant-panel-custom-new-btn:hover:not(:disabled) {\n    color: var(--pst-color-primary, #2980b9);\n"
+    }
+  ]
+}

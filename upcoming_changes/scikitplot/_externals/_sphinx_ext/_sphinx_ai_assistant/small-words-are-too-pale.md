@@ -3,7 +3,7 @@ title: "_sphinx_ai_assistant: Small words are too pale to read"
 status: open
 kind: "bug"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
-discovered_during: "UI audit: assistant-answer"
+discovered_during: "UI audit: assistant-answer; the repair of the first eleven texts (#1488)"
 release_note: "required"
 towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_assistant"
 towncrier_type: "fix"
@@ -14,35 +14,42 @@ towncrier_fragment: ""
 
 ## Summary
 
-Small words of the panel stand out too little from their ground, in light and in dark. One button becomes unreadable while the mouse is on it.
+Sixteen small words of the panel stand out too little from their ground, half of them in **Endpoint Configuration**. The eleven texts that this note was about first can be read since #1488.
 
 ## Why it matters
 
-WCAG 2.2, 1.4.3, and rule 6 of `UI_DESIGN.md`: 4.5 to 1. These texts are only 10 to 13 px high, and some carry news: "Thanks for your feedback!", the limits of a link.
+WCAG 2.2, 1.4.3, and rule 6 of `UI_DESIGN.md`: 4.5 to 1. These texts are only 10 to 14 px high, and some carry news: whether a service is ready, or that an address is not safe.
 
 ## Current evidence
 
-Main commit `05fd59ec`, main site, Chrome, the colors as computed by the browser.
+Every sheet of the panel in Chrome, main site, on #1488, the colors as painted by the browser.
 
-| Text | Light | Dark | Class |
-|---|---|---|---|
-| Time below a question | 3.37 | 3.35 | `ai-assistant-panel-bubble-time` |
-| "+1" beside a face | 2.72 | 3.24 | `ai-fbk-score` |
-| "Space" in the hint for speaking | 3.72 | 3.78 | `ai-assistant-mic-shortcut-kbd` |
-| "Thanks for your feedback!" | 4.36 | enough | `ai-assistant-panel-feedback-thanks` |
-| Notes in the share sheet ("… up to 256 KB") | 2.76 | enough | `ai-assistant-conv-share-session-note` |
-| Chosen format in the share sheet | 4.11 | 4.37 | `ai-assistant-conv-share-fmt-badge` |
-| "Page 1 of 2" of the model list | 3.76 | 3.63 | `ai-assistant-panel-filter-page-info` |
-| Chosen filter of the model list | 3.96 | enough | `ai-assistant-panel-filter-chip--active` |
-| "Add model" | 4.06 | enough | in the model list |
-| "Use your own API key" | 4.38 | enough | `ai-assistant-panel-own-key-toggle` |
-| *Display: Simple / Advanced* in **Endpoint Configuration**, the chosen one with the mouse on it | 1.0 | 1.0 | `ai-assistant-panel-ep-mode-btn--active` |
+| Where | Text | Light | Dark | Class |
+|---|---|---|---|---|
+| **Endpoint Configuration** | "Ready" | 2.71 | 3.24 | `ai-assistant-panel-ep-ext-info-badge--ok` |
+| | "Not declared" | 3.90 | 2.13 | `ai-assistant-panel-ep-ext-info-badge--off` |
+| | "SSRF advisory" | 2.63 | enough | `ai-assistant-panel-ep-ssrf-warn` |
+| | the check mark of a service | 2.78 | enough | `ai-assistant-panel-ep-grid-check--on` |
+| | "Add custom profile" | 4.04 | enough | `ai-assistant-panel-ep-add-toggle-label` |
+| | "Active" | 4.19 | enough | `ai-assistant-panel-ep-badge--active` |
+| | the arrow that opens an address | 4.38 | enough | `ai-assistant-panel-ep-open-btn` |
+| | "Clear all custom profiles" | 4.38 | enough | `ai-assistant-panel-ep-io-btn--danger` |
+| **Project Links** | the address on a card | 3.80 | 2.86 | `ai-assistant-panel-link-card-url` |
+| | the name on a card | enough | 3.42 | in `ai-assistant-panel-link-card-text` |
+| Feedback center | "Note: ..." of the rating | 3.95 | 2.77 | in `ai-assistant-panel-feedback-current-card` |
+| | "Service readiness: ..." | 4.13 | 2.88 | in `ai-assistant-panel-feedback-channel-card` |
+| | a number in the preview | 3.01 | enough | `ai-assistant-panel-json-token--number` |
+| | "true" in the preview | enough | 3.86 | `ai-assistant-panel-json-token--boolean` |
+| | the chosen format, "JSONL" | 4.38 | enough | `ai-assistant-panel-ep-io-btn` |
+| Greeting | "AI Assistant" | 4.38 | enough | `strong` in the welcome |
+
+In Furo, dark, the chosen one of **Simple** and **Advanced** has 3.05: white on `--color-brand-primary`. PyData has a partner for its main color (`--pst-color-primary-text`), Furo has none, so every button that is filled with the main color is concerned there.
 
 Entries that cannot be used, such as a model that is not available, are left out: WCAG asks nothing of them.
 
 ## Root cause / current understanding
 
-An `opacity` of 0.70 to 0.75 on top of a color that is quiet already (the time, "Space", "Page 1 of 2"), a fixed color where the theme does not have the variable (`#8c959f` for the notes of the share sheet), and the main color of the theme as text on a tinted ground (the chosen filter). In the last row `:hover` sets the color of the text to the one that the chosen button has as its ground.
+The main color of the theme as small text ("Add custom profile", "Active", the arrow, "JSONL", the greeting), fixed colors that are the same in light and dark ("Ready", "Not declared", the check mark), and `opacity` on text (the links, the feedback center).
 
 ## Expected behavior
 
@@ -50,7 +57,7 @@ An `opacity` of 0.70 to 0.75 on top of a color that is quiet already (the time, 
 
 ## Affected paths and ownership
 
-- `_static/ai-assistant.css`: the classes of the table; `.ai-assistant-panel-ep-mode-btn:hover`
+- `_static/ai-assistant.css`: the classes of the table
 
 ## Constraints and non-goals
 
@@ -59,17 +66,18 @@ An `opacity` of 0.70 to 0.75 on top of a color that is quiet already (the time, 
 
 ## Edge cases to cover
 
-- a site with other colors for its theme
+- a site with other colors for its theme, and Furo
 - *high contrast* of the system
-- the same classes in the feedback at the end of a page
+- the states that need a service: an address that was refused, a service that is not ready
 
 ## Proposed direction
 
-One variable for quiet text that has 4.5 on every ground of the panel, no `opacity` on text, and `:hover` only for the button that is not chosen.
+As in #1488: no `opacity` on text, and `--ai-assistant-main-text`, `--ai-assistant-good-text` and `--ai-assistant-bad-text` for a word in a color of the theme. A fourth one for warnings.
 
 ## Verification / acceptance criteria
 
-Remove `known` from `answer.small-words-can-be-read` in `docs_stack_ui_data/cases/assistant-answer.json`; add the step `readable` for the share sheet and the model list, in light and dark.
+- Remove `known` from `endpoints.small-words-can-be-read` in `docs_stack_ui_data/cases/assistant-endpoints.json`; the step `readable` for the other sheets, in light and dark.
+- The classes of the table in `WORDS` of `test_small_words_can_be_read.mjs`.
 
 ## Documentation impact
 

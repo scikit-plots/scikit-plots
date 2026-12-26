@@ -369,6 +369,64 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>endpoints.display-can-be-read-under-the-mouse</code> (edge) Simple and Advanced can be read while the mouse is on them</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Put the mouse pointer on `.ai-assistant-panel-ep-mode-btn--active >> nth=0` and leave it there
+9. Wait 0.4 s
+10. → every text in `.ai-assistant-panel-ep-mode-btn` stands out from its ground (contrast 4.5, large text 3)
+11. Put the mouse pointer on `.ai-assistant-panel-ep-mode-btn:not(.ai-assistant-panel-ep-mode-btn--active) >> nth=0` and leave it there
+12. Wait 0.4 s
+13. → every text in `.ai-assistant-panel-ep-mode-btn` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>endpoints.display-can-be-read-in-dark</code> (edge) Simple and Advanced can be read while the mouse is on them, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. Press the button **Maximize panel**
+8. Wait 0.8 s
+9. Press the button **Endpoint Configuration…**
+10. Wait 1 s
+11. Put the mouse pointer on `.ai-assistant-panel-ep-mode-btn--active >> nth=0` and leave it there
+12. Wait 0.4 s
+13. → every text in `.ai-assistant-panel-ep-mode-btn` stands out from its ground (contrast 4.5, large text 3)
+14. Put the mouse pointer on `.ai-assistant-panel-ep-mode-btn:not(.ai-assistant-panel-ep-mode-btn--active) >> nth=0` and leave it there
+15. Wait 0.4 s
+16. → every text in `.ai-assistant-panel-ep-mode-btn` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>endpoints.small-words-can-be-read</code> (edge) Every word of the list of endpoints stands out from its ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/small-words-are-too-pale.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. → every text in `#ai-assistant-panel-ep-sheet` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
 <details><summary><code>endpoints.wrong-address</code> (failure) A wrong address says what is wrong with it</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
