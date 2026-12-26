@@ -13,9 +13,10 @@ reference pages carry the full signatures; this page says what each one is for.
 Metrics
 -------
 
-``distance(a, b, *, backend="auto", strict=False) -> int``
+``distance(a, b, *, normalize=None, units="codepoint", backend="auto", strict=False) -> int``
     Unit-cost Levenshtein edit distance between two strings, byte strings or
-    sequences.
+    sequences. ``normalize`` and ``units`` are for text, see
+    :ref:`levenshtein-unicode`; the other functions take them too.
 ``normalized_distance(a, b, ...) -> float``
     ``distance / max(len(a), len(b))`` in ``[0, 1]``; two empty inputs give
     ``0.0``.
@@ -27,8 +28,10 @@ Metrics
 Ranking
 -------
 
-``rank(query, choices, *, key=None, limit=None, score_cutoff=0.0, backend="auto", strict=False) -> list[Match]``
+``rank(query, choices, *, key=None, limit=None, score_cutoff=0.0, normalize=None, units="codepoint", backend="auto", strict=False) -> list[Match]``
     Every choice ordered by similarity, then distance, then input position.
+    ``key`` runs first and sees the choices only; ``normalize`` and ``units``
+    also change the query.
 ``closest(query, choices, ...) -> Match or None``
     The first result of ``rank`` with ``limit=1``.
 ``Match``

@@ -1,0 +1,4 @@
+- :func:`~scikitplot.corpus.make_levenshtein_ranker` takes ``normalize=`` and
+  ``units=``, the text options of ``scikitplot.levenshtein``. They change the
+  query and the documents, so ``normalize="casefold"`` finds a document whose
+  accents are stored in another form, in any case.

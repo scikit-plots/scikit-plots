@@ -16,6 +16,6 @@
   "release_status": "UNVERIFIED",
   "runtime_errors": [],
   "runtime_status": "PASS",
-  "runtime_tree_fingerprint": "54b674e0131293741188656a754b693cb6ab75525743ea0aaa76fb98dca1c089",
+  "runtime_tree_fingerprint": "d50a2636ed724f81b9fefb2146f95e0bde6ebbaad2ff433d4bc777c135a9d191",
   "subsystem": "scikitplot.levenshtein"
 }

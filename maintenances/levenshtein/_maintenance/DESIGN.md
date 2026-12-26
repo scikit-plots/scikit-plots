@@ -80,8 +80,21 @@ bundled internal implementations support general sequences. Optional external
 backends can impose narrower runtime type constraints; fail-soft mode can then
 fall back to Python.
 
-No Unicode normalization or case folding is implicit. Users should preprocess
-through `key=` for ranking when they want such semantics.
+No Unicode normalization or case folding is implicit. Text can be prepared by
+name: `normalize=` (`"NFC"`, `"NFKC"`, `"casefold"`) and `units="grapheme"`, in
+every public distance and ranking function (`LV-003`).
+
+- `_text_preparer` checks both options once per call and prepares every input
+  before a backend is chosen. No backend knows the options, so all of them give
+  the same result, and a length is always the length of what was compared.
+- `"casefold"` is Unicode's canonical caseless match: decompose, fold, compose.
+  `str.casefold` alone keeps a joined and a separate accent apart.
+- In `rank()`, `key=` runs first and sees the choices only. The options are then
+  applied to the query and to what `key=` returned.
+- Graphemes come from the optional package `regex` (`\X`). Without it the call
+  raises; it never counts another way. A Unicode table of our own was refused:
+  it would need an update with each Unicode version.
+- With either option, anything that is not a `str` raises `TypeError`.
 
 ## Corpus boundary
 

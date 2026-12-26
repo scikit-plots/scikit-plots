@@ -20,6 +20,7 @@ import importlib
 import importlib.metadata
 import importlib.util
 import logging
+import unicodedata
 from typing import Any, Callable, Iterable, Sequence
 
 logger = logging.getLogger(__name__)
@@ -243,6 +244,102 @@ def _as_sequence(
     return tuple(value)
 
 
+#: What ``normalize=`` and ``units=`` accept, the default first.
+_NORMALIZE = (None, "NFC", "NFKC", "casefold")
+_UNITS = ("codepoint", "grapheme")
+
+
+def _normalize_text(
+    text: str,
+    normalize: str | None,
+) -> str:
+    """Return ``text`` in the form that ``normalize`` names.
+
+    Notes
+    -----
+    **Developer.** ``"casefold"`` is Unicode's canonical caseless match
+    (definition D145): decompose, fold, compose. ``str.casefold`` alone keeps
+    a joined and a separate accent apart, and without the first step it turns
+    U+0345 into a letter before the marks are in their order.
+    """
+    if normalize is None:
+        return text
+    if normalize == "casefold":
+        text = unicodedata.normalize("NFD", text).casefold()
+        return unicodedata.normalize("NFC", text)
+    return unicodedata.normalize(normalize, text)
+
+
+def _grapheme_splitter() -> Callable[[str], list[str]]:
+    """Return the function that cuts a text into grapheme clusters."""
+    try:
+        regex = importlib.import_module("regex")
+    except ImportError as exc:
+        raise ImportError(
+            'units="grapheme" needs the optional package regex; '
+            'install it with: pip install "regex>=2024.7.24"',
+        ) from exc
+    return regex.compile(r"\X").findall
+
+
+def _text_preparer(
+    normalize: str | None,
+    units: str,
+) -> Callable[[Any, str], Any]:
+    """
+    Check the text options and return the function that applies them.
+
+    Parameters
+    ----------
+    normalize : {None, "NFC", "NFKC", "casefold"}
+        The form both texts are brought into.
+    units : {"codepoint", "grapheme"}
+        What counts as one character.
+
+    Returns
+    -------
+    callable
+        ``prepare(value, name)``. With the default options it returns
+        ``value`` itself; otherwise the normalized text, or the list of its
+        grapheme clusters. ``name`` is what an error calls the value.
+
+    Raises
+    ------
+    ValueError
+        For an unknown option.
+    ImportError
+        For ``units="grapheme"`` without the optional package ``regex``.
+
+    Notes
+    -----
+    **Developer.** Every public function prepares its inputs here, before a
+    backend is chosen, so all backends compare the same thing, and a length is
+    always the length of what was compared. A list of clusters takes the exact
+    path of any other sequence (:func:`_exact_codes`).
+    """
+    if normalize not in _NORMALIZE:
+        raise ValueError(
+            f"unknown normalize {normalize!r}; expected one of {_NORMALIZE}",
+        )
+    if units not in _UNITS:
+        raise ValueError(f"unknown units {units!r}; expected one of {_UNITS}")
+    if normalize is None and units == "codepoint":
+        return lambda value, name: value  # noqa: ARG005
+    split = _grapheme_splitter() if units == "grapheme" else None
+
+    def prepare(value: Any, name: str) -> Any:
+        if not isinstance(value, str):
+            raise TypeError(
+                f"normalize= and units= work on text: {name} is not a str but "
+                f"{type(value).__name__}. Leave both out to compare bytes, "
+                "lists or other sequences.",
+            )
+        text = _normalize_text(value, normalize)
+        return text if split is None else split(text)
+
+    return prepare
+
+
 def _python_distance(
     a: Any,
     b: Any,
@@ -431,10 +528,12 @@ def distance(
     a: Any,
     b: Any,
     *,
+    normalize: str | None = None,
+    units: str = "codepoint",
     backend: str = "auto",
     strict: bool = False,
 ) -> int:
-    """
+    r"""
     Return the Levenshtein edit distance between two sequences.
 
     Parameters
@@ -443,16 +542,69 @@ def distance(
         Strings, bytes, or sequence-like values.  The pure-Python and bundled
         internal backends support general sequences. External libraries may
         impose narrower type constraints.
+    normalize : {None, "NFC", "NFKC", "casefold"}, optional
+        Bring both texts into one form first. ``None`` (default) compares them
+        as they are. ``"NFC"`` makes joined and separate accents equal,
+        ``"NFKC"`` also ligatures and full-width letters with their plain
+        letters, and ``"casefold"`` ignores accent form and case.
+    units : {"codepoint", "grapheme"}, optional
+        What counts as one character: a code point (default), or what a reader
+        sees as one character, such as an emoji of several parts or a flag.
+        ``"grapheme"`` needs the optional package ``regex``.
     backend : str, optional
         ``"auto"`` (default), ``"internal"``, ``"rapidfuzz"``,
         ``"levenshtein"`` or ``"python"``.
     strict : bool, optional
         If an explicitly selected backend is unavailable, raise instead of
         warning and falling back to the automatic safe chain.
+
+    Returns
+    -------
+    int
+        The number of insertions, deletions and substitutions.
+
+    Raises
+    ------
+    TypeError
+        If ``normalize`` or ``units`` is used on something that is not a
+        ``str``.
+    ValueError
+        For an unknown ``normalize``, ``units`` or ``backend``.
+    ImportError
+        For ``units="grapheme"`` without ``regex``, or an unavailable backend
+        with ``strict=True``.
+
+    See Also
+    --------
+    normalized_similarity : The same comparison on a scale from 0 to 1.
+    rank : Order many choices by their similarity to one query.
+
+    Notes
+    -----
+    **User note.** The two options work together: ``units`` alone still tells
+    a joined accent from a separate one. ``"casefold"`` follows the general
+    Unicode rules, not those of one language, so the Turkish dotless i and
+    ``I`` stay different.
+
+    **Developer note.** The options are applied before a backend is chosen, so
+    every backend gives the same result.
+
+    Examples
+    --------
+    >>> from scikitplot.levenshtein import distance
+    >>> distance("kitten", "sitting")
+    3
+    >>> distance("caf\u00e9", "cafe\u0301")
+    2
+    >>> distance("caf\u00e9", "cafe\u0301", normalize="NFC")
+    0
+    >>> distance("CAF\u00c9", "cafe\u0301", normalize="casefold")
+    0
     """
+    prepare = _text_preparer(normalize, units)
     value, _used = _distance_with_backend(
-        a,
-        b,
+        prepare(a, "a"),
+        prepare(b, "b"),
         backend=backend,
         strict=strict,
     )
@@ -463,12 +615,20 @@ def normalized_distance(
     a: Any,
     b: Any,
     *,
+    normalize: str | None = None,
+    units: str = "codepoint",
     backend: str = "auto",
     strict: bool = False,
 ) -> float:
-    """Return distance normalised to ``[0, 1]`` by maximum sequence length."""
-    left = _as_sequence(a)
-    right = _as_sequence(b)
+    """
+    Return distance normalised to ``[0, 1]`` by maximum sequence length.
+
+    The parameters are those of :func:`distance`. With ``normalize`` or
+    ``units``, the length is that of the text as it was compared.
+    """
+    prepare = _text_preparer(normalize, units)
+    left = _as_sequence(prepare(a, "a"))
+    right = _as_sequence(prepare(b, "b"))
     denom = max(len(left), len(right))
     if denom == 0:
         return 0.0
@@ -487,13 +647,21 @@ def normalized_similarity(
     a: Any,
     b: Any,
     *,
+    normalize: str | None = None,
+    units: str = "codepoint",
     backend: str = "auto",
     strict: bool = False,
 ) -> float:
-    """Return normalised Levenshtein similarity in ``[0, 1]``."""
+    """
+    Return normalised Levenshtein similarity in ``[0, 1]``.
+
+    The parameters are those of :func:`distance`.
+    """
     return 1.0 - normalized_distance(
         a,
         b,
+        normalize=normalize,
+        units=units,
         backend=backend,
         strict=strict,
     )
@@ -503,12 +671,20 @@ def similarity(
     a: Any,
     b: Any,
     *,
+    normalize: str | None = None,
+    units: str = "codepoint",
     backend: str = "auto",
     strict: bool = False,
 ) -> int:
-    """Return ``max(len(a), len(b)) - distance(a, b)``."""
-    left = _as_sequence(a)
-    right = _as_sequence(b)
+    """
+    Return ``max(len(a), len(b)) - distance(a, b)``.
+
+    The parameters are those of :func:`distance`. With ``normalize`` or
+    ``units``, the length is that of the text as it was compared.
+    """
+    prepare = _text_preparer(normalize, units)
+    left = _as_sequence(prepare(a, "a"))
+    right = _as_sequence(prepare(b, "b"))
     return max(len(left), len(right)) - distance(
         left, right, backend=backend, strict=strict
     )
@@ -521,6 +697,8 @@ def rank(
     key: Callable[[Any], Any] | None = None,
     limit: int | None = None,
     score_cutoff: float = 0.0,
+    normalize: str | None = None,
+    units: str = "codepoint",
     backend: str = "auto",
     strict: bool = False,
 ) -> list[Match]:
@@ -530,6 +708,10 @@ def rank(
     ``score_cutoff`` is backend-neutral normalized similarity in ``[0, 1]``.
     It is applied after exact distance computation so every backend preserves
     identical ranking semantics and provenance.
+
+    ``key`` runs first and sees each choice only, never *query*. ``normalize``
+    and ``units``, as in :func:`distance`, are then applied to the query and to
+    what ``key`` returned. Each match keeps its choice as it was given.
 
     The backend is resolved once per call. A backend that fails at runtime
     warns once and is replaced, for the rest of the call, by the next available
@@ -541,7 +723,8 @@ def rank(
         raise ValueError("limit must be >= 0 or None")
     if not 0.0 <= score_cutoff <= 1.0:
         raise ValueError("score_cutoff must be within [0, 1]")
-    query_seq = _as_sequence(query)
+    prepare = _text_preparer(normalize, units)
+    query_seq = _as_sequence(prepare(query, "query"))
     # One plan for the whole call: the backend is resolved once, and a backend
     # that fails at runtime warns once (LV-002, LV-001).
     plan = _ExecutionPlan.build(backend, strict=strict)
@@ -549,7 +732,7 @@ def rank(
     def iter_matches() -> Iterable[Match]:
         for index, choice in enumerate(choices):
             value = key(choice) if key is not None else choice
-            value_seq = _as_sequence(value)
+            value_seq = _as_sequence(prepare(value, f"choices[{index}]"))
             d, used_backend = plan.distance(query_seq, value_seq)
             denom = max(len(query_seq), len(value_seq))
             sim = 1.0 if denom == 0 else 1.0 - (d / denom)
@@ -584,16 +767,24 @@ def closest(
     *,
     key: Callable[[Any], Any] | None = None,
     score_cutoff: float = 0.0,
+    normalize: str | None = None,
+    units: str = "codepoint",
     backend: str = "auto",
     strict: bool = False,
 ) -> Match | None:
-    """Return the closest choice, or ``None`` for an empty iterable."""
+    """
+    Return the closest choice, or ``None`` for an empty iterable.
+
+    The parameters are those of :func:`rank`.
+    """
     ranked = rank(
         query,
         choices,
         key=key,
         limit=1,
         score_cutoff=score_cutoff,
+        normalize=normalize,
+        units=units,
         backend=backend,
         strict=strict,
     )

@@ -8,6 +8,16 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -c /dev/null \
   -q -p no:cacheprovider --confcutdir=scikitplot/levenshtein
 ```
 
+Run it twice: without the optional packages, and with `regex` and `rapidfuzz`.
+The grapheme tests skip without `regex`.
+
+The text options, with deliberate mistakes:
+
+```sh
+python -B tools/maint_tools/submodule_check.py mutate \
+  tools/maint_tools/mutations/levenshtein_text_options.json
+```
+
 ## Maintenance
 
 ```sh
