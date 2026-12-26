@@ -1089,8 +1089,8 @@ def test_a_chat_that_takes_over_has_a_name(town):
     """A name is the number of the first pull request of a chat. With the number of this one, two chats have one name."""
     text = run(town, "pale", "--anyway", "--open-prs", prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", [])))[0]
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    assert "Then ask me for a name, and go on. Never take the number of this one" in text
-    assert "Ask the person\n   for one. Never take the number of this one" in skill
+    assert "Then ask me for a name such as `claude-2`, and go on. Never take the number of this one" in text
+    assert "Ask the person\n   for one such as `claude-2`. Never take the number of this one" in skill
     assert "Made by: <your AI>-<the number of your own first pull request>\n" in text
 
 
@@ -1107,13 +1107,20 @@ def test_take_another(town):
 
 
 def test_the_pull_request_of_a_member_holds_a_note(town):
-    """The rule of the project, in every sentence that sends a chat to the list of pull requests."""
+    """The rule of ``next_challenges.py``, in every sentence that sends a chat to the list of pull requests.
+
+    GitHub's word alone is not enough: without a login it calls every member a contributor.
+    """
+    rule = (
+        "Owner, Member or Collaborator stands beside the name, or its branch is in this repository "
+        "(without a login GitHub says only Contributor). A robot is no member"
+    )
     for words in (["pale"], ["pale", "--anyway"]):
         text = " ".join(run(town, *words)[0].split())
-        assert "a second draft of a member (Owner, Member or Collaborator stands beside the name) claim the same note? The smaller number keeps it." in text
+        assert f"look for `pale`. Only a pull request of a member holds a note: {rule}." in text
+        assert "a second draft of a member claim the same note? The smaller number keeps it." in text and f"Of a member means: {rule}." in text
         assert "An open draft of a member claims the note" in text
-        assert "look for `pale`. Only a pull request of a member holds a note" in text
-    assert "Only one of a member holds a note" in (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert f"Only one of a member holds a note: {rule} |" in (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
 
 def test_an_answer_makes_the_note_free(town):

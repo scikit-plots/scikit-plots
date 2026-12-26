@@ -81,7 +81,7 @@ Another chat has stopped, and this one takes over.
    and this path. The prompt then has a part "Go on with the draft that is there" in place of a new claim.
 3. It says `Claims: none`? Then there is no note and no prompt: its description and the comments of members say
    what is left. Add your name to its line `Made by:`. You have none, and no pull request of your own? Ask the person
-   for one. Never take the number of this one: it is the name of the chat before you.
+   for one such as `claude-2`. Never take the number of this one: it is the name of the chat before you.
 4. Push to that branch: the person's sentence allows it for this one pull request. Never open a second one.
 
 ## 4. When the person decides something
@@ -102,7 +102,7 @@ Name each note in one plain sentence before you take it away.
 
 | The chat | What to do |
 |---|---|
-| has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: look at the page of the open pull requests. Only one of a member holds a note (Owner, Member or Collaborator stands beside the name) |
+| has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: look at the page of the open pull requests. Only one of a member holds a note: Owner, Member or Collaborator stands beside the name, or its branch is in this repository (without a login GitHub says only Contributor). A robot is no member |
 | cannot push | no claim. The answer is a patch file and the finished text for the pull request |
 | can only read | somebody else runs `--with-code` and gives it the text. The answer is a patch |
 | has no Python | take the file of the note from the zip of `--all` |

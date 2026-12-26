@@ -107,7 +107,8 @@ These faults and gaps are known already. Do not report them again:
 - A new prompt comes out: the note is free. Is its commit another one than {commit}? Then work with the new
   prompt.
 - No `gh`, or no network: open {repository}/pulls and look for `{slug}`. Only a pull request of a member holds a
-  note: Owner, Member or Collaborator stands beside the name.
+  note: Owner, Member or Collaborator stands beside the name, or its branch is in this repository (without a login
+  GitHub says only Contributor). A robot is no member.
 
 ## part: free-anyway
 <!-- when: mode=note; onmain!=no; takeover=no; anyway=yes -->
@@ -126,7 +127,8 @@ I know that this note was not free, and I gave it to you all the same.
   second one.
 - Its commit is another one than {commit}: work with the new prompt.
 - No `gh`, or no network: open {repository}/pulls and look for `{slug}`. Only a pull request of a member holds a
-  note: Owner, Member or Collaborator stands beside the name.
+  note: Owner, Member or Collaborator stands beside the name, or its branch is in this repository (without a login
+  GitHub says only Contributor). A robot is no member.
 
 ## part: take-over
 <!-- when: mode=note; onmain!=no; takeover=yes -->
@@ -150,7 +152,8 @@ than `{repository_name}`? Tell me and stop: do not even check it out. Else:
 - Push to its own branch, never with force: `git push origin HEAD:<its branch>`. My sentence allows this for
   this one pull request.
 - Add your name to the line `Made by:` of its description. You have no name, and no pull request of your own?
-  Then ask me for a name, and go on. Never take the number of this one: it is the name of the chat before you.
+  Then ask me for a name such as `claude-2`, and go on. Never take the number of this one: it is the name of the
+  chat before you.
 
 ## part: still-true
 <!-- when: mode=note; onmain!=no -->
@@ -191,9 +194,10 @@ begins with these lines (did I give you a name? then use that one):
 
 Is it your first one? You learn the number when the draft is open. Write it in, and tell me: your AI and this
 number, such as `Claude-1490`, are your name from now on.
-Then look once more at {repository}/pulls. Does a second draft of a member (Owner, Member or Collaborator stands
-beside the name) claim the same note? The smaller number keeps it. Yours is bigger: close your draft, tell me,
-and choose again.
+Then look once more at {repository}/pulls. Does a second draft of a member claim the same note? The smaller
+number keeps it. Yours is bigger: close your draft, tell me, and choose again. Of a member means: Owner, Member or
+Collaborator stands beside the name, or its branch is in this repository (without a login GitHub says only
+Contributor). A robot is no member.
 
 - The push is `[rejected]`: another chat has made the same branch. Do not pull, and do not push with force. Look at
   {repository}/pulls, also at the closed ones. An open draft of a member claims the note: tell me, and choose
