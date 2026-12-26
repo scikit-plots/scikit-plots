@@ -34,9 +34,21 @@
   const sha = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');
   all(document, '[data-enhanced]').forEach(el => el.hidden=false);
 
+  // A browser can refuse to store, or be full. Then a choice is gone on the next page, and nothing says that it was kept.
+  const NOT_KEPT='This browser does not store settings, so the choice was not kept.';
+  /** Store a value. True only when it is there afterwards. */
+  const keep=(name,value)=>{ try { localStorage.setItem(name,value); return localStorage.getItem(name)===value; } catch { return false; } };
+  /** Whether it can be known what is stored. A browser that is full still tells. */
+  const readable=()=>{ try { localStorage.getItem(''); return true; } catch { return false; } };
+  /** A place for words below an element. It is there from the beginning, so that a screen reader reads out what comes into it. */
+  const below=node=>{
+    const said=text('p',''); said.className='learn-said'; said.setAttribute('role','status'); node.after(said);
+    return (words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); };
+  };
+
   // Reusable Topic Prompts and Skills share one bounded preference mechanism.
   // Preferences are browser-local presentation state; they never mutate canonical JSON.
-  function installInteractionVisibility({toggleAttr,controlsAttr,libraryAttr,statusAttr,storagePrefix,label}) {
+  function installInteractionVisibility({toggleAttr,controlsAttr,storagePrefix}) {
     const selector='['+toggleAttr+']', inputs=all(document,selector), sites=new Map();
     for (const input of inputs) {
       const host=input.closest('['+controlsAttr+']');
@@ -74,24 +86,24 @@
     }
     for (const [site,rows] of sites) {
       const state=read(site,rows); apply(site,state);
-      for (const input of rows) input.addEventListener('change',()=>{
-        const id=input.getAttribute(toggleAttr); state[id]=input.checked;
-        try { localStorage.setItem(key(site),JSON.stringify(state)); } catch {}
-        apply(site,state);
-        const status=input.closest('['+libraryAttr+']')?.querySelector('['+statusAttr+']');
-        if(status) status.textContent=(input.checked?'Enabled ':'Disabled ')+id+' '+label+' for topic pages.';
-      });
+      for (const input of rows) {
+        const say=below(input.closest('.learn-switch').parentElement);
+        input.addEventListener('change',()=>{
+          const id=input.getAttribute(toggleAttr), wanted=input.checked;
+          keep(key(site),JSON.stringify({...state,[id]:wanted}));
+          // Show what the next page will find, whatever became of the choice.
+          Object.assign(state,read(site,rows)); apply(site,state);
+          if(state[id]===wanted)say('\u201c'+input.dataset.title+'\u201d is '+(wanted?'shown':'hidden')+' on topic pages.');
+          else say(NOT_KEPT,true);
+        });
+      }
     }
   }
   installInteractionVisibility({
-    toggleAttr:'data-prompt-toggle',controlsAttr:'data-prompt-controls',
-    libraryAttr:'data-prompt-library',statusAttr:'data-prompt-status',
-    storagePrefix:'learn-prompts:v1:',label:'prompt'
+    toggleAttr:'data-prompt-toggle',controlsAttr:'data-prompt-controls',storagePrefix:'learn-prompts:v1:'
   });
   installInteractionVisibility({
-    toggleAttr:'data-skill-toggle',controlsAttr:'data-skill-controls',
-    libraryAttr:'data-skill-library',statusAttr:'data-skill-status',
-    storagePrefix:'learn-skills:v1:',label:'skill'
+    toggleAttr:'data-skill-toggle',controlsAttr:'data-skill-controls',storagePrefix:'learn-skills:v1:'
   });
 
   all(document, '[data-learn-page]').forEach(page => {
@@ -118,8 +130,22 @@
     migratePreference(bookmarkKey,prefix+'bookmark');
     migratePreference(readingKey,prefix+'reading');
     try {if(bookmark){const saved=localStorage.getItem(bookmarkKey)==='true';bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}if(reading){const saved=localStorage.getItem(readingKey);if([...reading.options].some(o=>o.value===saved))reading.value=saved;}}catch{}
-    bookmark?.addEventListener('click',()=>{try{const saved=bookmark.getAttribute('aria-pressed')!=='true';localStorage.setItem(bookmarkKey,String(saved));bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}catch{announce('Browser storage is unavailable.');}});
-    reading?.addEventListener('change',()=>{try{localStorage.setItem(readingKey,reading.value);}catch{announce('Browser storage is unavailable.');}});
+    const belowRow=control=>below(control.closest('.learn-overview-action-group').lastElementChild);
+    if(bookmark){
+      const say=belowRow(bookmark);
+      bookmark.addEventListener('click',()=>{
+        const saved=bookmark.getAttribute('aria-pressed')!=='true';
+        if(!keep(bookmarkKey,String(saved))){say(NOT_KEPT,true);return;}
+        bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';say('');
+      });
+    }
+    if(reading){
+      const say=belowRow(reading); let status=reading.value;
+      reading.addEventListener('change',()=>{
+        if(!keep(readingKey,reading.value)){reading.value=status;say(NOT_KEPT,true);return;}
+        status=reading.value;say('');
+      });
+    }
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
     /** A link to a part of the page shows it, also when it is closed, hidden or switched off. */
     function revealHash() {
@@ -202,7 +228,7 @@
       const title=safeLink(row.title,row.href);title.className='learn-library-title';
       const meta=text('p','Answer'+(row.about?' · '+row.about:''));meta.className='learn-meta';
       const actions=document.createElement('div'), remove=text('button','Remove bookmark');actions.className='learn-actions';remove.type='button';remove.setAttribute('aria-pressed','true');
-      remove.addEventListener('click',()=>{try{localStorage.removeItem(row.name);render();}catch{status.textContent='Browser storage is unavailable.';}});
+      remove.addEventListener('click',()=>{try{localStorage.removeItem(row.name);render();}catch{status.textContent=NOT_KEPT;}});
       actions.append(remove);article.append(title,meta,actions);return article;
     }
     function makeItem(record) {
@@ -214,11 +240,20 @@
       const label=text('label','Reading '), select=document.createElement('select');select.setAttribute('aria-label','Reading status for '+record.title);
       for(const value of readingValues){const option=new Option(value,value);if(value===state.reading)option.selected=true;select.append(option);}label.append(select);actions.append(label);
       const bookmark=text('button',state.bookmark?'Remove bookmark':'Bookmark');bookmark.type='button';bookmark.setAttribute('aria-pressed',String(state.bookmark));actions.append(bookmark);article.append(actions);
-      select.addEventListener('change',()=>{try{localStorage.setItem(key('reading',record.id),select.value);status.textContent='Reading status updated.';render();}catch{status.textContent='Browser storage is unavailable.';}});
-      bookmark.addEventListener('click',()=>{try{localStorage.setItem(key('bookmark',record.id),String(!getState(record).bookmark));status.textContent='Bookmark updated.';render();}catch{status.textContent='Browser storage is unavailable.';}});
+      const say=below(actions);
+      select.addEventListener('change',()=>{
+        if(!keep(key('reading',record.id),select.value)){select.value=getState(record).reading;say(NOT_KEPT,true);return;}
+        status.textContent='Reading status updated.';render();
+      });
+      bookmark.addEventListener('click',()=>{
+        if(!keep(key('bookmark',record.id),String(!getState(record).bookmark))){say(NOT_KEPT,true);return;}
+        status.textContent='Bookmark updated.';render();
+      });
       return article;
     }
     function render() {
+      // The page begins without a count and without the words for an empty list: only what was read may say so.
+      if(!readable()){status.textContent='This browser does not store settings, so nothing can be kept here.';return;}
       if(data.mode==='collections'){
         for(const counter of all(library,'[data-collection-count-for]')){
           const name=counter.dataset.collectionCountFor;

@@ -1,0 +1,4 @@
+- The lowest lines of a conversation with the assistant can be pressed, marked and
+  scrolled again. The row with the microphone took every press there, also where it
+  shows nothing. *Detailed feedback* opens above that row, so "Send feedback" is no
+  longer hidden.

@@ -1,25 +1,25 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mcp",
-  "runtime_fingerprint": "ae3a671bb4ff28c96aa91e09a9c86e4db55a9684c2338c44f6b27ae69b8bac1b",
+  "runtime_fingerprint": "b9210dae310c97d06e7ba9f5abfd5fab40a56d38d3f9202ae0b11d538ca501a5",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "46f427efed73c15b0de5dab349034dab7cf18e4527f4addc5f6b929753d28322",
+      "sha256": "8a9a5a73254ae66a406c88eb6e2cec08817fbc4e13a97b460312f66925157545",
       "note": "Contract regression suite (16 tests), live-probe tool tests (6) and structural checker pass."
     },
     "tier_l_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/tier-l-tests.log",
-      "sha256": "4a84b6c5c9d0b5feb63aa1f5b2481096ed33bfcbd26a50e3ceb2aa50c0b4787b",
-      "note": "After Rule 175 batch 1 (PR 1101) and corpus batch 3 (PR 1106; typing-only imports, no runtime change): scikitplot.mcp suite without pydantic or the MCP SDK, on a stand-in parent with corpus: 306 passed, 15 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2)"
+      "sha256": "bf7e1e21e69e85cfffcb48d2e7a494db33b65a2f156cf5765ecabc6429f8b305",
+      "note": "PR 1500: scikitplot.mcp suite without pydantic or the MCP SDK, on a stand-in parent with corpus: 310 passed, 15 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0) and 3.13 (2.1.0)"
     },
     "server_model_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/server-model-tests.log",
-      "sha256": "0731cd41c2fea1712b7dcf93fd8c33feef510c402635a836344696350c0f983d",
-      "note": "pydantic 2 server tier: wire models, hardening, status, version guard, CLI, doc-id, limits, truncation: 107 passed (CPython 3.12)."
+      "sha256": "f6dc911033f53fc723a2d135f4fcaf0e947fc56ee143cb304d8ffa128517d3eb",
+      "note": "pydantic 2 server tier: wire models, hardening, status, version guard, CLI, doc-id, limits, truncation: 107 passed (CPython 3.13)."
     },
     "cli_self_test": {
       "status": "GREEN",
@@ -30,19 +30,19 @@
     "sdk_in_memory": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/sdk-in-memory.log",
-      "sha256": "0bcf151dc8d1fb9646c6a3ef1659b8faea49192ca7a1f2d7ce16e8a82ea388b3",
+      "sha256": "b3644737d835fd66e21010d351e7a298f63a182f1740506287e2f0ab2ad12d58",
       "note": "Official mcp 2.3.0 Client against the in-process server: 15 passed."
     },
     "stdio_live": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/stdio-live.log",
-      "sha256": "01127feceeb19782d4279c66fd5eef0e7eefc6ecf54be2a1752b1dcf6c4185f0",
+      "sha256": "68fe1b6ba216e96757b4474588d6008d67fd1ded101b2d36a85731508529bad9",
       "note": "tools/live_probe.py stdio: a separate python -m scikitplot.mcp process over stdio; tools/list, two identical search_docs calls, resources/read all pass."
     },
     "http_live": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/http-live.log",
-      "sha256": "3233295ea191e872a31287f64e5a54cd6f6719ea61d1bc3cb0cc262ce3916602",
+      "sha256": "d40307cf53dcbc77be24fead420df3f78fac3dde8544a3c1d52e404aa32d2b67",
       "note": "tools/live_probe.py http: Streamable HTTP on a free 127.0.0.1 port; /healthz 200, tools/list, two identical search_docs calls, resources/read all pass."
     },
     "corpus_annoy_integration": {

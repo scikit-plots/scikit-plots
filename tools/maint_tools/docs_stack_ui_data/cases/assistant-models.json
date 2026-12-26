@@ -1108,6 +1108,55 @@
     "click | button: Edit configuration for…",
     "enabled | label: Effort support"
    ]
+  },
+  {
+   "id": "models.small-words-can-be-read",
+   "title": "Every word of the model list stands out from its ground",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "readable | css: .ai-assistant-panel-filter-bar",
+    "readable | css: .ai-assistant-panel-model-row:not(.ai-assistant-panel-model-row--disabled)",
+    "readable | css: .ai-assistant-panel-filter-pagination",
+    "readable | css: .ai-assistant-panel-own-key-toggle",
+    "readable | css: .ai-assistant-panel-custom-header",
+    "point | css: .ai-assistant-panel-filter-chip--active >> nth=0",
+    "wait | 0.4",
+    "readable | css: .ai-assistant-panel-filter-chip--active"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.small-words-can-be-read-in-dark",
+   "title": "Every word of the model list stands out from its ground, in dark mode",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Color mode",
+    "click | button: Dark",
+    "wait | 0.6",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "readable | css: .ai-assistant-panel-filter-bar",
+    "readable | css: .ai-assistant-panel-model-row:not(.ai-assistant-panel-model-row--disabled)",
+    "readable | css: .ai-assistant-panel-filter-pagination",
+    "readable | css: .ai-assistant-panel-own-key-toggle",
+    "readable | css: .ai-assistant-panel-custom-header",
+    "point | css: .ai-assistant-panel-filter-chip--active >> nth=0",
+    "wait | 0.4",
+    "readable | css: .ai-assistant-panel-filter-chip--active"
+   ],
+   "windows": [
+    "desktop"
+   ]
   }
  ]
 }

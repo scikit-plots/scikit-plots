@@ -411,12 +411,13 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.switch-not-kept</code> (failure) The browser is full: the switch of a prompt does not claim what it did not keep</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *learn home*
 2. Let the browser refuse to store entries that begin with `learn` from the next page on, as when it is full
 3. Open the page *topic prompts*
 4. Press `.learn-prompt-card label.learn-switch`
 5. → `article` says `This browser does not store settings`
+6. → `.learn-prompt-card .learn-said.learn-problem` is inside the window and nothing covers it
 
 </details>

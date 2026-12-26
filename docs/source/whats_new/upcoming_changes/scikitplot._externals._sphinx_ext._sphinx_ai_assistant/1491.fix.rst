@@ -1,0 +1,5 @@
+- "Withdrawn" is true also for a contribution that was already accepted: the text is out of
+  the main branch, and the branch of its review is deleted. That branch stayed when a
+  maintainer merged in the repository itself. When the repository does not confirm it, the
+  page says "Not confirmed" and keeps the receipt, and **Check status** goes on with it. It
+  said "Withdrawn" before, or "Accepted" and dropped the receipt.

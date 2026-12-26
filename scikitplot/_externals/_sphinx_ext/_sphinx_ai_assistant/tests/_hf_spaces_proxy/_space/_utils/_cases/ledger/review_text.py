@@ -102,13 +102,26 @@ class GitHub:
             return httpx.Response(200, json={"sha": sha, "content": text})
         if body.get("sha") != sha:
             return httpx.Response(422)
+        if request.method == "DELETE":
+            self.branches[branch] = [one for one in self.branches[branch] if one[0] != path]
+            return httpx.Response(200)
         self.branches[branch].append((path, base64.b64decode(body["content"]).decode()))
         return httpx.Response(200)
 
+    def merge(self):
+        """Somebody merges the review in the repository itself. The branch stays, as is usual there."""
+        self.pulls[-1].update({"state": "closed", "merged_at": "2026-12-25T00:00:00Z"})
+        self.branches["main"] += self.branches[self.pulls[-1]["head"]["ref"]]
+
     def answers(self):
         """The answers in every commit that a reader of the repository can see, by branch."""
-        return {name: [json.loads(text)["answer"] for _path, text in commits]
-                for name, commits in self.branches.items() if commits}
+        rows = {name: [json.loads(text) for _path, text in commits] for name, commits in self.branches.items()}
+        said = {name: [row["answer"] for row in all_ if row.get("answer")] for name, all_ in rows.items()}
+        return {name: answers for name, answers in said.items() if answers}
+
+    def withdrawals(self):
+        """How many withdrawals the training data have."""
+        return sum(json.loads(text)["action"] == "withdraw" for text in dict(self.branches["main"]).values())
 
     def files(self):
         return {path for commits in self.branches.values() for path, _text in commits}
@@ -299,7 +312,76 @@ def test_a_review_that_is_merged_meanwhile_is_not_told_as_removed(github, monkey
     with TestClient(proxy_app.app) as client:
         client.post("/v1/contribute", headers=_identity(), json=_text("one"))
         assert client.delete(URL, headers=MINE).status_code == 503
-        assert client.get(URL, headers=MINE).json()["status"] == "eligible"
+        # "Eligible" or "merged" would be told as accepted, and end the receipt.
+        told = client.get(URL, headers=MINE).json()
+        assert (told["status"], told.get("reviewStatus")) == ("withdrawn", None)
+
+
+def test_withdrawn_after_a_merge_leaves_no_text(github, ledger):
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("My phone is 555 0100"))
+        github.merge()
+        assert set(github.answers()) == {"main", BRANCH}
+        done = client.delete(URL, headers=MINE)
+        assert (done.status_code, done.json()["status"]) == (202, "withdrawn"), done.text
+        assert (github.answers(), github.withdrawals()) == ({}, 1)
+        assert done.json()["currentViewRemoval"] == {"github-primary": "removed-current-view"}
+        assert done.json()["trainingWithdrawalRecordId"]
+
+
+#: What the service asks for after a merge: the withdrawal, the file in main, the branch.
+AFTER_A_MERGE = ["PUT /contents/", "GET /contents/", "DELETE /contents/", "DELETE /git/", "GET /git/"]
+
+
+@pytest.mark.parametrize("next_step", ["withdraw", "look", "change"])
+@pytest.mark.parametrize("looked", [False, True])
+@pytest.mark.parametrize("fault", FAULTS)
+@pytest.mark.parametrize("call", AFTER_A_MERGE)
+def test_withdrawn_after_a_merge_is_only_said_when_the_text_is_gone(github, ledger, call, fault, looked, next_step):
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("My phone is 555 0100"))
+        github.merge()
+        if looked:
+            assert client.get(URL, headers=MINE).json()["status"] == "eligible"
+        setattr(github, fault, (call, "DELETE /git/") if call == "GET /git/" else (call,))
+        said = client.delete(URL, headers=MINE)
+        assert said.status_code in {202, 503}, said.text
+        assert (said.status_code == 202) <= (github.answers() == {})
+        if said.status_code == 503:
+            told = client.get(URL, headers=MINE).json()
+            if told["status"] != "withdrawn":
+                # The page would drop the receipt if it heard "eligible" or "merged".
+                assert (told["status"], told["trainingEligible"]) == ("withdrawal_uncertain", False)
+                assert told.get("reviewStatus") != "merged"
+        github.well()
+        if next_step == "look":
+            assert client.get(URL, headers=MINE).json()["status"] == "withdrawn"
+        if next_step == "change":
+            assert client.put(URL, headers=MINE, json=_text("two")).status_code == 409
+        if next_step == "withdraw":
+            assert client.delete(URL, headers=MINE).json()["status"] == "withdrawn"
+        assert (github.answers(), github.withdrawals()) == ({}, 1)
+
+
+def test_a_new_text_does_not_end_a_withdrawal_that_is_not_finished(github):
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("My phone is 555 0100"))
+        github.merge()
+        github.broken = ("DELETE /",)
+        assert client.delete(URL, headers=MINE).status_code == 503
+        # 409 would end the receipt.
+        assert client.put(URL, headers=MINE, json=_text("two")).status_code == 503
+
+
+def test_an_accepted_contribution_stays_until_it_is_withdrawn(github, ledger):
+    with TestClient(proxy_app.app) as client:
+        client.post("/v1/contribute", headers=_identity(), json=_text("one"))
+        github.merge()
+        for _ in range(2):
+            told = client.get(URL, headers=MINE).json()
+            assert (told["status"], told["trainingEligible"]) == ("eligible", True)
+        assert client.put(URL, headers=MINE, json=_text("two")).status_code == 409
+        assert github.answers() == {"main": ["one"], BRANCH: ["one"]}
 
 
 @pytest.mark.parametrize("provider", ["github", "gitlab", "bitbucket"])
