@@ -32,7 +32,7 @@ t('feedback block exposes group semantics', blockSrc.includes("container.setAttr
 t('feedback block is labelled by its visible question', blockSrc.includes("container.setAttribute('aria-labelledby', q.id)") && blockSrc.includes("q.id = 'ai-assistant-panel-feedback-question-' + answerIndex"));
 
 // Runtime geometry probe for the helper itself.
-function runCase({ bodyRect, blockRect, scrollTop=0, scrollHeight=1000, clientHeight=300, reduced=false }) {
+function runCase({ bodyRect, blockRect, row=null, scrollTop=0, scrollHeight=1000, clientHeight=300, reduced=false }) {
   const calls = [];
   let focused = 0;
   const first = { focus(opts) { focused++; calls.push(['focus', opts && opts.preventScroll]); } };
@@ -50,7 +50,10 @@ function runCase({ bodyRect, blockRect, scrollTop=0, scrollHeight=1000, clientHe
   };
   const raf = [];
   const page = shipped(src, ['_revealDetailedFeedbackInPanelBody'], {
-    document: { getElementById(id) { return id === 'ai-assistant-panel-body' ? body : null; } },
+    document: {
+      getElementById(id) { return id === 'ai-assistant-panel-body' ? body : null; },
+      querySelector(css) { return css === '.ai-assistant-panel-speak-row' ? row : null; }
+    },
     window: { matchMedia() { return { matches: reduced }; } },
     requestAnimationFrame: (fn) => { raf.push(fn); return raf.length; },
   });
@@ -86,6 +89,14 @@ const reducedCase = runCase({
 const reducedScroll = reducedCase.calls.find(c => c[0] === 'scrollTo');
 t('reduced-motion reveal still makes form visible', !!reducedScroll);
 t('reduced-motion reveal disables smooth animation', reducedScroll && reducedScroll[2] === 'auto');
+
+// The row with the microphone floats over the end of the panel body: 32 px, or none when it is put away.
+const rowAt = (top, height) => ({ offsetHeight: height, getBoundingClientRect() { return { top, height }; } });
+const low = { bodyRect: { top: 0, bottom: 300, height: 300 }, blockRect: { top: 250, bottom: 350, height: 100 } };
+const bottomAfter = (r) => low.blockRect.bottom - r.body.scrollTop;
+t('the form opens above the row with the microphone', bottomAfter(runCase({ ...low, row: rowAt(268, 32) })) <= 268);
+t('without the row the form opens as low as before', bottomAfter(runCase(low)), 291);
+t('a row that is not shown takes no room', bottomAfter(runCase({ ...low, row: rowAt(0, 0) })), 291);
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

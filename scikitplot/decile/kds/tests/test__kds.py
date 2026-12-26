@@ -1,3 +1,6 @@
+import contextlib
+import io
+import re
 import unittest
 
 import matplotlib.pyplot as plt
@@ -7,10 +10,12 @@ from sklearn.datasets import load_iris as load_data
 from sklearn.linear_model import LogisticRegression
 
 from .._kds import (
+    decile_table,
     plot_cumulative_gain,
     plot_ks_statistic,
     plot_lift,
     plot_lift_decile_wise,
+    print_labels,
     report,
 )
 
@@ -266,6 +271,56 @@ class TestUnknownKeywordsWarn(unittest.TestCase):
         with _w.catch_warnings():
             _w.simplefilter("error", UserWarning)
             decile_table(self.y, self.p, digits=2, change_deciles=5, class_index=1)
+
+
+class TestPrintLabels(unittest.TestCase):
+    """``print_labels`` explains the columns that the table has, and no other.
+
+    The text is written by hand. It kept three names (``cnt_events``,
+    ``cum_events``, ``cum_events_pct``) that the table does not have, left four
+    columns out, and called ``prob_max`` the minimum.
+    """
+
+    def setUp(self):
+        self.y = np.arange(20) % 2
+        self.p = np.linspace(0.99, 0.01, 20)
+        self.table = decile_table(self.y, self.p)
+        self.text = self._printed(print_labels)
+        # the first line is the title, the second is empty
+        lines = self.text.splitlines()[2:]
+        self.explained = [tuple(part.strip() for part in line.split(":", 1)) for line in lines]
+
+    @staticmethod
+    def _printed(func, *args, **kwargs):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            func(*args, **kwargs)
+        return out.getvalue()
+
+    def test_one_line_for_each_column_in_the_order_of_the_table(self):
+        self.assertEqual([name for name, _ in self.explained], list(self.table.columns))
+        for name, meaning in self.explained:
+            with self.subTest(name=name):
+                self.assertTrue(meaning)
+
+    def test_a_name_used_in_a_meaning_is_explained_too(self):
+        # resp_rate is explained with cnt_resp and cnt_cust
+        names = {name for name, _ in self.explained}
+        for name, meaning in self.explained:
+            with self.subTest(name=name):
+                self.assertLessEqual(set(re.findall(r"[a-z]+(?:_[a-z]+)+", meaning)), names)
+
+    def test_the_words_say_what_the_columns_hold(self):
+        meaning = dict(self.explained)
+        self.assertTrue((self.table["prob_min"] < self.table["prob_max"]).all())
+        self.assertIn("Minimum", meaning["prob_min"])
+        self.assertIn("Maximum", meaning["prob_max"])
+        self.assertEqual(self.table["decile"].iloc[self.table["prob_avg"].argmax()], 1)
+        self.assertIn("1 has the highest probabilities", meaning["decile"])
+
+    def test_feature_infos_prints_the_same_text(self):
+        self.assertEqual(self._printed(decile_table, self.y, self.p, feature_infos=True), self.text)
+        self.assertEqual(self._printed(decile_table, self.y, self.p), "")
 
 
 class TestWithoutSeaborn(unittest.TestCase):

@@ -101,6 +101,60 @@
       "file": "_decile.py",
       "old": "p.map_hue(palette=palette, order=hue_order, norm=hue_norm)",
       "new": "p.map_hue(order=hue_order, norm=hue_norm)"
+    },
+    {
+      "label": "aucplot: only scores from 0 to 1 again (the reported defect)",
+      "file": "_auc.py",
+      "old": "        if not np.isfinite(y_score).all():\n            raise ValueError(\"y contains",
+      "new": "        if not ((y_score >= 0) & (y_score <= 1)).all():\n            raise ValueError(\"y contains"
+    },
+    {
+      "label": "aucplot: text and dates taken as scores",
+      "file": "_auc.py",
+      "old": "        if variable_type(values) != \"numeric\":\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "aucplot: numbers of a categorical column refused",
+      "file": "_auc.py",
+      "old": "            values = given.cat.categories\n",
+      "new": "            values = given\n"
+    },
+    {
+      "label": "aucplot: scores moved to the scale of the axis",
+      "file": "_auc.py",
+      "old": "        self.comp_data[\"y\"] = scores\n",
+      "new": ""
+    },
+    {
+      "label": "aucplot: a row with an infinite score is kept",
+      "file": "_auc.py",
+      "old": "        scores[~np.isfinite(scores)] = np.nan\n",
+      "new": ""
+    },
+    {
+      "label": "aucplot: missing values not set aside",
+      "file": "_auc.py",
+      "old": "        known = given.notna().to_numpy()\n",
+      "new": "        known = np.ones(len(given), dtype=bool)\n"
+    },
+    {
+      "label": "aucplot: classes counted after the cut to integers",
+      "file": "_auc.py",
+      "old": "len(np.unique(labels))",
+      "new": "len(np.unique(labels.astype(int)))"
+    },
+    {
+      "label": "aucplot: any number of classes",
+      "file": "_auc.py",
+      "old": "        if n_classes != 2:  # noqa: PLR2004\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "aucplot: infinite labels accepted",
+      "file": "_auc.py",
+      "old": "        if not np.isfinite(labels).all():\n",
+      "new": "        if False:\n"
     }
   ]
 }

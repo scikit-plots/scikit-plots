@@ -3,6 +3,7 @@ title: "XMLReader's error text for bad XML differs with and without lxml (CX-23,
 status: open
 kind: "other"
 area: "scikitplot/corpus"
+decision: "May the error text for broken XML differ from computer to computer, or shall it be one fixed sentence?"
 discovered_during: "PR 932: reader snapshots of the same files under two interpreters"
 release_note: "required"
 towncrier_section: "scikitplot.corpus"

@@ -22132,7 +22132,12 @@
 
             var edge = Math.min(12, Math.max(6, bodyRect.height * 0.03));
             var safeTop = bodyRect.top + edge;
-            var safeBottom = bodyRect.bottom - edge;
+            // The row with the microphone floats over the end of the body.
+            var speakRow = document.querySelector('.ai-assistant-panel-speak-row');
+            var bottom = speakRow && speakRow.offsetHeight
+                ? Math.min(bodyRect.bottom, speakRow.getBoundingClientRect().top)
+                : bodyRect.bottom;
+            var safeBottom = bottom - edge;
             var usableHeight = Math.max(1, safeBottom - safeTop);
 
             // We do not need the whole form visible to make the reveal useful;

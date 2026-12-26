@@ -1,0 +1,6 @@
+- ``create_server``, ``SearchService``, ``CitationOutput`` and
+  ``SearchDocsOutput`` of ``scikitplot.mcp`` say what to install when the
+  ``mcp`` extra is missing or incomplete:
+  ``pip install "scikit-plots[mcp]"``, on Python 3.10 or newer. The message
+  used to be only ``No module named 'pydantic'``. The error is still an
+  ``ImportError``.

@@ -435,6 +435,57 @@
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-warning",
     "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-findings | Question 1: U+200B"
    ]
+  },
+  {
+   "id": "share.small-words-can-be-read",
+   "title": "Every word of the sheet for sharing stands out from its ground",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Share a link…",
+    "wait | 0.6",
+    "readable | css: #ai-assistant-panel-conv-share-sheet",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-format-btn:has-text('Text')",
+    "wait | 0.4",
+    "readable | css: #ai-assistant-panel-conv-share-sheet"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "share.small-words-can-be-read-in-dark",
+   "title": "Every word of the sheet for sharing stands out from its ground, in dark mode",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Color mode",
+    "click | button: Dark",
+    "wait | 0.6",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Share a link…",
+    "wait | 0.6",
+    "readable | css: #ai-assistant-panel-conv-share-sheet",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-format-btn:has-text('Text')",
+    "wait | 0.4",
+    "readable | css: #ai-assistant-panel-conv-share-sheet"
+   ],
+   "windows": [
+    "desktop"
+   ]
   }
  ]
 }
