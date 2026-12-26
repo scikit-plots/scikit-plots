@@ -18,6 +18,7 @@ import json
 import os
 import re
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1098,12 +1099,36 @@ def test_take_another(town):
     """The same words again give the same note, but not while the draft of the first one is open."""
     first = run(town, "scikitplot")[0]
     assert "- Note: `upcoming_changes/scikitplot/alpha/late-is-wrong.md`" in first
-    assert "run the program again **while your draft is open**" in first and "leave this draft as it is" not in first
+    assert "**while your draft is open**" in first and "leave this draft as it is" not in first
     path = prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/alpha/late-is-wrong.md", []))
     second = run(town, "scikitplot", "--open-prs", path)[0]
     assert "- Note: `upcoming_changes/scikitplot/alpha/late-is-wrong.md`" not in second and "- Note: `" in second
     over = run(town, "late-is-wrong", "--anyway", "--open-prs", path)[0]
-    assert "leave this draft as it is, and run the program again" in over and "close this draft" not in over, "it belongs to another chat"
+    assert "leave this draft as it is, and run" in over and "close this draft" not in over, "it belongs to another chat"
+    again = f"run `python -B {pp['SELF']} --github`"
+    assert again in first and again in over, "the prompt itself has the command: not every chat has the guide"
+
+
+def test_take_another_without_a_draft_or_with_one_branch(town):
+    """Not every chat can push, and not every chat may make a second branch."""
+    first, late = run(town, "scikitplot")[0], "upcoming_changes/scikitplot/alpha/late-is-wrong.md"
+    part = first.split("\n## Show me first\n")[1].split("\n## ")[0]
+    assert "You have no draft, because you cannot push? `--slot 2` behind the command gives the next note." in part
+    second = run(town, "scikitplot", "--slot", "2")[0]
+    pale = "upcoming_changes/scikitplot/beta/pale.md"
+    assert f"- Note: `{late}`" in first and f"- Note: `{pale}`" in second
+    # one branch: the draft stays, and only its line `Claims:` changes
+    assert "You may use only one branch? Then do not close it: change its line `Claims:` and its title to the new note." in part
+    drafts = prs(town, (77, "t", f"Made by: a-77\nClaims: {pale}", []))
+    assert f"- Note: `{late}`" in run(town, "scikitplot", "--open-prs", drafts)[0], "the first note is free again"
+    assert "it is claimed by #77" in run(town, "pale", "--open-prs", drafts, code=1)[1]
+    # and the new prompt says it before the commands that would make a second branch
+    claim = second.split("\n## Claim it before you work\n")[1].split("\n## ")[0]
+    assert claim.index("change its line `Claims:` and its title") < claim.index("git switch -c")
+    assert "may you use only one branch? Then these commands and a second draft are not for you" in claim
+    assert "Is it your own branch, which you have pushed to before?" in claim
+    guide = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 4. ")[1].split("\n## 5. ")[0]
+    assert "`--slot 2`" in guide and "only one branch" in guide
 
 
 def test_the_pull_request_of_a_member_holds_a_note(town):
@@ -1117,10 +1142,42 @@ def test_the_pull_request_of_a_member_holds_a_note(town):
     )
     for words in (["pale"], ["pale", "--anyway"]):
         text = " ".join(run(town, *words)[0].split())
-        assert f"look for `pale`. Only a pull request of a member holds a note: {rule}." in text
+        assert f"Only a pull request of a member holds a note: {rule}." in text
         assert "a second draft of a member claim the same note? The smaller number keeps it." in text and f"Of a member means: {rule}." in text
         assert "An open draft of a member claims the note" in text
     assert f"Only one of a member holds a note: {rule} |" in (SKILL / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_who_has_the_note_is_found_without_a_login(town):
+    """The list of pull requests shows titles only: no name of a note, and no branch. Its search field reads the descriptions."""
+    page = "https://github.com/scikit-plots/scikit-plots/pulls"
+    for words in (["pale"], ["pale", "--anyway"]):
+        text = run(town, *words)[0]
+        assert f"No `gh`, or no network: open {page}?q=is:pr+is:open+pale\n" in text
+        assert "read its line `Claims:`" in text and "no `name:` stands before the branch" in " ".join(text.split())
+        assert f"{page}?q=is:pr+pale\n" in text, "a branch that somebody left: the closed ones too"
+        assert re.findall(re.escape(page) + r"(?!\?q=)", text) == [], "the bare list helps nobody"
+    guide = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert f"`{page}?q=is:pr+is:open+<name of the note>`" in guide
+
+
+def test_a_second_draft_is_seen_by_the_program(town):
+    """After the claim: the page would not show it, and the search does not know a new one at once."""
+    text = run(town, "pale")[0].split("\n## Claim it before you work\n")[1].split("\n## ")[0]
+    path = "upcoming_changes/scikitplot/beta/pale.md"
+    assert f"    python -B {pp['SELF']} --github {path}\n" in text
+    both = prs(town, (77, "t", f"Claims: {path}", []), (78, "t", f"Claims: {path}", []))
+    assert "it is claimed by #77, #78" in run(town, path, "--open-prs", both, code=1)[1]
+
+
+def test_comments_without_a_login(town):
+    """Without a login each member is called Contributor, so no comment counts. The rule stays, and the person helps."""
+    for words in (["pale"], ["--review", "alpha"]):
+        after = " ".join(run(town, *words)[0].split("\n## After that\n")[1].split("\n## ")[0].split())
+        assert "Owner, Member or Collaborator stands beside the name" in after
+        assert "You are not logged in? Then GitHub calls everybody Contributor" in after and "ask me for the text" in after
+    guide = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 5. ")[1]
+    assert "| has no login, and shall read comments |" in guide
 
 
 def test_an_answer_makes_the_note_free(town):
@@ -1138,11 +1195,76 @@ def test_an_answer_makes_the_note_free(town):
     assert "Notes I am deferring" in (ROOT / ".claude/new-chat-template.md").read_text(encoding="utf-8")
 
 
+def test_a_decision_holds_the_note_until_the_merge(town):
+    """A draft that is closed first gives the note to the next chat, which the maintainer has just said no to."""
+    late = "upcoming_changes/scikitplot/alpha/late-is-wrong.md"
+    changed = [".claude/new-chat-template.md"]
+    for body, held in ((f"Made by: a-77\nClaims: {late}", True), ("Made by: a-77\nClaims: none", False)):
+        assert (f"- Note: `{late}`" not in run(town, "scikitplot", "--open-prs", prs(town, (77, "t", body, changed)))[0]) is held
+    write(town, changed[0], f"- Notes I am deferring:\n  - `{late}`\n- Decisions I have already taken:\n")
+    assert f"- Note: `{late}`" not in run(town, "scikitplot")[0], "and from the merge on, the list holds it"
+    part = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 4. ")[1].split("\n## 5. ")[0]
+    rows = [line for line in part.split("\n") if line.startswith(('| "Nobody does', '| "We never'))]
+    assert len(rows) == 2 and not any("close the draft" in row for row in rows)
+    assert "its line `Claims:` stays" in part and "and then close the draft" in part
+
+
+def test_a_decision_has_a_place_and_is_read(town):
+    """Three of four parts have no ``DESIGN.md``. A look for new faults has to know what is no fault."""
+    place = "Decisions I have already taken"
+    assert f"- {place}" in (ROOT / ".claude/new-chat-template.md").read_text(encoding="utf-8")
+    part = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 4. ")[1].split("\n## 5. ")[0]
+    assert f'"{place}"' in part
+    text = " ".join(run(town, "--review", "alpha")[0].split())
+    assert f'"{place}" in `.claude/new-chat-template.md`' in text and "`DESIGN.md`" in text
+    assert text.index(place) < text.index("## Find, prove, show me"), "before it looks"
+
+
+def test_who_writes_the_commits(town, texts):
+    """The first command of the prompt made a commit with the name and the mail address of the computer."""
+    path = texts / "policy.json"
+    settings, claimed = path.read_text(encoding="utf-8"), prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", []))
+    for word, anonymous, model in (("model-only", True, True), ("none", True, False), ("full", False, True)):
+        path.write_text(settings.replace('"attribution": "model-only"', f'"attribution": "{word}"'), encoding="utf-8")
+        text = run(town, "pale", "--texts", texts)[0]
+        over = run(town, "pale", "--anyway", "--open-prs", claimed, "--texts", texts)[0]
+        claims = re.findall(r"^    git .*commit --allow-empty .*$", text, re.MULTILINE)
+        merges = re.findall(r"^    git .*merge --no-edit .*$", over, re.MULTILINE)
+        assert len(claims) == len(merges) == 1
+        for command in (*claims, *merges):
+            assert ('-c user.name="scikit-plots contributor" -c user.email="anonymous@contributor.invalid" ' in command) is anonymous
+        assert ("Co-Authored-By: " in claims[0]) is model
+        assert ("only `scikit-plots contributor` stands there" in text) is anonymous
+        for one in (text, run(town, "--review", "alpha", "--texts", texts)[0]):
+            assert "Who writes your commits, and what their last line is, stands in part 1 of that file" in one
+    profile = (ROOT / ".claude/contributor-profile.md").read_text(encoding="utf-8")
+    assert "\n## 1. Attribution" in profile and "`scikit-plots contributor <anonymous@contributor.invalid>`" in profile
+
+
+def test_a_new_note_is_brought_to_main_by_the_same_writer(town, tmp_path):
+    env = fake_gh(tmp_path / "gh", main=git(town, "rev-parse", "main"))
+    fault(town)
+    text = run(town, "zz", "--github", "--anyway", env=env)[0]
+    assert re.findall(r"^    git .*merge --no-edit .*$", text, re.MULTILINE) == [
+        '    git fetch origin main && git -c user.name="scikit-plots contributor" -c user.email="anonymous@contributor.invalid" merge --no-edit origin/main']
+
+
+def test_two_names_have_a_comma_between_them(town):
+    """``many_chats.py`` reads nothing else, and a line that it cannot read stops the merge."""
+    text = run(town, "pale", "--anyway", "--open-prs", prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", [])))[0]
+    many = runpy.run_path(str(ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"), run_name="many")
+    for said in (text, (SKILL / "SKILL.md").read_text(encoding="utf-8")):
+        shown = re.findall(r"with a comma: `(Made by: [^`]*)`", " ".join(said.split()))
+        assert shown == ["Made by: Claude-1490, claude-2"]
+        own, _, _, unread = many["_worked"](shown[0] + "\nClaims: none")
+        assert own == {"claude-1490", "claude-2"} and unread == []
+
+
 def test_two_chats_take_the_same_note(town, tmp_path):
     """The words of ``git`` for the second one are those that the prompt explains."""
     text = prompt(town, "pale")
     git(tmp_path, "clone", "-q", "--bare", str(town), "hub.git")
-    commands = [line.strip().split(" ", 1)[1] for line in text.split("\n") if re.match(r"    git (switch -c|commit|push)", line)]
+    commands = [shlex.split(line)[1:] for line in text.split("\n") if re.match(r"    git (switch -c|-c user\.name=.* commit|push)", line)]
     assert len(commands) == 3
     said = []
     git(tmp_path, "clone", "-q", str(tmp_path / "hub.git"), "b")
@@ -1150,11 +1272,14 @@ def test_two_chats_take_the_same_note(town, tmp_path):
         if name != "b":
             git(tmp_path, "clone", "-q", str(tmp_path / "hub.git"), name)
         for command in commands[:2]:
-            git(tmp_path / name, *command.replace('"claim: pale"', name).split(" "))
-        done = subprocess.run(["git", "-C", str(tmp_path / name), *commands[2].split(" ")], capture_output=True, text=True, check=False)
+            git(tmp_path / name, *(word.replace("claim: pale", f"claim: pale {name}") for word in command))
+        done = subprocess.run(["git", "-C", str(tmp_path / name), *commands[2]], capture_output=True, text=True, check=False)
         said.append((done.returncode, "[rejected]" in done.stderr))
+        assert git(tmp_path / name, "log", "-1", "--format=%an <%ae>, %cn <%ce>, %(trailers:key=Co-Authored-By,valueonly)") == (
+            "scikit-plots contributor <anonymous@contributor.invalid>, scikit-plots contributor <anonymous@contributor.invalid>, "
+            "<your AI and its model> <its no-reply address>")
     assert said == [(0, False), (1, True), (1, True)]
-    assert "- The push is `[rejected]`: another chat has made the same branch. Do not pull" in text
+    assert "- The push is `[rejected]`? Is it your own branch" in text and "Else another chat has made the same branch. Do not pull" in " ".join(text.split())
 
 
 # -- a chat that can only read ----------------------------------------------
@@ -1262,7 +1387,12 @@ def test_what_waits_for_the_maintainer(town):
     note(town, "scikitplot/beta/yy", area="scikitplot/beta", paths=(), decision="Left or right?", status="blocked")
     both = json.loads(run(town, "--decisions", "--json")[0])
     assert both == {"upcoming_changes/scikitplot/alpha/zz.md": "Red or blue?", "upcoming_changes/scikitplot/beta/yy.md": "Left or right?"}
-    assert run(town, "--decisions", "alpha")[0] == "- upcoming_changes/scikitplot/alpha/zz.md\n  Red or blue?\n"
+    assert run(town, "--decisions", "alpha")[0] == "1. upcoming_changes/scikitplot/alpha/zz.md\n   Red or blue?\n"
+    assert run(town, "--decisions")[0] == (
+        "1. upcoming_changes/scikitplot/alpha/zz.md\n   Red or blue?\n2. upcoming_changes/scikitplot/beta/yy.md\n   Left or right?\n"), (
+        'an answer such as "2: left" needs the numbers')
+    guide = " ".join((SKILL / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "A number belongs to the list that you have shown in this chat" in guide, "tomorrow it is another note"
 
 
 def test_the_questions_for_a_new_file(town):
@@ -1463,10 +1593,11 @@ def test_a_part_or_a_line_that_is_never_printed_is_told(town, texts):
     """It is no mistake: the last note of its kind can be solved, and then a test must not stop everybody."""
     path = texts / "template.md"
     path.write_text("## part: a\n\nx\nsome <!-- when: way=repair -->\nnever <!-- when: way=new; exists=yes -->\nold <!-- when: state=busy -->\n"
+                    "set <!-- when: attribution=full -->\n"
                     "## part: b\n<!-- when: way=pack; kind=bug -->\n\ny {files}\n", encoding="utf-8")
     out = run(town, "--texts", texts, "--check")[0].split("\n")
     assert out[0] == "template, questions and policy: PASS"
-    assert [line.rpartition("template.md:")[2] for line in out[1:-1]] == ["5: 'never'", "9: part 'b'"]
+    assert [line.rpartition("template.md:")[2] for line in out[1:-1]] == ["5: 'never'", "10: part 'b'"]
 
 
 @pytest.mark.parametrize("part", ["not-free", "copy", "code", "take-over"])

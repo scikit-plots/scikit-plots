@@ -543,8 +543,8 @@
     {
       "label": "a refused push is not explained",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "- The push is `[rejected]`: another chat",
-      "new": "- Another chat"
+      "old": "- The push is `[rejected]`? Is it",
+      "new": "- Is it"
     },
     {
       "label": "the docs extensions miss a package",
@@ -839,6 +839,156 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
       "old": "Collaborator stands beside the name, or its branch is in this repository (without a login GitHub says only\nContributor). A robot is no member.",
       "new": "Collaborator stands beside the name."
+    },
+    {
+      "label": "a chat with one branch closes its only draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "- You may use only one branch? Then do not close it: change its line `Claims:` and its title to the new note. This one is free at the same moment. <!-- when: takeover=no -->\n",
+      "new": ""
+    },
+    {
+      "label": "a chat with one branch is sent to a second one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "Did I say \"take another\", and may you use only one branch? Then these commands",
+      "new": "Did I say \"take another\"? Then no commands"
+    },
+    {
+      "label": "a refused push of its own is taken for another chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": " Is it your own branch, which you have pushed to before? Then",
+      "new": " Then"
+    },
+    {
+      "label": "a chat that cannot push gets the same note again",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "`--slot 2` behind the command gives",
+      "new": "Then the command gives"
+    },
+    {
+      "label": "the prompt has no command for another note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "run `python -B {self} --github` **while your draft is open**",
+      "new": "run the program again **while your draft is open**"
+    },
+    {
+      "label": "without a login a held note looks free",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "Then work with the new\n  prompt.\n- No `gh`, or no network: open {repository}/pulls?q=is:pr+is:open+{slug}\n",
+      "new": "Then work with the new\n  prompt.\n- No `gh`, or no network: open {repository}/pulls\n"
+    },
+    {
+      "label": "the same for a note that was given all the same",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "{commit}: work with the new prompt.\n- No `gh`, or no network: open {repository}/pulls?q=is:pr+is:open+{slug}\n",
+      "new": "{commit}: work with the new prompt.\n- No `gh`, or no network: open {repository}/pulls\n"
+    },
+    {
+      "label": "a branch that somebody left is looked for in the open ones only",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "{repository}/pulls?q=is:pr+{slug}\n",
+      "new": "{repository}/pulls?q=is:pr+is:open+{slug}\n"
+    },
+    {
+      "label": "a second draft is looked for where nobody sees it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "    python -B {self} --github {note}\n\nNo `gh`? Then open the link above.",
+      "new": "Open {repository}/pulls."
+    },
+    {
+      "label": "without a login no comment counts and nobody says why",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": " You are not logged in? Then\n   GitHub calls everybody Contributor, and you cannot see who is a member: ask me for the text.\n",
+      "new": "\n"
+    },
+    {
+      "label": "the guide does not know a chat without a login",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md",
+      "old": "| has no login, and shall read comments |",
+      "new": "| shall read comments |"
+    },
+    {
+      "label": "the note is free before the decision is on main",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md",
+      "old": "draft becomes the small pull request: its line `Claims:` stays, and its title changes.",
+      "new": "draft is closed."
+    },
+    {
+      "label": "a decision has no place where no DESIGN.md is",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md",
+      "old": "\"Decisions I have already taken\"",
+      "new": "\"Decided\""
+    },
+    {
+      "label": "a look for new faults does not know what is decided",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "Read it before you look: \"Decisions I have already taken\" in\n`.claude/new-chat-template.md`, and `DESIGN.md` when the records below have one.\n",
+      "new": "\n"
+    },
+    {
+      "label": "the claim has the name of the computer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "    git -c user.name=\"scikit-plots contributor\" -c user.email=\"anonymous@contributor.invalid\" commit --allow-empty -m \"claim: {slug}\" -m",
+      "new": "    git commit --allow-empty -m \"claim: {slug}\" -m"
+    },
+    {
+      "label": "a merge into the draft of another chat has the name of the computer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "    git -c user.name=\"scikit-plots contributor\" -c user.email=\"anonymous@contributor.invalid\" merge",
+      "new": "    git merge"
+    },
+    {
+      "label": "a merge into the branch of a new note has the name of the computer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "origin main && git -c user.name=\"scikit-plots contributor\" -c user.email=\"anonymous@contributor.invalid\" merge",
+      "new": "origin main && git merge"
+    },
+    {
+      "label": "one claim has two commands",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": " <!-- when: attribution=model-only -->",
+      "new": " <!-- when: attribution=full, model-only -->"
+    },
+    {
+      "label": "the condition of the attribution is always the same",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"attribution\": one(desk.policy[\"attribution\"]),",
+      "new": "\"attribution\": one(\"model-only\"),"
+    },
+    {
+      "label": "the check complains about a setting that nobody has chosen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"anyway\", \"takeover\", \"attribution\")",
+      "new": "\"anyway\", \"takeover\")"
+    },
+    {
+      "label": "two names with a word between them",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "`Made by: Claude-1490, claude-2`",
+      "new": "`Made by: Claude-1490 and claude-2`"
+    },
+    {
+      "label": "the same in the guide",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md",
+      "old": "`Made by: Claude-1490, claude-2`",
+      "new": "`Made by: Claude-1490 and claude-2`"
+    },
+    {
+      "label": "the questions for the maintainer have no numbers",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "f\"{number}. {path}\\n   {asked}\"",
+      "new": "f\"- {path}\\n   {asked}\""
+    },
+    {
+      "label": "the first question has the number 0",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "enumerate(waiting.items(), 1)",
+      "new": "enumerate(waiting.items())"
+    },
+    {
+      "label": "the number of yesterday is taken for a note of today",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md",
+      "old": "A number belongs to the list that you have shown in this chat.",
+      "new": "A number is the place in the list."
     }
   ]
 }

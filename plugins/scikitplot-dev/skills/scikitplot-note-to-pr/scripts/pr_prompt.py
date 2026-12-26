@@ -433,6 +433,7 @@ def vocabulary(root: Path, ways: Iterable[str], groups: Iterable[str], policy: D
         "state": frozenset(STATES),
         "area": None,
         "touches": None,
+        "attribution": frozenset(_ATTRIBUTIONS),
         "uses": frozenset(groups) | {"nothing"},
         "files": frozenset({"none", "one", "few", "many"}),
         "spoken": yes_no,
@@ -1732,6 +1733,7 @@ class Facts:
             "state": one(subject.state),
             "area": frozenset({subject.area, subject.home}),
             "touches": frozenset(subject.paths),
+            "attribution": one(desk.policy["attribution"]),
             "uses": frozenset(uses) or one("nothing"),
             "files": one(files),
             "spoken": yes(self.spoken),
@@ -2353,8 +2355,8 @@ def problems(desk: Desk) -> List[str]:
     return found
 
 
-#: Conditions that depend on the run and not on the note.
-_OF_THE_RUN = ("code", "copy", "github", "main", "state", "onmain", "anyway", "takeover")
+#: Conditions that depend on the run, or on a setting, and not on the note.
+_OF_THE_RUN = ("code", "copy", "github", "main", "state", "onmain", "anyway", "takeover", "attribution")
 
 
 def never_printed(desk: Desk) -> List[str]:
@@ -2476,7 +2478,7 @@ def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
     if args.decisions:
         waiting = {one["path"]: one["decision"] for one in desk.notes
                    if one["decision"] and (not area or desk.challenges.belongs(one, area)) and (note is None or one is note)}
-        text = "\n".join(f"- {path}\n  {asked}" for path, asked in waiting.items())
+        text = "\n".join(f"{number}. {path}\n   {asked}" for number, (path, asked) in enumerate(waiting.items(), 1))
         return waiting, text or "No note waits for a decision.", 0
     if args.all is not None or args.zip is not None:
         if note is not None or args.slot is not None:
