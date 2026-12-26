@@ -1,0 +1,125 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_next_challenges.py",
+    "maintenances/_repo/_maintenance/tests/test_orient_deliver.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=.",
+    "-k",
+    "next_challenges or TestOrient or TestOpenPullRequests"
+  ],
+  "mutations": [
+    {
+      "label": "what adds comes with what repairs",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        note[\"type\"] in ADDING_TYPES,\n",
+      "new": "        False,\n"
+    },
+    {
+      "label": "planned no longer comes before open",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        STARTABLE.index(note[\"status\"]),\n",
+      "new": "        0,\n"
+    },
+    {
+      "label": "planned comes before the kind",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    return (\n        kind,\n",
+      "new": "    return (\n        STARTABLE.index(note[\"status\"]),\n        kind,\n"
+    },
+    {
+      "label": "a whole folder ranks like a file",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        note[\"wide\"],\n        len(note[\"footprint\"]),\n",
+      "new": "        len(note[\"footprint\"]),\n"
+    },
+    {
+      "label": "the number of paths no longer counts",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        note[\"wide\"],\n        len(note[\"footprint\"]),\n",
+      "new": "        note[\"wide\"],\n"
+    },
+    {
+      "label": "two kinds of the template have no place",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    \"maintenance\",\n    \"enhancement\",\n",
+      "new": ""
+    },
+    {
+      "label": "an area takes every note that overlaps it",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        if area is not None and not belongs(note, area):\n",
+      "new": "        if area is not None and not any(overlaps(area, p) for p in note[\"footprint\"]):\n"
+    },
+    {
+      "label": "an area takes a longer name too",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "one.startswith(area + \"/\")",
+      "new": "one.startswith(area)"
+    },
+    {
+      "label": "the folder of the ledger no longer counts",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    inside = [note[\"path\"][len(\"upcoming_changes/\"):], note[\"area\"], *note[\"footprint\"]]\n",
+      "new": "    inside = [note[\"area\"], *note[\"footprint\"]]\n"
+    },
+    {
+      "label": "a note that waits for a decision is offered",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        if note[\"decision\"]:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the fingerprint does not know the decision",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "n[\"wide\"], n[\"decision\"]]",
+      "new": "n[\"wide\"]]"
+    },
+    {
+      "label": "a word the template does not have passes",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            elif name in choices and value not in choices[name]:\n",
+      "new": "            elif False:\n"
+    },
+    {
+      "label": "a note without a head is not named",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            problems.append(f\"{rel}:1: no front matter between two lines '---'\")\n",
+      "new": ""
+    },
+    {
+      "label": "a line that is no field passes",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            if field is None:\n                problems.append(f\"{rel}:{number}: not a line 'name: \\\"value\\\"': {line!r}\")\n",
+      "new": "            if field is None:\n                continue\n"
+    },
+    {
+      "label": "a long decision passes",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "if decision and (len(decision) > DECISION_MAX or not decision.endswith(\"?\")):",
+      "new": "if decision and not decision.endswith(\"?\"):"
+    },
+    {
+      "label": "a decision that asks nothing passes",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "if decision and (len(decision) > DECISION_MAX or not decision.endswith(\"?\")):",
+      "new": "if decision and len(decision) > DECISION_MAX:"
+    },
+    {
+      "label": "broken heads exit 0",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            return 1 if problems else 0\n",
+      "new": "            return 0\n"
+    },
+    {
+      "label": "the state does not mark a decision",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "([\"waits for a decision\"] if note.get(\"decision\") else [])",
+      "new": "[]"
+    }
+  ]
+}

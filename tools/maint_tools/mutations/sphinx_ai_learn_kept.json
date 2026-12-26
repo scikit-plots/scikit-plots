@@ -1,0 +1,144 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a refusal to store counts as stored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "return localStorage.getItem(name)===value; } catch { return false; } };",
+   "new": "return localStorage.getItem(name)===value; } catch { return true; } };"
+  },
+  {
+   "label": "a browser that cannot be read counts as one that can",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "localStorage.getItem(''); return true; } catch { return false; } };",
+   "new": "localStorage.getItem(''); return true; } catch { return true; } };"
+  },
+  {
+   "label": "the switch keeps the choice that was not stored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "Object.assign(state,read(site,rows)); apply(site,state);",
+   "new": "state[id]=wanted; apply(site,state);"
+  },
+  {
+   "label": "the switch goes back, but the page does not",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "Object.assign(state,read(site,rows)); apply(site,state);",
+   "new": "Object.assign(state,read(site,rows)); input.checked=state[id];"
+  },
+  {
+   "label": "a switch that went back is confirmed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(state[id]===wanted)say(",
+   "new": "if(true)say("
+  },
+  {
+   "label": "the message has the identifier instead of the name",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "input.dataset.title+",
+   "new": "id+"
+  },
+  {
+   "label": "shown and hidden are mixed up",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "(wanted?'shown':'hidden')",
+   "new": "(wanted?'hidden':'shown')"
+  },
+  {
+   "label": "the words of a switch stand at the end of its list",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "below(input.closest('.learn-switch').parentElement)",
+   "new": "below(input.closest('['+controlsAttr+']').lastElementChild)"
+  },
+  {
+   "label": "a bookmark that was not stored is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!keep(bookmarkKey,String(saved))){say(NOT_KEPT,true);return;}",
+   "new": "if(!keep(bookmarkKey,String(saved)))say(NOT_KEPT,true);"
+  },
+  {
+   "label": "a refused bookmark is not explained",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!keep(bookmarkKey,String(saved))){say(NOT_KEPT,true);return;}",
+   "new": "if(!keep(bookmarkKey,String(saved)))return;"
+  },
+  {
+   "label": "an older refusal of a bookmark stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "bookmark.textContent=saved?'Bookmarked':'Bookmark';say('');",
+   "new": "bookmark.textContent=saved?'Bookmarked':'Bookmark';"
+  },
+  {
+   "label": "a reading status that was not stored is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "reading.value=status;say(NOT_KEPT,true);return;",
+   "new": "say(NOT_KEPT,true);return;"
+  },
+  {
+   "label": "a reading status goes back to the first one instead of the stored one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "let status=reading.value;",
+   "new": "let status='Unread';"
+  },
+  {
+   "label": "an older refusal of a reading status stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "status=reading.value;say('');",
+   "new": "status=reading.value;"
+  },
+  {
+   "label": "a status in a list that was not stored is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "select.value=getState(record).reading;say(NOT_KEPT,true);return;",
+   "new": "say(NOT_KEPT,true);return;"
+  },
+  {
+   "label": "a refused bookmark in a list is not explained",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "String(!getState(record).bookmark))){say(NOT_KEPT,true);return;}",
+   "new": "String(!getState(record).bookmark)))return;"
+  },
+  {
+   "label": "a list that cannot be read is counted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!readable()){",
+   "new": "if(false){"
+  },
+  {
+   "label": "a full browser counts nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "localStorage.getItem(''); return true;",
+   "new": "localStorage.setItem('',''); return true;"
+  },
+  {
+   "label": "without scripts a collection has no record",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "data-collection-count-for=\"Bookmarks\">\u2013<",
+   "new": "data-collection-count-for=\"Bookmarks\">0<"
+  },
+  {
+   "label": "without scripts there is no bookmark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "data-bookmarks-empty hidden>",
+   "new": "data-bookmarks-empty>"
+  },
+  {
+   "label": "off looks like on",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "label.learn-switch>input:not(:checked)+span[aria-hidden]>span:first-child { background:var(--pst-color-text-muted,#596573); }",
+   "new": ""
+  }
+ ]
+}

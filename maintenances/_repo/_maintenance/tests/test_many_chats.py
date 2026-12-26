@@ -231,6 +231,10 @@ NO = say("claude-1", "read", "no")
     (pull(comments=BOTH, tests="running"), [], "checked; the tests on GitHub still run"),
     (pull(comments=BOTH, tests="none"), [], "checked; no test has run on GitHub"),
     (pull(comments=BOTH, tests="cancelled: a"), [], "checked; a test on GitHub has to run again, it was cancelled: a"),
+    # it is no reason for a repair and stops no check; at the end the person decides
+    (pull(comments=BOTH, tests="skipped: a"), [], "you decide: test a failed, and a later run skipped it"),
+    (pull(comments=BOTH, tests="skipped: a", fits="behind"), [], "you decide: test a failed, and a later run skipped it"),
+    (pull(tests="skipped: a"), ["check:7:read", "check:7:break"], "needs a check"),
     (pull(comments=BOTH, fits="unknown"), [], "checked; GitHub still computes whether it fits"),
     (pull(comments=BOTH, fits="behind"), [], "checked; press 'Update branch' on GitHub, then it can be merged"),
     (pull(comments=BOTH, fits="blocked"), [], "checked; GitHub wants a review, a test or a resolved thread first"),
@@ -426,6 +430,8 @@ def test_the_page_shows_who_has_a_question_and_what_was_answered():
     (pull(comments=BOTH, tests="running"), {"the tests on GitHub have passed": "they still run"}),
     (pull(comments=BOTH, tests="none"), {"the tests on GitHub have passed": "none has run"}),
     (pull(comments=BOTH, tests="cancelled: a"), {"the tests on GitHub have passed": "cancelled: a"}),
+    (pull(comments=BOTH, tests="skipped: a"),
+     {"the tests on GitHub have passed": "you decide: test a failed, and a later run skipped it"}),
     (pull(comments=BOTH, fits="conflict"), {"it fits the newest main": "its maker puts it on the newest main",
                                             "the rules of GitHub for main are met": "it has a conflict"}),
     (pull(comments=BOTH, fits="behind"), {"the rules of GitHub for main are met": "press 'Update branch'"}),
@@ -742,6 +748,7 @@ def test_a_text_holds_everything_and_no_words_of_others(job):
     assert EVIL not in text and "{" not in text
     assert text.startswith("You are chat gemini-1.") and "https://github.com/o/r" in text and "Never merge" in text
     assert ("told only to me: ask me for it" in text) is job.startswith(("again:", "repair:"))
+    assert ("git fetch --unshallow origin" in text) is not job.startswith("task:")
     number = job.split(":")[1]
     lines = [line.strip() for line in text.split("\n") if line.strip().startswith("<!--")]
     if job.startswith(("task:", "finish:")):
@@ -823,6 +830,10 @@ def test_a_text_says_where_to_push_or_asks_for_a_patch(push, words):
     ):
         text = mc["text_for"]("a", job, data, TEXTS)
         assert words in text and ("git push" in text) is ("b7" in text) is bool(push), job
+        # a branch can stay after the merge: then the push works, and nobody sees the repair
+        before, _, after = text.partition("git push")
+        assert ("https://github.com/o/r/pull/7 still open?" in before) is bool(push)
+        assert ("is it still open, and does it show your commit?" in after) is bool(push)
 
 
 def test_a_second_look_begins_at_the_last_version_before_this_one():
@@ -855,8 +866,9 @@ def git(tmp_path, monkeypatch):
     return run
 
 
+@pytest.mark.parametrize("short", [False, True])
 @pytest.mark.parametrize("fork", [False, True])
-def test_the_commands_in_the_texts_do_what_they_say(git, tmp_path, fork):
+def test_the_commands_in_the_texts_do_what_they_say(git, tmp_path, fork, short):
     """They run as they stand. The branch in the fork is called ``main`` like the one here, which must stay as it is."""
     where, branch = (str(tmp_path / "fork.git"), "main") if fork else ("origin", "b&7;echo")
     commits = []
@@ -867,13 +879,22 @@ def test_the_commands_in_the_texts_do_what_they_say(git, tmp_path, fork):
     git("maker", f"git push -q {where} '{second}:refs/heads/{branch}'")
     git("maker", f"git push -q origin {first}:refs/pull/7/head && git push -q origin {second}:refs/pull/7/head")
     git("maker", "git checkout -q main && echo 2 > e && git add e && git commit -qm e && git push -q origin main")
-    git(".", f"git clone -q 'file://{tmp_path}/hub.git' chat")  # over a wire: only what a branch holds comes along
+    # over a wire: only what a branch holds comes along, and of a short clone only its newest commit
+    git(".", f"git clone -q {'--depth 1 ' if short else ''}'file://{tmp_path}/hub.git' chat")
     main = git("hub.git", "git rev-parse main")
     one = pull(content=V2, head=second, branch=branch, push=where, comments=[say("x", "read", 1, commit=first)])
 
     def commands(job, data):
-        return [x.strip() for x in mc["text_for"]("a", job, data, TEXTS).split("\n") if x.startswith("   git ")]
+        text = mc["text_for"]("a", job, data, TEXTS)
+        asked = re.search(r"`(git [^`]*)`", text)[1]  # the question that stands before the first command
+        assert git("chat", asked) in ("true", "false")
+        found = [x.strip() for x in text.split("\n") if x.startswith("   git ")]
+        if git("chat", asked) == "true":
+            git("chat", found[0])
+        assert git("chat", asked) == "false"
+        return found[1:]
 
+    assert git("chat", "git rev-parse --is-shallow-repository") == ("true" if short else "false")
     load, change, since, merges = commands("again:7", facts(one))
     git("chat", load)
     assert git("chat", "git rev-parse HEAD") == second
@@ -883,8 +904,9 @@ def test_the_commands_in_the_texts_do_what_they_say(git, tmp_path, fork):
     assert git("chat", merges) == ""
 
     broken = facts({**one, "comments": [say("x", "read", 1, content=V2)]})
-    take, newest, push = commands("repair:7", broken)
+    take, newest, push, shown = commands("repair:7", broken)
     git("chat", f"{take} && echo 2 > c && git commit -qam repair && {newest} && {push}")
+    assert git("chat", shown).split() == [second, "refs/pull/7/head"]  # the pull request does not have it yet
     there = tmp_path / ("fork.git" if fork else "hub.git")
     repaired = git("chat", "git rev-parse HEAD")
     assert git(there, f"git rev-parse 'refs/heads/{branch}'") == repaired
@@ -1172,7 +1194,7 @@ class World:
         elif what < 0.2:
             one["fits"] = self.dice.choice(("conflict", "behind", "blocked", "unknown"))
         elif what < 0.3:
-            one["tests"] = self.dice.choice(("failed: x", "running", "none", "cancelled: x"))
+            one["tests"] = self.dice.choice(("failed: x", "running", "none", "cancelled: x", "skipped: x"))
         elif what < 0.35:  # its maker pushes once more
             one["older"].append(one["content"])
             one.update(**self.new())
@@ -1223,14 +1245,18 @@ class World:
                 self.notes = [n for n in self.notes if n["path"] != claim]
                 self.done.append(self.pulls.pop(number))
                 return
-            if row["now"].startswith("you decide"):
+            skipped = "you decide: test x failed, and a later run skipped it"
+            if row["now"] == skipped:
+                one["tests"] = "ok"  # the person has started it again
+            elif row["now"].startswith("you decide"):
                 must = self.dice.choice((0, 0, 1))  # it is fine, or a yes to another round
                 for m in self.marks(one):
                     if m["content"] == one["content"] and m["must"] not in ("0", "no"):
                         self.by_hand("person", one, m["question"], must)
                 if "another look" in row["now"]:
                     self.by_hand("person", one, "again", must)
-                assert not stand(one)["now"].startswith("you decide"), "the person is asked twice"
+                left = stand(one)["now"]
+                assert left == skipped or not left.startswith("you decide"), "the person is asked twice"
             elif row["why"] and self.dice.random() < 0.7:
                 idle = [n for n in self.names if n not in self.busy]
                 taken = {e["job"] for e in mc["alive"](self.facts()).values()}
@@ -1732,13 +1758,33 @@ def test_issues_with_the_label_are_tasks(github, capsys):
     ([ran("x", "failure"), ran("x", "success", 3)], "a test on GitHub has failed: x"),
     ([ran("x", "failure", 8), ran("x", "success", 9)], "a test on GitHub has failed: x"),
     ([{**ran("x", "failure"), "check_suite": None}], "a test on GitHub has failed: x"),
+    # one workflow for a push and for a pull request: neither run takes the place of the other
+    ([ran("x", "failure"), ran("x", "success", 4)], "a test on GitHub has failed: x"),
+    ([ran("x", "success"), ran("x", "failure", 4)], "a test on GitHub has failed: x"),
+    ([ran("x", "success"), ran("x", "success", 4)], "**can be merged**"),
+    # a later run has skipped it, perhaps on purpose: that is neither a failure nor a pass
+    ([ran("x", "failure"), ran("x", "skipped", 2)], "you decide: test x failed, and a later run skipped it"),
+    ([ran("x", "failure"), ran("x", "cancelled", 2), ran("x", "skipped", 5)], "you decide: test x failed"),
+    ([ran("x", "failure"), ran("x", "skipped", 2), ran("x", "skipped", 5)], "you decide: test x failed"),
+    ([ran("x", "timed_out"), ran("y", "failure"), ran("x", "skipped", 2), ran("y", "skipped", 2)], "test x and 1 more failed"),
+    ([ran("x", "success"), ran("x", "skipped", 2)], "**can be merged**"),
+    ([ran("x", "failure"), ran("x", "success", 2), ran("x", "skipped", 5)], "**can be merged**"),
+    ([ran("x", "skipped"), ran("x", "failure", 2)], "a test on GitHub has failed: x"),
+    ([ran("x", "skipped"), ran("x", "failure")], "a test on GitHub has failed: x"),
+    ([ran("x", "failure"), ran("x", "skipped", 4)], "a test on GitHub has failed: x"),
+    ([ran("x", "failure"), ran("x", "skipped", 2), ran("y", "failure")], "a test on GitHub has failed: y"),
+    ([ran("x", "failure"), ran("x", "skipped", 2), ran("y", "cancelled")], "it was cancelled: y"),
+    ([ran("x", "failure"), ran("x", "skipped", 2), ran("y", None)], "still run"),
+    ([ran("x", None), ran("x", "skipped", 2)], "still run"),  # the label came while the first run was at it
+    ([ran("x", "failure"), ran("x", "neutral", 2)], "**can be merged**"),
     ([], "no test has run"),
 ])
 def test_only_a_test_that_has_passed_counts(github, capsys, runs, words):
     checked(github)
     github.state["answers"][f"repos/o/r/commits/{github.head}/check-runs"] = {"check_runs": runs}
     github.state["answers"]["repos/o/r/actions/runs"] = {"workflow_runs": [
-        {"check_suite_id": suite, "workflow_id": flow} for suite, flow in ((1, 50), (2, 50), (3, 60))]}
+        {"check_suite_id": suite, "workflow_id": flow, "event": event} for suite, flow, event in (
+            (1, 50, "push"), (2, 50, "push"), (3, 60, "push"), (4, 50, "pull_request"), (5, 50, "push"))]}
     github.state["answers"][f"repos/o/r/commits/{github.head}/status"] = {"statuses": []}
     github.keep()
     assert words in github.run(capsys, "look")[1]
@@ -1934,7 +1980,7 @@ def test_the_guide_the_texts_and_the_program_say_the_same():
                  "the tests on GitHub have passed", "the rules of GitHub for the branch are met"):
         assert rule in re.sub(r"\s+", " ", guide), rule
     parts = {"start", "answer", "rules", "check", "again", "decide", "repair", "task", "finish", *mc["QUESTIONS"],
-             "load", "since", "rest", "open", "push", "outside"}
+             "history", "load", "since", "rest", "open", "push", "outside"}
     parts |= {f"{name}-file" for name in ("load", "since", "open", "push", "task")}
     assert set(TEXTS) == parts
     door = (ROOT / ".claude/many-chats.md").read_text(encoding="utf-8")

@@ -33,6 +33,11 @@ Checking what readers see and press (UI, UX, pages, buttons):
 - `.claude/ui-audit-prompt.md` - the whole task for one area; several chats
   can work at once.
 
+Turning a note into a pull request ("Choose one of upcoming_changes/scikitplot
+and do it", "Do <note>", "Look for new faults in <submodule>"):
+- `plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md` - chooses a
+  free note and prints the whole job for it; follow what it prints.
+
 Several AI chats at once, of any maker and in any number:
 - `.claude/many-chats.md` - who is free gets one job as a text to paste;
   `look` shows what can be merged.

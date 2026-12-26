@@ -3,6 +3,7 @@ title: "Text from images is read by default but not from scanned PDFs, audio or 
 status: open
 kind: "api"
 area: "scikitplot/corpus"
+decision: "Is text in pictures, scans, sound and films read by default everywhere, nowhere, or as each reader does it today?"
 discovered_during: "Real-data snapshot and media sample of a private mixed research archive (2026-11-23)"
 release_note: "required"
 towncrier_section: "scikitplot.corpus"

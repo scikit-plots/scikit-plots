@@ -3,6 +3,7 @@ title: "On Python 3.8, Pillow 10.4.0 makes matplotlib fail to import with NumPy 
 status: open
 kind: "compatibility"
 area: "build/dependencies"
+decision: "On Python 3.8: refuse only Pillow 10.4.0, or ask for NumPy 1.21 or newer?"
 discovered_during: "NumPy-floor stand-in lanes (2026-12-05, PR 1100)"
 release_note: "required"
 towncrier_section: "unknown"

@@ -387,13 +387,13 @@
    "id": "catalogue.switch-not-kept",
    "title": "The browser is full: the switch of a prompt does not claim what it did not keep",
    "kind": "failure",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md",
    "steps": [
     "open | learn home",
     "no-room | learn",
     "open | topic prompts",
     "click | css: .learn-prompt-card label.learn-switch",
-    "says | css: article | This browser does not store settings"
+    "says | css: article | This browser does not store settings",
+    "reachable | css: .learn-prompt-card .learn-said.learn-problem"
    ]
   },
   {
