@@ -22,7 +22,7 @@ python -B $P --github corpus          # the next free one of this part
 python -B $P --github rtf-reader      # exactly this note (its name, or its path)
 python -B $P --review corpus          # no note: look for new faults in this part
 python -B $P --github --anyway rtf-reader   # also when it is not free: go on with its draft, or the decision is made
-python -B $P --decisions              # which notes wait for the maintainer, and for what
+python -B $P --github --decisions     # which notes wait for the maintainer, and for what
 python -B $P --questions FILE...      # the questions that fit code just written
 python -B $P rtf-reader --with-code   # everything in one text, for a chat that can only read
 python -B $P --all DIR --zip FILE     # every prompt as a file, and one table
@@ -41,7 +41,7 @@ It needs Python 3.8 or newer and nothing else. Exit codes: 0 done, 1 nothing is 
 | "Choose one of corpus." | part 2, with `--github corpus`: only notes of this part |
 | "Do rtf-reader." | part 2, with `--github rtf-reader`: exactly this note. Not free? Say why, with the number, and ask. The person wants it all the same, or has just decided what it waited for: add `--anyway` |
 | "Look for new faults in corpus." | `--review corpus`: find, prove, show a list. One becomes the pull request, the others become notes |
-| "What waits for me?" | `--decisions`: show each question with its number, and your advice |
+| "What waits for me?" | `--decisions --github`: show each question with its number, and your advice. A pull request holds the note? Look there first: the answer can be waiting for its merge |
 | "Yes." / "No, ..." | build it / change the picture and show it again |
 | "No, not this one. Take another." / "Nobody does this one." | part 4 |
 | "1: yes. 2: 1.6. 4: later." (answers to "What waits for me?") | part 4 |
@@ -75,8 +75,9 @@ only, never on GitHub.
 
 Another chat has stopped, and this one takes over.
 
-1. Read the pull request: `gh api repos/scikit-plots/scikit-plots/pulls/1490`. Its branch is in the project,
-   and its author is a member? If not, tell the person and stop.
+1. Read the pull request: `gh api repos/scikit-plots/scikit-plots/pulls/1490`. Its branch is in this repository, and no robot has opened it?
+   If not, tell the person and stop. The word `CONTRIBUTOR` beside the author is no reason to stop: a key that does not
+   show who is a member gets it for members too.
 2. Its description says `Claims: <path of the note>`. On the newest `main`, run the program with `--github --anyway`
    and this path. The prompt then has a part "Go on with the draft that is there" in place of a new claim.
 3. It says `Claims: none`? Then there is no note and no prompt: its description and the comments of members say
@@ -91,24 +92,25 @@ A decision that stays in a chat is asked again tomorrow, by the next chat. So it
 
 | The person says | The chat does |
 |---|---|
-| "No, not this one. Take another." | run the program again **while the draft is open**: the draft holds the first note, so another one comes. Claim that, keep the name, and then close the first draft with one line why. The first note is free again, for everybody. The chat may use only one branch? Then it keeps the draft, and changes its line `Claims:` and its title. It cannot push, so it has no draft? `--slot 2` gives the next note |
+| "No, not this one. Take another." | run the program again **while the draft is open**: the draft holds the first note, so another one comes. Claim that, keep the name, and then close the first draft with one line why, and delete its branch (`git push origin --delete <its branch>`): else its name is in the way of the next chat. The first note is free again, for everybody. The note is only in the branch of this draft, because the chat has just found the fault? Then the draft stays, and brings the note to `main`; the other note gets a draft of its own. The chat may use only one branch? Then it keeps the draft, and changes its line `Claims:` and its title. It cannot push, so it has no draft? `--slot 2` gives the next note |
 | "Nobody does this one for now." | the path of the note goes below "Notes I am deferring" in `.claude/new-chat-template.md`: from the merge on, the program gives it to nobody |
-| "We never do this." | take the note away (`Closes note: <path>`), and write the decision with its day and its reason into the `DESIGN.md` of the part. The prompt names it under "Records". There is none, as for most parts? Then one line below "Decisions I have already taken" in `.claude/new-chat-template.md`. Else the next look for faults finds it again: `--review` reads both |
-| "1: yes. 2: 1.6. 4: later." | for each answer: take the line `decision:` out of the note, and write the answer with its day below "Expected behavior" (`Narrows note: <path>`). From then on the program offers the note. A question without an answer stays as it is. A number belongs to the list that you have shown in this chat. Another chat has shown it? Ask for the names: tomorrow the same number is another note |
+| "We never do this." | take the note away (`Closes note: <path>`; a note that was never on `main` has no such line), and write the decision with its day and its reason into the `DESIGN.md` of the part. The prompt names it under "Records". There is none, as for most parts? Then one line below "Decisions I have already taken" in `.claude/new-chat-template.md`. Else the next look for faults finds it again: `--review` reads both |
+| "1: yes. 2: 1.6. 4: later." | for each answer: take the line `decision:` out of the note, and write the answer with its day below "Expected behavior" (`Narrows note: <path>`). From the merge on the program offers the note, when nothing else holds it: a note can also be `blocked`. A question without an answer stays as it is. A number belongs to the list that you have shown in this chat. Another chat has shown it? Ask for the names: tomorrow the same number is another note |
 
 The last three change files: **one small pull request** for everything that was said at once, with nothing else in it.
 Name each note in one plain sentence before you take it away.
 
 **The note stays held until that is merged**, else the next chat gets it. Your draft has no work in it yet? Then the
 draft becomes the small pull request: its line `Claims:` stays, and its title changes. There is work in it, or it is
-the draft of another chat? Open the small one first, with the same line `Claims:`, and then close the draft.
+the draft of another chat? Open the small one first, with the same line `Claims:`, and then close the draft. Its branch stays then: the
+work is in it.
 
 ## 5. When a chat cannot do everything
 
 | The chat | What to do |
 |---|---|
 | has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: open `https://github.com/scikit-plots/scikit-plots/pulls?q=is:pr+is:open+<name of the note>`, and read the line `Claims:` of what it finds. The list without a search shows only titles. Only one of a member holds a note: Owner, Member or Collaborator stands beside the name, or its branch is in this repository (without a login GitHub says only Contributor). A robot is no member |
-| has no login, and shall read comments | GitHub calls everybody Contributor there, so no comment counts. Ask the person for the text |
+| has no login, or a key that does not show who is a member, and shall read comments | GitHub calls everybody Contributor there, so no comment counts. Ask the person for the text |
 | cannot push | no claim. The answer is a patch file and the finished text for the pull request |
 | can only read | somebody else runs `--with-code` and gives it the text. The answer is a patch |
 | has no Python | take the file of the note from the zip of `--all` |

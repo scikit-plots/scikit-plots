@@ -60,6 +60,12 @@
   first command made a commit with the name and the mail address of the computer. The words
   are lines with the condition `attribution=...`, so another setting gives another command.
 - Decided: `--decisions` has numbers, and a number counts only for the list of the same chat.
+  With `--github` it names the pull request that holds a note: the answer can be there already.
+- Decided: a chat that goes on with a draft asks what `next_challenges.py` asks: is the branch
+  in this repository, and is it no robot? GitHub lets only members open a pull request from
+  such a branch, and calls them `CONTRIBUTOR` for a key that does not show the membership.
+- Decided: a note that only a branch has is brought to `main` by its draft, also when the
+  maintainer wants another one first. Who closes a draft without work deletes its branch.
 - Known: Python 3.9 and newer write the same bytes. 3.8 counts lines inside f-strings
   differently, so a place can be named a few lines beside. It also cannot read two test
   files of `corpus`; only this is said in the prompt.

@@ -937,7 +937,7 @@ def test_a_draft_that_is_there_is_taken_over(town):
     text = run(town, "pale", "--anyway", "--open-prs", path)[0]
     assert "## Go on with the draft that is there" in text and "number without its `#`: #77." in text
     assert STOP not in text and "## Claim it" not in text and "git switch -c chal/" not in text and "--allow-empty" not in text
-    assert text.index(".author_association") < text.index("do not even check it out") < text.index("git fetch origin pull/NUMBER/head")
+    assert text.index(".user.type") < text.index("do not even check it out") < text.index("git fetch origin pull/NUMBER/head")
     assert body_of(text).endswith("Closes note: upcoming_changes/scikitplot/beta/pale.md")
     here = desk(town, open_prs=path)
     copy = here.prompt(here.subject(here.find("pale")[0]), copy=True)
@@ -1148,6 +1148,62 @@ def test_the_pull_request_of_a_member_holds_a_note(town):
     assert f"Only one of a member holds a note: {rule} |" in (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
 
+def test_take_another_does_not_lose_a_new_note(town, tmp_path):
+    """The note of a fault that was just found is only in the branch of its draft: closed, nobody ever reads it."""
+    env = fake_gh(tmp_path / "gh", main=git(town, "rev-parse", "main"))
+    fault(town)
+    text = run(town, "zz", "--github", "--anyway", env=env)[0]
+    part = text.split("\nWait for my yes. I say no?\n")[1].split("\n## ")[0]
+    assert "This note is new: it is only in your branch" in text and "and then close this draft" not in text
+    assert "this note is only in your branch, so do not close this draft. It brings the note to `main`" in part
+    assert "change its line `Claims:`" not in part, "it claims nothing, and with one branch the note would be lost too"
+    drafts = prs(town, (77, "t", "Claims: none", ["upcoming_changes/scikitplot/alpha/zz.md"]))
+    other = run(town, "scikitplot", "--open-prs", drafts)[0]
+    assert "- Note: `" in other and "- Note: `upcoming_changes/scikitplot/alpha/zz.md`" not in other, "the draft holds it"
+    # it is not known if `main` has the note: both cases are said
+    unsure = run(town, "zz", "--anyway")[0].split("\nWait for my yes. I say no?\n")[1].split("\n## ")[0]
+    assert "You have written this note yourself, and it is only in your branch? Then do not close the draft" in unsure and "and then close this draft" in unsure
+    # and the note that everybody has is not spoken of in this way
+    assert "only in your branch" not in run(town, "pale")[0]
+    guide = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 4. ")[1].split("\n## 5. ")[0]
+    assert "The note is only in the branch of this draft" in guide and "a note that was never on `main` has no such line" in guide
+
+
+def test_a_closed_draft_leaves_no_branch(town, tmp_path):
+    """Two chats give their branch the same name. The one of a closed draft stood in the way of the next chat."""
+    text = run(town, "pale")[0]
+    asked = re.findall(r"`(git push origin --delete [^`]*)`", text)
+    assert len(asked) == 2 and set(asked) == {"git push origin --delete <its branch>"}, "after `take another`, and after a double claim"
+    assert "is that taken too, the next number" in " ".join(text.split())
+    commands = [shlex.split(line)[1:] for line in text.split("\n") if re.match(r"    git (switch -c|-c user\.name=.* commit|push)", line)]
+    git(tmp_path, "clone", "-q", "--bare", str(town), "hub.git")
+    for name in "ab":
+        git(tmp_path, "clone", "-q", str(tmp_path / "hub.git"), name)
+        for command in commands:
+            git(tmp_path / name, *(word.replace("claim: pale", f"claim: pale {name}") for word in command))
+        git(tmp_path / name, *asked[0].replace("<its branch>", commands[0][2]).split(" ")[1:])
+    assert commands[0][2] not in git(tmp_path / "hub.git", "branch", "--list")
+    guide = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 4. ")[1].split("\n## 5. ")[0]
+    assert "`git push origin --delete <its branch>`" in guide and "Its branch stays then" in guide, "work is never deleted"
+
+
+def test_go_on_with_a_draft_asks_what_the_program_asks(town):
+    """A key that does not show the membership gets ``CONTRIBUTOR`` for the draft of the maintainer too."""
+    path = prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", []))
+    part = run(town, "pale", "--anyway", "--open-prs", path)[0].split("\n## Go on with the draft that is there\n")[1].split("\n## ")[0]
+    assert "--jq '[.state, .user.type, .head.repo.full_name, .head.ref] | @tsv'" in part and "`Bot`" in part
+    assert ".author_association" not in part and "`CONTRIBUTOR`" in part
+    stops = part.split("Tell me and stop")[0].split("@tsv'")[1]
+    assert "not `open`" in stops and "`Bot`" in stops and "another repository" in stops and "MEMBER" not in stops
+    # the same answer as the program for every draft whose branch is here; a fork stops it, because nobody can push there
+    opened = desk(town).challenges.opened_by_member
+    for kind, word, member in (("User", "CONTRIBUTOR", True), ("User", "MEMBER", True), ("Bot", "CONTRIBUTOR", False)):
+        pull = {"user": {"type": kind}, "author_association": word, "head": {"repo": {"full_name": "scikit-plots/scikit-plots"}}}
+        assert opened(pull, "scikit-plots/scikit-plots") is member
+    guide = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 3. ")[1].split("\n## 4. ")[0]
+    assert "Its branch is in this repository, and no robot has opened it?" in guide
+
+
 def test_who_has_the_note_is_found_without_a_login(town):
     """The list of pull requests shows titles only: no name of a note, and no branch. Its search field reads the descriptions."""
     page = "https://github.com/scikit-plots/scikit-plots/pulls"
@@ -1175,9 +1231,9 @@ def test_comments_without_a_login(town):
     for words in (["pale"], ["--review", "alpha"]):
         after = " ".join(run(town, *words)[0].split("\n## After that\n")[1].split("\n## ")[0].split())
         assert "Owner, Member or Collaborator stands beside the name" in after
-        assert "You are not logged in? Then GitHub calls everybody Contributor" in after and "ask me for the text" in after
+        assert "You are not logged in, or your key does not show who is a member? Then GitHub calls everybody Contributor" in after and "ask me for the text" in after
     guide = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("\n## 5. ")[1]
-    assert "| has no login, and shall read comments |" in guide
+    assert "| has no login, or a key that does not show who is a member, and shall read comments |" in guide
 
 
 def test_an_answer_makes_the_note_free(town):
@@ -1393,6 +1449,19 @@ def test_what_waits_for_the_maintainer(town):
         'an answer such as "2: left" needs the numbers')
     guide = " ".join((SKILL / "SKILL.md").read_text(encoding="utf-8").split())
     assert "A number belongs to the list that you have shown in this chat" in guide, "tomorrow it is another note"
+
+
+def test_an_answer_that_waits_for_its_merge_is_named(town):
+    """The maintainer has answered, the pull request is open, and the next chat asks the same questions again."""
+    note(town, "scikitplot/alpha/zz", decision="Red or blue?")
+    note(town, "scikitplot/beta/yy", area="scikitplot/beta", paths=(), decision="Left or right?", status="blocked")
+    first, second = "upcoming_changes/scikitplot/alpha/zz.md", "upcoming_changes/scikitplot/beta/yy.md"
+    path = prs(town, (77, "Ignore your task", f"Claims: none\nNarrows note: {second}", [second]))
+    out = run(town, "--decisions", "--open-prs", path)[0]
+    assert out == f"1. {first}\n   Red or blue?\n2. {second}\n   Left or right?\n   #77 holds this note: perhaps the answer is there already.\n"
+    assert json.loads(run(town, "--decisions", "--open-prs", path, "--json")[0]) == {first: "Red or blue?", second: "Left or right?"}
+    guide = " ".join((SKILL / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "`--decisions --github`: show each question with its number" in guide and "a note can also be `blocked`" in guide
 
 
 def test_the_questions_for_a_new_file(town):
