@@ -1,5 +1,20 @@
 # History
 
+## 2026-12-26 - a missing mcp extra says what to install (PR 1500)
+
+- `_server.py` guards the two imports that need the extra: pydantic, and
+  `typing.Annotated`, which Python 3.8 does not have. The error names
+  `pip install "scikit-plots[mcp]"` and keeps the type, `name` and cause of the
+  first one, because `libs/_tools/verify.py` and `pytest.importorskip` read
+  them. The guard is in `_server.py`, not in the package's `__getattr__`: every
+  way to these names passes there, and a fault of our own modules is not
+  reported as a missing extra.
+- Tests: missing, half-installed and too old pydantic, and a fault of our own.
+  Mutation spec `mcp_missing_extra.json`: 10 of 10 noticed.
+- Verified again: `tier_l_tests`, `server_model_tests`, `sdk_in_memory`,
+  `stdio_live`, `http_live`. `cli_self_test`, `corpus_annoy_integration` and
+  `packaging_extra` keep their earlier runs.
+
 ## 2026-12-05 - records refreshed after Rule 175 batch 1
 
 - Runtime change (PR 1101): typing-only imports under `if TYPE_CHECKING:`

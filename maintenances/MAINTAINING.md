@@ -119,7 +119,8 @@ same files:
    is named by an open pull request or overlaps one's files, and none
    overlaps another in the paths its `Affected paths and ownership` section
    names (a note naming no paths takes its whole `area`). Everyone sees the
-   same list and the same `fingerprint`.
+   same list and the same `fingerprint`. Small faults come first. A note
+   with a `decision:` line is not in it: it waits for the maintainer.
 2. Contributor K takes slot K and opens a draft pull request at once,
    naming the note's path. That draft is the lock: the next run skips it.
 3. A note that names precise paths can run beside more notes, so write
@@ -127,7 +128,11 @@ same files:
 4. Generated files (API listing, skill mirrors) and release-note fragments
    are shared. Regenerate them after a rebase and number the fragment from
    the opened pull request.
-5. Name the note with `Closes note: <path>` (or `Narrows note: <path>`) in
+5. The skill `scikitplot-note-to-pr` does steps 1 and 2 from one sentence
+   ("Choose one of corpus") and prints the job for the note: its facts, the
+   questions that fit its code, the commands that prove it, and the text of
+   the pull request.
+6. Name the note with `Closes note: <path>` (or `Narrows note: <path>`) in
    the draft's description: the same line claims it (step 2) and, on every
    push, `check_note_links.py` checks that the change deletes (or edits)
    it, so a fix cannot merge with its note still open.

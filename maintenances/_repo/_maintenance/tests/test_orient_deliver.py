@@ -93,18 +93,21 @@ class TestOrient:
                 "title": "Later",
                 "status": "open",
                 "deferred": True,
+                "decision": "",
             },
             {
                 "path": "upcoming_changes/a/now.md",
                 "title": "Now",
                 "status": "open",
                 "deferred": False,
+                "decision": "",
             },
             {
                 "path": "upcoming_changes/a/wait.md",
                 "title": "Wait",
                 "status": "blocked",
                 "deferred": False,
+                "decision": "",
             },
         ]
         assert report["fragments"] == ["sec/42.fix.rst"]
@@ -389,9 +392,22 @@ _PRS = [
 class TestOpenPullRequests:
     """--open-prs FILE / --github: numbers in use and notes being worked on."""
 
+    def test_a_note_that_waits_for_a_decision_is_marked(self, checkout):
+        note = checkout / "upcoming_changes/a/now.md"
+        text = note.read_text(encoding="utf-8")
+        note.write_text(text.replace("status: open", 'status: open\ndecision: "Which one stays?"'), encoding="utf-8")
+        report = orient["state"](checkout)
+        assert [n["decision"] for n in report["open_notes"]] == ["", "Which one stays?", ""]
+        assert "  upcoming_changes/a/now.md (waits for a decision)\n" in orient["render"](report)
+
+    def test_a_byte_that_is_no_text_stops_nothing(self, checkout):
+        note = checkout / "upcoming_changes/a/now.md"
+        note.write_bytes(note.read_bytes() + b"caf\xe9\n")
+        assert "upcoming_changes/a/now.md" in [n["path"] for n in orient["state"](checkout)["open_notes"]]
+
     def test_default_output_has_no_pull_request_fields(self, checkout):
         report = orient["state"](checkout)
-        assert all(set(n) == {"path", "title", "status", "deferred"}
+        assert all(set(n) == {"path", "title", "status", "deferred", "decision"}
                    for n in report["open_notes"])
         assert "open_prs" not in report
 

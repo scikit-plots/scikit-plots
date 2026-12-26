@@ -3,6 +3,7 @@ title: "Public API spells 'backend choice' 5 ways (backend, engine, impl, implem
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `backend` be the one name for the choice of a backend, in place of `engine`, `impl`, `implementation` and `prefer_backend`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

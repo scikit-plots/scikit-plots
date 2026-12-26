@@ -82,6 +82,80 @@ def test_searchservice_lazily_requires_pydantic_but_is_reachable():
     assert out.count == len(out.passages) == len(out.citations)
 
 
+def _run_probe(probe, *argv):
+    return subprocess.run(
+        [sys.executable, "-c", probe, *argv],
+        capture_output=True, text=True, cwd=str(_REPO_ROOT),
+    )
+
+
+@pytest.mark.parametrize(
+    ("stub", "kind", "name"),
+    [
+        pytest.param(
+            "raise ModuleNotFoundError(\"No module named 'pydantic'\", name='pydantic')",
+            "ModuleNotFoundError", "pydantic", id="missing",
+        ),
+        pytest.param(
+            "import pydantic_core_is_absent",
+            "ModuleNotFoundError", "pydantic_core_is_absent", id="half-installed",
+        ),
+        pytest.param("", "ImportError", "pydantic", id="too-old"),
+    ],
+)
+def test_server_names_say_which_extra_to_install(tmp_path, stub, kind, name):
+    # A stand-in ``pydantic`` fails the way a missing, a half-installed and a
+    # too old one do, so the test needs no particular environment. Every server
+    # name must name the extra and keep the cause. The type and ``name`` stay
+    # those of the cause: libs/_tools/verify.py and ``pytest.importorskip``
+    # tell a missing package from a fault by them.
+    if sys.version_info < (3, 9):
+        # Python 3.8 stops before pydantic: its ``typing`` has no ``Annotated``.
+        kind, name = "ImportError", "typing"
+    (tmp_path / "pydantic").mkdir()
+    (tmp_path / "pydantic" / "__init__.py").write_text(stub + "\n", encoding="utf-8")
+    probe = (
+        "import sys\n"
+        "stubs, kind, missing = sys.argv[1:]\n"
+        "for _m in [m for m in sys.modules if m.split('.')[0] == 'pydantic']:\n"
+        "    del sys.modules[_m]\n"
+        "sys.path.insert(0, stubs)\n"
+        "import scikitplot.mcp as M\n"
+        "for public in ('CitationOutput', 'SearchDocsOutput', 'SearchService',\n"
+        "               'create_server'):\n"
+        "    try:\n"
+        "        getattr(M, public)\n"
+        "    except ImportError as exc:\n"
+        "        text, cause = str(exc), exc.__cause__\n"
+        "        assert 'pip install \"scikit-plots[mcp]\"' in text, (public, text)\n"
+        "        assert type(exc).__name__ == kind, (public, type(exc))\n"
+        "        assert exc.name == missing, (public, exc.name)\n"
+        "        assert isinstance(cause, ImportError), (public, cause)\n"
+        "        assert str(cause) in text, (public, text)\n"
+        "    else:\n"
+        "        raise AssertionError(public + ' did not raise')\n"
+    )
+    r = _run_probe(probe, str(tmp_path), kind, name)
+    assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_a_fault_of_this_package_is_not_reported_as_a_missing_extra():
+    # Only the imports of the server tier are guarded: a name that our own module lost is a
+    # bug, and "install the extra" would send the user the wrong way.
+    r = _run_probe(
+        "import scikitplot.mcp as M\n"
+        "del M._outcome.FAILED\n"
+        "try:\n"
+        "    M.SearchService\n"
+        "except ImportError as exc:\n"
+        "    assert exc.name == 'scikitplot.mcp._outcome', exc.name\n"
+        "    assert 'pip install' not in str(exc), str(exc)\n"
+        "else:\n"
+        "    raise AssertionError('did not raise')\n"
+    )
+    assert r.returncode == 0, r.stderr[-800:]
+
+
 def test_mcp_extra_declares_server_dependencies():
     # MCP-CLOSE-001: the advertised extra must declare pydantic + the SDK range.
     pp = _REPO_ROOT / "pyproject.toml"

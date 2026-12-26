@@ -34,22 +34,33 @@ make_path (convenience wrapper)
 make_temp_path
     creates file on disk, honours prefix / suffix / ext.
 
+get_path
+    folder in the name (relative, absolute, home, missing, Windows),
+    type in the name, unknown types, ext, file_path, subfolder,
+    add_timestamp, overwrite, and the files that a plot saves.
+
 _ensure_aware_utc (private, tested via PathNamer.make_filename)
     naive datetime treated as UTC, aware datetime normalised.
 """
 
 from __future__ import annotations
 
+import ntpath
 import os
 import re
 import tempfile
 import threading
 import unittest
+import warnings
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from unittest import mock
+
+from matplotlib.figure import Figure
 
 from .._path import (
     PathNamer,
+    get_path,
     make_path,
     make_temp_path,
     normalize_directory_path,
@@ -626,6 +637,208 @@ class TestMakeTempPath(unittest.TestCase):
                     os.remove(p)
                 except OSError:
                     pass
+
+
+# ===========================================================================
+# get_path
+# ===========================================================================
+
+class _InTemporaryFolder(unittest.TestCase):
+    """Run each test in an empty working directory."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+        self.here = os.getcwd()
+
+    def _in(self, *parts):
+        return os.path.join(self.here, *parts)
+
+    def _files(self):
+        return sorted(
+            os.path.relpath(os.path.join(folder, name), self.here)
+            for folder, _, names in os.walk(self.here)
+            for name in names
+        )
+
+
+class TestGetPathFolder(_InTemporaryFolder):
+    """A name with a folder is saved in that folder."""
+
+    def test_no_folder_goes_to_result_images(self):
+        self.assertEqual(get_path(filename="roc.png"), self._in("result_images", "roc.png"))
+
+    def test_no_name(self):
+        expected = self._in("result_images", "plot_image.png")
+        self.assertEqual(get_path(), expected)
+        self.assertEqual(get_path(filename=""), expected)
+
+    def test_relative_folder_is_made(self):
+        asked = os.path.join("new", "deep", "roc.png")
+        self.assertEqual(get_path(filename=asked), self._in(asked))
+        self.assertTrue(os.path.isdir(self._in("new", "deep")))
+        self.assertFalse(os.path.exists(self._in("result_images")))
+
+    def test_this_folder_and_the_one_above(self):
+        os.mkdir("inner")
+        os.chdir("inner")
+        for asked, folder in (("./roc.png", self._in("inner")), ("../roc.png", self.here)):
+            with self.subTest(asked=asked):
+                saved = os.path.dirname(get_path(filename=asked))
+                self.assertTrue(os.path.samefile(saved, folder))
+
+    def test_absolute_folder_replaces_all_others(self):
+        asked = self._in("plots", "roc.png")
+        self.assertEqual(get_path(filename=asked, file_path="out", subfolder="sub"), asked)
+        self.assertFalse(os.path.exists(self._in("out")))
+
+    def test_home_folder(self):
+        home = self._in("home")
+        with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+            saved = get_path(filename="~/roc.png")
+        self.assertTrue(os.path.samefile(os.path.dirname(saved), home))
+
+    def test_tilde_without_a_folder_is_a_name(self):
+        self.assertEqual(get_path(filename="~"), self._in("result_images", "~.png"))
+
+    def test_folder_without_a_name(self):
+        self.assertEqual(
+            get_path(filename=os.path.join("plots", "")), self._in("plots", "plot_image.png")
+        )
+
+    def test_path_object(self):
+        self.assertEqual(
+            get_path(filename=Path("plots") / "roc.pdf"), self._in("plots", "roc.pdf")
+        )
+
+    def test_folder_is_read_inside_file_path_and_subfolder(self):
+        saved = get_path(
+            filename=os.path.join("plots", "roc.png"), file_path="out", subfolder="sub"
+        )
+        self.assertEqual(saved, os.path.join("out", "sub", "plots", "roc.png"))
+        self.assertTrue(os.path.isdir(self._in("out", "sub", "plots")))
+
+    def test_file_path_and_subfolder_without_a_folder(self):
+        self.assertEqual(
+            get_path(filename="roc.png", file_path="out", subfolder="a/b"),
+            os.path.join("out", "a_b", "roc.png"),
+        )
+        self.assertEqual(
+            get_path(filename="roc.png", subfolder="sub"),
+            self._in("result_images", "sub", "roc.png"),
+        )
+
+    def test_only_the_name_is_cleaned(self):
+        folder = "run 1; a=b"
+        saved = get_path(filename=folder + '/a:b*c?"<d>|.pdf')
+        self.assertEqual(saved, self._in(folder, "a_b_c___d__.pdf"))
+
+    def test_windows_path(self):
+        with mock.patch.object(os, "path", ntpath), mock.patch.object(os, "makedirs") as made:
+            saved = get_path(filename="C:\\plots\\a:b.pdf")
+        self.assertEqual(saved, "C:\\plots\\a_b.pdf")
+        made.assert_called_once_with("C:\\plots", exist_ok=True)
+
+    def test_return_parts(self):
+        self.assertEqual(
+            get_path(filename=os.path.join("plots", "roc.pdf"), return_parts=True),
+            (self._in("plots", "roc.pdf"), self._in("plots"), "roc.pdf"),
+        )
+
+    def test_overwrite_false_counts_in_the_same_folder(self):
+        asked = os.path.join("plots", "roc.pdf")
+        Path(get_path(filename=asked)).touch()
+        self.assertEqual(
+            get_path(filename=asked, overwrite=False), self._in("plots", "roc_1.pdf")
+        )
+
+
+class TestGetPathType(_InTemporaryFolder):
+    """The type in the name counts."""
+
+    def _name(self, filename, **kwargs):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            return os.path.basename(get_path(filename=filename, **kwargs))
+
+    def test_every_type_of_matplotlib_is_kept(self):
+        for ext in Figure().canvas.get_supported_filetypes():
+            for asked in (f"roc.{ext}", f"roc.{ext.upper()}"):
+                with self.subTest(asked=asked):
+                    self.assertEqual(self._name(asked), asked)
+
+    def test_no_type_is_png(self):
+        self.assertEqual(self._name("roc"), "roc.png")
+
+    def test_number_at_the_end_is_no_type(self):
+        self.assertEqual(self._name("auc_0.98"), "auc_0.98.png")
+        self.assertEqual(self._name("auc_0.98.pdf"), "auc_0.98.pdf")
+
+    def test_dot_at_the_end_is_no_type(self):
+        self.assertEqual(self._name("roc."), "roc..png")
+
+    def test_unknown_type_is_told_and_saved_as_png(self):
+        with self.assertWarnsRegex(UserWarning, r"'\.bmp'.*saved as PNG.*'\.svg'") as told:
+            saved = get_path(filename="roc.bmp")
+        self.assertEqual(os.path.basename(saved), "roc.bmp.png")
+        self.assertEqual(told.filename, __file__)
+
+    def test_ext_wins_over_the_type_in_the_name(self):
+        self.assertEqual(self._name("roc.pdf", ext=".svg"), "roc.svg")
+        self.assertEqual(self._name("roc.pdf", ext="svg"), "roc.svg")
+        self.assertEqual(self._name("roc.pdf", ext=".pdf"), "roc.pdf")
+        self.assertEqual(self._name("roc.bmp", ext=".png"), "roc.bmp.png")
+
+    def test_unknown_ext_is_refused(self):
+        with self.assertRaisesRegex(ValueError, r"'\.bmp' not supported.*'\.svg'"):
+            get_path(filename="roc.png", ext="bmp")
+        self.assertEqual(os.listdir(self.here), [])
+
+
+class TestGetPathTimestamp(_InTemporaryFolder):
+    """A time is added to the whole name."""
+
+    def test_no_letter_is_lost(self):
+        for ext in (".png", ".pdf", ".jpeg", ".svg"):
+            for stem in {f"ro{letter}" for letter in ext} | {ext[:0:-1], f"map{ext}"}:
+                with self.subTest(stem=stem, ext=ext):
+                    name = os.path.basename(get_path(filename=stem + ext, add_timestamp=True))
+                    self.assertRegex(
+                        name, rf"\A{re.escape(stem)}_\d{{8}}_\d{{6}}Z{re.escape(ext)}\Z"
+                    )
+
+
+class TestSavedPlot(_InTemporaryFolder):
+    """What ``save_fig_filename`` asks for is what lies on the disk."""
+
+    FIRST_BYTES = {
+        "a.pdf": b"%PDF",
+        "b.svg": b"<?xml",
+        "c.png": b"\x89PNG",
+        "d.PNG": b"\x89PNG",
+        "e.jpeg": b"\xff\xd8\xff",
+    }
+
+    def test_folder_and_type(self):
+        import matplotlib.pyplot as plt
+
+        from .._matplotlib import save_plot_decorator
+
+        @save_plot_decorator
+        def plot(**kwargs):
+            return plt.figure().add_subplot()
+
+        self.addCleanup(plt.close, "all")
+        for folder in ("plots", ""):
+            for name, first in self.FIRST_BYTES.items():
+                asked = os.path.join(folder, name)
+                with self.subTest(asked=asked):
+                    plot(save_fig=True, show_fig=False, save_fig_filename=asked)
+                    saved = os.path.join(folder or "result_images", name)
+                    self.assertTrue(Path(saved).read_bytes().startswith(first))
+        self.assertEqual(len(self._files()), 2 * len(self.FIRST_BYTES))
 
 
 # ===========================================================================
