@@ -234,6 +234,7 @@ def test_only_a_line_in_the_right_form_says_who_made_it(line):
     *((line, set()) for line in ("Chat:", "Chat: Claude Opus", "Made by:", "Made by: Claude Opus")),
     *((line, {"a-1"}) for line in ("Chat: a-1, see above", "Chat: a-1\nChat: see above", "Made by: a-1 and b", "Chat: a-1 and b",
                                    "Made by: a\u20111", "Made by: Claude Opus (a-1)")),
+    ("Made by: b, an AI", {"b"}),
     *((f"Made by: a-1\n{line}", {"a-1"}) for line in (
         "Repaired by:", "Repaired by: b and c", "- `Repaired by:` is a new line", "Repaired by: <your name>", "Repaired by: @b")),
 ])

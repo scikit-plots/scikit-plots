@@ -203,7 +203,7 @@
       "new": "                pass\n"
     },
     {
-      "label": "with a line that cannot be read a chat loses its draft",
+      "label": "with a line that cannot be read a name without a dash is forgotten",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
       "old": "            chats.update(name for name in names if NAME.fullmatch(name))\n            if all(NAME.fullmatch(name) for name in names):\n",
       "new": "            if all(NAME.fullmatch(name) for name in names):\n                chats.update(names)\n"
