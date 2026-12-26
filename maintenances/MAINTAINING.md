@@ -116,7 +116,7 @@ Many contributors can take the next challenge at once without editing the
 same files:
 
 1. `next_challenges.py --github` lists up to ten ledger notes. None of them
-   is named by an open pull request or overlaps one's files, and none
+   is named by an open pull request of a member or overlaps one's files, and none
    overlaps another in the paths its `Affected paths and ownership` section
    names (a note naming no paths takes its whole `area`). Everyone sees the
    same list and the same `fingerprint`. Small faults come first. A note

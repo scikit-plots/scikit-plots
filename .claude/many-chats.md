@@ -18,8 +18,8 @@ what the asked chat does.
 
 What is special here:
 
-- Tasks come from the ledger, `upcoming_changes/`, through `next_challenges.py`. A draft pull request with
-  `Claims: <note path>` holds a task, as `.claude/rules/parallel-sessions.md` says.
+- Tasks come from the ledger, `upcoming_changes/`, through `next_challenges.py`. A member's draft pull request
+  with `Claims: <note path>` holds a task, as `.claude/rules/parallel-sessions.md` says.
 - `.claude/many-chats.json` says which changes need which questions.
 - `1-2` is the second chat of the first account. Do you have different AIs? Then put the AI in front, such as
   `gemini-1`, so that another AI checks a change where that is possible.

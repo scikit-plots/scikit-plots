@@ -436,6 +436,19 @@ class TestOpenPullRequests:
         assert "  upcoming_changes/a/later.md (deferred)\n" in text
         assert "open pull requests: #50, #51, #52\n" in text
 
+    def test_a_pull_request_not_by_a_member_marks_no_note(self, checkout, capsys):
+        """Its number is used all the same, so the next one is counted after it."""
+        import json
+
+        _busy_note(checkout)
+        path = _open_prs(checkout, [{**one, "member": one["number"] == 51} for one in _PRS])
+        assert orient["main"](["--pr", "auto", "--open-prs", str(path), "--root", str(checkout), "--json"]) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert (report["pr"], report["open_prs"]) == ("53", [50, 51, 52])
+        marks = {n["path"]: (n["claimed_by"], n["busy_with"]) for n in report["open_notes"]}
+        assert marks["upcoming_changes/a/now.md"] == ([], [])
+        assert marks["upcoming_changes/b/busy.md"] == ([], [51])
+
     def test_an_open_fixed_number_does_not_warn(self, checkout):
         report = orient["state"](checkout, "41", open_prs=[{**_PRS[0], "number": 41},
                                                            _PRS[1]])
@@ -455,7 +468,8 @@ class TestOpenPullRequests:
                                       '[{"number": "7", "title": "", "body": "",'
                                       ' "files": []}]', "5",
                                       '[{"number": -3}]',
-                                      '[{"number": 7, "files": "a.py"}]'])
+                                      '[{"number": 7, "files": "a.py"}]',
+                                      '[{"number": 7, "member": "no"}]'])
     def test_a_malformed_open_prs_file_is_refused(self, checkout, capsys, text):
         path = checkout / "open-prs.json"
         path.write_text(text, encoding="utf-8")

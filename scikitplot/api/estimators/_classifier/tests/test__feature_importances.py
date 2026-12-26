@@ -36,6 +36,13 @@ class TestFeatureImportances(unittest.TestCase):
         # self.assertRaises(TypeError, plot_feature_importances, clf)
         plot_feature_importances(clf, feature_names=["a", "b", "c", "d"])
 
+    def test_the_legend_is_on_its_own_plot(self):
+        clf = LogisticRegression(max_iter=int(1e5)).fit(self.X, self.y)
+        _fig, (left, right) = plt.subplots(1, 2)  # the right one is current
+        plot_feature_importances(clf, ax=left)
+        assert left.get_legend() is not None
+        assert right.get_legend() is None
+
     def test_feature_names(self):
         np.random.seed(0)
         clf = RandomForestClassifier()

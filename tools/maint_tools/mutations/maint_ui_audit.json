@@ -75,6 +75,36 @@
       "file": "tools/maint_tools/ui_audit.py",
       "old": "            elif fresh != current:\n",
       "new": "            elif False:\n"
+    },
+    {
+      "label": "everybody holds an area",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "if match and pull.get(\"member\", True):",
+      "new": "if match:"
+    },
+    {
+      "label": "a list that does not say who opened it holds nothing",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "pull.get(\"member\", True)",
+      "new": "pull.get(\"member\")"
+    },
+    {
+      "label": "GitHub's answer does not say who opened it",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": ", \"member\": by_member(one, repository)}",
+      "new": "}"
+    },
+    {
+      "label": "where the branch is, is not asked",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "author_association, user, head}\"],",
+      "new": "author_association, user}\"],"
+    },
+    {
+      "label": "another repository is asked about",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "by_member(one, repository)",
+      "new": "by_member(one, \"scikit-plots/scikit-plots\")"
     }
   ]
 }

@@ -210,8 +210,7 @@
     "scikitplot/annoy": [
       "readme",
       "tests-file:_base.py",
-      "tests-file:_utils.py",
-      "tests-init"
+      "tests-file:_utils.py"
     ],
     "scikitplot/api": [
       "readme",
