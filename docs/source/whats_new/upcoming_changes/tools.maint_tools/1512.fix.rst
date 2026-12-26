@@ -1,0 +1,4 @@
+- ``many_chats.py`` reads the name of a chat also when it is written with
+  another dash that looks like ``-``. A line ``Made by:`` with some words too
+  many no longer takes the draft from its chat. And ``look`` says what is wrong
+  with a line that cannot be read, and how many such lines there are.
