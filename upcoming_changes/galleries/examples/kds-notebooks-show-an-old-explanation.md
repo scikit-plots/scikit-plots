@@ -2,7 +2,7 @@
 title: "galleries: two notebooks explain columns that the decile table does not have"
 status: open
 kind: "docs-contract"
-area: "galleries/examples"
+area: "galleries/examples/00-jupyter_notebooks/decile"
 discovered_during: "Check of PR 1499, tried again on main 481a8c7 (2026-12-26)"
 release_note: "not-required"
 towncrier_section: "documentation"
@@ -33,7 +33,7 @@ Each of these six outputs stands beside a table with the column `cnt_cust`.
 
 ## Root cause / current understanding
 
-Verified. The outputs are the text of `print_labels`, saved when the notebooks were run. The text in the code has the same fault (`explained-names-are-not-in-the-table.md`), and #1499 repairs it there. Saved outputs do not change with the code.
+Verified. The outputs are the text of `print_labels`, saved when the notebooks were run. The text in the code had the same fault until #1499 repaired it. Saved outputs do not change with the code.
 
 ## Expected behavior
 
@@ -46,7 +46,7 @@ The saved outputs explain exactly the columns of the table beside them.
 
 ## Constraints and non-goals
 
-- It starts after #1499 is merged. Before that a new run saves the old text again.
+- The new run needs a build with #1499. An older one saves the old text again.
 - The code cells stay as they are.
 
 ## Edge cases to cover
