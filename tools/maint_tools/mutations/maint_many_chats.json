@@ -239,6 +239,36 @@
       "new": "for name in _DASHED.findall(text)[:1])"
     },
     {
+      "label": "a long word is read again and again",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?<![a-z0-9])[a-z0-9]+(?:-",
+      "new": "[a-z0-9]+(?:-"
+    },
+    {
+      "label": "a long word is shown only after a long time",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "r\"\\b\\w+://|",
+      "new": "r\"\\w+://|"
+    },
+    {
+      "label": "the draft of a chat shows everybody whom a sentence names",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "{', '.join(sorted(own))}{unknown}",
+      "new": "{', '.join(sorted(made))}{unknown}"
+    },
+    {
+      "label": "who is named only in a sentence can check the change",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    made = own | others\n",
+      "new": "    made = own\n"
+    },
+    {
+      "label": "what a chat of a sentence says about its own change counts",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    return own | others\n",
+      "new": "    return own\n"
+    },
+    {
       "label": "every word behind the words is a chat",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
       "old": "[a-z0-9]+(?:-[a-z0-9]+)+",
@@ -307,8 +337,20 @@
     {
       "label": "who repairs asks only whether another chat made it",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
-      "old": "4. Does the description of the pull request not name you yet?",
+      "old": "4. Does no line `Made by:` or `Repaired by:` of the description name you yet?",
       "new": "4. Did another chat make this change?"
+    },
+    {
+      "label": "who found the fault does not write that it repaired it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "4. Does no line `Made by:` or `Repaired by:` of the description name you yet?",
+      "new": "4. Does the description of the pull request not name you yet?"
+    },
+    {
+      "label": "who finishes a draft does not write its line",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "6. Does no line `Made by:` or `Repaired by:` of the description name you yet?",
+      "new": "6. Does the description not name you yet?"
     },
     {
       "label": "the guide asks for a line that nobody reads",
@@ -685,14 +727,20 @@
     {
       "label": "a chat is sent to the draft of another one",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "[p[\"draft\"] and chat in makers(p) for p in",
+      "old": "[p[\"draft\"] and chat in _worked(p[\"body\"])[0] for p in",
       "new": "[p[\"draft\"] for p in"
+    },
+    {
+      "label": "a sentence gives the draft of a chat to another one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "chat in _worked(p[\"body\"])[0] for p in",
+      "new": "chat in makers(p) for p in"
     },
     {
       "label": "a ready pull request does not end its task",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "[p[\"draft\"] and chat in makers(p) for p in",
-      "new": "[chat in makers(p) for p in"
+      "old": "[p[\"draft\"] and chat in _worked(p[\"body\"])[0] for p in",
+      "new": "[chat in _worked(p[\"body\"])[0] for p in"
     },
     {
       "label": "a draft loses its task after a day",
@@ -889,7 +937,7 @@
     {
       "label": "a title makes a link",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "    text = re.sub(r\"\\w+://|\\bwww\\.|\\bGH-(?=\\d)\", \" \", text, flags=re.IGNORECASE)\n",
+      "old": "    text = re.sub(r\"\\b\\w+://|\\bwww\\.|\\bGH-(?=\\d)\", \" \", text, flags=re.IGNORECASE)\n",
       "new": ""
     },
     {

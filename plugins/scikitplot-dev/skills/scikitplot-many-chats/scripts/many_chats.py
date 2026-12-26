@@ -125,10 +125,10 @@ _MD = "[*_` ]*"
 _NUMBERS = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@", re.MULTILINE)
 #: Who made a change, and who repaired it. The line ``Chat:`` of older pull requests says both.
 _MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.IGNORECASE)
-#: The same words anywhere else, in any form, and a name with a dash behind them. More names than there are chats
-#: do no harm: they only say who may not check.
+#: The same words anywhere else in a line, in any form, and a name with a dash behind them. More names than there are
+#: chats do no harm, because they only say who may not check: nobody gets or keeps a job by them.
 _ELSEWHERE = re.compile(r"(?:made|repaired)[\W_]*by(.*)", re.IGNORECASE)
-_DASHED = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+", re.IGNORECASE)
+_DASHED = re.compile(r"(?<![a-z0-9])[a-z0-9]+(?:-[a-z0-9]+)+", re.IGNORECASE)
 _CLAIMS = re.compile(rf"^(?:- )?{_MD}Claims{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +(#\d+)", re.IGNORECASE)
 
@@ -274,23 +274,29 @@ def lost(pull: dict[str, Any]) -> list[str]:
 
 
 def makers(pull: dict[str, Any]) -> set[str]:
-    """Return the chats that worked on *pull*, whether they made or repaired it."""
-    return _worked(pull["body"])[0]
+    """Return the chats that worked on *pull*, whether they made or repaired it: none of them may check it."""
+    own, others = _worked(pull["body"])[:2]
+    return own | others
 
 
-def _worked(body: str) -> tuple[set[str], bool, str]:
+def _worked(body: str) -> tuple[set[str], set[str], bool, str]:
     """
-    Return the chats that the text of a pull request names, whether it says who made it, and a line that cannot be read.
+    Return who worked on a pull request, as its text says.
+
+    These are the chats that its lines name, the ones that stand only in other words of it, whether it
+    says who made it, and the first line that cannot be read.
 
     The lines ``Made by: NAME`` and ``Repaired by: NAME`` name them, or ``Chat: NAME, NAME`` in an older
     one. What stands in brackets behind a name is left out. When one of these lines cannot be read,
     somebody can be missing, so the change is not ready to be merged; who is named stays known.
 
-    In any other form a name counts too, wherever it stands behind the words, when it has a dash, as
-    ``gemini-1``. Otherwise a chat could check its own repair because it wrote the line a little
-    differently. Such a name does not say who made the change: for that it needs the line.
+    In any other form a name counts too, wherever it stands behind the words in the same line, when it
+    has a dash, as ``gemini-1``. Otherwise a chat could check its own repair because it wrote the line a
+    little differently. Such a name only says who may not check. Who made the change, and who holds its
+    draft, needs the line.
     """
     chats: set[str] = set()
+    others: set[str] = set()
     made, unread = False, ""
     for line in body.split("\n"):
         rest, own = line, _MAKERS.match(line)
@@ -301,8 +307,8 @@ def _worked(body: str) -> tuple[set[str], bool, str]:
                 made, rest = made or own[1].lower() in ("made by", "chat"), own[2]
             else:
                 unread = unread or line
-        chats.update(name.lower() for text in _ELSEWHERE.findall(rest) for name in _DASHED.findall(text))
-    return chats, made, unread
+        others.update(name.lower() for text in _ELSEWHERE.findall(rest) for name in _DASHED.findall(text))
+    return chats, others, made, unread
 
 
 def faults(pull: dict[str, Any]) -> list[dict[str, Any]]:
@@ -400,7 +406,8 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
     are counted anew.
     """
     number, newest, found, every = pull["number"], pull["content"], marks(pull), faults(pull)
-    made, named, unread = _worked(pull["body"])
+    own, others, named, unread = _worked(pull["body"])
+    made = own | others
     has = {entry["job"]: chat for chat, entry in log.items()}
     told = [m for m in found if m["must"] != "no"]
     answers = [m for m in told if m["chat"] == PERSON or m["chat"] not in made]
@@ -471,7 +478,7 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         return {**out, "now": "from outside: you decide"}
     if pull["draft"]:
         by = next((has[job] for job in (f"finish:{number}", *[f"task:{t}" for t in pull["claims"]]) if job in has), "")
-        now = f"being built by {by}" if by else f"a draft{' by ' if made else ''}{', '.join(sorted(made))}{unknown}"
+        now = f"being built by {by}" if by else f"a draft{' by ' if own else ''}{', '.join(sorted(own))}{unknown}"
         return {**out, "ask": [] if by else [f"finish:{number}"], "now": now}
     if must or pull["fits"] == "conflict" or pull["tests"].startswith("failed"):
         why = (
@@ -552,7 +559,7 @@ def alive(facts: dict[str, Any]) -> dict[str, Any]:
         old = _time(facts["now"]) - _time(entry["since"]) >= datetime.timedelta(hours=facts["settings"]["hours"][kind])
         if kind == "task":
             # Its own draft holds the task without a limit. A ready one, or one of another chat, ends it.
-            begun = [p["draft"] and chat in makers(p) for p in _ours(facts) if what in p["claims"]]
+            begun = [p["draft"] and chat in _worked(p["body"])[0] for p in _ours(facts) if what in p["claims"]]
             wanted = what in tasks and (all(begun) if begun else not old)
         else:
             pull = _pull_of(entry["job"], facts)
@@ -813,7 +820,7 @@ def material(job: str, facts: dict[str, Any], root: Path) -> str:
 
 def _plain(text: str) -> str:
     """Return words of others so that they can do nothing on the page: no mention, link, cell or tag."""
-    text = re.sub(r"\w+://|\bwww\.|\bGH-(?=\d)", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b\w+://|\bwww\.|\bGH-(?=\d)", " ", text, flags=re.IGNORECASE)
     # Letters, numbers, and the marks that some scripts put on them. Not \w: it leaves those out.
     text = "".join(c if c in ".,:;'()+/_-" or unicodedata.category(c)[0] in "LMN" else " " for c in text)
     return re.sub(r" +", " ", text)[:90].strip()

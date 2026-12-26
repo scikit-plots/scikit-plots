@@ -26,6 +26,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -204,8 +205,17 @@ def test_who_repaired_it_cannot_check_it_in_whatever_form_that_is_written(line):
     assert give(facts(one), "b-2", "x")[1] == {"b-2": None, "x": "check:7:read"}
 
 
-def test_every_name_behind_the_words_counts():
+def test_every_name_behind_the_words_in_the_same_line_counts():
     assert mc["makers"](pull(body="Repaired by gemini-1 and claude-read-2, not by x\nand d-4")) == {"gemini-1", "claude-read-2"}
+    # so who only checked stands before them, as the guide says
+    assert mc["makers"](pull(body="Found by gemini-1, repaired by claude-2.")) == {"claude-2"}
+
+
+@pytest.mark.parametrize(("line", "size"), [("Made by: ", 20_000), ("Chat: ", 60_000)])
+def test_a_long_word_is_read_once(line, size):
+    one, start = pull(body=line + "a" * size), time.perf_counter()
+    assert mc["makers"](one) == set() and len(mc["page"](facts(one), {})) < 3_000  # it shows only the beginning of the line
+    assert time.perf_counter() - start < 2
 
 
 @pytest.mark.parametrize("line", [
@@ -247,6 +257,17 @@ def test_no_sentence_takes_a_draft_away_from_its_chat(line):
     assert mc["alive"](data) == log and give(data, "a-1")[1] == {"a-1": "task:#5"}
     with pytest.raises(ValueError, match="being built by a-1"):
         give(data, "c=finish:7")
+
+
+@pytest.mark.parametrize(("line", "job", "now"), [
+    ("An earlier try was made by b-2.", "task:#6", "a draft by a-1"), ("Repaired-by: b-2", "task:#6", "a draft by a-1"),
+    ("Repaired by: b-2", "task:#5", "being built by b-2")])
+def test_no_sentence_gives_a_draft_to_another_chat(line, job, now):
+    """Found by checking: b-2 had the same task, a sentence named it, and it was sent to the branch of a-1."""
+    data = facts(pull(draft=True, body=f"Made by: a-1\nClaims: #5\n{line}"), log={"b-2": {"job": "task:#5", "since": NOW}},
+                 issues=[{"id": "#5", "member": True}, {"id": "#6", "member": True}])
+    assert stand(data["pulls"][0], mc["alive"](data))["now"] == now and give(data, "b-2")[1] == {"b-2": job}
+    assert mc["makers"](data["pulls"][0]) == {"a-1", "b-2"}  # it may not check it all the same
 
 
 @pytest.mark.parametrize("line", [
@@ -553,10 +574,15 @@ def test_neither_who_made_nor_who_repaired_a_change_checks_it(body):
 @pytest.mark.parametrize("alone", [False, True])
 @pytest.mark.parametrize("old", ["Made by: q", "Chat: q", "Made by: q\nRepaired by: w", "Chat: q, w"])
 def test_the_program_reads_the_lines_that_its_texts_ask_for(old, alone):
-    """A chat can have a second name by now, so it writes its name whenever it is not there, whoever made the change."""
+    """
+    A chat can have a second name by now, so it writes its name whenever no line has it, whoever made the change.
+
+    That the text names it as the one that found the fault is not enough: it would check its own repair.
+    """
     def asked(job, one):
         text = mc["text_for"]("gemini-1", job, facts(one, issues=[{"id": "#5", "member": True}]), TEXTS, alone=alone)
-        assert ("not name you yet? Then add this line" in re.sub(r"\s+", " ", text)) is not job.startswith("task:")
+        question = "Does no line `Made by:` or `Repaired by:` of the description name you yet? Then add this line"
+        assert (question in re.sub(r"\s+", " ", text)) is not job.startswith("task:")
         return [x.strip() for x in text.split("\n") if re.match(r" *(Made by|Repaired by|Chat): ", x)]
 
     for job, one, word in (("repair:7", pull(body=old, comments=[say("x", "read", 1)]), "Repaired by"),

@@ -131,7 +131,9 @@ Get the newest main branch first, and run the program from there.
   has none? Then it asks the person for a name. In older pull requests one line, `Chat: NAME, NAME`, says both.
   That such a chat finds nothing does not count; what it finds does. When one of these lines cannot be read, it
   could name somebody, so the merge rules are not met until it is changed. A name with a dash, as `gemini-1`, also
-  counts behind these words in another form, such as `Repaired-by`, or in a sentence.
+  counts behind these words in the same line in another form, such as `Repaired-by`, or in a sentence. It then
+  says only who may not check. So a chat that only checked stands before these words, never behind them: "found by
+  gemini-1, repaired by claude-2".
 - **No fault gets lost.** That another chat saw nothing does not remove it. It goes away when somebody who
   knew it has looked at a repaired version, when it was decided, or when its own answer is changed. So an
   answer that comes late still counts, and asks for another look.
