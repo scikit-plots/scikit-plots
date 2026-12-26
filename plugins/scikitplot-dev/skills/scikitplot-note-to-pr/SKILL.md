@@ -102,7 +102,7 @@ Name each note in one plain sentence before you take it away.
 
 | The chat | What to do |
 |---|---|
-| has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: look at the page of the open pull requests |
+| has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: look at the page of the open pull requests. Only one of a member holds a note (Owner, Member or Collaborator stands beside the name) |
 | cannot push | no claim. The answer is a patch file and the finished text for the pull request |
 | can only read | somebody else runs `--with-code` and gives it the text. The answer is a patch |
 | has no Python | take the file of the note from the zip of `--all` |

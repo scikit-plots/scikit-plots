@@ -827,6 +827,12 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
       "old": " Is the fault back? Then give the note a new file name",
       "new": ""
+    },
+    {
+      "label": "the smaller number of anybody keeps the note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "a second draft of a member (Owner, Member or Collaborator stands\nbeside the name) claim",
+      "new": "a second draft claim"
     }
   ]
 }

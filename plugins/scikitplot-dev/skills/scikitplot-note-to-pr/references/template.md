@@ -106,7 +106,8 @@ These faults and gaps are known already. Do not report them again:
 - It says that there is no such note? You have written it yourself, in this branch: then it is new, go back with `git switch -`. Else it is solved: say so and stop. <!-- when: onmain=unknown -->
 - A new prompt comes out: the note is free. Is its commit another one than {commit}? Then work with the new
   prompt.
-- No `gh`, or no network: open {repository}/pulls and look for `{slug}`.
+- No `gh`, or no network: open {repository}/pulls and look for `{slug}`. Only a pull request of a member holds a
+  note: Owner, Member or Collaborator stands beside the name.
 
 ## part: free-anyway
 <!-- when: mode=note; onmain!=no; takeover=no; anyway=yes -->
@@ -124,7 +125,8 @@ I know that this note was not free, and I gave it to you all the same.
 - A pull request claims it, and I said that you go on with that one: the new prompt says how. Never open a
   second one.
 - Its commit is another one than {commit}: work with the new prompt.
-- No `gh`, or no network: open {repository}/pulls and look for `{slug}`.
+- No `gh`, or no network: open {repository}/pulls and look for `{slug}`. Only a pull request of a member holds a
+  note: Owner, Member or Collaborator stands beside the name.
 
 ## part: take-over
 <!-- when: mode=note; onmain!=no; takeover=yes -->
@@ -189,13 +191,14 @@ begins with these lines (did I give you a name? then use that one):
 
 Is it your first one? You learn the number when the draft is open. Write it in, and tell me: your AI and this
 number, such as `Claude-1490`, are your name from now on.
-Then look once more at {repository}/pulls. Does a second draft claim the same note? The smaller number
-keeps it. Yours is bigger: close your draft, tell me, and choose again.
+Then look once more at {repository}/pulls. Does a second draft of a member (Owner, Member or Collaborator stands
+beside the name) claim the same note? The smaller number keeps it. Yours is bigger: close your draft, tell me,
+and choose again.
 
 - The push is `[rejected]`: another chat has made the same branch. Do not pull, and do not push with force. Look at
-  {repository}/pulls, also at the closed ones. An open draft claims the note: tell me, and choose again. There
-  is none: wait two minutes and look again. Still none? Then it is a branch that somebody left: write `-2`
-  behind your branch name, push that, and tell me.
+  {repository}/pulls, also at the closed ones. An open draft of a member claims the note: tell me, and choose
+  again. There is none: wait two minutes and look again. Still none? Then it is a branch that somebody left:
+  write `-2` behind your branch name, push that, and tell me.
 - You cannot push at all? Then do not claim. Say so with your picture, and give me a patch file at the end.
 
 ## part: claim-new

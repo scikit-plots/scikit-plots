@@ -1106,6 +1106,16 @@ def test_take_another(town):
     assert "leave this draft as it is, and run the program again" in over and "close this draft" not in over, "it belongs to another chat"
 
 
+def test_the_pull_request_of_a_member_holds_a_note(town):
+    """The rule of the project, in every sentence that sends a chat to the list of pull requests."""
+    for words in (["pale"], ["pale", "--anyway"]):
+        text = " ".join(run(town, *words)[0].split())
+        assert "a second draft of a member (Owner, Member or Collaborator stands beside the name) claim the same note? The smaller number keeps it." in text
+        assert "An open draft of a member claims the note" in text
+        assert "look for `pale`. Only a pull request of a member holds a note" in text
+    assert "Only one of a member holds a note" in (SKILL / "SKILL.md").read_text(encoding="utf-8")
+
+
 def test_an_answer_makes_the_note_free(town):
     """What part 4 of the guide says about "What waits for me?" does what it promises."""
     note(town, "scikitplot/beta/zz", area="scikitplot/beta", paths=["scikitplot/beta/__init__.py"], decision="Red or blue?")
