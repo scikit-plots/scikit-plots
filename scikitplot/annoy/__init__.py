@@ -43,8 +43,9 @@ Exports:
 
 Notes
 -----
-This module intentionally avoids side effects at import time (no implicit NumPy
-or matplotlib imports).
+Importing this module loads NumPy and the compiled index, and nothing heavier.
+scikit-learn, SciPy, pandas and matplotlib are loaded by the features that need
+them, at their first use.
 
 .. seealso::
     * :ref:`ANNoy <annoy-index>`

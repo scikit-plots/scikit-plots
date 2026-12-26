@@ -8,6 +8,11 @@
 - Evidence: 48 new tests, 47 of them fail on `main`; mutation spec `corpus_animated_image_frame_redundancy.json` 21/21.
 - Found, not changed: with `yield_raw`, a frame without text gives no chunk, so its picture is not handed over (also before).
 
+## 2026-12-26 - the Levenshtein ranker takes the text options, PR 1505
+
+- `make_levenshtein_ranker` and `LevenshteinRanker` take `normalize=` and `units=` and hand them to `scikitplot.levenshtein.rank`, which applies them to the query and to each document. Before, `use_normalized_text` could choose another text of the document, but nothing prepared the query: "cafe" with a joined accent scored 0.0 against "CAFE" with a separate one, and 1.0 with `normalize="casefold"`. The two options are checked when the ranker is made. Without them, results and `repr` stay.
+- Evidence: 6 new tests; corpus suite in a stand-in (CPython 3.13, NumPy 2.5.3) 7082 passed, 234 skipped, on `main` 7076 passed, 234 skipped; mutation spec `corpus_levenshtein_ranker_text_options.json` 6/6.
+
 ## 2026-12-21 - the docstring ratchet moves to the repository, PR 1259
 
 - `tests/test__doctest_examples.py` (PR 1258) is replaced by the repository-wide `tools/maint_tools/doctest_ratchet.py` and `doctest_baseline.json`, which cover every first-party submodule. The corpus entries of the baseline are exactly the 47 modules of the test's `PENDING`; `_base` and the 47 modules that already passed are not listed, so any failing example in them fails CI. `conftest.py`'s fixture stays: it keeps `pytest --doctest-modules` runs out of the checkout.

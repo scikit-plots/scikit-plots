@@ -118,7 +118,8 @@ It needs a repair: {why}
 4. Does no line `Made by:` or `Repaired by:` of the description name you yet? Then add this line to
    it, exactly as it is here, below the one that says who made the change:
    Repaired by: {chat}
-   Who repairs a change does not check it.
+   Who repairs a change does not check it. You also name a chat that only checked? Then before such
+   words, not behind them, as in "found by chatgpt-1, repaired by {chat}": else it may not check either.
 
 ## finish
 

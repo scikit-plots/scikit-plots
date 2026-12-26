@@ -179,6 +179,38 @@ class TestLevenshteinRanker:
         )
         assert isinstance(pickle.loads(pickle.dumps(ranker)), LevenshteinRanker)  # noqa: S301 - own object
 
+    def test_normalize_reaches_query_and_documents(self):
+        docs = _docs("tea", "CAFE\u0301")
+        config = RetrievalConfig(top_k=1)
+        plain = make_levenshtein_ranker(backend="python")("caf\u00e9", docs, config)
+        assert plain[0].score == 0.0
+        folded = make_levenshtein_ranker(backend="python", normalize="casefold")("caf\u00e9", docs, config)
+        assert (folded[0].doc.text, folded[0].score) == ("CAFE\u0301", 1.0)
+
+    def test_units_reach_query_and_documents(self):
+        pytest.importorskip("regex")
+        family, man = "\U0001f468\u200d\U0001f469\u200d\U0001f467", "\U0001f468"
+        ranker = make_levenshtein_ranker(backend="python", units="grapheme")
+        hits = ranker(family + "a", _docs(man + "a"), RetrievalConfig(top_k=1))
+        assert hits[0].score == 0.5
+
+    @pytest.mark.parametrize("option", [{"normalize": "nfc"}, {"units": "word"}])
+    def test_unknown_text_options_fail_at_construction(self, option):
+        with pytest.raises(ValueError, match=f"unknown {next(iter(option))}"):
+            make_levenshtein_ranker(**option)
+
+    def test_graphemes_without_regex_fail_at_construction(self, monkeypatch):
+        monkeypatch.setitem(sys.modules, "regex", None)
+        with pytest.raises(ImportError, match=r"pip install .*regex"):
+            make_levenshtein_ranker(units="grapheme")
+
+    def test_repr_and_pickle_keep_the_text_options(self):
+        pytest.importorskip("regex")
+        ranker = make_levenshtein_ranker(backend="python", normalize="NFC", units="grapheme")
+        assert repr(ranker).endswith("score_cutoff=0.0, normalize='NFC', units='grapheme')")
+        copy = pickle.loads(pickle.dumps(ranker))  # noqa: S301 - own object
+        assert (copy.normalize, copy.units) == ("NFC", "grapheme")
+
 
 
 class TestReviewFixes:

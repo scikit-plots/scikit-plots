@@ -1,6 +1,9 @@
 import inspect
 
 from sphinx.ext.autodoc import ModuleLevelDocumenter
+from sphinx.ext.autosummary import extract_summary
+
+from ..skplt_ext.autodoc_extension import own_words, value_in_words
 
 
 class ShortSummaryDocumenter(ModuleLevelDocumenter):
@@ -56,6 +59,20 @@ class ShortSummaryDocumenter(ModuleLevelDocumenter):
     def get_object_members(self, want_all):
         """Document no members."""
         return (False, [])
+
+    def get_doc(self):
+        """Take the words of a constant from its definition, not from its type."""
+        words = None
+        if len(self.objpath) == 1:
+            constant = (self.modname, self.objpath[0], self.object)
+            words = own_words(*constant)
+        if words is None:
+            return super().get_doc()
+        if not words:
+            return [[value_in_words(*constant)]]
+        document = self.directive.state.document
+        takes_settings = "settings" in inspect.signature(extract_summary).parameters  # Sphinx 9
+        return [[extract_summary(words, document.settings if takes_settings else document)]]
 
     def add_directive_header(self, sig):
         """Override default behavior to add no directive header or options."""

@@ -68,3 +68,17 @@ Declared in `scikitplot.levenshtein.__all__`, in that order.
 
 All names with their signatures, from the installed version: `python -m scikitplot api scikitplot.levenshtein`
 (or `print(m.__all__)` and `help()`, above).
+
+## Example (from the docstring of `scikitplot.levenshtein.distance`)
+
+```python
+from scikitplot.levenshtein import distance
+distance("kitten", "sitting")
+# 3
+distance("caf\u00e9", "cafe\u0301")
+# 2
+distance("caf\u00e9", "cafe\u0301", normalize="NFC")
+# 0
+distance("CAF\u00c9", "cafe\u0301", normalize="casefold")
+# 0
+```

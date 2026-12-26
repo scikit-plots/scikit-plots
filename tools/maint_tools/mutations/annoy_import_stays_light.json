@@ -1,0 +1,133 @@
+{
+  "against": "installed",
+  "tests": [
+    "scikitplot/annoy/tests/test___init__.py",
+    "scikitplot/annoy/_mixins/tests/test__vectors.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "scikit-learn is loaded by the import again",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "import numpy as np\n\nfrom .._utils import backend_for, lock_for\n",
+      "new": "import numpy as np\nimport sklearn.utils.validation\n\nfrom .._utils import backend_for, lock_for\n"
+    },
+    {
+      "label": "only its error class is loaded by the import",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "import numpy as np\n\nfrom .._utils import backend_for, lock_for\n",
+      "new": "import numpy as np\nfrom sklearn.exceptions import NotFittedError\n\nfrom .._utils import backend_for, lock_for\n"
+    },
+    {
+      "label": "SciPy is loaded by the import",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "import numpy as np\n\nfrom .._utils import backend_for, lock_for\n",
+      "new": "import numpy as np\nimport scipy.sparse\n\nfrom .._utils import backend_for, lock_for\n"
+    },
+    {
+      "label": "pandas is loaded by the import",
+      "file": "scikitplot/annoy/__init__.py",
+      "old": "from ._threads import threads_info\n",
+      "new": "from ._threads import threads_info\nimport pandas\n"
+    },
+    {
+      "label": "every search loads scikit-learn",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "    get_n_trees = getattr(backend, \"get_n_trees\", None)\n",
+      "new": "    from sklearn.exceptions import NotFittedError\n\n    get_n_trees = getattr(backend, \"get_n_trees\", None)\n"
+    },
+    {
+      "label": "an index that is not built is not noticed",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "        if n_trees <= 0:\n",
+      "new": "        if n_trees < 0:\n"
+    },
+    {
+      "label": "the error is only a ValueError",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "            raise NotFittedError(message)\n",
+      "new": "            raise ValueError(message)\n"
+    },
+    {
+      "label": "without scikit-learn the bare error goes through",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "                raise _needs_sklearn(\n                    exc, f\"{message} The error class for this, NotFittedError,\"\n                ) from exc\n",
+      "new": "                raise\n"
+    },
+    {
+      "label": "without scikit-learn nobody says that the index is not built",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "exc, f\"{message} The error class for this, NotFittedError,\"",
+      "new": "exc, \"The error class NotFittedError\""
+    },
+    {
+      "label": "the validation lets the bare error through",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "        raise _needs_sklearn(exc, \"Validating query vectors\") from exc\n",
+      "new": "        raise\n"
+    },
+    {
+      "label": "the reason is left out of the message",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "which is missing or cannot be loaded ({exc}). ",
+      "new": "which is missing or cannot be loaded. "
+    },
+    {
+      "label": "the message does not say how to get it",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "        \"Install it with: pip install scikit-learn\",\n",
+      "new": "        \"\",\n"
+    },
+    {
+      "label": "a broken scikit-learn counts as a missing one",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "    kind = ModuleNotFoundError if isinstance(exc, ModuleNotFoundError) else ImportError\n",
+      "new": "    kind = ModuleNotFoundError\n"
+    },
+    {
+      "label": "a missing scikit-learn is not told from a broken one",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "    kind = ModuleNotFoundError if isinstance(exc, ModuleNotFoundError) else ImportError\n",
+      "new": "    kind = ImportError\n"
+    },
+    {
+      "label": "the error does not say which module",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "        name=exc.name,\n",
+      "new": ""
+    },
+    {
+      "label": "the functions are looked for at every call",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "@functools.lru_cache(maxsize=None)\ndef _sklearn_validation",
+      "new": "def _sklearn_validation"
+    },
+    {
+      "label": "the old name of the finiteness policy wins",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "        \"ensure_all_finite\"\n        if \"ensure_all_finite\" in inspect",
+      "new": "        \"force_all_finite\"\n        if \"ensure_all_finite\" in inspect"
+    },
+    {
+      "label": "the log does not say which function is used",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "\"query validation uses %s (numpy %s)\", source,",
+      "new": "\"query validation uses %s (numpy %s)\", \"it\","
+    },
+    {
+      "label": "validate_data decides, and check_array does not",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "        except Exception:  # noqa: BLE001\n            Xv = None  # noqa: N806\n    if Xv is None:\n        Xv = sk",
+      "new": "        except ZeroDivisionError:\n            Xv = None  # noqa: N806\n    if Xv is None:\n        Xv = sk"
+    },
+    {
+      "label": "a policy is not passed on",
+      "file": "scikitplot/annoy/_mixins/_vectors.py",
+      "old": "X, **{sk.finite_keyword: ensure_all_finite}, **options",
+      "new": "X, **options"
+    }
+  ]
+}

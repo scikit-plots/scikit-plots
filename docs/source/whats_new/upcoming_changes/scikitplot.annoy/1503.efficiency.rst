@@ -1,0 +1,6 @@
+- ``import scikitplot.annoy`` no longer loads scikit-learn, SciPy or, with
+  older scikit-learn releases, pandas. After NumPy it takes about a fifth of
+  the time and of the memory (50 ms instead of 250 ms). Building an index and
+  searching it also work where scikit-learn is not installed. What needs
+  scikit-learn loads it at its first use; where it is missing, a search before
+  ``build`` raises an ``ImportError`` that names it and the missing ``build``.
