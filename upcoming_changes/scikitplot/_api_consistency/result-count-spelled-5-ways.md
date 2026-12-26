@@ -3,6 +3,7 @@ title: "Public API spells 'result count' 5 ways (k, limit, max_results, top_k, t
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `top_k` be the one name for the number of results, in place of `k`, `limit`, `max_results` and `top_n`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

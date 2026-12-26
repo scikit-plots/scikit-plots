@@ -4,7 +4,7 @@ status: open
 kind: "enhancement"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
 discovered_during: "editing a question in its place (2026-12-24)"
-release_note: "optional"
+release_note: "required"
 towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_assistant"
 towncrier_type: "feature"
 towncrier_fragment: ""
