@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import contextlib
 import warnings
-import matplotlib.pyplot as plt  # type: ignore[reportMissingModuleSource]
 import numpy as np  # type: ignore[reportMissingModuleSource]
 import pandas as pd  # type: ignore[reportMissingModuleSource]
 
@@ -475,10 +474,10 @@ def plot_lift(
     # plt.plot(list(np.arange(1,11)), np.ones(10), 'k--',marker='o')
     ax.plot([1, 10], [1, 1], "k--", marker="o", label="Random")
     ax.legend()
-    plt.title(title, fontsize=title_fontsize)
-    plt.xlabel("Deciles", fontsize=text_fontsize)
-    plt.ylabel("Lift", fontsize=text_fontsize)
-    plt.grid(True)
+    ax.set_title(title, fontsize=title_fontsize)
+    ax.set_xlabel("Deciles", fontsize=text_fontsize)
+    ax.set_ylabel("Lift", fontsize=text_fontsize)
+    ax.grid(True)
     return ax
 
 
@@ -614,10 +613,10 @@ def plot_lift_decile_wise(
     # plt.plot(list(np.arange(1,11)), np.ones(10), 'k--',marker='o')
     ax.plot([1, 10], [1, 1], "k--", marker="o", label="Random")
     ax.legend()
-    plt.title(title, fontsize=title_fontsize)
-    plt.xlabel("Deciles", fontsize=text_fontsize)
-    plt.ylabel("Lift @ Decile", fontsize=text_fontsize)
-    plt.grid(True)
+    ax.set_title(title, fontsize=title_fontsize)
+    ax.set_xlabel("Deciles", fontsize=text_fontsize)
+    ax.set_ylabel("Lift @ Decile", fontsize=text_fontsize)
+    ax.grid(True)
     return ax
 
 
@@ -770,10 +769,10 @@ def plot_cumulative_gain(
     # plt.plot(list(np.arange(1,11)), np.ones(10), 'k--',marker='o')
     ax.plot([0, 10], [0, 100], "k--", marker="o", label="Random")
     ax.legend()
-    plt.title(title, fontsize=title_fontsize)
-    plt.xlabel("Deciles", fontsize=text_fontsize)
-    plt.ylabel("% Resonders", fontsize=text_fontsize)
-    plt.grid(True)
+    ax.set_title(title, fontsize=title_fontsize)
+    ax.set_xlabel("Deciles", fontsize=text_fontsize)
+    ax.set_ylabel("% Resonders", fontsize=text_fontsize)
+    ax.grid(True)
     return ax
 
 
@@ -939,10 +938,10 @@ def plot_ks_statistic(
         label="KS Statistic: " + str(ksmx) + " at decile " + str(list(ksdcl)[0]),
     )
     ax.legend()
-    plt.title(title, fontsize=title_fontsize)
-    plt.xlabel("Deciles", fontsize=text_fontsize)
-    plt.ylabel("% Resonders", fontsize=text_fontsize)
-    plt.grid(True)
+    ax.set_title(title, fontsize=title_fontsize)
+    ax.set_xlabel("Deciles", fontsize=text_fontsize)
+    ax.set_ylabel("% Resonders", fontsize=text_fontsize)
+    ax.grid(True)
     return ax
 
 
