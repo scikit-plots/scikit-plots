@@ -100,9 +100,10 @@ decision: "Does a broken subtitle file end with an error, or only with a warning
 ```
 
 `next_challenges.py` lists such a note with its question and gives it to
-nobody. When the maintainer has answered, the pull request that solves the
-note takes the line away and writes the answer under *Expected behavior*. A
-choice that can wait for the plan of the pull request needs no such line.
+nobody. When the maintainer has answered, the line goes away and the answer is
+written under *Expected behavior*: in the pull request that solves the note, or,
+for several answers at once, in one small pull request with `Narrows note:` for
+each. A choice that can wait for the plan of the pull request needs no such line.
 
 This directory is not intended to become a permanent historical log.
 
