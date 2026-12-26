@@ -519,6 +519,9 @@ only selects directives and structural classes.
   availability is theme-dependent and any unhidden text changes the flex geometry.
   The visual switch footprint is fixed at 76px so title length never moves cards,
   topic rows, or detail headings.
+- `topic.js` stores a reader's choice with `keep()`, which is true only when the value is there afterwards, and writes
+  what became of it with `below()` into a line under the control (`.learn-said`). Use both for every new control that
+  stores something: a browser can refuse to store, or be full. The switch takes the name it shows from `data-title`.
 - Every creation index uses `learn-index-actions` plus a page-specific hook such
   as `learn-topic-index-actions` or `learn-video-index-actions`. The shared class
   controls spacing only; the link deliberately keeps the native theme/Sphinx link

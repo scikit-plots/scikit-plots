@@ -156,13 +156,19 @@
 .learn-prompt-group h4 { margin:.8rem 0 .45rem; }
 .learn-prompt-toggle-list { display:grid; gap:.2rem; margin:.5rem 0 1rem; }
 .learn-prompt-toggle-row { display:flex; gap:1rem; justify-content:space-between; align-items:center; padding:.45rem 0; border-bottom:1px solid var(--learn-line); }
-.learn-prompt-toggle-row:last-child { border-bottom:0; }
+.learn-prompt-toggle-row:last-of-type { border-bottom:0; }
 label.learn-switch { position:relative; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; width:76px; min-width:76px; max-width:76px; margin:0; padding:0; border:0; background:transparent; cursor:pointer; flex:0 0 76px; white-space:nowrap; }
 label.learn-switch>input { position:absolute; width:1px; height:1px; margin:0; opacity:0; pointer-events:none; }
 label.learn-switch>span[aria-hidden] { display:grid; grid-template-columns:1fr 1fr; align-items:center; box-sizing:border-box; width:76px; min-width:76px; max-width:76px; border:1px solid var(--learn-line); border-radius:999px; overflow:hidden; background:var(--pst-color-background,#fff); }
 label.learn-switch>span[aria-hidden]>span { box-sizing:border-box; min-width:0; padding:.28rem .48rem; font-size:.72rem; line-height:1.15; text-align:center; color:var(--pst-color-text-muted,#596573); }
 label.learn-switch>input:not(:checked)+span[aria-hidden]>span:first-child,label.learn-switch>input:checked+span[aria-hidden]>span:last-child { background:var(--learn-accent); color:var(--pst-color-on-background,#fff); }
+label.learn-switch>input:not(:checked)+span[aria-hidden]>span:first-child { background:var(--pst-color-text-muted,#596573); }
 label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var(--learn-accent); outline-offset:3px; }
+/* What became of a choice, below its control. Empty it takes no room, also not the gap of a grid, but a screen reader knows it. */
+.learn-said { grid-column:1/-1; margin:.4rem 0 .8rem; padding:.5rem .7rem; border-inline-start:4px solid var(--learn-accent); border-radius:8px; background:var(--learn-soft); font-size:.85rem; }
+.learn-said:empty { position:absolute; margin:0; padding:0; border:0; }
+.learn-said.learn-problem { border-inline-start-color:var(--pst-color-danger,#b42318); }
+.learn-overview-action-group>.learn-said { margin:0; }
 .learn-prompt-intro { max-width:70ch; }
 .learn-prompt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; margin:1.4rem 0; }
 .learn-prompt-card { min-width:0; border:1px solid var(--learn-line); border-radius:12px; padding:1.1rem; background:var(--pst-color-background,#fff); box-shadow:0 1px 0 color-mix(in srgb,var(--learn-line) 72%,transparent); transition:border-color .14s ease,box-shadow .14s ease,transform .14s ease; }

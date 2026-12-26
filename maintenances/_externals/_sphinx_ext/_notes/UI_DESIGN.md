@@ -164,6 +164,14 @@ asks for something else.
 - No heading says more than the site knows. *Trending* went, because nobody counts what is read.
 - *Filter and sort*, *Bookmarks* and *Collections* stand beside the count, not in the box.
 
+### A switch, a mark, a count
+
+- A switch, a reading status and a bookmark show what the next page will find. What the browser did not store goes back,
+  and the line right below the control says so, with the red edge of a problem. A choice of a switch that was stored is
+  confirmed there with the name of the prompt or the skill, never with its identifier.
+- "off" is grey and "on" has the color of the theme. It is no red: most prompts are off for a new reader, and nothing is wrong.
+- A count, or that a list is empty, is said only when it was read. Without storage or without scripts the page says that instead.
+
 ### A question of Continue Learning
 
 - A press opens the answer and starts it: no second button. Opening, sharing or reloading its address asks nobody.
