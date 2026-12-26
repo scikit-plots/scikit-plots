@@ -227,6 +227,7 @@ def plot_pca_component_variance(
             title="Components",
             alignment="left",
         )
-    plt.tight_layout()
+    # Twice: the first pass can change the ticks that the second one measures.
+    fig.tight_layout()
     fig.tight_layout()
     return ax

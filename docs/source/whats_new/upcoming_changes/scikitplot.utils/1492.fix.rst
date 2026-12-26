@@ -1,0 +1,10 @@
+- The plots of ``scikitplot.api``, ``scikitplot.seaborn`` and
+  ``scikitplot.decile`` change and save only their own figure. With more than
+  one figure open, ``save_fig=True`` could save another one, or an empty page,
+  and many plots of ``scikitplot.api`` rearranged it.
+  :func:`~scikitplot.seaborn.decileplot` with ``kind="df"`` closed the figure
+  that you were working on,
+  :func:`~scikitplot.api.estimators.plot_feature_importances` could put its
+  legend on another plot, and four plots of ``scikitplot.decile.kds`` their
+  title and the names of their axes. All four plots of
+  :func:`~scikitplot.decile.kds.report` have a title now, not only the last one.

@@ -188,6 +188,54 @@ class TestPlotKSStatistic(unittest.TestCase):
         #     plot_cumulative_gain(['a', 'b'], [[0.8, 0.2], [0.2, 0.8]])  # Invalid y_true
 
 
+class TestOwnFigure(unittest.TestCase):
+    """A plot writes only on the axes that it gets, whichever figure is current."""
+
+    def tearDown(self):
+        plt.close("all")
+
+    def test_title_names_and_grid_are_on_the_given_axes(self):
+        y = np.arange(200) % 2
+        p = np.clip(y * 0.3 + np.random.RandomState(0).rand(200) * 0.7, 0, 1)
+        scores = np.c_[1 - p, p]
+        for plot, title, name in (
+            (plot_lift, "Lift Curves", "Lift"),
+            (plot_lift_decile_wise, "Decile-wise Lift Plot", "Lift @ Decile"),
+            (plot_cumulative_gain, "Cumulative Gain Plot", "% Resonders"),
+            (plot_ks_statistic, "KS Statistic Plot", "% Resonders"),
+        ):
+            with self.subTest(plot.__name__):
+                _, mine = plt.subplots()
+                _, other = plt.subplots()  # current
+                before = other.get_title(), other.get_xlabel(), other.get_ylabel()
+                plot(y, scores, ax=mine)
+                self.assertEqual(
+                    (mine.get_title(), mine.get_xlabel(), mine.get_ylabel()),
+                    (title, "Deciles", name),
+                )
+                self.assertTrue(mine.get_xgridlines()[0].get_visible())
+                self.assertEqual(
+                    (other.get_title(), other.get_xlabel(), other.get_ylabel()), before
+                )
+                self.assertFalse(other.get_xgridlines()[0].get_visible())
+
+    def test_all_four_plots_of_the_report_have_their_title(self):
+        y = np.arange(200) % 2
+        p = np.clip(y * 0.3 + np.random.RandomState(0).rand(200) * 0.7, 0, 1)
+        report(y, np.c_[1 - p, p])
+        axes = plt.gcf().axes
+        self.assertEqual(
+            [ax.get_title() for ax in axes],
+            [
+                "Lift Curves",
+                "Decile-wise Lift Plot",
+                "Cumulative Gain Plot",
+                "KS Statistic Plot",
+            ],
+        )
+        self.assertEqual({ax.get_xlabel() for ax in axes}, {"Deciles"})
+
+
 class TestSelectionIsForwarded(unittest.TestCase):
     """Every plot and ``report`` builds its table with the caller's selection.
 

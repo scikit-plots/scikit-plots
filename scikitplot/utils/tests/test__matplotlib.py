@@ -17,6 +17,8 @@ safe_tight_layout    Yields figure, tight_layout called,
 SafeTightLayout      Class-based CM: enter/exit, failure warn  → TestSafeTightLayoutClass
 save_plot_decorator  No-arg and parameterised usage, show_fig,
                      save_fig path, invalid verbose warning     → TestSavePlotDecorator
+                     Works on the figure of the plot, not on
+                     the current one                            → TestOwnFigure
 stack                No figs raises, vertical/horizontal,
                      orient aliases, invalid orient raises      → TestStack
 """
@@ -293,25 +295,25 @@ class TestSavePlotDecorator(unittest.TestCase):
         self._mock_show.assert_not_called()
 
     def test_save_fig_true_calls_savefig(self):
-        """save_fig=True must call plt.savefig() with a valid path."""
+        """save_fig=True must save a figure with a valid path."""
         @save_plot_decorator
         def plot(save_fig, show_fig):
             fig, ax = plt.subplots()
             ax.plot([1, 2], [3, 4])
             return fig
 
-        with mock.patch("matplotlib.pyplot.savefig") as mock_save:
+        with mock.patch("matplotlib.figure.Figure.savefig") as mock_save:
             plot(save_fig=True, show_fig=False)
         mock_save.assert_called_once()
 
     def test_save_fig_false_no_savefig(self):
-        """save_fig=False must not call plt.savefig()."""
+        """save_fig=False must not save a figure."""
         @save_plot_decorator
         def plot(save_fig, show_fig):
             fig, ax = plt.subplots()
             return fig
 
-        with mock.patch("matplotlib.pyplot.savefig") as mock_save:
+        with mock.patch("matplotlib.figure.Figure.savefig") as mock_save:
             plot(save_fig=False, show_fig=False)
         mock_save.assert_not_called()
 
@@ -326,6 +328,91 @@ class TestSavePlotDecorator(unittest.TestCase):
             plot(verbose="yes", show_fig=False)
         # At least one warning should have been emitted
         self.assertGreater(len(w), 0)
+
+
+def _edges(fig):
+    """Where the plots of a figure stand; tight_layout() moves them."""
+    return [tuple(ax.get_position().bounds) for ax in fig.axes]
+
+
+class TestOwnFigure(unittest.TestCase):
+    """A plot saves and arranges its own figure, whichever is current."""
+
+    def setUp(self):
+        _close_all()
+        for name in ("matplotlib.pyplot.show", "matplotlib.figure.Figure.savefig"):
+            patcher = mock.patch(name, autospec=True)
+            self.save = patcher.start()  # the last one: savefig, with its figure
+            self.addCleanup(patcher.stop)
+        self.addCleanup(_close_all)
+
+    def _saved(self, result, **given):
+        """Return the figure that is saved for a function that returns *result*."""
+        self.save.reset_mock()
+        save_plot_decorator(lambda **_: result)(save_fig=True, **given)
+        self.save.assert_called_once()
+        return self.save.call_args[0][0]
+
+    def test_the_figure_of_the_result_is_saved(self):
+        mine, axes = plt.subplots(1, 2)
+        plt.figure()  # another figure is current now
+        for name, result in {
+            "axes": axes[0],
+            "figure": mine,
+            "array of axes": axes,
+            "list of axes": list(axes),
+            "axes and names": (axes[0], np.array(["a", "b"])),
+            "names and axes": (np.array(["a", "b"], dtype=object), axes[0]),
+        }.items():
+            with self.subTest(name):
+                self.assertIs(self._saved(result), mine)
+
+    def test_a_plot_in_a_part_of_a_figure_saves_the_whole_figure(self):
+        mine = plt.figure()
+        part, _other_part = mine.subfigures(1, 2)
+        ax = part.subplots()
+        plt.figure()
+        self.assertIs(self._saved(ax), mine)
+        self.assertIs(self._saved(part), mine)
+
+    def test_the_given_axes_count_when_the_result_is_no_plot(self):
+        mine, axes = plt.subplots(1, 2)
+        plt.figure()
+        self.assertIs(self._saved("a table", ax=axes[1]), mine)
+        self.assertIs(self._saved(None, ax=axes), mine)
+        self.assertIs(self._saved(None, fig=mine), mine)
+
+    def test_without_any_axes_the_current_figure_is_saved(self):
+        plt.figure()
+        current = plt.figure()
+        self.assertIs(self._saved(None), current)
+
+    def test_another_open_figure_is_not_arranged(self):
+        mine, ax = plt.subplots()
+        other, _axes = plt.subplots(1, 2)  # current
+        before = _edges(other), _edges(mine)
+        save_plot_decorator(lambda **_: ax)()
+        self.assertEqual(_edges(other), before[0])
+        self.assertNotEqual(_edges(mine), before[1])
+
+    def test_a_plot_that_fails_arranges_and_opens_nothing(self):
+        def fails():
+            raise ValueError("no data")
+
+        with self.assertRaises(ValueError):
+            save_plot_decorator(fails)()
+        self.assertEqual(plt.get_fignums(), [])
+        other, _axes = plt.subplots(1, 2)
+        before = _edges(other)
+        with self.assertRaises(ValueError):
+            save_plot_decorator(fails)()
+        self.assertEqual(_edges(other), before)
+
+    def test_stack_saves_the_stacked_figure(self):
+        one, two = plt.figure(), plt.figure()
+        self.save.reset_mock()
+        stacked = stack(one, two, save_fig=True)
+        self.assertIs(self.save.call_args[0][0], stacked)
 
 
 # ===========================================================================
