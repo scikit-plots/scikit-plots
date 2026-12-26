@@ -1113,32 +1113,6 @@
    "ttype": "api"
   },
   {
-   "path": "scikitplot/mcp/lazy-names-fail-without-install-hint.md",
-   "title": "mcp: names in `__all__` raise a bare ModuleNotFoundError without the extra",
-   "kind": "other",
-   "area": "scikitplot/mcp",
-   "summary": "Without the MCP extra, `scikitplot.mcp.create_server`, `SearchService`, `CitationOutput` and `SearchDocsOutput` raise `ModuleNotFoundError: No module named 'pydantic'`; the message does not name the extra to install.",
-   "why": "The corpus readers say which package or extra to install; the MCP module does not, so users search for a missing package by its import name.",
-   "evidence": [
-    "`sweep_runtime.py`: `mcp` lazy_failures = ['CitationOutput: ModuleNotFoundError', 'SearchDocsOutput: ModuleNotFoundError', 'SearchService: ModuleNotFoundError', 'create_server: ModuleNotFoundError']"
-   ],
-   "cause": "The lazy `__getattr__` lets the dependency's own error through.",
-   "expected": "`ImportError` naming `pip install \"scikit-plots[mcp]\"`, chained from the original error.",
-   "affected": [
-    "`scikitplot/mcp/__init__.py`"
-   ],
-   "constraints": "Still an `ImportError` subclass (callers may catch it).",
-   "edges": [
-    "Partially installed extra (one dependency missing)"
-   ],
-   "direction": "Wrap the lazy import with a message naming the extra, as `scikitplot.corpus` does.",
-   "accept": [
-    "The message names the extra; a test without pydantic checks it"
-   ],
-   "discovered": "@sweep-runtime",
-   "probes": []
-  },
-  {
    "path": "scikitplot/levenshtein/unicode-normalization-and-graphemes.md",
    "title": "levenshtein: composed and decomposed accents differ by 2; distances count code points",
    "kind": "other",

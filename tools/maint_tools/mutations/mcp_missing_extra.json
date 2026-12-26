@@ -1,0 +1,75 @@
+{
+  "package": "mcp",
+  "with": [
+    "_distributions"
+  ],
+  "test_paths": [
+    "tests/test_mcp_import_surface.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "the error of the dependency goes through as it is",
+      "file": "_server.py",
+      "old": "    raise _kind(\n        \"this part",
+      "new": "    raise\n    raise _kind(\n        \"this part"
+    },
+    {
+      "label": "the command does not name the extra",
+      "file": "_server.py",
+      "old": "pip_install([FULL], extras={FULL: ('mcp',)})",
+      "new": "pip_install([FULL])"
+    },
+    {
+      "label": "another extra is named",
+      "file": "_server.py",
+      "old": "extras={FULL: ('mcp',)}",
+      "new": "extras={FULL: ('corpus',)}"
+    },
+    {
+      "label": "the reason is left out of the message",
+      "file": "_server.py",
+      "old": "incomplete ({exc}).",
+      "new": "incomplete."
+    },
+    {
+      "label": "every failure counts as a missing module",
+      "file": "_server.py",
+      "old": "_kind = ModuleNotFoundError if isinstance(exc, ModuleNotFoundError) else ImportError",
+      "new": "_kind = ModuleNotFoundError"
+    },
+    {
+      "label": "a missing module is no longer told from a fault",
+      "file": "_server.py",
+      "old": "_kind = ModuleNotFoundError if isinstance(exc, ModuleNotFoundError) else ImportError",
+      "new": "_kind = ImportError"
+    },
+    {
+      "label": "the error does not say which module",
+      "file": "_server.py",
+      "old": "        name=exc.name,\n",
+      "new": ""
+    },
+    {
+      "label": "the cause is dropped",
+      "file": "_server.py",
+      "old": "    ) from exc\n\n__all__",
+      "new": "    ) from None\n\n__all__"
+    },
+    {
+      "label": "only a missing module is caught, not a too old one",
+      "file": "_server.py",
+      "old": "except ImportError as exc:\n    # The type",
+      "new": "except ModuleNotFoundError as exc:\n    # The type"
+    },
+    {
+      "label": "a fault of this package is reported as a missing extra",
+      "file": "_server.py",
+      "old": "from ._outcome import FAILED as _FAILED_STATUS\nfrom ._version import __version__\n\ntry:\n",
+      "new": "from ._version import __version__\n\ntry:\n    from ._outcome import FAILED as _FAILED_STATUS\n"
+    }
+  ]
+}
