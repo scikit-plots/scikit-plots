@@ -312,6 +312,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": " || title.textContent === 'Not confirmed') title",
       "new": ") title"
+    },
+    {
+      "label": "a withdrawal that is not finished is told as not looked at",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        } else if (state === 'withdrawal_uncertain') {",
+      "new": "                        } else if (state === 'never') {"
     }
   ]
 }
