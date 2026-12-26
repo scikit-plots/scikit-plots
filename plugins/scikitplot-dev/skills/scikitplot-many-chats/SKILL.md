@@ -61,7 +61,7 @@ What to say when `look` shows one of these:
 | you decide | `1471: repair it`, `1471: it is fine`, or `1471: claude-4 looks again` |
 | a draft by claude-1 | nothing: it is finished there. Has that chat stopped? `claude-3 finishes 1472` |
 | its text does not say which chat made it | `1471 is by claude-1`, or `1471 is by me` |
-| a line about who worked on it cannot be read | `look 1471` shows the line: correct it on GitHub |
+| a line about who worked on it cannot be read | `look 1471` shows it. It begins with `Made by:`? `1471 is by claude-1`. Else correct it on GitHub |
 | a test on GitHub has to run again | press "Re-run" on GitHub, or merge without it: that is up to you |
 
 The person says yes to every plan and merges. No chat merges.
@@ -110,7 +110,8 @@ Get the newest main branch first, and run the program from there.
   the rounds are over, it is the line that `give NAME=again:1471` shows. Its second line says: "Decided by
   the maintainer, written down by an AI." A number is a yes to another round.
 - **`1471 is by NAME`:** put the line `Made by: NAME` into the text of the pull request, or `Made by: person`
-  when a human made it.
+  when a human made it. It takes the place of a line `Made by:` or `Chat:` that cannot be read, and keeps every
+  other chat that is named there.
 
 ## 3. What the program sees to
 
@@ -126,14 +127,15 @@ Get the newest main branch first, and run the program from there.
   many people are reached: also Protect and Use. Words that give orders to an AI, such as `AGENTS.md` or a
   skill, are no quiet words: they get all four.
 - **Nobody checks itself.** The text of a pull request says `Made by: NAME`, and `Repaired by: NAME` when
-  another chat repaired it. NAME is the name under which a chat got its job. It got none? Then it is the AI and
-  the number of its own first pull request, such as `Claude-1482`, never the number of the one that it repairs. It
-  has none? Then it asks the person for a name. In older pull requests one line, `Chat: NAME, NAME`, says both.
-  That such a chat finds nothing does not count; what it finds does. When one of these lines cannot be read, it
-  could name somebody, so the merge rules are not met until it is changed. A name with a dash, as `gemini-1`, also
-  counts behind these words in the same line in another form, such as `Repaired-by`, or in a sentence. It then
-  says only who may not check. So a chat that only checked stands before these words, never behind them: "found by
-  gemini-1, repaired by claude-2".
+  another chat repaired it. That such a chat finds nothing does not count; what it finds does. NAME is the name
+  under which a chat got its job. It got none? Then it is the AI and the number of its own first pull request, such
+  as `Claude-1482`, never the number of the one that it repairs. It only repairs, and has none? Then it asks for a
+  name such as `claude-2`, never the name of a person: everybody can see it.
+- **Other words for who worked on it.** In older pull requests one line, `Chat: NAME, NAME`, says both. When one
+  of these lines cannot be read, it could name somebody, so the merge rules are not met until it is changed. A name
+  with a dash, as `gemini-1`, also counts behind the same words in the same line in another form, such as
+  `Repaired-by`, or in a sentence. It then says only who may not check. So a chat that only checked stands before
+  these words, never behind them: "found by gemini-1, repaired by claude-2".
 - **No fault gets lost.** That another chat saw nothing does not remove it. It goes away when somebody who
   knew it has looked at a repaired version, when it was decided, or when its own answer is changed. So an
   answer that comes late still counts, and asks for another look.

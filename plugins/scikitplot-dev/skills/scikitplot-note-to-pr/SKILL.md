@@ -43,6 +43,8 @@ It needs Python 3.8 or newer and nothing else. Exit codes: 0 done, 1 nothing is 
 | "Look for new faults in corpus." | `--review corpus`: find, prove, show a list. One becomes the pull request, the others become notes |
 | "What waits for me?" | `--decisions`: show each question, with your advice |
 | "Yes." / "No, ..." | build it / change the picture and show it again |
+| "No, not this one. Take another." / "Nobody does this one." | part 4 |
+| "1: yes. 2: 1.6. 4: later." (answers to "What waits for me?") | part 4 |
 | "Look at the comments." | read the comments of members on its own pull request, repair, push, say what was done |
 | "Go on with #1490." | part 3 |
 | "All prompts as a zip." | `--github --all DIR --zip FILE`, and give the person the zip |
@@ -55,7 +57,9 @@ It needs Python 3.8 or newer and nothing else. Exit codes: 0 done, 1 nothing is 
    order. It holds the note, the facts, the questions that fit this code, the commands that prove it, and
    the text of the pull request.
 3. **Stop three times** and wait for the person: after the picture, when a decision is theirs, and when
-   the pull request is open. Between these, go on without asking.
+   the pull request is open. Between these, go on without asking. The prompt also has the answer to what
+   `.claude/contributor-profile.md` asks (`attribution` in `policy.json`): a question before the claim costs the
+   note, because another chat can take it while the person is away.
 4. Nothing is free? The program says what holds each note. Tell the person in one or two sentences, and
    offer what is left: another part, a decision of theirs, or a look for new faults.
 
@@ -76,19 +80,34 @@ Another chat has stopped, and this one takes over.
 2. Its description says `Claims: <path of the note>`. On the newest `main`, run the program with `--github --anyway`
    and this path. The prompt then has a part "Go on with the draft that is there" in place of a new claim.
 3. It says `Claims: none`? Then there is no note and no prompt: its description and the comments of members say
-   what is left.
+   what is left. Add your name to its line `Made by:`. You have none, and no pull request of your own? Ask the person
+   for one such as `claude-2`. Never take the number of this one: it is the name of the chat before you.
 4. Push to that branch: the person's sentence allows it for this one pull request. Never open a second one.
 
-## 4. When a chat cannot do everything
+## 4. When the person decides something
+
+A decision that stays in a chat is asked again tomorrow, by the next chat. So it goes into the repository.
+
+| The person says | The chat does |
+|---|---|
+| "No, not this one. Take another." | run the program again **while the draft is open**: the draft holds the first note, so another one comes. Claim that, keep the name, and then close the first draft with one line why. The first note is free again, for everybody |
+| "Nobody does this one for now." | close the draft. The path of the note goes below "Notes I am deferring" in `.claude/new-chat-template.md`: the program then gives it to nobody |
+| "We never do this." | close the draft. Take the note away (`Closes note: <path>`), and write the decision with its day and its reason into the records of the part, such as a table "Decided" in its `DESIGN.md`. Else the next look for faults finds it again |
+| "1: yes. 2: 1.6. 4: later." | for each answer: take the line `decision:` out of the note, and write the answer with its day below "Expected behavior" (`Narrows note: <path>`). From then on the program offers the note. A question without an answer stays as it is |
+
+The last three change files: **one small pull request** for everything that was said at once, with nothing else in it.
+Name each note in one plain sentence before you take it away.
+
+## 5. When a chat cannot do everything
 
 | The chat | What to do |
 |---|---|
-| has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: look at the page of the open pull requests |
+| has no `gh`, or no network | leave `--github` out. The prompt says that the claims are not known: look at the page of the open pull requests. Only one of a member holds a note: Owner, Member or Collaborator stands beside the name, or its branch is in this repository (without a login GitHub says only Contributor). A robot is no member |
 | cannot push | no claim. The answer is a patch file and the finished text for the pull request |
 | can only read | somebody else runs `--with-code` and gives it the text. The answer is a patch |
 | has no Python | take the file of the note from the zip of `--all` |
 
-## 5. Change what a prompt says
+## 6. Change what a prompt says
 
 Nobody needs to change the program for this. The files are in `references/`:
 

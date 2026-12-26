@@ -37,6 +37,26 @@
       ],
       "closed_at": "2026-10-12",
       "resolution": "rank() builds the _ExecutionPlan once, so the backend is resolved once per call and an unavailable or failing backend warns once per call. Tests: test_rank_resolves_the_backend_once_per_call, test_an_unavailable_backend_warns_once_per_rank_call; streaming and O(limit) tests unchanged."
+    },
+    {
+      "id": "LV-003",
+      "status": "closed",
+      "severity": "low",
+      "class": "text-comparison",
+      "summary": "Texts that look the same have a distance.",
+      "evidence": "distance('caf\\u00e9', 'cafe\\u0301') was 2 and a family emoji was 4 from a man emoji, on every backend.",
+      "impact": "Names from different sources (macOS file names are decomposed) did not match, and key= could not help the query of rank().",
+      "root_cause": "Inputs were compared as given, with no option to bring them into one form or to count graphemes.",
+      "acceptance": [
+        "normalize= and units= in every public distance and ranking function",
+        "applied before a backend is chosen, so every backend agrees",
+        "without the options every result stays",
+        "units='grapheme' without regex raises and says what to install",
+        "anything that is not a str raises TypeError with either option"
+      ],
+      "closed_at": "2026-12-26",
+      "resolution": "_text_preparer in _core.py checks the options once per call and prepares every input. Tests: from test_without_the_text_options_every_result_stays to test_normalize_reaches_the_query_and_key_runs_first; mutation spec levenshtein_text_options.json.",
+      "honest_limit": "regex before 2024.7.24 follows older Unicode rules and splits some joined letters of five Indian scripts; the user guide says so. casefold has no rules of one language (Turkish dotless i)."
     }
   ]
 }

@@ -28,7 +28,11 @@ that edit the same files. This tool answers for all of them at once:
    ``{"number", "title", "body", "files"}``, or ``--github`` to fetch them
    with ``gh``). A note an open pull request names (its path, or its file
    stem when no other note has that stem) is *claimed*; a note whose paths overlap the files an open pull request
-   changes is *busy*. Neither is offered.
+   changes is *busy*. Neither is offered. Only a pull request that a member
+   opened counts here (:func:`opened_by_member`); the others are listed
+   under ``not_by_members``. ``many_chats.py`` asks two questions more,
+   because it also hands out the work on the pull request itself: may its
+   author push, and whose fork is the branch in?
 3. A note whose front matter has a ``decision`` waits for the maintainer: the
    line asks, in one short sentence, what has to be decided first. It is
    listed with its question and given to nobody.
@@ -106,6 +110,10 @@ KIND_ORDER = (
     "enhancement",
     "other",
 )
+
+#: What GitHub calls the author of a pull request (``author_association``) who is a member.
+#: ``many_chats.py`` has the same words.
+MEMBERS = ("OWNER", "MEMBER", "COLLABORATOR")
 
 #: Release-note types that bring something new; everything else repairs or
 #: improves what is there, and comes first within a kind.
@@ -363,13 +371,16 @@ def fetch_open_prs(repo: str) -> list[dict[str, Any]]:
 
     prs = []
     for pr in call(f"repos/{repo}/pulls?state=open&per_page=100"):
-        files = call(f"repos/{repo}/pulls/{pr['number']}/files?per_page=100")
+        member = opened_by_member(pr, repo)
+        # One that holds nothing needs no files: no question, and no answer that can fail.
+        files = call(f"repos/{repo}/pulls/{pr['number']}/files?per_page=100") if member else []
         prs.append(
             {
                 "number": pr["number"],
                 "title": pr.get("title") or "",
                 "body": pr.get("body") or "",
                 "files": sorted(f["filename"] for f in files),
+                "member": member,
             }
         )
     return sorted(prs, key=lambda pr: pr["number"])
@@ -426,6 +437,47 @@ def declared_claims(body: str) -> frozenset[str] | None:
     return None if found is None else frozenset(found)
 
 
+def opened_by_member(pull: dict[str, Any], repo: str) -> bool:
+    """
+    Return whether a member opened *pull*, an entry of GitHub's list of pull requests.
+
+    Parameters
+    ----------
+    pull : dict
+        The entry as GitHub gives it.
+    repo : str
+        ``OWNER/NAME`` of the repository.
+
+    Returns
+    -------
+    bool
+        True when GitHub calls the author one of :data:`MEMBERS`, or when the
+        branch is in *repo* itself. A robot is no member, wherever its branch is.
+
+    Notes
+    -----
+    **Developer notes.** GitHub's word depends on who asks: to somebody who may
+    not see a membership it says ``CONTRIBUTOR``. Where the branch is, it tells
+    everybody, and only who may push there, or belongs to the organization, can
+    open a pull request from it. So two people get the same plan. Only for the
+    fork of a member does the word alone decide.
+    """
+    source = (pull.get("head") or {}).get("repo") or {}  # no repository: the fork is gone
+    here = (source.get("full_name") or "").lower() == repo.lower()
+    robot = (pull.get("user") or {}).get("type") == "Bot"
+    return not robot and (here or pull.get("author_association") in MEMBERS)
+
+
+def from_member(pr: dict[str, Any]) -> bool:
+    """
+    Return whether this entry of the open pull requests holds notes: its ``member``.
+
+    An entry without ``member`` counts: whoever wrote the list has chosen it.
+    :func:`fetch_open_prs` always says it.
+    """
+    return bool(pr.get("member", True))
+
+
 def belongs(note: dict[str, Any], area: str) -> bool:
     """
     Return whether *note* is one of *area*, a path such as ``scikitplot/corpus``.
@@ -472,7 +524,8 @@ def plan(
     notes : sequence of dict
         As :func:`read_notes` returns.
     open_prs : sequence of dict or None
-        ``number``, ``title``, ``body``, ``files`` per open pull request.
+        ``number``, ``title``, ``body``, ``files`` and, when it is known,
+        ``member`` per open pull request (:func:`from_member`).
         ``None`` means the list was not given, so claims and busy paths
         are unknown; an empty sequence means there are no open pull
         requests. The report's ``open_prs_given`` keeps the difference.
@@ -491,8 +544,9 @@ def plan(
         the pull requests whose files it overlaps), ``decisions`` (note path
         to what the maintainer has to decide first), ``waiting`` (startable
         notes left out because they overlap a slot), ``shared``,
-        ``open_prs`` (the numbers considered), ``open_prs_given`` (whether
-        *open_prs* was given, even if empty) and ``fingerprint``, a digest
+        ``open_prs`` (the numbers considered), ``not_by_members`` (the
+        numbers of the others: they hold nothing), ``open_prs_given``
+        (whether *open_prs* was given, even if empty) and ``fingerprint``, a digest
         of everything the choice depends on. A missing list and an empty
         one choose the same slots, so they share the fingerprint.
 
@@ -504,7 +558,8 @@ def plan(
     if not isinstance(count, int) or isinstance(count, bool) or count < 1:
         raise ValueError(f"count must be a positive integer, not {count!r}")
     open_prs_given = open_prs is not None
-    open_prs = [] if open_prs is None else open_prs
+    not_by_members = [pr["number"] for pr in open_prs or () if not from_member(pr)]
+    open_prs = [pr for pr in open_prs or () if from_member(pr)]
     deferred = set(deferred)
     claimed: dict[str, list[int]] = {}
     busy: dict[str, list[int]] = {}
@@ -597,6 +652,7 @@ def plan(
     return {
         "fingerprint": digest,
         "open_prs": [pr["number"] for pr in open_prs],
+        "not_by_members": not_by_members,
         "open_prs_given": open_prs_given,
         "slots": slots,
         "claimed": dict(sorted(claimed.items())),
@@ -618,6 +674,9 @@ def render(report: dict[str, Any], slot: int | None = None) -> str:
         f"Open pull requests considered: {', '.join(f'#{n}' for n in report['open_prs']) or 'none'}.",
         "",
     ]
+    if report["not_by_members"]:
+        out += [f"Not opened by a member, so they hold no note: {', '.join(f'#{n}' for n in report['not_by_members'])}."
+                " (GitHub names the member behind a fork only to those who may see the membership.)", ""]
     if not report["open_prs_given"]:
         out += ["**No open pull requests given**: claims and busy paths are unknown;"
                 " pass --github or --open-prs FILE.", ""]

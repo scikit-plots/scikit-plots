@@ -43,18 +43,30 @@ The facade does not silently:
 
 That keeps distance semantics explicit and reproducible.
 
-For ranking, preprocess through ``key=`` when that is what your application
-means:
+When your application means one of these, ask for it. ``normalize=`` brings
+both texts into one form before they are compared:
 
 .. code-block:: python
 
    from scikitplot.levenshtein import rank
 
-   rank(
-       "SCIKIT PLOTS",
-       ["scikit plots", "scikit-learn"],
-       key=str.casefold,
-   )
+   choices = ["scikit plots", "scikit-learn"]
+
+   matches = rank("SCIKIT PLOTS", choices, normalize="casefold")
+   assert matches[0].similarity == 1.0
+
+``key=`` prepares the choices only, never the query. For a step of your own,
+prepare the query too:
+
+.. code-block:: python
+
+   def plain(text):
+       return text.casefold().replace("-", " ")
+
+   matches = rank(plain("SCIKIT-PLOTS"), choices, key=plain)
+   assert matches[0].similarity == 1.0
+
+:ref:`levenshtein-unicode` lists what ``normalize=`` and ``units=`` accept.
 
 Backend selection and execution
 -------------------------------

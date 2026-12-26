@@ -779,6 +779,66 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
       "old": "        sizes = self.desk.sizes(wanted)\n",
       "new": "        sizes = {path: self.desk.sizes([path])[path] for path in wanted}\n"
+    },
+    {
+      "label": "a path ends at its first space",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"\" if os.path.exists(root / found.group(1)) else found.group()",
+      "new": "found.group()"
+    },
+    {
+      "label": "no path with a space is ever missing",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"\" if os.path.exists(root / found.group(1)) else found.group()",
+      "new": "\"\""
+    },
+    {
+      "label": "a line behind a path with a space makes it missing",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": " [^`\\n]*?)(?::\\d+)?`\")",
+      "new": " [^`\\n]*?)`\")"
+    },
+    {
+      "label": "a word that nobody knows is taken as attribution",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if policy[\"attribution\"] not in _ATTRIBUTIONS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the prompt says to ask for the attribution",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return self.desk.policy[\"attribution\"]\n",
+      "new": "        return \"ask\"\n"
+    },
+    {
+      "label": "a chat closes the draft of another one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "and then close this draft. <!-- when: takeover=no -->",
+      "new": "and then close this draft."
+    },
+    {
+      "label": "a chat that takes over gets no name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "  Then ask me for a name such as `claude-2`, and go on. Never take the number of this one: it is the name of the\n  chat before you.\n",
+      "new": ""
+    },
+    {
+      "label": "a fault that is back is only called solved",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": " Is the fault back? Then give the note a new file name",
+      "new": ""
+    },
+    {
+      "label": "the smaller number of anybody keeps the note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "a second draft of a member claim",
+      "new": "a second draft claim"
+    },
+    {
+      "label": "only the word of GitHub says who is a member",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "Collaborator stands beside the name, or its branch is in this repository (without a login GitHub says only\nContributor). A robot is no member.",
+      "new": "Collaborator stands beside the name."
     }
   ]
 }

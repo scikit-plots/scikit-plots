@@ -40,17 +40,17 @@
       ],
       "imports": [
         {
-          "line": 91,
+          "line": 92,
           "path": "scikitplot/annoy/__init__.py",
           "target": "scikitplot.cexternals._annoy.Annoy"
         },
         {
-          "line": 91,
+          "line": 92,
           "path": "scikitplot/annoy/__init__.py",
           "target": "scikitplot.cexternals._annoy.AnnoyIndex"
         },
         {
-          "line": 91,
+          "line": 92,
           "path": "scikitplot/annoy/__init__.py",
           "target": "scikitplot.cexternals._annoy.annoylib"
         },

@@ -9,24 +9,29 @@
 Tests of ``scikitplot/annoy/_mixins/_vectors.py``: scikit-learn compatibility.
 
 Query behaviour of :class:`~scikitplot.annoy._mixins._vectors.VectorOpsMixin`
-is covered in ``test_mixins.py``. These tests cover the compatibility block at
-the top of the module: the project supports scikit-learn from 1.3 on, and two
-names the module uses (``validate_data`` and the ``ensure_all_finite``
-parameter of ``check_array``) exist from 1.6 on only.
+is covered in ``test_mixins.py``. These tests cover ``_sklearn_validation``: the
+project supports scikit-learn from 1.3 on, and two names the module uses
+(``validate_data`` and the ``ensure_all_finite`` parameter of ``check_array``)
+exist from 1.6 on only.
 
 The module must behave the same whichever of its three import branches was
 taken. The branch is decided by what is installed, so each test states the
 contract for every branch and forces the one that the installed scikit-learn
 does not take.
+
+That importing the index does not load scikit-learn is tested in
+``annoy/tests/test___init__.py``.
 """
 
 from __future__ import annotations
 
 import inspect
+import logging
+import sys
 
 import numpy as np
 import pytest
-from sklearn.utils.validation import check_array
+from sklearn.utils.validation import FLOAT_DTYPES, check_array
 
 from .. import _vectors
 
@@ -40,19 +45,35 @@ class _Estimator:
 QUERY = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
 
 
+def _use(monkeypatch, **changed):
+    """Make the module use the installed functions, with ``changed`` in place."""
+    found = _vectors._sklearn_validation()._replace(**changed)
+    monkeypatch.setattr(_vectors, "_sklearn_validation", lambda: found)
+
+
+@pytest.fixture
+def forgotten():
+    """Forget the functions found so far, before the test and after it."""
+    _vectors._sklearn_validation.cache_clear()
+    yield
+    _vectors._sklearn_validation.cache_clear()
+
+
 class TestFiniteKeyword:
     """The finiteness policy is passed under the name the installed release takes."""
 
     def test_it_is_a_parameter_of_the_installed_check_array(self):
-        assert _vectors._FINITE_KEYWORD in inspect.signature(check_array).parameters
+        keyword = _vectors._sklearn_validation().finite_keyword
+        assert keyword in inspect.signature(check_array).parameters
 
     def test_it_is_one_of_the_two_spellings(self):
-        assert _vectors._FINITE_KEYWORD in ("ensure_all_finite", "force_all_finite")
+        keyword = _vectors._sklearn_validation().finite_keyword
+        assert keyword in ("ensure_all_finite", "force_all_finite")
 
     def test_the_new_spelling_wins_where_both_exist(self):
         # scikit-learn 1.6 and 1.7 accept both and deprecate the old one.
         if "ensure_all_finite" in inspect.signature(check_array).parameters:
-            assert _vectors._FINITE_KEYWORD == "ensure_all_finite"
+            assert _vectors._sklearn_validation().finite_keyword == "ensure_all_finite"
 
 
 # scikit-learn 1.6 and 1.7 warn, and 1.8 raises, when ``validate_data`` is given
@@ -65,23 +86,65 @@ class TestValidateDataSource:
     """The branch in use is recorded, so it can be logged and asked for."""
 
     def test_names_the_branch_that_was_taken(self):
-        if _vectors.validate_data is None:
+        found = _vectors._sklearn_validation()
+        if found.validate_data is None:
             expected = {"sklearn.utils.validation.check_array"}
         else:
             expected = {
                 "sklearn.utils.validation.validate_data",
                 "scikitplot.utils.validation.validate_data",
             }
-        assert _vectors._VALIDATE_DATA_SOURCE in expected
+        assert found.source in expected
 
     def test_the_public_function_is_preferred_when_scikit_learn_has_it(self):
         import sklearn.utils.validation as validation
 
         if hasattr(validation, "validate_data"):
-            assert _vectors.validate_data is validation.validate_data
-            assert _vectors._VALIDATE_DATA_SOURCE == (
-                "sklearn.utils.validation.validate_data"
+            found = _vectors._sklearn_validation()
+            assert found.validate_data is validation.validate_data
+            assert found.source == "sklearn.utils.validation.validate_data"
+
+    def test_it_is_looked_for_once_and_logged_once(
+        self, forgotten, caplog, captured_logger
+    ):
+        with captured_logger(logging.DEBUG, _vectors.__name__):
+            first = _vectors._sklearn_validation()
+            assert _vectors._sklearn_validation() is first
+        lines = [r.getMessage() for r in caplog.records]
+        assert len(lines) == 1
+        assert first.source in lines[0]
+
+
+class TestScikitLearnCannotBeLoaded:
+    """The validation says what is missing, and tries again next time."""
+
+    def _refusal(self):
+        with pytest.raises(ImportError) as caught:
+            _vectors._validate_query_matrix(
+                _Estimator(), QUERY, ensure_all_finite=True, copy=False
             )
+        return caught.value
+
+    def test_missing(self, forgotten, monkeypatch):
+        # ``None`` in ``sys.modules`` makes Python raise ModuleNotFoundError.
+        monkeypatch.setitem(sys.modules, "sklearn.utils.validation", None)
+        error = self._refusal()
+        assert type(error) is ModuleNotFoundError
+        assert error.name == "sklearn.utils.validation"
+        assert str(error).startswith("Validating query vectors needs scikit-learn")
+        assert "pip install scikit-learn" in str(error)
+        assert str(error.__cause__) in str(error)
+
+        monkeypatch.undo()
+        assert _vectors._sklearn_validation().check_array is check_array
+
+    def test_broken(self, forgotten, monkeypatch):
+        # A module without the names: installed, but it cannot be used.
+        broken = type(sys)("sklearn.utils.validation")
+        monkeypatch.setitem(sys.modules, "sklearn.utils.validation", broken)
+        error = self._refusal()
+        assert type(error) is ImportError
+        assert str(error.__cause__) in str(error)
 
 
 class TestValidateQueryMatrix:
@@ -91,7 +154,7 @@ class TestValidateQueryMatrix:
     def module(self, request, monkeypatch):
         if request.param == "without validate_data":
             # Branch 3: scikit-learn < 1.6 and no ``scikitplot.utils``.
-            monkeypatch.setattr(_vectors, "validate_data", None)
+            _use(monkeypatch, validate_data=None)
         return _vectors
 
     def test_a_valid_matrix_becomes_contiguous_float32(self, module):
@@ -156,7 +219,7 @@ class TestFallbackWhenValidateDataRaises:
             calls.append(kwargs)
             raise TypeError("not an estimator scikit-learn recognises")
 
-        monkeypatch.setattr(_vectors, "validate_data", raising)
+        _use(monkeypatch, validate_data=raising)
         out = _vectors._validate_query_matrix(
             _Estimator(), QUERY, ensure_all_finite=True, copy=False
         )
@@ -167,7 +230,7 @@ class TestFallbackWhenValidateDataRaises:
                 "reset": False,
                 "ensure_all_finite": True,
                 "accept_sparse": False,
-                "dtype": _vectors.FLOAT_DTYPES,
+                "dtype": FLOAT_DTYPES,
                 "copy": False,
             }
         ]

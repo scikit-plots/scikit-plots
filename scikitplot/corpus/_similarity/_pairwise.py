@@ -309,6 +309,10 @@ class LevenshteinRanker:
         Compare with ``normalized_text`` when a document has one.
     score_cutoff : float, default=0.0
         Minimum similarity in [0, 1].
+    normalize : {None, "NFC", "NFKC", "casefold"}, default=None
+        Form that the query and each text are brought into first.
+    units : {"codepoint", "grapheme"}, default="codepoint"
+        What counts as one character.
 
     Notes
     -----
@@ -324,11 +328,15 @@ class LevenshteinRanker:
         strict: bool = False,
         use_normalized_text: bool = True,
         score_cutoff: float = 0.0,
+        normalize: str | None = None,
+        units: str = "codepoint",
     ) -> None:
         self.backend = backend
         self.strict = strict
         self.use_normalized_text = use_normalized_text
         self.score_cutoff = score_cutoff
+        self.normalize = normalize
+        self.units = units
 
     def __call__(
         self,
@@ -362,6 +370,8 @@ class LevenshteinRanker:
             key=lambda doc: _get_text(doc, self.use_normalized_text),
             limit=_top_k(config),
             score_cutoff=self.score_cutoff,
+            normalize=self.normalize,
+            units=self.units,
             backend=self.backend,
             strict=self.strict,
         )
@@ -379,10 +389,15 @@ class LevenshteinRanker:
         ]
 
     def __repr__(self) -> str:
+        options = ""
+        if self.normalize is not None:
+            options += f", normalize={self.normalize!r}"
+        if self.units != "codepoint":
+            options += f", units={self.units!r}"
         return (
             f"make_levenshtein_ranker(backend={self.backend!r}, strict={self.strict!r}, "
             f"use_normalized_text={self.use_normalized_text!r}, "
-            f"score_cutoff={self.score_cutoff!r})"
+            f"score_cutoff={self.score_cutoff!r}{options})"
         )
 
 
@@ -392,6 +407,8 @@ def make_levenshtein_ranker(
     strict: bool = False,
     use_normalized_text: bool = True,
     score_cutoff: float = 0.0,
+    normalize: str | None = None,
+    units: str = "codepoint",
 ) -> LevenshteinRanker:
     """
     Make a :class:`~scikitplot.corpus.CustomRetrievalIndex` ranker by Levenshtein similarity.
@@ -407,6 +424,13 @@ def make_levenshtein_ranker(
     score_cutoff : float, default=0.0
         Minimum normalised similarity in [0, 1]. ``config.top_k`` is an upper
         bound: a cutoff may return fewer hits.
+    normalize : {None, "NFC", "NFKC", "casefold"}, default=None
+        Bring the query and each text into one form first, as in
+        :func:`scikitplot.levenshtein.distance`. It is applied after
+        ``use_normalized_text`` has chosen the text.
+    units : {"codepoint", "grapheme"}, default="codepoint"
+        What counts as one character. ``"grapheme"`` needs the optional
+        package ``regex``.
 
     Returns
     -------
@@ -415,16 +439,16 @@ def make_levenshtein_ranker(
     Raises
     ------
     ImportError
-        If :mod:`scikitplot.levenshtein` is not installed, or ``strict=True``
-        and ``backend`` is unavailable.
+        If :mod:`scikitplot.levenshtein` is not installed, ``strict=True`` and
+        ``backend`` is unavailable, or ``units="grapheme"`` without ``regex``.
     TypeError, ValueError
         For an invalid argument, including an unknown backend name.
 
     Notes
     -----
-    The backend name is checked here, and :func:`scikitplot.levenshtein.rank`
-    resolves it once per search, so an unavailable backend warns once per
-    search rather than once per document.
+    The backend name and the text options are checked here.
+    :func:`scikitplot.levenshtein.rank` resolves the backend once per search, so
+    an unavailable backend warns once per search rather than once per document.
 
     See Also
     --------
@@ -449,7 +473,7 @@ def make_levenshtein_ranker(
     [('colour', 'levenshtein:python')]
     """
     try:
-        from scikitplot.levenshtein import backend_info  # noqa: PLC0415
+        from scikitplot.levenshtein import backend_info, rank  # noqa: PLC0415
     except ImportError as exc:
         raise ImportError(
             "make_levenshtein_ranker needs scikitplot.levenshtein, which ships "
@@ -469,9 +493,14 @@ def make_levenshtein_ranker(
         raise TypeError("score_cutoff must be a real number.")
     if not 0.0 <= float(score_cutoff) <= 1.0:
         raise ValueError(f"score_cutoff must be within [0, 1], got {score_cutoff!r}.")
+    # Nothing to rank: this only checks the two text options, now and not at the
+    # first search.
+    rank("", (), normalize=normalize, units=units, backend="python")
     return LevenshteinRanker(
         backend=backend,
         strict=strict,
         use_normalized_text=use_normalized_text,
         score_cutoff=float(score_cutoff),
+        normalize=normalize,
+        units=units,
     )

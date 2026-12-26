@@ -1,0 +1,54 @@
+{
+  "package": "corpus",
+  "with": [
+    "levenshtein",
+    "_distributions",
+    "lean",
+    "logging"
+  ],
+  "test_paths": [
+    "_similarity/tests/test__pairwise.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "the search forgets normalize",
+      "file": "_similarity/_pairwise.py",
+      "old": "            normalize=self.normalize,\n",
+      "new": ""
+    },
+    {
+      "label": "the search forgets units",
+      "file": "_similarity/_pairwise.py",
+      "old": "            units=self.units,\n",
+      "new": ""
+    },
+    {
+      "label": "the options are not checked at construction",
+      "file": "_similarity/_pairwise.py",
+      "old": "    rank(\"\", (), normalize=normalize, units=units, backend=\"python\")\n",
+      "new": ""
+    },
+    {
+      "label": "the factory forgets normalize",
+      "file": "_similarity/_pairwise.py",
+      "old": "        score_cutoff=float(score_cutoff),\n        normalize=normalize,\n",
+      "new": "        score_cutoff=float(score_cutoff),\n"
+    },
+    {
+      "label": "repr always shows the options",
+      "file": "_similarity/_pairwise.py",
+      "old": "        if self.normalize is not None:\n",
+      "new": "        if True:\n"
+    },
+    {
+      "label": "repr hides units",
+      "file": "_similarity/_pairwise.py",
+      "old": "        if self.units != \"codepoint\":\n",
+      "new": "        if False:\n"
+    }
+  ]
+}

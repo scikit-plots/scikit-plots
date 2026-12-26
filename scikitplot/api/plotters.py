@@ -227,7 +227,7 @@ def plot_confusion_matrix(
         ax.set_title("Confusion Matrix", fontsize=title_fontsize)
 
     image = ax.imshow(cm, interpolation="nearest", cmap=plt.get_cmap(cmap))
-    plt.gcf().colorbar(mappable=image, ax=ax)
+    ax.figure.colorbar(mappable=image, ax=ax)
 
     x_tick_marks = np.arange(len(pred_classes))
     y_tick_marks = np.arange(len(true_classes))

@@ -7,8 +7,10 @@ from .. import (
     backend_info,
     closest,
     distance,
+    normalized_distance,
     normalized_similarity,
     rank,
+    similarity,
 )
 
 
@@ -150,7 +152,7 @@ def test_import_facade_does_not_import_optional_accelerators() -> None:
         """
         import sys
         import scikitplot
-        watched = {"rapidfuzz", "Levenshtein", "scikitplot.corpus"}
+        watched = {"rapidfuzz", "Levenshtein", "regex", "scikitplot.corpus"}
         before = {m for m in watched if m in sys.modules}
         import scikitplot.levenshtein
         after = {m for m in watched if m in sys.modules}
@@ -380,3 +382,215 @@ def test_unhashable_elements_still_fall_back_to_python(monkeypatch) -> None:
     value, used = core._distance_with_backend([[1], [2]], [[1], [3]], backend="auto")
     assert value == 1
     assert used == "python"
+
+
+# -- text options: normalize= and units= --------------------------------------
+#
+# Accents, emoji and letters are written as escapes: two forms of one text look
+# the same in an editor, and an editor may silently turn one into the other.
+
+#: "cafe" with an accent, in small and capital letters, each joined and separate.
+_CAFE = ("caf\u00e9", "cafe\u0301", "CAF\u00c9", "CAFE\u0301")
+_FAMILY = "\U0001f468\u200d\U0001f469\u200d\U0001f467"
+_MAN = "\U0001f468"
+_FLAGS = ("\U0001f1f9\U0001f1f7", "\U0001f1e9\U0001f1ea")
+_HANGUL = ("\ud55c", "\u1112\u1161\u11ab")
+
+_PAIRWISE = (distance, normalized_distance, normalized_similarity, similarity)
+
+#: ``(a, b, distance, similarity, normalized_distance, normalized_similarity)``
+#: as every backend gave them before the options existed.
+_RESULTS_BEFORE_THE_OPTIONS = [
+    ("kitten", "sitting", 3, 4, 0.42857142857142855, 0.5714285714285714),
+    (_CAFE[0], _CAFE[1], 2, 3, 0.4, 0.6),
+    (_CAFE[2], _CAFE[0], 4, 0, 1.0, 0.0),
+    (_FAMILY, _MAN, 4, 1, 0.8, 0.19999999999999996),
+    (*_HANGUL, 3, 0, 1.0, 0.0),
+    ("\ufb01le", "file", 2, 2, 0.5, 0.5),
+    ("", "", 0, 0, 0.0, 1.0),
+    ("", "abc", 3, 0, 1.0, 0.0),
+    (b"abc", b"axcd", 2, 2, 0.5, 0.5),
+    (["spam", "egg"], ["spam", "ham"], 1, 1, 0.5, 0.5),
+    ((1, 2, 3), [1, 2.0, 4], 1, 2, 0.3333333333333333, 0.6666666666666667),
+    ("ab", ["a", "b"], 0, 2, 0.0, 1.0),
+]
+
+
+@pytest.mark.parametrize("options", [{}, {"normalize": None, "units": "codepoint"}])
+def test_without_the_text_options_every_result_stays(options) -> None:
+    for name in _available_backends():
+        chosen = {"backend": name, "strict": True, **options}
+        for a, b, *expected in _RESULTS_BEFORE_THE_OPTIONS:
+            found = [
+                distance(a, b, **chosen),
+                similarity(a, b, **chosen),
+                normalized_distance(a, b, **chosen),
+                normalized_similarity(a, b, **chosen),
+            ]
+            assert found == expected, (name, a, b)
+        choices = ["CAFE", _CAFE[1], _CAFE[0], "tea"]
+        assert [
+            (m.index, m.distance, m.similarity) for m in rank(_CAFE[0], choices, **chosen)
+        ] == [(2, 0, 1.0), (1, 2, 0.6), (0, 4, 0.0), (3, 4, 0.0)], name
+        assert closest(_CAFE[0], choices[:2], **chosen).index == 1, name
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "options", "expected"),
+    [
+        (_CAFE[0], _CAFE[1], {"normalize": "NFC"}, 0),
+        (*_HANGUL, {"normalize": "NFC"}, 0),
+        ("\ufb01le", "file", {"normalize": "NFC"}, 2),
+        ("\ufb01le", "file", {"normalize": "NFKC"}, 0),
+        (_CAFE[0], _CAFE[2], {"normalize": "NFKC"}, 4),  # case is kept
+        ("STRASSE", "stra\u00dfe", {"normalize": "casefold"}, 0),
+        ("\ufb01le", "FILE", {"normalize": "casefold"}, 0),
+        ("I", "\u0131", {"normalize": "casefold"}, 1),  # no Turkish rules
+        ("", "", {"normalize": "NFC"}, 0),
+    ],
+)
+def test_normalize_gives_one_result_on_every_backend(a, b, options, expected) -> None:
+    for name in _available_backends():
+        for left, right in ((a, b), (b, a)):
+            assert distance(left, right, backend=name, strict=True, **options) == expected, name
+
+
+def test_casefold_matches_joined_and_separate_accents() -> None:
+    assert _CAFE[2].casefold() != _CAFE[3].casefold()  # casefold alone is not enough
+    # A small iota below: str.casefold turns it into a letter, which must not
+    # depend on the order of the marks.
+    greek = ("\u1fb3\u0301", "\u03b1\u0301\u0345", "\u03b1\u0345\u0301", "\u1fb4")
+    # The capital letter has no joined small form with this accent order.
+    caron = ("\u01f0", "j\u030c", "J\u030c")
+    for forms in (_CAFE, greek, caron):
+        for a in forms:
+            for b in forms:
+                for name in _available_backends():
+                    options = {"normalize": "casefold", "backend": name, "strict": True}
+                    assert distance(a, b, **options) == 0, (name, ascii(a), ascii(b))
+                    assert normalized_similarity(a, b, **options) == 1.0
+
+
+def test_similarity_divides_by_the_prepared_length() -> None:
+    # Prepared, both sides are 4 characters long: 3 of 4 match.
+    assert normalized_distance("cafe\u0301", "cafe", normalize="NFC") == 0.25
+    assert normalized_similarity("cafe\u0301", "cafe", normalize="NFC") == 0.75
+    assert similarity("cafe\u0301", "cafe", normalize="NFC") == 3
+    assert normalized_similarity("CAFE\u0301", "cafe", normalize="casefold") == 0.75
+    match = rank("cafe\u0301", ["cafe"], normalize="NFC")[0]
+    assert (match.distance, match.similarity) == (1, 0.75)
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "options", "expected"),
+    [
+        (_FAMILY, _MAN, {}, 1),
+        (*_FLAGS, {}, 1),
+        ("\U0001f44d\U0001f3fd", "\U0001f44d", {}, 1),  # a thumb with a skin tone
+        ("a\r\nb", "ab", {}, 1),
+        (_CAFE[0], _CAFE[1], {}, 1),  # one character, two spellings
+        (_CAFE[0], _CAFE[1], {"normalize": "NFC"}, 0),
+        (_CAFE[1] + _FAMILY, _CAFE[2] + _MAN, {"normalize": "casefold"}, 1),
+        ("", _FAMILY, {}, 1),
+        ("kitten", "sitting", {}, 3),
+    ],
+)
+def test_graphemes_give_one_result_on_every_backend(a, b, options, expected) -> None:
+    pytest.importorskip("regex")
+    for name in _available_backends():
+        for left, right in ((a, b), (b, a)):
+            chosen = {"units": "grapheme", "backend": name, "strict": True, **options}
+            assert distance(left, right, **chosen) == expected, name
+
+
+def test_graphemes_count_in_every_function() -> None:
+    pytest.importorskip("regex")
+    a, b = _FAMILY + "ab", _MAN + "ab"
+    options = {"units": "grapheme"}
+    assert similarity(a, b, **options) == 2
+    assert normalized_distance(a, b, **options) == pytest.approx(1 / 3)
+    assert normalized_similarity(a, b, **options) == pytest.approx(2 / 3)
+    match = rank(a, [b], **options)[0]
+    assert (match.choice, match.distance) == (b, 1)
+    assert closest(a, [b], **options).distance == 1
+
+
+def _calls(**options):
+    """Yield one call of each public function, by name."""
+    for function in _PAIRWISE:
+        yield function.__name__, lambda f=function: f("a", "b", **options)
+    # No choices, and none asked for: a wrong option must not pass unseen.
+    yield "rank", lambda: rank("a", [], **options)
+    yield "rank, limit=0", lambda: rank("a", ["b"], limit=0, **options)
+    yield "closest", lambda: closest("a", [], **options)
+
+
+def test_graphemes_without_regex_say_what_to_install(monkeypatch) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "regex", None)
+    for name, call in _calls(units="grapheme"):
+        with pytest.raises(ImportError, match=r"pip install .*regex"):
+            call()
+            pytest.fail(name)
+    # Everything else works without the package.
+    assert distance(_CAFE[0], _CAFE[1], normalize="NFC") == 0
+    assert distance(_FAMILY, _MAN) == 4
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"normalize": "nfc"},
+        {"normalize": "NFD"},
+        {"normalize": True},
+        {"normalize": ["NFC"]},
+        {"units": "graphemes"},
+        {"units": None},
+    ],
+)
+def test_an_unknown_text_option_is_refused_everywhere(options) -> None:
+    word = next(iter(options))
+    for name, call in _calls(**options):
+        with pytest.raises(ValueError, match=f"unknown {word}"):
+            call()
+            pytest.fail(name)
+
+
+@pytest.mark.parametrize("value", [["a"], ("a",), b"a", bytearray(b"a"), iter("a"), None])
+@pytest.mark.parametrize("options", [{"normalize": "NFC"}, {"units": "grapheme"}])
+def test_the_text_options_refuse_what_is_not_text(value, options) -> None:
+    if "units" in options:
+        pytest.importorskip("regex")
+    kind = type(value).__name__
+    for function in _PAIRWISE:
+        with pytest.raises(TypeError, match=f"a is .*{kind}"):
+            function(value, "a", **options)
+        with pytest.raises(TypeError, match=f"b is .*{kind}"):
+            function("a", value, **options)
+    for function in (rank, closest):
+        with pytest.raises(TypeError, match=f"query is .*{kind}"):
+            function(value, ["a"], **options)
+        with pytest.raises(TypeError, match=rf"choices\[1\] is .*{kind}"):
+            function("a", ["a", value], **options)
+
+
+def test_normalize_reaches_the_query_and_key_runs_first() -> None:
+    choices = ["scikit plots", "scikit-learn"]
+    # key= sees the choices only: the capitals of the query stay.
+    assert rank("SCIKIT PLOTS", choices, key=str.casefold)[0].similarity < 0.1
+    assert rank("SCIKIT PLOTS", choices, normalize="casefold")[0].similarity == 1.0
+
+    seen = []
+
+    def name_of(row):
+        seen.append(row["name"])
+        return row["name"]
+
+    rows = [{"name": "tea"}, {"name": _CAFE[3]}]
+    for function in (rank, closest):
+        seen.clear()
+        found = function(_CAFE[0], rows, key=name_of, normalize="casefold")
+        best = found[0] if function is rank else found
+        assert (best.choice, best.distance) == (rows[1], 0)  # the choice as it was given
+        assert seen == ["tea", _CAFE[3]]  # key= gets the text before normalize=

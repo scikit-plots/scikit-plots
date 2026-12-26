@@ -1,0 +1,7 @@
+- All distance and ranking functions of ``scikitplot.levenshtein`` take two new
+  options for text. ``normalize="NFC"``, ``"NFKC"`` or ``"casefold"`` brings
+  both texts into one form first, so a joined and a separate accent are equal;
+  ``"casefold"`` also ignores case. ``units="grapheme"`` counts what a reader
+  sees as one character, such as an emoji of several parts or a flag, and needs
+  the optional package ``regex``. Every backend gives the same result, and
+  without the options nothing changes.

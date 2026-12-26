@@ -62,6 +62,9 @@ My strings look the same but distance is non-zero
 Check Unicode normalization, invisible characters, case and whitespace.
 The facade intentionally compares exactly what it receives.
 
+``normalize="NFC"`` makes joined and separate accents equal, and
+``normalize="casefold"`` also ignores case; see :ref:`levenshtein-unicode`.
+
 Corpus returns fewer than ``top_k`` hits
 ----------------------------------------
 
