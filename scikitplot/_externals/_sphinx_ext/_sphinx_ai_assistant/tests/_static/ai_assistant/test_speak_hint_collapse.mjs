@@ -83,6 +83,8 @@ ok(/isolation:\s*isolate/.test(rowBase),'the floating paint is isolated from tra
 ok((css.match(/\.ai-assistant-panel-speak-row > \* \{ transform:\s*none; \}/g) || []).length === 1,'base children stay in ordinary paint coordinates');
 ok(/\[data-collapsed="true"\] > \* \{[\s\S]*?transform:\s*none/.test(css),'collapsed children also stay out of transform-based lifting');
 ok(!/\.ai-assistant-panel-speak-row[^\n{]*[\s\S]{0,180}?translateY\(-100%\)/.test(css),'the speak row no longer depends on a zero-height translate layer');
+ok(/pointer-events:\s*none/.test(rowBase),'where the row shows nothing, a press reaches the conversation below it');
+ok(/^\.ai-assistant-panel-speak-row > \* \{ pointer-events:\s*auto; \}/m.test(css),'its two buttons take their presses');
 ok(!/position:\s*absolute/.test(rowBase),'it is not absolutely positioned against an ancestor it does not have');
 const reserved = (css.match(/\.ai-assistant-panel:has\(\.ai-assistant-panel-speak-row\) \.ai-assistant-panel-body \{([^}]*)\}/) || [])[1] || '';
 ok(/(?:^|\s)padding-bottom:\s*2\.75rem/.test(reserved),'the transcript keeps end padding so the pill never sits on the final line');

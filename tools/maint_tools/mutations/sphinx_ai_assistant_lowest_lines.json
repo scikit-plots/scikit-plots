@@ -1,0 +1,41 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_speak_hint_collapse or test_detailed_feedback_reveal_scroll"
+  ],
+  "mutations": [
+    {
+      "label": "the empty part of the row takes the presses again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "       the wheel or a swipe beside them is meant for the conversation below. */\n    pointer-events: none;\n",
+      "new": "       the wheel or a swipe beside them is meant for the conversation below. */\n"
+    },
+    {
+      "label": "the microphone and its arrow take no press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-speak-row > * { pointer-events: auto; }\n",
+      "new": ""
+    },
+    {
+      "label": "detailed feedback opens under the row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                ? Math.min(bodyRect.bottom, speakRow.getBoundingClientRect().top)\n",
+      "new": "                ? bodyRect.bottom\n"
+    },
+    {
+      "label": "a row that is not shown takes room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            var bottom = speakRow && speakRow.offsetHeight\n",
+      "new": "            var bottom = speakRow\n"
+    }
+  ]
+}
