@@ -133,6 +133,21 @@ class Plan(unittest.TestCase):
             {"number": 3, "title": "fix: UI audit: demo"}, {"number": 4, "title": "UI audit: Demo!"},
         ]), {"demo": 7})
 
+    def test_only_a_member_holds_an_area(self):
+        for who, held in (("OWNER", True), ("MEMBER", True), ("COLLABORATOR", True), ("CONTRIBUTOR", False),
+                          ("FIRST_TIME_CONTRIBUTOR", False), ("NONE", False), ("", False), (None, False)):
+            with self.subTest(who=who):
+                pull = {"number": 3, "title": "UI audit: demo", "author_association": who}
+                self.assertEqual(UA.claims([pull]), {"demo": 3} if held else {})
+                member = {"number": 5, "title": "UI audit: demo", "author_association": "MEMBER"}
+                self.assertEqual(UA.claims([pull, member]), {"demo": 3 if held else 5})
+
+    def test_github_is_asked_who_opened_a_pull_request(self):
+        said = '{"number":3,"title":"UI audit: demo","author_association":"NONE"}\n'
+        with mock.patch.object(UA.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=said)) as run:
+            self.assertEqual(UA.claims(UA.open_pulls("o/r")), {})
+        self.assertIn("author_association", run.call_args[0][0][-1])
+
     def test_changes_are_counted_in_the_area_only(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

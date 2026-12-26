@@ -1,4 +1,5 @@
 - ``next_challenges.py``, ``orient.py`` and ``pr_prompt.py`` follow the same
   rule as ``many_chats.py`` for who holds a ledger note: a pull request that a
   member opened (Owner, Member or Collaborator). ``next_challenges.py`` lists
-  the numbers of the others apart.
+  the numbers of the others apart. ``ui_audit.py`` has the same rule for who
+  holds an area.

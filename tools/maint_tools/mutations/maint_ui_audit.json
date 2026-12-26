@@ -75,6 +75,36 @@
       "file": "tools/maint_tools/ui_audit.py",
       "old": "            elif fresh != current:\n",
       "new": "            elif False:\n"
+    },
+    {
+      "label": "everybody holds an area",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "if match and pull.get(\"author_association\", MEMBERS[0]) in MEMBERS:",
+      "new": "if match:"
+    },
+    {
+      "label": "a list that does not say who opened it holds nothing",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "pull.get(\"author_association\", MEMBERS[0])",
+      "new": "pull.get(\"author_association\")"
+    },
+    {
+      "label": "a contributor holds an area",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
+      "new": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\", \"CONTRIBUTOR\")"
+    },
+    {
+      "label": "a collaborator holds nothing",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
+      "new": "MEMBERS = (\"OWNER\", \"MEMBER\")"
+    },
+    {
+      "label": "GitHub is not asked who opened it",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "{number, title, author_association}\"],",
+      "new": "{number, title}\"],"
     }
   ]
 }
