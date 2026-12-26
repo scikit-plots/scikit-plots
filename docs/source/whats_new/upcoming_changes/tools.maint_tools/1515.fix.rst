@@ -1,0 +1,4 @@
+- ``many_chats.py`` gives a draft only to the chat that made it, also when its
+  line ``Made by:`` names other chats in a sentence. ``look`` says again whose
+  draft it is when that line has some words too many. And the name of a chat
+  counts also beside another dash in the same word.
