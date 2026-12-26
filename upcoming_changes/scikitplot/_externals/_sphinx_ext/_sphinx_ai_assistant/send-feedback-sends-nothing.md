@@ -3,6 +3,7 @@ title: "_sphinx_ai_assistant: "Send feedback" sends nothing"
 status: open
 kind: "bug"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
+decision: "Does the button only save (then its name is Save), or does it send as well?"
 discovered_during: "UI audit: assistant-contribute"
 release_note: "required"
 towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_assistant"

@@ -478,6 +478,26 @@ class TestCatalogs:
         assert message in _failing(tree)["catalogs"][0]
 
 
+class TestNotes:
+    """The front matter of every ledger note can be read."""
+
+    def test_a_broken_head_fails(self, tree):
+        # upcoming_changes/ may be a symlink to the real checkout: write a folder
+        # of this test's own.
+        real = tree / "upcoming_changes"
+        text = (real / "TEMPLATE.md").read_text(encoding="utf-8")
+        if real.is_symlink():
+            real.unlink()
+        else:
+            shutil.rmtree(real)
+        real.mkdir()
+        (real / "TEMPLATE.md").write_text(text, encoding="utf-8")
+        (real / "n.md").write_text("# no head\n", encoding="utf-8")
+        assert _failing(tree)["notes"] == [
+            "upcoming_changes/n.md:1: no front matter between two lines '---'"
+        ]
+
+
 class TestWalkOrder:
     """No maintenance script depends on the file system's listing order."""
 

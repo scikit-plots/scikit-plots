@@ -83,6 +83,11 @@ class TestS1:
         assert _GH_TOKEN not in out and "hunter2" not in out and "PRIVATE KEY" not in out
         assert "`cfg.py:10`" in out
 
+    @pytest.mark.parametrize("key", ["hf" + "_" + "aB3dE6" * 6, "AI" + "za" + "Sy1-x" * 7])
+    def test_a_key_is_known_by_its_first_letters(self, key):
+        assert [h.fails for h in _hits(_diff("cfg.py", [f"x = f({key!r})"]), "S1")] == [True]
+        assert _hits(_diff("cfg.py", [f"x = f({key[:12]!r})"]), "S1") == []
+
     def test_a_credential_in_documentation_still_fails(self):
         assert all(h.fails for h in _hits(_diff("README.md", [f"`{_GH_TOKEN}`"]), "S1"))
 

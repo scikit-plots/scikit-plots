@@ -3,6 +3,7 @@ title: "Runtime code uses Python 3.9 and 3.10 features while requires-python is 
 status: open
 kind: "compatibility"
 area: "build/python-floor"
+decision: "Do we go on with Python 3.8 and 3.9, or is 3.10 the oldest one from now on?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_static.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "unknown"

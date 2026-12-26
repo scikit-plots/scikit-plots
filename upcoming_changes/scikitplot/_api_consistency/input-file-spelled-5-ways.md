@@ -3,6 +3,7 @@ title: "Public API spells 'input file' 5 ways (file_path, filename, input_path, 
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `path` be the one name for the file to read, in place of `file_path`, `filename`, `input_path` and `source_path`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

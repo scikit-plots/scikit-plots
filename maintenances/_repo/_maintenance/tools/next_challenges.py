@@ -9,7 +9,8 @@ Choose the next challenges so that many contributors can work at once without co
 Usage::
 
     python -B maintenances/_repo/_maintenance/tools/next_challenges.py \\
-        [--count 10] [--slot K] [--area PREFIX] [--open-prs FILE | --github] [--json]
+        [--count 10] [--slot K] [--area PATH] [--open-prs FILE | --github] [--json]
+    python -B maintenances/_repo/_maintenance/tools/next_challenges.py --check
 
 Notes
 -----
@@ -28,14 +29,27 @@ that edit the same files. This tool answers for all of them at once:
    with ``gh``). A note an open pull request names (its path, or its file
    stem when no other note has that stem) is *claimed*; a note whose paths overlap the files an open pull request
    changes is *busy*. Neither is offered.
-3. It ranks the rest by a fixed order (``status``, then ``kind``, then
-   path) and takes notes greedily, skipping any whose paths overlap a note
-   already taken. The result: up to ``--count`` *slots*, pairwise
-   disjoint, none touching open work.
+3. A note whose front matter has a ``decision`` waits for the maintainer: the
+   line asks, in one short sentence, what has to be decided first. It is
+   listed with its question and given to nobody.
+4. It ranks the rest by a fixed order and takes notes greedily, skipping any
+   whose paths overlap a note already taken. The order (:func:`rank`): the
+   ``kind``, what can hurt users first; what repairs before what adds;
+   ``planned`` before ``open``; a note that names its files before one that
+   names a whole folder; fewer paths first; then the note's path. The result:
+   up to ``--count`` *slots*, pairwise disjoint, none touching open work.
 
 Everyone running it on the same checkout and the same open pull requests
 gets the same slots in the same order, and the same ``fingerprint`` to
-prove it. Contributor *K* takes slot *K* (``--slot K``).
+prove it. Contributor *K* takes slot *K* (``--slot K``). ``--area scikitplot/corpus``
+offers only notes of that submodule: those filed in its folder of the ledger,
+or whose area or paths lie in it (:func:`belongs`). A note about the whole
+package is not one of them.
+
+**A broken front matter.** ``--check`` lists every note whose front matter
+cannot be read as ``upcoming_changes/TEMPLATE.md`` says, each with its file
+and line, and exits 1 (:func:`note_problems`). ``check_records.py`` runs the
+same check, so such a note is seen in the pull request that brings it.
 
 **Claiming.** Open a draft pull request at once with a ``Claims:`` line
 naming the note's path (``Claims: upcoming_changes/<area>/<note>.md``). A body
@@ -88,8 +102,17 @@ KIND_ORDER = (
     "build",
     "api",
     "docs-contract",
+    "maintenance",
+    "enhancement",
     "other",
 )
+
+#: Release-note types that bring something new; everything else repairs or
+#: improves what is there, and comes first within a kind.
+ADDING_TYPES = ("major-feature", "feature")
+
+#: The longest ``decision``: one short sentence that a person answers at once.
+DECISION_MAX = 160
 
 #: Files almost every change regenerates; overlap here is resolved by
 #: regenerating after a rebase, so it does not make two notes conflict.
@@ -158,13 +181,19 @@ def _footprint(root: Path, area: str, words: Iterable[str]) -> list[str]:
         top = _TOP.match(word) is not None
         path = name if top and os.path.exists(root / name) else _find(root, area, name)
         if path is None and top:
-            path = name  # a new file, named from the top
+            # ``scikitplot/version`` is a module; anything else is a new file, named from the top.
+            path = f"{name}.py" if os.path.exists(root / f"{name}.py") else name
         if path is not None:
             if not _shared(path):
                 paths.add(path)
         elif area and ("/" in word or _ENDING.search(name)):
             paths.add(area)
     return sorted(paths)
+
+
+def _text(path: Path) -> str:
+    """Return a note as text. A byte that is no UTF-8 becomes a mark; :func:`note_problems` names it."""
+    return path.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def read_note(root: Path, path: Path) -> dict[str, Any] | None:
@@ -175,9 +204,11 @@ def read_note(root: Path, path: Path) -> dict[str, Any] | None:
     ownership`` section, without the maintenance owners (``maintenances/``)
     and shared files; when none are left, the note's ``area``. A short name
     counts as the path :func:`_find` gives; a file name it does not find
-    counts as the whole ``area``.
+    counts as the whole ``area``. ``wide`` is how many of these paths are
+    folders, and ``decision`` what the maintainer has to decide first (empty:
+    nothing).
     """
-    text = path.read_text(encoding="utf-8")
+    text = _text(path)
     front = _FRONT.match(text)
     if front is None:
         return None
@@ -185,13 +216,17 @@ def read_note(root: Path, path: Path) -> dict[str, Any] | None:
     section = _SECTION.search(text)
     found = _TICKED.findall(section.group(1)) if section else []
     area = _clean(fields.get("area", ""))
+    footprint = _footprint(root, area, found) or ([area] if area else [])
     return {
         "path": path.relative_to(root).as_posix(),
         "title": fields.get("title", ""),
         "status": fields.get("status", ""),
         "kind": fields.get("kind", "other"),
+        "type": fields.get("towncrier_type", ""),
         "area": area,
-        "footprint": _footprint(root, area, found) or ([area] if area else []),
+        "footprint": footprint,
+        "wide": sum((root / one).is_dir() for one in footprint),
+        "decision": fields.get("decision", ""),
     }
 
 
@@ -205,6 +240,86 @@ def read_notes(root: Path) -> list[dict[str, Any]]:
         if note is not None:
             notes.append(note)
     return notes
+
+
+def template_choices(root: Path) -> dict[str, tuple[str, ...]]:
+    """
+    Return the words ``TEMPLATE.md`` allows for each field that names them.
+
+    A field names its words between ``<`` and ``>``, separated by ``|``. Text
+    with a space in it (``<short descriptive title>``) is a hint, not a word.
+    """
+    text = (root / "upcoming_changes/TEMPLATE.md").read_text(encoding="utf-8")
+    front = _FRONT.match(text)
+    choices = {}
+    for name, value in _FIELD.findall(front.group(1) if front else ""):
+        words = tuple(value.strip("<>").split("|"))
+        if len(words) > 1 and not any(set(" /.") & set(word) for word in words):
+            choices[name] = words
+    return choices
+
+
+#: The statuses a note can have (``upcoming_changes/README.md``).
+STATUSES = ("open", "planned", "in-progress", "blocked", "promoted")
+
+
+def note_problems(root: Path) -> list[str]:
+    """
+    Return what is wrong in the front matter of each note, as ``path:line: what``.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout root.
+
+    Returns
+    -------
+    list of str
+        Sorted by note. Empty when every note can be read: it has front matter
+        with a title, an area, a status of :data:`STATUSES`, the words that
+        ``TEMPLATE.md`` allows, and a ``decision`` that is empty or one
+        question of up to :data:`DECISION_MAX` characters.
+
+    Notes
+    -----
+    **Developer notes.** :func:`read_notes` leaves a note without front matter
+    out, and :func:`rank` puts a kind it does not know last. Both would hide a
+    note in silence, so the mistake is refused where it is made.
+    """
+    choices = {**template_choices(root), "status": STATUSES}
+    problems = []
+    for path in sorted((root / "upcoming_changes").rglob("*.md")):
+        if path.name in _SKIP_NOTES:
+            continue
+        rel = path.relative_to(root).as_posix()
+        try:
+            path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            line = exc.object[: exc.start].count(b"\n") + 1
+            problems.append(f"{rel}:{line}: byte 0x{exc.object[exc.start]:02x} is not UTF-8 text")
+        front = _FRONT.match(_text(path))
+        if front is None:
+            problems.append(f"{rel}:1: no front matter between two lines '---'")
+            continue
+        found: dict[str, tuple[int, str]] = {}
+        for number, line in enumerate(front.group(1).split("\n"), 2):
+            field = _FIELD.match(line)
+            if field is None:
+                problems.append(f"{rel}:{number}: not a line 'name: \"value\"': {line!r}")
+            elif field.group(1) in found:
+                problems.append(f"{rel}:{number}: a second {field.group(1)!r}")
+            else:
+                found[field.group(1)] = (number, field.group(2))
+        for name in ("title", "area", *choices):
+            number, value = found.get(name, (1, ""))
+            if not value:
+                problems.append(f"{rel}:{number}: {name!r} is missing or empty")
+            elif name in choices and value not in choices[name]:
+                problems.append(f"{rel}:{number}: {name} {value!r} is none of {', '.join(choices[name])}")
+        number, decision = found.get("decision", (1, ""))
+        if decision and (len(decision) > DECISION_MAX or not decision.endswith("?")):
+            problems.append(f"{rel}:{number}: a decision is one question of up to {DECISION_MAX} characters")
+    return problems
 
 
 def deferred_notes(root: Path) -> set[str]:
@@ -311,6 +426,32 @@ def declared_claims(body: str) -> frozenset[str] | None:
     return None if found is None else frozenset(found)
 
 
+def belongs(note: dict[str, Any], area: str) -> bool:
+    """
+    Return whether *note* is one of *area*, a path such as ``scikitplot/corpus``.
+
+    It is when it is filed in that folder of the ledger, or when its area or
+    one of its paths lies in *area*. A note about something larger, such as the
+    whole package, is not.
+    """
+    area = _clean(area)
+    inside = [note["path"][len("upcoming_changes/"):], note["area"], *note["footprint"]]
+    return any(one == area or one.startswith(area + "/") for one in inside)
+
+
+def rank(note: dict[str, Any]) -> tuple[int, bool, int, int, int, str]:
+    """Return the place of *note* in the order everybody uses (smaller is earlier)."""
+    kind = KIND_ORDER.index(note["kind"]) if note["kind"] in KIND_ORDER else len(KIND_ORDER)
+    return (
+        kind,
+        note["type"] in ADDING_TYPES,
+        STARTABLE.index(note["status"]),
+        note["wide"],
+        len(note["footprint"]),
+        note["path"],
+    )
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -338,7 +479,7 @@ def plan(
     count : int, optional
         Most slots. Default: 10.
     area : str or None, optional
-        Offer only notes whose ``area`` overlaps this path.
+        Offer only notes that belong to this path (:func:`belongs`).
     deferred : iterable of str
         Note paths not to offer.
 
@@ -347,7 +488,8 @@ def plan(
     dict
         ``slots`` (the chosen notes, in order, numbered from 1), ``claimed``
         (note path to the pull requests naming it), ``busy`` (note path to
-        the pull requests whose files it overlaps), ``waiting`` (startable
+        the pull requests whose files it overlaps), ``decisions`` (note path
+        to what the maintainer has to decide first), ``waiting`` (startable
         notes left out because they overlap a slot), ``shared``,
         ``open_prs`` (the numbers considered), ``open_prs_given`` (whether
         *open_prs* was given, even if empty) and ``fingerprint``, a digest
@@ -366,6 +508,7 @@ def plan(
     deferred = set(deferred)
     claimed: dict[str, list[int]] = {}
     busy: dict[str, list[int]] = {}
+    decisions: dict[str, str] = {}
     candidates = []
     stems: dict[str, int] = {}
     for note in notes:
@@ -376,7 +519,7 @@ def plan(
     for note in notes:
         if note["status"] not in STARTABLE or note["path"] in deferred:
             continue
-        if area is not None and not overlaps(note["area"], area):
+        if area is not None and not belongs(note, area):
             continue
         stem = Path(note["path"]).stem
         names = [
@@ -406,11 +549,10 @@ def plan(
         if touching:
             busy[note["path"]] = touching
             continue
+        if note["decision"]:
+            decisions[note["path"]] = note["decision"]
+            continue
         candidates.append(note)
-
-    def rank(note: dict[str, Any]) -> tuple[int, int, str]:
-        kind = KIND_ORDER.index(note["kind"]) if note["kind"] in KIND_ORDER else len(KIND_ORDER)
-        return (STARTABLE.index(note["status"]), kind, note["path"])
 
     slots: list[dict[str, Any]] = []
     waiting: dict[str, str] = {}
@@ -440,7 +582,10 @@ def plan(
     digest = hashlib.sha256(
         json.dumps(
             {
-                "notes": [[n["path"], n["status"], n["kind"], n["footprint"]] for n in notes],
+                "notes": [
+                    [n["path"], n["status"], n["kind"], n["type"], n["footprint"], n["wide"], n["decision"]]
+                    for n in notes
+                ],
                 "prs": [[p["number"], sorted(p["files"])] for p in open_prs],
                 "count": count,
                 "area": area,
@@ -456,6 +601,7 @@ def plan(
         "slots": slots,
         "claimed": dict(sorted(claimed.items())),
         "busy": dict(sorted(busy.items())),
+        "decisions": dict(sorted(decisions.items())),
         "waiting": dict(sorted(waiting.items())),
         "shared": list(SHARED),
     }
@@ -490,6 +636,12 @@ def render(report: dict[str, Any], slot: int | None = None) -> str:
             f" busy (paths in open pull requests): {len(report['busy'])};"
             f" waiting on a slot's paths: {len(report['waiting'])}.",
             "",
+        ]
+        if report["decisions"]:
+            out += ["## Waiting for a decision of the maintainer", ""]
+            out += [f"- `{path}`: {asked}" for path, asked in report["decisions"].items()]
+            out += [""]
+        out += [
             "Shared files (regenerate after rebase, never merge by hand): "
             + ", ".join(f"`{s}`" for s in report["shared"]),
         ]
@@ -505,14 +657,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--count", type=int, default=10)
     parser.add_argument("--slot", type=int, default=None)
-    parser.add_argument("--area", default=None, help="only notes in this area")
+    parser.add_argument("--area", default=None, help="only notes of this folder, such as scikitplot/corpus")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--open-prs", type=Path, metavar="FILE")
     source.add_argument("--github", action="store_true")
     parser.add_argument("--repo", default="scikit-plots/scikit-plots")
+    parser.add_argument("--check", action="store_true",
+                        help="only list the notes whose front matter is broken; exit 1 when there is any")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.check:
+            problems = note_problems(args.root)
+            print(json.dumps(problems, indent=1) if args.json else "\n".join(problems or ["notes: PASS"]))  # noqa: T201
+            return 1 if problems else 0
         if args.open_prs is not None:
             open_prs = json.loads(args.open_prs.read_text(encoding="utf-8"))
         elif args.github:

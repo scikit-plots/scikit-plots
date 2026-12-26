@@ -3,6 +3,7 @@ title: "cibuildwheel before-test hides failures to install the test requirements
 status: blocked
 kind: "reliability"
 area: "build/release"
+decision: "Do the tests of a wheel install only what they use, or everything as today?"
 discovered_during: "pyproject.toml cibuildwheel review (PR 1167 follow-up)"
 release_note: "not-required"
 towncrier_section: "unknown"

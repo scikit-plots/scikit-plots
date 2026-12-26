@@ -135,7 +135,9 @@ working at the same time, choose the note with
 
 Here K is your slot (1 if you work alone). It offers only notes that no
 open pull request names or touches, pairwise disjoint in the paths they
-edit, in the same order for everyone (compare the `fingerprint`). Claim
+edit, in the same order for everyone (compare the `fingerprint`). The
+skill `scikitplot-note-to-pr` uses the same order and prints the whole job
+for the note: facts, questions, proof, text of the pull request. Claim
 the note at once with a draft pull request naming its path. Name the
 release-note fragment only after the pull request has its number: the
 derived "next number" is the same for everyone who derives it at once. Then read what the task touches:
@@ -316,7 +318,8 @@ facts and reach the same decision (Rule 179).
    `next_challenges.py --github --slot K`. Each session has its own slot
    number (the first account 1, the second 2, ...); everyone gets the same
    ranking and the same `fingerprint`. If the task names an area, add
-   `--area <path>`.
+   `--area <path>`. A note with a `decision:` line waits for the maintainer:
+   it is listed apart, with its question.
 3. **Claim at once.** Before the first real commit, open a draft pull
    request whose body has the line `Claims: upcoming_changes/<...>.md`.
    Only declarations take a note: the `Claims:` block, and the

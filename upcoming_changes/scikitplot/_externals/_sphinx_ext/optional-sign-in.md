@@ -3,6 +3,7 @@ title: "_sphinx_ext: an optional sign-in with Google for the assistant, AI Learn
 status: blocked
 kind: "other"
 area: "scikitplot/_externals/_sphinx_ext"
+decision: "What do you answer to the five questions under 'Decisions before the first line of code'?"
 discovered_during: "request of the maintainer (2026-12-23)"
 release_note: "required"
 towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_assistant"
