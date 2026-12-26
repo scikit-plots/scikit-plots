@@ -45,14 +45,14 @@
     {
       "label": "numpydoc answers for data first",
       "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
-      "old": "priority=400",
-      "new": "priority=600"
+      "old": "no_signature_for_data, priority=400",
+      "new": "no_signature_for_data, priority=600"
     },
     {
       "label": "functions lose their signature",
       "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
-      "old": "return (None, None) if what == \"data\" else None",
-      "new": "return (\"()\", None)"
+      "old": "return None  # the next handler answers",
+      "new": "return \"()\", None"
     },
     {
       "label": "foreign module accepted",
@@ -77,6 +77,162 @@
       "file": "scikitplot/_build_utils/generate_apis_reference/_static_coverage.py",
       "old": "or checked\n",
       "new": "or 0\n"
+    },
+    {
+      "label": "the index takes the words of the type",
+      "file": "docs/source/_sphinx_ext/sklearn_ext/autoshortsummary.py",
+      "old": "            words = own_words(*constant)\n",
+      "new": "            words = None\n"
+    },
+    {
+      "label": "the index shows no value",
+      "file": "docs/source/_sphinx_ext/sklearn_ext/autoshortsummary.py",
+      "old": "return [[value_in_words(*constant)]]",
+      "new": "return [[]]"
+    },
+    {
+      "label": "the index shows the whole comment",
+      "file": "docs/source/_sphinx_ext/sklearn_ext/autoshortsummary.py",
+      "old": "extract_summary(words, document.settings if takes_settings else document)",
+      "new": "\" \".join(words)"
+    },
+    {
+      "label": "star imports are not followed",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "if target == \"*\":",
+      "new": "if target == \"nothing\":"
+    },
+    {
+      "label": "a renamed import is followed by its new name",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "(alias.asname or alias.name, (origin, alias.name))",
+      "new": "(alias.asname or alias.name, (origin, alias.asname or alias.name))"
+    },
+    {
+      "label": "imports in a circle never end",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "    if (module, name) in seen:\n        return []\n",
+      "new": ""
+    },
+    {
+      "label": "the first of two comments counts",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "list(comments[-1])",
+      "new": "list(comments[0])"
+    },
+    {
+      "label": "an instance loses its own words",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "    if getattr(obj, \"__doc__\", None) not in of_its_type:\n        return None\n",
+      "new": ""
+    },
+    {
+      "label": "a type alias keeps the words of dict",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": ", getattr(typing.get_origin(obj), \"__doc__\", None))",
+      "new": ")"
+    },
+    {
+      "label": "a second name of a class is not looked at",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "        return _comment(module, name, obj) or ([] if obj.__module__ == \"builtins\" else None)",
+      "new": "        return None"
+    },
+    {
+      "label": "one of two definitions is shown",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "        if len(places) != 1:\n            return \"\"\n",
+      "new": ""
+    },
+    {
+      "label": "a longer value is shown",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "LONGEST_VALUE = 60",
+      "new": "LONGEST_VALUE = 61"
+    },
+    {
+      "label": "a shorter limit",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "LONGEST_VALUE = 60",
+      "new": "LONGEST_VALUE = 59"
+    },
+    {
+      "label": "entries of any kind are printed",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": " and all(type(part) in _PLAIN for part in parts)",
+      "new": ""
+    },
+    {
+      "label": "a copied collection is not counted",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "in _COPIES:",
+      "new": "in ():"
+    },
+    {
+      "label": "a collection that is filled later is counted",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "    if len(entries) != len(obj):",
+      "new": "    if False:"
+    },
+    {
+      "label": "a single entry is called entries",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "\"1 entry\" if len(entries) == 1 else ",
+      "new": ""
+    },
+    {
+      "label": "the page shows a path",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "    if isinstance(value, os.PathLike):\n        return True\n",
+      "new": ""
+    },
+    {
+      "label": "the page shows a text with the home folder",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "return len(home) > 1 and home in value",
+      "new": "return False"
+    },
+    {
+      "label": "the page shows an unsorted set",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "(not sorts and len(value) > 1)",
+      "new": "False"
+    },
+    {
+      "label": "the page hides a set that Sphinx sorts",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "(not sorts and len(value) > 1)",
+      "new": "len(value) > 1"
+    },
+    {
+      "label": "the page hides nothing",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "        options.no_value = True\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "the page shows the words of the type",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "        lines[:] = own_words(module, name, obj) or lines\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "the page keeps the line of numpydoc",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "            lines.clear()\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "the page of a second name has no words",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "    app.connect(\"autodoc-process-bases\", words_for_an_alias)\n",
+      "new": ""
+    },
+    {
+      "label": "the page of a second name does not say of what",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": ", f\"alias of {restify(obj)}\", \"\"]",
+      "new": ", \"\"]"
     }
   ]
 }
