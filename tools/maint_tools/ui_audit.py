@@ -249,7 +249,7 @@ def open_pulls(repository):
     if done.returncode:
         raise AuditError(f"gh could not list the open pull requests: {done.stderr.strip()[:300]}")
     by_member = _challenges().opened_by_member
-    pulls = [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    pulls = [json.loads(line) for line in done.stdout.split("\n") if line.strip()]  # JSON may hold other ends of lines
     return [{"number": one["number"], "title": one["title"], "member": by_member(one, repository)} for one in pulls]
 
 
@@ -325,7 +325,7 @@ def main(argv=None):
         print(f"nothing for slot {args.slot}: {free} area(s) free, the others are audited or claimed")  # noqa: T201
         return 1
     if not (args.github or args.open_prs):
-        print("open pull requests were not read: look for the title below before you claim it")  # noqa: T201
+        print("open pull requests were not read: look for the title below among those of members before you claim it")  # noqa: T201
     print(describe(mine[0]))  # noqa: T201
     return 0
 

@@ -105,6 +105,12 @@
       "file": "tools/maint_tools/ui_audit.py",
       "old": "by_member(one, repository)",
       "new": "by_member(one, \"scikit-plots/scikit-plots\")"
+    },
+    {
+      "label": "an entry ends at every sign that looks like the end of a line",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "done.stdout.split(\"\\n\")",
+      "new": "done.stdout.splitlines()"
     }
   ]
 }
