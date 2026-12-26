@@ -248,8 +248,9 @@ def plot_precision_recall(
 
     class_names : list of str, optional, default=None
         One name for each class, in the order of the columns of `y_probas`.
-        If None, the legend shows the labels of `y_true`. With ``class_index``
-        the other curve is called "Not NAME".
+        If None, the legend shows the labels of `y_true`, or the numbers of the
+        columns when `y_true` is a table of zeros and ones or lacks a class.
+        With ``class_index`` the other curve is called "Not NAME".
 
     multi_class : {'ovr', 'multinomial', None}, optional, default=None
         Strategy for handling multiclass classification:
