@@ -1,0 +1,5 @@
+- :func:`~scikitplot.decile.kds.print_labels` explains every column of the
+  decile table, in the order of the table. It named ``cnt_events``,
+  ``cum_events`` and ``cum_events_pct``, which the table calls ``cnt_cust``,
+  ``cum_cust`` and ``cum_cust_pct``, left out ``decile``, and called
+  ``prob_max`` the minimum. ``feature_infos=True`` prints the same text.
