@@ -141,7 +141,8 @@ Get the newest main branch first, and run the program from there.
   to a place with the same three lines before and behind it.
 - **Two rounds.** Checked, repaired, looked at again. After that the person decides whether it goes on.
 - **Tests.** Only the newest run of a test counts. One that was cancelled has not passed, and where none has run,
-  nothing has passed.
+  nothing has passed. One that failed and was then skipped by a later run is no repair: perhaps a label allows
+  it. `look` names it, and the person decides: merge, or run it again. There is nothing to write for that.
 - **One truth.** The time and the settings come from GitHub, so it does not matter on which computer or in which
   folder the program runs, and a change cannot weaken its own check with a setting. With the program itself it
   could: never run it from the branch of a pull request.
@@ -150,7 +151,9 @@ Get the newest main branch first, and run the program from there.
   stranger's branch: its code would run where a key may be. It holds no task either. `look` says when it wants
   to solve one; do you want to take it, then take the label off the issue.
 - **Pushes.** A chat pushes only where its text says, which can be a member's own fork, and never with force. So
-  no commit gets lost, also on a branch on which others build. Where it may not push, or cannot, it gives a patch.
+  no commit gets lost, also on a branch on which others build. It looks before and after whether the pull request
+  is still open: a branch can stay after the merge, and nobody would see what is pushed there. Where it may not
+  push, or cannot, it gives a patch.
 
 ## 4. In your own repository
 

@@ -2,7 +2,7 @@
 
 `scripts/many_chats.py` builds one text for each chat from the parts below: `start`, the part of the job,
 `answer` where it asks for one, and `rules`. Some parts stand inside others: `load`, `since`, `rest`, `open`,
-`push` and `outside`.
+`history`, `push` and `outside`.
 A part that ends with `-file` takes the place of its namesake in a file for a chat that cannot load the
 repository; what the file holds comes below its text. The program fills in the words in braces. Change the
 wording here and nowhere else; a word in braces that the program does not know is refused.
@@ -63,7 +63,8 @@ Their answers are on the pull request, in the comments of {members}.
 ## load
 
 Did you work on this change yourself? Then say so and stop: somebody else has to look at
-   it. If not, load it, and look at the change:
+   it. If not, load it, and look at the change.
+   {history}
    git fetch origin {base} {commit} && git checkout --detach {commit}
    git diff origin/{base}...HEAD
    You cannot run commands? Ask me for {url}/pull/{number}.diff as a file, and say in your
@@ -140,8 +141,16 @@ Your job: finish the draft pull request #{number}. A chat began it and stopped.
 
 ## open
 
-Take its newest version:
+Take its newest version.
+   {history}
    git fetch origin {base} {commit} && git checkout -B pull-{number} {commit}
+
+## history
+
+Does `git rev-parse --is-shallow-repository` say true? Then your clone has no history, and the
+   next commands need it. Run this first:
+   git fetch --unshallow origin
+   Then, and also when it says false:
 
 ## open-file
 
@@ -153,8 +162,13 @@ Below this text is what the pull request says, what was said about it, and the w
 Take in the newest {base} with a merge, not with a rebase, and run all tests again. Push once, at
    the end, and never with force: others may have built on this branch.
    git fetch origin {base} && git merge --no-edit origin/{base}
+   Before you push: is {url}/pull/{number} still open? Its branch can stay after a merge. Then the
+   push works, and nobody sees your work. Is it merged or closed? Do not push: stop, and tell me.
    git push {remote} HEAD:{branch}
    Is it refused? Then somebody else has pushed, or you may not push there: stop, and tell me.
+   After the push, look again: is it still open, and does it show your commit? If not, tell me.
+   This names the commit that it shows:
+   git ls-remote origin refs/pull/{number}/head
    You cannot push at all? Give me your change as a patch file.
 
 ## push-file
