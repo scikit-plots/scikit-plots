@@ -9,12 +9,14 @@ Test suite for scikitplot.seaborn._auc (aucplot / _AucPlotter).
 Coverage
 --------
 - _prepare_subset : type coercion, NaN drops, weight validation,
-  probability range, binary label enforcement.
+  scores of any range, two classes.
 - _validate_curve_inputs : static validator invariants.
 - _compute_pr : AP in [0,1], recall starts at 0, sample_weight path.
 - _compute_roc : AUC in [0,1], fpr starts at 0, error message says "ROC" (Bug #2).
 - _plot_pr : drawstyle default and override (Bug #3).
 - aucplot public API : kind normalisation, returns Axes, hue, legend, labels.
+- aucplot scores : any finite number gives the curve of scikit-learn; text and
+  dates are refused.
 """
 
 from __future__ import annotations
@@ -29,6 +31,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    average_precision_score,
+    precision_recall_curve,
+    roc_auc_score,
+    roc_curve,
+)
 
 from .._auc import _AucPlotter, aucplot
 
@@ -115,15 +125,29 @@ class TestPrepareSubset(_Base):
             self._p()._prepare_subset(self._sub([0, 1], [0.2, 0.8], [np.inf, 1.0]))
         self.assertIn("NaN or infinite", str(ctx.exception))
 
-    def test_y_score_above_1_raises(self):
-        with self.assertRaises(ValueError) as ctx:
-            self._p()._prepare_subset(self._sub([0, 1], [0.5, 1.5]))
-        self.assertIn("[0, 1]", str(ctx.exception))
+    def test_y_score_above_1_is_kept(self):
+        _, y_score, _ = self._p()._prepare_subset(self._sub([0, 1], [0.5, 1.5]))
+        np.testing.assert_array_equal(y_score, [0.5, 1.5])
 
-    def test_y_score_below_0_raises(self):
+    def test_y_score_below_0_is_kept(self):
+        _, y_score, _ = self._p()._prepare_subset(self._sub([0, 1], [-0.1, 0.8]))
+        np.testing.assert_array_equal(y_score, [-0.1, 0.8])
+
+    def test_infinite_y_score_raises(self):
         with self.assertRaises(ValueError) as ctx:
-            self._p()._prepare_subset(self._sub([0, 1], [-0.1, 0.8]))
-        self.assertIn("[0, 1]", str(ctx.exception))
+            self._p()._prepare_subset(self._sub([0, 1], [0.1, np.inf]))
+        self.assertIn("y contains NaN or infinite", str(ctx.exception))
+
+    def test_infinite_label_raises(self):
+        with self.assertRaises(ValueError) as ctx:
+            self._p()._prepare_subset(self._sub([-np.inf, 0], [0.1, 0.9]))
+        self.assertIn("x contains NaN or infinite", str(ctx.exception))
+
+    def test_other_than_two_classes_raises(self):
+        for x in ([1, 1, 1], [0, 1, 2], [0.2, 0.7, 1.0]):
+            with self.subTest(x=x), self.assertRaises(ValueError) as ctx:
+                self._p()._prepare_subset(self._sub(x, [0.1, 0.5, 0.9]))
+            self.assertIn("two classes", str(ctx.exception))
 
 
 # ===========================================================================
@@ -401,6 +425,138 @@ class TestAucplot(_Base):
         df = pd.DataFrame({"x": [0, 1], "y": [0.2, 0.8]})
         ax = aucplot(df, x="x", y="y", kind="roc")
         self.assertIsInstance(ax, plt.Axes)
+
+
+# ===========================================================================
+# 7. Scores: any finite number, read from what is drawn
+# ===========================================================================
+
+class TestScores(_Base):
+    """ROC and precision-recall need the order of the scores, not probabilities."""
+
+    KINDS = ("roc", "pr")
+
+    @classmethod
+    def setUpClass(cls):
+        X, cls.y = make_classification(300, flip_y=0.2, random_state=0)
+        model = LogisticRegression().fit(X, cls.y)
+        cls.score = model.decision_function(X)
+        cls.proba = model.predict_proba(X)[:, 1]
+        assert cls.score.min() < 0 and cls.score.max() > 1
+
+    def _draw(self, x, y, kind, **kws):
+        """Return the curves without the dashed line, and the warnings."""
+        _, ax = plt.subplots()
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            aucplot(pd.DataFrame({"x": x, "y": y}), x="x", y="y", kind=kind, ax=ax, **kws)
+        curves = [line for line in ax.get_lines() if line.get_linestyle() == "-"]
+        return curves, [str(w.message) for w in caught]
+
+    def _assert_curve(self, line, x, y, kind):
+        """The drawn line and its area are those of scikit-learn."""
+        if kind == "roc":
+            horizontal, vertical, _ = roc_curve(x, y)
+            area = roc_auc_score(x, y)
+        else:
+            vertical, horizontal, _ = precision_recall_curve(x, y)
+            area = average_precision_score(x, y)
+        np.testing.assert_allclose(line.get_xdata(), horizontal)
+        np.testing.assert_allclose(line.get_ydata(), vertical)
+        self.assertIn(f"(AUC={area:.4g})", line.get_label())
+
+    def _assert_drawn(self, y, x=None, expected=None, **kws):
+        x = self.y if x is None else x
+        for kind in self.KINDS:
+            with self.subTest(kind=kind):
+                curves, messages = self._draw(x, y, kind, **kws)
+                self.assertEqual(messages, [])
+                self.assertEqual(len(curves), 1)
+                self._assert_curve(curves[0], x, y if expected is None else expected, kind)
+
+    def _assert_refused(self, x, y, reason):
+        for kind in self.KINDS:
+            with self.subTest(kind=kind):
+                curves, messages = self._draw(x, y, kind)
+                self.assertEqual(curves, [])
+                self.assertEqual(len(messages), 1)
+                self.assertIn(reason, messages[0])
+                self.assertNotIn("allow_probs", messages[0])
+
+    def test_decision_function(self):
+        self._assert_drawn(self.score)
+
+    def test_probabilities(self):
+        self._assert_drawn(self.proba)
+
+    def test_all_negative(self):
+        self._assert_drawn(self.score - 100)
+
+    def test_one_value_for_all_rows(self):
+        self._assert_drawn(np.full(len(self.y), 7.0))
+
+    def test_whole_numbers(self):
+        self._assert_drawn(np.round(self.score * 3).astype(int))
+
+    def test_numbers_of_a_categorical_column(self):
+        rounded = np.round(self.score)
+        self._assert_drawn(pd.Categorical(rounded), expected=rounded)
+
+    def test_groups_with_different_ranges(self):
+        group = np.repeat(["a", "b"], [150, 150])
+        y = np.where(group == "a", self.proba, self.score * 1000)
+        for kind in self.KINDS:
+            with self.subTest(kind=kind):
+                curves, messages = self._draw(self.y, y, kind, hue=group)
+                self.assertEqual(messages, [])
+                self.assertEqual(len(curves), 2)
+                for line, name in zip(curves, "ab"):
+                    rows = group == name
+                    self._assert_curve(line, self.y[rows], y[rows], kind)
+
+    def test_scale_of_the_axis_does_not_change_the_scores(self):
+        self._assert_drawn(self.score, log_scale=(False, True))
+
+    def test_rows_without_a_finite_score_are_left_out(self):
+        for missing in (np.nan, np.inf, -np.inf):
+            y = self.score.copy()
+            y[[3, 50]] = missing
+            rows = np.isfinite(y)
+            for kind in self.KINDS:
+                with self.subTest(missing=missing, kind=kind):
+                    curves, messages = self._draw(self.y, y, kind)
+                    self.assertEqual(messages, [])
+                    self._assert_curve(curves[0], self.y[rows], y[rows], kind)
+
+    def test_missing_values_of_an_object_column(self):
+        y = pd.Series(self.score).astype(object)
+        y[3], y[50] = None, pd.NA
+        rows = y.notna().to_numpy()
+        for kind in self.KINDS:
+            with self.subTest(kind=kind):
+                curves, messages = self._draw(self.y, y, kind)
+                self.assertEqual(messages, [])
+                self._assert_curve(curves[0], self.y[rows], self.score[rows], kind)
+
+    def test_text_is_refused(self):
+        words = np.array(["cat", "dog", "owl"])
+        for y in (
+            words[self.y],
+            words[np.arange(len(self.y)) % 3],
+            pd.Categorical(words[self.y]),
+            [f"{value:.3f}" for value in self.proba],
+        ):
+            self._assert_refused(self.y, y, "y must hold scores (numbers)")
+
+    def test_dates_are_refused(self):
+        days = pd.date_range("2020-01-01", periods=len(self.y))
+        self._assert_refused(self.y, days, "y must hold scores (numbers)")
+
+    def test_labels_and_scores_swapped(self):
+        # The highest probability is 1: cut to integers, only 0 and 1 are left.
+        proba = self.proba / self.proba.max()
+        for x in (self.score, proba):
+            self._assert_refused(x, self.y, "x must hold two classes")
 
 
 if __name__ == "__main__":

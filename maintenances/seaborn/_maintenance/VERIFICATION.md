@@ -16,7 +16,7 @@ Use a stand-in: `python tools/maint_tools/submodule_check.py standin seaborn DES
 
 ## Mutations
 
-`python tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/seaborn.json`: 13/13 killed (`evidence/mutations.log`).
+`python tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/seaborn.json`: 22/22 killed (`evidence/mutations.log`).
 
 ## Release lane
 
