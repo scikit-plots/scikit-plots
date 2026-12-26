@@ -377,6 +377,10 @@ def _l2_normalise_rows(matrix: npt.NDArray[np.floating]) -> npt.NDArray[np.float
 # ---------------------------------------------------------------------------
 
 
+#: How many texts are given to the tokenizer in one call when they are counted.
+_COUNTED_AT_ONCE = 1000
+
+
 class _UnreadTextNotice:
     """Say once that a model reads only the beginning of some texts.
 
@@ -389,12 +393,17 @@ class _UnreadTextNotice:
     -----
     **User.** sentence-transformers cuts a text after ``max_seq_length``
     tokens and says nothing: two texts that differ only after that get the
-    same vector.
+    same vector. The numbers of the message are those of one call of
+    :meth:`check`; a pipeline makes one call for each file.
 
     **Developer.** Texts are counted with a copy of the model's tokenizer. A
     fast tokenizer keeps "cut or do not cut" as state: counting with the
     model's own one while another thread encodes gave wrong vectors, because
-    a text reached the model uncut. After the message nothing is counted.
+    a text reached the model uncut. The texts are counted in slices of
+    ``_COUNTED_AT_ONCE``, because the tokens of a text need some 50 times
+    the memory of the text; only their number is kept. After the message
+    nothing is counted, and the copy is let go: with 250,000 entries it can
+    weigh 270 MB.
     """
 
     def __init__(self, model_name: str) -> None:
@@ -425,13 +434,10 @@ class _UnreadTextNotice:
             try:
                 if self._tokenizer is None:
                     self._tokenizer = copy.deepcopy(model.tokenizer)
-                ids = self._tokenizer(
-                    list(texts), truncation=False, padding=False, verbose=False
-                )["input_ids"]
-                sizes = [len(tokens) for tokens in ids]
+                sizes = self._count(list(texts))
             except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure
                 # The vectors do not depend on the count, so they still come.
-                self._done = True
+                self._finish()
                 logger.info(
                     "EmbeddingEngine: the tokens of model %r cannot be counted"
                     " (%s: %s); texts that it reads only in part are not"
@@ -443,19 +449,49 @@ class _UnreadTextNotice:
                 return
             unread = [size for size in sizes if size > limit]
             if unread:
-                self._done = True
+                self._finish()
                 logger.warning(
                     "EmbeddingEngine: %d of %d texts are longer than the %d"
                     " tokens that model %r reads (the longest has %d). The"
                     " model does not see the rest of them. Make the chunks"
                     " smaller, or use a model that reads more. This is said"
-                    " once for each engine.",
+                    " once for each engine and counts only the texts of this"
+                    " call, so there can be more.",
                     len(unread),
                     len(sizes),
                     limit,
                     self._model_name,
                     max(unread),
                 )
+
+    def _count(self, texts: list[str]) -> list[int]:
+        """Return the number of tokens of each text.
+
+        Parameters
+        ----------
+        texts : list of str
+            The texts to count.
+
+        Returns
+        -------
+        list of int
+            One number for each text, in the same order.
+        """
+        sizes: list[int] = []
+        for start in range(0, len(texts), _COUNTED_AT_ONCE):
+            ids = self._tokenizer(
+                texts[start : start + _COUNTED_AT_ONCE],
+                truncation=False,
+                padding=False,
+                verbose=False,
+            )["input_ids"]
+            sizes.extend(len(tokens) for tokens in ids)
+        return sizes
+
+    def _finish(self) -> None:
+        """Count nothing from now on, and let the copy of the tokenizer go."""
+        self._done = True
+        self._tokenizer = None
 
 
 def _make_sentence_transformers_fn(
@@ -706,7 +742,8 @@ class EmbeddingEngine:
 
     **Long texts:** A sentence-transformers model reads only the first
     ``max_seq_length`` tokens of a text and drops the rest without a word. The
-    engine counts what it sends and logs one warning when a text is longer.
+    engine counts what it sends and logs one warning when a text is longer. Its
+    numbers are those of one call, such as one file of a pipeline.
     Vectors that come from the disk cache are not counted, because the model is
     not loaded for them, and neither are the texts of the other backends.
 

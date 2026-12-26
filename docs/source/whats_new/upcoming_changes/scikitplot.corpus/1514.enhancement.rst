@@ -3,5 +3,5 @@
   only the first ``max_seq_length`` tokens (256 for the default model of
   :class:`~scikitplot.corpus.BuilderConfig`, 128 for the default model of the
   engine) and drops the rest without a message. The warning comes once for each
-  engine and says how many texts are too long, the limit and the longest. The
-  vectors do not change.
+  engine and says how many texts of that call are too long, the limit and the
+  longest. The vectors do not change.

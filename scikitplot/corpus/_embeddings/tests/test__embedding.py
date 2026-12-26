@@ -28,12 +28,15 @@ Covers
 
 from __future__ import annotations
 
+import gc
 import pathlib
 import sys
 import tempfile
 import threading
+import time
 import types
 import logging
+import weakref
 from typing import Any
 from unittest.mock import MagicMock, call, patch
 
@@ -461,6 +464,7 @@ class _WordTokenizer:
 
     def __init__(self) -> None:
         self.calls: list[dict] = []
+        self.sizes: list[int] = []
         self.copies: list[_WordTokenizer] = []
 
     def __deepcopy__(self, memo: dict) -> _WordTokenizer:
@@ -469,6 +473,7 @@ class _WordTokenizer:
 
     def __call__(self, texts: list[str], **kwargs: Any) -> dict:
         self.calls.append(kwargs)
+        self.sizes.append(len(texts))
         return {"input_ids": [[0, *text.split(), 0] for text in texts]}
 
 
@@ -539,7 +544,57 @@ class TestTextsReadOnlyInPart:
         make(_ShortModel()).embed([self.too_long])
         assert len(said()) == 2
 
-    def test_threads_say_it_once(self, make, said) -> None:
+    def test_the_message_says_that_its_numbers_are_of_one_call(
+        self, make, said
+    ) -> None:
+        # A pipeline sends each file in a call of its own.
+        engine = make(_ShortModel())
+        for long_texts in (1, 5, 9):
+            engine.embed(["short"] + [self.too_long] * long_texts)
+        ((_, text),) = said()
+        assert "1 of 2 texts" in text
+        assert "counts only the texts of this call" in text
+
+    def test_many_texts_are_counted_in_slices(self, make, said) -> None:
+        # The tokens of all texts at once need far more memory than the texts.
+        size = _embedding._COUNTED_AT_ONCE
+        model = _ShortModel()
+        engine = make(model)
+        engine.embed([self.fits] * (2 * size + 1))
+        (counter,) = model.tokenizer.copies
+        assert counter.sizes == [size, size, 1]
+        engine.embed([self.too_long + " eight"] + [self.fits] * size + [self.too_long])
+        assert model.tokenizer.copies == [counter]
+        assert counter.sizes[3:] == [size, 2]
+        ((_, text),) = said()
+        assert f"2 of {size + 2} texts" in text
+        assert "the longest has 10" in text
+
+    @pytest.mark.parametrize("fails", [False, True])
+    def test_the_copy_is_let_go_when_nothing_is_counted_any_more(
+        self, make, said, monkeypatch: pytest.MonkeyPatch, fails: bool
+    ) -> None:
+        # A copy of a tokenizer with 250,000 entries weighs some 270 MB.
+        if fails:
+            monkeypatch.setattr(_WordTokenizer, "__call__", lambda *a, **kw: {})
+        model = _ShortModel()
+        engine = make(model)
+        engine.embed([self.too_long])
+        copy = weakref.ref(model.tokenizer.copies.pop())
+        gc.collect()
+        assert len(said()) == 1
+        assert copy() is None
+
+    def test_threads_say_it_once(
+        self, make, said, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        count = _WordTokenizer.__call__
+
+        def slow_count(*args: Any, **kwargs: Any) -> dict:
+            time.sleep(0.1)  # so that the other threads arrive meanwhile
+            return count(*args, **kwargs)
+
+        monkeypatch.setattr(_WordTokenizer, "__call__", slow_count)
         engine = make(_ShortModel())
         engine.embed([self.fits])
         start = threading.Barrier(8)

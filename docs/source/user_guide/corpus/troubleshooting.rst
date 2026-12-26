@@ -101,7 +101,10 @@ A sentence-transformers model reads only the first part of a text: 256 tokens
 the default of :class:`EmbeddingEngine`. The library drops the rest without a
 message, so a search by meaning cannot find what stands there.
 :class:`EmbeddingEngine` counts what it sends and logs this warning, once for
-each engine. The vectors are the same with and without it.
+each engine. The vectors are the same with and without it. The numbers are
+those of one call: :class:`CorpusBuilder` sends all texts of a build together,
+but :class:`CorpusPipeline` sends each file on its own, so files that come
+later can have long texts too.
 
 Make the chunks smaller. The sizes are in characters, and one token is about
 three to six characters of English, fewer in most other languages:

@@ -29,7 +29,7 @@
     {
       "label": "the warning comes again and again",
       "file": "_embeddings/_embedding.py",
-      "old": "            if unread:\n                self._done = True\n",
+      "old": "            if unread:\n                self._finish()\n",
       "new": "            if unread:\n"
     },
     {
@@ -53,14 +53,14 @@
     {
       "label": "the texts are cut before they are counted",
       "file": "_embeddings/_embedding.py",
-      "old": "list(texts), truncation=False,",
-      "new": "list(texts), truncation=True,"
+      "old": "                truncation=False,\n",
+      "new": "                truncation=True,\n"
     },
     {
       "label": "the tokenizer adds a warning of its own",
       "file": "_embeddings/_embedding.py",
-      "old": ", padding=False, verbose=False\n",
-      "new": ", padding=False\n"
+      "old": "                verbose=False,\n",
+      "new": ""
     },
     {
       "label": "a failing count stops the embedding",
@@ -71,7 +71,7 @@
     {
       "label": "a failing count is tried and reported each time",
       "file": "_embeddings/_embedding.py",
-      "old": "so they still come.\n                self._done = True\n",
+      "old": "so they still come.\n                self._finish()\n",
       "new": "so they still come.\n"
     },
     {
@@ -103,6 +103,30 @@
       "file": "_embeddings/_embedding.py",
       "old": "                    max(unread),\n",
       "new": "                    min(unread),\n"
+    },
+    {
+      "label": "all texts are counted at once",
+      "file": "_embeddings/_embedding.py",
+      "old": "range(0, len(texts), _COUNTED_AT_ONCE):\n            ids = self._tokenizer(\n                texts[start : start + _COUNTED_AT_ONCE],\n",
+      "new": "range(1):\n            ids = self._tokenizer(\n                texts[start:],\n"
+    },
+    {
+      "label": "only the first slice is counted",
+      "file": "_embeddings/_embedding.py",
+      "old": "range(0, len(texts), _COUNTED_AT_ONCE)",
+      "new": "range(1)"
+    },
+    {
+      "label": "the copy of the tokenizer is kept",
+      "file": "_embeddings/_embedding.py",
+      "old": "        self._done = True\n        self._tokenizer = None\n",
+      "new": "        self._done = True\n"
+    },
+    {
+      "label": "the message does not say that its numbers are of one call",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    \" once for each engine and counts only the texts of this\"\n                    \" call, so there can be more.\",\n",
+      "new": "                    \" once for each engine.\",\n"
     }
   ]
 }
