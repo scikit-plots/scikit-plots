@@ -51,7 +51,8 @@ Available readers:
     ``.tiff``, ``.tif``, ``.bmp``) via OCR.
     Backend selection is explicit: ``pytesseract`` by default,
     ``easyocr`` only when requested because it may download model weights.
-    Multi-frame GIF/TIFF yields one chunk per frame.
+    A multi-page TIFF yields one chunk per page. In an animated GIF, WebP
+    or PNG, text that stays on screen is one chunk.
 
 :class:`VideoReader`
     Video files (``.mp4``, ``.avi``, ``.mkv``, ``.mov``, ``.webm``,
