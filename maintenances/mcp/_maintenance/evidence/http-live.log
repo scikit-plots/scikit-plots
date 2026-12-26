@@ -1,5 +1,5 @@
-# Live http transport: a separate python -m scikitplot.mcp process and the official SDK client, on main e1f8cc1f
-$ python -B maintenances/mcp/_maintenance/tools/live_probe.py http --json   # CPython 3.12.3
+# Live http transport: a separate python -m scikitplot.mcp process and the official SDK client, PR 1500 on main 481a8c7
+$ python -B maintenances/mcp/_maintenance/tools/live_probe.py http --json   # CPython 3.13.18
 {
   "count": 1,
   "doc_ids": [
