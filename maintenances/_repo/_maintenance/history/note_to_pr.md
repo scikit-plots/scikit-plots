@@ -41,6 +41,11 @@
   draft is taken over, not claimed twice.
 - Decided: `--check` tells which lines no note of today prints, but does not fail: when
   the last note of a kind is solved, nobody else shall get a red test.
+- Repaired after a look with the question "can people work with it?": the prompt has the
+  answer for attribution, because a question before the claim costs the note. "Take
+  another" is run while the draft is open, else the same note comes again. What the
+  maintainer decides goes into the tree, in one small pull request. A chat that takes
+  over a draft asks for a name: with the number of that draft, two chats have one name.
 - Known: Python 3.9 and newer write the same bytes. 3.8 counts lines inside f-strings
   differently, so a place can be named a few lines beside. It also cannot read two test
   files of `corpus`; only this is said in the prompt.
