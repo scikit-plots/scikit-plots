@@ -1,0 +1,238 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/metrics/_classification/tests/test__curve_names.py",
+  "scikitplot/api/metrics/_classification/tests/test__roc_curve.py",
+  "scikitplot/api/metrics/_classification/tests/test__precision_recall_curve.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the given names are ignored",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if class_names is None:\n        names: list[Any]",
+   "new": "    if True:\n        names: list[Any]"
+  },
+  {
+   "label": "the labels are replaced by numbers",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    return [str(label).replace(\"$\", r\"\\$\") for label in labels]\n",
+   "new": "    return [str(number) for number in range(len(labels))]\n"
+  },
+  {
+   "label": "a dollar sign in a label begins a formula",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "str(label).replace(\"$\", r\"\\$\")",
+   "new": "str(label)"
+  },
+  {
+   "label": "a table of labels is called by its zeros and ones",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if _columns(y_true) > 1:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a table of labels has as many names as the scores have columns",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "range(_columns(y_true))",
+   "new": "range(columns)"
+  },
+  {
+   "label": "labels name the wrong columns when a class is missing",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if columns > 1 and columns != len(labels):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "one column of scores counts as one class",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if columns > 1 and columns != len(labels):\n",
+   "new": "    if columns and columns != len(labels):\n"
+  },
+  {
+   "label": "a class that is missing gets no number",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if asked > len(labels):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the last class gets a number",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "asked = 0 if class_index is None else class_index + 1",
+   "new": "asked = 0 if class_index is None else class_index + 2"
+  },
+  {
+   "label": "a dict or a set is taken as names",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if isinstance(class_names, (dict, set, frozenset)):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a set is taken as names",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "(dict, set, frozenset)",
+   "new": "dict"
+  },
+  {
+   "label": "one string counts as many names",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    names = [class_names] if isinstance(class_names, str) else list(class_names)\n",
+   "new": "    names = list(class_names)\n"
+  },
+  {
+   "label": "the columns of a table of labels are not counted",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    classes = _columns(y_true) if _columns(y_true) > 1 else columns\n",
+   "new": "    classes = columns\n"
+  },
+  {
+   "label": "the classes are counted in the labels only",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    classes = _columns(y_true) if _columns(y_true) > 1 else columns\n",
+   "new": "    classes = 0\n"
+  },
+  {
+   "label": "one column in two dimensions counts as one class",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if classes < 2:\n",
+   "new": "    if classes < 1:\n"
+  },
+  {
+   "label": "names for a missing class are refused",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "classes = len(names) if one_of_them and len(names) > labels else max(labels, 2)",
+   "new": "classes = max(labels, 2)"
+  },
+  {
+   "label": "too few names are taken with class_index",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "if one_of_them and len(names) > labels else",
+   "new": "if one_of_them else"
+  },
+  {
+   "label": "an index out of range vouches for the names",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "class_index is not None and 0 <= class_index < len(names)\n        classes",
+   "new": "class_index is not None\n        classes"
+  },
+  {
+   "label": "a wrong number of names is not told",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if len(names) != classes:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "too many names are taken",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if len(names) != classes:\n",
+   "new": "    if len(names) < classes:\n"
+  },
+  {
+   "label": "the only curve gets the name of the first class",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "        names = names[1:]\n",
+   "new": "        names = names[:1]\n"
+  },
+  {
+   "label": "one column of each has two names",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if _columns(y_true) == columns == 1 and len(names) == 2:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "one column of scores alone has one name",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "    if _columns(y_true) == columns == 1 and len(names) == 2:\n",
+   "new": "    if columns == 1 and len(names) == 2:\n"
+  },
+  {
+   "label": "options called func or params stop the plot",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "*args, **{**kwargs, \"func\": func, \"params\": [name]}",
+   "new": "*args, **kwargs, func=func, params=[name]"
+  },
+  {
+   "label": "_roc_curve: the two columns of the labels change places",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.column_stack([1 - y_true, y_true])",
+   "new": "np.column_stack([y_true, 1 - y_true])"
+  },
+  {
+   "label": "_roc_curve: the two columns of the scores change places",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.column_stack([1 - y_probas, y_probas])",
+   "new": "np.column_stack([y_probas, 1 - y_probas])"
+  },
+  {
+   "label": "_precision_recall_curve: the two columns of the labels change places",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "np.column_stack([1 - y_true, y_true])",
+   "new": "np.column_stack([y_true, 1 - y_true])"
+  },
+  {
+   "label": "_precision_recall_curve: the two columns of the scores change places",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "np.column_stack([1 - y_probas, y_probas])",
+   "new": "np.column_stack([y_probas, 1 - y_probas])"
+  },
+  {
+   "label": "with two classes one curve is called Not",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "len(names) > 2 and 0 <=",
+   "new": "0 <="
+  },
+  {
+   "label": "the first class is never the one",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "len(names) > 2 and 0 <= class_index",
+   "new": "len(names) > 2 and 0 < class_index"
+  },
+  {
+   "label": "an index out of range breaks here",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": " and 0 <= class_index < len(names):",
+   "new": ":"
+  },
+  {
+   "label": "the two curves change places",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "[f\"Not {names[class_index]}\", f\"Class {names[class_index]}\"]",
+   "new": "[f\"Class {names[class_index]}\", f\"Not {names[class_index]}\"]"
+  },
+  {
+   "label": "the options of the plot get lost",
+   "file": "scikitplot/api/metrics/_classification/_curve_names.py",
+   "old": "**{**kwargs, \"class_names\": curve_names(**given)}",
+   "new": "class_names=curve_names(**given)"
+  },
+  {
+   "label": "_roc_curve: the number of the column is shown",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "f\"{class_names[i]} \"\n",
+   "new": "f\"Class {classes[i]} \"\n"
+  },
+  {
+   "label": "_roc_curve: the names are made after the labels are gone",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "@curve_names_decorator\n@validate_y_true_decorator\n",
+   "new": "@validate_y_true_decorator\n@curve_names_decorator\n"
+  },
+  {
+   "label": "_precision_recall_curve: the number of the column is shown",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "f\"{class_names[i]} \"\n",
+   "new": "f\"Class {classes[i]} \"\n"
+  },
+  {
+   "label": "_precision_recall_curve: the names are made after the labels are gone",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "@curve_names_decorator\n@validate_y_true_decorator\n",
+   "new": "@validate_y_true_decorator\n@curve_names_decorator\n"
+  }
+ ]
+}

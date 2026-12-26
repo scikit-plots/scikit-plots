@@ -23,7 +23,7 @@ ok(/color:\s*var\(--color-foreground-secondary,\s*#586069\)/.test(buttonRule), '
 const selectedRule = (css.match(/\.ai-assistant-conv-share-format-btn\[aria-selected="true"\] \{[^}]*\}/) || [''])[0];
 ok(/background:\s*rgba\(9,\s*105,\s*218,\s*0\.1\)/.test(selectedRule), 'selected background remains owned by the shared button rule');
 ok(/border-color:\s*rgba\(9,\s*105,\s*218,\s*0\.22\)/.test(selectedRule), 'selected border remains owned by the shared button rule');
-ok(/color:\s*var\(--color-accent,\s*#0969da\)/.test(selectedRule), 'selected text/icon colour remains owned by the shared button rule');
+ok(/color:\s*var\(--ai-assistant-main-text\)/.test(selectedRule), 'selected text/icon colour remains owned by the shared button rule');
 
 const workspaceButtonRule = (css.match(/\.ai-assistant-panel-feedback-workspace-tabs > \.ai-assistant-conv-share-format-btn \{[^}]*\}/) || [''])[0];
 ok(/flex:\s*0 1 auto/.test(workspaceButtonRule), 'workspace keeps only its content-sized layout override');

@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
-  "updated_at": "2026-12-06",
-  "runtime_fingerprint": "bb5962c44c771019cb88eee9c20329b4b6c3419ea4a63c8aba471dd27a5837c3",
+  "updated_at": "2026-12-26",
+  "runtime_fingerprint": "ff6861b4e85757c19082513377b72150e6a8ddd9e5d94d5a1459c4cc051b81f6",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -13,8 +13,8 @@
     "native_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/native-tests.log",
-      "sha256": "7a1008fc3b3eb26d2f7f336ef5fe03ebd17a35cf8f9ec12f40965d81a5c59a49",
-      "note": "185 tests pass with seaborn 0.13.2 installed on six stand-in lanes (Python 3.10-3.15, matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2)."
+      "sha256": "30c3747e96dd1be7996c9bb9ab89ed95a5eb0e31f85e400aa71e02cfcb12a98e",
+      "note": "2026-12-26: 201 tests pass with seaborn 0.13.2 on Python 3.10 (scikit-learn 1.3.2, matplotlib 3.8.4) and 3.13 (scikit-learn 1.9.1, matplotlib 3.11.2); 2026-12-05/06: 185 tests on six lanes (Python 3.10-3.15)."
     },
     "compatibility_harness": {
       "status": "GREEN",
@@ -57,20 +57,20 @@
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "24c10d5af8cd61e77fd093e67dc8bcae21b5ba3d0a18f6813ecfde34d34add17",
+      "sha256": "c2fbfab7e6fd3c81f2f758503b6d41d7c092a3e38877739819ef54853cf8e05a",
       "note": "22/22 maintenance mutation/regression tests pass, including a synthetically repaired runtime shape."
     },
     "mutation_testing": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/mutations.log",
-      "sha256": "3a0f6a5f31ea044481edc442a068a205b6af05e936e64627747bb93ee4866930",
-      "detail": "tools/maint_tools/mutations/seaborn.json: 13/13 killed (resolver, modelplot order/spread/validation/names, decile weights/assignment/mean, hue forwarding)."
+      "sha256": "3582aea632bc6f943e9ac33cca86b0c76a9e3085ea0689abb95fe9619e64bb6d",
+      "detail": "22/22 killed: tools/maint_tools/mutations/seaborn.json (nine new ones for aucplot)."
     },
     "fallback_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/fallback-tests.log",
-      "sha256": "c1373080ff04678ce651dbba24fff2b2dcf38b9fbc8abe330fb4147f05c12abe",
-      "detail": "Without seaborn installed (vendored copy): 184 passed, 1 skipped (comparison with installed seaborn) on the same six lanes (SBN-VENDOR-001)."
+      "sha256": "3984830484d7bfd171eaa6110af83e5443a3a03c8d49c743f0e0a0f635dca6b1",
+      "detail": "2026-12-26: 200 tests pass and 1 is skipped without seaborn installed on Python 3.12; 2026-12-05/06: 184 and 1 on six lanes (Python 3.10-3.15)."
     }
   }
 }
