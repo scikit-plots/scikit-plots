@@ -6,10 +6,12 @@ import json
 import re
 import runpy
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
+ROOT = Path(__file__).resolve().parents[4]
 nc = runpy.run_path(str(TOOLS / "next_challenges.py"))
 plan, read_notes, main, overlaps = nc["plan"], nc["read_notes"], nc["main"], nc["overlaps"]
 
@@ -161,6 +163,75 @@ def test_a_claims_block_still_yields_to_a_changed_note_file(tree):
     """A pull request that edits or deletes a note's file claims it whatever its body says."""
     prs = [{"number": 5, "title": "t", "body": "Claims: none", "files": ["upcoming_changes/a/one.md"]}]
     assert plan(read_notes(tree), prs, count=10)["claimed"] == {"upcoming_changes/a/one.md": [5]}
+
+
+#: Each way in which a pull request takes a note: its text, its title, its files.
+WAYS = [
+    {"body": "Claims:\n- upcoming_changes/a/one.md\n- upcoming_changes/b/four.md"},
+    {"body": "Closes note: upcoming_changes/a/one.md"},
+    {"body": "see upcoming_changes/a/one.md"},
+    {"title": "one: the first"},
+    {"body": "Claims: none", "files": ["upcoming_changes/a/one.md"]},
+    {"body": "Claims: none", "files": ["scikitplot/a/x.py", "scikitplot/b/m.py"]},
+]
+
+
+def _pull(number=7, who=None, **more):
+    said = {} if who is None else {"author_association": who}
+    return {"number": number, "title": "", "body": "", "files": [], **said, **more}
+
+
+@pytest.mark.parametrize("way", WAYS)
+@pytest.mark.parametrize("who", ["NONE", "CONTRIBUTOR", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", "MANNEQUIN", "", "member"])
+def test_only_a_member_holds_a_note(tree, who, way):
+    """The plan is the one without that pull request, which is named apart."""
+    alone = plan(read_notes(tree), [_pull(3, "MEMBER", body="Claims: upcoming_changes/c/six.md")])
+    both = plan(read_notes(tree), [_pull(3, "MEMBER", body="Claims: upcoming_changes/c/six.md"), _pull(who=who, **way)])
+    assert both == {**alone, "outside": [7]}
+    assert (alone["open_prs"], alone["outside"], alone["claimed"]) == ([3], [], {"upcoming_changes/c/six.md": [3]})
+
+
+@pytest.mark.parametrize("way", WAYS)
+@pytest.mark.parametrize("who", ["OWNER", "MEMBER", "COLLABORATOR", None])
+def test_a_member_holds_a_note_in_each_way(tree, who, way):
+    """A list that does not say who opened a pull request was made on purpose: it counts."""
+    report = plan(read_notes(tree), [_pull(who=who, **way)])
+    assert "upcoming_changes/a/one.md" in {**report["claimed"], **report["busy"]}
+    assert (report["open_prs"], report["outside"]) == ([7], [])
+
+
+def test_the_tools_mean_the_same_people():
+    skill = ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"
+    assert nc["MEMBERS"] == runpy.run_path(str(skill))["MEMBERS"] == ("OWNER", "MEMBER", "COLLABORATOR")
+
+
+def test_a_pull_request_from_outside_is_shown(tree, capsys):
+    path = tree / "prs.json"
+    path.write_text(json.dumps([_pull(8, "NONE", **WAYS[0]), _pull(9, "MEMBER"), _pull(10, "NONE")]), encoding="utf-8")
+    line = "From outside, so they hold no note: #8, #10.\n"
+    for more in ([], ["--slot", "1"]):
+        assert main(["--root", str(tree), "--open-prs", str(path), *more]) == 0
+        out = capsys.readouterr().out
+        assert "considered: #9.\n" in out and line in out
+    path.write_text(json.dumps([_pull(9, "MEMBER")]), encoding="utf-8")
+    assert main(["--root", str(tree), "--open-prs", str(path)]) == 0
+    assert "From outside" not in capsys.readouterr().out
+
+
+def test_github_is_asked_who_opened_a_pull_request(tree, monkeypatch):
+    """Also when GitHub leaves the word out: then nobody knows, and it holds nothing."""
+    pulls = [{"number": n, "title": "t", "body": WAYS[0]["body"], **said} for n, said in enumerate(
+        [{"author_association": "NONE"}, {"author_association": "COLLABORATOR"}, {}, {"author_association": None}], 1)]
+
+    def run(words, **_how):
+        pages = [[{"filename": "scikitplot/a/x.py"}]] if "/files" in words[-1] else [pulls[:2], pulls[2:]]
+        return SimpleNamespace(returncode=0, stdout=json.dumps(pages), stderr="")
+
+    monkeypatch.setitem(nc["fetch_open_prs"].__globals__, "shutil", SimpleNamespace(which=lambda _name: "gh"))
+    monkeypatch.setitem(nc["fetch_open_prs"].__globals__, "subprocess", SimpleNamespace(run=run))
+    report = plan(read_notes(tree), nc["fetch_open_prs"]("o/r"))
+    assert (report["open_prs"], report["outside"]) == ([2], [1, 3, 4])
+    assert report["claimed"] == {"upcoming_changes/a/one.md": [2], "upcoming_changes/b/four.md": [2]}
 
 
 def test_a_missing_list_differs_from_an_empty_one(tree):

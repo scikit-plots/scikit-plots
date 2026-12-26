@@ -111,6 +111,60 @@
       "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
       "old": "        if not name or name.split(\"/\")[0] == \"maintenances\":\n",
       "new": "        if not name:\n"
+    },
+    {
+      "label": "everybody holds a note",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "return pr.get(\"author_association\", MEMBERS[0]) in MEMBERS",
+      "new": "return True"
+    },
+    {
+      "label": "a list that does not say who opened it holds nothing",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "pr.get(\"author_association\", MEMBERS[0])",
+      "new": "pr.get(\"author_association\")"
+    },
+    {
+      "label": "a collaborator holds nothing",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
+      "new": "MEMBERS = (\"OWNER\", \"MEMBER\")"
+    },
+    {
+      "label": "a contributor holds a note",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
+      "new": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\", \"CONTRIBUTOR\")"
+    },
+    {
+      "label": "those from outside are named and hold notes all the same",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "open_prs = [pr for pr in open_prs or () if from_member(pr)]",
+      "new": "open_prs = list(open_prs or ())"
+    },
+    {
+      "label": "those from outside are not named",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "outside = [pr[\"number\"] for pr in open_prs or () if not from_member(pr)]",
+      "new": "outside = []"
+    },
+    {
+      "label": "those from outside are not printed",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "if report[\"outside\"]:",
+      "new": "if False:"
+    },
+    {
+      "label": "what GitHub leaves out counts as a member",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "\"author_association\": pr.get(\"author_association\") or \"\",",
+      "new": "**({\"author_association\": pr[\"author_association\"]} if pr.get(\"author_association\") else {}),"
+    },
+    {
+      "label": "what GitHub says is lost",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "                \"author_association\": pr.get(\"author_association\") or \"\",\n",
+      "new": ""
     }
   ]
 }

@@ -321,7 +321,8 @@ facts and reach the same decision (Rule 179).
    `--area <path>`. A note with a `decision:` line waits for the maintainer:
    it is listed apart, with its question.
 3. **Claim at once.** Before the first real commit, open a draft pull
-   request whose body has the line `Claims: upcoming_changes/<...>.md`.
+   request whose body has the line `Claims: upcoming_changes/<...>.md`. It
+   holds the note when a member opened it (Owner, Member or Collaborator).
    Only declarations take a note: the `Claims:` block, and the
    `Closes note: <path>` / `Narrows note: <path>` lines that
    `check_note_links.py` requires at merge (a deleted note needs its

@@ -104,6 +104,18 @@
       "file": "maintenances/_repo/_maintenance/tools/orient.py",
       "old": "if open_prs is not None:\n        challenges",
       "new": "if True:\n        open_prs = open_prs or []\n        challenges"
+    },
+    {
+      "label": "who opened it is lost on the way to the plan",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "\"files\": files, **who})",
+      "new": "\"files\": files})"
+    },
+    {
+      "label": "a word that is no text is taken",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "(*fields, *who.values())",
+      "new": "fields"
     }
   ]
 }
