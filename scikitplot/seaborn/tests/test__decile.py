@@ -13,7 +13,8 @@ Coverage
   finite, weight guards).
 - compute_decile_table: column completeness (rate_resp_pct Bug #9), monotonic
   cumulative columns, count identities, division-by-zero guards (Bug #7).
-- decileplot: all kind values, returns correct type, early-exit, n_deciles param.
+- decileplot: all kind values, returns correct type, early-exit, n_deciles param;
+  asking for the table touches no figure.
 """
 
 from __future__ import annotations
@@ -318,6 +319,20 @@ class TestDecileplot(_Base):
     def test_kind_df_has_cumulative_lift(self):
         dt = decileplot(_make_df(), x="x", y="y", kind="df")
         self.assertIn("cumulative_lift", dt.columns)
+
+    def test_kind_df_touches_no_figure(self):
+        mine, axes = plt.subplots(1, 2)
+        axes[0].plot([1, 2])
+        for ax in (None, axes[0]):
+            with self.subTest(ax=ax):
+                decileplot(_make_df(), x="x", y="y", kind="df", ax=ax)
+                self.assertTrue(plt.fignum_exists(mine.number))
+                self.assertEqual(mine.axes, list(axes))
+                self.assertEqual(len(axes[0].lines), 1)
+
+    def test_kind_df_leaves_no_figure_behind(self):
+        decileplot(_make_df(), x="x", y="y", kind="df")
+        self.assertEqual(plt.get_fignums(), [])
 
     def test_kind_report_returns_axes(self):
         ax = decileplot(_make_df(), x="x", y="y", kind="report")

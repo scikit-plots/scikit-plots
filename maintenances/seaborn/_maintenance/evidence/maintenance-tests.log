@@ -1,9 +1,10 @@
 $ python -m pytest -q maintenances/seaborn/_maintenance/tests
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
-rootdir: /home/claude/scikit-plots
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/claude/wt_new
 configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml, setup.cfg!)
-plugins: anyio-4.15.1, platformdirs-4.13.5, hypothesis-6.170.28
+plugins: asyncio-1.5.0, regressions-3.1.1, platformdirs-4.16.0, hypothesis-6.179.0, datadir-1.9.0, anyio-4.16.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
 collected 35 items
 
 maintenances/seaborn/_maintenance/tests/test_contract.py::test_live_maintenance_passes PASSED [  2%]
@@ -45,7 +46,7 @@ maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_main_compare_e
 INFO     probe_plots:probe_plots.py:210 changed: x
 PASSED                                                                   [100%]
 
-============================== 35 passed in 4.76s ==============================
+============================== 35 passed in 3.27s ==============================
 
 $ python maintenances/seaborn/_maintenance/check_trackers.py
 maintenance: PASS
