@@ -122,7 +122,11 @@ same files:
    same list and the same `fingerprint`. Small faults come first. A note
    with a `decision:` line is not in it: it waits for the maintainer.
 2. Contributor K takes slot K and opens a draft pull request at once,
-   naming the note's path. That draft is the lock: the next run skips it.
+   naming the note's path. When a member opened it, that draft is the lock:
+   the next run skips it. A member is who has Owner, Member or Collaborator
+   beside the name, or whose branch is in this repository. You are none?
+   Then ask a member in your draft before you begin: the draft alone does
+   not hold the note.
 3. A note that names precise paths can run beside more notes, so write
    them precisely when filing one.
 4. Generated files (API listing, skill mirrors) and release-note fragments
@@ -133,7 +137,7 @@ same files:
    questions that fit its code, the commands that prove it, and the text of
    the pull request.
 6. Name the note with `Closes note: <path>` (or `Narrows note: <path>`) in
-   the draft's description: the same line claims it (step 2) and, on every
+   the draft's description: the same line claims it, as step 2 says, and, on every
    push, `check_note_links.py` checks that the change deletes (or edits)
    it, so a fix cannot merge with its note still open.
 
