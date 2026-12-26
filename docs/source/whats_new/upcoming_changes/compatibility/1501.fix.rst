@@ -1,0 +1,7 @@
+- Python 3.13 gets the newest NumPy, like every other Python. It was held at
+  ``numpy <= 2.4.6`` because NumPy once had no newer wheel for it; NumPy 2.5
+  has one. The same holds for ``scikit-plots-annoy``, ``scikit-plots-corpus``
+  and ``scikit-plots-rank-bm25``. On free-threaded Python 3.13 (3.13t) a plain
+  ``pip install scikit-plots`` now compiles NumPy from source, because NumPy
+  2.5 and newer have no wheel for 3.13t; with ``pip install --prefer-binary
+  scikit-plots`` pip takes the newest ready wheel, NumPy 2.4.6.
