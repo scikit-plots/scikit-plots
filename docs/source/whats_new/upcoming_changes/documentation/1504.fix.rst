@@ -1,0 +1,6 @@
+- The API reference describes constants and type aliases with their own words.
+  ``scikitplot.corpus.CharOffset`` said "int([x]) -> integer"; now it says
+  "Zero-based character offset within a source document." A constant without
+  words shows its value if that is short, or how many entries it has. No page
+  shows a path of the computer that built it, such as the home folder in
+  ``scikitplot.corpus.DEFAULT_CACHE_DIR``.

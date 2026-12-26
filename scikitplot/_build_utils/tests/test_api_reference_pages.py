@@ -5,7 +5,12 @@
 
 from __future__ import annotations
 
+import html
+import os
 import re
+import subprocess
+import sys
+import textwrap
 import types
 from pathlib import Path
 
@@ -127,6 +132,214 @@ def test_a_type_alias_has_a_page(tmp_path):
     assert 'id="aliases_of_test.MetadataDict"' in page
     assert "new empty dictionary" not in re.sub(r"<dd>.*?</dd>", "", page, flags=re.S)
     assert '<span class="n"><span class="pre">b</span></span>' in page  # functions keep theirs
+
+
+# The small package whose constants the next tests document.
+_WORDS = {
+    "__init__.py": """
+        from math import pi as COMPILED
+
+        from ._hub import *
+        from ._hub import RENAMED, WITH_WORDS
+        from ._values import *
+        """,
+    "_hub.py": """
+        from ._one import *
+        from ._two import *
+        from ._types import *
+        from ._types import _LONG_NAME as RENAMED
+        """,
+    "_one.py": """
+        #: The size of one.
+        SIZE = 10
+        """,
+    "_two.py": """
+        #: The size of two.
+        SIZE = 10
+        """,
+    "_types.py": """
+        from dataclasses import dataclass
+
+        #: Zero-based offset. More words
+        #: follow.
+        Offset = int
+        #: Any metadata.
+        Metadata = dict[str, int]
+        #: Its words, not its value.
+        WITH_WORDS = 5
+        #: Said behind two imports.
+        _LONG_NAME = (1, 2)
+
+
+        class Tuned:
+            \"""The words of the class.\"""
+
+            def __init__(self, words=None):
+                if words:
+                    self.__doc__ = words
+
+
+        OWN_WORDS = Tuned("The words of the instance.")
+        CLASS_WORDS = Tuned()
+
+
+        @dataclass(frozen=True)
+        class Policy:
+            \"""The words of the policy.\"""
+
+            schemes: frozenset
+
+
+        #: Three schemes.
+        POLICY = Policy(frozenset({"http", "https", "file"}))
+        """,
+    "_values.py": """
+        import os
+        from pathlib import Path
+
+        if not os:
+            from . import ROUND
+        ROUND = -5
+        NUMBER = 0.5
+        FLAG = True
+        SAME = NUMBER
+        TEXT_60 = "%s"
+        TEXT_61 = "%s."
+        PAIR = ("a", 1)
+        NESTED = (("a", 1),)
+        LONG_PAIR = ("%s", "b")
+        ONE = ["x"]
+        TABLE = {"a": Path, "b": Path}
+        FILLED = {}
+        FILLED["a"] = 1
+        A_SET = frozenset({"a", "b", "c", "d"})
+        SHORT_SET = {"a", "b", "c", "d"}
+        for name in ("FROM_A_LOOP",):
+            globals()[name] = 7
+        CACHE = Path.home() / "cache"
+        CACHE_TEXT = str(CACHE)
+        if os.environ["PYTHONHASHSEED"] == "1":
+            DEPENDS = "one"
+        else:
+            DEPENDS = "other"
+        """
+    % ("x" * 58, "x" * 58, "x" * 58),
+}
+
+
+@pytest.fixture(scope="module")
+def two_builds(tmp_path_factory):
+    """The index row and the page of each constant, built on two computers that differ."""
+    pytest.importorskip("numpydoc")
+    pytest.importorskip("sphinx", minversion="8.2")  # what the page template needs
+    builds = []
+    for seed in "12":
+        root = tmp_path_factory.mktemp(f"computer{seed}")
+        (root / "words_of_test").mkdir()
+        for name, text in _WORDS.items():
+            (root / "words_of_test" / name).write_text(textwrap.dedent(text), encoding="utf-8")
+        names = sorted(set(re.findall(r"(?m)^ +([A-Z]\w+) = ", "".join(_WORDS.values()))))
+        names += ["COMPILED", "RENAMED", "FROM_A_LOOP"]
+        rows = [f"{name}\n   .. autoshortsummary:: words_of_test.{name}\n" for name in names]
+        (root / "index.rst").write_text("\n".join(["T\n=\n", *rows]), encoding="utf-8")
+        entries = [f".. auto{'class' if name == 'Offset' else 'data'}:: words_of_test.{name}\n" for name in names]
+        (root / "pages.rst").write_text("\n".join([":orphan:\n\nP\n=\n", *entries]), encoding="utf-8")
+        (root / "conf.py").write_text(
+            f"import sys\nsys.path[:0] = [{str(root)!r}, {str(DOCS)!r}]\n"
+            "extensions = ['sphinx.ext.autodoc', 'numpydoc',\n"
+            "    '_sphinx_ext.skplt_ext.autodoc_extension', '_sphinx_ext.sklearn_ext.autoshortsummary']\n"
+            "numpydoc_show_class_members = False\n",
+            encoding="utf-8",
+        )
+        home = {"HOME": str(root), "USERPROFILE": str(root), "PYTHONHASHSEED": seed}
+        subprocess.run(
+            [sys.executable, "-m", "sphinx", "-q", "-W", str(root), str(root / "out")],
+            env={**os.environ, **home}, check=True,
+        )  # fmt: skip
+        index, pages = ((root / "out" / f"{name}.html").read_text(encoding="utf-8") for name in ("index", "pages"))
+        row = r"<dt>%s</dt>\s*<dd>(.*?)</dd>"
+        page = r'(?s)<dt [^>]*id="words_of_test\.%s">(.*?)</dt>\s*<dd>(.*?)</dd>\s*</dl>'
+        builds.append(
+            {
+                name: (_text(re.search("(?s)" + row % name, index)[1]), *map(_text, re.search(page % name, pages).groups()))
+                for name in names
+            }
+        )
+    return builds
+
+
+def _text(markup):
+    return " ".join(html.unescape(re.sub(r"<[^>]*>", "", markup)).replace("\u00b6", "").split())
+
+
+@pytest.fixture(scope="module")
+def rows(two_builds):
+    return {name: row for name, (row, _, _) in two_builds[0].items()}
+
+
+@pytest.mark.parametrize(
+    ("name", "words"),
+    [
+        ("Offset", "Zero-based offset."),
+        ("Metadata", "Any metadata."),
+        ("WITH_WORDS", "Its words, not its value."),
+        ("RENAMED", "Said behind two imports."),
+        ("SIZE", "The size of two."),  # the last import counts, though both are 10
+        ("POLICY", "Three schemes."),
+        ("OWN_WORDS", "The words of the instance."),
+    ],
+)
+def test_a_constant_shows_its_own_words(rows, name, words):
+    assert rows[name] == words
+
+
+@pytest.mark.parametrize(
+    ("name", "words"),
+    [
+        ("NUMBER", "Value: 0.5"),
+        ("ROUND", "Value: -5"),  # its imports go in a circle
+        ("SAME", "Value: 0.5"),
+        ("FLAG", "Value: True"),
+        ("PAIR", "Value: ('a', 1)"),
+        ("TEXT_60", f"Value: '{'x' * 58}'"),
+        ("TEXT_61", ""),
+        ("NESTED", "1 entry"),
+        ("LONG_PAIR", "2 entries"),
+        ("ONE", "1 entry"),
+        ("TABLE", "2 entries"),
+        ("FILLED", ""),  # the source says 0
+        ("CLASS_WORDS", ""),
+        ("COMPILED", ""),
+        ("FROM_A_LOOP", ""),
+    ],
+)
+def test_without_words_only_a_short_value_is_shown(rows, name, words):
+    assert rows[name] == words
+
+
+def test_no_value_depends_on_the_computer(two_builds):
+    for build in two_builds:
+        assert [build[name][0] for name in ("CACHE", "CACHE_TEXT", "DEPENDS")] == ["", "", ""]
+        for name in ("CACHE", "CACHE_TEXT"):
+            assert build[name][1:] == (f"words_of_test.{name}", "")
+
+
+def test_a_set_gives_the_same_page_in_two_builds(two_builds):
+    first, second = two_builds
+    assert first["A_SET"][0] == first["SHORT_SET"][0] == "4 entries"
+    for name in ("A_SET", "SHORT_SET", "POLICY"):
+        assert first[name] == second[name]
+    assert first["SHORT_SET"][1] == "words_of_test.SHORT_SET = {'a', 'b', 'c', 'd'}"
+    assert first["POLICY"][1:] == ("words_of_test.POLICY", "Three schemes.")
+
+
+def test_the_page_of_a_constant_shows_its_words_too(two_builds):
+    pages = {name: page for name, (_, *page) in two_builds[0].items()}
+    if pytest.importorskip("sphinx").version_info >= (9,):  # before, autodoc asks nobody for a class
+        assert pages["Offset"][1] == "Zero-based offset. More words follow. alias of int"
+    assert pages["Metadata"][1] == "Any metadata. alias of dict[str, int]"
+    assert pages["NUMBER"] == ["words_of_test.NUMBER = 0.5", ""]  # nothing of float, nor of numpydoc
+    assert pages["OWN_WORDS"][1] == "The words of the instance."
 
 
 def test_conf_connects_the_logic_and_the_extension():
