@@ -209,7 +209,9 @@ def test_who_repaired_it_cannot_check_it_in_whatever_form_that_is_written(line):
 
 def test_every_name_behind_the_words_in_the_same_line_counts():
     assert mc["makers"](pull(body="Repaired by gemini-1 and claude-read-2, not by x\nand d-4")) == {"gemini-1", "claude-read-2"}
-    assert mc["makers"](pull(body="Repaired by b-2\u2013it was hard")) >= {"b-2"}  # a dash can end a name too
+    # a dash can end a name too, also beside another dash
+    assert mc["makers"](pull(body="Repaired by b-2\u2013it was hard")) >= {"b-2"}
+    assert mc["makers"](pull(body="Repaired by b\u20112\u2013c\u20113")) >= {"b-2", "c-3"}
     # so who only checked stands before them, as the guide says
     assert mc["makers"](pull(body="Found by gemini-1, repaired by claude-2.")) == {"claude-2"}
 
@@ -271,10 +273,14 @@ def test_no_sentence_takes_a_draft_away_from_its_chat(line):
 @pytest.mark.parametrize(("line", "job", "now"), [
     ("An earlier try was made by b-2.", "task:#6", "a draft by a-1"), ("Repaired-by: b-2", "task:#6", "a draft by a-1"),
     ("Repaired by: b-2", "task:#5", "being built by b-2"),
-    ("Repaired by: c and d (found by b-2)", "task:#6", "a draft by a-1; a line about who worked on it cannot be read")])
+    *((line, "task:#6", "a draft by a-1; a line about who worked on it cannot be read") for line in (
+        "Repaired by: c and d (found by b-2)", "Repaired by: nobody. b-2 only looked at it", "Made by: a-1, after a try of b-2",
+        "Made by: a-1. An earlier try was made by b-2", "Chat: a-1 and b-2",
+        "Made by: an AI (it goes on after b-2), namely a-1"))])
 def test_no_sentence_gives_a_draft_to_another_chat(line, job, now):
     """Found by checking: b-2 had the same task, a sentence named it, and it was sent to the branch of a-1."""
-    data = facts(pull(draft=True, body=f"Made by: a-1\nClaims: #5\n{line}"), log={"b-2": {"job": "task:#5", "since": NOW}},
+    first = "" if line.startswith(("Made", "Chat")) else "Made by: a-1\n"
+    data = facts(pull(draft=True, body=f"{first}Claims: #5\n{line}"), log={"b-2": {"job": "task:#5", "since": NOW}},
                  issues=[{"id": "#5", "member": True}, {"id": "#6", "member": True}])
     assert stand(data["pulls"][0], mc["alive"](data))["now"] == now and give(data, "b-2")[1] == {"b-2": job}
     assert mc["makers"](data["pulls"][0]) == {"a-1", "b-2"}  # it may not check it all the same
@@ -458,6 +464,8 @@ NO = say("claude-1", "read", "no")
     (pull(draft=True, body="Chat: b, a"), [], "a draft by a, b"),
     (pull(draft=True, body=""), [], "a draft; its text does not say which chat made it"),
     (pull(draft=True, body="Repaired by: b"), [], "a draft; its text does not say which chat made it"),
+    (pull(draft=True, body="Made by: b, an AI-made thing"), [], "a draft by b; a line about who worked on it cannot be read"),
+    (pull(draft=True, body=f"Made by: Opus {'a-' * 20}1"), [], "a draft; a line about who worked on it cannot be read"),
     # who made it has to be known, or it could check itself
     (pull(body=""), ["check:7:read", "check:7:break"], "needs a check; its text does not say which chat made it"),
     (pull(body="", content=V2, comments=BOTH), ["again:7"],

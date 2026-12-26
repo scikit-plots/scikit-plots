@@ -129,9 +129,10 @@ _MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.
 #: chats do no harm, because they only say who may not check: nobody gets or keeps a job by them.
 _ELSEWHERE = re.compile(r"(?:made|repaired)[\W_]*by(.*)", re.IGNORECASE)
 _DASHED = re.compile(r"(?<![a-z0-9])[a-z0-9]+(?:-[a-z0-9]+)+", re.IGNORECASE)
-#: Dashes that look like the one on the keyboard: text programs, and some AIs, write them in its place. The long one
-#: of a sentence, U+2014, is not here: it stands between two words.
-_DASHES = re.compile("[\u2010-\u2013\u2212\ufe63\uff0d]")
+#: Dashes that look like the one on the keyboard: text programs, and some AIs, write them in its place.
+_DASHES = re.compile("[\u2010-\u2012\u2212\ufe63\uff0d]")
+#: One more, that can also stand between two words. The longer U+2014 always does.
+_EN_DASH = "\u2013"
 _CLAIMS = re.compile(rf"^(?:- )?{_MD}Claims{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +(#\d+)", re.IGNORECASE)
 
@@ -283,8 +284,9 @@ def makers(pull: dict[str, Any]) -> set[str]:
 
 
 def _dashed(text: str) -> set[str]:
-    """Return the names with a dash in *text*, whatever dash it is. Another dash can also end a name, so both count."""
-    return {name.lower() for one in (text, _DASHES.sub("-", text)) for name in _DASHED.findall(one)}
+    """Return the names with a dash in *text*, whatever dash it is. Where a dash can also end a name, both count."""
+    plain = _DASHES.sub("-", text)
+    return {name.lower() for one in (text, plain, plain.replace(_EN_DASH, "-")) for name in _DASHED.findall(one)}
 
 
 def _worked(body: str) -> tuple[set[str], set[str], bool, list[str]]:
@@ -297,7 +299,8 @@ def _worked(body: str) -> tuple[set[str], set[str], bool, list[str]]:
     The lines ``Made by: NAME`` and ``Repaired by: NAME`` name them, or ``Chat: NAME, NAME`` in an older
     one. What stands in brackets behind a name is left out. When one of these lines cannot be read,
     somebody can be missing, so the change is not ready to be merged. Every name with a dash in it stays
-    known, and its chat keeps the draft.
+    known, but only the first one behind ``Made by:`` or ``Chat:`` holds the draft: the others can be the
+    ones of a sentence.
 
     In any other form a name counts too, wherever it stands behind the words in the same line, when it
     has a dash, as ``gemini-1``. Otherwise a chat could check its own repair because it wrote the line a
@@ -313,13 +316,16 @@ def _worked(body: str) -> tuple[set[str], set[str], bool, list[str]]:
         if own:
             bare = re.sub(r"\([^()]*\)", "", own[2])
             names = [name.strip("*_`. \t\xa0").lower() for name in bare.split(",")]
-            chats.update(name for name in names if NAME.fullmatch(name))
-            if all(NAME.fullmatch(name) for name in names):
+            known = [name for name in names if NAME.fullmatch(name)]
+            chats.update(known)
+            if known == names:
                 made = made or own[1].lower() in ("made by", "chat")
             else:
                 unread.append(line)
-                chats.update(_dashed(bare))
                 others.update(_dashed(own[2]))
+                first = _DASHED.search(_DASHES.sub("-", bare).replace(_EN_DASH, "-"))
+                if first and NAME.fullmatch(first[0]) and not known and own[1].lower() != "repaired by":
+                    chats.add(first[0].lower())
         others.update(name for text in _ELSEWHERE.findall(own[2] if own else line) for name in _dashed(text))
     return chats, others, made, unread
 
@@ -493,7 +499,7 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         return {**out, "now": "from outside: you decide"}
     if pull["draft"]:
         by = next((has[job] for job in (f"finish:{number}", *[f"task:{t}" for t in pull["claims"]]) if job in has), "")
-        now = f"being built by {by}" if by else f"a draft{f' by ' + ', '.join(sorted(own)) if named else ''}{unknown}"
+        now = f"being built by {by}" if by else f"a draft{f' by ' + ', '.join(sorted(own)) if own and (named or unread) else ''}{unknown}"
         return {**out, "ask": [] if by else [f"finish:{number}"], "now": now}
     if must or pull["fits"] == "conflict" or pull["tests"].startswith("failed"):
         why = (

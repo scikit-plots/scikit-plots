@@ -205,8 +205,8 @@
     {
       "label": "with a line that cannot be read a name without a dash is forgotten",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "            chats.update(name for name in names if NAME.fullmatch(name))\n            if all(NAME.fullmatch(name) for name in names):\n",
-      "new": "            if all(NAME.fullmatch(name) for name in names):\n                chats.update(names)\n"
+      "old": "            chats.update(known)\n            if known == names:\n",
+      "new": "            if known == names:\n                chats.update(known)\n"
     },
     {
       "label": "a repair in another form is not seen",
@@ -241,32 +241,68 @@
     {
       "label": "a name with another dash is not read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "for one in (text, _DASHES.sub(\"-\", text))",
-      "new": "for one in (text,)"
+      "old": "for one in (text, plain, plain.replace(_EN_DASH, \"-\")) for",
+      "new": "for one in (text,) for"
     },
     {
       "label": "a dash that ends a name hides it",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "for one in (text, _DASHES.sub(\"-\", text))",
-      "new": "for one in (_DASHES.sub(\"-\", text),)"
+      "old": "for one in (text, plain, plain.replace(_EN_DASH, \"-\")) for",
+      "new": "for one in (plain.replace(_EN_DASH, \"-\"),) for"
+    },
+    {
+      "label": "two other dashes in one word hide a name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "for one in (text, plain, plain.replace(_EN_DASH, \"-\")) for",
+      "new": "for one in (text, plain.replace(_EN_DASH, \"-\")) for"
+    },
+    {
+      "label": "every name of a line that cannot be read holds the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                    chats.add(first[0].lower())\n",
+      "new": "                    chats.update(_dashed(bare))\n"
+    },
+    {
+      "label": "who repaired it holds the draft by a line that cannot be read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": " and not known and own[1].lower() != \"repaired by\":",
+      "new": " and not known:"
+    },
+    {
+      "label": "a word with a dash holds the draft beside the name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": " and not known and own[1]",
+      "new": " and own[1]"
+    },
+    {
+      "label": "a draft shows a name of any length",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "if first and NAME.fullmatch(first[0]) and",
+      "new": "if first and"
+    },
+    {
+      "label": "a draft does not show who holds it when a line has a word too many",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "if own and (named or unread) else",
+      "new": "if own and named else"
     },
     {
       "label": "the long dash of a sentence belongs to a name",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "\\u2010-\\u2013\\u2212",
-      "new": "\\u2010-\\u2015\\u2212"
+      "old": "_EN_DASH = \"\\u2013\"\n",
+      "new": "_EN_DASH = \"\\u2014\"\n"
     },
     {
       "label": "a chat loses its draft by one word too many",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "                chats.update(_dashed(bare))\n",
-      "new": ""
+      "old": "                    chats.add(first[0].lower())\n",
+      "new": "                    pass\n"
     },
     {
       "label": "who stands in brackets holds the draft",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "chats.update(_dashed(bare))",
-      "new": "chats.update(_dashed(own[2]))"
+      "old": ".sub(\"-\", bare).replace",
+      "new": ".sub(\"-\", own[2]).replace"
     },
     {
       "label": "who stands in brackets of a line that cannot be read is forgotten",
@@ -289,8 +325,8 @@
     {
       "label": "a draft names a maker whom nobody has named",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "', '.join(sorted(own)) if named",
-      "new": "', '.join(sorted(own)) if own"
+      "old": "if own and (named or unread) else",
+      "new": "if own else"
     },
     {
       "label": "the text for a repair names a checker behind the words",
@@ -325,8 +361,8 @@
     {
       "label": "the draft of a chat shows everybody whom a sentence names",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "', '.join(sorted(own)) if named",
-      "new": "', '.join(sorted(made)) if named"
+      "old": "', '.join(sorted(own)) if own and",
+      "new": "', '.join(sorted(made)) if own and"
     },
     {
       "label": "who is named only in a sentence can check the change",
