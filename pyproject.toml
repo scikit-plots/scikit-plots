@@ -81,15 +81,8 @@ requires = [
   ## redistributors can do this by installing the numpy version they like and
   ## disabling build isolation.
   ## py>=3.9 Numpy C-Api Headers by python module
-  # "numpy==2.3.2; python_version == '3.13'",
-  # "numpy>=2.0.0; python_version >= '3.9' and python_version != '3.13'",
   'numpy>=1.20,!=1.24.0; python_version < "3.9"',
-    # Upper bound justification (P-I0-09 / finding F-R14-02): NumPy has not
-  # published a 3.13-compatible wheel beyond 2.4.6 that this project has
-  # been tested against. Re-evaluate on each NumPy minor release and raise
-  # or remove the bound once a newer 3.13 wheel passes CI.
-  "numpy <= 2.4.6; python_version == '3.13'",
-  'numpy>=2.0.0; python_version >= "3.9" and python_version != "3.13"',
+  'numpy>=2.0.0; python_version >= "3.9"',
 ]
 
 ######################################################################
@@ -257,13 +250,10 @@ requires-python = ">=3.8"
 ## installed automatically via pip (pip install)
 dependencies = [
   # --- Core Numerical Libraries ---
+  # NumPy has no upper limit: one needs a reproduced failure beside it, and an
+  # entry in tools/maint_tools/tests/test_numpy_requirements.py.
   'numpy>=1.20,!=1.24.0; python_version < "3.9"',
-    # Upper bound justification (P-I0-09 / finding F-R14-02): NumPy has not
-  # published a 3.13-compatible wheel beyond 2.4.6 that this project has
-  # been tested against. Re-evaluate on each NumPy minor release and raise
-  # or remove the bound once a newer 3.13 wheel passes CI.
-  "numpy <= 2.4.6; python_version == '3.13'",
-  'numpy>=2.0.0; python_version >= "3.9" and python_version != "3.13"',
+  'numpy>=2.0.0; python_version >= "3.9"',
   "scipy>=1.7.0",                           # >=1.11.1,<2.0.0
 
   # --- Data Visualization ---
@@ -397,12 +387,7 @@ build = [
   ## disabling build isolation.
   ## py>=3.9 Numpy C-Api Headers by python module
   'numpy>=1.20,!=1.24.0; python_version < "3.9"',
-    # Upper bound justification (P-I0-09 / finding F-R14-02): NumPy has not
-  # published a 3.13-compatible wheel beyond 2.4.6 that this project has
-  # been tested against. Re-evaluate on each NumPy minor release and raise
-  # or remove the bound once a newer 3.13 wheel passes CI.
-  "numpy <= 2.4.6; python_version == '3.13'",
-  'numpy>=2.0.0; python_version >= "3.9" and python_version != "3.13"',
+  'numpy>=2.0.0; python_version >= "3.9"',
 ]
 
 dev = [

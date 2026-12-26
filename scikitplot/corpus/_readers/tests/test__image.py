@@ -26,6 +26,8 @@ Coverage
 * Multi-frame TIFF yields one chunk per frame (page_number increments).
 * ``_extract_frames`` handles single-frame images (no seek support).
 * Lazy-import guard: ``ImportError`` when Pillow is absent.
+* CX-51: a picture that stays is read once, a frame joins the chunk before it
+  only when no line is lost, and ``frame_range`` names the frames.
 
 All tests use ``unittest.mock`` — no OCR libraries are required.
 """
@@ -33,7 +35,9 @@ All tests use ``unittest.mock`` — no OCR libraries are required.
 from __future__ import annotations
 
 import importlib.util
+import io
 import pathlib
+import random
 import sys
 import types
 from typing import Any
@@ -1106,3 +1110,313 @@ class TestFramesOnDemand:
             assert copies == []
             next(frames)
             assert len(copies) == 1
+
+
+# ---------------------------------------------------------------------------
+# CX-51: text that stays on screen is read once in an animated image
+# ---------------------------------------------------------------------------
+
+WHITE = (255, 255, 255)
+
+
+def _picture(ink=None, ground=WHITE, size=(24, 16)):
+    """Return a picture with a bar of colour ``ink``, or an empty one."""
+    image = pytest.importorskip("PIL.Image").new("RGB", size, ground)
+    if ink is not None:
+        image.paste(ink, (4, 4, 20, 9))
+    return image
+
+
+def _write_gif(path: pathlib.Path, pictures) -> pathlib.Path:
+    """
+    Write one full GIF frame per picture.
+
+    ``Image.save`` folds equal neighbours into one longer frame, which other
+    programs do not, so the blocks are put together here.
+    """
+    plugin = pytest.importorskip("PIL.GifImagePlugin")
+    frames = [picture.quantize(256) for picture in pictures]
+    for frame, picture in zip(frames, pictures):  # no colour may move here
+        assert frame.convert("RGB").tobytes() == picture.tobytes()
+    blocks = list(plugin.getheader(frames[0])[0])
+    for frame in frames:
+        blocks += plugin.getdata(frame, include_color_table=True)
+    path.write_bytes(b"".join(blocks) + b";")
+    return path
+
+
+@_needs_pillow
+class TestRepeatedFrames:
+    A, B, C = (0, 0, 0), (0, 0, 200), (0, 120, 0)
+
+    @pytest.fixture
+    def read(self, tmp_path, monkeypatch):
+        """Read pictures as one file; OCR gives the next of ``texts`` for each new picture."""
+
+        def run(pictures, texts, *, kind="GIF", into=None, **options):
+            path = tmp_path / f"anim.{kind.lower()}"
+            if kind == "GIF":
+                _write_gif(path, pictures)
+            else:
+                pictures[0].save(path, kind, save_all=True, append_images=pictures[1:])
+            known: dict[bytes, str] = {}
+            left = iter(texts)
+            self.ocr_runs = 0
+
+            def ocr(reader, frame):
+                self.ocr_runs += 1
+                key = frame.convert("RGBA").tobytes()
+                if key not in known:
+                    known[key] = next(left)
+                return known[key], 0.9
+
+            monkeypatch.setattr(ImageReader, "_run_ocr", ocr)
+            if kind != "GIF":  # the encoders fold equal frames: hand them over as they are
+                monkeypatch.setattr(ImageReader, "_extract_frames", lambda reader, img: pictures)
+            chunks = [] if into is None else into
+            for chunk in ImageReader(input_path=path, **options).get_raw_chunks():
+                chunks.append(chunk)
+            return chunks
+
+        return run
+
+    @staticmethod
+    def _seen(chunks):
+        return [(c["text"], c["page_number"], c["frame_range"]) for c in chunks]
+
+    # -- the same picture ---------------------------------------------------
+
+    @pytest.mark.parametrize("kind", ["GIF", "PNG", "WEBP"])
+    def test_a_picture_that_stays_is_read_once(self, read, kind) -> None:
+        a, b, c = _picture(self.A), _picture(self.B), _picture(self.C)
+        chunks = read([a, a, a, b, b, c], ["one", "two", "three"], kind=kind)
+        assert self.ocr_runs == 3
+        assert self._seen(chunks) == [
+            ("one", 0, [0, 2]),
+            ("two", 3, [3, 4]),
+            ("three", 5, [5, 5]),
+        ]
+        assert {c["total_frames"] for c in chunks} == {6}
+
+    @pytest.mark.parametrize("step", [1, 4, 8, 10, 12, 15])
+    def test_pale_text_is_read(self, read, step) -> None:
+        pale = _picture((255 - step,) * 3)
+        chunks = read([_picture(), pale], ["", "pale"])
+        assert self.ocr_runs == 2
+        assert self._seen(chunks) == [("pale", 1, [1, 1])]
+
+    @pytest.mark.parametrize("tolerance", [0, 4, 16])
+    def test_text_that_differs_only_in_colour_is_read(self, read, tolerance) -> None:
+        green, red = (0, 102, 0), (200, 0, 0)
+        plain, text = _picture(ground=green), _picture(red, ground=green)
+        gray = [p.convert("L").getpixel((6, 6)) for p in (plain, text)]
+        assert abs(gray[0] - gray[1]) <= 1
+        chunks = read([plain, text], ["", "red"], frame_tolerance=tolerance)
+        assert [c["text"] for c in chunks] == ["red"]
+
+    @pytest.mark.parametrize("tolerance", [0, 16])
+    def test_text_that_differs_only_in_transparency_is_read(self, read, tolerance) -> None:
+        image = pytest.importorskip("PIL.Image")
+        empty = image.new("RGBA", (24, 16), (0, 0, 0, 0))
+        text = empty.copy()
+        text.paste((0, 0, 0, 255), (4, 4, 20, 9))
+        chunks = read([empty, text], ["", "ink"], kind="PNG", frame_tolerance=tolerance)
+        assert [c["text"] for c in chunks] == ["ink"]
+
+    def test_one_pixel_by_one_step_is_another_picture(self, read) -> None:
+        changed = _picture(self.A)
+        changed.putpixel((0, 0), (255, 255, 254))
+        read([_picture(self.A), changed], ["one", "two"])
+        assert self.ocr_runs == 2
+
+    def test_a_tolerance_leaves_out_what_is_paler_than_it(self, read) -> None:
+        pictures = [_picture(self.A), _picture(self.A)]
+        pictures[1].paste((247,) * 3, (4, 10, 20, 14))  # 8 steps darker than white
+        assert len(read(pictures, ["one", "two"], frame_tolerance=7)) == 2
+        assert self._seen(read(pictures, ["one"], frame_tolerance=8)) == [("one", 0, [0, 1])]
+        assert self.ocr_runs == 1
+
+    def test_a_slow_change_is_measured_from_the_last_picture_read(self, read) -> None:
+        pictures = [_picture((level,) * 3) for level in (255, 251, 247, 243, 239)]
+        read(pictures, ["", "x", "y"], frame_tolerance=8)
+        assert self.ocr_runs == 2
+
+    # -- no new line --------------------------------------------------------
+
+    @pytest.mark.parametrize(
+        ("texts", "expected"),
+        [
+            # Something moves, the text does not.
+            (["a\nb", " a \n\nb\n", "a\nb"], [("a\nb", 0, [0, 2])]),
+            # Lines come one by one, and go again.
+            (["a", "a\nb", "a\nb\nc", "b\nc"], [("a\nb\nc", 2, [0, 3])]),
+            # A line typed letter by letter is a new line at each step.
+            (["The har", "The harvest", "The harvest\nand", "The harvest\nand on"],
+             [("The har", 0, [0, 0]), ("The harvest\nand", 2, [1, 2]),
+              ("The harvest\nand on", 3, [3, 3])]),
+            # A new line, another order, one line more of the same: all kept.
+            (["a\nb", "a\nc"], [("a\nb", 0, [0, 0]), ("a\nc", 1, [1, 1])]),
+            (["Anna\nBob", "Bob\nAnna"], [("Anna\nBob", 0, [0, 0]), ("Bob\nAnna", 1, [1, 1])]),
+            (["5\n7", "5\n5\n7", "5"], [("5\n5\n7", 1, [0, 2])]),
+            # A line may come between the ones that stay.
+            (["x\na", "x\nb\na"], [("x\nb\na", 1, [0, 1])]),
+        ],
+    )
+    def test_a_frame_without_a_new_line_joins_the_chunk_before(self, read, texts, expected) -> None:
+        pictures = [_picture((40 * i, 0, 0)) for i in range(len(texts))]
+        assert self._seen(read(pictures, texts)) == expected
+        assert self.ocr_runs == len(texts)
+
+    @pytest.mark.parametrize(
+        ("earlier", "later"),
+        [
+            ("V", "VI"),
+            ("12", "12 500"),
+            ("Score: 1", "Score: 12"),
+            ("Price: 3", "Price: 3 000"),
+            ("Price 5", "Price 5.50"),
+            ("Grade: A", "Grade: A-"),
+            ("Status: valid", "Status: validation failed"),
+            ("online", "on"),
+        ],
+    )
+    @pytest.mark.parametrize("above", ["", "Title\n"])
+    def test_a_line_that_begins_like_another_is_another_line(
+        self, read, above, earlier, later
+    ) -> None:
+        texts = [above + earlier, above + later]
+        chunks = read([_picture(self.A), _picture(self.B)], texts)
+        assert self._seen(chunks) == [(texts[0], 0, [0, 0]), (texts[1], 1, [1, 1])]
+
+    @pytest.mark.parametrize("seed", range(20))
+    def test_every_line_that_was_read_is_in_the_chunk_of_its_frame(self, read, seed) -> None:
+        rng = random.Random(seed)
+        lines: list[str] = []
+        texts = []
+        for _ in range(30):  # in each frame a line comes, goes or gets longer, or all stay
+            step = rng.choice(["come", "come", "go", "longer", "longer", "stay"])
+            at = rng.randrange(len(lines) + 1)
+            if step == "come":
+                lines.insert(at, rng.choice(["V", "12", "Grade: A", "a"]))
+            elif step == "go":
+                del lines[at : at + 1]
+            elif step == "longer" and lines:
+                lines[at - 1] += rng.choice(["I", "5", " 500", "-", " b"])
+            texts.append("\n".join(lines))
+        chunks = read([_picture((8 * i, 0, 0)) for i in range(len(texts))], texts)
+        assert self.ocr_runs == len(texts)
+
+        covered = []
+        for chunk in chunks:
+            first, last = chunk["frame_range"]
+            assert first <= chunk["page_number"] <= last
+            assert chunk["text"] == texts[chunk["page_number"]]
+            have = chunk["text"].split("\n")
+            for text in filter(None, texts[first : last + 1]):
+                for line in text.split("\n"):
+                    assert have.count(line) >= text.split("\n").count(line)
+            covered += range(first, last + 1)
+        assert covered == sorted(set(covered))  # no frame is in two chunks
+        assert {i for i, text in enumerate(texts) if text} <= set(covered)
+
+    def test_frames_without_text_give_no_chunk_and_end_no_range(self, read) -> None:
+        a, blank = _picture(self.A), _picture()
+        chunks = read([blank, blank, a, a, blank, a, blank, blank], ["", "one"])
+        assert self._seen(chunks) == [("one", 2, [2, 5])]
+        assert self.ocr_runs == 5
+        assert read([blank, blank], [""]) == []
+
+    @pytest.mark.parametrize("tolerance", [0, None])
+    def test_a_file_that_breaks_gives_what_was_read_before(self, read, tolerance) -> None:
+        def texts():
+            yield "one"
+            yield "two"
+            raise OSError("image file is truncated")
+
+        pictures = [_picture(self.A), _picture(self.B), _picture(self.B), _picture(self.C)]
+        chunks = []
+        with pytest.raises(OSError, match="truncated"):
+            read(pictures, texts(), into=chunks, frame_tolerance=tolerance)
+        assert [c["text"] for c in chunks] == ["one", "two"] + ["two"] * (tolerance is None)
+
+    # -- what stays as it was -----------------------------------------------
+
+    def test_none_gives_one_chunk_for_each_frame_as_before(self, read) -> None:
+        a = _picture(self.A)
+        chunks = read([a, a, _picture()], ["one", ""], frame_tolerance=None)
+        assert self.ocr_runs == 3
+        assert chunks == [
+            {
+                "text": "one",
+                "raw_text": "one",
+                "section_type": SectionType.TEXT.value,
+                "source_type": SourceType.IMAGE.value,
+                "page_number": index,
+                "image_width": 24,
+                "image_height": 16,
+                "confidence": 0.9,
+                "ocr_engine": "tesseract",
+                "total_frames": 3,
+                "modality": "text",
+            }
+            for index in range(2)
+        ]
+
+    @pytest.mark.parametrize(("name", "frames"), [("pages.tiff", 3), ("one.gif", 1), ("one.png", 1)])
+    def test_pages_and_single_images_are_not_compared(self, tmp_path, monkeypatch, name, frames) -> None:
+        a = _picture(self.A)
+        path = tmp_path / name
+        more = {"save_all": True, "append_images": [a] * (frames - 1)} if frames > 1 else {}
+        a.save(path, **more)
+        monkeypatch.setattr(ImageReader, "_run_ocr", lambda reader, frame: ("same form", 0.9))
+        chunks = list(ImageReader(input_path=path).get_raw_chunks())
+        assert [c["page_number"] for c in chunks] == list(range(frames))
+        assert all("frame_range" not in c for c in chunks)
+        assert chunks == list(ImageReader(input_path=path, frame_tolerance=None).get_raw_chunks())
+
+    # -- pictures handed over -----------------------------------------------
+
+    @pytest.mark.parametrize("option", ["yield_raw", "yield_raw_bytes"])
+    @pytest.mark.parametrize("tolerance", [0, 16])
+    def test_every_different_picture_is_handed_over(self, read, option, tolerance) -> None:
+        np = pytest.importorskip("numpy")
+        image = pytest.importorskip("PIL.Image")
+        a, nearly, b = _picture(self.A), _picture(self.A), _picture(self.B)
+        nearly.putpixel((0, 0), (254, 255, 255))
+        pictures = [a, a, nearly, b]
+        chunks = read(
+            pictures, ["same", "same", "same"], frame_tolerance=tolerance, **{option: True}
+        )
+        assert [c["frame_range"] for c in chunks] == [[0, 1], [2, 2], [3, 3]]
+        for chunk, picture in zip(chunks, (a, nearly, b)):
+            got = (
+                chunk["raw_tensor"]
+                if option == "yield_raw"
+                else np.asarray(image.open(io.BytesIO(chunk["raw_bytes"])).convert("RGB"))
+            )
+            assert np.array_equal(got, np.asarray(picture))
+
+    # -- the setting --------------------------------------------------------
+
+    def test_max_frames_stays_the_limit(self, read, monkeypatch) -> None:
+        monkeypatch.setattr(_image.logger, "warning", lambda *args: None)
+        a = _picture(self.A)
+        chunks = read([a, a, a, a, _picture(self.B)], ["one"], max_frames=3)
+        assert self._seen(chunks) == [("one", 0, [0, 2])]
+
+    def test_only_the_same_picture_is_left_out_by_default(self, tmp_path) -> None:
+        assert _make_reader(tmp_path).frame_tolerance == 0
+
+    @pytest.mark.parametrize("bad", [-1, 256, True, 1.5, "3"])
+    def test_a_tolerance_must_be_a_step_of_255_or_none(self, tmp_path, bad) -> None:
+        img = tmp_path / "x.png"
+        img.write_bytes(b"x")
+        with pytest.raises(ValueError, match="frame_tolerance must be an int from 0 to 255 or None"):
+            ImageReader(input_path=img, frame_tolerance=bad)
+
+    def test_documents_carry_the_frames(self, read, tmp_path) -> None:
+        a = _picture(self.A)
+        text = "Letters from the mill arrived every second Thursday."
+        read([a, a], [text])
+        (doc,) = ImageReader(input_path=tmp_path / "anim.gif").get_documents()
+        assert (doc.page_number, doc.metadata["frame_range"]) == (0, [0, 1])

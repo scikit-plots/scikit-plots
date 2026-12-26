@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "fdf93040c93af6a5a95cbabea2c974c51bccd4f25cba261a9a9e78a557408a55"
+            "sha256": "6c842f8e59bf4e301a0532945ee575500a56d70f70c667627c707b139968aab5"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -480,7 +480,7 @@
                 "sha256:f407cb6b8e9d6d8c626bc73c945db1706035af8fd632295547bf1c9e46d092d6",
                 "sha256:f74a575920ab21fe304421a3fc28793d82e299cae9eccb37084e9fc7f3617c20"
             ],
-            "markers": "python_version >= '3.9' and python_version != '3.13'",
+            "markers": "python_version >= '3.9'",
             "version": "==2.4.6"
         },
         "packaging": {
@@ -3418,7 +3418,7 @@
                 "sha256:f407cb6b8e9d6d8c626bc73c945db1706035af8fd632295547bf1c9e46d092d6",
                 "sha256:f74a575920ab21fe304421a3fc28793d82e299cae9eccb37084e9fc7f3617c20"
             ],
-            "markers": "python_version >= '3.9' and python_version != '3.13'",
+            "markers": "python_version >= '3.9'",
             "version": "==2.4.6"
         },
         "numpydoc": {
