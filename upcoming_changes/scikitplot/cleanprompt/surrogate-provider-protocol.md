@@ -3,6 +3,7 @@ title: "Let Python code propose surrogate names (provider protocol, slice B)"
 status: open
 kind: "api"
 area: "scikitplot/cleanprompt"
+decision: "Does somebody need this now? The design says to wait until somebody asks. Shall it be built?"
 discovered_during: "cleanprompt round 26 (slice B of customizable-surrogate-generator)"
 release_note: "required"
 towncrier_section: "scikitplot.cleanprompt"

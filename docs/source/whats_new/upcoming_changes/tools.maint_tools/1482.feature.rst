@@ -1,0 +1,10 @@
+- One sentence turns an open ledger note into a pull request. The new skill
+  ``scikitplot-note-to-pr`` of the ``scikitplot-dev`` plugin chooses a note
+  that nobody works on ("Choose one of corpus and do it") and prints the whole
+  job for it: the facts about the code, the questions that fit what this code
+  does, the commands that prove the change, and the text of the pull request.
+  What a prompt says stands in three files that can be changed without code.
+  ``next_challenges.py`` now offers small faults first, and lists the notes that
+  wait for a decision of the maintainer apart, each with its question.
+  ``orient.py`` marks them. ``security_review.py`` knows keys of Hugging Face and
+  of Google.

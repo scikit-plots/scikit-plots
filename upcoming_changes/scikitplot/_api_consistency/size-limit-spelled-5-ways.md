@@ -3,6 +3,7 @@ title: "Public API spells 'size limit' 5 ways (max_bytes, max_content_bytes, max
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `max_bytes` be the one name for a size limit, in place of `max_file_bytes`, `max_total_bytes` and two more?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"
