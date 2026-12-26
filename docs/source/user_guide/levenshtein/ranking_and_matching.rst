@@ -72,11 +72,19 @@ policy:
    matches = rank(
        "Scikit Plots",
        records,
-       key=lambda row: row["name"].casefold(),
+       key=lambda row: row["name"],
+       normalize="casefold",
    )
+   assert matches[0].similarity == 1.0
 
-This is intentionally explicit; the distance functions themselves do no hidden
-preprocessing.
+The order is fixed:
+
+1. ``key`` runs first, on each choice. It never sees the query.
+2. ``normalize`` and ``units`` are applied to the query, and to what ``key``
+   returned.
+
+Each match keeps the choice as you gave it. Without these options, nothing is
+prepared: the distance functions do no hidden preprocessing.
 
 Closest
 -------

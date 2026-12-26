@@ -66,6 +66,19 @@ back to ``doc.text``.
 Pass ``use_normalized_text=False`` when the original document text is the
 retrieval contract.
 
+That choice is about the documents only. ``normalize=`` and ``units=`` also
+change the query, as in :func:`scikitplot.levenshtein.rank`:
+
+.. code-block:: python
+
+   ranker = make_levenshtein_ranker(normalize="casefold")
+   docs = [CorpusDocument.create("a.txt", 0, "CAFE\u0301")]
+   hits = ranker("caf\u00e9", docs, RetrievalConfig(top_k=1))
+
+   assert hits[0].score == 1.0
+
+:ref:`levenshtein-unicode` lists what the two options accept.
+
 Any pairwise function
 ---------------------
 

@@ -1082,36 +1082,6 @@
    "ttype": "api"
   },
   {
-   "path": "scikitplot/levenshtein/unicode-normalization-and-graphemes.md",
-   "title": "levenshtein: composed and decomposed accents differ by 2; distances count code points",
-   "kind": "other",
-   "area": "scikitplot/levenshtein",
-   "summary": "`distance('café', 'cafe\\u0301')` is 2 although both render as `café`; an emoji family sequence and a single emoji are 4 apart. Distances count code points; there is no normalisation or grapheme option.",
-   "why": "Fuzzy matching of names and words from different sources (macOS file names are NFD, most text NFC) reports false differences; deduplication misses true duplicates.",
-   "evidence": [
-    "Probe (main cba9383): `scikitplot.levenshtein.distance('café', 'cafe\\u0301') == 2`; `distance('👨‍👩‍👧', '👨') == 4`."
-   ],
-   "cause": "Inputs are compared as given.",
-   "expected": "`normalize=` (`None`, `'NFC'`, `'NFKC'`, `'casefold'`) and `units=` (`'codepoint'`, `'grapheme'`) options, defaults unchanged, applied identically by every backend.",
-   "affected": [
-    "`scikitplot/levenshtein/`",
-    "`corpus.LevenshteinRanker`"
-   ],
-   "constraints": "Backends must agree byte for byte (the facade's contract).",
-   "edges": [
-    "Hangul syllables vs jamo",
-    "Regional-indicator flags",
-    "Zero-width joiner sequences",
-    "Very long strings (grapheme segmentation cost)"
-   ],
-   "direction": "Normalise in the facade before dispatch; graphemes via a small segmenter or an optional dependency.",
-   "accept": [
-    "`distance('café','cafe\\u0301', normalize='NFC') == 0`; every backend agrees"
-   ],
-   "discovered": "@probe",
-   "probes": []
-  },
-  {
    "path": "scikitplot/corpus/historical-orthography-normalisation.md",
    "title": "corpus: historical spellings are not normalised for search (long s, old ligatures)",
    "kind": "other",
