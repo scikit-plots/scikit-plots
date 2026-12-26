@@ -20451,8 +20451,12 @@ button.ai-md-artifact-download-label:focus-visible,
     position: relative;
     z-index: 3;
     isolation: isolate;
+    /* The box is as wide as the panel and shows only its two buttons. A press,
+       the wheel or a swipe beside them is meant for the conversation below. */
+    pointer-events: none;
 }
 .ai-assistant-panel-speak-row > * { transform: none; }
+.ai-assistant-panel-speak-row > * { pointer-events: auto; }
 .ai-assistant-panel-speak-row .ai-assistant-panel-speak-banner {
     flex: 1 1 auto;
     min-width: 0;

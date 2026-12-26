@@ -733,7 +733,6 @@
     "desktop",
     "phone"
    ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-lowest-lines-cannot-be-pressed.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -746,6 +745,52 @@
     "scroll | css: #ai-assistant-panel-body | -140",
     "wait | 0.6",
     "reachable | button: Copy this answer"
+   ]
+  },
+  {
+   "id": "panel.detailed-feedback-above-the-hint",
+   "title": "Detailed feedback opens above the hint for speaking, not under it",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-speak-toggle",
+    "see | css: .ai-assistant-panel-speak-row[data-collapsed=false]",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 1.2",
+    "reachable | css: .ai-assistant-panel-feedback-submit"
+   ]
+  },
+  {
+   "id": "panel.detailed-feedback-above-the-hint-on-a-phone",
+   "title": "Detailed feedback on a phone opens as far as its text field, above the hint for speaking",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-speak-toggle",
+    "see | css: .ai-assistant-panel-speak-row[data-collapsed=false]",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 1.2",
+    "reachable | css: .ai-assistant-panel-feedback-text"
    ]
   },
   {
