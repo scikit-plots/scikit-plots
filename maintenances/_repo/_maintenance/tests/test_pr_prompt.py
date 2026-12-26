@@ -637,7 +637,7 @@ def test_the_facts_of_a_note(town):
     text = prompt(town, "late-is-wrong")
     rows = dict(re.findall(r"^\| ([^|]+?) \| (.*) \|$", text, re.MULTILINE))
     assert rows["The note names"] == "`scikitplot/alpha/_late.py`, 15 lines"
-    assert rows["Names of the note in the code"] == "`reach` (scikitplot/alpha/_late.py:9)"
+    assert rows["Names of the note in the code"] == "`reach` (`scikitplot/alpha/_late.py:9`)"
     assert rows["The part"] == '`scikitplot/alpha`: "Alpha reads things"'
     assert rows["Its size"] == "2 files, 22 lines"
     assert rows["Its largest files"] == "`scikitplot/alpha/_late.py` 15, `scikitplot/alpha/__init__.py` 7"
@@ -659,7 +659,7 @@ def test_the_facts_of_a_note(town):
 
 def test_a_word_is_found_in_a_file_that_is_no_python(town):
     text = prompt(town, "pale")
-    assert "`.pale-words` (scikitplot/beta/style.css:1)" in text
+    assert "`.pale-words` (`scikitplot/beta/style.css:1`)" in text
     assert "**It runs in the browser** (`scikitplot/beta/style.css`)" in text
     assert "standin beta DEST --with-auto" in text
 
@@ -1375,6 +1375,18 @@ def test_every_note_gives_a_prompt_without_a_hole(real):
 def test_a_missing_path_is_found():
     text = "see `tools/maint_tools/gone.py` and `docs/new.rst` (new), docs/new.rst, `scikitplot/<area>/`, plugins/, `AGENTS.md`"
     assert pp["missing_paths"](text, ROOT) == ["tools/maint_tools/gone.py"]
+
+
+def test_a_path_with_a_space_is_one_path(town):
+    """The first note about a folder with "Dictionary of Synonyms" in it made this test red for everybody."""
+    write(town, "scikitplot/alpha/my data/a b.py", "import re\n\n\ndef odd_one():\n    return 1\n" + "x = 1\n" * 90)
+    note(town, "scikitplot/alpha/zz", title="Z", paths=["scikitplot/alpha/", "scikitplot/alpha/_late.py"], text="`odd_one` is wrong")
+    commit(town)
+    text = prompt(town, "zz")
+    assert "`scikitplot/alpha/my data/a b.py`" in text and "`scikitplot/alpha/my data/a b.py:4`" in text
+    assert not [path for path in pp["missing_paths"](text, town) if path.startswith("scikitplot/")]
+    text = "`scikitplot/alpha/my data/gone.py`, `scikitplot/alpha/our data` and `scikitplot/alpha/my data`, `tools/gone.py --all x`, `tools/" + "a" * 300 + " b`"
+    assert pp["missing_paths"](text, town) == ["scikitplot/alpha/my", "scikitplot/alpha/our", "tools/gone.py", "tools/" + "a" * 300]
 
 
 def test_a_part_or_a_line_that_is_never_printed_is_told(town, texts):
