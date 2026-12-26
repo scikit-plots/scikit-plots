@@ -217,16 +217,17 @@ def test_only_a_line_in_the_right_form_says_who_made_it(line):
     assert stand(one)["now"] == "checked; its text does not say which chat made it" and not stand(one)["merge"]
 
 
-@pytest.mark.parametrize("line", [
-    "Chat:", "Chat: Claude Opus", "Chat: a-1 and b", "Chat: a-1\nChat: see above", "Made by:", "Made by: Claude Opus",
-    *(f"Made by: a-1\n{line}" for line in (
+@pytest.mark.parametrize(("line", "names"), [
+    *((line, set()) for line in ("Chat:", "Chat: Claude Opus", "Chat: a-1 and b", "Made by:", "Made by: Claude Opus")),
+    *((line, {"a-1"}) for line in ("Chat: a-1, see above", "Chat: a-1\nChat: see above", "Made by: a-1 and b")),
+    *((f"Made by: a-1\n{line}", {"a-1"}) for line in (
         "Repaired by:", "Repaired by: b and c", "- `Repaired by:` is a new line", "Repaired by: <your name>", "Repaired by: @b")),
 ])
-def test_a_line_that_cannot_be_read_stops_the_merge_and_takes_nothing_away(line):
+def test_a_line_that_cannot_be_read_stops_the_merge_and_takes_nothing_away(line, names):
     """Half of the makers is as bad as none, because the other half could check its own change. But who is named stays known."""
     one = pull(body=f"text\n{line}\nmore", comments=BOTH)
     assert stand(one)["now"] == "checked; a line about who worked on it cannot be read" and not stand(one)["merge"]
-    assert mc["makers"](one) == ({"a-1"} if "Made by: a-1" in line or "Chat: a-1\n" in line else set())
+    assert mc["makers"](one) == names
 
 
 @pytest.mark.parametrize("line", [
