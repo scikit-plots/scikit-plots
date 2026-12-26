@@ -3,6 +3,7 @@ title: "Public API spells 'random seed' 2 ways (random_state, seed)"
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `seed` be the one name for the start of a random sequence, in place of `random_state`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

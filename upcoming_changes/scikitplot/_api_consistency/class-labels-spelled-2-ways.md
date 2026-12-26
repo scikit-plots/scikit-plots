@@ -3,6 +3,7 @@ title: "Public API spells 'class labels' 2 ways (class_names, labels)"
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `labels` be the one name for the names of the classes, in place of `class_names`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

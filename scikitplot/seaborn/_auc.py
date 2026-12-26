@@ -57,12 +57,11 @@ from sklearn.metrics import (
     precision_recall_curve,
     roc_curve,
 )
-from sklearn.utils.multiclass import unique_labels  # noqa: F401
 from sklearn.utils.validation import check_array, check_consistent_length
 
 try:
     # Prefer the user's seaborn installation when available.
-    from seaborn._base import VectorPlotter
+    from seaborn._base import VectorPlotter, variable_type
     from seaborn._compat import groupby_apply_include_groups  # noqa: F401
     from seaborn._docstrings import (
         DocstringComponents,
@@ -75,7 +74,7 @@ try:
     from seaborn.utils import _check_argument
 except ImportError:  # pragma: no cover
     # Fallback to the vendored seaborn subset shipped with scikit-plots.
-    from ..externals._seaborn._base import VectorPlotter
+    from ..externals._seaborn._base import VectorPlotter, variable_type
     from ..externals._seaborn._compat import groupby_apply_include_groups  # noqa: F401
     from ..externals._seaborn._docstrings import (
         DocstringComponents,
@@ -478,16 +477,41 @@ class _AucPlotter(VectorPlotter):
     # -------------------------
     # Helpers - data extraction
     # ------------------------
-    def _prepare_subset(  # noqa: PLR0912
+    def _keep_scores_as_given(self) -> None:
+        """
+        Put the scores into ``comp_data`` as the user gave them.
+
+        Raises
+        ------
+        ValueError
+            If ``y`` holds text or dates and not numbers.
+
+        Notes
+        -----
+        **Developer notes**: seaborn replaces text by its position and moves
+        every value to the scale of the axis. Both can change the order of the
+        scores, and ROC and precision-recall curves are made of nothing else.
+        """
+        given = self.plot_data["y"]
+        values = given
+        if isinstance(given.dtype, pd.CategoricalDtype):
+            values = given.cat.categories
+        if variable_type(values) != "numeric":
+            raise ValueError("y must hold scores (numbers), not text or dates.")
+
+        known = given.notna().to_numpy()
+        scores = np.full(len(given), np.nan)
+        scores[known] = given[known].to_numpy(dtype=float)
+        # A row without a finite score is left out, as seaborn does it.
+        scores[~np.isfinite(scores)] = np.nan
+        self.comp_data["y"] = scores
+
+    def _prepare_subset(
         self,
         sub_data: pd.DataFrame,
-        *,
-        threshold: float = 0.5,
-        allow_probs: bool = True,
-        labels=None,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | tuple[None, None, None]:
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None] | tuple[None, None, None]:
         """
-        Extract y_true (binary labels) and y_score (probabilities) arrays from a subset DataFrame.
+        Extract y_true (binary labels) and y_score (any numbers) arrays from a subset DataFrame.
 
         - Expects that VectorPlotter has already standardized columns to "x" and "y"
           in `sub_data` when `from_comp_data=True` is used in iter_data (this matches
@@ -499,21 +523,19 @@ class _AucPlotter(VectorPlotter):
         sub_data : DataFrame
             Subset data from :meth:`VectorPlotter.iter_data` with
             ``from_comp_data=True``.
-        threshold : float
-            Threshold used to convert probabilities into predicted labels when
-            ``allow_probs=True``.
-        allow_probs : bool
-            If True, interpret ``y`` as probabilities in ``[0, 1]`` and threshold
-            into predicted labels. Requires binary classification.
-        labels : array-like, optional
-            Label ordering forwarded to scikit-learn. When ``allow_probs=True``,
-            this must be length 2 and is used to define the negative/positive class.
 
         Returns
         -------
         y_true : ndarray of shape (n_samples,)
-        y_score or y_pred : ndarray of shape (n_samples,)
+        y_score : ndarray of shape (n_samples,)
+            Only the order of the scores counts, so they need no fixed range.
         weights : ndarray or None
+
+        Raises
+        ------
+        ValueError
+            If a value is not a finite number, a weight is negative, or ``x``
+            does not hold two classes.
         """
         # Extract the data points from this sub set
         # compute PR curve: y_true (x_col), y_score (y_col)
@@ -533,14 +555,13 @@ class _AucPlotter(VectorPlotter):
             return None, None, None
 
         try:
-            # Coerce true labels to integers array (0/1 for binary classification)
-            y_true = np.asarray(sub["x"], dtype=int)  # .astype(int)
+            labels = np.asarray(sub["x"], dtype=float)
         except Exception as e:  # pragma: no cover
             raise ValueError(f"Cannot convert x to integer labels: {e}") from e
 
         # Scores must be float
         try:
-            y_in = np.asarray(sub["y"], dtype=float)  # .astype(float)
+            y_score = np.asarray(sub["y"], dtype=float)  # .astype(float)
         except Exception as e:  # pragma: no cover
             raise ValueError(f"Cannot convert y to float scores: {e}") from e
 
@@ -553,35 +574,18 @@ class _AucPlotter(VectorPlotter):
             if not np.isfinite(weights).all():
                 raise ValueError("weights contains NaN or infinite values.")
 
-        if np.issubdtype(y_true.dtype, np.number) and not np.isfinite(y_true).all():
+        if not np.isfinite(labels).all():
             raise ValueError("x contains NaN or infinite values.")
-        if np.issubdtype(y_in.dtype, np.number) and not np.isfinite(y_in).all():
+        if not np.isfinite(y_score).all():
             raise ValueError("y contains NaN or infinite values.")
 
-        if allow_probs:
-            y_score = np.asarray(y_in, dtype=float)
-            if np.any((y_score < 0) | (y_score > 1)):
-                raise ValueError("y must be within [0, 1] when allow_probs=True.")
+        # Count before the cut to integers: scores that are given as x by mistake
+        # can shrink to two classes there.
+        n_classes = len(np.unique(labels))
+        if n_classes != 2:  # noqa: PLR2004
+            raise ValueError(f"x must hold two classes, 0 and 1; got {n_classes}.")
 
-            classes = unique_labels(y_true) if labels is None else np.asarray(labels)
-
-            if len(classes) != 2:  # noqa: PLR2004
-                raise ValueError(
-                    "allow_probs=True requires binary classification (2 unique labels)."  # noqa: E501
-                )
-
-            neg_label, pos_label = classes[0], classes[1]
-            y_pred = np.where(y_score > threshold, pos_label, neg_label)
-        else:
-            # Interpret y as predicted labels
-            y_pred = y_in
-
-        if weights is None:
-            check_consistent_length(y_true, y_pred)
-        else:
-            check_consistent_length(y_true, y_pred, weights)
-
-        return y_true, y_score, weights
+        return labels.astype(int), y_score, weights
 
     @staticmethod
     def _weighted_positive_rate(
@@ -628,135 +632,6 @@ class _AucPlotter(VectorPlotter):
             raise ValueError("y_true or y_score contains NaN or inf values.")
 
         return y_true, y_score, sample_weight
-
-    def assert_binary_compat(  # noqa: PLR0912
-        self,
-        y_true,
-        y_score=None,
-        y_pred=None,
-        threshold=0.5,
-        allow_probs=True,
-    ):
-        """
-        Validate compatibility of y_true, y_score, and y_pred for binary classification input consistency.
-
-        Supports:
-            - (y_true, y_pred)
-            - (y_true, y_score) → auto-derives y_pred from y_score if needed.
-
-        Ensures:
-            • same length and shape
-            • no NaN / inf values
-            • binary {0,1} targets
-            • valid [0,1] probability ranges when allow_probs=True
-            • consistent return of (y_true, y_score, y_pred)
-
-        Parameters
-        ----------
-        y_true : array-like of shape (n_samples,)
-            True binary target values {0, 1}.
-
-        y_score : array-like of shape (n_samples,), optional
-            Predicted scores or probabilities. Used if `y_pred` is not given.
-
-        y_pred : array-like of shape (n_samples,), optional
-            Predicted binary labels {0, 1}. If not provided, will be derived from
-            `y_score` using `threshold`.
-
-        threshold : float, default=0.5
-            Threshold used to convert `y_score` to binary labels when `y_pred` is None.
-
-        allow_probs : bool, default=False
-            Whether `y_score` can contain probabilities in [0, 1].
-            When True, `y_pred` is derived as (y_score > threshold) like :py:func:`numpy.argmax`.
-
-        Returns
-        -------
-        tuple of ndarray of shape (n_samples,)
-            (y_true, y_score, y_pred)
-
-            • `y_score` may be None if not provided.
-            • `y_pred` is always returned and guaranteed strictly binary {0, 1}.
-
-        Raises
-        ------
-        ValueError
-            If input arrays are incompatible, contain NaN/inf, or non-binary values.
-
-        Examples
-        --------
-        >>> assert_binary_compat([0, 1, 0], [0.1, 0.9, 0.3])  # auto thresholds
-        >>> assert_binary_compat([0, 1, 0], y_pred=[0, 1, 0])  # direct
-        >>> assert_binary_compat([0, 1, 0], [0.1, 0.9, 0.3], allow_probs=True)
-        """
-        # --- Input normalization ---
-        # Convert if provided (keeps None otherwise)
-        y_true = np.asarray(y_true).ravel()
-        y_score = np.asarray(y_score).ravel() if y_score is not None else None
-        y_pred = np.asarray(y_pred).ravel() if y_pred is not None else None
-
-        # --- Normalize and validate inputs ---
-        y_true = check_array(y_true, ensure_2d=False, dtype=int)
-        y_score = (
-            check_array(y_score, ensure_2d=False, dtype=float)
-            if y_score is not None
-            else None
-        )
-        y_pred = (
-            check_array(y_pred, ensure_2d=False, dtype=int)
-            if y_pred is not None
-            else None
-        )
-
-        # --- Validate presence/combination ---
-        if y_score is None and y_pred is None:
-            raise ValueError(
-                "Either y_score or y_pred must be provided (not both None)."
-            )
-        if y_score is not None and y_pred is not None:
-            raise ValueError("Provide only one of y_score or y_pred, not both.")
-
-        # --- Auto-Derive y_pred if y_score is given ---
-        if y_score is not None:
-            if allow_probs:
-                if not ((y_score >= 0) & (y_score <= 1)).all():
-                    raise ValueError(
-                        "y_score must be within [0, 1] when allow_probs=True"
-                    )
-                y_pred = np.asarray(y_score > threshold, dtype=int)  # .astype(int)
-            else:
-                unique_score = np.unique(y_score)
-                if not np.isin(unique_score, [0, 1]).all():
-                    raise ValueError(
-                        f"y_score must be binary when allow_probs=False; got unique values {unique_score}"
-                    )
-                y_pred = np.asarray(y_score, dtype=int)  # .astype(int)
-
-        # --- Validate binary y_true ---
-        unique_true = np.unique(y_true)
-        if not np.isin(unique_true, [0, 1]).all():
-            raise ValueError(f"y_true must be binary; got unique values: {unique_true}")
-
-        # --- Validate binary y_pred ---
-        unique_pred = np.unique(y_pred)
-        if not np.isin(unique_pred, [0, 1]).all():
-            raise ValueError(f"y_pred must be binary; got unique values: {unique_pred}")
-
-        # --- Length consistency ---
-        check_consistent_length(y_true, y_pred)
-
-        # --- NaN / Inf checks (faster in one call) ---
-        # assert np.isfinite(y_true).all(), "y_true contains NaN or inf"  # noqa: S101
-        if not (np.isfinite(y_true).all() and np.isfinite(y_pred).all()):
-            raise ValueError("y_true or y_pred contains NaN or inf values")
-
-        # --- Sanity & consistency checks ---
-        n_true, n_pred = len(y_true), len(y_pred)
-        if n_true != n_pred:
-            raise ValueError(f"Length mismatch: y_true={n_true}, y_pred={n_pred}")
-
-        # --- Return consistent tuple ---
-        return y_true, y_score, y_pred
 
     @staticmethod
     def _compute_pr(
@@ -1054,6 +929,12 @@ class _AucPlotter(VectorPlotter):
         # Save artist and label (include AUC if legend requested)
         # artists, labels = [], []
 
+        try:
+            self._keep_scores_as_given()
+        except ValueError as e:
+            warnings.warn(f"No curve is drawn: {e}", UserWarning, stacklevel=3)
+            return
+
         # Iterate through subsets (handles hue + facets if used)
         for sub_vars, sub_data in self.iter_data("hue", from_comp_data=True):
             if sub_data.empty:
@@ -1101,12 +982,7 @@ class _AucPlotter(VectorPlotter):
                     stacklevel=2,
                 )
                 continue
-            y_true, y_score, _ = self.assert_binary_compat(
-                y_true,
-                y_score,
-                # threshold=threshold,
-                # allow_probs=allow_probs,
-            )
+            y_true, y_score, _sw = self._validate_curve_inputs(y_true, y_score, _sw)
             # binary vs multiclass detection
             # classes = unique_labels(y_true, y_pred)  # both sorted
             classes = np.unique(y_true)

@@ -90,6 +90,20 @@ Use the template field `status` with one of:
 - `promoted` — implementation is verified and any required Towncrier fragment
   has been created.
 
+### A decision first
+
+Can nobody begin before the maintainer has decided something? Then the front
+matter says it in one short question, of up to 160 characters:
+
+```yaml
+decision: "Does a broken subtitle file end with an error, or only with a warning as today?"
+```
+
+`next_challenges.py` lists such a note with its question and gives it to
+nobody. When the maintainer has answered, the pull request that solves the
+note takes the line away and writes the answer under *Expected behavior*. A
+choice that can wait for the plan of the pull request needs no such line.
+
 This directory is not intended to become a permanent historical log.
 
 After a fix is implemented and verified:

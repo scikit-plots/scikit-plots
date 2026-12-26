@@ -2,7 +2,7 @@
 
 `scripts/many_chats.py` builds one text for each chat from the parts below: `start`, the part of the job,
 `answer` where it asks for one, and `rules`. Some parts stand inside others: `load`, `since`, `rest`, `open`,
-`push` and `outside`.
+`history`, `push` and `outside`.
 A part that ends with `-file` takes the place of its namesake in a file for a chat that cannot load the
 repository; what the file holds comes below its text. The program fills in the words in braces. Change the
 wording here and nowhere else; a word in braces that the program does not know is refused.
@@ -63,7 +63,8 @@ Their answers are on the pull request, in the comments of {members}.
 ## load
 
 Did you work on this change yourself? Then say so and stop: somebody else has to look at
-   it. If not, load it, and look at the change:
+   it. If not, load it, and look at the change.
+   {history}
    git fetch origin {base} {commit} && git checkout --detach {commit}
    git diff origin/{base}...HEAD
    You cannot run commands? Ask me for {url}/pull/{number}.diff as a file, and say in your
@@ -114,10 +115,10 @@ It needs a repair: {why}
    {no}
    Its second line: Tried by <your model>, an AI (chat {chat}). No human has checked this.
 3. {push}
-4. Did another chat make this change? Then add this line to the description of the pull request,
-   below "Made by:" ("Chat:" in an older one):
+4. Does no line `Made by:` or `Repaired by:` of the description name you yet? Then add this line to
+   it, exactly as it is here, below the one that says who made the change:
    Repaired by: {chat}
-   Such a line is there already? Add your name to it. Who repairs a change does not check it.
+   Who repairs a change does not check it.
 
 ## finish
 
@@ -129,8 +130,10 @@ Your job: finish the draft pull request #{number}. A chat began it and stopped.
 3. Show me in a few sentences and one picture what is still missing, and wait for my yes.
 4. Finish it, with a test that fails before and passes after. Nothing else.
 5. {push}
-6. Add your name to the line "Made by:" in the description ("Chat:" in an older one). When
-   everything passes, mark the pull request as ready, and say what you did not try. You are an
+6. Does no line `Made by:` or `Repaired by:` of the description name you yet? Then add this line at
+   its beginning, exactly as it is here:
+   Made by: {chat}
+   When everything passes, mark the pull request as ready, and say what you did not try. You are an
    AI (chat {chat}): say that too.
 
 ## rest
@@ -140,8 +143,16 @@ Your job: finish the draft pull request #{number}. A chat began it and stopped.
 
 ## open
 
-Take its newest version:
+Take its newest version.
+   {history}
    git fetch origin {base} {commit} && git checkout -B pull-{number} {commit}
+
+## history
+
+Does `git rev-parse --is-shallow-repository` say true? Then your clone has no history, and the
+   next commands need it. Run this first:
+   git fetch --unshallow origin
+   Then, and also when it says false:
 
 ## open-file
 
@@ -153,8 +164,13 @@ Below this text is what the pull request says, what was said about it, and the w
 Take in the newest {base} with a merge, not with a rebase, and run all tests again. Push once, at
    the end, and never with force: others may have built on this branch.
    git fetch origin {base} && git merge --no-edit origin/{base}
+   Before you push: is {url}/pull/{number} still open? Its branch can stay after a merge. Then the
+   push works, and nobody sees your work. Is it merged or closed? Do not push: stop, and tell me.
    git push {remote} HEAD:{branch}
    Is it refused? Then somebody else has pushed, or you may not push there: stop, and tell me.
+   After the push, look again: is it still open, and does it show your commit? If not, tell me.
+   This names the commit that it shows:
+   git ls-remote origin refs/pull/{number}/head
    You cannot push at all? Give me your change as a patch file.
 
 ## push-file

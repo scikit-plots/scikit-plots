@@ -124,13 +124,13 @@
    "id": "library.not-kept",
    "title": "The browser is full: a reading status that was not kept is not shown as chosen",
    "kind": "failure",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md",
    "steps": [
     "open | learn home",
     "no-room | learn",
     "open | a topic",
     "choose | css: [data-reading] | Completed",
-    "holds | css: [data-reading] | Unread"
+    "holds | css: [data-reading] | Unread",
+    "reachable | css: .learn-overview-actions .learn-said.learn-problem"
    ]
   }
  ]

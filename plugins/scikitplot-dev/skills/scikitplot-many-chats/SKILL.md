@@ -61,6 +61,7 @@ What to say when `look` shows one of these:
 | you decide | `1471: repair it`, `1471: it is fine`, or `1471: claude-4 looks again` |
 | a draft by claude-1 | nothing: it is finished there. Has that chat stopped? `claude-3 finishes 1472` |
 | its text does not say which chat made it | `1471 is by claude-1`, or `1471 is by me` |
+| a line about who worked on it cannot be read | `look 1471` shows the line: correct it on GitHub |
 | a test on GitHub has to run again | press "Re-run" on GitHub, or merge without it: that is up to you |
 
 The person says yes to every plan and merges. No chat merges.
@@ -126,8 +127,13 @@ Get the newest main branch first, and run the program from there.
   skill, are no quiet words: they get all four.
 - **Nobody checks itself.** The text of a pull request says `Made by: NAME`, and `Repaired by: NAME` when
   another chat repaired it. NAME is the name under which a chat got its job. It got none? Then it is the AI and
-  the number of its own pull request, such as `Claude-1482`. In older pull requests one line, `Chat: NAME, NAME`,
-  says both. That such a chat finds nothing does not count; what it finds does.
+  the number of its own first pull request, such as `Claude-1482`, never the number of the one that it repairs. It
+  has none? Then it asks the person for a name. In older pull requests one line, `Chat: NAME, NAME`, says both.
+  That such a chat finds nothing does not count; what it finds does. When one of these lines cannot be read, it
+  could name somebody, so the merge rules are not met until it is changed. A name with a dash, as `gemini-1`, also
+  counts behind these words in the same line in another form, such as `Repaired-by`, or in a sentence. It then
+  says only who may not check. So a chat that only checked stands before these words, never behind them: "found by
+  gemini-1, repaired by claude-2".
 - **No fault gets lost.** That another chat saw nothing does not remove it. It goes away when somebody who
   knew it has looked at a repaired version, when it was decided, or when its own answer is changed. So an
   answer that comes late still counts, and asks for another look.
@@ -141,7 +147,8 @@ Get the newest main branch first, and run the program from there.
   to a place with the same three lines before and behind it.
 - **Two rounds.** Checked, repaired, looked at again. After that the person decides whether it goes on.
 - **Tests.** Only the newest run of a test counts. One that was cancelled has not passed, and where none has run,
-  nothing has passed.
+  nothing has passed. One that failed and was then skipped by a later run is no repair: perhaps a label allows
+  it. `look` names it, and the person decides: merge, or run it again. There is nothing to write for that.
 - **One truth.** The time and the settings come from GitHub, so it does not matter on which computer or in which
   folder the program runs, and a change cannot weaken its own check with a setting. With the program itself it
   could: never run it from the branch of a pull request.
@@ -150,7 +157,9 @@ Get the newest main branch first, and run the program from there.
   stranger's branch: its code would run where a key may be. It holds no task either. `look` says when it wants
   to solve one; do you want to take it, then take the label off the issue.
 - **Pushes.** A chat pushes only where its text says, which can be a member's own fork, and never with force. So
-  no commit gets lost, also on a branch on which others build. Where it may not push, or cannot, it gives a patch.
+  no commit gets lost, also on a branch on which others build. It looks before and after whether the pull request
+  is still open: a branch can stay after the merge, and nobody would see what is pushed there. Where it may not
+  push, or cannot, it gives a patch.
 
 ## 4. In your own repository
 

@@ -3,6 +3,7 @@ title: "corpus: a malformed subtitle file gives warnings, not a clear error"
 status: open
 kind: "other"
 area: "scikitplot/corpus"
+decision: "Does a broken subtitle file end with an error, or only with a warning as today?"
 discovered_during: "Capability review against current practice, gap probed on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot.corpus"

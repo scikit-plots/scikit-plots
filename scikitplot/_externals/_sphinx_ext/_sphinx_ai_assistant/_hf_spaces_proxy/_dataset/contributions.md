@@ -353,6 +353,7 @@ same tab/session authority.
 | Check status | Look up the persisted provider review ID directly. Never opens a review; `reviewStatus` is `not-open` when there is none and `unknown` when the provider does not answer | No queue scan in the normal path |
 | A change was not confirmed (503), then **Update existing review** | Write the text that came now, also when it is the one from before: the change may have arrived | Same PR/MR, latest commit is authoritative |
 | Withdraw while pending | Close/decline the same review and delete its branch. Never opens one. `deleted` only when the branch is gone, else 503 and the receipt stays | Review cannot be merged accidentally, and no branch with the text is left |
+| Withdraw after the merge | Write the withdrawal, take the file out of the canonical branch and delete the branch of the review. `withdrawn` only when all three are done, else 503 and the receipt stays | The text is in no branch of the Primary repository, whoever merged |
 | Review already merged/closed | Update fails closed | Reader must explicitly start a new follow-up review |
 
 Opening a review makes its text public, and the provider keeps the history. Only a
@@ -661,11 +662,28 @@ ELIGIBLE
 WITHDRAWING
   |
   v
-withdrawal tombstone + best-effort current-view removal
+withdrawal tombstone, then the file leaves the canonical branch,
+then the branch of the review is deleted
   |
   v
 WITHDRAWN
 ```
+
+The proxy:
+
+1. writes the withdrawal first: it keeps the text out of the training data also when
+   the next steps fail;
+2. takes the file out of the canonical branch of the Primary repository. A mirror
+   holds nothing up; `currentViewRemoval` tells what became of it;
+3. deletes the source branch of the review. Who merges in the repository itself
+   decides there whether the branch goes too, and many repositories keep it;
+4. returns `status="withdrawn"`.
+
+When the provider does not confirm one of the first three steps, the answer is HTTP
+503 and the receipt stays: the reader can withdraw again. Every step can be done once
+more. Until then **Check status** goes on with the withdrawal, and answers
+`status="withdrawal_uncertain"` while it is not finished; `eligible` would make the
+page drop the receipt.
 
 The dataset builder applies the withdrawal using the server-owned dedup key and
 excludes withdrawn content from normal training output. Versioned repository

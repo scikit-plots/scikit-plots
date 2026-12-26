@@ -584,7 +584,7 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 
 <details><summary><code>panel.lowest-lines-can-be-pressed</code> (edge) A button in the lowest lines of the conversation can be pressed</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-lowest-lines-cannot-be-pressed.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -597,6 +597,44 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 9. Turn the wheel over `#ai-assistant-panel-body` by -140 px (less than 0: up)
 10. Wait 0.6 s
 11. → the button **Copy this answer** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>panel.detailed-feedback-above-the-hint</code> (edge) Detailed feedback opens above the hint for speaking, not under it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-speak-toggle`
+8. → `.ai-assistant-panel-speak-row[data-collapsed=false]` is visible
+9. Press the button **Feedback options**
+10. Press the button **Show detailed feedback form**
+11. Wait 1.2 s
+12. → `.ai-assistant-panel-feedback-submit` is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>panel.detailed-feedback-above-the-hint-on-a-phone</code> (edge) Detailed feedback on a phone opens as far as its text field, above the hint for speaking</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-speak-toggle`
+8. → `.ai-assistant-panel-speak-row[data-collapsed=false]` is visible
+9. Press the button **Feedback options**
+10. Press the button **Show detailed feedback form**
+11. Wait 1.2 s
+12. → `.ai-assistant-panel-feedback-text` is inside the window and nothing covers it
 
 </details>
 
@@ -725,6 +763,31 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 6. Wait 9 s
 7. → 1 request(s) went to the chat service since the page was opened
 8. → `.ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']` is visible
+
+</details>
+
+<details><summary><code>panel.space-can-be-read</code> (edge) The key in the hint for speaking stands out from its ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → every text in `.ai-assistant-mic-shortcut-kbd` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>panel.space-can-be-read-in-dark</code> (edge) The key in the hint for speaking stands out from its ground, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. → every text in `.ai-assistant-mic-shortcut-kbd` stands out from its ground (contrast 4.5, large text 3)
 
 </details>
 

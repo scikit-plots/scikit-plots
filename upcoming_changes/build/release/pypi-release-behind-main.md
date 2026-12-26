@@ -3,6 +3,7 @@ title: "The latest PyPI release fails to import scikitplot.corpus on a clean ins
 status: open
 kind: "packaging"
 area: "build/release"
+decision: "May a new release be made from main now?"
 discovered_during: "Real-data testing with the latest published release (2026-11-23)"
 release_note: "not-required"
 towncrier_section: "unknown"

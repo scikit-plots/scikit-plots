@@ -87,6 +87,7 @@ Three classes give the same curves as before. The wrong numbers on the axes of t
 
 - One column of probabilities; words or `True`/`False` as labels; two models in one plot
 - `to_plot_class_index` 0, 1 and `None`; `class_index=2` with three classes (also empty today)
+- The names: with `class_index=2`, `class_names` and `to_plot_class_index=None` the curve has the name of the first class today. `_curve_names.py` makes the names for `plot_roc` and `plot_precision_recall`
 - `pos_label=0`: with only two columns added, this curve is still upside down
 - Two classes but three columns of probabilities: nothing is drawn today, and with only two columns added a wrong curve would be drawn; a clear `ValueError` is better
 
