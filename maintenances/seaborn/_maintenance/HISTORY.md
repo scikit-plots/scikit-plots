@@ -19,3 +19,10 @@
 - New `tests/test__vendored_fallback.py` blocks `import seaborn` in a child process: plotters draw, FacetGrid/lmplot work, no absolute import remains.
 
 2026-12-06: PR 1121 re-ran `make seaborn` with the fixed v2 rewriter: `external/appdirs.py` has its module docstring as `__doc__` again (the future import had been placed above it), and fourteen modules gained a blank line between docstring and future import. Tree hash changed; `make seaborn` reproduces it.
+
+## 2026-12-26 - aucplot takes any finite score (SBN-AUC-001)
+
+- `_prepare_subset` no longer asks for scores from 0 to 1, and the copy of `assert_binary_compat` in `_auc.py` is gone; `_validate_curve_inputs`, which was there unused, does the rest. `evalplot` keeps its check, because it needs a threshold.
+- `_keep_scores_as_given` puts the scores of the user into `comp_data`. Without it, text, dates and a log y axis would have given a wrong curve where there was none before.
+- Two classes are counted before the labels are cut to integers, so swapped `x` and `y` are noticed also when the highest probability is 1.
+- Unchanged: rows with a missing or infinite score are left out without a word. Mutations 22/22.

@@ -3,7 +3,7 @@ $ python -m pytest -q maintenances/seaborn/_maintenance/tests
 platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
 rootdir: /home/claude/scikit-plots
 configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml, setup.cfg!)
-plugins: anyio-4.15.1, platformdirs-4.13.5, hypothesis-6.170.28
+plugins: platformdirs-4.13.5, anyio-4.15.1
 collected 35 items
 
 maintenances/seaborn/_maintenance/tests/test_contract.py::test_live_maintenance_passes PASSED [  2%]
@@ -45,7 +45,7 @@ maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_main_compare_e
 INFO     probe_plots:probe_plots.py:210 changed: x
 PASSED                                                                   [100%]
 
-============================== 35 passed in 4.76s ==============================
+============================== 35 passed in 4.18s ==============================
 
 $ python maintenances/seaborn/_maintenance/check_trackers.py
 maintenance: PASS
