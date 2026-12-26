@@ -719,6 +719,149 @@ class TestGoogleLogFormatter:
         # Fallback: concatenation of payload values → still contains message
         assert "fallback_test" in result
 
+    # format - the error and the call stack ------------------------------------
+
+    @staticmethod
+    def _log(write, *formatters):
+        """Give ``write`` a logger, return what each formatter wrote."""
+        logger = _stdlib.Logger("test")
+        streams = []
+        for formatter in formatters:
+            streams.append(StringIO())
+            handler = _stdlib.StreamHandler(streams[-1])
+            handler.setFormatter(formatter)
+            logger.addHandler(handler)
+        write(logger)
+        return [stream.getvalue() for stream in streams]
+
+    @staticmethod
+    def _fields(backend, out):
+        """Read the fields of a record back from the json or the pprint form."""
+        import ast
+        import json
+
+        return json.loads(out) if backend == "json" else ast.literal_eval(out)
+
+    @pytest.mark.parametrize("backend", ["text", "json", "pprint"])
+    def test_format_writes_the_error_and_its_line(self, backend):
+        lines = []
+
+        def write(logger):
+            try:
+                {}["price"]
+            except KeyError as exc:
+                lines.append(exc.__traceback__.tb_lineno)
+                logger.exception("the plot could not be made")
+
+        (out,) = self._log(write, splog.GoogleLogFormatter(backend=backend))
+        if backend != "text":
+            fields = self._fields(backend, out)
+            assert fields["message"] == "the plot could not be made"
+            assert "stack_info" not in fields
+            out = fields["exc_text"]
+        assert "KeyError: 'price'" in out
+        assert f'test__logging.py", line {lines[0]}, in write' in out
+
+    @pytest.mark.parametrize("backend", ["json", "pprint"])
+    def test_format_writes_the_call_stack(self, backend):
+        def write(logger):
+            logger.error("m", stack_info=True)
+
+        (out,) = self._log(write, splog.GoogleLogFormatter(backend=backend))
+        fields = self._fields(backend, out)
+        assert fields["stack_info"].startswith("Stack (most recent call last):")
+        assert "in write" in fields["stack_info"]
+        assert "exc_text" not in fields
+
+    @pytest.mark.parametrize("message", ["m", "ends with a new line\n"])
+    @pytest.mark.parametrize("case", ["error", "cause", "stack", "both", "outside"])
+    def test_format_text_goes_on_as_python_does(self, case, message):
+        """Behind the prefix stands what ``logging.Formatter`` writes."""
+
+        def write(logger):
+            if case == "stack":
+                logger.error(message, stack_info=True)
+            elif case == "outside":
+                logger.exception(message)
+            else:
+                try:
+                    try:
+                        {}["price"]
+                    except KeyError as exc:
+                        if case == "cause":
+                            raise ValueError("bad table") from exc
+                        raise
+                except (KeyError, ValueError):
+                    logger.exception(message, stack_info=case == "both")
+
+        out, python = self._log(write, splog.GoogleLogFormatter(), _stdlib.Formatter())
+        assert out.partition("] ")[2] == python
+        expected = {
+            "error": ["KeyError: 'price'"],
+            "cause": ["KeyError: 'price'", "direct cause", "ValueError: bad table"],
+            "stack": ["Stack (most recent call last):"],
+            "both": ["KeyError: 'price'", "Stack (most recent call last):"],
+            "outside": ["NoneType: None"],
+        }[case]
+        places = [out.find(words) for words in expected]
+        assert -1 not in places
+        assert places == sorted(places)
+
+    def test_format_makes_the_text_of_the_error_once(self):
+        made = []
+
+        class Counting(splog.GoogleLogFormatter):
+            def formatException(self, ei):  # noqa: N802
+                made.append(ei)
+                return super().formatException(ei)
+
+        def write(logger):
+            try:
+                {}["price"]
+            except KeyError:
+                logger.exception("m")
+
+        outs = self._log(write, Counting(), Counting(backend="json"))
+        assert len(made) == 1
+        assert all("KeyError: 'price'" in out for out in outs)
+
+    def test_format_without_an_error_has_no_new_field(self):
+        def write(logger):
+            logger.error("m")
+
+        text, *others = self._log(
+            write,
+            *(splog.GoogleLogFormatter(backend=b) for b in ("text", "json", "pprint")),
+        )
+        assert text.endswith("] m\n")
+        assert text.count("\n") == 1
+        names = "asctime levelname name thread filename lineno funcName message"
+        for backend, out in zip(("json", "pprint"), others):
+            assert set(self._fields(backend, out)) == set(names.split())
+
+    def test_format_fallback_keeps_the_error(self, monkeypatch):
+        import json
+
+        def write(logger):
+            try:
+                {}["price"]
+            except KeyError:
+                logger.exception("m")
+
+        monkeypatch.setattr(json, "dumps", MagicMock(side_effect=RuntimeError))
+        (out,) = self._log(write, splog.GoogleLogFormatter(backend="json"))
+        assert "] m\nTraceback (most recent call last):\n" in out
+        assert out.endswith("KeyError: 'price'\n")
+
+    def test_the_package_logger_writes_the_error(self):
+        stream = StringIO()
+        splog.get_logger().handlers[0].setStream(stream)
+        try:
+            {}["price"]
+        except KeyError:
+            splog.exception("the plot could not be made")
+        assert "KeyError: 'price'" in stream.getvalue()
+
 
 # ===========================================================================
 # 10. _make_default_formatter
