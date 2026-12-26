@@ -181,39 +181,71 @@ def test_no_answer_is_dropped_without_a_word():
     "Chat: a-1\nChat: b.",
     "Made by: a-1, b", "Made by: a-1\nRepaired by: b", "Repaired by: B (Gemini 3)\n\nMade by: A-1", "made by:a-1\nrepaired by:b",
     "**Made by:** a-1\n**Repaired by:** b", "- **Made by**: `a-1`\n- **Repaired by**: `b`",
-    "Made by: a-1\nRepaired by: b\nRepaired by: a-1, b",
+    "Made by: a-1\nRepaired by: b\nRepaired by: a-1, b", "Made by:\ta-1\nRepaired by:\xa0b\t", "Made by: a-1 (claude-opus-5), b",
     # an older pull request that is repaired now
     "Chat: a-1\nRepaired by: b", "Chat: a-1\nMade by: b",
-    # as git writes such lines, as people type them, and as lists and headings look
-    *(f"Made by: a-1\n{line}" for line in (
-        "Repaired-by: b", "Repaired  by: b", "Repaired_by : b", "Repairedby: b", "Repaired by:\tb", "Repaired\xa0by:\xa0b",
-        "  - Repaired by: b", "\t* Repaired by: b", "+ Repaired by: b", "2. Repaired by: b", "### Repaired by: b",
-        "**Repaired** by: b", "REPA\u0130RED BY: b", "repa\u0131red by: b")),
-    "Made-by: a-1\n    - chat : b",
 ])
 def test_the_line_that_names_the_makers_can_be_written_in_many_ways(line):
-    assert mc["makers"](pull(body=f"text\n{line}\nmore")) == {"a-1", "b"}
+    one = pull(body=f"text\n{line}\nmore", comments=BOTH)
+    assert mc["makers"](one) == {"a-1", "b"} and stand(one)["now"] == "**can be merged**"
 
 
 @pytest.mark.parametrize("line", [
-    "We had a chat: a-1", "> Chat: a-1", "Chat:", "Chat: Claude Opus", "Chat: a-1 and b", "Chat: a-1\nChat: see above",
-    "It was made by: a-1", "> Made by: a-1", "Made by:", "Made by: Claude Opus", "Made by a-1",
-    "Repaired by: b", "Made by: a-1\nRepaired by:", "Made by: a-1\nRepaired by: b and c", "Made by:\nRepaired by: b",
-    # a line that names somebody in another way is not dropped, or b could check its own repair
+    "Repaired-by: b-2", "Repaired  by: b-2", "Repaired_by : b-2", "Repairedby: b-2", "Repaired by b-2", "Repaired by - b-2",
+    "  - Repaired by: b-2", "\t* Repaired by: b-2", "2. Repaired by: b-2", "### Repaired by: b-2", "**Repaired** by: b-2",
+    "- [x] Repaired by: b-2", "| Repaired by | b-2 |", "<b>Repaired by:</b> b-2", "> Repaired by: b-2", "REPA\u0130RED BY B-2",
+    "repa\u0131red by b-2", "Claims: none. Repaired by: b-2", "Also repaired by: b-2", "It was hard, and repaired by B-2: see below",
+    "Made by: a-1 (repaired by b-2)", "Made-by: b-2",
+])
+def test_who_repaired_it_cannot_check_it_in_whatever_form_that_is_written(line):
+    """Found by checking: gemini-1 checked its own repair, because it wrote "Repaired-by:" as git does."""
+    one = pull(files=WORDS, body=f"Made by: a-1\n{line}", comments=[say("b-2", "read", 0)])
+    assert mc["makers"](one) == {"a-1", "b-2"} and stand(one)["now"] == "needs a check"
+    assert give(facts(one), "b-2", "x")[1] == {"b-2": None, "x": "check:7:read"}
+
+
+def test_every_name_behind_the_words_counts():
+    assert mc["makers"](pull(body="Repaired by gemini-1 and claude-read-2, not by x\nand d-4")) == {"gemini-1", "claude-read-2"}
+
+
+@pytest.mark.parametrize("line", [
+    "We had a chat: a-1", "> Chat: a-1", "", "Chat of nobody", "## Chat: a-1", '  "chat": true', "It was made by: a-1", "> Made by: a-1",
+    "Made by a-1", "Made-by: a-1", "Repaired by: b", "REPA\u0130RED BY: b", "repa\u0131red by: b"])
+def test_only_a_line_in_the_right_form_says_who_made_it(line):
+    """Who is missing could check its own change, so without this line nothing can be merged."""
+    one = pull(body=f"text\n{line}\nmore", comments=BOTH)
+    assert stand(one)["now"] == "checked; its text does not say which chat made it" and not stand(one)["merge"]
+
+
+@pytest.mark.parametrize("line", [
+    "Chat:", "Chat: Claude Opus", "Chat: a-1 and b", "Chat: a-1\nChat: see above", "Made by:", "Made by: Claude Opus",
     *(f"Made by: a-1\n{line}" for line in (
-        "Repaired by b", "Repaired by - b", "Repaired by b: it was hard", "**Repaired by** b", "- `Repaired by:` is a new line",
-        "Repaired by: <your name>", "Repaired by: @b", "Made by b")),
-    "Made by hand", "REPA\u0130RED BY: b", "repa\u0131red by: b"])
-def test_makers_are_known_only_when_every_name_is(line):
-    """Half of the makers is as bad as none: the other half could check its own change."""
-    assert mc["makers"](pull(body=f"text\n{line}\nmore")) == set()
+        "Repaired by:", "Repaired by: b and c", "- `Repaired by:` is a new line", "Repaired by: <your name>", "Repaired by: @b")),
+])
+def test_a_line_that_cannot_be_read_stops_the_merge_and_takes_nothing_away(line):
+    """Half of the makers is as bad as none, because the other half could check its own change. But who is named stays known."""
+    one = pull(body=f"text\n{line}\nmore", comments=BOTH)
+    assert stand(one)["now"] == "checked; a line about who worked on it cannot be read" and not stand(one)["merge"]
+    assert mc["makers"](one) == ({"a-1"} if "Made by: a-1" in line or "Chat: a-1\n" in line else set())
 
 
 @pytest.mark.parametrize("line", [
-    "It was repaired by: b", "> Repaired by: b", "| Repaired by: | b |", "Chat with b", "Chats: b", "Made bytes: b", "Repaired bye: b",
-    "Unmade by: b", "The line\nof b"])
-def test_a_line_that_does_not_begin_with_the_words_says_nothing_about_the_makers(line):
-    assert mc["makers"](pull(body=f"Made by: a-1\n{line}")) == {"a-1"}
+    "Repaired by keeping the sign of the weight.", "Made by hand", "It cannot be made by a reader.", "2 known (repaired by #1369)",
+    "Made of a-2", "The repair is in b-2"])
+def test_a_sentence_that_names_no_chat_changes_nothing(line):
+    one = pull(body=f"Made by: a-1\n{line}", comments=BOTH)
+    assert mc["makers"](one) == {"a-1"} and stand(one)["now"] == "**can be merged**"
+
+
+@pytest.mark.parametrize("line", ["Repaired by keeping the sign.", "- `Repaired by:` is a new line", "Repaired by: b and c"])
+def test_no_sentence_takes_a_draft_away_from_its_chat(line):
+    """Found by checking: with one such sentence the chat got another job, and a second one was sent to its branch."""
+    log = {"a-1": {"job": "task:#5", "since": NOW}}
+    data = facts(pull(draft=True, body=f"Made by: a-1\nClaims: #5\n{line}"), log=log,
+                 issues=[{"id": "#5", "member": True}, {"id": "#6", "member": True}])
+    assert mc["alive"](data) == log and give(data, "a-1")[1] == {"a-1": "task:#5"}
+    with pytest.raises(ValueError, match="being built by a-1"):
+        give(data, "c=finish:7")
 
 
 @pytest.mark.parametrize("line", [
@@ -381,9 +413,7 @@ NO = say("claude-1", "read", "no")
      "needs a check"),
     (pull(body="Made by: claude-1\nRepaired by: person", comments=BOTH), [], "**can be merged**"),
     (pull(body="Repaired by: z", comments=BOTH), [], "checked; its text does not say which chat made it"),
-    (pull(body="Made by: claude-1\nRepaired by x", comments=[say("x", "read", 0), BOTH[1]]), [],
-     "checked; a line about who worked on it cannot be read"),
-    (pull(body="Made by: claude-1\nRepaired-by: x", comments=[say("x", "read", 0), BOTH[1]]), ["check:7:read"], "needs a check"),
+    (pull(draft=True, body="Made by: b\nRepaired by: c and d"), [], "a draft by b; a line about who worked on it cannot be read"),
     # who repaired it does not look again at its own repair
     (pull(content=V2, body="Made by: Claude-1482\nRepaired by: Claude-1490", comments=[
         say("x", "read", 1), say("y", "break", 0), say("claude-1490", "again", 0, content=V2)]), ["again:7"], "needs a second look"),
@@ -456,8 +486,8 @@ def test_the_page_shows_who_has_a_question_and_what_was_answered():
     (pull(comments=BOTH, draft=True), {"it is no draft": "its chat finishes it"}),
     (pull(comments=BOTH, body="Chat of nobody"), {"it says which chat made it": "add a line such as 'Made by: claude-1'"}),
     (pull(comments=BOTH, body="Made by: claude-1\n- `Repaired by:` is <b>new</b> | see #5"), {
-        "it says which chat made it": "write this line like 'Made by: claude-1' or 'Repaired by: claude-2, gemini-1':"
-                                      " - Repaired by: is b new /b see 5"}),
+        "it says which chat made it": "write this line like 'Made by: claude-1' or 'Repaired by: claude-2, gemini-1', and when"
+                                      " it names nobody, begin it with another word: - Repaired by: is b new /b see 5"}),
 ])
 def test_the_merge_rules_say_what_is_missing(one, missing):
     rules = stand(one)["rules"]

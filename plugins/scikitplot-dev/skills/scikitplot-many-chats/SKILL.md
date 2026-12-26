@@ -129,8 +129,9 @@ Get the newest main branch first, and run the program from there.
   another chat repaired it. NAME is the name under which a chat got its job. It got none? Then it is the AI and
   the number of its own first pull request, such as `Claude-1482`, never the number of the one that it repairs. It
   has none? Then it asks the person for a name. In older pull requests one line, `Chat: NAME, NAME`, says both.
-  That such a chat finds nothing does not count; what it finds does. Begin no other line with these words: one
-  that cannot be read could name somebody, so then nobody is known, and the merge rules are not met.
+  That such a chat finds nothing does not count; what it finds does. When one of these lines cannot be read, it
+  could name somebody, so the merge rules are not met until it is changed. A name with a dash, as `gemini-1`, also
+  counts behind these words in another form, such as `Repaired-by`, or in a sentence.
 - **No fault gets lost.** That another chat saw nothing does not remove it. It goes away when somebody who
   knew it has looked at a repaired version, when it was decided, or when its own answer is changed. So an
   answer that comes late still counts, and asks for another look.
