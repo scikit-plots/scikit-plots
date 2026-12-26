@@ -48,3 +48,21 @@ tests, so the delivered STATE, EVIDENCE and contract review were stale and
 after LV-001 and LV-002 is `54b674e0...`. Lanes re-run there: focused runtime
 and user-guide sync 41 passed, maintenance 8 passed; the runtime is unchanged
 since.
+
+## 2026-12-26 — text options, PR 1505
+
+`normalize=` and `units=` in every public distance and ranking function, and in
+`corpus.make_levenshtein_ranker` (LV-003). Before, two texts that look the same
+had a distance: "cafe" with a joined and with a separate accent were 2 apart, on
+every backend.
+
+- Two examples of the user guide used `key=` to ignore case. `key=` never
+  reaches the query, so `rank("SCIKIT PLOTS", ["scikit plots", ...],
+  key=str.casefold)` gave a similarity of 0.08. Both are corrected, with an
+  `assert`.
+- Without the options: 82,000 random comparisons, old code against new code, on
+  four backends, all equal. With them: 8,000 random pairs, all backends equal.
+- `"casefold"` checked on every code point: its joined and separate forms always
+  match. With `str.casefold` alone, 13,197 would not.
+- `regex` before 2024.7.24 splits some joined letters of five Indian scripts
+  (tried: 2022.10.31 to 2026.12.23). The user guide says so.

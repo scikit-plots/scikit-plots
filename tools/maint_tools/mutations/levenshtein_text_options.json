@@ -1,0 +1,140 @@
+{
+  "package": "levenshtein",
+  "test_paths": [
+    "tests/test_levenshtein.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "not top_level_scikitplot"
+  ],
+  "mutations": [
+    {
+      "label": "casefold alone, without decomposing first",
+      "file": "_core.py",
+      "old": "unicodedata.normalize(\"NFD\", text).casefold()",
+      "new": "text.casefold()"
+    },
+    {
+      "label": "casefold leaves the accents separate",
+      "file": "_core.py",
+      "old": "        return unicodedata.normalize(\"NFC\", text)\n",
+      "new": "        return text\n"
+    },
+    {
+      "label": "NFKC does what NFC does",
+      "file": "_core.py",
+      "old": "    return unicodedata.normalize(normalize, text)\n",
+      "new": "    return unicodedata.normalize(\"NFC\", text)\n"
+    },
+    {
+      "label": "without regex, graphemes are counted another way",
+      "file": "_core.py",
+      "old": "        raise ImportError(\n            'units=\"grapheme\" needs",
+      "new": "        return list\n        raise ImportError(\n            'units=\"grapheme\" needs"
+    },
+    {
+      "label": "the message does not say what to install",
+      "file": "_core.py",
+      "old": "install it with: pip install \"regex>=2024.7.24\"",
+      "new": "see the guide"
+    },
+    {
+      "label": "graphemes are code points",
+      "file": "_core.py",
+      "old": "regex.compile(r\"\\X\")",
+      "new": "regex.compile(r\"(?s).\")"
+    },
+    {
+      "label": "an unknown normalize passes",
+      "file": "_core.py",
+      "old": "    if normalize not in _NORMALIZE:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "an unknown units passes",
+      "file": "_core.py",
+      "old": "    if units not in _UNITS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the default prepares too",
+      "file": "_core.py",
+      "old": "    if normalize is None and units == \"codepoint\":\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "lists are taken as text",
+      "file": "_core.py",
+      "old": "        if not isinstance(value, str):\n",
+      "new": "        if isinstance(value, bytes):\n"
+    },
+    {
+      "label": "bytes are taken as text",
+      "file": "_core.py",
+      "old": "        if not isinstance(value, str):\n",
+      "new": "        if not isinstance(value, (str, bytes, bytearray)):\n"
+    },
+    {
+      "label": "distance prepares only one side",
+      "file": "_core.py",
+      "old": "        prepare(b, \"b\"),\n",
+      "new": "        b,\n"
+    },
+    {
+      "label": "the query is left as it is",
+      "file": "_core.py",
+      "old": "_as_sequence(prepare(query, \"query\"))",
+      "new": "_as_sequence(query)"
+    },
+    {
+      "label": "the choices are left as they are",
+      "file": "_core.py",
+      "old": "_as_sequence(prepare(value, f\"choices[{index}]\"))",
+      "new": "_as_sequence(value)"
+    },
+    {
+      "label": "the error does not say which choice",
+      "file": "_core.py",
+      "old": "f\"choices[{index}]\"",
+      "new": "\"a choice\""
+    },
+    {
+      "label": "key runs after normalize",
+      "file": "_core.py",
+      "old": "value = key(choice) if key is not None else choice",
+      "new": "value = key(prepare(choice, \"x\")) if key is not None else choice"
+    },
+    {
+      "label": "closest forgets normalize",
+      "file": "_core.py",
+      "old": "        score_cutoff=score_cutoff,\n        normalize=normalize,\n",
+      "new": "        score_cutoff=score_cutoff,\n"
+    },
+    {
+      "label": "closest forgets units",
+      "file": "_core.py",
+      "old": "        score_cutoff=score_cutoff,\n        normalize=normalize,\n        units=units,\n",
+      "new": "        score_cutoff=score_cutoff,\n        normalize=normalize,\n"
+    },
+    {
+      "label": "normalized_similarity forgets units",
+      "file": "_core.py",
+      "old": "        b,\n        normalize=normalize,\n        units=units,\n",
+      "new": "        b,\n        normalize=normalize,\n"
+    },
+    {
+      "label": "normalized_distance divides by the old length",
+      "file": "_core.py",
+      "old": "    denom = max(len(left), len(right))\n    if denom == 0:\n        return 0.0\n",
+      "new": "    denom = max(len(a), len(b))\n    if denom == 0:\n        return 0.0\n"
+    },
+    {
+      "label": "similarity counts from the old length",
+      "file": "_core.py",
+      "old": "    return max(len(left), len(right)) - distance(",
+      "new": "    return max(len(a), len(b)) - distance("
+    }
+  ]
+}
