@@ -13,33 +13,39 @@
  ],
  "mutations": [
   {
-   "label": "a table is asked too",
+   "label": "every table is asked too",
    "file": "scikitplot/api/_utils/validation.py",
-   "old": "    return y_probas.ndim == 1 or y_probas.shape[1] == 1\n",
-   "new": "    return True\n"
+   "old": "        or np.issubdtype(y_probas.dtype, np.integer)\n",
+   "new": "        or True\n"
+  },
+  {
+   "label": "a table of whole numbers is not asked",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        or np.issubdtype(y_probas.dtype, np.integer)\n",
+   "new": ""
   },
   {
    "label": "a table with one column is not asked",
    "file": "scikitplot/api/_utils/validation.py",
-   "old": "    return y_probas.ndim == 1 or y_probas.shape[1] == 1\n",
-   "new": "    return y_probas.ndim == 1\n"
+   "old": "        or y_probas.shape[1] == 1\n",
+   "new": ""
   },
   {
-   "label": "one column of predict is accepted",
+   "label": "the result of predict is accepted",
    "file": "scikitplot/api/_utils/validation.py",
-   "old": "    if _is_one_column(y_probas):\n        _refuse_labels(y_probas)\n",
+   "old": "    if _may_be_labels(y_probas):\n        _refuse_labels(y_probas)\n",
    "new": ""
   },
   {
    "label": "the question comes after the column was taken",
    "file": "scikitplot/api/_utils/validation.py",
-   "old": "    one_column = _is_one_column(y_probas)\n    y_probas = validate_y_probas(y_probas, class_index)\n",
-   "new": "    y_probas = validate_y_probas(y_probas, class_index)\n    one_column = _is_one_column(y_probas)\n"
+   "old": "    may_be_labels = _may_be_labels(y_probas)\n    y_probas = validate_y_probas(y_probas, class_index)\n",
+   "new": "    y_probas = validate_y_probas(y_probas, class_index)\n    may_be_labels = _may_be_labels(y_probas)\n"
   },
   {
    "label": "scaled labels are accepted",
    "file": "scikitplot/api/_utils/validation.py",
-   "old": "    if one_column:\n",
+   "old": "    if may_be_labels:\n",
    "new": "    if False:\n"
   }
  ]

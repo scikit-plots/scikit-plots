@@ -5,8 +5,12 @@ import pytest
 import re
 
 from sklearn.datasets import load_breast_cancer, load_iris
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import auc, precision_recall_curve, roc_auc_score, roc_curve
 from sklearn.model_selection import train_test_split
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.preprocessing import label_binarize
 from sklearn.tree import DecisionTreeClassifier
 
 from ....decile.kds import decile_table
@@ -544,9 +548,9 @@ CHECKED = [plot_roc, plot_precision_recall, calibration, decile_table]
 
 
 class TestTableOfOnlyZeroAndOne:
-    """A table of probabilities is accepted, one column of `predict` is not"""
+    """A table of probabilities is accepted, the result of `predict` is not"""
 
-    REFUSED = "one column with only two values.*`predict_proba`"
+    REFUSED = "holds only two values.*`predict_proba`"
 
     @pytest.fixture(autouse=True)
     def close_figures(self):
@@ -604,10 +608,33 @@ class TestTableOfOnlyZeroAndOne:
 
     @pytest.mark.parametrize("function", CHECKED)
     @pytest.mark.parametrize("shape", [(-1,), (-1, 1)])
-    def test_one_column_is_refused(self, function, shape):
+    @pytest.mark.parametrize("dtype", [int, float])
+    def test_one_column_is_refused(self, function, shape, dtype):
         y_true, _, labels = self.tree(load_breast_cancer)
         with pytest.raises(ValueError, match=self.REFUSED):
-            function(y_true, labels.reshape(shape))
+            function(y_true, labels.reshape(shape).astype(dtype))
+
+    # A model that was trained on one-hot labels: `predict` gives a table too
+    @pytest.mark.parametrize("function", CHECKED)
+    @pytest.mark.parametrize(
+        "model",
+        [
+            OneVsRestClassifier(LogisticRegression()),
+            RandomForestClassifier(n_estimators=5, random_state=0),
+        ],
+        ids=lambda model: type(model).__name__,
+    )
+    def test_table_of_predict_is_refused(self, function, model):
+        X, y = load_iris(return_X_y=True)
+        labels = model.fit(X, label_binarize(y, classes=[0, 1, 2])).predict(X)
+        assert labels.shape == (len(y), 3)
+        with pytest.raises(ValueError, match=self.REFUSED):
+            function(y, labels)
+
+    # The table is asked, not its column: here class 1 was never predicted
+    def test_class_index_does_not_hide_labels(self):
+        with pytest.raises(ValueError, match=self.REFUSED):
+            validate_inputs([0, 1, 2], [[1, 0, 0], [0, 0, 1], [0, 0, 1]], class_index=1)
 
     # Scores that are 0 and 1 only after they were scaled
     def test_scaled_table(self):
@@ -621,7 +648,9 @@ class TestTableOfOnlyZeroAndOne:
         result = validate_inputs([0, 1, 2], scores, class_index=1)[1]
         np.testing.assert_array_equal(result, [0.0, 1.0, 0.0])
 
-    @pytest.mark.parametrize("labels", [[-1, 1, 1], [1, 2, 2]])
+    @pytest.mark.parametrize(
+        "labels", [[-1, 1, 1], [1, 2, 2], [[1, -1], [-1, 1], [-1, 1]]]
+    )
     def test_scaled_labels_are_refused(self, labels):
         with pytest.raises(ValueError, match=self.REFUSED):
-            validate_inputs(labels, labels)
+            validate_inputs([0, 1, 1], labels)

@@ -3,5 +3,6 @@
   :func:`~scikitplot.api.metrics.plot_calibration` and
   :func:`~scikitplot.decile.kds.decile_table` accept a table of probabilities
   that are all 0 or 1, as a decision tree with its default settings gives them.
-  They stopped with an error. One column of only 0 and 1, as ``predict`` returns
-  it, is still refused, and the message now names ``predict_proba``.
+  They stopped with an error. Labels of only 0 and 1, as ``predict`` returns
+  them, are still refused: one column, or a table of whole numbers. The message
+  now names ``predict_proba``.

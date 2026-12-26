@@ -624,19 +624,28 @@ def validate_y_true_decorator(func):
 ######################################################################
 
 
-def _is_one_column(y_probas):
-    """Tell one column from a table with one column for each class."""
-    return y_probas.ndim == 1 or y_probas.shape[1] == 1
+def _may_be_labels(y_probas):
+    """
+    Tell whether `predict` can return an array of this form.
+
+    `predict` gives one column, or a table of whole numbers when the model was
+    trained on one-hot labels. `predict_proba` gives a table of floats.
+    """
+    return (
+        y_probas.ndim == 1
+        or y_probas.shape[1] == 1
+        or np.issubdtype(y_probas.dtype, np.integer)
+    )
 
 
 def _refuse_labels(y_probas):
     """
-    Refuse one column of only 0 and 1: it is what `predict` returns.
+    Refuse an array of only 0 and 1: it is what `predict` returns.
 
     Parameters
     ----------
     y_probas : numpy.ndarray
-        One column.
+        An array for which `_may_be_labels` is true.
 
     Raises
     ------
@@ -645,16 +654,17 @@ def _refuse_labels(y_probas):
 
     Notes
     -----
-    **Developer notes.** Ask only about a column that the user gave. A table
-    with one column for each class can hold only 0 and 1 too: a decision tree
-    with its default settings gives such probabilities. A column that
-    `class_index` takes out of a table looks like the result of `predict`, so
-    the question comes before the column is taken.
+    **Developer notes.** Ask only about what the user gave. A table of
+    probabilities can hold only 0 and 1 too: a decision tree with its default
+    settings gives such a table, but of floats. A column that `class_index`
+    takes out of it looks like the result of `predict`, so the question comes
+    before the column is taken. One-hot labels as floats cannot be told from
+    the probabilities of a tree, and are accepted.
     """
     if np.array_equal(np.unique(y_probas), [0, 1]):
         raise ValueError(
-            "`y_probas` is one column with only two values, as `predict` returns "
-            "it. Pass the table of `predict_proba`, with one column for each class."
+            "`y_probas` holds only two values, as `predict` returns them. Pass the "
+            "table of `predict_proba`: floats, with one column for each class."
         )
 
 
@@ -686,7 +696,8 @@ def validate_y_probas(
     ValueError
         If `y_probas` is not an array of numerical values.
         If y_probas does not meet the expected criteria.
-        If y_probas is one column of only 0 and 1, as `predict` returns it.
+        If y_probas is one column, or a table of whole numbers, of only 0
+        and 1, as `predict` returns it.
 
     Examples
     --------
@@ -715,7 +726,7 @@ def validate_y_probas(
     if y_probas.ndim not in [1, 2]:  # Now checks for 0D or 3D
         raise ValueError("`y_probas` must be either a 1D or 2D array.")
 
-    if _is_one_column(y_probas):
+    if _may_be_labels(y_probas):
         _refuse_labels(y_probas)
 
     # In 1D case, ignore class_index and return y_probas as is
@@ -1041,13 +1052,13 @@ def validate_inputs(
     logger.debug(f"y_true shape: {y_true.shape}")
 
     # Validate y_probas
-    one_column = _is_one_column(y_probas)
+    may_be_labels = _may_be_labels(y_probas)
     y_probas = validate_y_probas(y_probas, class_index)
     logger.debug(f"y_probas shape: {y_probas.shape}")
 
     # Validate bounds on y_probas
     y_probas = validate_y_probas_bounds(y_probas, method=method, axis=axis)
-    if one_column:
+    if may_be_labels:
         # Scaling turns labels such as -1 and 1 into 0 and 1
         _refuse_labels(y_probas)
     logger.debug(f"y_probas shape: {y_probas.shape}")
