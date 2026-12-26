@@ -104,7 +104,7 @@ If the old versions stay allowed, the plots change in place of these: `_projecti
 
 ## Edge cases to cover
 
-- `scikitplot.seaborn` and `scikitplot.decile` were not tried with the old versions
+- `scikitplot.seaborn` cannot be imported before Matplotlib 3.8, for another reason (`import-needs-matplotlib-3-8.md`). Without that reason `aucplot` and `decileplot` were drawn with 3.4.3, and so were `kds.report` and `kds.plot_lift`
 - Files that are made from `pyproject.toml`, such as the lists for conda, name the same floor
 
 ## Proposed direction
