@@ -9,7 +9,8 @@ repository.
    never from a chat's list.
 2. Pick with
    `python -B maintenances/_repo/_maintenance/tools/next_challenges.py --github --slot K`
-   (your own K).
+   (your own K). The skill `scikitplot-note-to-pr` picks in the same order
+   and prints the whole job for the note.
 3. Claim before the first real commit: a draft pull request whose body has
    `Claims: <note path>` (or `Claims: none`). Only that block and the
    `Closes note:` / `Narrows note:` lines claim; a deleted note needs its

@@ -3,6 +3,7 @@ title: "Public API spells 'verbosity' 3 ways (log_level, quiet, verbose)"
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `verbose` be the one name for how much is told, in place of `quiet` and `log_level`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

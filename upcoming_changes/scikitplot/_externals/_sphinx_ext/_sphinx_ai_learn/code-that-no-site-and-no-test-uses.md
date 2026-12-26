@@ -3,6 +3,7 @@ title: "_sphinx_ai_learn: an older interface and two browser tests that nothing 
 status: open
 kind: "other"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn"
+decision: "None of the three sites uses the old directive `ai-learn`, but it is public: may it go?"
 discovered_during: "UI audit: learn-catalogue"
 release_note: "required"
 towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_learn"

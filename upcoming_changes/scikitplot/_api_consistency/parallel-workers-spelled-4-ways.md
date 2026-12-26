@@ -3,6 +3,7 @@ title: "Public API spells 'parallel workers' 4 ways (max_workers, n_jobs, num_wo
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `n_jobs` be the one name for the number of workers, in place of `max_workers`, `num_workers` and `workers`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"
