@@ -797,6 +797,36 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
       "old": " [^`\\n]*?)(?::\\d+)?`\")",
       "new": " [^`\\n]*?)`\")"
+    },
+    {
+      "label": "a word that nobody knows is taken as attribution",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if policy[\"attribution\"] not in _ATTRIBUTIONS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the prompt says to ask for the attribution",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return self.desk.policy[\"attribution\"]\n",
+      "new": "        return \"ask\"\n"
+    },
+    {
+      "label": "a chat closes the draft of another one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "and then close this draft. <!-- when: takeover=no -->",
+      "new": "and then close this draft."
+    },
+    {
+      "label": "a chat that takes over gets no name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "  Then ask me for a name, and go on. Never take the number of this one: it is the name of the chat before you.\n",
+      "new": ""
+    },
+    {
+      "label": "a fault that is back is only called solved",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": " Is the fault back? Then give the note a new file name",
+      "new": ""
     }
   ]
 }

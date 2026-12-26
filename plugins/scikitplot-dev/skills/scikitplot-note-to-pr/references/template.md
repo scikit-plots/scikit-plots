@@ -70,6 +70,8 @@ One pull request that solves the note below, and nothing else. {heart}
 - Repository: {repository}
 - Note: `{note}`
 - Read first: `AGENTS.md`, `.claude/init`, `.claude/rules/`, and section 9 of `.claude/new-chat-template.md`
+- Attribution: `{attribution}`. This text says how much you explain and when you stop. So do not ask me what
+  `.claude/contributor-profile.md` asks
 
 I am the maintainer. I decide, and I merge; you never do. Wait for me three times: after your picture,
 when a decision is mine, and when the pull request is open. Talk to me in short and plain English.
@@ -81,6 +83,8 @@ when a decision is mine, and when the pull request is open. Talk to me in short 
 
 - Repository: {repository}
 - Read first: `AGENTS.md`, `.claude/init`, `.claude/rules/`, and section 9 of `.claude/new-chat-template.md`
+- Attribution: `{attribution}`. This text says how much you explain and when you stop. So do not ask me what
+  `.claude/contributor-profile.md` asks
 
 I am the maintainer. I decide, and I merge; you never do. Wait for me three times: after your list,
 when a decision is mine, and when the pull request is open. Talk to me in short and plain English.
@@ -143,7 +147,8 @@ than `{repository_name}`? Tell me and stop: do not even check it out. Else:
 - No yes of mine to a picture stands there? Show me the picture first.
 - Push to its own branch, never with force: `git push origin HEAD:<its branch>`. My sentence allows this for
   this one pull request.
-- Add your name to the line `Made by:` of its description.
+- Add your name to the line `Made by:` of its description. You have no name, and no pull request of your own?
+  Then ask me for a name, and go on. Never take the number of this one: it is the name of the chat before you.
 
 ## part: still-true
 <!-- when: mode=note; onmain!=no -->
@@ -182,8 +187,8 @@ begins with these lines (did I give you a name? then use that one):
     {made_by}
     Claims: {note}
 
-You learn the number when the draft is open. Write it in, and tell me: your AI and this number, such as
-`Claude-1490`, are your name from now on.
+Is it your first one? You learn the number when the draft is open. Write it in, and tell me: your AI and this
+number, such as `Claude-1490`, are your name from now on.
 Then look once more at {repository}/pulls. Does a second draft claim the same note? The smaller number
 keeps it. Yours is bigger: close your draft, tell me, and choose again.
 
@@ -210,9 +215,9 @@ Open a draft pull request. Its description begins with these lines (did I give y
     {made_by}
     Claims: none
 
-You learn the number when the draft is open. Write it in, and tell me: your AI and this number, such as
-`Claude-1490`, are your name from now on. You cannot push? Say so with your picture, and give me a patch file
-at the end.
+Is it your first one? You learn the number when the draft is open. Write it in, and tell me: your AI and this
+number, such as `Claude-1490`, are your name from now on. You cannot push? Say so with your picture, and give
+me a patch file at the end.
 
 ## part: note
 <!-- when: mode=note -->
@@ -289,7 +294,12 @@ Before you change anything: one picture and at most ten lines.
 - How big it is (the table below).
 - Is something for me to decide? At most three questions, each with your advice.
 
-Wait for my yes.
+Wait for my yes. I say no?
+
+- To the picture: change it, and show it again.
+- To the note, and you shall take another: run the program again **while your draft is open**. The draft holds this note, so you get a different one. Claim it, keep your name, and then close this draft. <!-- when: takeover=no -->
+- To the note, and you shall take another: leave this draft as it is, and run the program again. <!-- when: takeover=yes -->
+- Nobody shall do this note, for now or at all: part 4 of `plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md` says where that is written down.
 
 ## part: show-me-first-review
 <!-- when: mode=review -->
