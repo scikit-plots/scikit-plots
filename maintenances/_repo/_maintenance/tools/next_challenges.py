@@ -30,9 +30,9 @@ that edit the same files. This tool answers for all of them at once:
    stem when no other note has that stem) is *claimed*; a note whose paths overlap the files an open pull request
    changes is *busy*. Neither is offered. Only a pull request that a member
    opened counts here (:func:`opened_by_member`); the others are listed
-   under ``not_by_members``. ``many_chats.py`` asks two questions more,
-   because it also hands out the work on the pull request itself: may its
-   author push, and whose fork is the branch in?
+   under ``not_by_members``. ``many_chats.py`` is stricter, because it also
+   hands out the work on the pull request itself: it goes by GitHub's word
+   alone, and asks whether the author may push and whose fork the branch is in.
 3. A note whose front matter has a ``decision`` waits for the maintainer: the
    line asks, in one short sentence, what has to be decided first. It is
    listed with its question and given to nobody.
@@ -686,7 +686,8 @@ def render(report: dict[str, Any], slot: int | None = None) -> str:
             f"- note: `{s['path']}` ({s['kind']}, {s['status']})",
             f"- touches: {', '.join(f'`{p}`' for p in s['footprint']) or '(unknown)'}",
             f"- branch: `{s['branch']}`",
-            f"- claim: open a draft pull request now whose body has the line `Claims: {s['path']}`.",
+            f"- claim: open a draft pull request now whose body has the line `Claims: {s['path']}`."
+            " It holds the note when a member opened it. You are none? Ask a member there before you begin.",
             "",
         ]
     if slot is None:

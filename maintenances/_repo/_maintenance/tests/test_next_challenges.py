@@ -277,19 +277,38 @@ def test_a_pull_request_that_holds_nothing_is_shown(tree, capsys):
     assert "Not opened by a member" not in capsys.readouterr().out
 
 
+#: How a reader sees that a member opened a pull request: the rule of ``opened_by_member``, both halves of it.
+WHO = ("Owner, Member or Collaborator stands beside the name, or its branch is in this repository", "robot is no member")
+#: And why the word alone is not enough for somebody who has no program.
+NO_LOGIN = "(without a login GitHub says only Contributor). A robot"
 #: What a chat reads about a task that somebody has: the text, and words that it must have.
 TEXTS = {
     ".claude/new-chat-template.md": (
         "each note an open pull request of a member claims or touches",
         "no open pull request of a member names or touches",
-        "It holds the note when a member opened it (Owner, Member or Collaborator).",
+        "It holds the note when a member opened it: Owner, Member",
+        *WHO, NO_LOGIN,
         "paths disjoint from other open pull requests of members. When you need a file that one of them changes",
     ),
     ".claude/many-chats.md": ("A member's draft pull request with `Claims: <note path>` holds a task",),
-    "maintenances/MAINTAINING.md": ("None of them is named by an open pull request of a member",),
-    "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md": ("does no open pull request of a member claim it?",),
+    "maintenances/MAINTAINING.md": (
+        "None of them is named by an open pull request of a member",
+        "When a member opened it, that draft is the lock",
+        "whose branch is in this repository. A robot is no member.",
+        "ask a member in your draft before you begin: the draft alone does not hold the note",
+    ),
+    "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md": (
+        "does no open pull request of a member claim it?", *WHO, NO_LOGIN,
+    ),
+    ".claude/ui-audit-prompt.md": (
+        "It leaves out what an open pull request of a member has claimed.",
+        "look at the open pull requests of members yourself",
+        "If two open ones of members have the same title, the lower number stays",
+        *WHO, NO_LOGIN,
+    ),
     "plugins/_shared/skills/scikitplot-engineering-rules/rules/delivery.md": (
-        "it holds the note when a member opened it (Owner, Member or Collaborator)",
+        "it holds the note when a member opened it (Owner, Member",
+        *WHO,
         "paths disjoint from other open pull requests of members; a needed file in one of them",
     ),
 }
@@ -299,6 +318,15 @@ TEXTS = {
 def test_the_texts_have_the_same_rule(text):
     said = " ".join((ROOT / text).read_text(encoding="utf-8").split())
     assert [words for words in TEXTS[text] if words not in said] == []
+
+
+def test_who_takes_a_slot_is_told_when_the_draft_holds_it(tree):
+    """Somebody from outside must not work for nothing: the line that asks for a draft says who holds the note."""
+    said = nc["render"](plan(read_notes(tree), []))
+    asked = [line for line in said.splitlines() if line.startswith("- claim: ")]
+    assert asked, "the plan of this tree has a slot"
+    for line in asked:
+        assert "It holds the note when a member opened it. You are none? Ask a member there before you begin." in line
 
 
 def test_member_is_the_same_word_in_many_chats():

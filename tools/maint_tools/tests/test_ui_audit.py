@@ -140,9 +140,6 @@ class Plan(unittest.TestCase):
                 pull = {"number": 3, "title": "UI audit: demo", **said}
                 self.assertEqual(UA.claims([pull]), {"demo": 3} if held else {})
                 self.assertEqual(UA.claims([pull, mine]), {"demo": 3 if held else 5})
-        said = " ".join((ROOT / UA.PROMPT).read_text(encoding="utf-8").split())
-        self.assertIn("If two open ones of members (Owner, Member or Collaborator) have the same title, the lower number", said)
-        self.assertIn("It leaves out what an open pull request of a member has claimed.", said)
 
     def test_github_is_asked_who_opened_a_pull_request(self):
         rows = [{"number": number, "title": "UI audit: demo", "author_association": word, "user": {"type": "User"},
@@ -155,6 +152,16 @@ class Plan(unittest.TestCase):
         self.assertEqual(UA.claims(pulls), {"demo": 4})
         for word in ("author_association", "user", "head"):
             self.assertIn(word, run.call_args[0][0][-1])
+
+    def test_only_the_end_of_a_line_ends_an_entry_of_github(self):
+        ends = "\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"  # what else str.splitlines() takes for the end of a line
+        rows = [{"number": 3, "title": f"a{ends}b", "author_association": "MEMBER", "user": None, "head": None},
+                {"number": 4, "title": "UI audit: demo", "author_association": "MEMBER", "user": None, "head": None}]
+        said = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+        with mock.patch.object(UA.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=said)):
+            pulls = UA.open_pulls("o/r")
+        self.assertEqual([pull["title"] for pull in pulls], [row["title"] for row in rows])
+        self.assertEqual(UA.claims(pulls), {"demo": 4})
 
     def test_changes_are_counted_in_the_area_only(self):
         with tempfile.TemporaryDirectory() as folder:
