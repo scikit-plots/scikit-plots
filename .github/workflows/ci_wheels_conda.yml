@@ -664,6 +664,12 @@ jobs:
           ## cpython-freethreading: required by cp313t; harmless for cp38
           ## cpython-prerelease:    retained for any pre-release selector in this group
           CIBW_ENABLE: cpython-freethreading cpython-prerelease
+          ## cp313t only: NumPy 2.5 and newer have no cp313t wheel, so pip would
+          ## compile NumPy before every build. "1" takes the newest ready wheel;
+          ## "0" (cp38) is pip's default, the newest release. macOS and Windows
+          ## builds see the variable directly, the Linux container is given it.
+          PIP_PREFER_BINARY: ${{ matrix.python[0] == 'cp313t' && '1' || '0' }}
+          CIBW_ENVIRONMENT_PASS_LINUX: PIP_PREFER_BINARY
           # https://cibuildwheel.pypa.io/en/stable/options/#build-skip-examples
           # CIBW_SKIP: >-  # "cp313t-macosx_arm64 cp313t-win_amd64 cp313t-win_arm64"
           #   ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-*linux_x86_64*'  || '' }}  # (many/musl) Testing wheel...

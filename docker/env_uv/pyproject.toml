@@ -6,7 +6,7 @@ name = "scikit-plots-env-py311"
 version = "0"
 requires-python = "==3.11.*"
 dependencies = [
-  "numpy>=2.0.0; python_version >= \"3.9\" and python_version != \"3.13\"",
+  "numpy>=2.0.0; python_version >= \"3.9\"",
   "scipy>=1.7.0",
   "matplotlib>=3.4,!=3.6.1",
   "pandas>=1.2.0",
