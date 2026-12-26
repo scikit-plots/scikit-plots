@@ -3,6 +3,7 @@ title: "A 63 KB PDF takes minutes to reach the text limit with pdfminer (CX-40)"
 status: open
 kind: "other"
 area: "scikitplot/corpus"
+decision: "A small PDF can take minutes: a time limit for each file, a lower text limit, the faster backend first, or leave it?"
 discovered_during: "PR 938: hostile-sample gate (test__hostile_samples.py)"
 release_note: "required"
 towncrier_section: "scikitplot.corpus"
