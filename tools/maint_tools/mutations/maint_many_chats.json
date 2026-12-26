@@ -155,94 +155,130 @@
       "new": "\"*_`. \""
     },
     {
-      "label": "a bold line, or one in a list, names no maker",
+      "label": "a bold line names no maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "^(?:[^\\w\\n>|]|[\\d_])*(?:",
-      "new": "^(?:"
-    },
-    {
-      "label": "a quote names a maker",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "[^\\w\\n>|]",
-      "new": "[^\\w\\n|]"
-    },
-    {
-      "label": "a table names a maker",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "[^\\w\\n>|]",
-      "new": "[^\\w\\n>]"
-    },
-    {
-      "label": "a number in a list hides a maker",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "|[\\d_])*(?:",
-      "new": ")*(?:"
+      "old": "{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$",
+      "new": "(Made by|Repaired by|Chat):(.*)$"
     },
     {
       "label": "the new line names no maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "Made{_SIGNS}by|Chat",
-      "new": "Chat"
+      "old": "(Made by|Repaired by|Chat)",
+      "new": "(Repaired by|Chat)"
     },
     {
-      "label": "who repaired it can check it",
+      "label": "the line of a repairer is not read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "|Repaired{_SIGNS}by)",
-      "new": ")"
-    },
-    {
-      "label": "a repair in the form of git is not seen",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "Repaired{_SIGNS}by",
-      "new": "Repaired by"
+      "old": "(Made by|Repaired by|Chat)",
+      "new": "(Made by|Chat)"
     },
     {
       "label": "the makers of an older pull request are lost",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "|Chat(?={_SIGNS}:))",
-      "new": ")"
-    },
-    {
-      "label": "every line that begins with chat is about the makers",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "Chat(?={_SIGNS}:)",
-      "new": "Chat"
-    },
-    {
-      "label": "a longer word is one of the words",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "(?![^\\W_])",
-      "new": ""
-    },
-    {
-      "label": "a line without a colon is dropped without a word",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": ":(?P<names>.*)|.*)$",
-      "new": ":(?P<names>.*))$"
-    },
-    {
-      "label": "who repaired it made it",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "made = made or line[\"made\"] is not None",
-      "new": "made = True"
+      "old": "(Made by|Repaired by|Chat)",
+      "new": "(Made by|Repaired by)"
     },
     {
       "label": "that only the repairer is known is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "return (chats if made else set()), \"\"",
-      "new": "return chats, \"\""
+      "old": "made or own[1].lower() in (\"made by\", \"chat\")",
+      "new": "True"
+    },
+    {
+      "label": "a letter of another alphabet makes a maker of who repaired it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "own[1].lower() in (\"made by\", \"chat\")",
+      "new": "own[1].lower() != \"repaired by\""
+    },
+    {
+      "label": "a second line of a repairer forgets the maker",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "made or own[1].lower() in",
+      "new": "own[1].lower() in"
     },
     {
       "label": "half of the makers is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "        if not all(NAME.fullmatch(name) for name in names):\n            return set(), line[0]\n",
-      "new": "        names = [name for name in names if NAME.fullmatch(name)]\n"
+      "old": "                unread = unread or line\n",
+      "new": "                pass\n"
+    },
+    {
+      "label": "with a line that cannot be read a chat loses its draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            chats.update(name for name in names if NAME.fullmatch(name))\n            if all(NAME.fullmatch(name) for name in names):\n",
+      "new": "            if all(NAME.fullmatch(name) for name in names):\n                chats.update(names)\n"
+    },
+    {
+      "label": "a repair in another form is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "_DASHED.findall(text))",
+      "new": "[])"
+    },
+    {
+      "label": "a repair in the form of git is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:made|repaired)[\\W_]*by",
+      "new": "(?:made|repaired) by"
+    },
+    {
+      "label": "a second maker in another form is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:made|repaired)[",
+      "new": "(?:repaired)["
+    },
+    {
+      "label": "a repair in capital letters is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "by(.*)\", re.IGNORECASE)",
+      "new": "by(.*)\")"
+    },
+    {
+      "label": "only the first name of a sentence counts",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "for name in _DASHED.findall(text))",
+      "new": "for name in _DASHED.findall(text)[:1])"
+    },
+    {
+      "label": "every word behind the words is a chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "[a-z0-9]+(?:-[a-z0-9]+)+",
+      "new": "[a-z0-9]+(?:-[a-z0-9]+)*"
+    },
+    {
+      "label": "a repairer in brackets is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": ", own[2]\n",
+      "new": ", \"\"\n"
+    },
+    {
+      "label": "the model in brackets is a chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": ", own[2]\n",
+      "new": ", line\n"
+    },
+    {
+      "label": "nobody has to say who made it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(named and not unread, ",
+      "new": "(not unread, "
+    },
+    {
+      "label": "a line that cannot be read does not matter",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(named and not unread, ",
+      "new": "(named, "
+    },
+    {
+      "label": "the page does not say that nobody is named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "else \"\" if named else \"; its",
+      "new": "else \"\" if made else \"; its"
     },
     {
       "label": "nobody hears which line cannot be read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "': {_plain(unread)}\"",
-      "new": "'\""
+      "old": ": {_plain(unread)}\"",
+      "new": "\""
     },
     {
       "label": "words of others are shown as they are",
@@ -541,7 +577,7 @@
     {
       "label": "a change whose maker is not known can be merged",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "(bool(made), \"it says which chat made it\"",
+      "old": "(named and not unread, \"it says which chat made it\"",
       "new": "(True, \"it says which chat made it\""
     },
     {
