@@ -16,17 +16,9 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Any
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    StrictInt,
-    StrictStr,
-    model_validator,
-)
-
+from .._distributions import FULL, pip_install
 from ._capabilities import (
     effective_server_capabilities,
     server_capabilities,
@@ -44,6 +36,29 @@ from ._core import (
 )
 from ._outcome import FAILED as _FAILED_STATUS
 from ._version import __version__
+
+try:
+    from typing import Annotated  # Python 3.9; the server tier needs 3.10
+
+    from pydantic import (
+        BaseModel,
+        ConfigDict,
+        Field,
+        StrictInt,
+        StrictStr,
+        model_validator,
+    )
+except ImportError as exc:
+    # The type and ``name`` stay those of the cause: callers and the wheel check
+    # (libs/_tools/verify.py) tell a missing package from a fault by them.
+    _kind = ModuleNotFoundError if isinstance(exc, ModuleNotFoundError) else ImportError
+    raise _kind(
+        "this part of scikitplot.mcp needs the mcp extra, which is missing or "
+        f"incomplete ({exc}). Install it on Python 3.10 or newer: "
+        f"{pip_install([FULL], extras={FULL: ('mcp',)})}",
+        name=exc.name,
+        path=exc.path,
+    ) from exc
 
 __all__ = [
     "CitationOutput",
