@@ -145,20 +145,14 @@
     {
       "label": "a capital letter makes another maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "name.strip(\"*_`. \").lower() for",
-      "new": "name.strip(\"*_`. \") for"
+      "old": "\\t\\xa0\").lower() for",
+      "new": "\\t\\xa0\") for"
     },
     {
-      "label": "a capital letter makes another chat of a wish",
+      "label": "a tab hides a maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "    chat = chat.lower()\n",
-      "new": ""
-    },
-    {
-      "label": "a chat is called like the maintainer",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "    if chat == PERSON:\n",
-      "new": "    if False:\n"
+      "old": "\"*_`. \\t\\xa0\"",
+      "new": "\"*_`. \""
     },
     {
       "label": "a bold line names no maker",
@@ -173,7 +167,7 @@
       "new": "(Repaired by|Chat)"
     },
     {
-      "label": "who repaired it can check it",
+      "label": "the line of a repairer is not read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
       "old": "(Made by|Repaired by|Chat)",
       "new": "(Made by|Chat)"
@@ -187,32 +181,170 @@
     {
       "label": "that only the repairer is known is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "any(word != \"repaired by\" for word, _ in lines) and ",
+      "old": "made or own[1].lower() in (\"made by\", \"chat\")",
+      "new": "True"
+    },
+    {
+      "label": "a letter of another alphabet makes a maker of who repaired it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "own[1].lower() in (\"made by\", \"chat\")",
+      "new": "own[1].lower() != \"repaired by\""
+    },
+    {
+      "label": "a second line of a repairer forgets the maker",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "made or own[1].lower() in",
+      "new": "own[1].lower() in"
+    },
+    {
+      "label": "half of the makers is enough",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                unread = unread or line\n",
+      "new": "                pass\n"
+    },
+    {
+      "label": "with a line that cannot be read a chat loses its draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            chats.update(name for name in names if NAME.fullmatch(name))\n            if all(NAME.fullmatch(name) for name in names):\n",
+      "new": "            if all(NAME.fullmatch(name) for name in names):\n                chats.update(names)\n"
+    },
+    {
+      "label": "a repair in another form is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "_DASHED.findall(text))",
+      "new": "[])"
+    },
+    {
+      "label": "a repair in the form of git is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:made|repaired)[\\W_]*by",
+      "new": "(?:made|repaired) by"
+    },
+    {
+      "label": "a second maker in another form is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:made|repaired)[",
+      "new": "(?:repaired)["
+    },
+    {
+      "label": "a repair in capital letters is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "by(.*)\", re.IGNORECASE)",
+      "new": "by(.*)\")"
+    },
+    {
+      "label": "only the first name of a sentence counts",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "for name in _DASHED.findall(text))",
+      "new": "for name in _DASHED.findall(text)[:1])"
+    },
+    {
+      "label": "every word behind the words is a chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "[a-z0-9]+(?:-[a-z0-9]+)+",
+      "new": "[a-z0-9]+(?:-[a-z0-9]+)*"
+    },
+    {
+      "label": "a repairer in brackets is not seen",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": ", own[2]\n",
+      "new": ", \"\"\n"
+    },
+    {
+      "label": "the model in brackets is a chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": ", own[2]\n",
+      "new": ", line\n"
+    },
+    {
+      "label": "nobody has to say who made it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(named and not unread, ",
+      "new": "(not unread, "
+    },
+    {
+      "label": "a line that cannot be read does not matter",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(named and not unread, ",
+      "new": "(named, "
+    },
+    {
+      "label": "the page does not say that nobody is named",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "else \"\" if named else \"; its",
+      "new": "else \"\" if made else \"; its"
+    },
+    {
+      "label": "nobody hears which line cannot be read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": ": {_plain(unread)}\"",
+      "new": "\""
+    },
+    {
+      "label": "words of others are shown as they are",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "{_plain(unread)}",
+      "new": "{unread}"
+    },
+    {
+      "label": "the page does not say that a line cannot be read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": " \"; a line about who worked on it cannot be read\" if unread",
+      "new": " \"\" if unread"
+    },
+    {
+      "label": "a task is claimed without the name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   Made by: {chat}\n   Claims:",
+      "new": "   Claims:"
+    },
+    {
+      "label": "who finishes a draft writes no name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "   Made by: {chat}\n   When",
+      "new": "   When"
+    },
+    {
+      "label": "who repairs asks only whether another chat made it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "4. Does the description of the pull request not name you yet?",
+      "new": "4. Did another chat make this change?"
+    },
+    {
+      "label": "the guide asks for a line that nobody reads",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/SKILL.md",
+      "old": "says `Made by: NAME`",
+      "new": "says `Author: NAME`"
+    },
+    {
+      "label": "the rule asks for a line that nobody reads",
+      "file": ".claude/rules/parallel-sessions.md",
+      "old": "`Repaired by: <your name>`",
+      "new": "`Repairer: <your name>`"
+    },
+    {
+      "label": "the rule gives a repairer the number of the maker",
+      "file": ".claude/rules/parallel-sessions.md",
+      "old": "the number of your own first pull request",
+      "new": "the number of this pull request"
+    },
+    {
+      "label": "a capital letter makes another chat of a wish",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    chat = chat.lower()\n",
       "new": ""
     },
     {
-      "label": "a capital letter makes a maker of who repaired it",
+      "label": "a chat is called like the maintainer",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "[(word.lower(), ",
-      "new": "[(word, "
+      "old": "    if chat == PERSON:\n",
+      "new": "    if False:\n"
     },
     {
       "label": "a repair is not written down",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
       "old": "   Repaired by: {chat}\n",
       "new": ""
-    },
-    {
-      "label": "a task is claimed without the name",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
-      "old": "   Made by: {chat}\n",
-      "new": ""
-    },
-    {
-      "label": "half of the makers is enough",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "return set(names) if known else set()",
-      "new": "return {name for name in names if NAME.fullmatch(name)}"
     },
     {
       "label": "an answer that cannot be read is not told",
@@ -445,7 +577,7 @@
     {
       "label": "a change whose maker is not known can be merged",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "(bool(made), \"it says which chat made it\"",
+      "old": "(named and not unread, \"it says which chat made it\"",
       "new": "(True, \"it says which chat made it\""
     },
     {
