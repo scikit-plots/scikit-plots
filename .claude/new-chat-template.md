@@ -322,7 +322,9 @@ facts and reach the same decision (Rule 179).
    it is listed apart, with its question.
 3. **Claim at once.** Before the first real commit, open a draft pull
    request whose body has the line `Claims: upcoming_changes/<...>.md`. It
-   holds the note when a member opened it (Owner, Member or Collaborator).
+   holds the note when a member opened it: Owner, Member or Collaborator
+   stands beside the name, or its branch is in this repository (without a
+   login GitHub says only Contributor). A robot is no member.
    Only declarations take a note: the `Claims:` block, and the
    `Closes note: <path>` / `Narrows note: <path>` lines that
    `check_note_links.py` requires at merge (a deleted note needs its

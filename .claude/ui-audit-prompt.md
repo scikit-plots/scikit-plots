@@ -65,15 +65,17 @@ python tools/maint_tools/ui_audit.py next --github --slot SLOT
 
 It gives every chat on the same commit the same list: first the areas nobody has audited, then the
 ones that changed since their audit. It leaves out what an open pull request of a member
-has claimed. Without `gh`, leave out `--github` and look at the open pull requests yourself. If it says that nothing is
-free, say so and stop.
+has claimed. Without `gh`, leave out `--github` and look at the open pull requests of members yourself.
+If it says that nothing is free, say so and stop. A pull request is of a member when Owner, Member or
+Collaborator stands beside the name, or its branch is in this repository (without a login GitHub
+says only Contributor). A robot is no member.
 
 **Claim** it before you look: branch `ui-audit-<area>`, and a draft pull request with the title
 `UI audit: <area>` whose body begins with `Claims: none`. GitHub needs one commit for that. Never an
 empty one: "Update branch" drops it and GitHub then closes the pull request (#1311 and #1313, 2026-12-22).
 Commit the record of section 5 with one row, `| Everything | not tested: the audit has just begun |`,
 and `Controls: 1 in the code, 0 used`. It stays a draft until the real record replaces it. If two open ones
-of members (Owner, Member or Collaborator) have the same title, the lower number stays and the other is closed.
+of members have the same title, the lower number stays and the other is closed.
 
 ## 3. Look at everything, really
 

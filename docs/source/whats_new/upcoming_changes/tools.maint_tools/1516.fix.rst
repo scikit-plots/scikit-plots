@@ -1,0 +1,6 @@
+- The guides and the texts for chats say in full whose pull request holds a
+  ledger note or an area of the UI audit: Owner, Member or Collaborator stands
+  beside the name, or its branch is in the repository, and no robot opened it.
+  ``next_challenges.py`` and ``MAINTAINING.md`` tell a contributor from outside
+  that the draft alone does not hold the note. ``ui_audit.py`` reads every
+  entry of GitHub's list whole.

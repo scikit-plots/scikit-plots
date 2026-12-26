@@ -213,6 +213,18 @@
       "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
       "old": "                \"member\": member,\n",
       "new": ""
+    },
+    {
+      "label": "who takes a slot is not told when the draft holds it",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            \" It holds the note when a member opened it. You are none? Ask a member there before you begin.\",\n",
+      "new": "            \"\",\n"
+    },
+    {
+      "label": "the text for a task names only the word beside the name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "stands beside the name, or its branch is in this repository (without a",
+      "new": "stands beside the name (without a"
     }
   ]
 }
