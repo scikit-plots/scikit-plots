@@ -234,6 +234,39 @@ verbose : bool, optional
 )
 
 
+def _own_figure(*places):
+    """
+    Return the figure that a plot is on.
+
+    Parameters
+    ----------
+    *places : object
+        Where to look, one after another: what a plot returned and what it was
+        given. A figure, an axes, or a list, tuple or array that holds one.
+
+    Returns
+    -------
+    matplotlib.figure.Figure or None
+        The whole figure, also for a plot in a part of it (``SubFigure``).
+        ``None`` when there is no plot in *places*.
+
+    Notes
+    -----
+    **Developer note** -- ``pyplot`` knows only the figure that was used last,
+    which can be another one than that of the plot.
+    """
+    for place in places:
+        if isinstance(place, (list, tuple)):
+            fig = _own_figure(*place)
+        elif isinstance(place, _np.ndarray):
+            fig = _own_figure(*place.flat) if place.dtype == object else None
+        else:
+            fig = getattr(place, "figure", None)
+        if isinstance(fig, _mpl.figure.FigureBase):
+            return fig.figure
+    return None
+
+
 # 1. Standard Decorator (no arguments) both with params and without params
 # 2. Decorator with Arguments (takes args like @my_decorator(x=1)), need hint
 # Called with params: @_decorator(), Called without params: @_decorator
@@ -332,9 +365,12 @@ def save_plot_decorator(
                     "'verbose' parameter should be of type bool.",
                     stacklevel=1,
                 )
-            with safe_tight_layout():
-                # Call the actual plotting function
-                result = inner_func(*args, **kwargs)  # **func_kwargs
+            # Call the actual plotting function
+            result = inner_func(*args, **kwargs)  # **func_kwargs
+            # Without a plot in sight only the current figure can be meant.
+            fig = _own_figure(result, kwargs.get("ax"), kwargs.get("fig")) or _plt.gcf()
+            with safe_tight_layout(fig):
+                pass
             # result = inner_func(*args, **kwargs)
             # _plt.tight_layout()
             # _plt.draw()
@@ -364,7 +400,7 @@ def save_plot_decorator(
                     try:
                         # with tempfile.TemporaryDirectory() as tmpdirname:
                         # with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmpfile:  # tmpfile.name
-                        _plt.savefig(
+                        fig.savefig(
                             save_path, dpi=150, bbox_inches="tight", pad_inches=0
                         )
                         if kwargs.get("verbose", False):

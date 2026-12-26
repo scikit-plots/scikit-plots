@@ -111,6 +111,108 @@
       "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
       "old": "        if not name or name.split(\"/\")[0] == \"maintenances\":\n",
       "new": "        if not name:\n"
+    },
+    {
+      "label": "everybody holds a note",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "return bool(pr.get(\"member\", True))",
+      "new": "return True"
+    },
+    {
+      "label": "a list that does not say who opened it holds nothing",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "pr.get(\"member\", True)",
+      "new": "pr.get(\"member\")"
+    },
+    {
+      "label": "a collaborator holds nothing",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
+      "new": "MEMBERS = (\"OWNER\", \"MEMBER\")"
+    },
+    {
+      "label": "a contributor holds a note",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\")",
+      "new": "MEMBERS = (\"OWNER\", \"MEMBER\", \"COLLABORATOR\", \"CONTRIBUTOR\")"
+    },
+    {
+      "label": "the plan depends on who asks",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "return not robot and (here or pull.get(\"author_association\") in MEMBERS)",
+      "new": "return not robot and pull.get(\"author_association\") in MEMBERS"
+    },
+    {
+      "label": "the fork of a member holds nothing",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "return not robot and (here or pull.get(\"author_association\") in MEMBERS)",
+      "new": "return not robot and here"
+    },
+    {
+      "label": "a robot holds a note",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "return not robot and (here or pull.get(\"author_association\") in MEMBERS)",
+      "new": "return here or pull.get(\"author_association\") in MEMBERS"
+    },
+    {
+      "label": "a repository in other letters is another one",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "(source.get(\"full_name\") or \"\").lower() == repo.lower()",
+      "new": "source.get(\"full_name\") == repo"
+    },
+    {
+      "label": "a repository that begins alike is this one",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "(source.get(\"full_name\") or \"\").lower() == repo.lower()",
+      "new": "(source.get(\"full_name\") or \"\").lower().startswith(repo.lower())"
+    },
+    {
+      "label": "a fork that is gone stops the program",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "source = (pull.get(\"head\") or {}).get(\"repo\") or {}",
+      "new": "source = (pull.get(\"head\") or {}).get(\"repo\", {})"
+    },
+    {
+      "label": "an account that is gone stops the program",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "(pull.get(\"user\") or {}).get(\"type\")",
+      "new": "pull.get(\"user\", {}).get(\"type\")"
+    },
+    {
+      "label": "the others are named and hold notes all the same",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "open_prs = [pr for pr in open_prs or () if from_member(pr)]",
+      "new": "open_prs = list(open_prs or ())"
+    },
+    {
+      "label": "the others are not named",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "not_by_members = [pr[\"number\"] for pr in open_prs or () if not from_member(pr)]",
+      "new": "not_by_members = []"
+    },
+    {
+      "label": "the others are not printed",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "if report[\"not_by_members\"]:",
+      "new": "if False:"
+    },
+    {
+      "label": "a list on which nobody counts was not given",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "open_prs_given = open_prs is not None",
+      "new": "open_prs_given = open_prs == [] or any(map(from_member, open_prs or ()))"
+    },
+    {
+      "label": "the files of the others are read",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "?per_page=100\") if member else []",
+      "new": "?per_page=100\")"
+    },
+    {
+      "label": "GitHub's answer does not say who opened it",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "                \"member\": member,\n",
+      "new": ""
     }
   ]
 }

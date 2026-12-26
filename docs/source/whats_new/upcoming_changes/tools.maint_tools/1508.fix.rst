@@ -1,0 +1,5 @@
+- ``next_challenges.py``, ``orient.py`` and ``pr_prompt.py`` give a ledger note
+  to the pull request that a member opened (Owner, Member or Collaborator, or
+  anybody with a branch in the repository itself, but no robot). The numbers of
+  the others are listed apart. ``ui_audit.py`` has the same rule for who holds
+  an area, and the guides say it too.

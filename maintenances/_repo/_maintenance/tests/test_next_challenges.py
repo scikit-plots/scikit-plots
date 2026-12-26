@@ -6,10 +6,12 @@ import json
 import re
 import runpy
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
+ROOT = Path(__file__).resolve().parents[4]
 nc = runpy.run_path(str(TOOLS / "next_challenges.py"))
 plan, read_notes, main, overlaps = nc["plan"], nc["read_notes"], nc["main"], nc["overlaps"]
 
@@ -161,6 +163,147 @@ def test_a_claims_block_still_yields_to_a_changed_note_file(tree):
     """A pull request that edits or deletes a note's file claims it whatever its body says."""
     prs = [{"number": 5, "title": "t", "body": "Claims: none", "files": ["upcoming_changes/a/one.md"]}]
     assert plan(read_notes(tree), prs, count=10)["claimed"] == {"upcoming_changes/a/one.md": [5]}
+
+
+#: Each way in which a pull request takes a note: its text, its title, its files.
+WAYS = [
+    {"body": "Claims:\n- upcoming_changes/a/one.md\n- upcoming_changes/b/four.md"},
+    {"body": "Closes note: upcoming_changes/a/one.md"},
+    {"body": "see upcoming_changes/a/one.md"},
+    {"title": "one: the first"},
+    {"body": "Claims: none", "files": ["upcoming_changes/a/one.md"]},
+    {"body": "Claims: none", "files": ["scikitplot/a/x.py", "scikitplot/b/m.py"]},
+]
+
+
+def _pull(number=7, **more):
+    return {"number": number, "title": "", "body": "", "files": [], **more}
+
+
+@pytest.mark.parametrize("way", WAYS)
+@pytest.mark.parametrize("member", [False, None])
+def test_only_a_member_holds_a_note(tree, member, way):
+    """The plan is the one without that pull request, which is named apart."""
+    mine = _pull(3, member=True, body="Claims: upcoming_changes/c/six.md")
+    alone = plan(read_notes(tree), [mine])
+    both = plan(read_notes(tree), [mine, _pull(member=member, **way)])
+    assert both == {**alone, "not_by_members": [7]}
+    assert (alone["open_prs"], alone["not_by_members"]) == ([3], [])
+    assert alone["claimed"] == {"upcoming_changes/c/six.md": [3]}
+
+
+@pytest.mark.parametrize("way", WAYS)
+@pytest.mark.parametrize("said", [{"member": True}, {}])
+def test_a_member_holds_a_note_in_each_way(tree, said, way):
+    """A list that does not say who opened a pull request was made on purpose: it counts."""
+    report = plan(read_notes(tree), [_pull(**said, **way)])
+    assert "upcoming_changes/a/one.md" in {**report["claimed"], **report["busy"]}
+    assert (report["open_prs"], report["not_by_members"]) == ([7], [])
+
+
+def _raw(number=7, word="NONE", branch="somebody/r", kind="User", **more):
+    """One entry of the list that GitHub gives."""
+    head = {"repo": branch and {"full_name": branch}}
+    return {"number": number, "title": "t", "body": "", "author_association": word, "user": {"type": kind}, "head": head, **more}
+
+
+@pytest.mark.parametrize(
+    ("pull", "expected"),
+    [
+        *[(_raw(word=word), True) for word in ("OWNER", "MEMBER", "COLLABORATOR")],
+        *[(_raw(word=word), False) for word in ("NONE", "CONTRIBUTOR", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", "MANNEQUIN", "", "member", None)],
+        # GitHub hides the membership from the one who asks; the branch is here.
+        *[(_raw(word=word, branch=here), True) for word in ("CONTRIBUTOR", "NONE") for here in ("o/r", "O/R")],
+        *[(_raw(branch=other), False) for other in ("o/r2", "x/r", "", None)],
+        # A robot has its branches here, and is no member.
+        *[(_raw(word=word, branch="o/r", kind="Bot"), False) for word in ("CONTRIBUTOR", "NONE", "MEMBER")],
+        # The account, or the fork, is gone; or GitHub leaves something out.
+        (_raw(user=None), False), (_raw(user=None, branch="o/r"), True), (_raw(head=None), False), ({}, False),
+    ],
+)
+def test_who_is_a_member(pull, expected):
+    assert nc["opened_by_member"](pull, "o/r") is expected
+
+
+def _github(monkeypatch, pulls, files=("scikitplot/a/x.py",)):
+    """Let ``gh`` give *pulls* on two pages; return the addresses it is asked for."""
+    asked = []
+
+    def run(words, **_how):
+        asked.append(words[-1])
+        pages = [[{"filename": one} for one in files]] if "/files" in words[-1] else [pulls[:2], pulls[2:]]
+        return SimpleNamespace(returncode=0, stdout=json.dumps(pages), stderr="")
+
+    monkeypatch.setitem(nc["fetch_open_prs"].__globals__, "shutil", SimpleNamespace(which=lambda _name: "gh"))
+    monkeypatch.setitem(nc["fetch_open_prs"].__globals__, "subprocess", SimpleNamespace(run=run))
+    return asked
+
+
+def test_everybody_gets_the_same_plan(tree, monkeypatch):
+    """GitHub says MEMBER to one and CONTRIBUTOR to another about the same person."""
+    plans = []
+    for word in ("MEMBER", "CONTRIBUTOR"):
+        _github(monkeypatch, [_raw(7, word, "o/r", body=WAYS[0]["body"]), _raw(8, word, "o/r")])
+        plans.append(plan(read_notes(tree), nc["fetch_open_prs"]("o/r")))
+    assert plans[0] == plans[1]
+    assert plans[0]["claimed"] == {"upcoming_changes/a/one.md": [7], "upcoming_changes/b/four.md": [7]}
+    assert plans[0]["open_prs"] == [7, 8]
+
+
+def test_only_the_files_of_those_that_hold_notes_are_read(tree, monkeypatch):
+    """The answer about the files of the others changes nothing, so it is not waited for."""
+    body = WAYS[0]["body"]
+    asked = _github(monkeypatch, [_raw(1, body=body), _raw(2, "COLLABORATOR", body=body), _raw(3, "CONTRIBUTOR", body=body)])
+    pulls = nc["fetch_open_prs"]("o/r")
+    assert [one.split("?")[0] for one in asked] == ["repos/o/r/pulls", "repos/o/r/pulls/2/files"]
+    assert [(one["number"], one["member"], one["files"]) for one in pulls] == [(1, False, []), (2, True, ["scikitplot/a/x.py"]), (3, False, [])]
+    report = plan(read_notes(tree), pulls)
+    assert (report["open_prs"], report["not_by_members"]) == ([2], [1, 3])
+    assert report["claimed"] == {"upcoming_changes/a/one.md": [2], "upcoming_changes/b/four.md": [2]}
+
+
+def test_a_pull_request_that_holds_nothing_is_shown(tree, capsys):
+    path = tree / "prs.json"
+    line = "Not opened by a member, so they hold no note: #8, #10. ("
+    for mine, considered in (([_pull(9, member=True)], "#9"), ([], "none")):
+        path.write_text(json.dumps([_pull(8, member=False, **WAYS[0]), *mine, _pull(10, member=False)]), encoding="utf-8")
+        for more in ([], ["--slot", "1"]):
+            assert main(["--root", str(tree), "--open-prs", str(path), *more]) == 0
+            out = capsys.readouterr().out
+            assert f"considered: {considered}.\n" in out and line in out
+            assert "No open pull requests given" not in out, "the list was given, also when nobody on it counts"
+    path.write_text(json.dumps([_pull(9, member=True)]), encoding="utf-8")
+    assert main(["--root", str(tree), "--open-prs", str(path)]) == 0
+    assert "Not opened by a member" not in capsys.readouterr().out
+
+
+#: What a chat reads about a task that somebody has: the text, and words that it must have.
+TEXTS = {
+    ".claude/new-chat-template.md": (
+        "each note an open pull request of a member claims or touches",
+        "no open pull request of a member names or touches",
+        "It holds the note when a member opened it (Owner, Member or Collaborator).",
+        "paths disjoint from other open pull requests of members. When you need a file that one of them changes",
+    ),
+    ".claude/many-chats.md": ("A member's draft pull request with `Claims: <note path>` holds a task",),
+    "maintenances/MAINTAINING.md": ("None of them is named by an open pull request of a member",),
+    "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md": ("does no open pull request of a member claim it?",),
+    "plugins/_shared/skills/scikitplot-engineering-rules/rules/delivery.md": (
+        "it holds the note when a member opened it (Owner, Member or Collaborator)",
+        "paths disjoint from other open pull requests of members; a needed file in one of them",
+    ),
+}
+
+
+@pytest.mark.parametrize("text", TEXTS)
+def test_the_texts_have_the_same_rule(text):
+    said = " ".join((ROOT / text).read_text(encoding="utf-8").split())
+    assert [words for words in TEXTS[text] if words not in said] == []
+
+
+def test_member_is_the_same_word_in_many_chats():
+    skill = ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"
+    assert nc["MEMBERS"] == runpy.run_path(str(skill))["MEMBERS"]
 
 
 def test_a_missing_list_differs_from_an_empty_one(tree):
