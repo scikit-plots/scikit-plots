@@ -31,9 +31,10 @@ policy rather than merely change implementation.
 
 Multi-frame support:
 
-GIF and TIFF files may contain multiple frames or pages. Each frame is
-extracted and yielded as a separate chunk with a ``page_number`` metadata
-key. Single-frame images yield exactly one chunk.
+A TIFF file may hold several pages; each gives one chunk with a
+``page_number`` metadata key. In an animated GIF, WebP or PNG, text that
+stays on screen gives one chunk, and ``frame_range`` names its frames. A
+single image gives one chunk.
 
 Design:
 
@@ -351,38 +352,10 @@ def _text_lines(text: str) -> list[str]:
     return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
 
 
-def _adds_no_line(text: str, earlier: str) -> bool:
-    """Whether ``earlier`` has every line of ``text``, in the same order."""
-    rest = iter(_text_lines(earlier))
+def _adds_no_line(text: str, other: str) -> bool:
+    """Whether ``other`` has every line of ``text``, in the same order."""
+    rest = iter(_text_lines(other))
     return all(line in rest for line in _text_lines(text))
-
-
-def _goes_on(text: str, earlier: str) -> bool:
-    """
-    Whether ``text`` has all of ``earlier`` and only goes on from there.
-
-    Parameters
-    ----------
-    text : str
-        Text of a frame; not blank.
-    earlier : str
-        Text of the frames before it; not blank.
-
-    Returns
-    -------
-    bool
-        ``True`` when every line of ``earlier`` is in ``text``, in the same
-        order. The last one may be the beginning of the line in its place, as
-        in text that is being typed; a number at its end must be whole there,
-        because ``"Score: 1"`` and ``"Score: 12"`` are two texts.
-    """
-    *lines, last = _text_lines(earlier)
-    rest = iter(_text_lines(text))
-    if not all(line in rest for line in lines):
-        return False
-    begun = last + " " if last[-1].isdigit() else last
-    following = list(rest)
-    return last in following or (bool(following) and following[0].startswith(begun))
 
 
 @dataclass
@@ -439,11 +412,14 @@ class ImageReader(DocumentReader):
         - ``None``: every frame is read and gives its own chunk.
 
         Unless it is ``None``, a frame that was read and has no new line
-        joins the chunk before it, and so does one whose text only goes on
-        from there; the fuller text stays. ``frame_range`` in the metadata
-        names the first and the last frame of the chunk. With ``yield_raw``
-        or ``yield_raw_bytes``, only exactly equal pictures share a chunk,
-        whatever the number, so no picture is lost.
+        joins the chunk before it, and so does one that still has every line
+        of that chunk, in the same order, and more; the fuller text stays.
+        Only whole lines count: a line that changes is a new line, so one
+        that is typed letter by letter gives a chunk for each step.
+        ``frame_range`` in the metadata names the first and the last frame
+        of the chunk. With ``yield_raw`` or ``yield_raw_bytes``, only
+        exactly equal pictures share a chunk, whatever the number, so no
+        picture is lost.
     preprocess_grayscale : bool, optional
         When ``True``, convert each frame to grayscale (``"L"`` mode)
         before OCR. This often improves Tesseract accuracy on coloured
@@ -876,7 +852,7 @@ class ImageReader(DocumentReader):
                     if not pictures and _adds_no_line(text, earlier["text"]):
                         earlier["frame_range"][1] = page_idx
                         _chunk = earlier
-                    elif not pictures and _goes_on(text, earlier["text"]):
+                    elif not pictures and _adds_no_line(earlier["text"], text):
                         _chunk["frame_range"][0] = earlier["frame_range"][0]
                     else:
                         yield earlier

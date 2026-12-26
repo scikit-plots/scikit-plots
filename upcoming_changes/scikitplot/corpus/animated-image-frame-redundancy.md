@@ -16,10 +16,12 @@ towncrier_fragment: ""
 
 PR 1502 solved this for animations whose text stays readable: a frame with
 exactly the same picture is not read again, and a frame without a new line
-joins the chunk before it. A noisy recording gains little. Something moves
-in every frame (a video behind the window, a pointer, the scattered dots of
-a reduced palette), so no two pictures are equal, and OCR misreads the same
-line a little differently each time, so each frame seems to have a new line.
+joins the chunk before it. A line that is typed letter by letter is a new
+line at each step and still gives a chunk for each. A noisy recording gains
+little. Something moves in every frame (a video behind the window, a
+pointer, the scattered dots of a reduced palette), so no two pictures are
+equal, and OCR misreads the same line a little differently each time, so
+each frame seems to have a new line.
 
 ## Why it matters
 

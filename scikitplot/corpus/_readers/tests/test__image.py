@@ -26,8 +26,8 @@ Coverage
 * Multi-frame TIFF yields one chunk per frame (page_number increments).
 * ``_extract_frames`` handles single-frame images (no seek support).
 * Lazy-import guard: ``ImportError`` when Pillow is absent.
-* CX-51: a picture that stays is read once, a frame without a new line joins
-  the chunk before it, and ``frame_range`` names the frames.
+* CX-51: a picture that stays is read once, a frame joins the chunk before it
+  only when no line is lost, and ``frame_range`` names the frames.
 
 All tests use ``unittest.mock`` — no OCR libraries are required.
 """
@@ -37,6 +37,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import pathlib
+import random
 import sys
 import types
 from typing import Any
@@ -1249,28 +1250,74 @@ class TestRepeatedFrames:
             (["a\nb", " a \n\nb\n", "a\nb"], [("a\nb", 0, [0, 2])]),
             # Lines come one by one, and go again.
             (["a", "a\nb", "a\nb\nc", "b\nc"], [("a\nb\nc", 2, [0, 3])]),
-            # A line is being written.
-            (["The har", "The harvest\nand", "The harvest\nand on"],
-             [("The harvest\nand on", 2, [0, 2])]),
+            # A line typed letter by letter is a new line at each step.
+            (["The har", "The harvest", "The harvest\nand", "The harvest\nand on"],
+             [("The har", 0, [0, 0]), ("The harvest\nand", 2, [1, 2]),
+              ("The harvest\nand on", 3, [3, 3])]),
             # A new line, another order, one line more of the same: all kept.
             (["a\nb", "a\nc"], [("a\nb", 0, [0, 0]), ("a\nc", 1, [1, 1])]),
             (["Anna\nBob", "Bob\nAnna"], [("Anna\nBob", 0, [0, 0]), ("Bob\nAnna", 1, [1, 1])]),
             (["5\n7", "5\n5\n7", "5"], [("5\n5\n7", 1, [0, 2])]),
-            # A number that changes is not a line being written.
-            (["Score: 1", "Score: 12"], [("Score: 1", 0, [0, 0]), ("Score: 12", 1, [1, 1])]),
-            (["Price 5", "Price 5.50"], [("Price 5", 0, [0, 0]), ("Price 5.50", 1, [1, 1])]),
-            (["In 1887", "In 1887 it"], [("In 1887 it", 1, [0, 1])]),
-            # Only the line in its place can be the one that was begun.
-            (["x\na", "x\nb\nable"], [("x\na", 0, [0, 0]), ("x\nb\nable", 1, [1, 1])]),
+            # A line may come between the ones that stay.
             (["x\na", "x\nb\na"], [("x\nb\na", 1, [0, 1])]),
-            # A line that gets shorter is another line.
-            (["online", "on"], [("online", 0, [0, 0]), ("on", 1, [1, 1])]),
         ],
     )
     def test_a_frame_without_a_new_line_joins_the_chunk_before(self, read, texts, expected) -> None:
         pictures = [_picture((40 * i, 0, 0)) for i in range(len(texts))]
         assert self._seen(read(pictures, texts)) == expected
         assert self.ocr_runs == len(texts)
+
+    @pytest.mark.parametrize(
+        ("earlier", "later"),
+        [
+            ("V", "VI"),
+            ("12", "12 500"),
+            ("Score: 1", "Score: 12"),
+            ("Price: 3", "Price: 3 000"),
+            ("Price 5", "Price 5.50"),
+            ("Grade: A", "Grade: A-"),
+            ("Status: valid", "Status: validation failed"),
+            ("online", "on"),
+        ],
+    )
+    @pytest.mark.parametrize("above", ["", "Title\n"])
+    def test_a_line_that_begins_like_another_is_another_line(
+        self, read, above, earlier, later
+    ) -> None:
+        texts = [above + earlier, above + later]
+        chunks = read([_picture(self.A), _picture(self.B)], texts)
+        assert self._seen(chunks) == [(texts[0], 0, [0, 0]), (texts[1], 1, [1, 1])]
+
+    @pytest.mark.parametrize("seed", range(20))
+    def test_every_line_that_was_read_is_in_the_chunk_of_its_frame(self, read, seed) -> None:
+        rng = random.Random(seed)
+        lines: list[str] = []
+        texts = []
+        for _ in range(30):  # in each frame a line comes, goes or gets longer, or all stay
+            step = rng.choice(["come", "come", "go", "longer", "longer", "stay"])
+            at = rng.randrange(len(lines) + 1)
+            if step == "come":
+                lines.insert(at, rng.choice(["V", "12", "Grade: A", "a"]))
+            elif step == "go":
+                del lines[at : at + 1]
+            elif step == "longer" and lines:
+                lines[at - 1] += rng.choice(["I", "5", " 500", "-", " b"])
+            texts.append("\n".join(lines))
+        chunks = read([_picture((8 * i, 0, 0)) for i in range(len(texts))], texts)
+        assert self.ocr_runs == len(texts)
+
+        covered = []
+        for chunk in chunks:
+            first, last = chunk["frame_range"]
+            assert first <= chunk["page_number"] <= last
+            assert chunk["text"] == texts[chunk["page_number"]]
+            have = chunk["text"].split("\n")
+            for text in filter(None, texts[first : last + 1]):
+                for line in text.split("\n"):
+                    assert have.count(line) >= text.split("\n").count(line)
+            covered += range(first, last + 1)
+        assert covered == sorted(set(covered))  # no frame is in two chunks
+        assert {i for i, text in enumerate(texts) if text} <= set(covered)
 
     def test_frames_without_text_give_no_chunk_and_end_no_range(self, read) -> None:
         a, blank = _picture(self.A), _picture()

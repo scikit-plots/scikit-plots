@@ -2,10 +2,11 @@
 
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502
 
-- **CX-51 (narrowed):** `ImageReader` ran OCR on every frame of an animated image and gave a chunk for each. In GIF, WebP and PNG, a frame with exactly the same picture as the last one read is now left out, and a frame without a new line joins the chunk before it; `frame_range` names the frames. New `frame_tolerance` (default `0`; `None` is the result of before). TIFF pages and single images are not compared.
+- **CX-51 (narrowed):** `ImageReader` ran OCR on every frame of an animated image and gave a chunk for each. In GIF, WebP and PNG, a frame with exactly the same picture as the last one read is now left out, and a frame joins the chunk before it when it has no new line, or when every line of that chunk is still there and others came; `frame_range` names the frames. New `frame_tolerance` (default `0`; `None` is the result of before). TIFF pages and single images are not compared.
 - Decided by the maintainer: the default is "exactly the same picture", because OCR reads text a few of 255 steps darker than its background; colours and transparency are compared, not only brightness; with `yield_raw` or `yield_raw_bytes` only equal pictures share a chunk; chunks are not merged by shared words (on `demo.gif` that built chunks of 5,000 to 20,000 words).
+- Decided by the maintainer: only whole lines count. A rule for a line that only gets longer, such as one being typed, lost text (`V` then `VI`, `12` then `12 500`, `Status: valid` then `Status: validation failed`) and was taken out before the merge. A line typed letter by letter gives a chunk for each step, as before.
 - `demo.gif`, 498 frames, OCR runs / chunks: `None` 498 / 496, `0` 498 / 460, `4` 498 / 460, `8` 496 / 459, `16` 483 / 456. Lines lost against reading every frame: 0, 0, 0, 2, 22.
-- Evidence: 48 new tests, 47 of them fail on `main`; mutation spec `corpus_animated_image_frame_redundancy.json` 21/21.
+- Evidence: 79 new tests, 78 of them fail on `main`, and 27 on the code with the rule that was taken out; every line that was read is in the chunk of its frame, on 20 random animations; mutation spec `corpus_animated_image_frame_redundancy.json` 24/24.
 - Found, not changed: with `yield_raw`, a frame without text gives no chunk, so its picture is not handed over (also before).
 
 ## 2026-12-26 - the Levenshtein ranker takes the text options, PR 1505

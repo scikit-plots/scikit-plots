@@ -1,7 +1,7 @@
 $ python -B maintenances/corpus/_maintenance/tests/test_contract.py
 .............
 ----------------------------------------------------------------------
-Ran 13 tests in 2.385s
+Ran 13 tests in 2.546s
 
 OK
 
@@ -11,14 +11,14 @@ $ python -B maintenances/corpus/_maintenance/check_trackers.py --json
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
   "release_status": "PASS",
-  "runtime_fingerprint": "95646d2f39ab02d5bde38703c2198dcc90e17c3797610fd7ddc333c6d7299864",
+  "runtime_fingerprint": "6164d57d0f62f6f5c7ee577f18570861a8bdef92438d826b1f31b6b50f6f1489",
   "inventory": {
     "runtime_files": 324,
-    "runtime_bytes": 6363695,
+    "runtime_bytes": 6364973,
     "source_files": 134,
-    "source_loc": 95481,
+    "source_loc": 95458,
     "test_files": 170,
-    "test_loc": 63028
+    "test_loc": 63075
   },
   "lanes": [
     {
