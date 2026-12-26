@@ -129,6 +129,9 @@ _MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.
 #: chats do no harm, because they only say who may not check: nobody gets or keeps a job by them.
 _ELSEWHERE = re.compile(r"(?:made|repaired)[\W_]*by(.*)", re.IGNORECASE)
 _DASHED = re.compile(r"(?<![a-z0-9])[a-z0-9]+(?:-[a-z0-9]+)+", re.IGNORECASE)
+#: Dashes that look like the one on the keyboard: text programs, and some AIs, write them in its place. The long one
+#: of a sentence, U+2014, is not here: it stands between two words.
+_DASHES = re.compile("[\u2010-\u2013\u2212\ufe63\uff0d]")
 _CLAIMS = re.compile(rf"^(?:- )?{_MD}Claims{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +(#\d+)", re.IGNORECASE)
 
@@ -279,16 +282,22 @@ def makers(pull: dict[str, Any]) -> set[str]:
     return own | others
 
 
-def _worked(body: str) -> tuple[set[str], set[str], bool, str]:
+def _dashed(text: str) -> set[str]:
+    """Return the names with a dash in *text*, whatever dash it is. Another dash can also end a name, so both count."""
+    return {name.lower() for one in (text, _DASHES.sub("-", text)) for name in _DASHED.findall(one)}
+
+
+def _worked(body: str) -> tuple[set[str], set[str], bool, list[str]]:
     """
     Return who worked on a pull request, as its text says.
 
     These are the chats that its lines name, the ones that stand only in other words of it, whether it
-    says who made it, and the first line that cannot be read.
+    says who made it, and the lines that cannot be read.
 
     The lines ``Made by: NAME`` and ``Repaired by: NAME`` name them, or ``Chat: NAME, NAME`` in an older
     one. What stands in brackets behind a name is left out. When one of these lines cannot be read,
-    somebody can be missing, so the change is not ready to be merged; who is named stays known.
+    somebody can be missing, so the change is not ready to be merged. Every name with a dash in it stays
+    known, and its chat keeps the draft.
 
     In any other form a name counts too, wherever it stands behind the words in the same line, when it
     has a dash, as ``gemini-1``. Otherwise a chat could check its own repair because it wrote the line a
@@ -297,17 +306,21 @@ def _worked(body: str) -> tuple[set[str], set[str], bool, str]:
     """
     chats: set[str] = set()
     others: set[str] = set()
-    made, unread = False, ""
+    unread: list[str] = []
+    made = False
     for line in body.split("\n"):
-        rest, own = line, _MAKERS.match(line)
+        own = _MAKERS.match(line)
         if own:
-            names = [name.strip("*_`. \t\xa0").lower() for name in re.sub(r"\([^()]*\)", "", own[2]).split(",")]
+            bare = re.sub(r"\([^()]*\)", "", own[2])
+            names = [name.strip("*_`. \t\xa0").lower() for name in bare.split(",")]
             chats.update(name for name in names if NAME.fullmatch(name))
             if all(NAME.fullmatch(name) for name in names):
-                made, rest = made or own[1].lower() in ("made by", "chat"), own[2]
+                made = made or own[1].lower() in ("made by", "chat")
             else:
-                unread = unread or line
-        others.update(name.lower() for text in _ELSEWHERE.findall(rest) for name in _DASHED.findall(text))
+                unread.append(line)
+                chats.update(_dashed(bare))
+                others.update(_dashed(own[2]))
+        others.update(name for text in _ELSEWHERE.findall(own[2] if own else line) for name in _dashed(text))
     return chats, others, made, unread
 
 
@@ -447,8 +460,10 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
     rules = [
         (not pull["outside"], "it comes from a member", "you decide; no chat loads it"),
         (named and not unread, "it says which chat made it",
-         "write this line like 'Made by: claude-1' or 'Repaired by: claude-2, gemini-1', and when it names nobody,"
-         f" begin it with another word: {_plain(unread)}" if unread else "add a line such as 'Made by: claude-1'"),
+         "write this line like 'Made by: claude-1' or 'Repaired by: claude-2, gemini-1', with nothing but letters,"
+         " digits and '-' in a name and nothing beside it. When it names nobody, begin it with another word:"
+         f" {_plain(unread[0])}{f' (the first of {len(unread)} such lines)' if unread[1:] else ''}"
+         if unread else "add a line such as 'Made by: claude-1'"),
         (not pull["draft"], "it is no draft", "its chat finishes it"),
         (not missing, "its questions are answered: " + ", ".join(q.capitalize() for q in pull["needs"]),
          ", ".join(q.capitalize() for q in missing)),
@@ -478,7 +493,7 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         return {**out, "now": "from outside: you decide"}
     if pull["draft"]:
         by = next((has[job] for job in (f"finish:{number}", *[f"task:{t}" for t in pull["claims"]]) if job in has), "")
-        now = f"being built by {by}" if by else f"a draft{' by ' if own else ''}{', '.join(sorted(own))}{unknown}"
+        now = f"being built by {by}" if by else f"a draft{f' by ' + ', '.join(sorted(own)) if named else ''}{unknown}"
         return {**out, "ask": [] if by else [f"finish:{number}"], "now": now}
     if must or pull["fits"] == "conflict" or pull["tests"].startswith("failed"):
         why = (
