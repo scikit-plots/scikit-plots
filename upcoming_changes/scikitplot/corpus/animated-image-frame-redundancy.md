@@ -1,5 +1,5 @@
 ---
-title: "ImageReader OCRs every frame of an animated image and emits near-duplicate chunks (CX-51)"
+title: "ImageReader reads every frame of a noisy screen recording, and its chunks still repeat (CX-51)"
 status: open
 kind: "other"
 area: "scikitplot/corpus"
@@ -10,14 +10,16 @@ towncrier_type: "efficiency"
 towncrier_fragment: ""
 ---
 
-# ImageReader OCRs every frame of an animated image and emits near-duplicate chunks (CX-51)
+# ImageReader reads every frame of a noisy screen recording, and its chunks still repeat (CX-51)
 
 ## Summary
 
-For an animated GIF, `ImageReader` runs OCR on each of the first 64 frames
-(`max_frames=64`) and yields one chunk per frame. Consecutive frames of an
-animation usually show mostly the same text, so most of the time and most
-of the chunks repeat.
+PR 1502 solved this for animations whose text stays readable: a frame with
+exactly the same picture is not read again, and a frame without a new line
+joins the chunk before it. A noisy recording gains little. Something moves
+in every frame (a video behind the window, a pointer, the scattered dots of
+a reduced palette), so no two pictures are equal, and OCR misreads the same
+line a little differently each time, so each frame seems to have a new line.
 
 ## Why it matters
 
@@ -27,64 +29,67 @@ chunks per image crowd out other sources in a search.
 
 ## Current evidence
 
-`main` at 13b457d, tesseract 5, CPython 3.13, real data:
+After PR 1502, tesseract 5.3.4, CPython 3.13, every frame allowed:
+`docs/source/user_guide/cleanprompt/demo.gif` (498 frames, a screen
+recording; 496 chunks before).
 
-- One GIF, 80 frames: the first 64 frames all differ by bytes, 64 chunks,
-  94.2 s.
-- Same GIF, 16 frames: 2,197 OCR words but only 408 distinct ones (5.4x
-  repetition); word overlap (Jaccard) between consecutive frames 0.44 to
-  0.77.
-- Two GIFs in the media sample: 64 chunks each, 108 s and 116 s.
+| `frame_tolerance` | OCR runs | Chunks | Lines lost against every frame |
+|---|---|---|---|
+| `None` (as before) | 498 | 496 | 0 |
+| `0` (default) | 498 | 460 | 0 |
+| 4 | 498 | 460 | 0 |
+| 8 | 496 | 459 | 2 |
+| 16 | 483 | 456 | 22 |
+
+The 460 chunks hold 73,899 words, 4,211 of them different. The private GIFs
+of the first report (64 chunks each, 94 to 116 s) were not tried again.
 
 ## Root cause / current understanding
 
-Verified: frames are selected by count only (`max_frames`), each frame is
-OCR'd independently and becomes its own chunk. There is no check whether a
-frame's content changed, and no merge of overlapping frame texts.
+Verified: OCR has no memory. Each frame is read alone, so what is noise in
+one frame and what is text can only be told by comparing the results of
+several frames, line by line and with the place of each line.
 
 ## Expected behavior
 
-Cost grows with the number of distinct visual states, not with the frame
-count, and the output holds each distinct text once (with the frames it
-was seen on), under explicit and documented settings.
+A noisy recording costs fewer OCR runs, or at least gives each line once,
+and no line that OCR read reliably is lost.
 
 ## Affected paths and ownership
 
-`scikitplot/corpus/_readers/_image.py` (frame loop, `max_frames`). Owner:
+`scikitplot/corpus/_readers/_image.py` (`_read_frames`). Owner:
 `maintenances/corpus`.
 
 ## Constraints and non-goals
 
-- Deterministic: the same file gives the same frames and chunks on every
-  read (no time-based sampling).
-- Keep `max_frames` as the hard ceiling.
+- The default loses no text: OCR reads text that is only 2 of 255 steps
+  darker than its background, and text that differs from it in colour only.
+- `frame_tolerance=None` stays the result of one chunk per frame.
+- Deterministic; `max_frames` stays the hard ceiling.
 - Video frames and subtitles are out of scope.
 
-## Edge cases to cover
+## Tried and dropped
 
-A GIF whose frames are identical (one OCR call), a slide-show GIF (each
-slide distinct), a fade between two slides, frame 0 blank, a 1-frame GIF,
-animated WebP and APNG, partial-frame GIFs (disposal methods: compose the
-frame before comparing).
+Merging chunks that share many words (Jaccard 0.3 to 0.8, or the share of
+the smaller text), keeping every line that is new. On `demo.gif` it built
+single chunks of about 5,000 to 20,000 words, mostly the same lines misread
+again and again. Keeping only the fullest frame of a group lost up to 387
+of the 1,314 words that three or more frames show.
 
 ## Proposed direction
 
-(a) Skip a frame whose composed image matches the last OCR'd frame within a
-small, documented difference (a downscaled grayscale difference or a
-perceptual hash); (b) merge consecutive chunks whose word overlap passes a
-threshold into one chunk with `frame_range`; (c) expose both as
-parameters with defaults chosen on fixtures. Measure OCR calls, time and
-distinct-word recall against OCR of every frame.
+Two ideas, neither tried: read only the part of the picture that changed;
+or compare lines by their place on the screen (`image_to_data` gives it)
+and keep, of the readings of one place, the one with the highest confidence.
 
 ## Verification / acceptance criteria
 
-On a fixture GIF: at least the same distinct words, fewer OCR calls, the
-same output on two reads; a test that fails on the current code; media
-snapshot time before and after.
+On `demo.gif`: fewer OCR runs or clearly fewer words than in the table, and
+every line that several frames show is still there.
 
 ## Documentation impact
 
-`ImageReader` docstring (frames, new parameters).
+`ImageReader` docstring.
 
 ## Release-note promotion
 

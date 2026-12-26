@@ -1,0 +1,147 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__image.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider",
+  "-k",
+  "RepeatedFrames"
+ ],
+ "mutations": [
+  {
+   "label": "a tolerance by default",
+   "file": "_readers/_image.py",
+   "old": "    frame_tolerance: int | None = field(default=0)\n",
+   "new": "    frame_tolerance: int | None = field(default=16)\n"
+  },
+  {
+   "label": "brightness only, not colours",
+   "file": "_readers/_image.py",
+   "old": "    look = frame.convert(\"RGBA\")\n",
+   "new": "    look = frame.convert(\"L\").convert(\"RGBA\")\n"
+  },
+  {
+   "label": "transparency not compared",
+   "file": "_readers/_image.py",
+   "old": "    look = frame.convert(\"RGBA\")\n",
+   "new": "    look = frame.convert(\"RGB\").convert(\"RGBA\")\n"
+  },
+  {
+   "label": "averages in place of pixels by default",
+   "file": "_readers/_image.py",
+   "old": "    return look.reduce(2) if tolerance else look\n",
+   "new": "    return look.reduce(2)\n"
+  },
+  {
+   "label": "off by one at the tolerance",
+   "file": "_readers/_image.py",
+   "old": "        high <= tolerance for",
+   "new": "        high < max(tolerance, 1) for"
+  },
+  {
+   "label": "compared with the frame before, not with the last one read",
+   "file": "_readers/_image.py",
+   "old": "                            waiting[0][\"frame_range\"][1] = page_idx\n                        continue\n",
+   "new": "                            waiting[0][\"frame_range\"][1] = page_idx\n                        last_look = look\n                        continue\n"
+  },
+  {
+   "label": "the range does not grow with a frame that is left out",
+   "file": "_readers/_image.py",
+   "old": "                            waiting[0][\"frame_range\"][1] = page_idx\n",
+   "new": "                            pass\n"
+  },
+  {
+   "label": "an empty frame that stays makes the range longer",
+   "file": "_readers/_image.py",
+   "old": "                        if has_text:\n",
+   "new": "                        if waiting:\n"
+  },
+  {
+   "label": "None joins too",
+   "file": "_readers/_image.py",
+   "old": "                if tolerance is None:\n                    yield _chunk\n                    continue\n\n",
+   "new": ""
+  },
+  {
+   "label": "pages are compared",
+   "file": "_readers/_image.py",
+   "old": "frozenset({\"GIF\", \"PNG\", \"WEBP\"})",
+   "new": "frozenset({\"GIF\", \"PNG\", \"WEBP\", \"TIFF\"})"
+  },
+  {
+   "label": "a single image gets a range",
+   "file": "_readers/_image.py",
+   "old": "            if total > 1 and img.format in _ANIMATED_FORMATS:",
+   "new": "            if img.format in _ANIMATED_FORMATS:"
+  },
+  {
+   "label": "WebP forgotten",
+   "file": "_readers/_image.py",
+   "old": "frozenset({\"GIF\", \"PNG\", \"WEBP\"})",
+   "new": "frozenset({\"GIF\", \"PNG\"})"
+  },
+  {
+   "label": "a nearly equal picture is lost when pictures are handed over",
+   "file": "_readers/_image.py",
+   "old": "                    0 if pictures and self.frame_tolerance else self.frame_tolerance\n",
+   "new": "                    self.frame_tolerance\n"
+  },
+  {
+   "label": "pictures with the same text joined",
+   "file": "_readers/_image.py",
+   "old": "                    if not pictures and _adds_no_line(",
+   "new": "                    if _adds_no_line("
+  },
+  {
+   "label": "raw bytes forgotten",
+   "file": "_readers/_image.py",
+   "old": "            pictures = self.yield_raw or self.yield_raw_bytes\n",
+   "new": "            pictures = self.yield_raw\n"
+  },
+  {
+   "label": "lines in any order",
+   "file": "_readers/_image.py",
+   "old": "    rest = iter(_text_lines(earlier))\n",
+   "new": "    rest = _text_lines(earlier)\n"
+  },
+  {
+   "label": "a number that changes taken for text being typed",
+   "file": "_readers/_image.py",
+   "old": "    begun = last + \" \" if last[-1].isdigit() else last\n",
+   "new": "    begun = last\n"
+  },
+  {
+   "label": "any later line may be the one that was begun",
+   "file": "_readers/_image.py",
+   "old": "    return last in following or (bool(following) and following[0].startswith(begun))\n",
+   "new": "    return any(line.startswith(begun) or line == last for line in following)\n"
+  },
+  {
+   "label": "the first frame is lost when the text goes on",
+   "file": "_readers/_image.py",
+   "old": "                        _chunk[\"frame_range\"][0] = earlier[\"frame_range\"][0]\n",
+   "new": "                        pass\n"
+  },
+  {
+   "label": "a file that breaks loses the last text",
+   "file": "_readers/_image.py",
+   "old": "            yield from waiting\n            raise\n",
+   "new": "            raise\n"
+  },
+  {
+   "label": "a bool accepted",
+   "file": "_readers/_image.py",
+   "old": "            isinstance(self.frame_tolerance, bool)\n            or not isinstance",
+   "new": "            not isinstance"
+  }
+ ]
+}

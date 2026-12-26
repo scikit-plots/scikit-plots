@@ -1,5 +1,13 @@
 # Corpus maintenance history
 
+## 2026-12-26 - text that stays on screen is one chunk, PR 1502
+
+- **CX-51 (narrowed):** `ImageReader` ran OCR on every frame of an animated image and gave a chunk for each. In GIF, WebP and PNG, a frame with exactly the same picture as the last one read is now left out, and a frame without a new line joins the chunk before it; `frame_range` names the frames. New `frame_tolerance` (default `0`; `None` is the result of before). TIFF pages and single images are not compared.
+- Decided by the maintainer: the default is "exactly the same picture", because OCR reads text a few of 255 steps darker than its background; colours and transparency are compared, not only brightness; with `yield_raw` or `yield_raw_bytes` only equal pictures share a chunk; chunks are not merged by shared words (on `demo.gif` that built chunks of 5,000 to 20,000 words).
+- `demo.gif`, 498 frames, OCR runs / chunks: `None` 498 / 496, `0` 498 / 460, `4` 498 / 460, `8` 496 / 459, `16` 483 / 456. Lines lost against reading every frame: 0, 0, 0, 2, 22.
+- Evidence: 48 new tests, 47 of them fail on `main`; mutation spec `corpus_animated_image_frame_redundancy.json` 21/21.
+- Found, not changed: with `yield_raw`, a frame without text gives no chunk, so its picture is not handed over (also before).
+
 ## 2026-12-21 - the docstring ratchet moves to the repository, PR 1259
 
 - `tests/test__doctest_examples.py` (PR 1258) is replaced by the repository-wide `tools/maint_tools/doctest_ratchet.py` and `doctest_baseline.json`, which cover every first-party submodule. The corpus entries of the baseline are exactly the 47 modules of the test's `PENDING`; `_base` and the 47 modules that already passed are not listed, so any failing example in them fails CI. `conftest.py`'s fixture stays: it keeps `pytest --doctest-modules` runs out of the checkout.

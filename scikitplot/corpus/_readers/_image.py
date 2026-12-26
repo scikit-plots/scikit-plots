@@ -103,6 +103,10 @@ _VALID_BACKENDS: tuple[str, ...] = (
     _BACKEND_CUSTOM,
 )  # noqa: UP006
 
+# Pillow's names of the formats whose frames follow each other in time. The
+# frames of the others (TIFF) are pages: two equal pages are two pages.
+_ANIMATED_FORMATS: frozenset[str] = frozenset({"GIF", "PNG", "WEBP"})
+
 
 def _ocr_tesseract(
     image: Any,
@@ -297,14 +301,99 @@ class _LazyFrames:
             yield self._img.copy()
 
 
+def _look(frame: Any, tolerance: int) -> Any:
+    """
+    Return what :func:`_looks_same` compares of a frame.
+
+    Parameters
+    ----------
+    frame : PIL.Image.Image
+        The frame as the OCR engine gets it.
+    tolerance : int
+        ``0`` keeps every pixel. Above it, each 2 by 2 pixels become their
+        average, so that the scattered dots of a palette do not count.
+
+    Returns
+    -------
+    PIL.Image.Image
+        An ``"RGBA"`` image: a decoder may give equal frames of one file in
+        different modes, and text can differ in colour or transparency only.
+    """
+    look = frame.convert("RGBA")
+    return look.reduce(2) if tolerance else look
+
+
+def _looks_same(look: Any, other: Any, tolerance: int) -> bool:
+    """
+    Whether no channel of two looks differs by more than ``tolerance``.
+
+    Parameters
+    ----------
+    look, other : PIL.Image.Image
+        Results of :func:`_look`.
+    tolerance : int
+        Largest difference, in steps of 255.
+
+    Returns
+    -------
+    bool
+        ``True`` when the frames count as the same picture.
+    """
+    from PIL import ImageChops  # noqa: PLC0415
+
+    return look.size == other.size and all(
+        high <= tolerance for _, high in ImageChops.difference(look, other).getextrema()
+    )
+
+
+def _text_lines(text: str) -> list[str]:
+    """Return the lines of ``text`` that are not blank, spaces made single."""
+    return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+
+
+def _adds_no_line(text: str, earlier: str) -> bool:
+    """Whether ``earlier`` has every line of ``text``, in the same order."""
+    rest = iter(_text_lines(earlier))
+    return all(line in rest for line in _text_lines(text))
+
+
+def _goes_on(text: str, earlier: str) -> bool:
+    """
+    Whether ``text`` has all of ``earlier`` and only goes on from there.
+
+    Parameters
+    ----------
+    text : str
+        Text of a frame; not blank.
+    earlier : str
+        Text of the frames before it; not blank.
+
+    Returns
+    -------
+    bool
+        ``True`` when every line of ``earlier`` is in ``text``, in the same
+        order. The last one may be the beginning of the line in its place, as
+        in text that is being typed; a number at its end must be whole there,
+        because ``"Score: 1"`` and ``"Score: 12"`` are two texts.
+    """
+    *lines, last = _text_lines(earlier)
+    rest = iter(_text_lines(text))
+    if not all(line in rest for line in lines):
+        return False
+    begun = last + " " if last[-1].isdigit() else last
+    following = list(rest)
+    return last in following or (bool(following) and following[0].startswith(begun))
+
+
 @dataclass
 class ImageReader(DocumentReader):
     """
     OCR-based text extraction from raster image files.
 
-    Iterates over all frames in the image (for multi-frame GIF and TIFF),
-    runs OCR on each, and yields one raw chunk dict per frame. Single-frame
-    images yield exactly one chunk.
+    A single image gives one chunk, and a multi-page TIFF one chunk per page.
+    In an animated image (GIF, WebP, PNG), OCR runs on each frame whose
+    picture changed, and text that stays on screen gives one chunk; see
+    ``frame_tolerance``.
 
     Parameters
     ----------
@@ -336,6 +425,25 @@ class ImageReader(DocumentReader):
         Largest number of frames read from one file. Frames past the
         limit are not decoded, and a warning says how many were left
         unread. ``None`` reads every frame. Default: 64.
+    frame_tolerance : int or None, optional
+        How repeated frames of an animated GIF, WebP or PNG are found.
+
+        - ``0`` (default): a frame with exactly the same picture as the last
+          one read is not read again.
+        - ``1`` to ``255``: a frame that is nearly the same is not read
+          again either. Nearly means that no average of 2 by 2 pixels
+          differs by more than this many of 255 steps, in any colour or in
+          transparency. This can save OCR runs on noisy recordings, but pale
+          or very thin text can be lost: OCR can read text that is only 2
+          steps darker than its background.
+        - ``None``: every frame is read and gives its own chunk.
+
+        Unless it is ``None``, a frame that was read and has no new line
+        joins the chunk before it, and so does one whose text only goes on
+        from there; the fuller text stays. ``frame_range`` in the metadata
+        names the first and the last frame of the chunk. With ``yield_raw``
+        or ``yield_raw_bytes``, only exactly equal pictures share a chunk,
+        whatever the number, so no picture is lost.
     preprocess_grayscale : bool, optional
         When ``True``, convert each frame to grayscale (``"L"`` mode)
         before OCR. This often improves Tesseract accuracy on coloured
@@ -359,6 +467,8 @@ class ImageReader(DocumentReader):
     ------
     ValueError
         If ``backend`` is not one of the supported values.
+    ValueError
+        If ``max_frames`` or ``frame_tolerance`` is out of range.
     ValueError
         If the file exceeds ``max_file_bytes``.
     ImportError
@@ -440,6 +550,12 @@ class ImageReader(DocumentReader):
     names how many were left, and ``total_frames`` in each chunk still gives
     the file's count. ``None`` reads every frame. Default: ``64``."""
 
+    frame_tolerance: int | None = field(default=0)
+    """Largest difference, in steps of 255, at which a frame of an animated
+    image counts as the picture that was read last, and is not read again.
+    ``0`` is exactly the same picture; with a higher number pale text can be
+    lost. ``None`` gives every frame its own chunk. Default: ``0``."""
+
     # BUG-08/09 fix: custom_extractor and custom_extractor_kwargs are
     # inherited from DocumentReader. Redeclaring them here changed the
     # dataclass __init__ field order (subclass fields come after base fields
@@ -460,7 +576,8 @@ class ImageReader(DocumentReader):
         TypeError
             If ``custom_extractor`` is not callable (and not ``None``).
         ValueError
-            If ``max_file_bytes <= 0``.
+            If ``max_file_bytes <= 0``, or ``max_frames`` or
+            ``frame_tolerance`` is out of range.
         """
         super().__post_init__()
         if self.backend not in _VALID_BACKENDS:
@@ -486,6 +603,15 @@ class ImageReader(DocumentReader):
                 "ImageReader: max_frames must be a positive int or None;"
                 f" got {self.max_frames!r}."
             )
+        if self.frame_tolerance is not None and (
+            isinstance(self.frame_tolerance, bool)
+            or not isinstance(self.frame_tolerance, int)
+            or not 0 <= self.frame_tolerance <= 255  # noqa: PLR2004
+        ):
+            raise ValueError(
+                "ImageReader: frame_tolerance must be an int from 0 to 255 or None;"
+                f" got {self.frame_tolerance!r}."
+            )
 
     # ------------------------------------------------------------------
     # DocumentReader contract
@@ -495,9 +621,13 @@ class ImageReader(DocumentReader):
         """Return :attr:`~scikitplot.corpus._schema.SourceType.IMAGE` for custom-extractor chunks."""
         return SourceType.IMAGE
 
-    def get_raw_chunks(self) -> Generator[dict[str, Any], None, None]:  # noqa: PLR0912
+    def get_raw_chunks(self) -> Generator[dict[str, Any], None, None]:
         """
-        Run OCR on each frame of the image and yield one chunk per frame.
+        Run OCR on the frames of the image and yield one chunk per text.
+
+        Every page of a TIFF gives a chunk. In an animated image, a frame
+        that repeats what is on screen joins the chunk before it, as
+        :attr:`frame_tolerance` says.
 
         When ``backend="custom"`` and :attr:`custom_extractor` is set,
         delegates entirely to the callable and normalises its output via
@@ -517,7 +647,8 @@ class ImageReader(DocumentReader):
             ``"section_type"``
                 Always :attr:`~scikitplot.corpus._schema.SectionType.TEXT`.
             ``"page_number"``
-                Zero-based frame/page index within the file.
+                Zero-based frame/page index within the file: the frame that
+                the text was read from.
                 Promoted to :attr:`CorpusDocument.page_number`.
             ``"image_width"``
                 Width of the frame in pixels (goes to ``metadata``).
@@ -532,6 +663,11 @@ class ImageReader(DocumentReader):
             ``"total_frames"``
                 Total number of frames/pages in the image file
                 (goes to ``metadata``).
+            ``"frame_range"``
+                ``[first, last]``: the frames of an animated image that this
+                chunk covers, both included (goes to ``metadata``). The text
+                can be gone for some frames between them. Absent for pages,
+                for a single image and with ``frame_tolerance=None``.
 
         Raises
         ------
@@ -551,6 +687,33 @@ class ImageReader(DocumentReader):
             yield from self._iter_custom_extractor_chunks()
             return
 
+        waiting: list[dict[str, Any]] = []
+        try:
+            yield from self._read_frames(waiting)
+        except Exception:
+            # A file can break in the middle: what was read is handed over.
+            yield from waiting
+            raise
+        yield from waiting
+
+    def _read_frames(  # noqa: PLR0912
+        self, waiting: list[dict[str, Any]]
+    ) -> Generator[dict[str, Any], None, None]:
+        """
+        Read the frames with OCR and yield each chunk that is finished.
+
+        Parameters
+        ----------
+        waiting : list of dict
+            Empty at the start. Holds the chunk of an animated image that
+            the next frames may still join; what is in it at the end was not
+            yielded.
+
+        Yields
+        ------
+        dict
+            See :meth:`get_raw_chunks`.
+        """
         try:
             from PIL import Image  # noqa: PLC0415
         except ImportError as exc:
@@ -588,6 +751,17 @@ class ImageReader(DocumentReader):
                     total - limit,
                 )
 
+            # Pictures are handed over: only equal ones may share a chunk.
+            pictures = self.yield_raw or self.yield_raw_bytes
+            tolerance = None
+            if total > 1 and img.format in _ANIMATED_FORMATS:
+                tolerance = (
+                    0 if pictures and self.frame_tolerance else self.frame_tolerance
+                )
+            last_look = None  # of the last frame that was read
+            has_text = False  # whether that frame had text
+            runs = 0
+
             for page_idx, frame in enumerate(itertools.islice(frames, limit)):
                 if self.preprocess_grayscale and frame.mode != "L":
                     frame = frame.convert("L")  # noqa: PLW2901
@@ -596,9 +770,21 @@ class ImageReader(DocumentReader):
 
                 width, height = frame.size
 
-                text, confidence = self._run_ocr(frame)
+                if tolerance is not None:
+                    look = _look(frame, tolerance)
+                    if last_look is not None and _looks_same(
+                        look, last_look, tolerance
+                    ):
+                        if has_text:
+                            waiting[0]["frame_range"][1] = page_idx
+                        continue
+                    last_look = look
 
-                if not text.strip():
+                text, confidence = self._run_ocr(frame)
+                runs += 1
+                has_text = bool(text.strip())
+
+                if not has_text:
                     logger.debug(
                         "ImageReader: frame %d of %s yielded no text.",
                         page_idx,
@@ -680,12 +866,27 @@ class ImageReader(DocumentReader):
                     _chunk["raw_dtype"] = str(_raw_tensor.dtype)
                 if _raw_bytes is not None:
                     _chunk["raw_bytes"] = _raw_bytes
-                yield _chunk
+                if tolerance is None:
+                    yield _chunk
+                    continue
+
+                _chunk["frame_range"] = [page_idx, page_idx]
+                if waiting:
+                    earlier = waiting.pop()
+                    if not pictures and _adds_no_line(text, earlier["text"]):
+                        earlier["frame_range"][1] = page_idx
+                        _chunk = earlier
+                    elif not pictures and _goes_on(text, earlier["text"]):
+                        _chunk["frame_range"][0] = earlier["frame_range"][0]
+                    else:
+                        yield earlier
+                waiting.append(_chunk)
 
         logger.info(
-            "ImageReader: finished %s — %d frame(s) processed.",
+            "ImageReader: finished %s — %d frame(s) processed, %d read by OCR.",
             self.file_name,
             limit,
+            runs,
         )
 
     # ------------------------------------------------------------------

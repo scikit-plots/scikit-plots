@@ -1,0 +1,9 @@
+- ``ImageReader`` gives another result by default for animated GIF, WebP and
+  PNG files: text that stays on screen is one chunk, not one per frame. A
+  frame with exactly the same picture as the last one read is not read
+  again, and a frame that has no new line joins the chunk before it;
+  ``frame_range`` in the metadata names the first and last frame of each
+  chunk. The new ``frame_tolerance`` (default ``0``) also leaves out frames
+  that are nearly the same when it is higher, but pale text can then be
+  lost; ``frame_tolerance=None`` gives the result of before. TIFF pages and
+  single images are unchanged.
