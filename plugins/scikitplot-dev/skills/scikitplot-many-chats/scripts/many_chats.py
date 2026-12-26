@@ -410,6 +410,9 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         for job in (f"check:{number}:{q}", f"decide:{number}:{q}", *([f"again:{number}"] if q == "again" else [])):
             cells[q] = has.get(job, cells[q])
     must = [f for f in here if f["now"] == "must"]
+    tests, left = pull["tests"], ""
+    if tests.startswith("skipped: "):  # perhaps on purpose, with a label: no reason for a repair, and no pass either
+        left = f"you decide: test {tests[9:]} failed, and a later run skipped it"
     disputed, ends = ([q for q in cells if any((f["question"], f["now"]) == (q, now) for f in here)]
                       for now in ("disputed", "open"))
     rules = [
@@ -425,8 +428,8 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
          "nobody has yet" if not answers else "it was changed after its check" if not seen
          else "nobody has looked whether the fault is gone"),
         (pull["fits"] != "conflict", f"it fits the newest {pull['base']}", f"its maker puts it on the newest {pull['base']}"),
-        (pull["tests"] == "ok", "the tests on GitHub have passed",
-         {"running": "they still run", "none": "none has run"}.get(pull["tests"], pull["tests"])),
+        (tests == "ok", "the tests on GitHub have passed",
+         {"running": "they still run", "none": "none has run"}.get(tests, left or tests)),
         (pull["fits"] == "yes", f"the rules of GitHub for {pull['base']} are met", NOT_YET.get(pull["fits"], "")),
     ]
     if pull["outside"]:
@@ -467,6 +470,8 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         return {**out, "now": ("needs a second look" if again and look not in has else "needs a check") + unknown}
     if out["jobs"]:
         return {**out, "now": f"looked at again by {has[look]}" if again else "is being checked"}
+    if left:
+        return {**out, "now": left + unknown}
     wait = {
         "ok": "", "running": "the tests on GitHub still run", "none": "no test has run on GitHub",
     }.get(pull["tests"], f"a test on GitHub has to run again, it was {pull['tests']}") or {
@@ -735,7 +740,7 @@ def text_for(chat: str, job: str, facts: dict[str, Any], texts: dict[str, str], 
     start, body = texts["start"], part(kind)
     if facts["settings"]["read_first"] and not alone:
         start += f"\nRead first: {facts['settings']['read_first']}"
-    for name in ("load", "since", "rest", "open", "push"):
+    for name in ("load", "since", "rest", "open", "history", "push"):  # "history" stands in "load" and "open"
         body = body.replace(f"{{{name}}}", part(name))
     answer = [texts["answer"]] if kind in ("check", "again", "decide") else []
     return "\n\n".join([start, body, *answer, texts["rules"]]).format_map(words)
@@ -953,16 +958,22 @@ def _counts(repo: str, one: dict[str, Any]) -> bool:
 
 def _tests(repo: str, sha: str, wanted: bool) -> str:
     """
-    Return how the tests of a commit ended: ``ok``, ``running``, ``none``, ``failed: NAME`` or ``cancelled: NAME``.
+    Return how the tests of a commit ended: ``ok``, ``running``, ``none``, or ``failed: NAME``, ``cancelled: NAME``
+    or ``skipped: NAME``.
 
     When a workflow has run several times, only the newest run of each test counts: a label can
     be all that was missing. One that was cancelled says nothing beside another, because GitHub
-    stops a run when a newer one begins. Two workflows can have a test of the same name, and then
-    both count. ``none`` is only said where tests are *wanted*.
+    stops a run when a newer one begins. Two workflows can have a test of the same name, and one
+    workflow can run for a push and for a pull request: then both count.
+
+    A test that the newest run skipped is as good as the last run that tried it. When that one
+    failed, the answer is ``skipped``: GitHub calls it passed, and nobody can see here whether it
+    was skipped on purpose. ``none`` is only said where tests are *wanted*.
     """
-    flows = {run["check_suite_id"]: run["workflow_id"]
+    flows = {run["check_suite_id"]: (run["workflow_id"], run["event"])
              for run in _all(f"repos/{repo}/actions/runs?head_sha={sha}", "workflow_runs")}
-    runs: dict[tuple[str, int], dict[int, set[str]]] = {}
+    bad = {"failure", "error", "timed_out", "startup_failure", "action_required"}
+    runs: dict[tuple[str, Any], dict[int, set[str]]] = {}
     for run in _all(f"repos/{repo}/commits/{sha}/check-runs", "check_runs"):
         suite = (run["check_suite"] or {}).get("id", 0)
         runs.setdefault((run["name"], flows.get(suite, suite)), {}).setdefault(suite, set()).add(
@@ -972,13 +983,15 @@ def _tests(repo: str, sha: str, wanted: bool) -> str:
     ends = {}
     for test, suites in runs.items():
         told = [suites[suite] - {"cancelled", "stale"} for suite in sorted(suites, reverse=True)]
-        ends[test] = next(filter(None, told), {"cancelled"})
-    bad = {"failure", "error", "timed_out", "startup_failure", "action_required"}
+        told = [end for end in told if end] or [{"cancelled"}]
+        tried = next((end for end in told if end != {"skipped"}), told[0])
+        ends[test] = {"left out"} if told[0] == {"skipped"} and tried & bad else tried
     failed = sorted(_plain(test) for (test, _), end in ends.items() if end & bad)
     if not failed and any("pending" in end for end in ends.values()):
         return "running"
-    cancelled = sorted(_plain(test) for (test, _), end in ends.items() if end == {"cancelled"})
-    for word, names in (("failed", failed), ("cancelled", cancelled)):
+    cancelled, skipped = (sorted(_plain(test) for (test, _), end in ends.items() if end == {how})
+                          for how in ("cancelled", "left out"))
+    for word, names in (("failed", failed), ("cancelled", cancelled), ("skipped", skipped)):
         if names:
             return f"{word}: {names[0]}" + (f" and {len(names) - 1} more" if names[1:] else "")
     return "ok" if ends or not wanted else "none"
