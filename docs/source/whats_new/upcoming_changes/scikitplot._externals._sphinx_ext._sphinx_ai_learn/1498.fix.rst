@@ -1,0 +1,3 @@
+- When the browser does not store a choice, the switch of a prompt or a skill, a reading status and a bookmark go back, and a line below
+  the control says that the choice was not kept. The switch names the prompt or the skill, and "off" is grey. **Collections** and
+  **Bookmarks** no longer say that they are empty when they cannot know it.

@@ -2,7 +2,7 @@
 <div class="learn-prompt-detail-heading">
 <div><p class="learn-meta">{{ credit(skill) }}</p><h2>Skill instruction</h2></div>
 <label class="learn-switch" title="Show on topic pages">
-<input type="checkbox" data-skill-toggle="{{ skill.id|e }}" data-default="{{ 'true' if skill.default_enabled else 'false' }}" aria-label="Show {{ skill.title|e }} on topic pages">
+<input type="checkbox" data-skill-toggle="{{ skill.id|e }}" data-title="{{ skill.title|e }}" data-default="{{ 'true' if skill.default_enabled else 'false' }}" aria-label="Show {{ skill.title|e }} on topic pages">
 <span aria-hidden="true"><span>off</span><span>on</span></span>
 </label>
 </div>

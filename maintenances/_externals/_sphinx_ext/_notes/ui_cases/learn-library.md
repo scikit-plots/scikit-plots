@@ -97,13 +97,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>library.not-kept</code> (failure) The browser is full: a reading status that was not kept is not shown as chosen</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *learn home*
 2. Let the browser refuse to store entries that begin with `learn` from the next page on, as when it is full
 3. Open the page *a topic*
 4. Choose `Completed` in `[data-reading]`
 5. → `[data-reading]` holds `Unread`
+6. → `.learn-overview-actions .learn-said.learn-problem` is inside the window and nothing covers it
 
 </details>
 

@@ -7,7 +7,7 @@
 <div class="learn-prompt-toggle-row">
 <a class="learn-prompt-link" target="_blank" rel="noopener" href="{{ skill.href|e }}">{{ skill.title|e }} <span aria-hidden="true">↗</span></a>
 <label class="learn-switch" title="Show on topic pages">
-<input type="checkbox" data-skill-toggle="{{ skill.id|e }}" data-default="{{ 'true' if skill.default_enabled else 'false' }}"{{ ' checked' if skill.default_enabled else '' }} aria-label="Show {{ skill.title|e }} on topic pages">
+<input type="checkbox" data-skill-toggle="{{ skill.id|e }}" data-title="{{ skill.title|e }}" data-default="{{ 'true' if skill.default_enabled else 'false' }}"{{ ' checked' if skill.default_enabled else '' }} aria-label="Show {{ skill.title|e }} on topic pages">
 <span aria-hidden="true"><span>off</span><span>on</span></span>
 </label>
 </div>
