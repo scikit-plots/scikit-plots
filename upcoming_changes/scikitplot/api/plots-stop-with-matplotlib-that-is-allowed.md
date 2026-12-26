@@ -1,7 +1,6 @@
 ---
 title: "api: plots stop with a TypeError on Matplotlib versions that are allowed"
 status: open
-decision: "Raise the lowest Matplotlib version from 3.4 to 3.7, or repair the plots for the old versions?"
 kind: "compatibility"
 area: "scikitplot/api"
 discovered_during: "Check of PR 1496, tried again on main 481a8c7 (2026-12-26)"
@@ -88,13 +87,16 @@ Verified. `legend(alignment=...)` is new in Matplotlib 3.6, and a function as `f
 
 Every version that is allowed draws the plots.
 
+Decided by the maintainer on 2026-12-26: the lowest version becomes 3.7. The plots are not repaired for older versions.
+
 ## Affected paths and ownership
 
 - `pyproject.toml`
 - `requirements/default.txt`
 - `docker/env_uv/` (the same line in its `pyproject.toml` files)
+- `.conda-forge-recipes/recipes/scikit-plots/meta.yaml`
 
-If the old versions stay allowed, the plots change in place of these: `_projection.py`, `_components.py`, `_residuals.py`, `_precision_recall_curve.py`, `_calibration.py`, `_roc_curve.py` and `_feature_importances.py` under `scikitplot/api/`.
+The plots do not change.
 
 ## Constraints and non-goals
 
@@ -109,7 +111,7 @@ If the old versions stay allowed, the plots change in place of these: `_projecti
 
 ## Proposed direction
 
-Raise the floor to 3.7. It is one line in each file, and Matplotlib 3.7 is from February 2023.
+Raise the floor to 3.7. It is one line in each file.
 
 ## Verification / acceptance criteria
 

@@ -133,6 +133,29 @@ class Plan(unittest.TestCase):
             {"number": 3, "title": "fix: UI audit: demo"}, {"number": 4, "title": "UI audit: Demo!"},
         ]), {"demo": 7})
 
+    def test_only_a_member_holds_an_area(self):
+        mine = {"number": 5, "title": "UI audit: demo", "member": True}
+        for said, held in (({"member": True}, True), ({}, True), ({"member": False}, False), ({"member": None}, False)):
+            with self.subTest(said=said):
+                pull = {"number": 3, "title": "UI audit: demo", **said}
+                self.assertEqual(UA.claims([pull]), {"demo": 3} if held else {})
+                self.assertEqual(UA.claims([pull, mine]), {"demo": 3 if held else 5})
+        said = " ".join((ROOT / UA.PROMPT).read_text(encoding="utf-8").split())
+        self.assertIn("If two open ones of members (Owner, Member or Collaborator) have the same title, the lower number", said)
+        self.assertIn("It leaves out what an open pull request of a member has claimed.", said)
+
+    def test_github_is_asked_who_opened_a_pull_request(self):
+        rows = [{"number": number, "title": "UI audit: demo", "author_association": word, "user": {"type": "User"},
+                 "head": {"repo": {"full_name": branch}}}
+                for number, word, branch in ((3, "NONE", "x/r"), (4, "CONTRIBUTOR", "o/r"), (5, "MEMBER", "x/r"))]
+        said = "".join(json.dumps(row) + "\n" for row in rows)
+        with mock.patch.object(UA.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=said)) as run:
+            pulls = UA.open_pulls("o/r")
+        self.assertEqual([pull["member"] for pull in pulls], [False, True, True])
+        self.assertEqual(UA.claims(pulls), {"demo": 4})
+        for word in ("author_association", "user", "head"):
+            self.assertIn(word, run.call_args[0][0][-1])
+
     def test_changes_are_counted_in_the_area_only(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
