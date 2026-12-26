@@ -219,6 +219,22 @@ class TestOwnFigure(unittest.TestCase):
                 )
                 self.assertFalse(other.get_xgridlines()[0].get_visible())
 
+    def test_all_four_plots_of_the_report_have_their_title(self):
+        y = np.arange(200) % 2
+        p = np.clip(y * 0.3 + np.random.RandomState(0).rand(200) * 0.7, 0, 1)
+        report(y, np.c_[1 - p, p])
+        axes = plt.gcf().axes
+        self.assertEqual(
+            [ax.get_title() for ax in axes],
+            [
+                "Lift Curves",
+                "Decile-wise Lift Plot",
+                "Cumulative Gain Plot",
+                "KS Statistic Plot",
+            ],
+        )
+        self.assertEqual({ax.get_xlabel() for ax in axes}, {"Deciles"})
+
 
 class TestSelectionIsForwarded(unittest.TestCase):
     """Every plot and ``report`` builds its table with the caller's selection.
