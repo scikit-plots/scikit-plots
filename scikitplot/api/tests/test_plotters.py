@@ -211,7 +211,7 @@ PLOTS = {
     "silhouette": lambda **more: metrics.plot_silhouette(X, Y, **more),
     "residuals": lambda **more: metrics.plot_residuals_distribution(FEW, FEW + np.sin(FEW), **more),
     "importances": lambda **more: estimators.plot_feature_importances(MODEL, **more),
-    "learning_curve": lambda **more: estimators.plot_learning_curve(MODEL, X, Y, cv=2, **more),
+    "learning_curve": lambda **more: estimators.plot_learning_curve(MODEL, X, Y, cv=2, train_sizes=[0.5, 1.0], **more),
     "elbow": lambda **more: estimators.plot_elbow(KMeans(n_init=1), X, cluster_ranges=[2, 3], **more),
     "component_variance": lambda **more: decomposition.plot_pca_component_variance(PCA().fit(X), **more),
     "projection": lambda **more: decomposition.plot_pca_2d_projection(PCA().fit(X), X, Y, **more),
