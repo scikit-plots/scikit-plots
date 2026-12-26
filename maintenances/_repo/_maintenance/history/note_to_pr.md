@@ -32,8 +32,17 @@
   give their branch the same name. A path that is missing is no longer called "new".
   A broken note stops only itself. `--with-code` reads the commit and not the disk.
 - Decided: only GitHub knows the newest `main`. Without it the prompt says "not known".
+- Repaired after a second look: a note that `main` does not have was called "new, claim
+  nothing". It can also be solved, or newer than the `main` of this clone. Solved (a
+  common ancestor or the history of `main` has it): it is not offered. New: only when
+  GitHub has named the newest `main`, the checkout has all of it, and `main` never had
+  the note. Everything else: get the newest `main` first, and claim it.
+- Decided: who has begun counts before the status of a note. A blocked note with an open
+  draft is taken over, not claimed twice.
 - Decided: `--check` tells which lines no note of today prints, but does not fail: when
   the last note of a kind is solved, nobody else shall get a red test.
 - Known: Python 3.9 and newer write the same bytes. 3.8 counts lines inside f-strings
-  differently and cannot read two test files of `corpus`; the prompt says so.
-- Measured on 215 notes: one prompt in 1 to 3 seconds, all of them in 40 seconds.
+  differently, so a place can be named a few lines beside. It also cannot read two test
+  files of `corpus`; only this is said in the prompt.
+- Measured on 215 notes: one prompt in 1 to 4 seconds, also with `--with-code` (one `git`
+  reads all files; one for each file took half a minute). All of them in 40 seconds.

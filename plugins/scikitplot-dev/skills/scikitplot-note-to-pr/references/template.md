@@ -31,7 +31,8 @@ You are a new chat. You have one job. Do it, then stop.
 Made from commit {commit}.
 **This commit is not the newest `main`.** Get the newest `main` and make this text again before you begin. <!-- when: main=other, ahead; onmain=yes -->
 It is not known if this commit is the newest `main`: look first. <!-- when: main=unknown; onmain=yes -->
-**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no; onmain=yes -->
+**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no; onmain!=no -->
+**It is not known if this note is on `main`**: the `main` of this copy does not have it, and can be old. Get the newest `main` and make this text again before you begin. <!-- when: onmain=unknown -->
 This note is new: it is only in your branch, not on `main`. <!-- when: onmain=no -->
 
 ## part: head-review
@@ -54,9 +55,9 @@ It is not known if this commit is the newest `main`: look first. <!-- when: main
 - It is claimed by {numbers}. Did I tell you to go on with that work? Then go on there (below). Else choose another note. <!-- when: state=claimed -->
 - {numbers} changes the same files. Wait until that is merged. <!-- when: state=busy -->
 - It waits for a decision of mine. Ask me first (below). <!-- when: state=decision -->
-- It is blocked. It says itself what it waits for. Is that there now? Show me, and ask. <!-- when: state=blocked -->
+- It is blocked. It says itself what it waits for. Is that there now? Show me, and ask. <!-- when: status=blocked -->
 - Its status says that somebody works on it. Look for the pull request, and ask me. <!-- when: state=in-progress -->
-- Its status says that it is done. Is the note still needed? Tell me. <!-- when: state=promoted -->
+- Its status says that it is done. Is the note still needed? Tell me. <!-- when: status=promoted -->
 - I have put it off. Ask me before you begin. <!-- when: state=deferred -->
 
 ## part: goal
@@ -89,7 +90,7 @@ These faults and gaps are known already. Do not report them again:
 {notes}
 
 ## part: free
-<!-- when: mode=note; onmain=yes; takeover=no; anyway=no -->
+<!-- when: mode=note; onmain!=no; takeover=no; anyway=no -->
 
 ## Still free?
 
@@ -97,13 +98,14 @@ These faults and gaps are known already. Do not report them again:
     python -B {self} --github {note}
 
 - It says that the note is not free: tell me why, with the number, and stop.
-- It says that there is no such note: it is solved. Say so and stop.
+- It says that there is no such note: it is solved. Say so and stop. <!-- when: onmain=yes -->
+- It says that there is no such note? You have written it yourself, in this branch: then it is new, go back with `git switch -`. Else it is solved: say so and stop. <!-- when: onmain=unknown -->
 - A new prompt comes out: the note is free. Is its commit another one than {commit}? Then work with the new
   prompt.
 - No `gh`, or no network: open {repository}/pulls and look for `{slug}`.
 
 ## part: free-anyway
-<!-- when: mode=note; onmain=yes; takeover=no; anyway=yes -->
+<!-- when: mode=note; onmain!=no; takeover=no; anyway=yes -->
 
 ## Still open?
 
@@ -112,7 +114,8 @@ I know that this note was not free, and I gave it to you all the same.
     git fetch origin main && git switch --detach origin/main
     python -B {self} --github --anyway {note}
 
-- It says that there is no such note: it is solved. Say so and stop.
+- It says that there is no such note: it is solved. Say so and stop. <!-- when: onmain=yes -->
+- It says that there is no such note? You have written it yourself, in this branch: then it is new, go back with `git switch -`. Else it is solved: say so and stop. <!-- when: onmain=unknown -->
 - It gives a reason why the note is not free that I have not told you about: tell me, with the number, and wait.
 - A pull request claims it, and I said that you go on with that one: the new prompt says how. Never open a
   second one.
@@ -120,7 +123,7 @@ I know that this note was not free, and I gave it to you all the same.
 - No `gh`, or no network: open {repository}/pulls and look for `{slug}`.
 
 ## part: take-over
-<!-- when: mode=note; onmain=yes; takeover=yes -->
+<!-- when: mode=note; onmain!=no; takeover=yes -->
 
 ## Go on with the draft that is there
 
@@ -143,7 +146,7 @@ than `{repository_name}`? Tell me and stop: do not even check it out. Else:
 - Add your name to the line `Made by:` of its description.
 
 ## part: still-true
-<!-- when: mode=note; onmain=yes -->
+<!-- when: mode=note; onmain!=no -->
 
 ## Still true?
 
@@ -155,8 +158,17 @@ note away, and shows what you tried. <!-- when: way!=add, new -->
 Is it there already, under another name perhaps? Then your pull request only takes the note away, and <!-- when: way=add, new -->
 shows where it is. <!-- when: way=add, new -->
 
+## part: yours
+<!-- when: mode=note; onmain=unknown; takeover=no -->
+
+## Is it your own note?
+
+You have written it yourself, in this branch, and it is still not on the newest `main`? Then nobody else has it.
+Stay in your branch: the commands below are not for you. Open a draft with `Claims: none`, and at the end there is
+no line `Closes note:`. Everybody else claims it:
+
 ## part: claim
-<!-- when: mode=note; onmain=yes; takeover=no -->
+<!-- when: mode=note; onmain!=no; takeover=no -->
 
 ## Claim it before you work
 
@@ -586,8 +598,8 @@ Say in your picture which comes first.
 Title: `{title_word}({area_name}): <what is better for the user>`
 
     {made_by}
-    Claims: {note} <!-- when: onmain=yes -->
-    Closes note: {note} <!-- when: onmain=yes -->
+    Claims: {note} <!-- when: onmain!=no -->
+    Closes note: {note} <!-- when: onmain!=no -->
     Claims: none <!-- when: onmain=no -->
 
     ## What was wrong <!-- when: way!=add, new -->
@@ -603,7 +615,7 @@ Title: `{title_word}({area_name}): <what is better for the user>`
     This pull request includes code written with the assistance of AI.
     The code has **not yet been reviewed** by a human.
 
-- Delete the note. Only a part of it is solved? Then make the note smaller and write `Narrows note:` in place of `Closes note:`. <!-- when: onmain=yes -->
+- Delete the note. Only a part of it is solved? Then make the note smaller and write `Narrows note:` in place of `Closes note:`. <!-- when: onmain!=no -->
 - Take the note away in your last commit. It was never on `main`, so there is no line `Closes note:`. Only a part of it is solved? Then it stays, smaller, and comes to `main` with your change. <!-- when: onmain=no -->
 - The release note, one bullet, in `{fragment}` (new). <!-- when: release=required -->
 - Can a user see the change? Then a release note, one bullet, in `{fragment}` (new). <!-- when: release=unknown -->
@@ -624,7 +636,7 @@ I have chosen one fault. Write its note in a new branch from the newest `main`, 
 program make the prompt for it. It says how to prove it and how to write the pull request:
 
     git fetch origin main && git switch -c <a name for the fault> origin/main
-    python -B {self} --anyway <the path of your new note>
+    python -B {self} --github --anyway <the path of your new note>
 
 The last commit takes the note away again. It was never on `main`, so the description has `Claims: none`
 and no line `Closes note:`.
@@ -674,7 +686,7 @@ the checks (`.claude/many-chats.md`). Do you repair what another chat has made? 
 5. Does each question that my change touches have an answer that I ran? <!-- when: way!=names -->
 5. Is the old name gone everywhere, also in pages, examples and notebooks? <!-- when: way=names -->
 6. Is every file in `git diff --stat origin/main...HEAD` meant?
-7. Is the note gone (or smaller), and does the text say `Closes note:` (or `Narrows note:`)? <!-- when: onmain=yes -->
+7. Is the note gone (or smaller), and does the text say `Closes note:` (or `Narrows note:`)? <!-- when: onmain!=no -->
 7. Is the note gone (or smaller), and does the text say `Claims: none`? <!-- when: onmain=no -->
 8. Do the pages above still tell the truth?
 9. Does the text say what I did not try, and that I am an AI?

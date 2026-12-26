@@ -440,7 +440,7 @@ def vocabulary(root: Path, ways: Iterable[str], groups: Iterable[str], policy: D
         "copy": yes_no,
         "github": yes_no,
         "main": frozenset({"newest", "ahead", "other", "unknown"}),
-        "onmain": yes_no,
+        "onmain": yes_no | {"unknown"},
         "anyway": yes_no,
         "takeover": yes_no,
         "deselected": yes_no,
@@ -472,15 +472,21 @@ def _load(root: Path, path: str) -> Any:
     return module
 
 
-def _run(command: Sequence[str], timeout: int = 120) -> Optional[str]:
-    """Return what *command* prints, or ``None`` when it is missing or fails."""
+def _bytes(command: Sequence[str], given: bytes = b"", timeout: int = 120) -> Optional[bytes]:
+    """Return what *command* prints when it reads *given*, or ``None`` when it is missing or fails."""
     try:
         done = subprocess.run(  # noqa: S603 - fixed arguments, no shell
-            list(command), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, check=False
+            list(command), input=given, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, check=False
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _run(command: Sequence[str]) -> Optional[str]:
+    """Return what *command* prints as text, or ``None`` when it is missing or fails."""
+    said = _bytes(command)
+    return None if said is None else said.decode("utf-8", "replace")
 
 
 class Module(NamedTuple):
@@ -505,9 +511,10 @@ class Module(NamedTuple):
 _NO_MODULE = Module("", {}, {}, None, False, frozenset(), (), "")
 #: A name that sounds like a key, and beside it a value that nobody writes by hand. A file
 #: with one goes to nobody: this is stricter than ``security_review.py``, which stops a change.
+#: Every repeat has an end, so the time grows with the length of a text and not with its square.
 _KEY = re.compile(
-    r"(?i)[\w-]*(?:password|passwd|secret|token|api_?key|access_?key|credential)[\w-]*['\"]?[ \t]*[:=][ \t]*"
-    r"['\"]?(?=[a-z_+/=-]*[0-9])[a-z0-9_+/=-]{16,}(?![\w.(\[-])"
+    r"(?i)(?:password|passwd|secret|token|api_?key|access_?key|credential)[\w-]{0,80}['\"]?[ \t]{0,20}[:=][ \t]{0,20}['\"]?"
+    r"(?=[a-z_+/=-]{0,99}[0-9])(?:[a-z0-9_+/=-]{400}|[a-z0-9_+/=-]{16,399}(?![\w.(\[-]))"
 )
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_-]{2,40}")
 _MODES = frozenset("rwaxbtU+")
@@ -924,9 +931,6 @@ class Desk:
         for problem in self.challenges.note_problems(root):
             self.broken.setdefault(problem.partition(":")[0], []).append(problem)
         every = self.challenges.read_notes(root)
-        #: The notes that can be offered. The way of working of a broken one would be a guess.
-        self.notes: List[Dict[str, Any]] = [note for note in every if note["path"] not in self.broken]
-        self.by_path = {note["path"]: note for note in self.notes}
         self.texts = load_texts(root, folder, areas=[note["area"] for note in every])
         self.policy = self.texts.policy
         self.limits = self.policy["limits"]
@@ -948,12 +952,22 @@ class Desk:
                 self.warnings.append(f"GitHub did not answer, so it is not known who works on what: {exc}")
         self.sha, self.main = self._commit()
         self.commit = self.sha if self.sha == NOT_KNOWN else self.sha[:12]
+        #: The notes that ``main`` does not have, see :meth:`_beside_main`.
+        self.beside_main = self._beside_main([note["path"] for note in every])
+        self.gone = sorted(path for path, state in self.beside_main.items() if state == "gone")
+        if self.gone:
+            self.warnings.append(f"{_count(len(self.gone), 'note')} left out, `main` has them no more: {_listed(self.gone, self.limits['notes'])}")
+        #: The notes that can be offered. The way of working of a broken one would be a guess.
+        self.notes: List[Dict[str, Any]] = [note for note in every if not {note["path"]} & {*self.broken, *self.gone}]
+        self.by_path = {note["path"]: note for note in self.notes}
         self._homes: Dict[str, "Home"] = {}
         self._plans: Dict[Tuple[int, Optional[str]], Dict[str, Any]] = {}
         self._changes: Dict[str, Optional[Tuple[int, ...]]] = {}
         self._uses: Dict[str, Dict[str, List[int]]] = {}
         self._fits: Dict[Tuple[str, str], Tuple[int, ...]] = {}
+        self._sizes: Dict[str, Optional[int]] = {}
         self._committed: Dict[str, Optional[str]] = {}
+        self._keys: Dict[str, bool] = {}
 
     def home(self, path: str) -> "Home":
         """Return what is known about one part, the same object for every note of it."""
@@ -976,8 +990,9 @@ class Desk:
 
         ``newest``: it is that commit. ``ahead``: that commit and more, a
         branch or a change without a commit. ``other``: it does not have all
-        of ``main``. ``unknown``: only GitHub knows the newest ``main``; what
-        this clone fetched last can be old.
+        of ``main``. ``unknown``: only GitHub knows the newest ``main``. What
+        this clone fetched last can be old, so a commit that has more can be
+        a branch, or a newer ``main``.
         """
         here = self._git("rev-parse", "HEAD") if self.checkout.has_git else ""
         if not here:
@@ -995,24 +1010,55 @@ class Desk:
         if main == here:
             return here, "ahead" if changed else "newest" if said else "unknown"
         if main and _run(["git", "-C", str(self.root), "merge-base", "--is-ancestor", main, here]) is not None:
-            self.warnings.append("this checkout has commits that main does not have: the prompt is about them, not about main")
-            return here, "ahead"
+            if said:
+                self.warnings.append("this checkout has commits that main does not have: the prompt is about them, not about main")
+            else:
+                self.warnings.append("this checkout has commits that the main of this clone does not have: it is a branch, or that main is old (git fetch origin main)")
+            return here, "ahead" if said or changed else "unknown"
         if main:
             self.warnings.append(f"this checkout is at {here[:12]}, main is at {main[:12]}: get the newest main and run this again")
         return here, "other" if main else "unknown"
 
-    @functools.cached_property
-    def _on_main(self) -> Optional[FrozenSet[str]]:
-        """The files in the ledger of the newest ``main`` that this clone has, or ``None`` when it has none."""
-        for commit in (self.main_said, "origin/main") if self.checkout.has_git else ():
-            said = _run(["git", "-C", str(self.root), "ls-tree", "-r", "-z", "--name-only", commit, "--", "upcoming_changes"]) if commit else None
-            if said is not None:
-                return frozenset(said.split("\0"))
-        return None
+    def _ledger(self, commit: str) -> Optional[FrozenSet[str]]:
+        """Return the files in the ledger of *commit*, or ``None`` when this clone does not have it."""
+        said = _run(["git", "-C", str(self.root), "ls-tree", "-r", "-z", "--name-only", commit, "--", "upcoming_changes"]) if commit else None
+        return None if said is None else frozenset(said.split("\0"))
 
-    def on_main(self, path: str) -> bool:
-        """Return whether everybody has this note. One that is only in a branch cannot be claimed, and no draft closes it."""
-        return self._on_main is None or path in self._on_main
+    def _beside_main(self, paths: Sequence[str]) -> Dict[str, str]:
+        """
+        Return those of *paths* that ``main`` does not have, each with one word (the values of ``onmain``).
+
+        ``gone``: ``main`` had it and has it no more, so it is solved or has
+        another name. ``no``: ``main`` never had it, so it is new and only
+        here. ``unknown``: the ``main`` of this clone does not have it, but it
+        can be older than the note.
+
+        Notes
+        -----
+        **Developer notes.** ``no`` lets a chat work without a claim, so it is
+        said only when GitHub has named the newest ``main`` and this checkout
+        has all of it. Everything else that is not sure is ``unknown``.
+        """
+        if not self.checkout.has_git:
+            return {}
+        main, there = self.main_said, self._ledger(self.main_said)
+        sure = there is not None and self.main in ("newest", "ahead")
+        if there is None:
+            main, there = "origin/main", self._ledger("origin/main")
+        missing = [] if there is None else [path for path in paths if path not in there]
+        if not missing:
+            return {}
+        before = self._ledger(self._git("merge-base", main, self.sha)) or frozenset()
+        return {path: "gone" if path in before else self._ever_on(main, path) if sure else "unknown" for path in missing}
+
+    def _ever_on(self, main: str, path: str) -> str:
+        """Return ``gone`` when *main* had a note some time, ``no`` when it never had it, ``unknown`` when nobody says."""
+        if self._whole_history:
+            said = _run(["git", "-C", str(self.root), "log", "--format=%H", "-n1", main, "--", path])
+        else:
+            address = f"repos/{self.policy['repository']}/commits?sha={main}&per_page=1&path={urllib.parse.quote(path)}"
+            said = _run(["gh", "api", address, "--jq", ".[].sha"])
+        return "unknown" if said is None else "gone" if said.strip() else "no"
 
     # -- which note -------------------------------------------------------
 
@@ -1022,17 +1068,24 @@ class Desk:
             self._plans[count, area] = self.challenges.plan(self.notes, self.prs, count=count, area=area, deferred=self.deferred)
         return self._plans[count, area]
 
+    @functools.cached_property
+    def _claims(self) -> Dict[str, List[int]]:
+        """Every note that an open pull request claims, also one that is blocked or put off: ``plan`` leaves those out."""
+        notes = [{**note, "status": self.challenges.STARTABLE[0]} for note in self.notes]
+        return self.challenges.plan(notes, self.prs, count=1)["claimed"] if notes and self.prs else {}
+
     def state(self, note: Dict[str, Any]) -> Tuple[str, Tuple[int, ...]]:
-        """Return the state of a note (:data:`STATES`) and the pull requests behind it."""
+        """Return the state of a note (:data:`STATES`) and the pull requests behind it. Who has begun comes first."""
         path = note["path"]
+        if path in self._claims:
+            return "claimed", tuple(self._claims[path])
         if path in self.deferred:
             return "deferred", ()
         if note["status"] not in self.challenges.STARTABLE:
             return note["status"], ()
         report = self.plan(max(1, len(self.notes)))
-        for key in ("claimed", "busy"):
-            if path in report[key]:
-                return key, tuple(report[key][path])
+        if path in report["busy"]:
+            return "busy", tuple(report["busy"][path])
         return ("decision", ()) if path in report["decisions"] else ("free", ())
 
     def why(self, note: Dict[str, Any]) -> str:
@@ -1068,6 +1121,10 @@ class Desk:
         for path in (name, f"{name}.md", f"upcoming_changes/{name}", f"upcoming_changes/{name}.md"):
             if path in self.by_path:
                 return self.by_path[path], ""
+        end = "/" + (name if name.endswith(".md") else f"{name}.md")
+        gone = [path for path in self.gone if f"/{path}".endswith(end)]
+        if gone and not any(path.endswith(end) for path in self.by_path):
+            raise ValueError(f"no open note is at {gone[0]}: main has it no more, so it is solved, or it has another name there")
         if name.startswith("upcoming_changes/"):
             name = name[len("upcoming_changes/"):]
             if name.endswith(".md") and f"upcoming_changes/{name}" not in self.broken:
@@ -1220,12 +1277,41 @@ class Desk:
                 places[name] += len(lines)
         return "; ".join(f"{group.title.lower()} ({_count(places[group.name], 'place')})" for group in self.texts.groups if group.name in places)
 
-    def committed(self, path: str) -> Optional[str]:
-        """Return a file as the commit has it, or ``None``: what somebody has only on the disk stays there."""
-        if path not in self._committed:
-            said = _run(["git", "-C", str(self.root), "show", f"{self.sha}:{path}"])
-            self._committed[path] = None if said is None else said.replace("\r\n", "\n")
-        return self._committed[path]
+    def sizes(self, paths: Iterable[str]) -> Dict[str, Optional[int]]:
+        """Return how many bytes each file has in the commit; ``None``: somebody has it only on the disk."""
+        return self._ask_commit(self._sizes, paths, "--batch-check=%(objectsize)", lambda head, _: int(head[-1]))
+
+    def committed(self, paths: Iterable[str]) -> Dict[str, Optional[str]]:
+        """Return files as the commit has them, not as the disk does."""
+        return self._ask_commit(self._committed, paths, "--batch=%(objectsize)", lambda _, data: data.decode("utf-8", "replace").replace("\r\n", "\n"))
+
+    def _ask_commit(self, known: Dict[str, Any], paths: Iterable[str], how: str, read: Any) -> Dict[str, Any]:
+        """Ask one ``git`` for all files that are not *known* yet: to start it for each one took half a minute."""
+        paths = list(paths)
+        new = [path for path in dict.fromkeys(paths) if path not in known]
+        asked = [path for path in new if "\n" not in path]
+        known.update(dict.fromkeys(new))
+        command = ["git", "-C", str(self.root), "cat-file", how]
+        said = _bytes(command, "".join(f"{self.sha}:{path}\n" for path in asked).encode("utf-8", "surrogateescape")) if asked else None
+        start = 0
+        for path in asked if said else ():
+            end = said.index(b"\n", start)
+            head, start = said[start:end].split(b" "), end + 1
+            if head[-1].isdigit():  # else it ends with "missing"
+                data = b""
+                if "--batch=" in how:
+                    data = said[start : start + int(head[-1])]
+                    start += len(data) + 1
+                known[path] = read(head, data)
+        return {path: known[path] for path in paths}
+
+    def has_key(self, path: str) -> bool:
+        """Return whether a line of a file in the commit looks like a key or a password."""
+        if path not in self._keys:
+            text = self.committed([path])[path] or ""
+            secrets = [*(pattern for _, pattern in _load(self.root, SECURITY)._SECRETS), _KEY]
+            self._keys[path] = any(pattern.search(text) for pattern in secrets)
+        return self._keys[path]
 
     # -- what happened to a file ------------------------------------------
 
@@ -1650,7 +1736,7 @@ class Facts:
             "decision": yes(note and note["decision"]),
             "github": yes(desk.prs is not None),
             "main": one(desk.main),
-            "onmain": yes(note is None or desk.on_main(note["path"])),
+            "onmain": one(desk.beside_main.get(note["path"], "yes") if note else "yes"),
             "deselected": yes(self.part.deselected),
             "lane": one(self.part.lane),
             "tests": yes(subject.home != "scikitplot" and self.part.tests),
@@ -1764,26 +1850,26 @@ class Facts:
         """Return the files, each in a block. Only what is in the commit, and nothing that looks like a key."""
         if not self.checkout.has_git:
             return "Not here: `git` cannot say which files belong to the repository."
-        secrets = [*(pattern for _, pattern in _load(self.desk.root, SECURITY)._SECRETS), _KEY]
         wanted = self.desk.code_of(self.subject.paths)
         named = {name for name, _, _ in self.names}
         wanted += [path for path, words in self.part.tests.items() if path not in wanted and not words.isdisjoint(named)]
         room = self.limits["with_code_kb"] * 1024
+        sizes = self.desk.sizes(wanted)
+        texts = self.desk.committed(path for path in wanted if (sizes[path] or 0) <= room)
         blocks, left_out = [], []
         for path in wanted:
-            text = self.desk.committed(path)
-            data = (text or "").encode("utf-8")
-            if text is None:
+            size = sizes[path]
+            if size is None:
                 left_out.append(f"- `{path}`: not in this commit")
-            elif "\0" in text:
+            elif size > room:
+                left_out.append(f"- `{path}`: too long ({size // 1024} KB)")
+            elif "\0" in texts[path]:
                 left_out.append(f"- `{path}`: not a text")
-            elif any(pattern.search(text) for pattern in secrets):
+            elif self.desk.has_key(path):
                 left_out.append(f"- `{path}`: a line looks like a key or a password. Ask me for it")
-            elif len(data) > room:
-                left_out.append(f"- `{path}`: too long ({len(data) // 1024} KB)")
             else:
-                room -= len(data)
-                blocks.append(f"### `{path}`\n\n" + _fence(text, path.rpartition(".")[2] if "." in path else "text"))
+                room -= size
+                blocks.append(f"### `{path}`\n\n" + _fence(texts[path], path.rpartition(".")[2] if "." in path else "text"))
         if left_out:
             shown = left_out[: self.limits["notes"]]
             more = len(left_out) - len(shown)
@@ -2376,6 +2462,8 @@ def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
         return text, text, 0
 
     note, area = desk.find(args.target) if args.target else (None, "")
+    if args.anyway and note is None:
+        raise ValueError(f"--anyway needs the name of a note, and {area} is a part")
     if args.decisions:
         waiting = {one["path"]: one["decision"] for one in desk.notes
                    if one["decision"] and (not area or desk.challenges.belongs(one, area)) and (note is None or one is note)}

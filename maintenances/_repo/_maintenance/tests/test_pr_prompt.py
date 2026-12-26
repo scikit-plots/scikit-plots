@@ -21,6 +21,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -622,7 +623,8 @@ def test_a_broken_note_stops_nobody(town, old, new, said):
 @pytest.mark.parametrize("words", [["--slot", "0"], ["--slot", "2", "late-is-wrong"], ["--review"], ["--review", "late-is-wrong"],
                                    ["--all", "x", "late-is-wrong"], ["--questions", "gone.py"], ["--root", "."], ["--nonsense"], ["--anyway"],
                                    ["--decisions", "--all", "x"], ["--review", "alpha", "--slot", "4"], ["--review", "alpha", "--anyway"],
-                                   ["--check", "alpha"], ["--fields", "--with-code"], ["--zip", "x", "--anyway", "alpha"]])
+                                   ["--check", "alpha"], ["--fields", "--with-code"], ["--zip", "x", "--anyway", "alpha"],
+                                   ["--anyway", "alpha"]])
 def test_wrong_input(town, words, tmp_path):
     folder = tmp_path if words[0] == "--root" else town
     assert run(folder, *words, code=2)[0] == ""
@@ -864,6 +866,9 @@ def test_only_github_knows_the_newest_main(town, tmp_path):
     assert said in run(town, "pale")[0]
     out, err = run(town, "--github", "pale", env=fake_gh(tmp_path / "gh", main=git(town, "rev-parse", "HEAD")))
     assert said not in out and "not the newest" not in out and err == ""
+    git(town, "commit", "-q", "--allow-empty", "-m", "a branch, or main has moved")
+    out, err = run(town, "pale")
+    assert said in out and "not the newest" not in out and "it is a branch, or that main is old" in err
 
 
 def test_a_copy_inside_another_repository(town, tmp_path):
@@ -946,28 +951,120 @@ def test_a_note_that_was_given_all_the_same(town):
     assert STOP in copy and "Have I answered it" not in copy, "nobody has given it to the reader of a copy"
 
 
-@pytest.mark.parametrize("how", ["committed", "added", "untracked", "without main"])
-def test_a_new_note_that_only_the_branch_has(town, how):
-    """``--review`` ends there: the note is written in the branch and was never on ``main``."""
-    git(town, "switch", "-q", "-c", "fault")
-    note(town, "scikitplot/alpha/zz")
+def fault(root, how="committed"):
+    """Write a new note in a branch of its own, as ``--review`` asks for."""
+    git(root, "switch", "-q", "-c", "fault")
+    note(root, "scikitplot/alpha/zz")
     if how != "untracked":
-        git(town, "add", "-A")
+        git(root, "add", "-A")
     if how == "committed":
-        git(town, "commit", "-q", "-m", "note")
-    if how == "without main":
-        git(town, "update-ref", "-d", "refs/remotes/origin/main")
-    text, err = run(town, "zz", "--anyway")
+        git(root, "commit", "-q", "-m", "note")
+
+
+@pytest.mark.parametrize("how", ["committed", "added", "untracked"])
+def test_a_new_note_that_only_the_branch_has(town, tmp_path, how):
+    """``--review`` ends there: the note is written in the branch and was never on ``main``."""
+    env = fake_gh(tmp_path / "gh", main=git(town, "rev-parse", "main"))
+    fault(town, how)
+    text, err = run(town, "zz", "--github", "--anyway", env=env)
     assert "get the newest main" not in err, "the note is not there"
-    if how == "without main":
-        assert "Claims: none" not in text, "not known: then it is a note like every other"
-        return
     assert "This note is new: it is only in your branch" in text and "newest `main`.**" not in text and "look first" not in text
-    for wrong in (STOP, "no such note", "git switch --detach", "## Claim it", "Closes note: upcoming_changes", "Claims: upcoming_changes"):
+    for wrong in (STOP, "no such note", "git switch --detach", "## Claim it", "Closes note: upcoming_changes", "Claims: upcoming_changes",
+                  "It is not known", "Is it your own note?"):
         assert wrong not in text, wrong
     assert body_of(text).endswith("Claims: none") and desk(town).challenges.declared_claims(body_of(text)) == frozenset()
     assert "Take the note away in your last commit." in text and "## Open the draft before you work" in text
-    assert "This note is new" not in run(town, "pale")[0]
+    assert "This note is new" not in run(town, "pale", "--github", env=env)[0]
+    assert "--github --anyway <the path of your new note>" in run(town, "--review", "alpha")[0]
+
+
+UNSURE = "**It is not known if this note is on `main`**: the `main` of this copy does not have it, and can be old. Get the newest `main` and make this text again"
+
+
+@pytest.mark.parametrize("how", ["nobody was asked", "this clone is old", "main has moved", "main has moved and is here", "GitHub is silent"])
+def test_new_is_said_only_when_it_is_sure(town, tmp_path, how):
+    """Who hears "new" does not claim, and then two chats have the same note."""
+    words, old = ["zz"], git(town, "rev-parse", "main")
+    fault(town)
+    env = fake_gh(tmp_path / "gh", main="f" * 40)
+    if how != "nobody was asked":
+        words.append("--github")
+    if how == "this clone is old":  # the commit is the newest main, and origin/main is the one of last week
+        env = fake_gh(tmp_path / "gh2", main=git(town, "rev-parse", "HEAD"))
+        assert UNSURE not in run(town, *words, env=env)[0], "GitHub has said it: the note is on main"
+        words.pop()
+    if how == "main has moved and is here":
+        new = git(town, "commit-tree", "-p", old, "-m", "next", f"{old}^{{tree}}")
+        git(town, "update-ref", "refs/remotes/origin/main", new)
+        env = fake_gh(tmp_path / "gh2", main=new)
+    if how == "GitHub is silent":
+        env = fake_gh(tmp_path / "gh2")
+    text = run(town, *words, env=env)[0]
+    path = "upcoming_changes/scikitplot/alpha/zz.md"
+    assert UNSURE in text and "This note is new" not in text and "Nobody else can have this note" not in text
+    assert body_of(text).endswith(f"Claims: {path}\nCloses note: {path}") and "    git switch -c chal/alpha/zz origin/main" in text
+    assert "then it is new, go back with `git switch -`" in text and "## Is it your own note?" in text, "it can be that, too"
+    assert text.index("Get the newest `main`") < text.index("## Is it your own note?") < text.index("## Claim it before you work")
+    git(town, "update-ref", "-d", "refs/remotes/origin/main")
+    assert UNSURE not in run(town, "zz")[0], "no main at all says nothing about one note"
+
+
+@pytest.mark.parametrize("how", ["an old commit", "an old branch", "GitHub was asked", "a branch that has main and still the note"])
+def test_a_note_that_main_has_solved_is_not_offered(town, tmp_path, how):
+    old = git(town, "rev-parse", "main")
+    git(town, "rm", "-q", "upcoming_changes/scikitplot/beta/pale.md")
+    commit(town, "solved (#14)")
+    new, words = git(town, "rev-parse", "HEAD"), []
+    if how == "a branch that has main and still the note":
+        note(town, "scikitplot/beta/pale", area="scikitplot/beta", paths=["scikitplot/beta/style.css"])
+    else:
+        git(town, "switch", "-q", "--detach", old)
+    if how == "an old branch":
+        git(town, "commit", "-q", "--allow-empty", "-m", "mine")
+    env = fake_gh(tmp_path / "gh", main=new)
+    if how not in ("an old commit", "an old branch"):
+        words = ["--github"]
+    for name in ("pale", "beta/pale", "upcoming_changes/scikitplot/beta/pale.md", "pale.md"):
+        for more in ([], ["--anyway"]):
+            out, err = run(town, name, *more, *words, env=env, code=2)
+            assert out == "" and "no open note is at upcoming_changes/scikitplot/beta/pale.md: main has it no more, so it is solved" in err
+    assert "there is no open note of scikitplot/beta" in run(town, "beta", *words, env=env, code=1)[1]
+    out, err = run(town, *words, env=env)
+    assert "late-is-wrong" in out and "1 note left out, `main` has them no more: `upcoming_changes/scikitplot/beta/pale.md`" in err
+    run(town, "--all", tmp_path / "all", *words, env=env)
+    assert "scikitplot/beta/pale.md" not in tree(tmp_path / "all")
+
+
+@pytest.mark.parametrize(("said", "new"), [("", True), ("0123abc", False), (None, None)])
+def test_a_short_clone_asks_github_if_main_had_the_note(town, tmp_path, said, new):
+    """Its own history begins last week: a note that was solved before that would look new."""
+    git(town, "commit", "-q", "--allow-empty", "-m", "nothing")
+    head = git(town, "rev-parse", "HEAD")
+    git(tmp_path, "clone", "-q", "--depth", "1", f"file://{town}", str(tmp_path / "short"))
+    fault(tmp_path / "short")
+    env = fake_gh(tmp_path / "gh", main=head, commits=said or "")
+    if said is None:
+        tool = tmp_path / "gh/gh"
+        tool.write_text(tool.read_text(encoding="utf-8") + "sys.exit('/commits?' in asked)\n", encoding="utf-8")
+    out, err = run(tmp_path / "short", "zz", "--github", env=env, code=2 if new is False else 0)
+    assert ("This note is new" in out) is (new is True) and (UNSURE in out) is (new is None) and ("main has it no more" in err) is (new is False)
+    assert f"commits?sha={head}&per_page=1&path=upcoming_changes/scikitplot/alpha/zz.md" in (tmp_path / "gh/calls").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("status", ["blocked", "in-progress", "promoted", "open", "put off"])
+def test_who_has_begun_comes_before_the_status(town, status):
+    """Else "go on with #7" makes a second draft for each note that is blocked or in progress."""
+    note(town, "scikitplot/alpha/zz", status="open" if status == "put off" else status)
+    if status == "put off":
+        write(town, ".claude/new-chat-template.md", "Notes I am deferring: `upcoming_changes/scikitplot/alpha/zz.md`\n\n- next\n")
+        assert "the maintainer has put it off" in run(town, "zz", code=1)[1]
+    commit(town)
+    path = prs(town, (7, "t", "Claims: upcoming_changes/scikitplot/alpha/zz.md", []))
+    assert "it is claimed by #7" in run(town, "zz", "--open-prs", path, code=1)[1]
+    text = run(town, "zz", "--anyway", "--open-prs", path)[0]
+    assert "## Go on with the draft that is there" in text and "It is claimed by #7." in text
+    assert "## Claim it before you work" not in text and "git switch -c chal/" not in text
+    assert ("It is blocked. It says itself what it waits for." in text) is (status == "blocked")
 
 
 def test_two_chats_take_the_same_note(town, tmp_path):
@@ -1025,6 +1122,9 @@ def test_no_key_and_no_unknown_file_gets_out(town):
         ("tokens = count_all_the_tokens(1)", False),
         ('token = "<your token here>"', False),
         ("max_tokens = 100000", False),
+        ("the_secret_of_" + "a" * 60 + " = '" + "a1b2" * 5 + "'", True),
+        ("token: " + "a1b2" * 300, True),
+        ("secret = " + "a1b2" * 20 + "(1)", False),
         ('token_type = "a-name-that-a-person-writes"', False),
     ],
 )
@@ -1045,6 +1145,31 @@ def test_what_is_only_on_the_disk_stays_there(town):
     text = prompt(town, "zz", code=True)
     assert "~~~~py\n" + LATE.rstrip() + "\n~~~~\n" in text and "- `scikitplot/alpha/_added.py`: not in this commit" in text
     assert "blue door" not in text and "red door" not in text
+
+
+def test_all_files_are_read_with_one_git(town, monkeypatch):
+    """One for each file took half a minute for a note about five folders."""
+    for number in range(40):
+        write(town, f"scikitplot/alpha/_n{number}.py", f"x = {number}\n")
+    note(town, "scikitplot/alpha/zz", paths=["scikitplot/alpha", "scikitplot/beta"])
+    commit(town)
+    here = desk(town)
+    facts = pp["Facts"](here, here.subject(here.find("zz")[0]))
+    facts.names, facts.part.tests  # noqa: B018 - these ask git, too
+    calls, real = [], subprocess.run
+    monkeypatch.setattr(subprocess, "run", lambda *words, **more: calls.append(words[0]) or real(*words, **more))
+    text = facts.field("code")
+    assert text.count("### `scikitplot/alpha/_n") == 40 and "x = 39\n" in text and "from ..alpha import Late" in text
+    assert len(calls) == 2, calls
+    assert facts.desk.committed(["gone.py", "scikitplot/alpha/_n3.py"]) == {"gone.py": None, "scikitplot/alpha/_n3.py": "x = 3\n"}
+
+
+def test_a_long_word_takes_no_long_time():
+    """The time has to grow with the length, not with its square: a word of 20000 letters took eleven seconds."""
+    for text in ("a" * 20_000, "token" * 4_000, "token=" * 4_000, "token " * 4_000, "token=" + "a" * 20_000):
+        begin = time.perf_counter()
+        assert pp["_KEY"].search(text) is None
+        assert time.perf_counter() - begin < 3, text[:10]
 
 
 # -- other questions a person has -------------------------------------------

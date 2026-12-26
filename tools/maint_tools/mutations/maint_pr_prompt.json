@@ -213,8 +213,8 @@
     {
       "label": "a broken head gives a prompt",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "[note for note in every if note[\"path\"] not in self.broken]",
-      "new": "every"
+      "old": "[note for note in every if not {note[\"path\"]} & {*self.broken, *self.gone}]",
+      "new": "[note for note in every if note[\"path\"] not in self.gone]"
     },
     {
       "label": "a claimed note is given out when it is named",
@@ -285,7 +285,7 @@
     {
       "label": "a key gets out",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "            elif any(pattern.search(text) for pattern in secrets):\n",
+      "old": "            elif self.desk.has_key(path):\n",
       "new": "            elif False:\n"
     },
     {
@@ -303,13 +303,13 @@
     {
       "label": "a file of any length gets in",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "            elif len(data) > room:\n",
+      "old": "            elif size > room:\n",
       "new": "            elif False:\n"
     },
     {
       "label": "something that is no text gets in",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "            elif \"\\0\" in text:\n",
+      "old": "            elif \"\\0\" in texts[path]:\n",
       "new": "            elif False:\n"
     },
     {
@@ -447,8 +447,8 @@
     {
       "label": "the prompt does not say that nobody was asked",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no; onmain=yes -->\n",
-      "new": "GitHub was asked. <!-- when: github=no; onmain=yes -->\n"
+      "old": "**It is not known who works on what**: GitHub was not asked. Look first (below). <!-- when: github=no; onmain!=no -->\n",
+      "new": "GitHub was asked. <!-- when: github=no; onmain!=no -->\n"
     },
     {
       "label": "the disclosure of the pull request is gone",
@@ -495,14 +495,14 @@
     {
       "label": "a note of a branch counts as one of main",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        return self._on_main is None or path in self._on_main\n",
-      "new": "        return True\n"
+      "old": "desk.beside_main.get(note[\"path\"], \"yes\") if note",
+      "new": "\"yes\" if note"
     },
     {
-      "label": "without main every note is new",
+      "label": "without main nothing is known of a note",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "        return self._on_main is None or path in self._on_main\n",
-      "new": "        return path in (self._on_main or ())\n"
+      "old": "        missing = [] if there is None else [path for path in paths if path not in there]\n",
+      "new": "        missing = [path for path in paths if path not in (there or ())]\n"
     },
     {
       "label": "a claimed note is always taken over",
@@ -519,14 +519,14 @@
     {
       "label": "a draft that is taken over is claimed again",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "## part: claim\n<!-- when: mode=note; onmain=yes; takeover=no -->",
-      "new": "## part: claim\n<!-- when: mode=note; onmain=yes -->"
+      "old": "## part: claim\n<!-- when: mode=note; onmain!=no; takeover=no -->",
+      "new": "## part: claim\n<!-- when: mode=note; onmain!=no -->"
     },
     {
       "label": "a note that is given all the same is sent back",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "<!-- when: mode=note; onmain=yes; takeover=no; anyway=no -->",
-      "new": "<!-- when: mode=note; onmain=yes; takeover=no -->"
+      "old": "<!-- when: mode=note; onmain!=no; takeover=no; anyway=no -->",
+      "new": "<!-- when: mode=note; onmain!=no; takeover=no -->"
     },
     {
       "label": "the draft of a stranger is checked out first",
@@ -537,7 +537,7 @@
     {
       "label": "a new note closes a note that main never had",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "    Closes note: {note} <!-- when: onmain=yes -->\n",
+      "old": "    Closes note: {note} <!-- when: onmain!=no -->\n",
       "new": "    Closes note: {note}\n"
     },
     {
@@ -597,8 +597,8 @@
     {
       "label": "what is only on the disk gets out",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "            text = self.desk.committed(path)\n",
-      "new": "            text = self.checkout.text(path)\n"
+      "old": "        texts = self.desk.committed(path for path in wanted if (sizes[path] or 0) <= room)\n",
+      "new": "        texts = {path: self.checkout.text(path) for path in wanted}\n"
     },
     {
       "label": "a key with a common name gets out",
@@ -609,7 +609,7 @@
     {
       "label": "every token is a key",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
-      "old": "(?=[a-z_+/=-]*[0-9])",
+      "old": "(?=[a-z_+/=-]{0,99}[0-9])",
       "new": ""
     },
     {
@@ -689,6 +689,96 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
       "old": "            found.update(folder.as_posix() for folder in PurePosixPath(note[\"path\"][len(\"upcoming_changes/\"):]).parents)\n",
       "new": ""
+    },
+    {
+      "label": "a note that main has solved is offered",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        before = self._ledger(self._git(\"merge-base\", main, self.sha)) or frozenset()\n",
+      "new": "        before = frozenset()\n"
+    },
+    {
+      "label": "a note is called new when nobody was asked",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        sure = there is not None and self.main in (\"newest\", \"ahead\")\n",
+      "new": "        sure = True\n"
+    },
+    {
+      "label": "a note is called new when main has moved",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        sure = there is not None and self.main in (\"newest\", \"ahead\")\n",
+      "new": "        sure = there is not None\n"
+    },
+    {
+      "label": "a note that main had once is called new",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return \"unknown\" if said is None else \"gone\" if said.strip() else \"no\"\n",
+      "new": "        return \"unknown\" if said is None else \"no\"\n"
+    },
+    {
+      "label": "a silent GitHub makes a note new",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        return \"unknown\" if said is None else \"gone\" if said.strip() else \"no\"\n",
+      "new": "        return \"gone\" if (said or \"\").strip() else \"no\"\n"
+    },
+    {
+      "label": "a short clone answers if main ever had a note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if self._whole_history:\n            said = _run([\"git\", \"-C\", str(self.root), \"log\", \"--format=%H\"",
+      "new": "        if self.checkout.has_git:\n            said = _run([\"git\", \"-C\", str(self.root), \"log\", \"--format=%H\""
+    },
+    {
+      "label": "without GitHub a newer main is called a branch",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "            return here, \"ahead\" if said or changed else \"unknown\"\n",
+      "new": "            return here, \"ahead\"\n"
+    },
+    {
+      "label": "the prompt does not say that main can have the note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "**It is not known if this note is on `main`**: the",
+      "new": "The"
+    },
+    {
+      "label": "a chat has to claim its own new note",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
+      "old": "<!-- when: mode=note; onmain=unknown; takeover=no -->",
+      "new": "<!-- when: mode=note; onmain=no; takeover=no -->"
+    },
+    {
+      "label": "the status of a note hides who has begun",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if path in self._claims:\n",
+      "new": "        if path in self._claims and note[\"status\"] in self.challenges.STARTABLE:\n"
+    },
+    {
+      "label": "a note that is put off hides who has begun",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        if path in self._claims:\n",
+      "new": "        if path in self._claims and path not in self.deferred:\n"
+    },
+    {
+      "label": "anyway with a part is taken",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    if args.anyway and note is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a long word takes a long time",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "    r\"(?i)(?:password|",
+      "new": "    r\"(?i)[\\w-]*(?:password|"
+    },
+    {
+      "label": "a very long key gets out",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "(?:[a-z0-9_+/=-]{400}|[a-z0-9_+/=-]{16,399}(?!",
+      "new": "(?:[a-z0-9_+/=-]{16,399}(?!"
+    },
+    {
+      "label": "a git is started for each file",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "        sizes = self.desk.sizes(wanted)\n",
+      "new": "        sizes = {path: self.desk.sizes([path])[path] for path in wanted}\n"
     }
   ]
 }
