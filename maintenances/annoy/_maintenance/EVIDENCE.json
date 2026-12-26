@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.annoy",
-  "runtime_fingerprint": "19872da6a6ef04594d74becd8e251e1d74948930a53e8a095afdaba99756c142",
-  "recorded_on": "2026-12-20",
+  "runtime_fingerprint": "2149d65ccc5daf7f2d2921cef205888d26bbe9bc6f164cff625cd9ca851fea64",
+  "recorded_on": "2026-12-26",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "edffed8543e2317b78b781a3f944ca932417b360b12f1cbc58dbc8036c950ed0",
+      "sha256": "b6fa68f915cc6e2feefbb4182fa42550b52bf24330cd0e8f2c194542497b8dda",
       "note": "18 contract regression tests pass."
     },
     "template_generation": {
@@ -25,14 +25,14 @@
     "native_backend_compat": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/module-tests.log",
-      "sha256": "40e05c59ea6b1d3c1298258573f46ffdc2b7200727e26b0bfcb47297e9deef13",
+      "sha256": "dba146790b10ef0936e750357bdc3bb01e629ae47b9cadaacf4394cec12574b4",
       "note": "Kernels from annoy_kernels.dispatch.c (NumPy's dispatcher) on the installed build; every target this CPU runs gives Annoy's distances to float32 rounding (test_cpu_dispatch.py)."
     },
     "module_tests": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/module-tests.log",
-      "sha256": "40e05c59ea6b1d3c1298258573f46ffdc2b7200727e26b0bfcb47297e9deef13",
-      "note": "804 passed, 5 skipped, 1 xfailed on the installed Meson build with run-time dispatch (X86_V4 here); cexternals._annoy: 17 passed, 17 warnings."
+      "sha256": "dba146790b10ef0936e750357bdc3bb01e629ae47b9cadaacf4394cec12574b4",
+      "note": "841 passed, 2 skipped, 1 xfailed with cexternals._annoy on the installed Meson build; 790 passed without scikit-learn (test__vectors.py left out)."
     },
     "cross_platform": {
       "status": "UNAVAILABLE",
