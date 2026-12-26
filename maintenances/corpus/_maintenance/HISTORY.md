@@ -1,5 +1,13 @@
 # Corpus maintenance history
 
+## 2026-12-26 - a warning when a model does not read a whole text, PR 1514
+
+- A sentence-transformers model reads only the first `max_seq_length` tokens of a text (256 for the default of `BuilderConfig`, 128 for the default of `EmbeddingEngine`) and drops the rest without a message. `EmbeddingEngine` now counts what it sends and logs one warning for each engine (`_UnreadTextNotice` in `_embeddings/_embedding.py`): how many texts of that call are too long, the limit, the model and the longest. Vectors, chunks, defaults, disk cache and requirements stay.
+- Decided: the count uses a copy of the tokenizer, because a fast tokenizer keeps "cut or do not cut" as state and the shared one gave wrong vectors when other threads encoded. A failing count is one INFO line, and the vectors still come. No warning for vectors from the disk cache or for the `openai` and `custom` backends.
+- Repaired in the check: the texts are counted in slices of 1,000 (all at once, 40,000 short texts needed 1,133 MB, now 38 MB; with memory limited, 25,000 pieces finished on `main` and not on the first version); the message, the guide and the release note say that the numbers are of one call, because `CorpusPipeline` sends each file on its own; the copy is let go when nothing is counted any more.
+- Evidence: 20 new tests, 14 of them fail on the code of `main`; corpus suite in a stand-in (CPython 3.13, NumPy 2.5.5) 6945 passed, 299 skipped; with sentence-transformers 6.3.0 and small models of random weights, no false and no missed warning on 1,200 texts around the limit, and the same bytes as `main` for 20,000 texts; mutation spec `corpus_texts_a_model_reads_in_part.json` 19/19.
+- Known limit: a fixed prompt that a model puts in front of every text (`default_prompt_name`) is not counted.
+
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502
 
 - **CX-51 (narrowed):** `ImageReader` ran OCR on every frame of an animated image and gave a chunk for each. In GIF, WebP and PNG, a frame with exactly the same picture as the last one read is now left out, and a frame joins the chunk before it when it has no new line, or when every line of that chunk is still there and others came; `frame_range` names the frames. New `frame_tolerance` (default `0`; `None` is the result of before). TIFF pages and single images are not compared.
