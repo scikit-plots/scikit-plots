@@ -689,14 +689,15 @@ def read_open_prs(path: Path) -> list[dict]:
     Parameters
     ----------
     path : Path
-        A JSON list of ``{"number", "title", "body", "files"}``, the format
+        A JSON list of ``{"number", "title", "body", "files"}`` and, when it
+        is known, ``member`` (true or false): the format
         ``next_challenges.py --open-prs`` reads.
 
     Returns
     -------
     list of dict
         One entry per pull request; ``title`` and ``body`` default to ``""``
-        and ``files`` to ``[]``.
+        and ``files`` to ``[]``. ``member`` is there only when the file has it.
 
     Raises
     ------
@@ -714,20 +715,23 @@ def read_open_prs(path: Path) -> list[dict]:
     for index, item in enumerate(data):
         number = item.get("number") if isinstance(item, dict) else None
         fields = (item.get("title", ""), item.get("body", "")) if number else ()
+        who = {"member": item["member"]} if number and "member" in item else {}
         files = item.get("files", []) if number else None
         if not (
             type(number) is int
             and number > 0
             and all(isinstance(one, str) for one in fields)
+            and all(isinstance(one, bool) for one in who.values())
             and isinstance(files, list)
             and all(isinstance(one, str) for one in files)
         ):
             raise ValueError(
                 f"--open-prs {path}: entry {index} needs a positive integer "
-                "number, string title and body, and a list of file paths"
+                "number, string title and body, a list of file paths, and true or "
+                "false for member when it is there"
             )
         prs.append({"number": number, "title": fields[0], "body": fields[1],
-                    "files": files})
+                    "files": files, **who})
     return prs
 
 

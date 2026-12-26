@@ -779,6 +779,24 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
       "old": "        sizes = self.desk.sizes(wanted)\n",
       "new": "        sizes = {path: self.desk.sizes([path])[path] for path in wanted}\n"
+    },
+    {
+      "label": "a path ends at its first space",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"\" if os.path.exists(root / found.group(1)) else found.group()",
+      "new": "found.group()"
+    },
+    {
+      "label": "no path with a space is ever missing",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": "\"\" if os.path.exists(root / found.group(1)) else found.group()",
+      "new": "\"\""
+    },
+    {
+      "label": "a line behind a path with a space makes it missing",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py",
+      "old": " [^`\\n]*?)(?::\\d+)?`\")",
+      "new": " [^`\\n]*?)`\")"
     }
   ]
 }
