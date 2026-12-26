@@ -124,7 +124,11 @@ _LOG = re.compile(r"^<!-- many-chats: (\{.*\}) -->$", re.MULTILINE)
 _MD = "[*_` ]*"
 _NUMBERS = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@", re.MULTILINE)
 #: Who made a change, and who repaired it. The line ``Chat:`` of older pull requests says both.
-_MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
+_MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.IGNORECASE)
+#: The same words anywhere else in a line, in any form, and a name with a dash behind them. More names than there are
+#: chats do no harm, because they only say who may not check: nobody gets or keeps a job by them.
+_ELSEWHERE = re.compile(r"(?:made|repaired)[\W_]*by(.*)", re.IGNORECASE)
+_DASHED = re.compile(r"(?<![a-z0-9])[a-z0-9]+(?:-[a-z0-9]+)+", re.IGNORECASE)
 _CLAIMS = re.compile(rf"^(?:- )?{_MD}Claims{_MD}:(.*)$", re.MULTILINE | re.IGNORECASE)
 _CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +(#\d+)", re.IGNORECASE)
 
@@ -270,18 +274,41 @@ def lost(pull: dict[str, Any]) -> list[str]:
 
 
 def makers(pull: dict[str, Any]) -> set[str]:
-    """
-    Return the chats that worked on *pull*: who made it and who repaired it.
+    """Return the chats that worked on *pull*, whether they made or repaired it: none of them may check it."""
+    own, others = _worked(pull["body"])[:2]
+    return own | others
 
-    The lines ``Made by: NAME`` and ``Repaired by: NAME`` of its text say so, or ``Chat: NAME, NAME``
-    in an older one. What stands in brackets behind a name is left out. When one of the names cannot
-    be read, or only who repaired it is there, nobody is known: otherwise the one that is missing
-    could check its own change.
+
+def _worked(body: str) -> tuple[set[str], set[str], bool, str]:
     """
-    lines = [(word.lower(), re.sub(r"\([^()]*\)", "", line)) for word, line in _MAKERS.findall(pull["body"])]
-    names = [name.strip("*_`. ").lower() for _, line in lines for name in line.split(",")]
-    known = any(word != "repaired by" for word, _ in lines) and all(NAME.fullmatch(name) for name in names)
-    return set(names) if known else set()
+    Return who worked on a pull request, as its text says.
+
+    These are the chats that its lines name, the ones that stand only in other words of it, whether it
+    says who made it, and the first line that cannot be read.
+
+    The lines ``Made by: NAME`` and ``Repaired by: NAME`` name them, or ``Chat: NAME, NAME`` in an older
+    one. What stands in brackets behind a name is left out. When one of these lines cannot be read,
+    somebody can be missing, so the change is not ready to be merged; who is named stays known.
+
+    In any other form a name counts too, wherever it stands behind the words in the same line, when it
+    has a dash, as ``gemini-1``. Otherwise a chat could check its own repair because it wrote the line a
+    little differently. Such a name only says who may not check. Who made the change, and who holds its
+    draft, needs the line.
+    """
+    chats: set[str] = set()
+    others: set[str] = set()
+    made, unread = False, ""
+    for line in body.split("\n"):
+        rest, own = line, _MAKERS.match(line)
+        if own:
+            names = [name.strip("*_`. \t\xa0").lower() for name in re.sub(r"\([^()]*\)", "", own[2]).split(",")]
+            chats.update(name for name in names if NAME.fullmatch(name))
+            if all(NAME.fullmatch(name) for name in names):
+                made, rest = made or own[1].lower() in ("made by", "chat"), own[2]
+            else:
+                unread = unread or line
+        others.update(name.lower() for text in _ELSEWHERE.findall(rest) for name in _DASHED.findall(text))
+    return chats, others, made, unread
 
 
 def faults(pull: dict[str, Any]) -> list[dict[str, Any]]:
@@ -378,7 +405,9 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
     the maintainer decides whether another round is worth it, and with that yes the rounds
     are counted anew.
     """
-    number, newest, found, every, made = pull["number"], pull["content"], marks(pull), faults(pull), makers(pull)
+    number, newest, found, every = pull["number"], pull["content"], marks(pull), faults(pull)
+    own, others, named, unread = _worked(pull["body"])
+    made = own | others
     has = {entry["job"]: chat for chat, entry in log.items()}
     told = [m for m in found if m["must"] != "no"]
     answers = [m for m in told if m["chat"] == PERSON or m["chat"] not in made]
@@ -417,7 +446,9 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
                       for now in ("disputed", "open"))
     rules = [
         (not pull["outside"], "it comes from a member", "you decide; no chat loads it"),
-        (bool(made), "it says which chat made it", "add a line such as 'Made by: claude-1'"),
+        (named and not unread, "it says which chat made it",
+         "write this line like 'Made by: claude-1' or 'Repaired by: claude-2, gemini-1', and when it names nobody,"
+         f" begin it with another word: {_plain(unread)}" if unread else "add a line such as 'Made by: claude-1'"),
         (not pull["draft"], "it is no draft", "its chat finishes it"),
         (not missing, "its questions are answered: " + ", ".join(q.capitalize() for q in pull["needs"]),
          ", ".join(q.capitalize() for q in missing)),
@@ -441,12 +472,13 @@ def stand(pull: dict[str, Any], log: dict[str, Any]) -> dict[str, Any]:
         "cells": cells, "open": undone, "jobs": [], "ask": [], "why": "", "rules": rules,
         "merge": all(met for met, _, _ in rules),
     }
-    unknown = "" if made else "; its text does not say which chat made it"
+    unknown = "; a line about who worked on it cannot be read" if unread \
+        else "" if named else "; its text does not say which chat made it"
     if pull["outside"]:
         return {**out, "now": "from outside: you decide"}
     if pull["draft"]:
         by = next((has[job] for job in (f"finish:{number}", *[f"task:{t}" for t in pull["claims"]]) if job in has), "")
-        now = f"being built by {by}" if by else f"a draft by {', '.join(sorted(made))}" if made else f"a draft{unknown}"
+        now = f"being built by {by}" if by else f"a draft{' by ' if own else ''}{', '.join(sorted(own))}{unknown}"
         return {**out, "ask": [] if by else [f"finish:{number}"], "now": now}
     if must or pull["fits"] == "conflict" or pull["tests"].startswith("failed"):
         why = (
@@ -527,7 +559,7 @@ def alive(facts: dict[str, Any]) -> dict[str, Any]:
         old = _time(facts["now"]) - _time(entry["since"]) >= datetime.timedelta(hours=facts["settings"]["hours"][kind])
         if kind == "task":
             # Its own draft holds the task without a limit. A ready one, or one of another chat, ends it.
-            begun = [p["draft"] and chat in makers(p) for p in _ours(facts) if what in p["claims"]]
+            begun = [p["draft"] and chat in _worked(p["body"])[0] for p in _ours(facts) if what in p["claims"]]
             wanted = what in tasks and (all(begun) if begun else not old)
         else:
             pull = _pull_of(entry["job"], facts)
@@ -788,7 +820,7 @@ def material(job: str, facts: dict[str, Any], root: Path) -> str:
 
 def _plain(text: str) -> str:
     """Return words of others so that they can do nothing on the page: no mention, link, cell or tag."""
-    text = re.sub(r"\w+://|\bwww\.|\bGH-(?=\d)", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b\w+://|\bwww\.|\bGH-(?=\d)", " ", text, flags=re.IGNORECASE)
     # Letters, numbers, and the marks that some scripts put on them. Not \w: it leaves those out.
     text = "".join(c if c in ".,:;'()+/_-" or unicodedata.category(c)[0] in "LMN" else " " for c in text)
     return re.sub(r" +", " ", text)[:90].strip()

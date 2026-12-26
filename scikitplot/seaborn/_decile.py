@@ -1854,6 +1854,10 @@ def decileplot(  # noqa: D417
     p.map_hue(palette=palette, order=hue_order, norm=hue_norm)
 
     # ax = plt.gca() if ax is None else ax
+    if kind == "df":
+        # A table needs no plot, but its colors come from an axes: one that
+        # pyplot does not know, so no figure of the user is touched.
+        ax = mpl.figure.Figure().subplots()
     if ax is None:
         ax = plt.gca()
 
@@ -1897,10 +1901,6 @@ def decileplot(  # noqa: D417
     if verbose is True:
         print_labels()
     if kind == "df":
-        plt.gca().remove()  # clear the specific axes
-        plt.gcf().clf()  # clear any existing axes, clar figure
-        plt.clf()  # clear any existing axes, clar figure
-        plt.close()  # move trash figure
         return dt
     if kind == "report":
         try:

@@ -123,8 +123,8 @@ which prints the pull request number, the open ledger (deferred notes
 marked), the fragments already filed, and per area the next free finding id
 and the next action, and exits 1 if a record cannot be read. `--github`
 also lists the open pull requests, derives the number from the highest one
-the repository has used, and marks each note an open pull request claims
-or touches: never start a note marked `claimed`. Without `gh`, drop the
+the repository has used, and marks each note an open pull request of a
+member claims or touches: never start a note marked `claimed`. Without `gh`, drop the
 flag (the number may then repeat an open pull request's). Summarise it in
 a few lines.
 
@@ -134,8 +134,8 @@ working at the same time, choose the note with
     python -B maintenances/_repo/_maintenance/tools/next_challenges.py --github --slot K
 
 Here K is your slot (1 if you work alone). It offers only notes that no
-open pull request names or touches, pairwise disjoint in the paths they
-edit, in the same order for everyone (compare the `fingerprint`). The
+open pull request of a member names or touches, pairwise disjoint in the
+paths they edit, in the same order for everyone (compare the `fingerprint`). The
 skill `scikitplot-note-to-pr` uses the same order and prints the whole job
 for the note: facts, questions, proof, text of the pull request. Claim
 the note at once with a draft pull request naming its path. Name the
@@ -321,7 +321,8 @@ facts and reach the same decision (Rule 179).
    `--area <path>`. A note with a `decision:` line waits for the maintainer:
    it is listed apart, with its question.
 3. **Claim at once.** Before the first real commit, open a draft pull
-   request whose body has the line `Claims: upcoming_changes/<...>.md`.
+   request whose body has the line `Claims: upcoming_changes/<...>.md`. It
+   holds the note when a member opened it (Owner, Member or Collaborator).
    Only declarations take a note: the `Claims:` block, and the
    `Closes note: <path>` / `Narrows note: <path>` lines that
    `check_note_links.py` requires at merge (a deleted note needs its
@@ -330,7 +331,7 @@ facts and reach the same decision (Rule 179).
    every note it mentions (the older rule), so always write one:
    `Claims: none` for work that closes no note.
 4. **One root cause per pull request**, paths disjoint from other open
-   pull requests. When you need a file another open pull request changes,
+   pull requests of members. When you need a file that one of them changes,
    wait for its merge, or comment on it with what you need; never edit its
    branch.
 5. **Verify each other, not only yourself.** Before a pull request from

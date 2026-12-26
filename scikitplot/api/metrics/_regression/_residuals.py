@@ -434,6 +434,7 @@ def plot_residuals_distribution(
     # ax.set_aspect(aspect='equal', adjustable='box')
 
     # Improve layout and show plots
-    plt.tight_layout(rect=[0, 0, 1, 0.95])
+    # Twice: the first pass can change the ticks that the second one measures.
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.tight_layout()
     return fig

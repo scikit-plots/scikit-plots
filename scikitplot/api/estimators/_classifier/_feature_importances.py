@@ -324,8 +324,9 @@ def plot_feature_importances(
         # Increase the upper limit by 15%
         ax.set_xlim([ax.get_xlim()[0], ax.get_xlim()[1] * 1.2])
 
-    plt.legend([f"n_features_out_: {len(importances)}"])
+    ax.legend([f"n_features_out_: {len(importances)}"])
 
-    plt.tight_layout()
+    # Twice: the first pass can change the ticks that the second one measures.
+    fig.tight_layout()
     fig.tight_layout()
     return ax, feature_names
