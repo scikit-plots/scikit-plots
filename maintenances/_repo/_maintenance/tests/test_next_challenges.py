@@ -294,7 +294,7 @@ TEXTS = {
     "maintenances/MAINTAINING.md": (
         "None of them is named by an open pull request of a member",
         "When a member opened it, that draft is the lock",
-        "whose branch is in this repository",
+        "whose branch is in this repository. A robot is no member.",
         "ask a member in your draft before you begin: the draft alone does not hold the note",
     ),
     "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md": (

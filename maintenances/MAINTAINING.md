@@ -124,9 +124,9 @@ same files:
 2. Contributor K takes slot K and opens a draft pull request at once,
    naming the note's path. When a member opened it, that draft is the lock:
    the next run skips it. A member is who has Owner, Member or Collaborator
-   beside the name, or whose branch is in this repository. You are none?
-   Then ask a member in your draft before you begin: the draft alone does
-   not hold the note.
+   beside the name, or whose branch is in this repository. A robot is no
+   member. You are none? Then ask a member in your draft before you begin:
+   the draft alone does not hold the note.
 3. A note that names precise paths can run beside more notes, so write
    them precisely when filing one.
 4. Generated files (API listing, skill mirrors) and release-note fragments
