@@ -354,6 +354,49 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>share.small-words-can-be-read</code> (edge) Every word of the sheet for sharing stands out from its ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Share a link…**
+9. Wait 0.6 s
+10. → every text in `#ai-assistant-panel-conv-share-sheet` stands out from its ground (contrast 4.5, large text 3)
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-format-btn:has-text('Text')`
+12. Wait 0.4 s
+13. → every text in `#ai-assistant-panel-conv-share-sheet` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>share.small-words-can-be-read-in-dark</code> (edge) Every word of the sheet for sharing stands out from its ground, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. Type into the textbox **Your question**: `What is an axis?`
+8. Press the key `Enter`
+9. Wait 2 s
+10. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+11. Press the menuitem **Share a link…**
+12. Wait 0.6 s
+13. → every text in `#ai-assistant-panel-conv-share-sheet` stands out from its ground (contrast 4.5, large text 3)
+14. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-format-btn:has-text('Text')`
+15. Wait 0.4 s
+16. → every text in `#ai-assistant-panel-conv-share-sheet` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
 <details><summary><code>share.lost-reply-is-one-link</code> (failure) After a lost reply the retry gives the same link</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish

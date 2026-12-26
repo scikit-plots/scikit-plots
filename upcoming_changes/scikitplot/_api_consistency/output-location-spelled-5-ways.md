@@ -3,6 +3,7 @@ title: "Public API spells 'output location' 5 ways (out, output, output_dir, out
 status: open
 kind: "api"
 area: "scikitplot"
+decision: "Shall `output_path` be the one name for the place to write to, in place of `out`, `output`, `output_dir` and `to_file`?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

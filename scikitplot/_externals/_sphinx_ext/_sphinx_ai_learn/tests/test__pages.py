@@ -429,6 +429,8 @@ def test_prompt_and_skill_switches_use_native_accessible_names_without_theme_hid
     assert 'grid-template-columns:1fr 1fr' in css
     assert 'width:76px; min-width:76px; max-width:76px' in css and 'flex:0 0 76px' in css
     assert 'line-height:1.15' in css
+    # "off" does not look like "on".
+    assert 'label.learn-switch>input:not(:checked)+span[aria-hidden]>span:first-child { background:var(--pst-color-text-muted' in css
 
 
 def test_skill_library_reuses_topic_prompt_card_visual_contract():

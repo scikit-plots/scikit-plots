@@ -34,6 +34,7 @@ import shutil
 import tempfile
 import threading
 import uuid
+import warnings
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -700,72 +701,82 @@ def make_temp_path(
 ######################################################################
 
 
+def _writable_extensions() -> tuple[str, ...]:
+    """
+    Return the file extensions that the installed Matplotlib can write.
+
+    Returns
+    -------
+    tuple of str
+        Lower case, with the leading dot, in alphabetical order.
+
+    Notes
+    -----
+    **Developer note** -- Matplotlib is imported here and not at the top, so
+    that the other helpers of this module work without it.
+    """
+    from matplotlib.backend_bases import FigureCanvasBase  # noqa: PLC0415
+
+    return tuple(
+        sorted(f".{ext}" for ext in FigureCanvasBase.get_supported_filetypes())
+    )
+
+
 def _filename_extension_normalizer(
     filename: str,
     ext: str | None = None,
-    allowed_exts: list[str] | None = None,
+    allowed_exts: tuple[str, ...] = (),
 ) -> tuple[str, str]:
     """
-    Normalize a filename and ensure it has a valid extension.
-
-    Ensures that the given filename has a valid extension from a predefined list.
-    If not provided or not found, it falls back to a default extension.
+    Split a filename into its stem and the extension to save it with.
 
     Parameters
     ----------
     filename : str
-        The input filename, with or without an extension.
+        The filename without a folder, with or without an extension.
     ext : str, optional
-        An explicit extension to use. If provided, it overrides the one in `filename`.
-    allowed_exts : list of str, optional
-        A tuple of allowed extensions. Defaults to (".png", ".jpg", ".jpeg", ".pdf").
+        An explicit extension, with or without the leading dot. It wins over
+        the one in `filename`.
+    allowed_exts : tuple of str, optional
+        The known extensions, in lower case and with the leading dot.
 
     Returns
     -------
-    tuple of (str, str)
-        - `filename`: The filename without extension.
-        - `ext`: The normalized extension (with leading dot).
+    stem : str
+        `filename` without its extension. An ending that is not in
+        `allowed_exts` is a part of the name and stays.
+    ext : str
+        `ext`, else the extension in `filename`, else ``'.png'``.
+
+    Warns
+    -----
+    UserWarning
+        If the ending of `filename` looks like an extension, is not in
+        `allowed_exts`, and no `ext` was given. An ending of digits only, as
+        in ``'auc_0.98'``, is a number and gives no warning.
 
     Examples
     --------
-    >>> _filename_extension_normalizer("chart.png")
-    ('chart', '.png')
-
-    >>> _filename_extension_normalizer("photo", ext=".jpg")
-    ('photo', '.jpg')
-
-    >>> _filename_extension_normalizer("document.PDF", allowed_exts=(".pdf",))
-    ('document', '.pdf')
-
-    >>> _filename_extension_normalizer("archive", ext="zip")
-    ('archive', '.png')  # fallback to ext
-
-    >>> _filename_extension_normalizer("output")
-    ('output', '.png')  # Uses ext
-
-    Notes
-    -----
-    - Case-insensitive matching of allowed extensions is applied.
-    - The returned extension always includes the leading dot.
-    - If the provided extension is not allowed, `ext` is used.
-    - Errors in parsing are safely caught, and the default extension is used.
+    >>> from scikitplot.utils._path import _filename_extension_normalizer
+    >>> _filename_extension_normalizer("chart.PDF", allowed_exts=(".pdf",))
+    ('chart', '.PDF')
+    >>> _filename_extension_normalizer("chart.pdf", "svg", (".pdf", ".svg"))
+    ('chart', '.svg')
+    >>> _filename_extension_normalizer("auc_0.98", allowed_exts=(".pdf",))
+    ('auc_0.98', '.png')
     """
-    allowed_exts = allowed_exts or []
-    filename_lower = filename.lower()
-    try:
-        if ext is None:
-            for allowed in allowed_exts:
-                if filename_lower.endswith(allowed.lower()):
-                    filename, ext = os.path.splitext(filename)  # noqa: PTH122
-                    break
-            if ext in [None, ""]:
-                filename, ext = os.path.splitext(filename)  # noqa: PTH122
-        elif ext and not ext.startswith(".") and not ext.endswith("."):
-            ext = f".{ext}"
-        return filename, ext
-    except Exception:  # noqa: BLE001
-        # Gracefully fallback if anything goes wrong
-        return filename, ext
+    if ext and not ext.startswith("."):
+        ext = f".{ext}"
+    stem, given = os.path.splitext(filename)  # noqa: PTH122
+    if given.lower() in allowed_exts:
+        return stem, ext or given
+    if not ext and len(given) > 1 and not given[1:].isdigit():
+        warnings.warn(
+            f"Matplotlib cannot write the type '{given}', so '{filename}' is "
+            f"saved as PNG. Use one of: {allowed_exts}",
+            stacklevel=3,
+        )
+    return filename, ext or ".png"
 
 
 def _filename_sanitizer(filename: str) -> str:
@@ -832,14 +843,17 @@ def get_path(  # noqa: D417
 
     Parameters
     ----------
-    filename : str, optional
-        Base name of the image file. Defaults to 'plot_image'.
+    filename : str or os.PathLike, optional
+        Name of the image file, with or without a folder and a type, such as
+        ``'roc'``, ``'roc.pdf'`` or ``'plots/roc.pdf'``. ``~`` stands for the
+        home folder. Defaults to 'plot_image'.
     ext : str, optional, default=None
-        File extension (e.g., '.png', '.jpg').
-        Defaults to try to find `filename` if not fallback to '.png'.
+        File extension (e.g., '.png', '.svg'). It wins over the type in
+        `filename`. Defaults to the type in `filename`, else '.png'.
     file_path : str, optional
         Directory path to save the image.
-        Defaults to the current working directory.
+        Defaults to the current working directory if `filename` has a folder,
+        else to ``result_images`` inside it.
     subfolder : str, optional
         Optional subdirectory inside the main path.
     add_timestamp : bool, optional, default=False
@@ -860,42 +874,66 @@ def get_path(  # noqa: D417
     Raises
     ------
     ValueError
-        If the provided file extension is not supported.
+        If Matplotlib cannot write `ext`.
+
+    Warns
+    -----
+    UserWarning
+        If Matplotlib cannot write the type in `filename`. The type is PNG then.
+
+    Notes
+    -----
+    **User note** -- A folder in `filename` is read inside `file_path` and
+    `subfolder`; an absolute one replaces both. Missing folders are made.
+    Characters that a file name must not have are replaced by ``_`` in the last
+    part of `filename` only.
+    The folder is taken as it is, ``..`` too: check a name that comes from
+    somebody else before you pass it on.
+
+    **Developer note** -- The folder and the type are taken off before the name
+    is changed, so cleaning the name and adding a time cannot touch them.
+
+    Examples
+    --------
+    >>> import os, tempfile
+    >>> from scikitplot.utils import get_path
+    >>> with tempfile.TemporaryDirectory() as folder:
+    ...     full_path = get_path(filename=os.path.join(folder, "roc.pdf"))
+    >>> full_path == os.path.join(folder, "roc.pdf")
+    True
     """
-    # Validate file extension
-    allowed_exts = (".png", ".jpg", ".jpeg", ".pdf")
-    ext = ext or ".png"
+    folder, filename = os.path.split(os.fspath(filename or ""))
+    filename = _filename_sanitizer(filename) or "plot_image"
 
-    # Default to 'plot_image' if no filename provided
-    if filename is None:
-        filename = "plot_image"
-    filename = _filename_sanitizer(filename)
-
+    allowed_exts = _writable_extensions()
     filename, ext = _filename_extension_normalizer(filename, ext, allowed_exts)
-
     if ext.lower() not in allowed_exts:
         raise ValueError(f"Extension '{ext}' not supported. Use one of: {allowed_exts}")
 
     # Add timestamp to filename if specified
     if add_timestamp:
-        if filename.endswith(ext):
-            filename = filename.rstrip(ext)
         timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%SZ")
         filename = f"{filename}_{timestamp}"
-
-    # Ensure the extension is included
-    if not filename.endswith(ext):
-        filename += ext
+    filename += ext
 
     # Set the default file path if not provided
     if file_path is None:
-        file_path = os.path.join(os.getcwd(), "result_images")  # noqa: PTH109,PTH118
+        file_path = os.getcwd()  # noqa: PTH109
+        if not folder:
+            file_path = os.path.join(file_path, "result_images")  # noqa: PTH118
 
     # Add subfolder to path if provided
     if subfolder:
         file_path = os.path.join(  # noqa: PTH118
             file_path, _filename_sanitizer(subfolder)
         )  # noqa: PTH118
+
+    # The folder in the filename; an absolute one replaces the path so far
+    if folder:
+        file_path = os.path.join(  # noqa: PTH118
+            file_path,
+            os.path.expanduser(folder),  # noqa: PTH111
+        )
 
     # Ensure the directory exists
     os.makedirs(file_path, exist_ok=True)  # noqa: PTH103

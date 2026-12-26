@@ -677,6 +677,49 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 
 </details>
 
+<details><summary><code>models.small-words-can-be-read</code> (edge) Every word of the model list stands out from its ground</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. → every text in `.ai-assistant-panel-filter-bar` stands out from its ground (contrast 4.5, large text 3)
+7. → every text in `.ai-assistant-panel-model-row:not(.ai-assistant-panel-model-row--disabled)` stands out from its ground (contrast 4.5, large text 3)
+8. → every text in `.ai-assistant-panel-filter-pagination` stands out from its ground (contrast 4.5, large text 3)
+9. → every text in `.ai-assistant-panel-own-key-toggle` stands out from its ground (contrast 4.5, large text 3)
+10. → every text in `.ai-assistant-panel-custom-header` stands out from its ground (contrast 4.5, large text 3)
+11. Put the mouse pointer on `.ai-assistant-panel-filter-chip--active >> nth=0` and leave it there
+12. Wait 0.4 s
+13. → every text in `.ai-assistant-panel-filter-chip--active` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>models.small-words-can-be-read-in-dark</code> (edge) Every word of the model list stands out from its ground, in dark mode</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Color mode**
+3. Press the button **Dark**
+4. Wait 0.6 s
+5. Press the button **Open AI Assistant**
+6. Wait 0.8 s
+7. Press the button **Model Configuration…**
+8. Wait 0.6 s
+9. → every text in `.ai-assistant-panel-filter-bar` stands out from its ground (contrast 4.5, large text 3)
+10. → every text in `.ai-assistant-panel-model-row:not(.ai-assistant-panel-model-row--disabled)` stands out from its ground (contrast 4.5, large text 3)
+11. → every text in `.ai-assistant-panel-filter-pagination` stands out from its ground (contrast 4.5, large text 3)
+12. → every text in `.ai-assistant-panel-own-key-toggle` stands out from its ground (contrast 4.5, large text 3)
+13. → every text in `.ai-assistant-panel-custom-header` stands out from its ground (contrast 4.5, large text 3)
+14. Put the mouse pointer on `.ai-assistant-panel-filter-chip--active >> nth=0` and leave it there
+15. Wait 0.4 s
+16. → every text in `.ai-assistant-panel-filter-chip--active` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
 <details><summary><code>models.not-stored-is-said</code> (failure) A browser that keeps nothing: the model works, and the reader knows it will be gone</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model

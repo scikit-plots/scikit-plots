@@ -3,6 +3,7 @@ title: "Public modules without `__all__` cannot be listed (cexperimental, cexter
 status: open
 kind: "docs-contract"
 area: "scikitplot"
+decision: "Which of the six stay public: cexperimental, cexternals, environment_variables, ml_package_versions, neighbors, version?"
 discovered_during: "Package sweep, tools/maint_tools/sweep_runtime.py on main cba9383 (2026-11-24)"
 release_note: "required"
 towncrier_section: "scikitplot"

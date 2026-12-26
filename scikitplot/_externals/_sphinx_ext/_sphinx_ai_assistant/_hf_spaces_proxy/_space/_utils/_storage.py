@@ -1278,6 +1278,26 @@ class StorageCoordinator:
             await self._delete_review_branch(target, branch)
             return "closed"
 
+    async def remove_contribution_branch(self, receipt_id: str) -> None:
+        """
+        Delete the branch that a merged review has left.
+
+        Raises
+        ------
+        StorageWriteError
+            When the branch is still there, or nobody can tell.
+
+        Notes
+        -----
+        **Developer note** -- Who merges in the repository itself decides there
+        whether the branch goes too, and many repositories keep it.
+        """
+        target = self.primary
+        if target is None or not target.token:
+            raise StorageWriteError("NO_PRIMARY")
+        async with self._locks[target.id]:
+            await self._delete_review_branch(target, review_branch_for(receipt_id))
+
     async def merge_contribution_review(
         self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
     ) -> ReviewReceipt:

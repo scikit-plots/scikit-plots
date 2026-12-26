@@ -6,14 +6,14 @@
     {% for item in collection_links %}
     <a class="learn-collection-home-card" data-collection-link="{{ item.title|e }}" href="{{ item.href|e }}">
       <span class="learn-collection-card-title">{{ item.title|e }}</span>
-      <span class="learn-count" data-collection-count-for="{{ item.title|e }}">0</span>
+      <span class="learn-count" data-collection-count-for="{{ item.title|e }}">–</span>
       <span class="learn-collection-card-summary">{{ item.description|e }}</span>
       <span class="learn-collection-card-arrow" aria-hidden="true">→</span>
     </a>
     {% endfor %}
     <a class="learn-collection-home-card" data-collection-link="Bookmarks" href="{{ bookmarks_href|e }}">
       <span class="learn-collection-card-title">Bookmarks</span>
-      <span class="learn-count" data-collection-count-for="Bookmarks">0</span>
+      <span class="learn-count" data-collection-count-for="Bookmarks">–</span>
       <span class="learn-collection-card-summary">Topics and resources you saved for quick return.</span>
       <span class="learn-collection-card-arrow" aria-hidden="true">→</span>
     </a>
@@ -30,7 +30,7 @@
   <div class="learn-display-pager">
 {% include "learn/show-more.html" %}
   </div>
-  <div class="learn-library-empty" data-bookmarks-empty>
+  <div class="learn-library-empty" data-bookmarks-empty hidden>
     <p>You do not have any bookmarks yet.</p>
     <p>Use the <strong>Bookmark</strong> control on any learning page to save it here.</p>
   </div>
@@ -46,10 +46,11 @@
   <div class="learn-display-pager">
 {% include "learn/show-more.html" %}
   </div>
-  <div class="learn-library-empty" data-collection-empty>
+  <div class="learn-library-empty" data-collection-empty hidden>
     <p>You do not have any learning records in <strong>{{ collection_name|e }}</strong> yet.</p>
     <p>Change a learning page's Reading status to add it here.</p>
   </div>
 {% endif %}
 <p class="learn-meta" data-library-status role="status"></p>
+<noscript><p class="learn-meta">Without scripts this page cannot show what this browser keeps.</p></noscript>
 </div>
