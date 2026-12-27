@@ -99,6 +99,45 @@ message may take 50 MiB (``max_message_bytes``). Records name the people who
 wrote and received the mail (``source_author``, ``email_to``, ``email_cc``);
 blind copies are never kept. Encrypted text is not read.
 
+Books
+-----
+
+:class:`EPUBReader` reads an EPUB book (``.epub``, version 2 or 3) in the
+reading order that the book itself states, not in the order of the file names in
+it. It needs ``beautifulsoup4``. Each heading, paragraph, list item and table
+cell is one record, and carries its chapter:
+
+.. code-block:: python
+
+    from pathlib import Path
+    from scikitplot.corpus import DocumentReader
+
+    reader = DocumentReader.create(Path("book.epub"))
+    for doc in reader.get_documents():
+        doc.source_title, doc.source_author
+        doc.metadata["heading_path"]  # ["Part I", "Chapter 3"]
+        doc.metadata["spine_index"], doc.metadata["epub_part"]
+
+    reader.coverage.summary()  # "40 read, 1 empty, 1 skipped (1 missing) of 42 part(s)"
+    reader.part_problems       # {"text/ch07.xhtml": "missing"}
+
+The titles come from the table of contents, else from the first heading of the
+part; ``heading_source`` says which. Nothing is left out in silence. The cover,
+the contents, the index and the notes are read and marked, so leave out what you
+do not want:
+
+.. code-block:: python
+
+    unwanted = {"cover", "toc", "index"}
+    docs = [d for d in docs if not unwanted & set(d.metadata["epub_types"])]
+
+``part_problems`` also names each part with text outside the elements that are
+read (``"text-left-out"``), such as text directly in a ``div``. Some books are
+written that way and lose most of their text, so look at it after a read;
+``extract_tags`` chooses other elements. A book with a locked chapter (DRM) is
+refused. Pictures are not read, so a book of pictures gives no records and a
+warning.
+
 Export and adapters
 -------------------
 
