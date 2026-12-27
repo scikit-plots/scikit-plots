@@ -71,6 +71,34 @@ format-specific reader may be tried first for archive extensions that have a
 dedicated meaning; generic extraction is a deliberate fallback, not a silent
 replacement.
 
+E-mail
+------
+
+:class:`EmailReader` reads a message (``.eml``) or a mailbox (``.mbox``) with
+the standard library alone, and gives one record per message. The text is the
+subject and the body; sender, date and subject are fields, and the other
+headers are metadata. A forwarded message is a record of its own. Attachments
+go to the reader for their file type, under the limits of archives.
+
+.. code-block:: python
+
+    from pathlib import Path
+    from scikitplot.corpus import DocumentReader, EmailReader
+
+    for doc in DocumentReader.create(Path("inbox.mbox")).get_documents():
+        doc.source_date, doc.source_author, doc.source_title
+        doc.metadata["message_index"], doc.metadata["message_id"]
+
+    # Without the attached files, and for a mailbox without an extension:
+    reader = EmailReader(input_path=Path("Inbox"), attachments=False)
+    docs = list(reader.get_documents())
+    reader.coverage.summary()  # what was read, empty and skipped
+
+A mailbox is read one message at a time, so its size does not matter; one
+message may take 50 MiB (``max_message_bytes``). Records name the people who
+wrote and received the mail (``source_author``, ``email_to``, ``email_cc``);
+blind copies are never kept. Encrypted text is not read.
+
 Export and adapters
 -------------------
 

@@ -2124,6 +2124,8 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     # custom
                     "CustomReader",
                     "normalize_extractor_output",
+                    # email
+                    "EmailReader",
                     # image
                     "ImageReader",
                     # lean
