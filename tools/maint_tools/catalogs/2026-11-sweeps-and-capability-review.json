@@ -3163,46 +3163,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/api/retrieval-evaluation-plots.md",
-   "title": "api: no plots for retrieval evaluation",
-   "kind": "other",
-   "area": "scikitplot/api",
-   "summary": "`scikitplot.corpus` computes `recall_at_k` and `ndcg_at_k`, but there is no plot of these metrics over k or across systems.",
-   "why": "scikit-plots is a plotting library; retrieval systems need the same quality plots classifiers get.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "Plots of recall@k, precision@k, nDCG@k and MRR over k for several systems, with optional confidence bands over queries, and a per-query difference plot.",
-   "affected": [
-    "`scikitplot/api`",
-    "`scikitplot/corpus` (metrics)"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Queries with no relevant document",
-    "Large k ranges",
-    "Graded relevance"
-   ],
-   "direction": "Use the corpus metrics; same style options as the classifier plots.",
-   "accept": [
-    "Plots of a synthetic evaluation match the metric values"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "api-absent",
-     "module": "api",
-     "pattern": "retrieval|recall_at|ndcg"
-    },
-    {
-     "kind": "api-present",
-     "module": "corpus",
-     "pattern": "recall_at_k|ndcg_at_k"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/api/sampler-diagnostics-plots.md",
    "title": "api: no diagnostics plots for MCMC samplers",
    "kind": "other",

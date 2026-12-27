@@ -11,3 +11,4 @@ e.g. confusion matrix, silhouette scores, etc.
 from ._classification import *
 from ._clustering import *
 from ._regression import *
+from ._retrieval import *
