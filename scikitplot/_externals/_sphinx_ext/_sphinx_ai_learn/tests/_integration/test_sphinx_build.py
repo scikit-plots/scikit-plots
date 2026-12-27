@@ -502,6 +502,8 @@ def test_a_text_can_have_any_number_of_versions(tmp_path, builder):
     # The theme prints the title of a record in the head of a page and in the way back. It is no markup.
     assert not [page for page in pages if "<img src=x" in (out / page).read_text(encoding="utf-8")]
     leaf = "{}/index.html" if builder == "dirhtml" else "{}.html"
+    # A link to a version opens it: that is topic.js, and these pages have no document that could name it.
+    assert all(re.findall(r"_static/([\w-]+\.js)", (out / page).read_text(encoding="utf-8")).count("topic.js") == 1 for page in pages)
     names = {page.split("/versions/")[1] for page in pages}
     assert names == {("summary/index.html" if name == "index" else "summary/" + leaf.format(name)) for name in ("index", "page-2", "page-3")}
     assert len(pages) == 4
@@ -611,6 +613,50 @@ def test_one_studio_serves_every_medium(tmp_path):
         assert all((out / row["href"]).is_file() for row in data["made"])
 
 
+#: What AI Learn gives a page by what stands on it, on a site with an endpoint. The order is the one of the page.
+_WRITES = ["endpoint-runtime.js", "generation-ui.js", "text-generation-ui.js", "draft-store.js", "publication-box.js"]
+PAGE_SCRIPTS = {
+    "index": [],
+    "search": [],
+    "start": ["draft-store.js", "explore.js"],
+    "learn-ai/topics/index": ["draft-store.js", "explore.js", "topic.js", "explorer.js"],
+    "record": ["text.js", *_WRITES, "evidence-review.js", "section-generation.js", "overview-generation.js", "explore.js", "topic.js",
+               "rating.js", "studio-status.js", "answer.js", "questions.js", "lens-selection.js"],
+    "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "generation-context.js", "studio-status.js",
+              "media-generation.js", "lens-selection.js"],
+    "learn-ai/topics/new": [*_WRITES, "generation-context.js", "studio-status.js", "record-generation.js", "lens-selection.js"],
+    "models": ["endpoint-runtime.js", "models-page.js"],
+    "hub": ["text.js", "ai-learn.js"],
+}
+
+
+@pytest.mark.parametrize("runtime", ["none", "endpoint"])
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+def test_a_page_names_the_scripts_of_what_stands_on_it_and_no_other(tmp_path, builder, runtime):
+    files = {f"learn-ai/topics/{name}.json": json.dumps({"contract": "learn.page.v1", "view": view, "kind": "topic", "title": name}).encode()
+             for name, view in (("index", "explorer"), ("new", "record-create"))}
+    for name, directive in (("start", "ai-topic-search"), ("audio", "ai-audio-generation"), ("models", "ai-learn-models")):
+        files[f"{name}.rst"] = f":orphan:\n\n{name}\n{'=' * len(name)}\n\n.. {directive}::\n".encode()
+    files["all.rst"] = b":orphan:\n\nAll\n===\n\n.. toctree::\n\n   learn-ai/topics/index\n   learn-ai/topics/new\n"
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, files=files, builder=builder,
+                           extra={"none": "", "endpoint": "ai_learn_runtime = 'endpoint'\nai_learn_endpoint = {'base': 'https://p.example.org'}\n"}[runtime])
+    assert result.returncode == 0, result.stderr
+    own = {path.name for path in (EXT / "_sphinx_ext/_sphinx_ai_learn/_static").glob("*.js")}
+    for name, scripts in PAGE_SCRIPTS.items():
+        if name == "record":
+            (page,) = (out / "learn-ai" / "topics").glob("20*/index.html")
+        else:
+            page = out / f"{name}.html" if builder == "html" or name.endswith("index") else out / name / "index.html"
+        html = page.read_text(encoding="utf-8")
+        named = [found for found in re.findall(r'<script[^>]* src="[^"]*_static/([\w-]+\.js)', html) if found in own]
+        wanted = list(scripts)
+        if runtime == "none":  # The site asks no proxy, and so the page of its models has no live table.
+            wanted = [script for script in scripts if script not in ("endpoint-runtime.js", "models-page.js")]
+        assert named == wanted, name
+        # Only the name of the service: a list offers Research with it, and asks nobody.
+        assert ("AI_LEARN_ENDPOINT_CONFIG=" in html) == (runtime == "endpoint" and not {"endpoint-runtime.js", "explore.js"}.isdisjoint(scripts)), name
+
+
 @pytest.mark.parametrize("builder", ["html", "dirhtml"])
 def test_a_list_leads_to_every_record_and_so_does_its_catalog(tmp_path, builder):
     topics = [{"id": f"topic-{number}", "kind": "topic", "title": f"Topic {number}", "created_at": f"2026-10-{number:02d}T08:00:00Z",
@@ -679,7 +725,8 @@ def test_endpoint_runtime_publishes_its_configuration_and_script(tmp_path):
     )
     result, _, out = build(tmp_path, extra=extra)
     assert result.returncode == 0, result.stdout + result.stderr
-    page = (out / "hub.html").read_text(encoding="utf-8")
+    (topic,) = (out / "learn-ai" / "topics").glob("*/index.html")
+    page = topic.read_text(encoding="utf-8")
     config = page.index("window.AI_LEARN_ENDPOINT_CONFIG=")
     script = page.index("endpoint-runtime.js")
     assert config < script < page.index("generation-ui.js")

@@ -3,7 +3,7 @@
   "about": "Settings of pr_prompt.py. 'ways': the first one whose 'when' is true is the way of working (the same conditions as in template.md; the last one takes the rest; a way can have several rules). 'attribution' is the maintainer's answer to the question of .claude/contributor-profile.md: model-only, full or none. 'made_by' is the line of a pull request that says who made it, 'repaired_by' what a chat does that repairs the work of another one (many_chats.py reads both). 'title' is the first word of the pull request's title, 'heart' one sentence for the prompt. 'limits' are how many of each thing a prompt shows. 'records' are looked for in maintenances/<submodule>/. 'import_names' are packages that are imported under another name. 'repositories' are words that say a note also speaks of another repository.",
   "repository": "scikit-plots/scikit-plots",
   "attribution": "model-only",
-  "made_by": "Made by: <your AI>-<the number of your own first pull request>",
+  "made_by": "Made by: <your AI>-#<the number of your own first pull request>",
   "repaired_by": "add the line `Repaired by: <your name>` below `Made by:` in its description",
   "ways": [
     {

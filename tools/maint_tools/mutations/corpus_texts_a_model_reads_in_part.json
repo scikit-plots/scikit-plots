@@ -1,0 +1,198 @@
+{
+  "package": "corpus",
+  "with": [
+    "levenshtein",
+    "_distributions",
+    "lean",
+    "logging"
+  ],
+  "test_paths": [
+    "_embeddings/tests/test__embedding.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "nothing is checked",
+      "file": "_embeddings/_embedding.py",
+      "old": "        _unread.check(model, texts)\n",
+      "new": ""
+    },
+    {
+      "label": "a text of exactly the limit counts as too long",
+      "file": "_embeddings/_embedding.py",
+      "old": "if size > limit]",
+      "new": "if size >= limit]"
+    },
+    {
+      "label": "the warning comes again and again",
+      "file": "_embeddings/_embedding.py",
+      "old": "            if unread:\n                self._finish()\n",
+      "new": "            if unread:\n"
+    },
+    {
+      "label": "threads repeat the warning",
+      "file": "_embeddings/_embedding.py",
+      "old": "        with self._lock:\n            if self._done:\n                return\n            try:\n",
+      "new": "        with self._lock:\n            try:\n"
+    },
+    {
+      "label": "the model's own tokenizer is used",
+      "file": "_embeddings/_embedding.py",
+      "old": "copy.deepcopy(model.tokenizer)",
+      "new": "model.tokenizer"
+    },
+    {
+      "label": "the tokenizer is copied for every call",
+      "file": "_embeddings/_embedding.py",
+      "old": "                if self._tokenizer is None:\n",
+      "new": "                if True:\n"
+    },
+    {
+      "label": "the texts are cut before they are counted",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    part, truncation=False, padding=False, verbose=False\n",
+      "new": "                    part, truncation=True, padding=False, verbose=False\n"
+    },
+    {
+      "label": "the tokenizer adds a warning of its own",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    part, truncation=False, padding=False, verbose=False\n",
+      "new": "                    part, truncation=False, padding=False\n"
+    },
+    {
+      "label": "a failing count stops the embedding",
+      "file": "_embeddings/_embedding.py",
+      "old": "            except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure\n",
+      "new": "            except MemoryError as exc:\n"
+    },
+    {
+      "label": "a failing count is tried and reported each time",
+      "file": "_embeddings/_embedding.py",
+      "old": "so they still come.\n                self._finish()\n",
+      "new": "so they still come.\n"
+    },
+    {
+      "label": "a failing count is a warning",
+      "file": "_embeddings/_embedding.py",
+      "old": "                logger.info(\n                    \"EmbeddingEngine: the tokens of model",
+      "new": "                logger.warning(\n                    \"EmbeddingEngine: the tokens of model"
+    },
+    {
+      "label": "a limit that is not a whole number is used",
+      "file": "_embeddings/_embedding.py",
+      "old": "not isinstance(limit, int)",
+      "new": "limit is None"
+    },
+    {
+      "label": "a silent logger uses the warning up",
+      "file": "_embeddings/_embedding.py",
+      "old": "        if not logger.isEnabledFor(logging.WARNING):\n            return  #",
+      "new": "        if False:\n            return  #"
+    },
+    {
+      "label": "the number of all texts is wrong",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    len(sizes),\n",
+      "new": "                    len(unread),\n"
+    },
+    {
+      "label": "the longest text is wrong",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    max(unread),\n",
+      "new": "                    min(unread),\n"
+    },
+    {
+      "label": "all texts are counted at once",
+      "file": "_embeddings/_embedding.py",
+      "old": "        for part in _slices(texts):\n",
+      "new": "        for part in [list(texts)]:\n"
+    },
+    {
+      "label": "only the first slice is counted",
+      "file": "_embeddings/_embedding.py",
+      "old": "                )[\"input_ids\"]\n            )\n",
+      "new": "                )[\"input_ids\"]\n            )\n            break\n"
+    },
+    {
+      "label": "the copy of the tokenizer is kept",
+      "file": "_embeddings/_embedding.py",
+      "old": "        self._done = True\n        self._tokenizer = None\n",
+      "new": "        self._done = True\n"
+    },
+    {
+      "label": "the message does not say that its numbers are of one call",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    \" once for each engine and counts only the texts of this\"\n                    \" call, so there can be more.\",\n",
+      "new": "                    \" once for each engine.\",\n"
+    },
+    {
+      "label": "the length of the texts does not end a slice",
+      "file": "_embeddings/_embedding.py",
+      "old": "            or characters + len(text) > _CHARACTERS_AT_ONCE\n",
+      "new": ""
+    },
+    {
+      "label": "the number of the texts does not end a slice",
+      "file": "_embeddings/_embedding.py",
+      "old": "            len(part) == _COUNTED_AT_ONCE\n            or characters",
+      "new": "            characters"
+    },
+    {
+      "label": "a slice ends one text too late",
+      "file": "_embeddings/_embedding.py",
+      "old": "            or characters + len(text) > _CHARACTERS_AT_ONCE\n",
+      "new": "            or characters > _CHARACTERS_AT_ONCE\n"
+    },
+    {
+      "label": "a slice of exactly the limit is not allowed",
+      "file": "_embeddings/_embedding.py",
+      "old": "            or characters + len(text) > _CHARACTERS_AT_ONCE\n",
+      "new": "            or characters + len(text) >= _CHARACTERS_AT_ONCE\n"
+    },
+    {
+      "label": "the characters are not counted anew for each slice",
+      "file": "_embeddings/_embedding.py",
+      "old": "            part, characters = [], 0\n",
+      "new": "            part = []\n"
+    },
+    {
+      "label": "a very long text comes after an empty slice",
+      "file": "_embeddings/_embedding.py",
+      "old": "        if part and (\n",
+      "new": "        if (\n"
+    },
+    {
+      "label": "the last slice is lost",
+      "file": "_embeddings/_embedding.py",
+      "old": "    if part:\n        yield part\n",
+      "new": ""
+    },
+    {
+      "label": "the text that begins a new slice is lost",
+      "file": "_embeddings/_embedding.py",
+      "old": "            part, characters = [], 0\n        part.append(text)\n",
+      "new": "            part, characters = [], 0\n            continue\n        part.append(text)\n"
+    },
+    {
+      "label": "the limit of characters is far too high",
+      "file": "_embeddings/_embedding.py",
+      "old": "_CHARACTERS_AT_ONCE = 200_000\n",
+      "new": "_CHARACTERS_AT_ONCE = 200_000_000\n"
+    },
+    {
+      "label": "a model without a limit is counted at every call",
+      "file": "_embeddings/_embedding.py",
+      "old": " or limit > _NO_LIMIT_ABOVE:",
+      "new": ":"
+    },
+    {
+      "label": "ten to the twentieth counts as no limit",
+      "file": "_embeddings/_embedding.py",
+      "old": "limit > _NO_LIMIT_ABOVE:",
+      "new": "limit >= _NO_LIMIT_ABOVE:"
+    }
+  ]
+}

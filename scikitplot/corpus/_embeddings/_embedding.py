@@ -47,6 +47,7 @@ call time when not installed.
 
 from __future__ import annotations
 
+import copy
 import logging
 import pathlib
 import threading
@@ -95,6 +96,8 @@ if TYPE_CHECKING:
     # Annotations in this module are strings (``from __future__ import
     # annotations``) and nothing evaluates them, so ``npt`` and ``EmbedFn``
     # are for type checkers only: ``numpy.typing.NDArray`` is NumPy 1.21.
+    from collections.abc import Iterable, Iterator
+
     import numpy.typing as npt
 
     #: A callable that accepts a list of strings and returns a 2-D float32 array.
@@ -376,6 +379,176 @@ def _l2_normalise_rows(matrix: npt.NDArray[np.floating]) -> npt.NDArray[np.float
 # ---------------------------------------------------------------------------
 
 
+#: How many texts are given to the tokenizer in one call when they are counted.
+_COUNTED_AT_ONCE = 1000
+
+#: And how many characters together, because whole documents are sent too. One
+#: text that is longer than this is counted alone.
+_CHARACTERS_AT_ONCE = 200_000
+
+#: A model that names no limit has the number ``int(1e30)``. transformers takes
+#: every number above this one (its ``LARGE_INTEGER``) for "no limit".
+_NO_LIMIT_ABOVE = 10**20
+
+
+def _slices(texts: Iterable[str]) -> Iterator[list[str]]:
+    """
+    Yield the texts in slices that are safe to count in one call.
+
+    Parameters
+    ----------
+    texts : iterable of str
+        The texts, of any length.
+
+    Yields
+    ------
+    list of str
+        At most ``_COUNTED_AT_ONCE`` texts with at most
+        ``_CHARACTERS_AT_ONCE`` characters together, or one longer text alone.
+        Every text comes once, in the order of ``texts``.
+
+    Notes
+    -----
+    **Developer.** The tokens cost the memory, about 200 bytes each, and a
+    character can be four of them. A slice of 200,000 characters needed 40 MB
+    for English and 110 MB for emoji; one of 1,000,000 needed 160 and 490 MB
+    and was not faster.
+
+    Examples
+    --------
+    >>> [len(part) for part in _slices(["short"] * 1001)]
+    [1000, 1]
+    >>> [len(part) for part in _slices(["short", "long" * 100_000, "short"])]
+    [1, 1, 1]
+    """
+    part: list[str] = []
+    characters = 0
+    for text in texts:
+        if part and (
+            len(part) == _COUNTED_AT_ONCE
+            or characters + len(text) > _CHARACTERS_AT_ONCE
+        ):
+            yield part
+            part, characters = [], 0
+        part.append(text)
+        characters += len(text)
+    if part:
+        yield part
+
+
+class _UnreadTextNotice:
+    """Say once that a model reads only the beginning of some texts.
+
+    Parameters
+    ----------
+    model_name : str
+        The model, as the message names it.
+
+    Notes
+    -----
+    **User.** sentence-transformers cuts a text after ``max_seq_length``
+    tokens and says nothing: two texts that differ only after that get the
+    same vector. The numbers of the message are those of one call of
+    :meth:`check`; a pipeline makes one call for each file.
+
+    **Developer.** Texts are counted with a copy of the model's tokenizer. A
+    fast tokenizer keeps "cut or do not cut" as state: counting with the
+    model's own one while another thread encodes gave wrong vectors, because
+    a text reached the model uncut. The texts are counted in slices
+    (:func:`_slices`), because the tokens of a text need 50 times the memory
+    of the text or more; only their number is kept. After the message nothing
+    is counted, and the copy is let go: with 250,000 entries it can weigh
+    270 MB.
+    """
+
+    def __init__(self, model_name: str) -> None:
+        self._model_name = model_name
+        self._tokenizer: Any = None
+        self._done = False
+        self._lock = threading.Lock()
+
+    def check(self, model: Any, texts: list[str]) -> None:
+        """Warn if ``model`` does not read all of ``texts`` to their end.
+
+        Parameters
+        ----------
+        model : SentenceTransformer
+            The loaded model. One that names no limit is not checked: its
+            ``max_seq_length`` is no whole number, or one above
+            ``_NO_LIMIT_ABOVE``.
+        texts : list of str
+            The texts as they are sent to the model.
+        """
+        limit = getattr(model, "max_seq_length", None)
+        if self._done or not isinstance(limit, int) or limit > _NO_LIMIT_ABOVE:
+            return
+        if not logger.isEnabledFor(logging.WARNING):
+            return  # nobody would see it now; a later call can still say it
+        with self._lock:
+            if self._done:
+                return
+            try:
+                if self._tokenizer is None:
+                    self._tokenizer = copy.deepcopy(model.tokenizer)
+                sizes = self._count(texts)
+            except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure
+                # The vectors do not depend on the count, so they still come.
+                self._finish()
+                logger.info(
+                    "EmbeddingEngine: the tokens of model %r cannot be counted"
+                    " (%s: %s); texts that it reads only in part are not"
+                    " reported.",
+                    self._model_name,
+                    type(exc).__name__,
+                    exc,
+                )
+                return
+            unread = [size for size in sizes if size > limit]
+            if unread:
+                self._finish()
+                logger.warning(
+                    "EmbeddingEngine: %d of %d texts are longer than the %d"
+                    " tokens that model %r reads (the longest has %d). The"
+                    " model does not see the rest of them. Make the chunks"
+                    " smaller, or use a model that reads more. This is said"
+                    " once for each engine and counts only the texts of this"
+                    " call, so there can be more.",
+                    len(unread),
+                    len(sizes),
+                    limit,
+                    self._model_name,
+                    max(unread),
+                )
+
+    def _count(self, texts: list[str]) -> list[int]:
+        """Return the number of tokens of each text.
+
+        Parameters
+        ----------
+        texts : list of str
+            The texts to count.
+
+        Returns
+        -------
+        list of int
+            One number for each text, in the same order.
+        """
+        sizes: list[int] = []
+        for part in _slices(texts):
+            sizes.extend(
+                len(tokens)
+                for tokens in self._tokenizer(
+                    part, truncation=False, padding=False, verbose=False
+                )["input_ids"]
+            )
+        return sizes
+
+    def _finish(self) -> None:
+        """Count nothing from now on, and let the copy of the tokenizer go."""
+        self._done = True
+        self._tokenizer = None
+
+
 def _make_sentence_transformers_fn(
     model_name: str,
     batch_size: int,
@@ -422,6 +595,7 @@ def _make_sentence_transformers_fn(
     revision under the recorded one.
     """
     _model: list[Any] = []  # mutable container for lazy init
+    _unread = _UnreadTextNotice(model_name)
 
     def embed(texts: list[str]) -> npt.NDArray[np.float32]:
         """Embed texts with sentence-transformers, loading model on first call."""
@@ -446,6 +620,7 @@ def _make_sentence_transformers_fn(
             )
 
         model = _model[0]
+        _unread.check(model, texts)
         result = model.encode(
             texts,
             batch_size=batch_size,
@@ -619,6 +794,13 @@ class EmbeddingEngine:
     left as zero vectors rather than producing NaN. The normalisation guard in
     :class:`~scikitplot.corpus.similarity.RetrievalIndex` will warn if any zero
     vectors are detected at search time.
+
+    **Long texts:** A sentence-transformers model reads only the first
+    ``max_seq_length`` tokens of a text and drops the rest without a word. The
+    engine counts what it sends and logs one warning when a text is longer. Its
+    numbers are those of one call, such as one file of a pipeline.
+    Vectors that come from the disk cache are not counted, because the model is
+    not loaded for them, and neither are the texts of the other backends.
 
     Examples
     --------
