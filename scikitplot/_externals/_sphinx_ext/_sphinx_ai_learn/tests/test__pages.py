@@ -626,40 +626,33 @@ def test_only_the_style_sheet_is_for_every_page():
     assert found.css == ["topic.css"] and found.js == []
 
 
-def test_user_library_template_resolves_namespaced_grid_partial_like_sphinx():
-    template_root = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates'
-    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-    template = env.get_template('learn/user-library.html')
-    rendered = template.render(
-        mode='bookmarks',
-        site_id='test-site',
-        payload='{}',
-        collections_href='../collections/index.html',
-    )
-    assert 'data-library-grid-control' in rendered
-    assert rendered.count('data-library-grid=') == 4
+@pytest.mark.parametrize('mode', ['bookmarks', 'completed'])
+def test_a_collection_has_no_button_for_the_number_of_columns(mode):
+    """4 and 5 gave the same three columns as 3, and on a phone no button did anything."""
+    env = Environment(loader=FileSystemLoader(str(EXT / '_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    rendered = env.get_template('learn/user-library.html').render(
+        mode=mode, collection_name='Completed', site_id='test-site', payload='{}', collections_href='../collections/index.html')
+    assert rendered.count('class="learn-library-back" href="../collections/index.html"') == 1
+    assert rendered.count('class="learn-library-grid"') == 1
+    assert 'data-library-grid' not in rendered
+    assert 'data-grid-columns' not in rendered
+    assert not re.search(r'<button[^>]*columns', rendered)
 
 
-def test_saved_library_grid_density_is_shared_persisted_and_responsive():
-    template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html').read_text(encoding="utf-8")
-    control = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library-grid-control.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.js').read_text(encoding="utf-8")
+@pytest.mark.parametrize(('width', 'columns'), [
+    (18, 1), (22.375, 1), (35.99, 1),  # phones of 320 and 390 px, and the last width with one column
+    (36, 2), (46, 2),  # the first width with two columns, and 768 px
+    (55.297, 3), (56, 3),  # 1280 px with a scroll bar of 15 px, and the widest text column of the theme
+])
+def test_a_collection_shows_as_many_columns_as_fit(width, columns):
+    """The widths are lists in rem, measured in Chrome on the sites ``template`` and ``learn``."""
     css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    assert template.count('data-grid-columns="2"') == 2
-    assert 'data-library-grid-control' in control
-    assert 'for columns in (2, 3, 4, 5)' in control
-    assert 'data-library-grid="{{ columns }}"' in control
-    assert "const gridKey=prefix+'library-grid-columns'" in js
-    assert "localStorage.setItem(gridKey,columns)" in js
-    assert "validGridColumns=new Set(['2','3','4','5'])" in js
-    assert 'container-name:learn-user-library' in css
-    assert '@container learn-user-library (min-width:48rem)' in css
-    assert '@container learn-user-library (min-width:64rem)' in css
-    assert '@container learn-user-library (min-width:78rem)' in css
-    assert '@container learn-user-library (max-width:35.99rem)' in css
-    library_css = css[css.index('/* Browser-local bookmarks and reading collections. */'):css.index('/* The lists of records (explorer.html') ]
-    assert 'repeat(auto-fit' not in library_css
-    assert '.learn-prompt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));' in css
+    rules = re.findall(r'[^{}]*\.learn-library-grid(?![\w-])[^{}]*\{([^{}]*)\}', css)
+    assert len(rules) == 1, 'one rule decides, in every window'
+    card, gap = re.fullmatch(
+        r' display:grid; grid-template-columns:repeat\(auto-fill,minmax\(min\(100%,([\d.]+)rem\),1fr\)\); gap:([\d.]+)rem; margin-top:1rem; ', rules[0]).groups()
+    # CSS Grid, 7.2.3.2: as many tracks as fit with their gaps, and at least one.
+    assert max(1, int((width + float(gap)) // (float(card) + float(gap)))) == columns
 
 
 def test_audio_topic_and_detail_contracts_are_materialized_without_autoplay():

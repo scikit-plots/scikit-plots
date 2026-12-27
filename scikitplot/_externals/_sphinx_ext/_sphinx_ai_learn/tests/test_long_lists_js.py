@@ -110,6 +110,15 @@ def test_what_a_reader_marked_goes_on_too(mode, name, key, value, words):
     """, library(mode, name, 40), kept) == [12, "12 of 30 shown Show 18 more", words, 30, "Record 13", "30 of 30 shown", words]
 
 
+def test_an_old_choice_of_columns_changes_nothing():
+    """Browsers still keep the number that a button of an older version stored."""
+    kept = {"learn-user:v1:s:bookmark:r1": "true", "learn-user:v1:s:library-grid-columns": "5"}
+    assert tell("""
+      const grid = document.querySelector('.learn-library-grid');
+      return [cards('.learn-library-item').length, grid.getAttribute('data-grid-columns'), grid.dataset.gridColumns ?? null, page.words('[data-library-status]')];
+    """, library("bookmarks", "", 2), kept) == [1, None, None, "1 bookmark in this browser."]
+
+
 def test_the_collections_themselves_have_no_end():
     html = render("user-library", mode="collections", payload="{}", bookmarks_href="b.html",
                   collection_links=[{"title": "Completed", "href": "c.html", "description": ""}])

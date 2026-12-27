@@ -81,12 +81,6 @@
    "new": ""
   },
   {
-   "label": "the columns of the lists do not follow",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "follow(gridKey,()=>applyGridColumns());",
-   "new": ""
-  },
-  {
    "label": "the switches do not follow",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
    "old": "follow(key(site),refresh);",

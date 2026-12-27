@@ -242,10 +242,10 @@ def test_a_press_is_told_to_everything_on_the_page():
 
 def test_the_lists_follow_another_tab():
     story = """
-      const out = [], look = () => out.push([cards('.learn-library-item').length, document.querySelector('.learn-library-grid').dataset.gridColumns]);
-      elsewhere('learn-user:v1:s:bookmark:r1', 'true'); elsewhere('learn-user:v1:s:library-grid-columns', '4'); look(); elsewhere(null); look(); return out;
+      const out = [], look = () => out.push(cards('.learn-library-item').length);
+      elsewhere('learn-user:v1:s:bookmark:r1', 'true'); look(); elsewhere(null); look(); return out;
     """
-    assert tell(story, library("bookmarks", "", 2)) == [[1, "4"], [0, "2"]]
+    assert tell(story, library("bookmarks", "", 2)) == [1, 0]
 
 
 @pytest.mark.parametrize(("storage", "left", "words"), [("", 0, "0 bookmarks in this browser."), ("full", 1, "1 bookmark in this browser.")])

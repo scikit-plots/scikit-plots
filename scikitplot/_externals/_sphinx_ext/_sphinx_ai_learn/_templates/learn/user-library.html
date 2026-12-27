@@ -21,12 +21,9 @@
 {% elif mode == 'bookmarks' %}
   <div class="learn-library-heading-row">
     <p class="learn-library-intro">Saved records from topic and resource pages are kept in this browser.</p>
-    <div class="learn-library-heading-actions">
-      <a class="learn-library-back" href="{{ collections_href|e }}">← Collections</a>
-      {% include "learn/user-library-grid-control.html" %}
-    </div>
+    <a class="learn-library-back" href="{{ collections_href|e }}">← Collections</a>
   </div>
-  <div class="learn-library-grid" data-bookmarks-list data-grid-columns="2"></div>
+  <div class="learn-library-grid" data-bookmarks-list></div>
   <div class="learn-display-pager">
 {% include "learn/show-more.html" %}
   </div>
@@ -37,12 +34,9 @@
 {% else %}
   <div class="learn-library-heading-row">
     <p class="learn-library-intro">{{ collection_name|e }} learning records are private to this browser profile.</p>
-    <div class="learn-library-heading-actions">
-      <a class="learn-library-back" href="{{ collections_href|e }}">← Back to Collections</a>
-      {% include "learn/user-library-grid-control.html" %}
-    </div>
+    <a class="learn-library-back" href="{{ collections_href|e }}">← Back to Collections</a>
   </div>
-  <div class="learn-library-grid" data-collection-items data-grid-columns="2"></div>
+  <div class="learn-library-grid" data-collection-items></div>
   <div class="learn-display-pager">
 {% include "learn/show-more.html" %}
   </div>

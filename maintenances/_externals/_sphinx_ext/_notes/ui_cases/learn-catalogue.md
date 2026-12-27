@@ -238,11 +238,18 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.no-grid-buttons</code> (normal) The number of columns of a collection follows the window, not a button</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/grid-buttons-do-nothing.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *completed*
 2. → the link **← Back to Collections** is visible
 3. → `[data-library-grid]` is not visible
+4. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
+5. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-gaussian-processes` (`name…`: into every entry that begins so; there must be one)
+6. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:source-sklearn-linear-models` (`name…`: into every entry that begins so; there must be one)
+7. Reload the page
+8. → `.learn-library-item:nth-child(3)` stands beside css: .learn-library-item:nth-child(1), at the same height
+9. Make the window 768 px wide and 900 px high
+10. → `.learn-library-item:nth-child(2)` stands beside css: .learn-library-item:nth-child(1), at the same height
 
 </details>
 

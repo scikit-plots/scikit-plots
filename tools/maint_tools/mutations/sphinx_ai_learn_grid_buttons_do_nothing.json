@@ -1,0 +1,84 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_long_lists_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "three cards do not fit beside a scroll bar",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }",
+   "new": "grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:1rem; margin-top:1rem; }"
+  },
+  {
+   "label": "two columns begin on a list where one was enough",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }",
+   "new": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr)); gap:1rem; margin-top:1rem; }"
+  },
+  {
+   "label": "a wider gap takes the third column away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }",
+   "new": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:3rem; margin-top:1rem; }"
+  },
+  {
+   "label": "one saved record becomes as wide as the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }",
+   "new": "grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }"
+  },
+  {
+   "label": "a card is wider than a small phone with large text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }",
+   "new": "grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr)); gap:1rem; margin-top:1rem; }"
+  },
+  {
+   "label": "a second rule decides in some windows",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }",
+   "new": "grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); gap:1rem; margin-top:1rem; }\n@media(min-width:1000px) { .learn-library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }"
+  },
+  {
+   "label": "Bookmarks has a button for columns again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "\">← Collections</a>",
+   "new": "\">← Collections</a><button type=\"button\" data-library-grid=\"4\">4</button>"
+  },
+  {
+   "label": "a collection has a button for columns again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "\">← Back to Collections</a>",
+   "new": "\">← Back to Collections</a><button type=\"button\" title=\"Show up to 4 columns\">4</button>"
+  },
+  {
+   "label": "a collection has no way back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "    <a class=\"learn-library-back\" href=\"{{ collections_href|e }}\">← Back to Collections</a>\n",
+   "new": ""
+  },
+  {
+   "label": "the page asks for a number of columns again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "data-bookmarks-list></div>",
+   "new": "data-bookmarks-list data-grid-columns=\"2\"></div>"
+  },
+  {
+   "label": "the number that an older version stored is used again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "    const grid=one(library,'.learn-library-grid');",
+   "new": "    const grid=one(library,'.learn-library-grid');if(grid)grid.dataset.gridColumns=localStorage.getItem(prefix+'library-grid-columns')||'2';"
+  }
+ ]
+}
