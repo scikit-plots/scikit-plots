@@ -1,0 +1,306 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_a_refusal_says_why or test_rating_is_private or test_one_contribution_one_review or test_safe_error_diagnostics or test_why_not_reached or test_a_page_of_another_origin"
+  ],
+  "mutations": [
+    {
+      "label": "the reason of the service is dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "reason: refusal ? text : ''",
+      "new": "reason: ''"
+    },
+    {
+      "label": "a page of the host counts as a reason",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "reason: refusal ? text : ''",
+      "new": "reason: text"
+    },
+    {
+      "label": "the sentence is found but not kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ message = candidate; refusal = r; }",
+      "new": "{ message = candidate; }"
+    },
+    {
+      "label": "nobody reads when to try again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "retryAfter: refusal ? _retryAfter(refusal) : 0",
+      "new": "retryAfter: 0"
+    },
+    {
+      "label": "any text counts as a time",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return /^[1-9]\\d{0,4}$/.test(said || '') ? Number(said) : 0;",
+      "new": "return Number(said) || 0;"
+    },
+    {
+      "label": "an hour is told as 60 minutes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "minutes < 50 ?",
+      "new": "minutes < 90 ?"
+    },
+    {
+      "label": "a page without a reason says nothing of its own",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!err || !err.reason) return own;",
+      "new": "if (!err) return own;"
+    },
+    {
+      "label": "the time is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(err.retryAfter ? ' Try again ' + _inAWhile(err.retryAfter) + '.' : '') + (after",
+      "new": "(after"
+    },
+    {
+      "label": "what is true now is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(after ? ' ' + after : '')",
+      "new": "''"
+    },
+    {
+      "label": "two full stops",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(/[.!?]$/.test(err.reason) ? '' : '.')",
+      "new": "'.'"
+    },
+    {
+      "label": "a refused rating does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(res, res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a rating that the service has is called not sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent'",
+      "new": "'Your rating was not sent'"
+    },
+    {
+      "label": "the reason of a refused rating is lost on the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));\n        }\n        // What was typed",
+      "new": "            if (typeof onResult === 'function') onResult({ error: true, status: err && err.status });\n        }\n        // What was typed"
+    },
+    {
+      "label": "a refused withdrawal is taken for a yes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (res && res.error) {\n                button.disabled = false;",
+      "new": "            if (false) {\n                button.disabled = false;"
+    },
+    {
+      "label": "after a refused withdrawal the button is dead",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                button.disabled = false;\n                // The service may have removed",
+      "new": "                // The service may have removed"
+    },
+    {
+      "label": "the withdrawal can be pressed twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        button.disabled = true;\n        _withdrawFeedbackReview(",
+      "new": "        _withdrawFeedbackReview("
+    },
+    {
+      "label": "the feedback center is not drawn again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (done) done();\n        });\n    }\n",
+      "new": "        });\n    }\n"
+    },
+    {
+      "label": "the reason of a refused withdrawal is lost on the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }\n        });\n        return true;\n    }\n\n    /**\n     * Take a rating back",
+      "new": "            onError: function (err) { if (typeof onResult === 'function') onResult({ error: true, status: err.status }); }\n        });\n        return true;\n    }\n\n    /**\n     * Take a rating back"
+    },
+    {
+      "label": "the reason of a refused look is lost on the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));\n            }\n        });\n        return true;\n    }\n\n    function _withdrawFeedbackReview(",
+      "new": "                if (typeof onResult === 'function') onResult({ error: true, status: status });\n            }\n        });\n        return true;\n    }\n\n    function _withdrawFeedbackReview("
+    },
+    {
+      "label": "the reason of a refused contribution is lost on the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "resolve(Object.assign({}, err, { change: change }));",
+      "new": "resolve({ change: change, status: err.status });"
+    },
+    {
+      "label": "a refused contribution does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(answer, 'Your contribution was not accepted',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a refused change does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(answer, 'The change was not accepted',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a change that is not finished is told as unknown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(answer, 'The change is not finished',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a second try that is refused does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _refusalText(answer, refused ? 'The service did not take it this time'",
+      "new": "return _refusalText(null, refused ? 'The service did not take it this time'"
+    },
+    {
+      "label": "one that is not finished is told as unknown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var failure = arrived || (unfinished && !answer.reason) ? ''",
+      "new": "var failure = arrived || unfinished ? ''"
+    },
+    {
+      "label": "one without an answer is told as refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var failure = arrived || (unfinished && !answer.reason) ? ''",
+      "new": "var failure = arrived ? ''"
+    },
+    {
+      "label": "one that is not finished cannot be withdrawn",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (failure && !unfinished) result.textContent = failure;",
+      "new": "if (failure) result.textContent = failure;"
+    },
+    {
+      "label": "the card of one that is not finished has no reason",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (res && res.refusal) text.textContent = res.refusal;\n",
+      "new": ""
+    },
+    {
+      "label": "beside the card it is still told as unknown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.status >= 500 && answer.reason ? 'unfinished'",
+      "new": "false ? 'unfinished'"
+    },
+    {
+      "label": "a page of the host in place of an answer is told as not finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.status >= 500 && answer.reason ? 'unfinished'",
+      "new": "answer.status >= 500 ? 'unfinished'"
+    },
+    {
+      "label": "who has gone on is not told what is not finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(failure && unfinished ? 'Your contribution is not finished. ' : '')",
+      "new": "''"
+    },
+    {
+      "label": "a refused look at a contribution does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(err, 'It is not known how it stands',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a refused withdrawal of a contribution does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(err, 'It was not withdrawn',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a withdrawal that is not finished does not say why",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_refusalText(err, 'The withdrawal is not finished',",
+      "new": "_refusalText(null, '',"
+    },
+    {
+      "label": "a question that is too long is told like any other",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (d.status === 413) {",
+      "new": "            if (false) {"
+    },
+    {
+      "label": "a question that is too long is asked again as it is",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (code === 'AI_HTTP_413' && asked) return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "a question that is gone can be edited",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (code === 'AI_HTTP_413' && asked) return",
+      "new": "if (code === 'AI_HTTP_413') return"
+    },
+    {
+      "label": "a service that does not let the question in: the same again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "/^(?:AI_HTTP_40[134]|PROXY_MODEL",
+      "new": "/^(?:PROXY_MODEL"
+    },
+    {
+      "label": "the status is not kept with the failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[401, 403, 404, 413].indexOf(found.status) >= 0",
+      "new": "false"
+    },
+    {
+      "label": "every status gets a name that nobody knows",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[401, 403, 404, 413].indexOf(found.status) >= 0",
+      "new": "true"
+    },
+    {
+      "label": "the chat does not say when to ask again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(err.retryAfter ? _inAWhile(err.retryAfter) : 'later')",
+      "new": "'later'"
+    },
+    {
+      "label": "a page of another origin cannot read when to try again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        \"Retry-After\",\n    ],\n",
+      "new": "    ],\n"
+    },
+    {
+      "label": "a withdrawal that may be done is called not withdrawn",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished'",
+      "new": "res.status === 409 ? 'Withdrawing your rating is not finished'"
+    },
+    {
+      "label": "a second try of it is called not withdrawn",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished'",
+      "new": "res.status >= 500 ? 'Withdrawing your rating is not finished'"
+    },
+    {
+      "label": "a refused withdrawal is called not finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished'",
+      "new": "true ? 'Withdrawing your rating is not finished'"
+    },
+    {
+      "label": "a time is named too early",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "hours = Math.ceil(minutes / 60)",
+      "new": "hours = Math.round(minutes / 60)"
+    },
+    {
+      "label": "a service that is paused does not say until when",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "d.status === 429 || (d.status >= 500 && err.retryAfter)",
+      "new": "d.status === 429"
+    },
+    {
+      "label": "a service that names no time is told as paused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "d.status === 429 || (d.status >= 500 && err.retryAfter)",
+      "new": "d.status === 429 || d.status >= 500"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+- :meth:`~scikitplot.lean.LeanIndex.near_duplicates` is faster at low
+  thresholds, with the same report: at 0.5 on mathlib4 with PFR (196,029
+  statements) it takes 100 s instead of 245 s, and 24 s with
+  ``LeanIndex(graph="scipy")``, which now counts the shared token pairs as
+  sparse matrix products. Every pair is still found.

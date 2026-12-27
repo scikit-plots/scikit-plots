@@ -90,6 +90,39 @@ its own ``UNKNOWN`` span, noted once per process for each such script (as
 its Unicode character names call it; characters without a name, such as
 private-use icons, share one notice per general category).
 
+.. _corpus-texts-longer-than-the-model-reads:
+
+"... texts are longer than the ... tokens that model ... reads"
+---------------------------------------------------------------
+
+A sentence-transformers model reads only the first part of a text: 256 tokens
+(small parts of words) for ``all-MiniLM-L6-v2``, the default of
+:class:`BuilderConfig`, and 128 for ``paraphrase-multilingual-mpnet-base-v2``,
+the default of :class:`EmbeddingEngine`. The library drops the rest without a
+message, so a search by meaning cannot find what stands there.
+:class:`EmbeddingEngine` counts what it sends and logs this warning, once for
+each engine. The vectors are the same with and without it. The numbers are
+those of one call: :class:`CorpusBuilder` sends all texts of a build together,
+but :class:`CorpusPipeline` sends each file on its own, so files that come
+later can have long texts too.
+
+Make the chunks smaller. The sizes are in characters, and one token is about
+three to six characters of English, fewer in most other languages:
+
+.. code-block:: python
+
+   from scikitplot.corpus import BuilderConfig, CorpusBuilder
+
+   config = BuilderConfig(chunker="recursive", chunker_kwargs={"chunk_size": 500},
+                          embed=True)
+   docs = CorpusBuilder(config).build("guide.txt").documents
+
+Or choose a model that reads more: ``SentenceTransformer(name).max_seq_length``
+says how much. A search by words (``match_mode="keyword"``) reads every text
+whole. There is no warning for vectors that come from the disk cache, because
+the model is not loaded for them, or for the ``"openai"`` and ``"custom"``
+backends, whose limit is not known here.
+
 ``ResourceWarning: unclosed database``
 --------------------------------------
 

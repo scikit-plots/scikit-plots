@@ -64,7 +64,7 @@ in `_sphinx_collection/README.md`). Next, one pull request each, in this order:
    listens to other tabs (#1522); messages have a place of their own with **Undo** (#1536). Notes: `a-bookmark-keeps-neither-name-nor-date`,
    `list-controls-lose-the-keyboard`, `grid-buttons-do-nothing`.
 4. **Remove the first interface** (directive `ai-learn`) and `tests/_browser`: `code-that-no-site-and-no-test-uses.md`.
-5. **Scripts only where a page needs them**: `pages-carry-what-they-do-not-use.md`, in `html-page-context`, by the parts of the page.
+5. **Done: scripts only where a page needs them** (#1524): by the parts of the page, from one table, `_scripts.py`.
 6. **Done: the three shared colors hold on the whole page** (`topic.css`, `test__topic_colors.py`).
 7. Audits `learn-record`, `learn-publication`, then `gallery-video`, `site-frame`, `proxy-answers`, `same-everywhere`.
 

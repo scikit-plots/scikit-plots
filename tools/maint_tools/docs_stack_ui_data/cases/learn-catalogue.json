@@ -355,12 +355,28 @@
    "title": "A list loads no studio and asks no AI proxy",
    "kind": "normal",
    "sites": ["template"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/pages-carry-what-they-do-not-use.md",
    "steps": [
     "open | topics",
     "fetched | /_static/topic.js | 1",
     "fetched | -generation.js | 0",
     "fetched | :8901/ | 0"
+   ]
+  },
+  {
+   "id": "catalogue.light-start",
+   "title": "A page without a studio asks no AI proxy, and still offers Research",
+   "kind": "normal",
+   "sites": ["template"],
+   "steps": [
+    "open | home",
+    "fetched | -generation | 0",
+    "fetched | endpoint-runtime.js | 0",
+    "fetched | :8901/ | 0",
+    "open | learn home",
+    "fetched | -generation | 0",
+    "fetched | endpoint-runtime.js | 0",
+    "fetched | :8901/ | 0",
+    "see | label: Mode"
    ]
   },
   {

@@ -7,7 +7,10 @@ from fastapi.testclient import TestClient
 
 from ......._hf_spaces_proxy._space import _server as proxy_app
 from ......._hf_spaces_proxy._space._utils import _storage as st
-from ......._hf_spaces_proxy._space._utils._contribution_ledger import MemoryContributionLedger
+from ......._hf_spaces_proxy._space._utils._contribution_ledger import (
+    ContributionLedgerError,
+    MemoryContributionLedger,
+)
 
 
 def _payload(*, value: int = 1, mode: str = "quick", note: str = "") -> dict:
@@ -244,6 +247,39 @@ def test_feedback_review_pending_withdraw_closes_provider_review(monkeypatch):
         assert res.json()["status"] == "withdrawn"
     assert storage.close_calls == 1
     assert storage.remove_calls == 0
+
+
+def test_a_withdrawal_without_its_last_step_is_not_a_refusal(monkeypatch):
+    """
+    The rating is removed, but the service answers 503, and 409 to a second try.
+
+    The page must not call one of them "not withdrawn": see
+    ``test_a_refusal_says_why.mjs``.
+    """
+    storage = _FakeStorage()
+    ledger = _fresh_ledger()
+    monkeypatch.setattr(proxy_app, "_STORAGE", storage)
+    monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER", ledger)
+    monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_READY", True)
+    monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_CONFIG_ERROR", "")
+    monkeypatch.setattr(proxy_app, "FEEDBACK_REVIEW_MODE", "provider-pr")
+    proxy_app._feedback_review_rl.clear()
+
+    async def not_written(*_args, **_kwargs):
+        raise ContributionLedgerError("UNAVAILABLE")
+
+    monkeypatch.setattr(ledger, "mark_withdrawn", not_written)
+    with TestClient(proxy_app.app) as client:
+        created = client.post("/v1/feedback/review", json=_payload()).json()
+        url = f"/v1/feedback/review/{created['receiptId']}"
+        headers = {"X-Feedback-Review-Token": created["deleteToken"]}
+        storage.status = "merged"
+        first = client.delete(url, headers=headers)
+        second = client.delete(url, headers=headers)
+    assert storage.remove_calls == 1
+    assert first.status_code == 503
+    assert first.json()["detail"].startswith("Feedback removal completed")
+    assert second.status_code == 409
 
 
 def test_feedback_normalizer_enters_training_builder_only_with_explicit_training_consent():

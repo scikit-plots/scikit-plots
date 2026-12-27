@@ -248,6 +248,7 @@ def version_pages(app):
                         ),
                         "parents": [{"link": home, "title": escape(record["title"])}],
                         "metatags": '<meta name="robots" content="noindex">',
+                        "learn_parts": ("versions.html",),
                     },
                     "page.html",
                 )

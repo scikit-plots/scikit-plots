@@ -23,7 +23,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from _sphinx_ext._sphinx_ai_learn._materialize import load_content_tree, _media_directive
 from _sphinx_ext._sphinx_ai_learn._generation import byline, compact_feedback_count, count_votes
-from _sphinx_ext._sphinx_ai_learn._pages import _MEDIA_LISTS, _contents
+from _sphinx_ext._sphinx_ai_learn._pages import _MEDIA_LISTS, _contents, setup_pages
 from _sphinx_ext._sphinx_ai_learn._registry import (
     TOPIC_EMPTY_MESSAGES,
     canonical_detail_section_id,
@@ -31,6 +31,7 @@ from _sphinx_ext._sphinx_ai_learn._registry import (
     topic_sections,
 )
 from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError, validate_catalog
+from _sphinx_ext._sphinx_ai_learn._scripts import scripts_of
 from _sphinx_ext._sphinx_ai_learn._text import text_html
 
 EXT = _learn_site.STACK_ROOT.parent
@@ -486,7 +487,7 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
     assert "},true);" in js
     assert "all(document,'[data-toc-section]')" in js
     assert 'app.add_css_file("topic.css")' in pages
-    assert 'app.add_js_file("topic.js", defer="defer", priority=611)' in pages
+    assert "topic.js" in scripts_of(["explorer.html"])
     assert 'media_index' not in pages
     assert '.learn-media-index-gallery' not in css
     assert '.learn-explorer[data-kind=whiteboard] .learn-items' in css
@@ -614,16 +615,13 @@ def test_whiteboard_viewer_uses_single_click_focal_zoom_and_drag_does_not_toggle
     assert "cursor:zoom-in" in css
 
 
-def test_learn_page_assets_are_registered_before_html_page_context():
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    setup = pages[pages.index('def setup_pages(app):'):]
-    context = pages[pages.index('def page_context('):pages.index('def setup_pages(app):')]
-    assert 'app.add_css_file("topic.css")' in setup
-    assert 'app.add_js_file("section-generation.js", defer="defer", priority=609)' in setup
-    assert 'app.add_js_file("topic.js", defer="defer", priority=611)' in setup
-    assert 'app.add_js_file("generation-ui.js", defer="defer", priority=606)' in setup
-    assert 'app.add_css_file("topic.css")' not in context
-    assert 'app.add_js_file("topic.js"' not in context
+def test_only_the_style_sheet_is_for_every_page():
+    # Which page gets which script: _scripts.py, and a real build in _integration/test_sphinx_build.py.
+    found = SimpleNamespace(css=[], js=[])
+    app = SimpleNamespace(add_css_file=found.css.append, add_js_file=lambda name, **_: found.js.append(name),
+                          add_node=lambda *_, **__: None, add_directive=lambda *_: None, connect=lambda *_, **__: None)
+    setup_pages(app)
+    assert found.css == ["topic.css"] and found.js == []
 
 
 def test_user_library_template_resolves_namespaced_grid_partial_like_sphinx():
@@ -806,7 +804,7 @@ def test_shared_generation_context_component_supports_composable_and_exclusive_p
     assert "policy=root.dataset.generationContextPolicy==='composable'?'composable':'exclusive'" in js
     assert 'selectedIds' in js and 'selectId' in js and 'applyQuery' in js
     assert '.learn-generation-context-tabs' in css and '.learn-generation-context-list' in css
-    assert 'app.add_js_file("generation-context.js", defer="defer", priority=613)' in pages
+    assert "generation-context.js" in scripts_of(["media-generation.html"])
 
 def test_record_creation_studios_are_shared_private_and_source_safe():
     template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/record-generation.html').read_text(encoding="utf-8")
@@ -905,7 +903,7 @@ def test_record_creation_studios_are_shared_private_and_source_safe():
     assert "host.indexOf(':') !== -1 && (host === '::1' || host.startsWith('fe80:') || /^f[cd][0-9a-f]*:/i.test(host))" in ui_js
     assert 'CSS.escape' not in js
     assert 'app.add_directive("ai-record-generation", RecordGenerationDirective)' in pages
-    assert 'app.add_js_file("record-generation.js", defer="defer", priority=619)' in pages
+    assert "record-generation.js" in scripts_of(["record-generation.html"])
     assert 'data-record-cancel' in template
     assert 'learn-record-result:v1:' in js
     assert 'renderGenerated()' in js
@@ -946,7 +944,7 @@ def test_ai_lens_selection_summary_is_shared_live_and_mobile_compact():
     assert "document.addEventListener('change'" in js
     assert '.learn-ai-choice-summary' in css and '.learn-ai-choice-preview' in css
     assert '@media(max-width:520px)' in css
-    assert 'app.add_js_file("lens-selection.js", defer="defer", priority=620)' in pages
+    assert "lens-selection.js" in scripts_of(["record-generation.html"])
 
 
 def test_inline_generation_supports_multi_audience_purpose_skill_and_role_lenses():

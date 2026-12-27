@@ -65,6 +65,10 @@ this way and never stands in it.
 - Where the reader has nothing to decide, there is nothing to press. Without a connection, and while a
   service starts, the question waits and goes by itself (`_waitForService`, a minute). It is sent again
   without asking only when it did not arrive: an answer is never paid twice.
+- A refusal says first what the reader can do, and its button does that. One short sentence for the owner of the
+  site comes last.
+- A rating, a contribution and a withdrawal say the reason in the words of the service (`_refusalText`). "Not known"
+  is only for a request without one. A button never takes a refusal for a yes.
 
 ### Code and files
 
