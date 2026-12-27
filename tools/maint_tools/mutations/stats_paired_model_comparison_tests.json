@@ -40,14 +40,56 @@
     {
       "label": "text and numbers may be mixed",
       "file": "_model_comparison.py",
-      "old": "        if kind != truth_kind and None not in (kind, truth_kind):\n",
+      "old": "        if kind != truth_kind:\n",
       "new": "        if False:\n"
     },
     {
-      "label": "dates are refused",
+      "label": "dates and mixes are taken as labels",
       "file": "_model_comparison.py",
-      "old": "        if kind != truth_kind and None not in (kind, truth_kind):\n",
-      "new": "        if kind != truth_kind or kind is None:\n"
+      "old": "    if kind is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "complex numbers are taken as numbers",
+      "file": "_model_comparison.py",
+      "old": "    if column.dtype.kind in \"biuf\":\n        return \"number\"\n",
+      "new": "    if column.dtype.kind in \"biufc\":\n        return \"number\"\n"
+    },
+    {
+      "label": "a column of type object has no kind",
+      "file": "_model_comparison.py",
+      "old": "        for kind, types in ((\"text\", str), (\"bytes\", bytes), (\"number\", number)):\n",
+      "new": "        for kind, types in ():\n"
+    },
+    {
+      "label": "one number makes the column numbers",
+      "file": "_model_comparison.py",
+      "old": "            if all(isinstance(value, types) for value in column):\n",
+      "new": "            if any(isinstance(value, types) for value in column):\n"
+    },
+    {
+      "label": "decimals are no numbers",
+      "file": "_model_comparison.py",
+      "old": "        number = (Real, Decimal, np.bool_)\n",
+      "new": "        number = (Real, np.bool_)\n"
+    },
+    {
+      "label": "scores of type object are taken for labels",
+      "file": "_model_comparison.py",
+      "old": "    if column.dtype.kind == \"O\":\n        # A table",
+      "new": "    if False:\n        # A table"
+    },
+    {
+      "label": "infinite scores are taken for labels",
+      "file": "_model_comparison.py",
+      "old": "    if column.dtype.kind == \"f\":\n        return bool(np.all(np.isfinite(column) & (column == np.floor(column))))\n",
+      "new": "    if column.dtype.kind == \"f\":\n        return bool(np.all(column == np.floor(column)))\n"
+    },
+    {
+      "label": "an infinite score of type object is not checked",
+      "file": "_model_comparison.py",
+      "old": "(isfinite(value) and value % 1 == 0)",
+      "new": "(value % 1 == 0 or not isfinite(value))"
     },
     {
       "label": "scores are taken for labels",
@@ -172,20 +214,20 @@
     {
       "label": "text is taken for scores",
       "file": "_model_comparison.py",
-      "old": "    if column.dtype.kind not in \"biuf\":\n",
-      "new": "    if False:\n"
-    },
-    {
-      "label": "numbers of type object are refused",
-      "file": "_model_comparison.py",
-      "old": "    if column.dtype.kind == \"O\" and _label_kind(column) == \"number\":\n",
+      "old": "    if _value_kind(column) != \"number\":\n",
       "new": "    if False:\n"
     },
     {
       "label": "large whole numbers become floats",
       "file": "_model_comparison.py",
-      "old": "    _check_length(y_true, column, name)\n    if column.dtype.kind ==",
-      "new": "    _check_length(y_true, column, name)\n    column = column.astype(float) if column.dtype.kind in \"iu\" else column\n    if column.dtype.kind =="
+      "old": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column\n",
+      "new": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column.astype(float) if column.dtype.kind in \"iu\" else column\n"
+    },
+    {
+      "label": "scores of type object become floats",
+      "file": "_model_comparison.py",
+      "old": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column\n",
+      "new": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column.astype(float) if column.dtype.kind == \"O\" else column\n"
     },
     {
       "label": "a tie counts as a loss",

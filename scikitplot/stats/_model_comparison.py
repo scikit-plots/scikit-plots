@@ -23,8 +23,9 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from math import sqrt
-from numbers import Number
+from decimal import Decimal
+from math import isfinite, sqrt
+from numbers import Integral, Real
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -141,27 +142,28 @@ def _check_length(y_true: np.ndarray, column: np.ndarray, name: str) -> None:
         )
 
 
-def _label_kind(column: np.ndarray) -> str | None:
+def _value_kind(column: np.ndarray) -> str | None:
     """
-    Return what kind of labels a column has, as far as labels can be compared.
+    Return the one kind that all values of a column have.
 
     Parameters
     ----------
     column : numpy.ndarray of shape (n_samples,)
-        Labels without missing values.
+        Values without missing ones.
 
     Returns
     -------
     {"text", "bytes", "number", None}
-        ``None`` for everything else, such as dates or a mix of kinds.
+        ``"number"`` for real numbers only. ``None`` for every other type, such
+        as dates, and for a mix of kinds.
     """
-    if column.dtype.kind in "biufc":
+    if column.dtype.kind in "biuf":
         return "number"
     if column.dtype.kind in "US":
         return "text" if column.dtype.kind == "U" else "bytes"
     if column.dtype.kind == "O":
-        kinds = (("text", str), ("bytes", bytes), ("number", (Number, np.bool_)))
-        for kind, types in kinds:
+        number = (Real, Decimal, np.bool_)
+        for kind, types in (("text", str), ("bytes", bytes), ("number", number)):
             if all(isinstance(value, types) for value in column):
                 return kind
     return None
@@ -174,14 +176,55 @@ def _is_whole(column: np.ndarray) -> bool:
     Parameters
     ----------
     column : numpy.ndarray of shape (n_samples,)
-        Labels without missing values.
+        Values of one kind, as :py:func:`_value_kind` tells it.
 
     Returns
     -------
     bool
-        ``True`` also for every dtype that is not floating point.
+        ``True`` also for text. ``False`` if a value is infinite.
     """
-    return column.dtype.kind != "f" or bool(np.all(column == np.floor(column)))
+    if column.dtype.kind == "f":
+        return bool(np.all(np.isfinite(column) & (column == np.floor(column))))
+    if column.dtype.kind == "O":
+        # A table with one text column has this dtype in every column, and so
+        # have decimals from a database.
+        return all(
+            isinstance(value, Integral) or (isfinite(value) and value % 1 == 0)
+            for value in column
+            if isinstance(value, (Real, Decimal))
+        )
+    return True
+
+
+def _label_kind(column: np.ndarray, name: str) -> str:
+    """
+    Return the kind of the labels, and refuse those that cannot be compared.
+
+    Parameters
+    ----------
+    column : numpy.ndarray of shape (n_samples,)
+        Labels without missing values.
+    name : str
+        Name of the argument, for the message.
+
+    Returns
+    -------
+    {"text", "bytes", "number"}
+        The kind that all labels have.
+
+    Raises
+    ------
+    TypeError
+        If the labels are of another type, such as dates, or of several kinds.
+    """
+    kind = _value_kind(column)
+    if kind is None:
+        raise TypeError(
+            f"{name} must have labels that are all numbers or all text, got other "
+            f"values or a mix (dtype {column.dtype}). Give every argument the same "
+            "names or codes for the classes."
+        )
+    return kind
 
 
 def _correct(y_true: ArrayLike, predictions: dict[str, ArrayLike]) -> np.ndarray:
@@ -203,25 +246,26 @@ def _correct(y_true: ArrayLike, predictions: dict[str, ArrayLike]) -> np.ndarray
     Raises
     ------
     TypeError
-        If the labels of a model cannot be equal to the true ones, such as
-        ``"1"`` and ``1``.
+        If labels are neither all numbers nor all text, or if those of a model
+        cannot be equal to the true ones, such as ``"1"`` and ``1``.
     ValueError
         If an argument is not 1-D, is empty, has missing values or another
         length than ``y_true``, or if a model gives scores in place of labels.
     """
     hint = "Pass one label per sample."
     truth = _column(y_true, "y_true", hint)
-    truth_kind = _label_kind(truth)
+    truth_kind = _label_kind(truth, "y_true")
     rows = []
     for name, values in predictions.items():
         column = _column(
             values, name, "Pass one label per sample, each model as its own argument."
         )
         _check_length(truth, column, name)
-        kind = _label_kind(column)
-        # Without these two checks every sample would count as wrong, and two
-        # models that differ would get p = 1.
-        if kind != truth_kind and None not in (kind, truth_kind):
+        kind = _label_kind(column, name)
+        # Without these two checks every sample would count as wrong: a tiny
+        # p-value beside a model with fitting labels, and 1 beside another
+        # model with the same mistake.
+        if kind != truth_kind:
             raise TypeError(
                 f"y_true has {truth_kind} labels, but {name} has {kind} labels, "
                 "so no prediction can be right. Give both the same type."
@@ -280,8 +324,8 @@ def mcnemar_test(
     Raises
     ------
     TypeError
-        If the predicted labels cannot be equal to the true ones, such as
-        ``"1"`` and ``1``.
+        If labels are neither all numbers nor all text, or if the predicted
+        ones cannot be equal to the true ones, such as ``"1"`` and ``1``.
     ValueError
         If ``method`` is unknown; if an argument is not 1-D, is empty, has
         missing values or another length than ``y_true``; or if a model gives
@@ -299,6 +343,10 @@ def mcnemar_test(
     disagree, a real difference stays hidden. Comparing many pairs of models
     finds a small p-value by chance; begin with :py:func:`~.cochran_q_test`, or
     correct the p-values for the number of pairs.
+
+    Every model must use the labels of ``y_true``. One that says -1 where
+    ``y_true`` says 0, as the outlier detectors of scikit-learn do, is counted
+    as wrong there.
 
     With :math:`b` samples that only the first model gets right and :math:`c`
     that only the second gets right, the statistic of ``"asymptotic"`` is
@@ -387,8 +435,8 @@ def cochran_q_test(y_true: ArrayLike, *y_preds: ArrayLike) -> CochranQResult:
     Raises
     ------
     TypeError
-        If the predicted labels cannot be equal to the true ones, such as
-        ``"1"`` and ``1``.
+        If labels are neither all numbers nor all text, or if the predicted
+        ones cannot be equal to the true ones, such as ``"1"`` and ``1``.
     ValueError
         If there are fewer than two models; if an argument is not 1-D, is
         empty, has missing values or another length than ``y_true``; or if a
@@ -404,6 +452,9 @@ def cochran_q_test(y_true: ArrayLike, *y_preds: ArrayLike) -> CochranQResult:
     rely on it when ``n_discordant`` times the number of models is below about
     24. After a small p-value, compare the pairs with
     :py:func:`~.mcnemar_test` and correct for the number of pairs.
+
+    Every model must use the labels of ``y_true``: a class with another name or
+    code is counted as wrong.
 
     For :math:`k` models, let :math:`G_j` be the number of samples that model
     :math:`j` gets right, :math:`L_i` the number of models that get sample
@@ -544,9 +595,9 @@ def _scores(values: ArrayLike, name: str, y_true: np.ndarray) -> np.ndarray:
         values, name, "Pass the scores of the positive class, such as proba[:, 1]."
     )
     _check_length(y_true, column, name)
-    if column.dtype.kind == "O" and _label_kind(column) == "number":
-        column = column.astype(np.float64)
-    if column.dtype.kind not in "biuf":
+    # A column of type object stays one: as floats, two large whole numbers or
+    # two decimals can become equal, and that would be a tie.
+    if _value_kind(column) != "number":
         raise TypeError(f"{name} must be real numbers, got dtype {column.dtype}.")
     return column
 

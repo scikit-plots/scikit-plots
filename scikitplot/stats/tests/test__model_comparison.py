@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import dataclasses
 import doctest
+import enum
 import math
 import warnings
+from decimal import Decimal
 from fractions import Fraction
 
 import numpy as np
@@ -153,11 +155,11 @@ CODES = {"cat": 0, "dog": 1, "cow": 2}
         lambda labels: np.array([CODES[label] for label in labels], dtype=np.float32),
         lambda labels: np.array([CODES[label] + 0.5 for label in labels]),
         lambda labels: pd.array([CODES[label] for label in labels], dtype="Int64"),
-        lambda labels: np.array([f"2026-01-0{CODES[x] + 1}" for x in labels], dtype="M8[D]"),
+        lambda labels: [Decimal(CODES[label]) for label in labels],
     ],
     ids=[
         "list", "text", "object", "bytes", "series", "categorical", "int", "float",
-        "not whole in y_true too", "nullable int", "dates",
+        "not whole in y_true too", "nullable int", "decimal",
     ],
 )  # fmt: skip
 def test_labels_of_every_type_give_the_same_table(convert):
@@ -192,11 +194,76 @@ def test_labels_that_can_never_be_equal_are_refused(y_true, y_pred, words):
         mc.mcnemar_test(y_true, y_true, y_pred)
 
 
-def test_scores_in_place_of_labels_are_refused():
+class _Colour(enum.Enum):
+    RED = "red"
+    BLUE = "blue"
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        np.array(["2026-01-01", "2026-01-02"], dtype="M8[D]"),
+        np.array(["2026-01-01", "2026-01-02"], dtype="M8[ns]"),
+        np.array([1, "a"], dtype=object),
+        np.array([0.5, "a"], dtype=object),
+        list(_Colour),
+        pd.Series([(0,), (1,)]),
+        np.array([0j, 1j]),
+    ],
+    ids=[
+        "days",
+        "nanoseconds",
+        "a mix",
+        "a score and a text",
+        "enum",
+        "tuples",
+        "complex",
+    ],
+)
+def test_labels_that_are_neither_numbers_nor_text_are_refused(labels):
+    # They can differ from an equal label of another type: the date of a table
+    # and the same date as text would count as wrong in every sample.
+    with pytest.raises(
+        TypeError, match="y_true must have labels that are all numbers or all"
+    ):
+        mc.mcnemar_test(labels, [0, 1], [0, 1])
+    with pytest.raises(
+        TypeError, match=r"y_preds\[1\] must have labels that are all numbers"
+    ):
+        mc.cochran_q_test([0, 1], [0, 1], labels)
+
+
+SCORES = [0.9, 0.2, 0.7]
+
+
+@pytest.mark.parametrize(
+    "scores",
+    [
+        SCORES,
+        np.array(SCORES, dtype=np.float32),
+        # One text column gives every column of the array the type object.
+        pd.DataFrame({"name": ["a", "b", "c"], "score": SCORES}).to_numpy()[:, 1],
+        [Decimal("0.9"), Decimal("0.2"), Decimal("0.7")],
+        [Fraction(9, 10), Fraction(1, 5), Fraction(7, 10)],
+        [1, 0, 0.7],
+        np.array([1, 0, 0.7], dtype=object),
+        [np.inf, -np.inf, np.inf],
+        np.array([np.inf, -np.inf, np.inf], dtype=object),
+    ],
+    ids=[
+        "list", "float32", "a table with text", "decimal", "fraction", "one of three",
+        "one of three, object", "infinite", "infinite, object",
+    ],
+)  # fmt: skip
+def test_scores_in_place_of_labels_are_refused(scores):
     with pytest.raises(
         ValueError, match="y_pred_b has numbers that are not whole.*delong_test"
     ):
-        mc.mcnemar_test([1, 0, 1], [1, 0, 1], [0.9, 0.2, 0.7])
+        mc.mcnemar_test([1, 0, 1], [1, 0, 1], scores)
+    with pytest.raises(
+        ValueError, match=r"y_preds\[0\] has numbers that are not whole"
+    ):
+        mc.cochran_q_test(np.array([1, 0, 1], dtype=object), scores, [1, 0, 1])
 
 
 @pytest.mark.parametrize(
@@ -427,6 +494,16 @@ def test_delong_refuses_labels_that_it_cannot_use(y_true, pos_label, words):
         (np.ones((4, 2)), ValueError, r"y_score_b must be 1-D.*proba\[:, 1\]"),
         (["0.1", "0.2", "0.3", "0.4"], TypeError, "y_score_b must be real numbers"),
         ([1j, 2j, 3j, 4j], TypeError, "y_score_b must be real numbers"),
+        (
+            np.array([1j, 2, 3, 4], dtype=object),
+            TypeError,
+            "y_score_b must be real numbers",
+        ),
+        (
+            np.array([1, 2, 3, "4"], dtype=object),
+            TypeError,
+            "y_score_b must be real numbers",
+        ),
     ],
 )
 def test_delong_refuses_scores_that_it_cannot_use(score, error, words):
@@ -442,10 +519,19 @@ def test_delong_takes_infinite_scores():
     assert finite.statistic == infinite.statistic
 
 
-def test_delong_keeps_large_whole_numbers_apart():
+@pytest.mark.parametrize(
+    "score",
+    [
+        [2**53, 1, 2**53 + 1, 2],
+        np.array([2**53, 1, 2**53 + 1, 2], dtype=object),
+        np.array([10**400, 1, 10**400 + 1, 2], dtype=object),
+        [Decimal("0.10000000000000000001"), 0, Decimal("0.10000000000000000002"), 0.05],
+    ],
+    ids=["int", "int, object", "larger than any float", "decimal"],
+)
+def test_delong_keeps_numbers_apart_that_are_equal_as_floats(score):
     # As 64-bit floats, 2**53 and 2**53 + 1 are one number, so this would be a tie.
-    big = 2**53
-    result = mc.delong_test([0, 0, 1, 1], [big, 1, big + 1, 2], [1, 2, 3, 4])
+    result = mc.delong_test([0, 0, 1, 1], score, [1, 2, 3, 4])
     assert result.auc.tolist() == [0.75, 1.0]
 
 
