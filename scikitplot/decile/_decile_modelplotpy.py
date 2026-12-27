@@ -811,7 +811,7 @@ class ModelPlotPy:
 
                     agg["gain"] = agg["pos"] / postot
                     agg["cumgain"] = agg["cumpos"] / postot
-                    agg["gain_ref"] = agg["ntile"] / self.ntiles
+                    agg["gain_ref"] = agg["cumtot"] / tottot
 
                     base_rate = postot / tottot
                     agg["pct_ref"] = base_rate

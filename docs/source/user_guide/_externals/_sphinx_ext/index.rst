@@ -249,6 +249,29 @@ standalone documentation development.  Use **one namespace authority per
 Sphinx application**.  Do not mix ``_sphinx_ext.*`` and
 ``scikitplot._externals._sphinx_ext.*`` registrations in the same build.
 
+When a setting does nothing
+----------------------------------------------------------------------
+
+Sphinx passes over a name in ``conf.py`` that no extension registered.  The
+bundled extensions look for such a name when it begins like their own
+settings, for example ``ai_assistant_`` or ``feedback_``, and the build says so
+once::
+
+   WARNING: conf.py: no extension knows the setting 'feedback_positon', so it
+   does nothing. The nearest name is 'feedback_position'.
+
+* **Misspelled?**  Take the name that the warning gives.
+* **No name given?**  The setting was probably removed.  Delete the line.
+* **A helper of your own?**  Put an underscore in front of its name.
+* **On purpose?**  For a site that is built with several versions, switch the
+  warning off::
+
+     suppress_warnings = ["scikitplot.unknown_setting"]
+
+A build with ``-W`` stops at this warning, as at any other.  A setting of a
+bundled extension that the site does not load is not told, and neither is a
+mistake in the first part of a name, such as ``ai_asistant_``.
+
 Choose the owner by task
 ----------------------------------------------------------------------
 

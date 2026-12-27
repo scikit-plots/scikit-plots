@@ -371,6 +371,50 @@ class TestPrintLabels(unittest.TestCase):
         self.assertEqual(self._printed(decile_table, self.y, self.p), "")
 
 
+class TestRandomColumnFollowsTheGroups(unittest.TestCase):
+    """``cnt_resp_rndm`` is what a random choice finds in a group of this size.
+
+    It was the number of positives divided by the number of deciles: the same
+    for each group, also when the groups have different sizes, and too small in
+    total when there are fewer rows than deciles.
+    """
+
+    @staticmethod
+    def _data(rows):
+        return np.arange(rows) % 2, np.linspace(0.99, 0.01, rows)
+
+    def test_it_is_the_share_of_positives_times_the_rows_of_the_group(self):
+        for rows in (5, 25, 100):
+            for deciles in (3, 7, 10):
+                with self.subTest(rows=rows, deciles=deciles):
+                    y, p = self._data(rows)
+                    table = decile_table(y, p, change_deciles=deciles)
+                    np.testing.assert_allclose(table["cnt_resp_rndm"], table["cnt_cust"] * y.mean())
+                    self.assertAlmostEqual(table["cnt_resp_rndm"].sum(), y.sum())
+
+    def test_groups_of_one_size_keep_their_exact_values(self):
+        for rows, positives, deciles in ((100, 33, 10), (21, 10, 7), (30, 1, 3)):
+            with self.subTest(rows=rows, positives=positives, deciles=deciles):
+                y = (np.arange(rows) < positives).astype(int)
+                table = decile_table(y, self._data(rows)[1], change_deciles=deciles)
+                self.assertEqual(set(table["cnt_cust"]), {rows / deciles})
+                self.assertEqual(set(table["cnt_resp_rndm"]), {positives / deciles})
+
+    def test_fewer_rows_than_deciles_keep_the_names_of_the_groups(self):
+        table = decile_table(*self._data(5))
+        self.assertEqual(table["decile"].tolist(), [1, 3, 5, 7, 9])
+        np.testing.assert_allclose(table["cnt_resp_rndm"], [0.4] * 5)
+
+    def test_the_plot_shows_the_rate_of_the_group_against_the_rate_of_all(self):
+        y, p = self._data(25)
+        table = decile_table(y, p)
+        _, ax = plt.subplots()
+        self.addCleanup(plt.close, "all")
+        plot_lift_decile_wise(y, p, ax=ax)
+        drawn = ax.get_lines()[0].get_ydata()
+        np.testing.assert_allclose(drawn, table["resp_rate"] / (100 * y.mean()), rtol=1e-6)
+
+
 class TestWithoutSeaborn(unittest.TestCase):
     """scikitplot.decile works without seaborn, a dependency of the core extra only."""
 
