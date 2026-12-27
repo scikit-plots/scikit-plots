@@ -351,7 +351,7 @@ It said only “Please retry”, and to try again never helps here (until 23 Dec
 
 </details>
 
-<details><summary><code>files.archive-is-broken</code> (failure) A ZIP that cannot be read is told as a problem</summary>
+<details><summary><code>files.archive-is-broken</code> (failure) A ZIP that cannot be opened is told in words, and is in the question once</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
 
@@ -361,7 +361,9 @@ It said only “Please retry”, and to try again never helps here (until 23 Dec
 4. Add a file to the question: `broken archive`
 5. Press the button **Details broken.zip**
 6. Press the button **Inspect contents**
-7. → `.ai-assistant-notification.error` says `ZIP browsing was blocked`
+7. → `.ai-assistant-notification.error` says `This ZIP cannot be opened here. It stays in your question as it is.`
+8. → `.ai-assistant-notification.error` does not say `ZIP_`
+9. → there are 1 of the button **Details broken.zip**
 
 </details>
 

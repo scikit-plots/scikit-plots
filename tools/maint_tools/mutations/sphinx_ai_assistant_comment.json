@@ -102,6 +102,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "        Object.assign(_unsavedComments, version.comments);\n",
       "new": ""
+    },
+    {
+      "label": "a withdrawal deletes the comment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted\n",
+      "new": ""
+    },
+    {
+      "label": "a withdrawal notes the comment too early",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        delete _feedbackStore[answerIndex];\n        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted\n",
+      "new": "        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted\n        delete _feedbackStore[answerIndex];\n"
+    },
+    {
+      "label": "a withdrawal brings back the older comment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';\n",
+      "new": "        var comment = (_feedbackStore[answerIndex] || {}).message || '';\n"
+    },
+    {
+      "label": "a withdrawal keeps the rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        delete _feedbackStore[answerIndex];\n        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted\n",
+      "new": "        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted\n"
     }
   ]
 }

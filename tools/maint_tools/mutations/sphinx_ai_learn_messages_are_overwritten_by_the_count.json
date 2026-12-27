@@ -40,12 +40,6 @@
    "new": "data-library-undo>"
   },
   {
-   "label": "the list is not drawn again after a change",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "undo.hidden=false;render();return true;",
-   "new": "undo.hidden=false;return true;"
-  },
-  {
    "label": "Undo stores the new value again",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
    "old": "takeBack:()=>change(name,before,words)",

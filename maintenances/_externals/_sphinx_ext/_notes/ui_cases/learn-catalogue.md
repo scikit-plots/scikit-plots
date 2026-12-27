@@ -204,6 +204,22 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 </details>
 
+<details><summary><code>catalogue.switch-other-page</code> (normal) A prompt that was switched off stays off when another one is switched off on its own page</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *topic prompts*
+2. Press `.learn-prompt-link[href^='eli14/']`
+3. Press `label:has([data-prompt-toggle=eli14])`
+4. Open the page *topic prompts*
+5. Press `.learn-prompt-link[href^='knowledge-gaps/']`
+6. Press `label:has([data-prompt-toggle=knowledge-gaps])`
+7. Open the page *topic prompts*
+8. → `label:has([data-prompt-toggle=knowledge-gaps]:not(:checked))` is visible
+9. → `label:has([data-prompt-toggle=eli14]:not(:checked))` is visible
+
+</details>
+
 <details><summary><code>catalogue.no-grid-buttons</code> (normal) The number of columns of a collection follows the window, not a button</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/grid-buttons-do-nothing.md`
@@ -357,6 +373,22 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 4. Type into the searchbox **Explore videos**: `tree`
 5. → `[data-learn-explorer]` says `Planting a tree`
 6. → the page fetched 2 address(es) with `/embed/` since it was opened
+
+</details>
+
+<details><summary><code>catalogue.switch-other-tab</code> (edge) The switches of two tabs show the same, and none undoes the other</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *topic prompts*
+2. Open topic prompts in another tab and go on there
+3. Press `label:has([data-prompt-toggle=eli14])`
+4. Go to the tab that was in front before
+5. → `label:has([data-prompt-toggle=eli14]:not(:checked))` is visible
+6. Press `label:has([data-prompt-toggle=knowledge-gaps])`
+7. Reload the page
+8. → `label:has([data-prompt-toggle=knowledge-gaps]:not(:checked))` is visible
+9. → `label:has([data-prompt-toggle=eli14]:not(:checked))` is visible
 
 </details>
 

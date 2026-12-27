@@ -106,6 +106,18 @@ This prevents a process that already imported another `scikitplot` package from 
 
 Do not add per-module `try installed / except local` fallbacks. Fallbacks at individual imports can mix versions in a single process and are harder to diagnose than an explicit authority error.
 
+## A setting that no extension knows
+
+Sphinx passes over an unregistered name in `conf.py`. `_extension_setup.watch_settings()` has the build warn once about
+one that begins like a setting of a loaded extension (`SETTING_PREFIXES`), with the nearest registered name. Its type is
+`scikitplot.unknown_setting`.
+
+- `check_namespace()` starts it. An extension with settings that does not call that one calls `watch_settings()`.
+- A new setting begins like the others of its extension; a test reads every `add_config_value` and says when one does not.
+- It runs before the extensions read their settings: one that stops the build would hide the misspelled name.
+- Removing a setting now tells every site that still sets it. A site that builds with `-W`, as the template does, has to
+  drop the line before it takes the new extensions.
+
 ## Current top-level modules
 
 - `_pydata_component_list` — PyData theme component inventory directive.

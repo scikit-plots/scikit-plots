@@ -43,7 +43,28 @@ _DEFAULT_MAX_PART_BYTES = 50 * 1024 * 1024
 _DEFAULT_MAX_PARTS = 10_000
 #: Deepest multipart nesting accepted; browsers write one or two levels.
 _MAX_DEPTH = 32
+#: Longest ``Content-Type`` header accepted; real ones take some hundred bytes.
+_MAX_CONTENT_TYPE_CHARS = 16 * 1024
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
+
+
+class _PagePolicy(email.policy.Compat32):
+    """
+    The parser's default policy with a bounded ``Content-Type`` header.
+
+    The parser reads that header itself, several times for each part and
+    before this reader sees it, so its length is checked as it arrives.
+    """
+
+    def header_source_parse(self, sourcelines: list[str]) -> tuple[str, str]:
+        """Return a header's name and value, refusing an oversized ``Content-Type``."""
+        name, value = super().header_source_parse(sourcelines)
+        if len(value) > _MAX_CONTENT_TYPE_CHARS and name.lower() == "content-type":
+            raise ValueError(
+                f"a Content-Type header of {len(value):,} characters"
+                f" (at most {_MAX_CONTENT_TYPE_CHARS:,})"
+            )
+        return name, value
 
 
 def _walk(message: Message, depth: int = 0) -> Generator[Message, None, None]:
@@ -219,8 +240,11 @@ class MHTMLReader(HTMLPageOptions, DocumentReader):
                 f"MHTMLReader: {self.file_name} is {size:,} bytes, which exceeds"
                 f" max_file_bytes={self.max_file_bytes:,}."
             )
-        with open(self.input_path, "rb") as fh:
-            message = email.message_from_binary_file(fh, policy=email.policy.compat32)
+        try:
+            with open(self.input_path, "rb") as fh:
+                message = email.message_from_binary_file(fh, policy=_PagePolicy())
+        except ValueError as exc:
+            raise ValueError(f"MHTMLReader: {self.file_name}: {exc}.") from exc
         parts = self._parts(message)
         if not parts:
             raise ValueError(

@@ -132,15 +132,43 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>library.other-tab</code> (edge) A bookmark that is removed in another tab is removed here</summary>
+<details><summary><code>library.other-tab</code> (edge) A bookmark that is removed in another tab is removed here, and one press sets it again</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-record-page-does-not-see-another-tab.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *a topic*
 2. Press the button **Bookmark**
 3. → the button **Bookmarked** is visible
-4. In another tab, put `false` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-bayesian-regression`
-5. → the button **Bookmark** is visible
+4. Open bookmarks in another tab and go on there
+5. Choose `Completed` in `.learn-library-item select`
+6. Press the button **Remove bookmark**
+7. Go to the tab that was in front before
+8. → the button **Bookmark** is visible
+9. → `[data-reading]:has(option:checked:text-is('Completed'))` is visible
+10. Press the button **Bookmark**
+11. → the button **Bookmarked** is visible
+12. Go to the tab that was in front before
+13. → there are 1 of `.learn-library-item`
+
+</details>
+
+<details><summary><code>library.answer-other-tab</code> (edge) The bookmark of an answer that is removed in another tab is removed here, and one press sets it again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
+3. → `.learn-answer h1` is visible
+4. Press `.learn-answer >> text=Bookmark`
+5. → `.learn-answer-says` says `It is in your bookmarks`
+6. Open bookmarks in another tab and go on there
+7. Press the button **Remove bookmark**
+8. Go to the tab that was in front before
+9. → `.learn-answer-says` says `It is no bookmark any more.`
+10. Press `.learn-answer >> text=Bookmark`
+11. → `.learn-answer-says` says `It is in your bookmarks`
+12. Go to the tab that was in front before
+13. → there are 1 of `.learn-library-item`
 
 </details>
 

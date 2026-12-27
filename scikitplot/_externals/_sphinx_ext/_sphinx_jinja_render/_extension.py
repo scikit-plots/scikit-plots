@@ -179,6 +179,11 @@ def setup(app: Sphinx) -> dict[str, Any]:
     )
 
     # ---- Event hooks -------------------------------------------------------
+    from .._extension_setup import (  # ruff: ignore[import-outside-top-level]
+        watch_settings,
+    )
+
+    watch_settings(app)
     app.connect("builder-inited", _on_builder_inited)
     app.connect("html-page-context", _on_html_page_context)
 

@@ -26,3 +26,9 @@
 - `_keep_scores_as_given` puts the scores of the user into `comp_data`. Without it, text, dates and a log y axis would have given a wrong curve where there was none before.
 - Two classes are counted before the labels are cut to integers, so swapped `x` and `y` are noticed also when the highest probability is 1.
 - Unchanged: rows with a missing or infinite score are left out without a word. Mutations 22/22.
+
+## 2026-12-27 - the random column of `decileplot` follows the size of each group
+
+- `cnt_resp_rndm_true` was the (weighted) number of positives divided by `n_deciles`. It is now `cnt_resp_total` times the overall share of positives, so `decile_wise_lift` equals `rate_resp / overall_rate`, also with weights. Groups of one size keep their exact values (PR 1534, same cause as in `scikitplot.decile`).
+- With weights, the perfect model (`cnt_resp_wiz_true` and what is built on it) had groups of its own, matched with the model's by position and divided by the model's weights: a rate above 100 %, and in some tables fewer positives than there are. It now fills the model's groups from the top: `min(cum_resp_total, all positives)`. Found by the review of PR 1534. Without weights the values are the same.
+- A group whose rows all have weight 0 has no `decile_wise_lift` any more (NaN, was 0), like its `rate_resp`.

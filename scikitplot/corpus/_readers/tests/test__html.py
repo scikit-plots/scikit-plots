@@ -199,10 +199,20 @@ def test_missing_beautifulsoup_names_the_reader(tmp_path):
         (b"<meta charset='utf-8'>", "utf-8"),
         (b" " * 5000 + b'<meta charset="koi8-r">', None),  # past the prescan
         (b"<p>charset=koi8-r</p>", None),  # not in a meta tag
+        (b"<meta charset=utf8mb4>", None),  # no charset
+        (b"<meta charset=hex>", None),
     ],
 )
 def test_declared_charset(raw, expected):
     assert _declared_charset(raw) == expected
+
+
+@pytest.mark.parametrize("name", ["hex", "undefined", "punycode", "idna", "utf8mb4"])
+def test_a_page_that_names_no_charset_is_read_by_the_other_rules(tmp_path, name):
+    path = tmp_path / "a.html"
+    path.write_bytes(f"<meta charset={name}><p>caf".encode() + b"\xe9 au lait</p>")
+    (chunk,) = HTMLReader(input_path=path).get_raw_chunks()
+    assert (chunk["text"], chunk["encoding"]) == ("caf\u00e9 au lait", "cp1252")
 
 
 # ---------------------------------------------------------------------------
