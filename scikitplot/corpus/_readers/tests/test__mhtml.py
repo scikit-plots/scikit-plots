@@ -209,5 +209,33 @@ def test_documents_are_built(tmp_path):
     assert docs and docs[0].url == "https://example.com/article"
 
 
+@pytest.mark.parametrize("name", ["hex", "undefined", "punycode", "idna", "utf8mb4"])
+@pytest.mark.parametrize(
+    ("body", "codec"), [(b"caf\xe9-b", "cp1252"), (b"caf\xc3\xa9-b", "utf-8"), (b"cafe-b", "utf-8")]
+)
+def test_a_part_that_names_no_charset_is_read_by_the_other_rules(
+    tmp_path, name, body, codec
+):
+    part = _part(b"<p>" + body + b"</p>", ctype=f"text/html; charset={name}", location="a")
+    (chunk,) = MHTMLReader(input_path=_write(tmp_path, _message([part]))).get_raw_chunks()
+    assert (chunk["text"], chunk["encoding"]) == (body.decode(codec), codec)
+
+
+def test_an_oversized_content_type_is_refused(tmp_path):
+    limit = _mhtml._MAX_CONTENT_TYPE_CHARS
+
+    def page(header: bytes, length: int) -> Path:
+        lead = b"text/html; a=" if header.lower() == b"content-type" else b"https://x.org/"
+        value = lead + b"b" * (length - len(lead))
+        part = b"Content-Type: text/html\r\n" if lead[:5] == b"https" else b""
+        return _write(tmp_path, header + b": " + value + b"\r\n" + part + b"\r\n<p>Text</p>")
+
+    for header, length in ((b"Content-Type", limit), (b"Content-Location", limit + 1)):
+        (chunk,) = MHTMLReader(input_path=page(header, length)).get_raw_chunks()
+        assert chunk["text"] == "Text"
+    with pytest.raises(ValueError, match=r"page\.mhtml: a Content-Type header of 16,385"):
+        list(MHTMLReader(input_path=page(b"content-TYPE", limit + 1)).get_raw_chunks())
+
+
 def test_part_codec_bom_wins():
     assert page_codec(b"\xef\xbb\xbf<p>x</p>", declared="koi8-r") == "utf-8-sig"

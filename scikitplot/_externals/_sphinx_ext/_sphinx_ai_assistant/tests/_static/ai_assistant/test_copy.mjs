@@ -7,7 +7,7 @@ const t = (name, got, want = true) => { if (JSON.stringify(got) === JSON.stringi
 
 /** A browser. *api*: 'works', 'refuses', 'throws' or nothing. *old*: what execCommand returns; 'throws' or nothing. */
 function browser({ api, old, share } = {}) {
-  const b = { clipboard: 'old', said: [], done: 0, fields: 0, focused: 'button', scrolled: false };
+  const b = { clipboard: 'old', said: [], done: 0, fields: 0, focused: 'button', scrolled: false, transcript: [], ratings: {} };
   const button = { focus(how) { b.focused = 'button'; b.scrolled = !(how && how.preventScroll); } };
   let field = null;
   const navigator = {};
@@ -23,7 +23,7 @@ function browser({ api, old, share } = {}) {
   const label = { textContent: 'Share' };
   b.btn = { disabled: false, querySelector: () => label }; b.label = () => label.textContent;
   const own = ['_copyText', '_copyBySelection', '_copyAndSay', '_sanitizePage', '_shareAnswer', 'copyAnswer', 'handleCopyMarkdown'];
-  b.run = shipped(src, own, { navigator, document, setTimeout() {}, location: { href: 'https://docs.example.org/' }, _transcript: [], _feedbackStore: {},
+  b.run = shipped(src, own, { navigator, document, setTimeout() {}, location: { href: 'https://docs.example.org/' }, _transcript: b.transcript, _feedbackStore: b.ratings, _ratingDisplay: () => ({ emoji: '!' }),
     showNotification: (text) => b.said.push(text), showProblem: (text) => b.said.push('red: ' + text), _cfg: () => ({}), _pageUrl: () => b.page || 'https://docs.example.org/', URL, _bubbleRawText: (_, text) => text, _log() {},
     _copyMode: () => 'browser', convertToMarkdown: () => Promise.resolve('# Page'), closeDropdown() {}, showInlineSuccessState() { b.inline = true; } });
   return b;
@@ -63,7 +63,7 @@ for (const [name, how, copied] of [
 }
 
 // Share.
-const shares = async (how) => { const b = browser(how); b.run._shareAnswer('A', 'Q', {}, b.btn, 0); await settle(); return [b.clipboard.startsWith('Q: Q'), b.said, b.label()]; };
+const shares = async (how) => { const b = browser(how); b.run._shareAnswer('A', 'Q', {}, b.btn); await settle(); return [b.clipboard.startsWith('Q: Q'), b.said, b.label()]; };
 t('shared', await shares({ share: 'works', api: 'works' }), [false, [], 'Shared!']);
 t('the reader cancels: nothing happens', await shares({ share: 'AbortError', api: 'works' }), [false, [], 'Share']);
 t('the browser refuses to share: it is copied', await shares({ share: 'NotAllowedError', api: 'works' }), [true, ['Question and answer copied'], 'Copied!']);
@@ -72,9 +72,22 @@ t('neither: that is said', await shares({ share: 'NotAllowedError', api: 'refuse
 
 // What is shared goes to other people: no search words of the address, and no folder of this computer.
 for (const [page, last] of [['https://docs.example.org/guide.html?token=SECRET#part', 'A\n\n\u2014 AI Assistant \u00b7 https://docs.example.org/guide.html'], ['file:///home/jane/docs/guide.html', 'Q: Two\n\nlines\n\nA: A']]) {
-  const b = browser({ share: 'works' }); b.page = page; b.run._shareAnswer('A', 'Two\n\nlines', {}, b.btn, 0);
+  const b = browser({ share: 'works' }); b.page = page; b.run._shareAnswer('A', 'Two\n\nlines', {}, b.btn);
   t('the address that goes along: ' + page, [b.shared.text.endsWith(last), /SECRET|jane|file:/.test(JSON.stringify(b.shared))], [true, false]);
   t('... and the title is one line', b.shared.title, 'Two lines');
+}
+
+// A rating is private until its reader sends it, and then it goes to the project: Share gives it to nobody.
+const RATED = { ratingLabel: 'negative', ratingTitle: 'Not really', ratingValue: -1, message: 'My boss will not like it' };
+const FROM = '\n\n\u2014 AI Assistant \u00b7 https://docs.example.org/', BOTH = 'Q: Q\n\nA: A' + FROM;
+for (const [name, rating, question, want] of [
+  ['a rating with a comment', RATED, 'Q', BOTH], ['a rating without a comment', { ...RATED, message: '' }, 'Q', BOTH], ['a rating that was sent', { ...RATED, sentAt: 1 }, 'Q', BOTH],
+  ['no rating', null, 'Q', BOTH], ['a rated answer without its question', RATED, null, 'A' + FROM]]) {
+  for (const how of [{ api: 'works' }, { share: 'works' }]) {
+    const b = browser(how); b.transcript.push({ role: 'user' }, { role: 'assistant', model: { model: 'model-x', provider: 'Lab' } }); if (rating) b.ratings[0] = rating;
+    b.run._shareAnswer('A', question, {}, b.btn, 0); await settle();    // 0: the number of the answer, with which the rating was found
+    t(`${name}: the question, the answer and the address, nothing else (${how.share ? 'to an app' : 'copied'})`, how.share ? b.shared.text : b.clipboard, want);
+  }
 }
 
 // One function for one thing.

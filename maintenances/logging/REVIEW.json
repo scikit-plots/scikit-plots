@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "subsystem": "scikitplot.logging",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-26",
   "status": "PASS",
   "findings": [
     {
@@ -91,6 +91,14 @@
       "owner": "scikitplot._cli",
       "title": "CLI configure after the shared logger exists adds a second handler",
       "detail": "If something calls get_logger() before scikitplot._cli.logging.configure(), configure() adds its stderr handler next to the shared logger's marked handler, so records are written twice. Reached only when a record is logged before the CLI starts (for example the import-time warning of a build without the compiled core). A repair belongs to _cli: replace handlers carrying _HANDLER_MARKER when installing its own."
+    },
+    {
+      "id": "LOG-FMT-002",
+      "severity": "medium",
+      "status": "fixed",
+      "title": "GoogleLogFormatter drops the error and the call stack",
+      "detail": "format() builds the line itself and never looked at record.exc_info, exc_text and stack_info, so logger.exception and exc_info=True wrote only the message in the text, json and pprint forms.",
+      "resolution": "PR 1517: format() does what logging.Formatter.format does after the message. The text form writes the error, then the stack, below the message; json and pprint keep them in exc_text and stack_info. A record without either is unchanged."
     }
   ]
 }

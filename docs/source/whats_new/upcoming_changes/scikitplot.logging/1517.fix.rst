@@ -1,0 +1,6 @@
+- ``GoogleLogFormatter``, the default of the package logger, writes the error
+  and the place where it happened for ``logger.exception(...)`` and
+  ``exc_info=True``, and the call stack for ``stack_info=True``; before, only
+  the message was written. The ``text`` form writes them below the message, as
+  Python's formatter does; the ``json`` and ``pprint`` forms have them in the
+  fields ``exc_text`` and ``stack_info``, only when there is something to write.

@@ -522,6 +522,9 @@ only selects directives and structural classes.
 - `topic.js` stores a reader's choice with `keep()`, which is true only when the value is there afterwards, and writes
   what became of it with `below()` into a line under the control (`.learn-said`). Use both for every new control that
   stores something: a browser can refuse to store, or be full. The switch takes the name it shows from `data-title`.
+- What is stored can change in another tab. `keep()` and the browser tell everybody who said `follow()`, so a control has one function
+  that shows what is stored, and never sets itself after a press. The marks of a reader (bookmark, answer, reading status) are read,
+  kept and followed through `marksOf(site)`; other scripts get it as `window.AI_LEARN_MARKS.open(site)`.
 - Every creation index uses `learn-index-actions` plus a page-specific hook such
   as `learn-topic-index-actions` or `learn-video-index-actions`. The shared class
   controls spacing only; the link deliberately keeps the native theme/Sphinx link
