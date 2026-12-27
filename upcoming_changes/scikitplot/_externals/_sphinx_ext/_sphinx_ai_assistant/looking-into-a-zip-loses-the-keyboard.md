@@ -24,7 +24,7 @@ starts at the top. WCAG 2.2, 2.4.3 *Focus Order*. With a mouse nobody notices it
 
 ## Current evidence
 
-Main commit `6e4b161`, small local copies of the main and the learn site without a proxy, Chrome, 1280 x 800. Each
+Main commit `4dc9b75`, small local copies of the main and the learn site without a proxy, Chrome, 1280 x 800. Each
 line was seen twice on both sites; the first three also at 360 x 740.
 
 Add a ZIP, go to its card with Tab, press Enter, go to the button, press Enter. Then:
@@ -35,9 +35,8 @@ Add a ZIP, go to its card with Tab, press Enter, go to the button, press Enter. 
 | *Inspect contents*, close the list with Escape | `body` | 55 / 45 |
 | *Inspect contents*, close the list with its button | `body` | 55 / 45 |
 | *Inspect contents*, choose a file, *Add selected* | `body` | 55 / 45 |
+| *Edit selected files*, close the window with Escape | `body` | 55 / 45 |
 | For comparison: close the preview with Escape | the card | 0 / 0 |
-
-*Edit selected files*, seen once on both sites: after Escape the keyboard is at `body`, too.
 
 ## Root cause / current understanding
 
@@ -48,7 +47,7 @@ that is `body`.
 
 `_openZipEditWorkflow` gets a trigger, but it is the button inside the preview that it has just closed.
 
-Tried in a scratch copy: remember the card, close with `true`, and hand the card on through `_queueZipImport`. The
+Tried in a scratch copy of `6e4b161`: remember the card, close with `true`, and hand the card on through `_queueZipImport`. The
 first three lines of the table are then right on both sites. *Add selected* is not: `_renderComposerAttachments` draws
 all cards anew, so the remembered button is gone.
 
@@ -66,7 +65,7 @@ text field of the question. It never is at `body` while the panel is open.
 
 ## Constraints and non-goals
 
-- #1540 changes `_queueZipImport`, too. Begin after it is merged.
+- `test_zip_that_cannot_be_opened.mjs` calls `_queueZipImport` (#1540) and has to pass as before.
 - Not the controls behind the open panel: that is `focus-moves-behind-the-open-panel.md`.
 
 ## Edge cases to cover
