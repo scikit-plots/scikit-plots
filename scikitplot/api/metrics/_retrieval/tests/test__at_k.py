@@ -181,7 +181,10 @@ def test_drawing_in_parts_gives_the_same_band(monkeypatch):
     table = np.random.default_rng(0).random((20, 3))
     at_once = _at_k._band(table, 0.95, 50, 0)
     monkeypatch.setattr(_at_k, "_DRAWN_AT_ONCE", 20 * 7)
-    np.testing.assert_array_equal(_at_k._band(table, 0.95, 50, 0), at_once)
+    # Not bit by bit: how a matrix product rounds depends on the processor.
+    np.testing.assert_allclose(
+        _at_k._band(table, 0.95, 50, 0), at_once, rtol=1e-12, atol=0
+    )
 
 
 def test_the_band_covers_the_true_mean_as_often_as_it_says():

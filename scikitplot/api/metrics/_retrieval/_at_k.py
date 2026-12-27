@@ -101,8 +101,9 @@ def _band(values: np.ndarray, ci: float, n_boot: int, seed: int) -> np.ndarray:
     **Developer notes.** Percentile bootstrap over queries. How often each query
     is drawn is a multinomial count, so one matrix product gives the means of
     all cutoffs. The draws depend on the seed and on the number of queries
-    alone: every system gets the same ones, and drawing them in parts changes
-    nothing.
+    alone: every system gets the same ones, and so does a run in parts. The
+    means can differ in the last digit then, because the matrix product rounds
+    by the size of its parts and by the processor.
     """
     size = len(values)
     generator = np.random.default_rng(seed)
