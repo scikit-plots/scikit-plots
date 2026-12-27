@@ -16,7 +16,6 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
-| 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
 | 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
 | 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | a reader cannot store what a studio made; nothing makes copies by itself |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |

@@ -33,4 +33,14 @@ assert.match(part, /\.ai-assistant-panel-subbar-right \{ overflow: clip visible;
 assert.match(part, /button:not\(\[data-overflow-hidden\]\) \{ overflow: visible; \}/);
 // Several lines of buttons: the area of one would lie over the next line.
 assert.match(part, /--choices > \.ai-assistant-panel-bubble-action \{ min-height: 2\.75rem; \}/);
+
+// With a mouse, too, no control is smaller than 24 x 24 px (case `panel.pressed-with-a-mouse`).
+const start = css.indexOf('/* ── Room for a mouse'), least = css.slice(start, from).replace(/\/\*[^]*?\*\//g, '');
+assert.ok(start > 0 && start < from, 'before the larger one, which wins on a touch screen');
+assert.doesNotMatch(least, /@media/, 'for every pointer');
+assert.match(least, /inset: min\(0px, \(100% - 24px\) \/ 2\);/);
+assert.match(least, /isolation: isolate;[^}]*z-index: -1;/, 'behind a check box or a link in it, never over it');
+for (const [name] of least.match(/:where\(([^)]*)\)/)[1].matchAll(/\.[\w-]+/g)) assert.ok(js.includes(name.slice(1)), `${name} is not in the script`);
+assert.match(least, /-subbar-right > button,\s*\.ai-assistant-mic-perm-settings-copy \{ min-height: 24px; \}/, 'these clip what is outside them');
+assert.match(least, /-mover::after \{ inset-inline: -7px -3px; \}/, 'the button for the menu, right beside it, keeps its own 24px');
 console.log('1 passed, 0 failed');  // a wrong rule ends the run

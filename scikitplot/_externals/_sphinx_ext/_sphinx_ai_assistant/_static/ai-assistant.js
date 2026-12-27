@@ -21317,7 +21317,9 @@
             if (box[side] === undefined) panel.style.removeProperty('--ai-panel-' + side);
             else panel.style.setProperty('--ai-panel-' + side, box[side] + 'px');
         });
-        if (keep) _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
+        if (!keep) return;
+        panel._home = null;  // the reader has chosen, so there is nothing to go back to
+        _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
     }
 
     /** The size and the place this tab remembers; anything else in there is left out. */
@@ -21407,6 +21409,14 @@
 
     function _between(least, value, most) { return Math.round(Math.max(least, Math.min(most, value))); }
 
+    /** *right* and *bottom* px from the corner, but never so that the panel leaves the window. */
+    function _panelPlace(room, right, bottom) {
+        return {
+            right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
+            bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
+        };
+    }
+
     /**
      * Edges that change the size of the panel. The opposite edge stays where it is.
      *
@@ -21460,12 +21470,18 @@
 
         /** Put the panel *right* and *bottom* px from the corner, never outside the window. */
         function put(right, bottom, keep) {
-            var room = _panelRoom(panel);
-            _setPanelBox(panel, {
-                right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
-                bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
-            }, keep);
+            _setPanelBox(panel, _panelPlace(_panelRoom(panel), right, bottom), keep);
         }
+        /**
+         * Whether the panel covers some of the window from every place it can have:
+         * where it has only one, and where it is wider and higher than half the
+         * window. Else a control is seen beside it, at the one side or at the other.
+         */
+        panel._leavesNoRoom = function () {
+            var room = _panelRoom(panel);
+            return fixed() || (2 * (room.box.width + room.edge) > room.width &&
+                2 * room.box.height + room.edge + room.top > room.height);
+        };
         panel._moveHome = function () { if (!fixed()) _setPanelBox(panel, { right: null, bottom: null }, true); };
         panel._moveAcross = function () {
             var room = _panelRoom(panel);
@@ -21511,6 +21527,98 @@
         }, function () { _setPanelBox(panel, {}, true); });
         panel.addEventListener('dblclick', function (event) {
             if (headOf(event) && !event.target.closest('button')) panel._moveHome();
+        });
+    }
+
+    /**
+     * Tab never stops at something that the panel covers (WCAG 2.2, 2.4.11).
+     *
+     * The page cannot scroll such a control clear: most of them stand in a side bar
+     * or at the end of the page. So the panel steps aside, and only then. It goes
+     * back to the place the reader chose when the keyboard comes back to it. That
+     * place stays the remembered one. A panel that leaves no room cannot step
+     * aside: it keeps Tab (`_keepTabIn`), and takes it back from what it covers.
+     *
+     * @param {HTMLElement} panel  With `_leavesNoRoom` of `_attachMover`.
+     */
+    function _attachStepAside(panel) {
+        var byTab = false, pressed = false;  // how the keyboard got where it is
+
+        /** Points all over *el*, as far as they are in the window. */
+        function pointsOf(el) {
+            var points = [];
+            Array.prototype.forEach.call(el.getClientRects(), function (box) {
+                [0.1, 0.3, 0.5, 0.7, 0.9].forEach(function (across) {
+                    [0.2, 0.5, 0.8].forEach(function (down) {
+                        var x = box.left + across * box.width, y = box.top + down * box.height;
+                        if (x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight) points.push([x, y]);
+                    });
+                });
+            });
+            return points;
+        }
+
+        function uncover(el) {
+            var points = pointsOf(el);
+            var hidden = points.filter(function (at) { return panel.contains(document.elementFromPoint(at[0], at[1])); });
+            if (!hidden.length) return;
+            var allHidden = hidden.length === points.length;
+            if (panel._leavesNoRoom()) {
+                if (allHidden) panel.focus({ preventScroll: true });
+                return;
+            }
+            var room = _panelRoom(panel), box = panel._box || {}, far = room.width + room.height;
+            var home = panel._home || {
+                right: box.right === undefined ? null : box.right, bottom: box.bottom === undefined ? null : box.bottom
+            };
+            /** How many of the points the panel covers from *place*. */
+            function covers(place) {
+                var right = room.width - place.right, bottom = room.height - place.bottom;
+                return points.filter(function (at) {
+                    return at[0] >= right - room.box.width && at[0] <= right && at[1] >= bottom - room.box.height && at[1] <= bottom;
+                }).length;
+            }
+            // The place the reader chose comes first, then the same height at each side.
+            var places = [_panelPlace(room, home.right || 0, home.bottom || 0)];
+            [home.bottom || 0, 0, far].forEach(function (bottom) {
+                [0, far].forEach(function (right) { places.push(_panelPlace(room, right, bottom)); });
+            });
+            var best = places.reduce(function (one, other) { return covers(other) < covers(one) ? other : one; });
+            // What is wider than the room beside the panel is seen in part from
+            // everywhere: no reason to move.
+            if (covers(best) && !allHidden) return;
+            if (best === places[0]) { goHome(); return; }
+            panel._home = home;
+            _setPanelBox(panel, best);
+        }
+
+        function goHome() {
+            if (panel._home) _setPanelBox(panel, panel._home);
+            panel._home = null;
+        }
+
+        /** Look at *el* when nothing moves any more: the page scrolls to it, or the panel is on its way. */
+        function whenAtRest(el, last, looks) {
+            if (document.activeElement !== el || !panel.classList.contains('ai-assistant-panel--open')) return;
+            var now = [el, panel].map(function (one) {
+                var box = one.getBoundingClientRect();
+                return [box.left, box.top, box.width].join(' ');
+            }).join();
+            if (now === last || looks > 20) uncover(el);
+            else setTimeout(function () { whenAtRest(el, now, looks + 1); }, 60);
+        }
+
+        document.addEventListener('keydown', function (event) { byTab = event.key === 'Tab'; pressed = false; }, true);
+        document.addEventListener('pointerdown', function (event) { byTab = false; pressed = panel.contains(event.target); }, true);
+        document.addEventListener('focusin', function (event) {
+            if (!panel.contains(event.target)) { if (byTab) whenAtRest(event.target, '', 0); }
+            // Never under a finger or the mouse.
+            else if (!pressed && !panel.contains(event.relatedTarget)) goHome();
+        });
+        // A frame, such as a video, takes the keyboard without a `focusin`: the window only loses it.
+        window.addEventListener('blur', function () {
+            var el = document.activeElement;
+            if (byTab && el && el.tagName === 'IFRAME') whenAtRest(el, '', 0);
         });
     }
 
@@ -42667,14 +42775,14 @@
             speakBannerEl.className = 'ai-assistant-panel-speak-banner';
             speakBannerEl.id = 'ai-assistant-panel-speak-banner';
             speakBannerEl.type = 'button';
-            speakBannerEl.setAttribute('aria-label', 'Speak with your assistant. Hold Space to speak.');
+            speakBannerEl.setAttribute('aria-label', 'Speak with your assistant.' + _spaceHint());
             if (micSpaceShortcut) speakBannerEl.setAttribute('aria-keyshortcuts', 'Space');
             speakBannerEl.innerHTML = ICONS.mic;   // ICONS constant — safe.
 
             var speakText = document.createElement('span');
             speakText.textContent = 'Speak with your assistant';
             speakBannerEl.appendChild(speakText);
-            if (micSpaceShortcut) {
+            if (_spaceHint()) {
                 var speakKbd = document.createElement('kbd');
                 speakKbd.className = 'ai-assistant-mic-shortcut-kbd';
                 speakKbd.setAttribute('aria-hidden', 'true');
@@ -44251,7 +44359,7 @@
         });
         _syncSheets();
         panel.addEventListener('keydown', function (event) {
-            if (body.inert) _keepTabIn(event, panel);
+            if (body.inert || panel._leavesNoRoom()) _keepTabIn(event, panel);
         });
 
         /**
@@ -44620,6 +44728,7 @@
         _restorePanelBox(panel);
         _attachResizer(panel);
         _attachMover(panel, header);
+        _attachStepAside(panel);
 
         // ResizeObserver: toggle data-narrow on the panel root when the panel
         // is narrower than the breakpoint so CSS collapses the subbar clusters
@@ -48166,6 +48275,12 @@
         _disconnectWebAudio();
     }
 
+    /** What a label adds about the Space key: nothing where it does nothing, or where there is only a touch screen. */
+    function _spaceHint() {
+        var onlyTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+        return _cfg().panelMicSpaceShortcut === false || onlyTouch ? '' : ' Hold Space to speak.';
+    }
+
     /**
      * Update the mic button, speak-banner, voice-level bars, and footer
      * soundbar visual state.
@@ -48177,16 +48292,17 @@
         var bannerBtn = document.getElementById('ai-assistant-panel-speak-banner');
         if (micBtn) {
             micBtn.classList.toggle('recording', active);
-            var shortcutHint = (_cfg().panelMicSpaceShortcut !== false) ? ' Hold Space to speak.' : '';
             var activeLabel = active
                 ? 'Stop recording'
-                : ((_micHoldMode ? 'Press and hold to record.' : 'Speak your question.') + shortcutHint);
+                : ((_micHoldMode ? 'Press and hold to record.' : 'Speak your question.') + _spaceHint());
             micBtn.setAttribute('aria-label', activeLabel);
             micBtn.setAttribute('title',      activeLabel);
         }
         if (bannerBtn) {
             bannerBtn.classList.toggle('recording', active);
-            bannerBtn.setAttribute('aria-label', active ? 'Listening. Release Space or activate to stop.' : 'Speak with your assistant. Hold Space to speak.');
+            bannerBtn.setAttribute('aria-label', active
+                ? 'Listening. ' + (_spaceHint() ? 'Release Space or activate to stop.' : 'Activate to stop.')
+                : 'Speak with your assistant.' + _spaceHint());
             var bannerText = bannerBtn.querySelector('span');
             if (bannerText) bannerText.textContent = active ? 'Listening…' : 'Speak with your assistant';
         }

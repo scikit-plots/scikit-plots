@@ -150,6 +150,22 @@ Escape in the options closed the whole assistant (until 23 December 2026).
 
 </details>
 
+<details><summary><code>voice.help-can-be-pressed</code> (edge) The help for a blocked microphone can be pressed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Have a microphone at the computer: `blocked`
+3. Press the button **Open AI Assistant**
+4. Press the button **Speak your question…**
+5. → `#ai-assistant-mic-popup[data-pinned=true]` is visible
+6. Wait 0.4 s
+7. → a finger hits each `.ai-assistant-mic-perm-settings-copy` on an area of at least 23x23 px, and never the button beside it
+8. → a finger hits each `.ai-assistant-mic-perm-settings-legacy-toggle` on an area of at least 60x23 px, and never the button beside it
+9. → a finger hits each `.ai-assistant-mic-popup-toggle` on an area of at least 23x23 px, and never the button beside it
+
+</details>
+
 <details><summary><code>voice.minimised</code> (edge) Minimise the assistant while the microphone listens</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
