@@ -163,6 +163,7 @@ default='recall'
 
     ci : float, optional, default=None
         Level of a confidence band, such as 0.95. If None, no band is drawn.
+        With a single cutoff the band is a broad line.
 
     n_boot : int, optional, default=1000
         How often the queries are drawn again for the band.
@@ -336,9 +337,16 @@ default='recall'
                 **style,
             )
         if name in bands:
-            ax.fill_between(
-                cutoffs, *bands[name], color=style["color"], alpha=0.15, linewidth=0
-            )
+            low, high = bands[name]
+            if len(cutoffs) == 1:
+                # An area over a single place has no width, so nobody sees it.
+                ax.vlines(
+                    cutoffs, low, high, color=style["color"], alpha=0.3, linewidth=8
+                )
+            else:
+                ax.fill_between(
+                    cutoffs, low, high, color=style["color"], alpha=0.15, linewidth=0
+                )
     if some_end_early:
         ax.plot(
             [], [], color="gray", linestyle=":", linewidth=2, label="no more results"
@@ -350,7 +358,8 @@ default='recall'
     ax.tick_params(labelsize=text_fontsize)
     ax.set_ylim(0.0, 1.05)
     if ax.get_xscale() == "linear":
-        ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True))
+        # At least 1 tick: with 2, a single cutoff gets numbers such as 4.8.
+        ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(integer=True, min_n_ticks=1))
     ax.grid(True)
     if show_labels:
         ax.legend(

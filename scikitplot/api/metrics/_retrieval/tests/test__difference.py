@@ -187,26 +187,33 @@ def test_every_bar_is_seen_on_the_screen(queries, losing):
     for line in ax.spines.values():
         # The frame touches the outer bars, and could be taken for one.
         line.set_visible(False)
-    ax.figure.canvas.draw()
-    pixels = np.asarray(ax.figure.canvas.buffer_rgba())[..., :3].astype(int)
-
-    def row(first, last, height):
-        """Return the pixels of one height, from one place on the axis to another."""
-        (left, y), (right, _) = ax.transData.transform([(first, height), (last, height)])
-        # Agg paints a shape half a pixel to the right of its place.
-        return pixels[len(pixels) - 1 - int(y), int(left) + 2 : int(right) + 1]
-
-    # No grid line is at these heights.
     colour = (255 * ax.collections[1].get_facecolor()[0, :3]).round()
-    bars = row(queries - losing - 0.4, queries - 0.6, -0.33)
-    full = np.abs(bars - colour).max(axis=1) <= 2
-    if queries <= 100:
-        assert 0.5 < full.mean() < 0.9, "the bars have gaps"
-    else:
-        assert full.all(), "no gap, and no bar that is missing"
-    end = ax.transData.transform((queries - 1, -0.77))
-    around = pixels[len(pixels) - 1 - int(end[1]), int(end[0]) - 1 : int(end[0]) + 3]
-    assert np.abs(around - 255).max() > 40, "the longest bar is there"
+
+    for tenth in range(10):
+        # Where a bar falls on the pixels decides if it can be lost. The layout
+        # depends on the fonts of the computer, so the place is set here, and
+        # moved over one pixel in ten steps.
+        left = 0.1 + tenth / 10 / ax.figure.bbox.width
+        ax.set_position([left, 0.1, 0.8, 0.8])
+        ax.figure.canvas.draw()
+        pixels = np.asarray(ax.figure.canvas.buffer_rgba())[..., :3].astype(int)
+
+        # No grid line is at the heights -0.33 and -0.77.
+        (first, y), (last, _) = ax.transData.transform(
+            [(queries - losing - 0.4, -0.33), (queries - 0.6, -0.33)]
+        )
+        # Agg paints a shape half a pixel to the right of its place. Only pixels
+        # that the bars cover as a whole are read.
+        bars = pixels[len(pixels) - 1 - int(y), int(first) + 2 : int(last)]
+        full = np.abs(bars - colour).max(axis=1) <= 2
+        if queries <= 100:
+            assert 0.5 < full.mean() < 0.9, "the bars have gaps"
+        else:
+            assert full.all(), "no gap, and no bar that is missing"
+
+        x, y = ax.transData.transform((queries - 1, -0.77))
+        around = pixels[len(pixels) - 1 - int(y), int(x) - 1 : int(x) + 3]
+        assert np.abs(around - 255).max() > 40, "the longest bar is there"
 
 
 @pytest.mark.parametrize(

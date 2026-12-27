@@ -27,7 +27,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ...._docstrings import _docstring
-from ..._utils.validation import validate_plotting_kwargs
+from ..._utils.validation import _SHARED_OPTIONS, validate_plotting_kwargs
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -41,25 +41,6 @@ METRIC_LABELS = {
     "hit_rate": "Hit rate",
     "map": "MAP",
 }
-
-#: The options that ``**kwargs`` of a retrieval plot may hold.
-PLOT_OPTIONS = (
-    "ax",
-    "fig",
-    "figsize",
-    "nrows",
-    "ncols",
-    "plot_style",
-    "show_fig",
-    "save_fig",
-    "save_fig_filename",
-    "overwrite",
-    "add_timestamp",
-    "verbose",
-    "ext",
-    "file_path",
-    "subfolder",
-)
 
 _docstring.interpd.register(
     _retrieval_systems_doc="""\
@@ -202,11 +183,11 @@ def check_options(options: Mapping[str, Any]) -> None:
     ValueError
         If they ask for more than one plot.
     """
-    unknown = sorted(set(options) - set(PLOT_OPTIONS))
+    unknown = sorted(set(options) - _SHARED_OPTIONS)
     if unknown:
         raise TypeError(
             f"unknown option: {', '.join(unknown)}. "
-            f"Besides its own, the plot takes {', '.join(PLOT_OPTIONS)}"
+            f"Besides its own, the plot takes {', '.join(sorted(_SHARED_OPTIONS))}"
         )
     axes = options.get("ax")
     if axes is not None and not isinstance(axes, mpl.axes.Axes):

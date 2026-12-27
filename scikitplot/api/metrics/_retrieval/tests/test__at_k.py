@@ -167,6 +167,25 @@ def test_the_band_is_the_interval_of_the_means_of_drawn_queries():
     assert ax.get_legend().get_title().get_text() == "Band: 90% over queries"
 
 
+def test_the_band_of_a_single_cutoff_is_seen():
+    relevant, found = evaluation()
+    pictures = []
+    for ci in (None, 0.95):
+        ax = plot_retrieval_at_k(
+            relevant, found, k_values=[5], ci=ci, show_labels=False, show_fig=False
+        )
+        ax.set_position([0.1, 0.1, 0.8, 0.8])
+        ax.figure.canvas.draw()
+        pictures.append(np.asarray(ax.figure.canvas.buffer_rgba()).copy())
+    assert (pictures[0] != pictures[1]).any(), "an area over one place has no width"
+    # It shows the interval that the plot of several cutoffs has at this place.
+    several = plot_retrieval_at_k(relevant, found, k_values=[1, 5], ci=0.95)
+    for number, lines in enumerate(ax.collections):
+        (segment,) = lines.get_segments()
+        expected = [[5, end] for end in band_of(several, number)[:, 1]]
+        np.testing.assert_allclose(segment, expected, rtol=1e-12)
+
+
 def test_the_seed_decides_the_band():
     relevant, found = evaluation()
     first, again, other = (
@@ -258,6 +277,10 @@ def test_a_large_range_on_a_log_axis():
     assert "$\\mathdefault{10^{2}}$" in [text.get_text() for text in ax.get_xticklabels()]
 
 
-def test_the_numbers_below_the_axis_are_whole():
-    ax = plot_retrieval_at_k([["a"]], {"s": [["a", "b"]]}, k_values=[1, 2])
-    assert all(float(tick).is_integer() for tick in ax.get_xticks())
+@pytest.mark.parametrize("cutoffs", [[1, 2], [5], [1, 100]])
+def test_the_numbers_below_the_axis_are_whole(cutoffs):
+    ax = plot_retrieval_at_k([["a"]], {"s": [["a", "b"]]}, k_values=cutoffs)
+    low, high = ax.get_xlim()
+    ticks = [float(tick) for tick in ax.get_xticks() if low <= tick <= high]
+    assert ticks
+    assert all(tick.is_integer() for tick in ticks)

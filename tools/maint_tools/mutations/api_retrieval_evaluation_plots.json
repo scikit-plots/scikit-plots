@@ -354,6 +354,24 @@
    "file": "scikitplot/api/metrics/_retrieval/_difference.py",
    "old": "0.4 if len(heights) <= _WITH_GAPS else 0.5",
    "new": "0.5"
+  },
+  {
+   "label": "the band of a single cutoff has no width",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "            if len(cutoffs) == 1:\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "the options of the other plots are not known",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "set(options) - _SHARED_OPTIONS",
+   "new": "set(options) - {\"ax\", \"fig\", \"figsize\", \"show_fig\", \"save_fig\", \"save_fig_filename\"}"
+  },
+  {
+   "label": "a single cutoff has numbers that are not whole",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "integer=True, min_n_ticks=1",
+   "new": "integer=True"
   }
  ]
 }

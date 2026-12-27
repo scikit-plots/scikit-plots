@@ -17,6 +17,7 @@ import pytest
 from .... import metrics
 from .....corpus import UndefinedMetricWarning, ranking_metrics
 from .....corpus._metrics._ranking import METRIC_NAMES
+from ...._utils.validation import _SHARED_OPTIONS
 from .. import _shared
 
 RELEVANT = {"q1": {"a": 3, "b": 1}, "q2": ["c"], "q3": ["d", "e"]}
@@ -148,6 +149,11 @@ def test_a_wrong_input_is_named_and_leaves_no_figure(draw, options, error, words
     with pytest.raises(error, match=words):
         draw(**options)
     assert plt.get_fignums() == []
+
+
+def test_the_options_of_the_other_plots_are_known():
+    one_plot = {"nrows": 1, "ncols": 1}
+    assert _shared.check_options({**dict.fromkeys(_SHARED_OPTIONS), **one_plot}) is None
 
 
 def test_the_message_names_the_system():
