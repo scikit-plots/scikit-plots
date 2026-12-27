@@ -49,6 +49,9 @@ this way and never stands in it.
 - Text over the full width of the panel, without a bubble. The question keeps its bubble.
 - Markdown as in the [GitHub specification](https://github.github.com/gfm/): tables, nested lists,
   quotes. Inline code letter by letter.
+- Each block runs from its own first letter, `dir="auto"`: Arabic, Hebrew and Persian from right to left. A list, a quote and
+  a table go one way as a whole, so that numbers, bar and columns stand on one side. Code, formulas and addresses run from
+  left to right.
 - One row below it: the time, **Copy**, **Not helpful**, **Helpful** with the feedback menu, **More**.
 - To ask again has one place, at the question, beside its versions and **Edit**.
 - *More* holds the choice of a model for the next message, Listen, Share and Bookmark. It is built when it is opened and
@@ -173,6 +176,8 @@ asks for something else.
 - A switch, a reading status and a bookmark show what the next page will find. What the browser did not store goes back,
   and the line right below the control says so, with the red edge of a problem. A choice of a switch that was stored is
   confirmed there with the name of the prompt or the skill, never with its identifier.
+- Another tab can change them, and so can the page that the reader comes back from. Every place that shows one follows at once, and a line
+  that is no longer true goes. A press changes what the reader pressed, and nothing that was chosen elsewhere.
 - "off" is grey and "on" has the color of the theme. It is no red: most prompts are off for a new reader, and nothing is wrong.
 - A count, or that a list is empty, is said only when it was read. Without storage or without scripts the page says that instead.
 

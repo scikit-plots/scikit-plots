@@ -2809,7 +2809,6 @@ ai_assistant_panel_feedback_scale = "auto"
 ai_assistant_panel_feedback_placeholder = ""
 ai_assistant_panel_feedback_submit = "Send feedback"
 ai_assistant_panel_feedback_thanks = "Thanks for your feedback!"
-ai_assistant_panel_feedback_log = False
 
 ai_assistant_panel_privacy_title = "Privacy & Responsibility"
 ai_assistant_panel_privacy_link_text = "Privacy & Responsibility"

@@ -101,14 +101,9 @@ def plot_calibration(
         List of class names for the legend. The order should match the classes in
         `y_probas_list`. If None, class indices will be used.
 
-    multi_class : {'ovr', 'multinomial', None}, optional, default=None
-        Strategy for handling multiclass classification:
-        - 'ovr': One-vs-Rest, plotting binary problems for each class.
-        - 'multinomial' or None: Multinomial plot for the entire probability distribution.
-
     class_index : int, optional, default=1
         Index of the class of interest for multiclass classification. Ignored for
-        binary classification. Related to `multi_class` parameter. Not Implemented.
+        binary classification. Not Implemented.
 
     to_plot_class_index : int, list-like, optional, default=1
         Specific classes to plot. If a given class does not exist, it will be ignored.

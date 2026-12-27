@@ -56,6 +56,7 @@ from typing import Any, ClassVar, Dict, Generator, List, Optional, Tuple  # noqa
 from .._base import DocumentReader
 from .._schema import SectionType, SourceType
 from ._html import HTMLPageOptions, _html_chunks, _load_beautifulsoup
+from ._text import _is_charset
 
 logger = logging.getLogger(__name__)
 
@@ -510,9 +511,10 @@ class WebReader(HTMLPageOptions, DocumentReader):
                 break
             chunks_raw.append(chunk)
 
-        html = b"".join(chunks_raw).decode(
-            response.encoding or "utf-8", errors="replace"
-        )
+        # A server can send any name; one that is no charset counts as none.
+        named = response.encoding
+        codec = named if _is_charset(named) else "utf-8"
+        html = b"".join(chunks_raw).decode(codec, errors="replace")
 
         logger.info("WebReader: fetched %s (%d bytes).", url, total_bytes)
 

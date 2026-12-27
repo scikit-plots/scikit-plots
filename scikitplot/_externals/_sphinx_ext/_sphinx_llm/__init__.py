@@ -161,6 +161,9 @@ def _inject_llms_discovery_links(app, pagename, templatename, context, doctree):
 def setup(app):
     """Register the preserved NVIDIA core through downstream semantic layers."""
 
+    from .._extension_setup import (  # ruff: ignore[import-outside-top-level]
+        watch_settings,
+    )
     from .adapters.sphinx import (  # ruff: ignore[import-outside-top-level]
         CanonicalMarkdownBuilder,
         register_semantic_support,
@@ -184,6 +187,8 @@ def setup(app):
     if app.tags.has("sphinx_llm_markdown"):
         app.setup_extension("sphinx_markdown_builder")
         app.add_builder(CanonicalMarkdownBuilder)
+
+    watch_settings(app)
 
     # NVIDIA-compatible baseline configuration.
     app.add_config_value("llms_txt_enabled", True, "")

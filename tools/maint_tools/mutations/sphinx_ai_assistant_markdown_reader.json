@@ -22,8 +22,8 @@
     {
       "label": "inline code is not escaped",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "'<code class=\"ai-md-inline-code\">' + _escapeHtml(codes[+n])",
-      "new": "'<code class=\"ai-md-inline-code\">' + codes[+n]"
+      "old": "'<code class=\"ai-md-inline-code\" dir=\"ltr\">' + _escapeHtml(codes[+n])",
+      "new": "'<code class=\"ai-md-inline-code\" dir=\"ltr\">' + codes[+n]"
     },
     {
       "label": "null bytes stay",

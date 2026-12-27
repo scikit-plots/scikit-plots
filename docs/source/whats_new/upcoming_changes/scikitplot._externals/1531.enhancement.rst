@@ -1,0 +1,6 @@
+- The bundled Sphinx extensions tell a setting in ``conf.py`` that no extension
+  knows. A misspelled or removed setting, such as ``ai_assistant_panl_title``,
+  did nothing before, and the build said nothing. Now it warns once and gives
+  the nearest name. ``suppress_warnings = ["scikitplot.unknown_setting"]``
+  switches the warning off. A site that builds with ``-W`` stops until the
+  wrong line is gone.
