@@ -52,7 +52,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 // It is always noon: "5 minutes ago" is on another day just after midnight.
 const noon = new Date(2026, 11, 25, 12).getTime();
 class Noon extends Date { constructor(...a) { super(...(a.length ? a : [noon])); } static now() { return noon; } }
-function visit({answer = 'here', service = true, kept = [], at = 'learn-ai/topics/topic-sea-turtle/index.html', stored = {}, answers = true} = {}) {
+function visit({answer = 'here', service = true, kept = [], at = 'learn-ai/topics/topic-sea-turtle/index.html', stored = {}, answers = true, only = null} = {}) {
   const page = new Page(input.html), {document} = page, network = {answer, asked: 0}, went = [], asked = [], heard = {};
   const location = new URL('https://learn.example/en/latest/' + at);
   location.assign = url => went.push(url);
@@ -65,6 +65,7 @@ function visit({answer = 'here', service = true, kept = [], at = 'learn-ai/topic
     AI_LEARN_TEXT_GENERATION_API: {chatEndpoint: () => network.service}, AI_LEARN_ANSWERS: answers ? {ask: question => asked.push(question)} : undefined,
     AI_LEARN_DRAFTS: {across: async (site, sort) => { network.wanted = [site, sort]; if (kept === null) throw new Error('blocked'); return kept.map(row => ({...row})); }}};
   network.service = service ? 'https://ai.example/v1/chat/completions' : '';
+  if (only) { delete window.AI_LEARN_TEXT_GENERATION_API; Object.assign(window, only); }  // A page without the scripts that write.
   const ctx = {window, document, location, URL, Intl, Date: Noon, WeakMap, Map, Set, setTimeout, clearTimeout, console, sessionStorage: stored === null
     ? new Proxy({}, {get() { throw new Error('blocked'); }}) : {getItem: name => stored[name] ?? null, setItem(name, value) { stored[name] = value; }, removeItem(name) { delete stored[name]; }}};
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(`${process.argv[2]}/explore.js`, 'utf8'), ctx);
@@ -306,6 +307,27 @@ def test_the_answer_about_a_film_opens_on_the_topic_that_it_belongs_to():
     out = tell("const box = visit(); await box.ask('owl in flight', 'search'); await box.press('Research this question'); return [box.titles()[0], box.went];")
     assert out[0] == "An owl in flight"
     assert out[1][0].endswith("topic-barn-owl/index.html#ask=owl%20in%20flight")
+
+
+@pytest.mark.parametrize(
+    ("only", "offered"),
+    [
+        ("{AI_LEARN_ENDPOINT_CONFIG: {base: 'https://ai.example'}}", True),
+        ("{AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: feature => feature === 'chat' ? 'https://ai.example/v1/chat/completions' : ''}}", True),
+        ("{AI_ASSISTANT_CONFIG: {panelApiModels: [{id: 'a', endpoint: 'https://ai.example/v1/chat/completions'}]}}", True),
+        ("{AI_LEARN_ENDPOINT_CONFIG: {}}", False),
+        ("{AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => ''}, AI_ASSISTANT_CONFIG: {panelApiModels: []}}", False),
+        ("{}", False),
+    ],
+)
+def test_a_page_that_writes_nothing_still_offers_research(only, offered):
+    """A list and the start page do not load the scripts that write. The page of the record does."""
+    hidden, went, stored = tell(f"""
+      const box = visit({{only: {only}, answers: false, at: 'learn-ai/topics/index.html'}}), hidden = box.one('[data-explore-mode]').hidden;
+      await box.ask('barn owl', 'research'); return [hidden, box.went, box.stored];
+    """)
+    assert hidden is not offered and len(went) == offered
+    assert not offered or ("topic-barn-owl" in went[0] and went[0].endswith("#ask=barn%20owl") and stored == {"learn-ask:v1": "barn owl"})
 
 
 def test_without_a_service_there_is_only_the_search():

@@ -1,0 +1,98 @@
+{
+  "package": "_externals",
+  "with": ["logging"],
+  "test_paths": ["_sphinx_ext/tests/test__extension_setup.py"],
+  "pytest_args": ["-x", "-q"],
+  "mutations": [
+    {
+      "label": "the accepted root does not start the watch",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "    setattr(app, ROOT_ATTRIBUTE, root)\n    watch_settings(app)\n",
+      "new": "    setattr(app, ROOT_ATTRIBUTE, root)\n"
+    },
+    {
+      "label": "each extension looks again",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "    setattr(app, WATCH_ATTRIBUTE, True)\n",
+      "new": ""
+    },
+    {
+      "label": "told only after the extensions read their settings",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "_tell_unknown_settings, priority=100)",
+      "new": "_tell_unknown_settings, priority=900)"
+    },
+    {
+      "label": "the setting of an extension that is not loaded is told",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "name in registered or owners[prefix] not in loaded",
+      "new": "name in registered"
+    },
+    {
+      "label": "a registered setting is told",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "not prefix or name in registered or owners",
+      "new": "not prefix or owners"
+    },
+    {
+      "label": "the shortest beginning decides whose setting it is",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "max(begins, key=len, default=\"\")",
+      "new": "min(begins, key=len, default=\"\")"
+    },
+    {
+      "label": "the common beginning counts for the nearest name",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "get_close_matches(name[len(prefix) :], rests, n=1)",
+      "new": "[near[len(prefix) :] for near in get_close_matches(name, [prefix + rest for rest in rests], n=1)]"
+    },
+    {
+      "label": "an imported module is told",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "(callable(value) or isinstance(value, ModuleType))",
+      "new": "callable(value)"
+    },
+    {
+      "label": "a function or a class is told",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "(callable(value) or isinstance(value, ModuleType))",
+      "new": "isinstance(value, ModuleType)"
+    },
+    {
+      "label": "the names of conf.py are not read",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "getattr(config, \"_raw_config\", {})",
+      "new": "{}"
+    },
+    {
+      "label": "the warning has no type to switch it off",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "            type=\"scikitplot\",\n            subtype=\"unknown_setting\",\n",
+      "new": ""
+    },
+    {
+      "label": "a beginning is missing in the list",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "    \"_sphinx_youtube_gallery\": (\"youtube_catalog_\",),\n",
+      "new": ""
+    },
+    {
+      "label": "the assistant does not look",
+      "file": "_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        watch_settings(app)\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "the assistant needs the shared file",
+      "file": "_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    except ImportError:\n        # This folder was copied",
+      "new": "    except KeyError:\n        # This folder was copied"
+    },
+    {
+      "label": "the template renderer does not look",
+      "file": "_sphinx_ext/_sphinx_jinja_render/_extension.py",
+      "old": "    watch_settings(app)\n",
+      "new": ""
+    }
+  ]
+}

@@ -392,6 +392,7 @@ from ._utils._document_generation import (
     build_document_prompt,
     build_document_response,
     extract_text_completion,
+    finish_reason_of,
     parse_document_generation_request,
 )
 from ._utils._generation_catalog import (
@@ -3836,6 +3837,7 @@ app.add_middleware(
         "X-AI-Artifact-Receipt",
         "X-AI-Artifact-SHA256",
         "X-AI-Answered-By",
+        "Retry-After",
     ],
     allow_credentials=False,
 )
@@ -6874,7 +6876,12 @@ async def document_generation_create(request: Request) -> Response:
             raise DocumentGenerationError("UPSTREAM_RESPONSE_INVALID") from exc
         content = extract_text_completion(payload)
         return JSONResponse(
-            content=build_document_response(parsed, content, selected_model=requested),
+            content=build_document_response(
+                parsed,
+                content,
+                selected_model=requested,
+                finish_reason=finish_reason_of(payload),
+            ),
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
     except DocumentGenerationError as exc:

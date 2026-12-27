@@ -29,14 +29,14 @@
   {
    "label": "the switch keeps the choice that was not stored",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "Object.assign(state,read(site,rows)); apply(site,state);",
-   "new": "state[id]=wanted; apply(site,state);"
+   "old": "          refresh();\n",
+   "new": "          state[id]=wanted;apply(site,state);\n"
   },
   {
    "label": "the switch goes back, but the page does not",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "Object.assign(state,read(site,rows)); apply(site,state);",
-   "new": "Object.assign(state,read(site,rows)); input.checked=state[id];"
+   "old": "apply(site,state,before);",
+   "new": "for (const input of rows) input.checked=state[input.getAttribute(toggleAttr)];"
   },
   {
    "label": "a switch that went back is confirmed",
@@ -65,50 +65,50 @@
   {
    "label": "a bookmark that was not stored is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if(!keep(bookmarkKey,String(saved))){say(NOT_KEPT,true);return;}",
-   "new": "if(!keep(bookmarkKey,String(saved)))say(NOT_KEPT,true);"
+   "old": "{if(!marks.keep('bookmark',subject.id,String(!saved())))say(NOT_KEPT,true);}",
+   "new": "{const on=!saved();if(!marks.keep('bookmark',subject.id,String(on))){bookmark.textContent=on?'Bookmarked':'Bookmark';say(NOT_KEPT,true);}}"
   },
   {
    "label": "a refused bookmark is not explained",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if(!keep(bookmarkKey,String(saved))){say(NOT_KEPT,true);return;}",
-   "new": "if(!keep(bookmarkKey,String(saved)))return;"
+   "old": "{if(!marks.keep('bookmark',subject.id,String(!saved())))say(NOT_KEPT,true);}",
+   "new": "{marks.keep('bookmark',subject.id,String(!saved()));}"
   },
   {
    "label": "an older refusal of a bookmark stays",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "bookmark.textContent=saved?'Bookmarked':'Bookmark';say('');",
-   "new": "bookmark.textContent=saved?'Bookmarked':'Bookmark';"
+   "old": "bookmark.textContent=on?'Bookmarked':'Bookmark';say('');};",
+   "new": "bookmark.textContent=on?'Bookmarked':'Bookmark';};"
   },
   {
    "label": "a reading status that was not stored is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "reading.value=status;say(NOT_KEPT,true);return;",
-   "new": "say(NOT_KEPT,true);return;"
+   "old": "{show();say(NOT_KEPT,true);}",
+   "new": "{say(NOT_KEPT,true);}"
   },
   {
    "label": "a reading status goes back to the first one instead of the stored one",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "let status=reading.value;",
-   "new": "let status='Unread';"
+   "old": "{show();say(NOT_KEPT,true);}",
+   "new": "{reading.value=known[0];say(NOT_KEPT,true);}"
   },
   {
    "label": "an older refusal of a reading status stays",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "status=reading.value;say('');",
-   "new": "status=reading.value;"
+   "old": "reading.value=known.includes(status)?status:known[0];say('');",
+   "new": "reading.value=known.includes(status)?status:known[0];"
   },
   {
    "label": "a status in a list that was not stored is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "select.value=getState(record).reading;say(NOT_KEPT,true);return;",
-   "new": "say(NOT_KEPT,true);return;"
+   "old": "select.value=getState(record).reading;say(NOT_KEPT,true);",
+   "new": "say(NOT_KEPT,true);"
   },
   {
    "label": "a refused bookmark in a list is not explained",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "String(!getState(record).bookmark))){say(NOT_KEPT,true);return;}",
-   "new": "String(!getState(record).bookmark)))return;"
+   "old": "value==='true')))say(NOT_KEPT,true);",
+   "new": "value==='true')))return;"
   },
   {
    "label": "a list that cannot be read is counted",

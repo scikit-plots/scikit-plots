@@ -26,6 +26,81 @@ Stats
 
 Examples relevant to the :py:mod:`~scikitplot.stats` module.
 
+.. _stats-model-comparison:
+
+Model comparison
+----------------------------------------------------------------------
+
+One model has a slightly better score than another. Is it better, or was it
+luck with these test samples? Three tests answer this. All of them use that
+every model predicts the same samples:
+
+.. list-table::
+   :header-rows: 1
+
+   * - You compare
+     - You have
+     - Use
+   * - the accuracy of 2 models
+     - labels
+     - :py:func:`~.mcnemar_test`
+   * - the accuracy of 3 or more models
+     - labels
+     - :py:func:`~.cochran_q_test`
+   * - the ROC AUC of 2 models
+     - scores, 2 classes
+     - :py:func:`~.delong_test`
+
+A small ``pvalue`` says that luck alone rarely gives such a difference. Three
+models on 228 samples, as an example:
+
+.. code-block:: python
+
+   from sklearn.datasets import load_breast_cancer
+   from sklearn.linear_model import LogisticRegression
+   from sklearn.model_selection import train_test_split
+   from sklearn.naive_bayes import GaussianNB
+   from sklearn.pipeline import make_pipeline
+   from sklearn.preprocessing import StandardScaler
+   from sklearn.tree import DecisionTreeClassifier
+
+   from scikitplot.stats import cochran_q_test, delong_test, mcnemar_test
+
+   X, y = load_breast_cancer(return_X_y=True)
+   X_train, X_test, y_train, y_test = train_test_split(
+       X, y, test_size=0.4, random_state=0, stratify=y
+   )
+   logistic = make_pipeline(StandardScaler(), LogisticRegression()).fit(X_train, y_train)
+   bayes = GaussianNB().fit(X_train, y_train)
+   tree = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X_train, y_train)
+
+   # Accuracy: 0.965, 0.934 and 0.921. First ask about all models at once.
+   labels = [model.predict(X_test) for model in (logistic, bayes, tree)]
+   cochran_q_test(y_test, *labels).pvalue  # 0.037: at least one differs
+
+   # Then each pair that you care about.
+   mcnemar_test(y_test, labels[0], labels[1]).pvalue  # 0.118: may be luck
+   result = mcnemar_test(y_test, labels[0], labels[2])
+   result.pvalue  # 0.013
+   result.table  # [[208, 12], [2, 6]]: 12 samples only logistic gets right, 2 only tree
+
+   # The scores say more than the labels: here the difference to bayes shows.
+   delong_test(
+       y_test, logistic.predict_proba(X_test)[:, 1], bayes.predict_proba(X_test)[:, 1]
+   ).pvalue  # 0.006
+
+The numbers are from scikit-learn 1.10; other versions train slightly different
+models.
+
+Three things to keep in mind:
+
+* **Use samples that no model has seen in training.** Otherwise the test
+  compares how well the models remember.
+* **A large p-value is not "the models are equal".** With few samples on which
+  they disagree, a real difference stays hidden.
+* **Many comparisons find something by luck.** For ``n`` pairs, a simple rule is
+  to multiply each p-value by ``n``.
+
 .. TODO: Describe Astrostatistics Tools
 .. TODO: Describe Tweedie Distribution
 

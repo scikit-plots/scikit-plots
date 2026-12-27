@@ -140,7 +140,7 @@
       const anchor = one(titleNode, '.headerlink');
       titleNode.replaceChildren(value);
       if (anchor) titleNode.append(anchor);
-      for (const link of all(document, '[data-toc-section]')) if (link.dataset.tocSection === id) link.textContent = value;
+      for (const link of all(document, '[data-toc-section]')) if (link.dataset.tocSection === id) (one(link, 'bdi') || link).textContent = value;
     }
     /** What a reader is told about the published text while a draft covers it, or again without one. */
     function published(covered = false) {

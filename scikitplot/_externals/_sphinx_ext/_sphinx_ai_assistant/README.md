@@ -141,7 +141,8 @@ the server-side proxy's secret store.
   address is missing in the allowed origins of the proxy
 - **Keyboard shortcut**: toggle the panel with a configurable chord
   (`ai_assistant_panel_shortcut`, default `Alt+Shift+A`; a modifier is
-  required, a bare key is rejected)
+  required, a bare key is rejected). Where a key types no Latin letter, as on a
+  Mac with Option or on a Cyrillic keyboard, its place on the keyboard counts
 - **From page to page**: an open panel is open on the next page of the same tab
   too, in its place and with its conversation (`ai_assistant_panel_stay_open`,
   default `True`; never on a phone, where it would cover the page)
@@ -562,7 +563,9 @@ extensions = [
 ```
 
 Keep the complete extension directory together, including `_static/`, proxy
-packages, and any files used by the deployment mode you enable.
+packages, and any files used by the deployment mode you enable. With the whole
+`_sphinx_ext/` of scikit-plots, the build also warns about a misspelled or removed
+setting; a copy of this directory alone does not.
 
 The original `sphinx-ai-assistant` project is credited in the source headers, but
 this adapted copy contains additional scikit-plots security, privacy, proxy,

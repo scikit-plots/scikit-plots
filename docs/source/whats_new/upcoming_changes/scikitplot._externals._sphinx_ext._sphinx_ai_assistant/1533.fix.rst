@@ -1,0 +1,3 @@
+- Arabic, Hebrew and Persian text in the AI assistant runs from right to left: the question field, the question, each
+  part of the answer, comments, the names of chats and the saved HTML file. Code and web addresses stay from left to
+  right.

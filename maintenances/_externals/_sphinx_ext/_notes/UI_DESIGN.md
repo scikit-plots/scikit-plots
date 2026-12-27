@@ -37,6 +37,10 @@ this way and never stands in it.
   drawn first and keeps the keyboard. Not below 768 px of width or 481 px of height: there it would cover the page.
 - **The reader chooses its place.** The head moves it, and so do the handle, the menu and the arrow keys. It never leaves the
   window, and a reload keeps its place.
+- **It steps aside for the keyboard.** When Tab comes to something that the panel covers, the panel goes to the other side, and
+  back with the keyboard. Scrolling does not help: side bars and the end of a page stay where they are. On a phone, in a window
+  that it fills, and where it is wider and higher than half the window, no side is free: Tab goes round in the panel, and
+  Escape closes it. **Chosen by the maintainer from a picture on 2026-12-27.**
 - **An answer can be checked.** A link to a page of the site opens that page in the same tab. A short address is completed from
   the page of the question; everything that would leave the site by a trick stays text.
 - **The question starts at the text.** *Ask about this* stands beside marked text, and the text goes with one question. It is
@@ -49,6 +53,9 @@ this way and never stands in it.
 - Text over the full width of the panel, without a bubble. The question keeps its bubble.
 - Markdown as in the [GitHub specification](https://github.github.com/gfm/): tables, nested lists,
   quotes. Inline code letter by letter.
+- Each block runs from its own first letter, `dir="auto"`: Arabic, Hebrew and Persian from right to left. A list, a quote and
+  a table go one way as a whole, so that numbers, bar and columns stand on one side. Code, formulas and addresses run from
+  left to right.
 - One row below it: the time, **Copy**, **Not helpful**, **Helpful** with the feedback menu, **More**.
 - To ask again has one place, at the question, beside its versions and **Edit**.
 - *More* holds the choice of a model for the next message, Listen, Share and Bookmark. It is built when it is opened and
@@ -62,6 +69,14 @@ this way and never stands in it.
 - Where the reader has nothing to decide, there is nothing to press. Without a connection, and while a
   service starts, the question waits and goes by itself (`_waitForService`, a minute). It is sent again
   without asking only when it did not arrive: an answer is never paid twice.
+- A studio of AI Learn says the same five reasons in the same words (`NO_ANSWER` in `generation-ui.js`; a test
+  compares them), below its button, and never a sentence of the browser. It does not wait by itself: the form
+  stays, and the reader presses again. The keyboard is then still at the button, and after a refused
+  publication at **Save as file**.
+- A refusal says first what the reader can do, and its button does that. One short sentence for the owner of the
+  site comes last.
+- A rating, a contribution and a withdrawal say the reason in the words of the service (`_refusalText`). "Not known"
+  is only for a request without one. A button never takes a refusal for a yes.
 
 ### Code and files
 
@@ -169,6 +184,8 @@ asks for something else.
 - A switch, a reading status and a bookmark show what the next page will find. What the browser did not store goes back,
   and the line right below the control says so, with the red edge of a problem. A choice of a switch that was stored is
   confirmed there with the name of the prompt or the skill, never with its identifier.
+- Another tab can change them, and so can the page that the reader comes back from. Every place that shows one follows at once, and a line
+  that is no longer true goes. A press changes what the reader pressed, and nothing that was chosen elsewhere.
 - "off" is grey and "on" has the color of the theme. It is no red: most prompts are off for a new reader, and nothing is wrong.
 - A count, or that a list is empty, is said only when it was read. Without storage or without scripts the page says that instead.
 

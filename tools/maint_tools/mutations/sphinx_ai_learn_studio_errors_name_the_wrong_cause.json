@@ -1,0 +1,327 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_no_answer_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_studio_status_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__document_generation.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext"
+  ],
+  "mutations": [
+    {
+      "label": "the browser is quoted again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (error && error.name === 'TypeError' && options.explain !== false) throw",
+      "new": "if (false) throw"
+    },
+    {
+      "label": "a question that nobody reads is explained too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "&& options.explain !== false) throw await noAnswer",
+      "new": "&& true) throw await noAnswer"
+    },
+    {
+      "label": "any error counts as no answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "error.name === 'TypeError' && options",
+      "new": "true && options"
+    },
+    {
+      "label": "the reader hears of a broken line while the service is off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (await serviceAnswers(look, 'cors', ended)) code",
+      "new": "if (true) code"
+    },
+    {
+      "label": "a service that answers is called off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (await serviceAnswers(look, 'cors', ended)) code",
+      "new": "if (false) code"
+    },
+    {
+      "label": "offline is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "navigator.onLine === false && !isLoopback(url.hostname)",
+      "new": "false"
+    },
+    {
+      "label": "a service on this computer needs a connection",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "navigator.onLine === false && !isLoopback(url.hostname)",
+      "new": "navigator.onLine === false"
+    },
+    {
+      "label": "the owner is blamed for a service that is off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "else if (!await serviceAnswers(look, 'no-cors', ended)) code",
+      "new": "else if (false) code"
+    },
+    {
+      "label": "a site that is not allowed is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "else if (!await serviceAnswers(look, 'no-cors', ended)) code",
+      "new": "else if (true) code"
+    },
+    {
+      "label": "a page from the disk is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "window.location.protocol === 'file:'",
+      "new": "false"
+    },
+    {
+      "label": "the site is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": ".replace('{site}', window.location.host)",
+      "new": ""
+    },
+    {
+      "label": "the look goes to the address of the request",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "look = base === address ? address : base + '/'",
+      "new": "look = address"
+    },
+    {
+      "label": "a service behind an address of its own is not found",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "look = base === address ? address : base + '/'",
+      "new": "look = base + '/'"
+    },
+    {
+      "label": "a silent service is waited for",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "timer = window.setTimeout(end, 4000);",
+      "new": "timer = 0;"
+    },
+    {
+      "label": "who stops waits for the look",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (ended) { if (ended.aborted) end(); ended.addEventListener('abort', end); }",
+      "new": ""
+    },
+    {
+      "label": "the second look goes on after a stop",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (ended.aborted) end(); ended.addEventListener",
+      "new": "ended.addEventListener"
+    },
+    {
+      "label": "who stops is told of a failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (ended && ended.aborted) return new DOMException('Stopped', 'AbortError');",
+      "new": ""
+    },
+    {
+      "label": "what was known stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    capabilityCache.delete(base);\n    if (await",
+      "new": "    if (await"
+    },
+    {
+      "label": "the head hears nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    window.dispatchEvent(new CustomEvent('ai-learn-no-answer'));\n",
+      "new": ""
+    },
+    {
+      "label": "it is not a TypeError any more, so a job is given up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "Object.assign(new TypeError(NO_ANSWER",
+      "new": "Object.assign(new Error(NO_ANSWER"
+    },
+    {
+      "label": "the reason has no code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "{code:code, cause:error}",
+      "new": "{cause:error}"
+    },
+    {
+      "label": "the first error is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "{code:code, cause:error}",
+      "new": "{code:code}"
+    },
+    {
+      "label": "the keyboard is taken from the reader",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "(here === document.body || (here.closest && here.closest('[hidden]')))",
+      "new": "true"
+    },
+    {
+      "label": "the keyboard is not given back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "button.focus({preventScroll:true});",
+      "new": ";"
+    },
+    {
+      "label": "the keyboard is lost after a try",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "(here === document.body || (here.closest && here.closest('[hidden]')))",
+      "new": "(here.closest && here.closest('[hidden]'))"
+    },
+    {
+      "label": "the keyboard is lost after Cancel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "(here === document.body || (here.closest && here.closest('[hidden]')))",
+      "new": "here === document.body"
+    },
+    {
+      "label": "the head misses the end of the connection",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
+      "new": "['online', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener"
+    },
+    {
+      "label": "the head misses a request without an answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
+      "new": "['online', 'offline'].forEach(function (name) { window.addEventListener"
+    },
+    {
+      "label": "the head misses the return of the connection",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
+      "new": "['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener"
+    },
+    {
+      "label": "offline, the head believes what it knew",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": ", fresh: navigator.onLine === false}",
+      "new": "}"
+    },
+    {
+      "label": "the head does not say that the reader is offline",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "reachable === false && place === 'Online' && navigator.onLine === false",
+      "new": "false"
+    },
+    {
+      "label": "the head blames the connection for a service on this computer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "reachable === false && place === 'Online' && navigator.onLine === false",
+      "new": "reachable === false && navigator.onLine === false"
+    },
+    {
+      "label": "a cut document is called ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "cut: body.finish_reason === 'length'}",
+      "new": "cut: false}"
+    },
+    {
+      "label": "every document is called cut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "cut: body.finish_reason === 'length'}",
+      "new": "cut: true}"
+    },
+    {
+      "label": "any other reason counts as cut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "cut: body.finish_reason === 'length'}",
+      "new": "cut: Boolean(body.finish_reason)}"
+    },
+    {
+      "label": "tomorrow nobody knows that it was cut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "{...entry, file, cut, model:",
+      "new": "{...entry, file, model:"
+    },
+    {
+      "label": "the list does not say that it was cut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "[row.cut, 'Its end is missing: the model reached its length limit.']",
+      "new": "[false, '']"
+    },
+    {
+      "label": "a cut document does not say what helps",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "cut ? 'Ask for less, or choose another model.' : ''",
+      "new": "''"
+    },
+    {
+      "label": "the keyboard stays at a closed way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (here && blocked()) save",
+      "new": "if (false) save"
+    },
+    {
+      "label": "the keyboard jumps to the file without a refusal",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "if (here && blocked()) save",
+      "new": "if (here) save"
+    },
+    {
+      "label": "the keyboard is taken from another place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "const here = Boolean(send) && document.activeElement === send;",
+      "new": "const here = true;"
+    },
+    {
+      "label": "a new record loses the keyboard after a publication",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "ui()?.keepKeyboard?.(one(root,'[data-record-publish]'));",
+      "new": ""
+    },
+    {
+      "label": "a section loses the keyboard after a try",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "generationUi()?.keepKeyboard?.(runButton);",
+      "new": ""
+    },
+    {
+      "label": "a section loses the keyboard after a publication",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "generationUi()?.keepKeyboard?.(publishButtons[0]);",
+      "new": ""
+    },
+    {
+      "label": "the service does not tell the reason",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                finish_reason=finish_reason_of(payload),\n",
+      "new": ""
+    },
+    {
+      "label": "only one name of the limit is known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_document_generation.py",
+      "old": "frozenset({\"length\", \"max_tokens\", \"max_output_tokens\", \"model_length\"})",
+      "new": "frozenset({\"length\"})"
+    },
+    {
+      "label": "a name in capitals is not known",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_document_generation.py",
+      "old": "reason = reason.lower() if isinstance(reason, str) else \"\"",
+      "new": "reason = reason if isinstance(reason, str) else \"\""
+    },
+    {
+      "label": "a foreign word reaches the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_document_generation.py",
+      "old": "return \"stop\" if reason == \"stop\" else None",
+      "new": "return reason or None"
+    },
+    {
+      "label": "a complete document is unknown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_document_generation.py",
+      "old": "return \"stop\" if reason == \"stop\" else None",
+      "new": "return None"
+    },
+    {
+      "label": "a model that only thought is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_document_generation.py",
+      "old": "if finish_reason_of(payload) == \"length\"\n",
+      "new": "if False\n"
+    },
+    {
+      "label": "a model that wrote nothing is said to have thought",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_document_generation.py",
+      "old": "if finish_reason_of(payload) == \"length\"\n",
+      "new": "if True\n"
+    }
+  ]
+}

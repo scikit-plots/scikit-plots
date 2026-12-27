@@ -36,15 +36,37 @@
 
   // A browser can refuse to store, or be full. Then a choice is gone on the next page, and nothing says that it was kept.
   const NOT_KEPT='This browser does not store settings, so the choice was not kept.';
-  /** Store a value. True only when it is there afterwards. */
-  const keep=(name,value)=>{ try { localStorage.setItem(name,value); return localStorage.getItem(name)===value; } catch { return false; } };
+  /** Who shows something that is stored: the beginning of its name, and how to show it again. */
+  const followers=[];
+  const follow=(begins,show)=>{ followers.push({begins,show}); };
+  /** Tell them that a value has changed. Without a name another tab has cleared everything. */
+  const tell=name=>{ for (const {begins,show} of followers) if (name===null||name.startsWith(begins)) show(); };
+  window.addEventListener('storage',event=>tell(event.key));
+  const write=(name,value)=>{ try { if (value===null) localStorage.removeItem(name); else localStorage.setItem(name,value); return localStorage.getItem(name)===value; } catch { return false; } };
+  /** Store a value, or take it away with null. True only when it is so afterwards; then everything on this page that shows it is told. */
+  const keep=(name,value)=>{ const kept=write(name,value); if (kept) tell(name); return kept; };
   /** Whether it can be known what is stored. A browser that is full still tells. */
   const readable=()=>{ try { localStorage.getItem(''); return true; } catch { return false; } };
+  /**
+   * The marks of a reader on one site: what is a bookmark (`bookmark`, `answer`) and how far it was read (`reading`).
+   * Whoever shows a mark reads, keeps and follows it here, so it is right after a press, in another tab, and after going back.
+   */
+  const marksOf=site=>{
+    const prefix='learn-user:v1:'+site+':', name=(type,id)=>prefix+type+':'+id;
+    return {
+      prefix,name,
+      read:(type,id)=>{ try { return localStorage.getItem(name(type,id)); } catch { return null; } },
+      keep:(type,id,value)=>keep(name(type,id),value),
+      follow:(type,id,show)=>follow(name(type,id),show)
+    };
+  };
+  window.AI_LEARN_MARKS={open:marksOf};
   /** A place for words below an element. It is there from the beginning, so that a screen reader reads out what comes into it. */
   const below=node=>{
     const said=text('p',''); said.className='learn-said'; said.setAttribute('role','status'); node.after(said);
-    return (words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); };
+    return sayIn(said);
   };
+  const sayIn=said=>(words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); };
 
   // Reusable Topic Prompts and Skills share one bounded preference mechanism.
   // Preferences are browser-local presentation state; they never mutate canonical JSON.
@@ -61,22 +83,26 @@
     function defaults(rows) {
       return Object.fromEntries(rows.map(input=>[input.getAttribute(toggleAttr),input.dataset.default==='true']));
     }
-    function read(site,rows) {
-      const fallback=defaults(rows);
+    /** Every choice that is stored, also those that this page does not show. */
+    function stored(site) {
       try {
-        const raw=localStorage.getItem(key(site));
-        if (!raw || raw.length>10000) return fallback;
-        const parsed=JSON.parse(raw);
-        if (!parsed || typeof parsed!=='object' || Array.isArray(parsed)) return fallback;
-        for (const id of Object.keys(fallback)) if (typeof parsed[id]==='boolean') fallback[id]=parsed[id];
+        const raw=localStorage.getItem(key(site)), parsed=raw&&raw.length<=10000?JSON.parse(raw):null;
+        if (parsed && typeof parsed==='object' && !Array.isArray(parsed)) return Object.fromEntries(Object.entries(parsed).filter(([,on])=>typeof on==='boolean'));
       } catch {}
-      return fallback;
+      return {};
     }
-    function apply(site,state) {
+    function read(site,rows) {
+      const state=defaults(rows), choices=stored(site);
+      for (const id of Object.keys(state)) if (typeof choices[id]==='boolean') state[id]=choices[id];
+      return state;
+    }
+    /** Show the choices. A part of the page that a link opened stays open when its own switch did not change. */
+    function apply(site,state,before={}) {
       const rows=sites.get(site)||[];
       for (const input of rows) input.checked=state[input.getAttribute(toggleAttr)]!==false;
       all(document,'[data-learn-page]').filter(page=>page.dataset.site===site).forEach(page=>{
         for (const [id,enabled] of Object.entries(state)) {
+          if (enabled===before[id]) continue;
           // The part of the page and its line in the contents. Until now the server's choice stood there.
           const parts=[all(page,'.learn-section').find(item=>item.dataset.section===id)?.closest('section')];
           for (const link of all(document,'[data-toc-section]')) if (link.dataset.tocSection===id) parts.push(link.closest('li'));
@@ -85,14 +111,19 @@
       });
     }
     for (const [site,rows] of sites) {
-      const state=read(site,rows); apply(site,state);
+      const state=read(site,rows), lines=new Map(); apply(site,state);
+      /** Show what the next page will find. What was said about a switch goes when the switch has changed. */
+      const refresh=()=>{
+        const before={...state}; Object.assign(state,read(site,rows)); apply(site,state,before);
+        for (const [input,say] of lines) { const id=input.getAttribute(toggleAttr); if (state[id]!==before[id]) say(''); }
+      };
+      follow(key(site),refresh);
       for (const input of rows) {
-        const say=below(input.closest('.learn-switch').parentElement);
+        const say=below(input.closest('.learn-switch').parentElement); lines.set(input,say);
         input.addEventListener('change',()=>{
           const id=input.getAttribute(toggleAttr), wanted=input.checked;
-          keep(key(site),JSON.stringify({...state,[id]:wanted}));
-          // Show what the next page will find, whatever became of the choice.
-          Object.assign(state,read(site,rows)); apply(site,state);
+          keep(key(site),JSON.stringify({...stored(site),...read(site,rows),[id]:wanted}));
+          refresh();
           if(state[id]===wanted)say('\u201c'+input.dataset.title+'\u201d is '+(wanted?'shown':'hidden')+' on topic pages.');
           else say(NOT_KEPT,true);
         });
@@ -118,8 +149,7 @@
     // Section bodies are now owned by the provenance-aware AI draft controller.
     const prefix='learn-page:v1:'+data.site_id+':'+subject.id+':'+data.revision+':';
     const bookmark=one(page,'[data-bookmark]'), reading=one(page,'[data-reading]');
-    const userPrefix='learn-user:v1:'+data.site_id+':';
-    const bookmarkKey=userPrefix+'bookmark:'+subject.id, readingKey=userPrefix+'reading:'+subject.id;
+    const marks=marksOf(data.site_id);
     function migratePreference(stableKey, legacyKey) {
       try {
         if(localStorage.getItem(stableKey)!==null)return;
@@ -127,24 +157,20 @@
         if(legacy!==null)localStorage.setItem(stableKey,legacy);
       } catch {}
     }
-    migratePreference(bookmarkKey,prefix+'bookmark');
-    migratePreference(readingKey,prefix+'reading');
-    try {if(bookmark){const saved=localStorage.getItem(bookmarkKey)==='true';bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}if(reading){const saved=localStorage.getItem(readingKey);if([...reading.options].some(o=>o.value===saved))reading.value=saved;}}catch{}
+    migratePreference(marks.name('bookmark',subject.id),prefix+'bookmark');
+    migratePreference(marks.name('reading',subject.id),prefix+'reading');
     const belowRow=control=>below(control.closest('.learn-overview-action-group').lastElementChild);
     if(bookmark){
-      const say=belowRow(bookmark);
-      bookmark.addEventListener('click',()=>{
-        const saved=bookmark.getAttribute('aria-pressed')!=='true';
-        if(!keep(bookmarkKey,String(saved))){say(NOT_KEPT,true);return;}
-        bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';say('');
-      });
+      const say=belowRow(bookmark), saved=()=>marks.read('bookmark',subject.id)==='true';
+      const show=()=>{const on=saved();bookmark.setAttribute('aria-pressed',String(on));bookmark.textContent=on?'Bookmarked':'Bookmark';say('');};
+      marks.follow('bookmark',subject.id,show);show();
+      bookmark.addEventListener('click',()=>{if(!marks.keep('bookmark',subject.id,String(!saved())))say(NOT_KEPT,true);});
     }
     if(reading){
-      const say=belowRow(reading); let status=reading.value;
-      reading.addEventListener('change',()=>{
-        if(!keep(readingKey,reading.value)){reading.value=status;say(NOT_KEPT,true);return;}
-        status=reading.value;say('');
-      });
+      const say=belowRow(reading), known=[...reading.options].map(option=>option.value);
+      const show=()=>{const status=marks.read('reading',subject.id);reading.value=known.includes(status)?status:known[0];say('');};
+      marks.follow('reading',subject.id,show);show();
+      reading.addEventListener('change',()=>{if(!marks.keep('reading',subject.id,reading.value)){show();say(NOT_KEPT,true);}});
     }
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
     /** A link to a part of the page shows it, also when it is closed, hidden or switched off. */
@@ -172,10 +198,10 @@
   all(document,'[data-user-library]').forEach(library=>{
     const dataNode=one(library,'.learn-user-library-data');
     let data; try {data=JSON.parse(dataNode.textContent);} catch {return;}
-    const prefix='learn-user:v1:'+data.site_id+':';
-    const status=one(library,'[data-library-status]');
+    const marks=marksOf(data.site_id), {prefix,name:key}=marks;
+    // The count is written after every change. So what a press changed has a place of its own, or nobody could read it.
+    const status=one(library,'[data-library-status]'), said=sayIn(one(library,'[data-library-said]')), undo=one(library,'[data-library-undo]');
     const readingValues=['Unread','Want to Read','Currently Reading','Completed'];
-    const key=(type,id)=>prefix+type+':'+id;
     const gridKey=prefix+'library-grid-columns';
     const grid=one(library,'.learn-library-grid');
     const gridControl=one(library,'[data-library-grid-control]');
@@ -208,10 +234,7 @@
       } catch {}
     }
     data.records.forEach(migrate);
-    const getState=record=>{
-      try {return {bookmark:localStorage.getItem(key('bookmark',record.id))==='true',reading:localStorage.getItem(key('reading',record.id))||'Unread'};}
-      catch {return {bookmark:false,reading:'Unread'};}
-    };
+    const getState=record=>({bookmark:marks.read('bookmark',record.id)==='true',reading:marks.read('reading',record.id)||'Unread'});
     /** The answers that the reader marked (answer.js): they are no record of the site. */
     function markedAnswers() {
       const rows=[], begins=prefix+'answer:';
@@ -223,18 +246,34 @@
       } catch {}
       return rows;
     }
+    /** The last change made here: the mark, its new value, and how to take it back. */
+    let last=null;
+    /** Keep a mark, say what became of it, and offer the way back. False, and nothing said, when the browser did not keep it. */
+    function change(name,value,words) {
+      const older=last;let before;try {before=localStorage.getItem(name);} catch {return false;}
+      last={name,value,takeBack:()=>change(name,before,words)};
+      if(!keep(name,value)){last=older;return false;}
+      said(words(value));undo.hidden=false;return true;
+    }
+    // Undo stays, so the keyboard stays on it, and takes itself back too. The second press of a double click is none.
+    undo?.addEventListener('click',event=>{if(!(event.detail>1)&&!last.takeBack())said(NOT_KEPT,true);});
+    /** A title as a part of a sentence. One that is a sentence itself, such as a question, stands in quotation marks. */
+    const named=(title,quoted=/[.!?]$/.test(title))=>quoted?'\u201c'+title+'\u201d':title;
+    const bookmarked=(title,on)=>title+(on?' is in your bookmarks.':' is no longer in your bookmarks.');
     function makeAnswer(row) {
       const article=document.createElement('article');article.className='learn-library-item';
       const title=safeLink(row.title,row.href);title.className='learn-library-title';
       const meta=text('p','Answer'+(row.about?' · '+row.about:''));meta.className='learn-meta';
       const actions=document.createElement('div'), remove=text('button','Remove bookmark');actions.className='learn-actions';remove.type='button';remove.setAttribute('aria-pressed','true');
-      remove.addEventListener('click',()=>{try{localStorage.removeItem(row.name);render();}catch{status.textContent=NOT_KEPT;}});
-      actions.append(remove);article.append(title,meta,actions);return article;
+      actions.append(remove);article.append(title,meta,actions);
+      const say=below(actions);
+      remove.addEventListener('click',()=>{if(!change(row.name,null,value=>bookmarked(named(row.title,true),value!==null)))say(NOT_KEPT,true);});
+      return article;
     }
     function makeItem(record) {
       const state=getState(record), article=document.createElement('article');article.className='learn-library-item';
-      const title=safeLink(record.title,record.href);title.className='learn-library-title';article.append(title);
-      if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';article.append(summary);}
+      const title=safeLink(record.title,record.href);title.className='learn-library-title';title.dir='auto';article.append(title);
+      if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';summary.dir='auto';article.append(summary);}
       const meta=text('p',[record.kind,...record.domains.map(tag=>'#'+tag)].join(' · '));meta.className='learn-meta';article.append(meta);
       const actions=document.createElement('div');actions.className='learn-actions';
       const label=text('label','Reading '), select=document.createElement('select');select.setAttribute('aria-label','Reading status for '+record.title);
@@ -242,18 +281,19 @@
       const bookmark=text('button',state.bookmark?'Remove bookmark':'Bookmark');bookmark.type='button';bookmark.setAttribute('aria-pressed',String(state.bookmark));actions.append(bookmark);article.append(actions);
       const say=below(actions);
       select.addEventListener('change',()=>{
-        if(!keep(key('reading',record.id),select.value)){select.value=getState(record).reading;say(NOT_KEPT,true);return;}
-        status.textContent='Reading status updated.';render();
+        const words=value=>named(record.title)+' is now '+(readingValues.indexOf(value)>0?'in '+value:'Unread')+'.';
+        if(!change(key('reading',record.id),select.value,words)){select.value=getState(record).reading;say(NOT_KEPT,true);}
       });
       bookmark.addEventListener('click',()=>{
-        if(!keep(key('bookmark',record.id),String(!getState(record).bookmark))){say(NOT_KEPT,true);return;}
-        status.textContent='Bookmark updated.';render();
+        if(!change(key('bookmark',record.id),String(!getState(record).bookmark),value=>bookmarked(named(record.title),value==='true')))say(NOT_KEPT,true);
       });
       return article;
     }
     function render() {
       // The page begins without a count and without the words for an empty list: only what was read may say so.
       if(!readable()){status.textContent='This browser does not store settings, so nothing can be kept here.';return;}
+      // Another tab has changed the same mark: the words are no longer true, and Undo would take back what was done there.
+      if(last&&localStorage.getItem(last.name)!==last.value){last=null;said('');undo.hidden=true;}
       if(data.mode==='collections'){
         for(const counter of all(library,'[data-collection-count-for]')){
           const name=counter.dataset.collectionCountFor;
@@ -276,10 +316,8 @@
       visible.forEach(record=>host.append(makeItem(record)));empty.hidden=matches.length>0;more.drawn(visible.length,matches.length);
       status.textContent=matches.length+' record'+(matches.length===1?'':'s')+' in '+data.collection_name+'.';
     }
-    window.addEventListener('storage',event=>{
-      if(event.key===gridKey)applyGridColumns();
-      if(event.key?.startsWith(prefix))render();
-    });
+    follow(gridKey,()=>applyGridColumns());
+    follow(prefix,render);
     render();
   });
 

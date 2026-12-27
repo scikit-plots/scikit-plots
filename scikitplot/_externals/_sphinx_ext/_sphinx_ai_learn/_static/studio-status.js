@@ -50,6 +50,7 @@
     var host = hostOf(endpoint);
     var place = isLoopback(host) ? 'Local' : 'Online';
     var where = isLoopback(host) ? 'the AI service on this computer (' + host + ')' : host;
+    if (reachable === false && place === 'Online' && navigator.onLine === false) return describe('off', 'Unreachable', 'You are offline, so there is no way to ' + where + '.');
     if (reachable === false) return describe('off', 'Unreachable', 'No answer from ' + where + '. It may be starting, offline, or not open to this site.');
     if (reachable !== true) return describe('pending', 'Checking', 'Contacting ' + where + '.');
     return describe('ready', place, 'Connected to ' + where + '.');
@@ -163,7 +164,7 @@
     var target = ui() ? ui().publicationEndpoint() : '';
     if (!target) return Promise.resolve(describePublication('offline'));
     return ui().fetchJson(target, {headers: {'Accept': 'application/json'}}, {
-      label: 'Publication status', timeoutMs: 12000, maxBytes: 64 * 1024
+      label: 'Publication status', timeoutMs: 12000, maxBytes: 64 * 1024, explain: false
     }).then(function (packet) {
       return packet.response.ok ? describePublication('answered', packet.body) : describePublication('unreachable');
     }).catch(function () { return describePublication('unreachable'); });
@@ -250,7 +251,7 @@
       render();
       if (!facts.endpoint || !ui()) return Promise.resolve(list._aiLearnGeneration);
       if (facts.own) { facts.reachable = true; render(); return Promise.resolve(list._aiLearnGeneration); }
-      var known = ui().discoverCapabilities(facts.endpoint, {label: 'Studio status'}).then(function (packet) {
+      var known = ui().discoverCapabilities(facts.endpoint, {label: 'Studio status', fresh: navigator.onLine === false}).then(function (packet) {
         if (current !== serial) return;
         facts.reachable = true;
         facts.entry = ui().catalogEntry(packet.body, media ? feature : 'text');
@@ -286,13 +287,14 @@
     connect();
     if (facts.waiting) waitTimer = window.setTimeout(function () { if (!endpointApi()) refresh(); }, AUTHORITY_WAIT_MS);
     window.addEventListener('ai-assistant-model-api-ready', connect);
-    window.addEventListener('online', refresh);
+    // 'ai-learn-no-answer': a request of this page got none (generation-ui.js).
+    ['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener(name, refresh); });
     if (ui() && typeof ui().onPageDispose === 'function') {
       ui().onPageDispose(function () {
         serial += 1;
         window.clearTimeout(waitTimer);
         window.removeEventListener('ai-assistant-model-api-ready', connect);
-        window.removeEventListener('online', refresh);
+        ['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.removeEventListener(name, refresh); });
         unsubscribe.splice(0).forEach(function (stop) { try { stop(); } catch (_) {} });
       });
     }

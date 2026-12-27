@@ -708,6 +708,30 @@ class TestAggregateOverNtilesExtended(unittest.TestCase):
         max_row = agg[agg["ntile"] == 10]
         self.assertTrue((max_row["gain_opt"] == 1.0).all())
 
+    def test_gain_ref_is_the_share_of_the_rows_so_far(self):
+        """A random choice finds as large a share as the rows it takes."""
+        for n in (25, 200):
+            with self.subTest(n=n):
+                X, y = _make_binary_data(n)
+                mp = ModelPlotPy(
+                    feature_data=[X],
+                    label_data=[y],
+                    dataset_labels=["train"],
+                    models=[_make_fitted_lr(X, y)],
+                    model_labels=["lr"],
+                    ntiles=10,
+                )
+                agg = mp.aggregate_over_ntiles()
+                rows = agg[agg["ntile"] > 0]
+                np.testing.assert_allclose(
+                    rows["gain_ref"].to_numpy(float),
+                    (rows["cumtot"] / rows["tottot"]).to_numpy(float),
+                )
+                self.assertTrue((agg.loc[agg["ntile"] == 0, "gain_ref"] == 0).all())
+                self.assertTrue((agg.loc[agg["ntile"] == 10, "gain_ref"] == 1).all())
+                if n == 200:  # groups of one size keep their exact values
+                    self.assertEqual(rows["gain_ref"].tolist(), (rows["ntile"] / 10).tolist())
+
 
 ##############################################################################
 # plotting_scope — auto-inference unfixed dimension branches

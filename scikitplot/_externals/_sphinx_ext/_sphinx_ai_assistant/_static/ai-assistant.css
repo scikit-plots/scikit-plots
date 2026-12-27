@@ -3779,7 +3779,9 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     opacity:       0 !important;
     transform:     translateX(1.2rem) scaleX(0) !important;   /* slides right + crushes to zero */
     pointer-events: none;
+    visibility:    hidden;                                   /* nor the keyboard, once it is gone */
     transition:
+        visibility 0.30s,
         max-width  0.30s cubic-bezier(0.4, 0, 1, 0.45),
         opacity    0.22s cubic-bezier(0.4, 0, 1, 0.45),
         transform  0.30s cubic-bezier(0.4, 0, 1, 0.45);
@@ -4452,6 +4454,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     min-width: 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+    unicode-bidi: plaintext;    /* each line for itself, as in the field where it was written */
 }
 .ai-assistant-panel-user-turn-question[data-collapsed="true"] {
     display: -webkit-box;
@@ -4845,7 +4848,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 /* Lists */
 .ai-assistant-panel-bubble--assistant .ai-md-ul,
 .ai-assistant-panel-bubble--assistant .ai-md-ol {
-    margin: 0.35em 0 0.55em 1.2em;
+    margin: 0.35em 0 0.55em;
+    margin-inline-start: 1.2em;
     padding: 0;
 }
 .ai-assistant-panel-bubble--assistant .ai-md-ul li,
@@ -4864,7 +4868,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     list-style: none;
 }
 .ai-assistant-panel-bubble--assistant .ai-md-task > input {
-    margin: 0 0.4em 0 -1.2em;
+    margin: 0;
+    margin-inline: -1.2em 0.4em;
     vertical-align: -0.1em;
 }
 .ai-assistant-panel-bubble--assistant .ai-md-task > input + .ai-md-p {
@@ -4909,7 +4914,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 /* Quotes */
 .ai-assistant-panel-bubble--assistant .ai-md-quote {
     margin: 0.4em 0 0.65em;
-    padding: 0.1rem 0 0.1rem 0.75rem;
+    padding: 0.1rem 0;
+    padding-inline-start: 0.75rem;
     border: 0;
     border-inline-start: 3px solid var(--pst-color-border, var(--color-foreground-border, #c9ccd1));
     background: transparent;
@@ -20801,6 +20807,45 @@ button.ai-md-artifact-download-label:focus-visible,
     .ai-assistant-panel-attachment-preview-menu-btn svg { width: 1.1rem; height: 1.1rem; }
 }
 
+
+/* ── Room for a mouse ───────────────────────────────────────────────────────
+   A control is never smaller than 24 x 24px (WCAG 2.2, 2.5.8). These look smaller,
+   so the area around each one belongs to it too. The next block gives a finger more. */
+:where(
+    .ai-assistant-panel-mover,
+    .ai-assistant-panel-chat-privacy-more,
+    .ai-assistant-panel-bubble-action,
+    .ai-md-code-toolbar > button,
+    .ai-assistant-panel-attachment-remove,
+    .ai-assistant-panel-ep-card-detail-toggle,
+    .ai-assistant-panel-ep-delete-btn,
+    .ai-assistant-panel-ep-ext-pill,
+    .ai-assistant-panel-ep-snippet-mode,
+    .ai-assistant-panel-thinking-toggle,
+    .ai-assistant-panel-model-remove-btn,
+    .ai-assistant-panel-filter-clear,
+    .ai-assistant-panel-feedback-edit-btn,
+    .ai-assistant-panel-own-key-row > a,
+    .ai-assistant-mic-popup-toggle,
+    .ai-assistant-mic-perm-settings-legacy-toggle,
+    .ai-assistant-panel [role="dialog"] summary,
+    .ai-assistant-panel label:has(> input[type="checkbox"])
+) {
+    position: relative;
+    isolation: isolate;
+    &::after {
+        content: "";
+        position: absolute;
+        z-index: -1;                      /* behind a check box or a link in it */
+        inset: min(0px, (100% - 24px) / 2);
+    }
+}
+/* Beside the edge of the panel: the button for the menu keeps its own 24px. */
+.ai-assistant-panel-mover::after { inset-inline: -7px -3px; }
+/* These clip what is outside them. */
+.ai-assistant-panel-subbar-right > button,
+.ai-assistant-mic-perm-settings-copy { min-height: 24px; }
+a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url) { padding-block: 4px; margin-block: -4px; }
 
 /* ── Room for a finger ──────────────────────────────────────────────────────
    The small buttons keep their look. On a touch screen the area around each one

@@ -70,10 +70,10 @@ ok(idle.result === false && idle.button === 0, 'nothing to stop: nothing changes
 // ── The menu and its boundary ────────────────────────────────────────────
 const rect = (left, top, width, height) =>
   ({ left, top, width, height, right: left + width, bottom: top + height });
-function maxHeight(options) {
+function maxHeight(listHeight, call) {
   const box = r => ({ getBoundingClientRect: () => r });
   const document = {
-    getElementById: id => id === 'ai-assistant-panel-body' ? box(rect(900, 100, 360, 160)) : null,
+    getElementById: id => id === 'ai-assistant-panel-body' ? box(rect(900, 100, 360, listHeight)) : null,
     querySelector: sel => sel === '.ai-assistant-panel' ? box(rect(900, 0, 360, 800)) : null,
   };
   const popup = {
@@ -81,13 +81,16 @@ function maxHeight(options) {
     closest: () => box(rect(1000, 200, 60, 24)),
     getBoundingClientRect: () => rect(0, 0, 200, Math.min(400, parseFloat(popup.style.maxHeight) || 400)),
   };
-  new Function('document', 'window', 'popup', 'options',
-    extract('_positionAnchoredPopupWithinPanelBody') + '\n_positionAnchoredPopupWithinPanelBody(popup, options);'
-  )(document, { innerWidth: 1280, innerHeight: 800 }, popup, { wrapperSelector: '.x', ...options });
+  new Function('document', 'window', 'popup',
+    extract('_positionAnchoredPopupWithinPanelBody') + '\n' + extract('_positionBubbleMoreMenuWithinPanelBody') + '\n' + call
+  )(document, { innerWidth: 1280, innerHeight: 800 }, popup);
   return parseFloat(popup.style.maxHeight);
 }
-ok(maxHeight({}) < 160, 'a menu stays inside the conversation by default');
-ok(maxHeight({ boundarySelector: '.ai-assistant-panel' }) > 700, 'the answer menu may use the whole panel');
+const anyMenu = "_positionAnchoredPopupWithinPanelBody(popup, { wrapperSelector: '.x' });";
+const answerMenu = '_positionBubbleMoreMenuWithinPanelBody(popup);';
+ok(maxHeight(160, anyMenu) === 144, 'a menu stays inside the conversation');
+ok(maxHeight(160, answerMenu) === 144, 'the menu More, too, however low the conversation is');
+ok(maxHeight(552, answerMenu) === 536, 'and it uses the whole height of a tall one');
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

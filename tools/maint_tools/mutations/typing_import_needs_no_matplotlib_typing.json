@@ -1,0 +1,17 @@
+{
+ "package": "_typing",
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "_typing: the unused import is back",
+   "file": "_typing.py",
+   "old": "import matplotlib as mpl\nimport numpy as np\n",
+   "new": "import matplotlib as mpl\nimport matplotlib.typing as mpt\nimport numpy as np\n"
+  }
+ ]
+}

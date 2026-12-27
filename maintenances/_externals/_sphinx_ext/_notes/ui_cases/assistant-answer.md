@@ -1001,7 +1001,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.share-keeps-the-rating-private</code> (edge) Share below an answer does not give the private rating and comment along</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-gives-the-private-rating-along.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1019,6 +1019,8 @@ On learn the second press comes too late to be sent; the same code runs there.
 14. Press the menuitem **Share this answer**
 15. → the clipboard holds `Q: What is an axis?`
 16. → the clipboard holds something, and `My boss will not like it` is not in it
+17. → the clipboard holds something, and `Rating:` is not in it
+18. → the clipboard holds something, and `Model:` is not in it
 
 </details>
 
@@ -1046,7 +1048,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.more-with-models-in-reach</code> (edge) With the list of models open, every entry of More can be pressed</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-more-menu-reaches-behind-the-input-area.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1056,10 +1058,17 @@ On learn the second press comes too late to be sent; the same code runs there.
 6. Wait 2 s
 7. Press the button **More actions**
 8. Wait 0.4 s
-9. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
-10. Press the menuitem **Change model for the next message**
-11. Wait 0.5 s
-12. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+9. → the menuitem **Change model for the next message** is inside the window and nothing covers it
+10. Press the key `End`
+11. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+12. Press the menuitem **Change model for the next message**
+13. Wait 0.5 s
+14. Turn the wheel over `.ai-assistant-panel-bubble-action-more-menu` by 2000 px (less than 0: up)
+15. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+16. Press the key `Home`
+17. → the menuitem **Change model for the next message** is inside the window and nothing covers it
+18. Press the key `End`
+19. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
 
 </details>
 
@@ -1179,6 +1188,29 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 </details>
 
+<details><summary><code>answer.right-to-left</code> (edge) An Arabic answer runs from right to left, its code and its addresses do not</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+Every text was laid out from left to right (until 27 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:arabic`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → `.ai-assistant-panel-bubble--assistant .ai-md-h:dir(rtl)` is visible
+8. → `.ai-assistant-panel-bubble--assistant .ai-md-p:dir(rtl)` is visible
+9. → there are 4 of `.ai-assistant-panel-bubble--assistant li:dir(rtl)`
+10. → `.ai-assistant-panel-bubble--assistant .ai-md-quote:dir(rtl)` is visible
+11. → `.ai-assistant-panel-bubble--assistant td:dir(rtl)` is visible
+12. → there are 0 of `.ai-assistant-panel-bubble--assistant :is(code, pre, .ai-md-file-sheet, .ai-md-p > a):dir(rtl)`
+13. → `.ai-assistant-panel-bubble--assistant .ai-md-p:last-of-type:dir(ltr)` is visible
+14. → `.ai-assistant-panel-user-turn-question:dir(ltr)` is visible
+
+</details>
+
 <details><summary><code>answer.breaks-off</code> (failure) An answer that breaks off says so and can go on</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -1221,6 +1253,44 @@ On learn the second press comes too late to be sent; the same code runs there.
 17. Wait 3 s
 18. → `.ai-assistant-panel-answer-end` is not visible
 19. → `.ai-assistant-panel-bubble--assistant` says `Run it with`
+
+</details>
+
+<details><summary><code>answer.too-long-is-edited</code> (failure) A question that is too long for the service: the reader learns that, and can shorten it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `413`
+5. Type into the textbox **Your question**: `What is an axis?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `This is too long for the AI service. Shorten it,`
+9. → the button **Try again** is not visible
+10. Press the button **Edit question**
+11. Wait 0.5 s
+12. → the keyboard is in `.ai-assistant-panel-question-edit`
+
+</details>
+
+<details><summary><code>answer.refused-offers-another-model</code> (failure) A service that refuses the question: the reader is told what helps, before the owner of the site is</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `403`
+5. Type into the textbox **Your question**: `What is an axis?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `Choose another model, or try again later. Site owner:`
+9. → the button **Try again** is not visible
+10. Press the button **Change model**
+11. Wait 0.5 s
+12. → the menuitem **demo/short…** is visible
 
 </details>
 

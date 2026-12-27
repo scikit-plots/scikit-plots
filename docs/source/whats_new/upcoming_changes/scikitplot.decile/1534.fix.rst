@@ -1,0 +1,10 @@
+- The random choice that a decile table compares a model with now follows the
+  size of each group. :func:`~scikitplot.decile.kds.decile_table`
+  (``cnt_resp_rndm``) and :func:`~scikitplot.seaborn.decileplot`
+  (``cnt_resp_rndm_true``) had the same value for every group, so the lift of a
+  single decile was wrong when the rows cannot be divided by the number of
+  deciles: twice too high with 5 rows, and more with unequal ``weights``.
+  The cumulative lift was right. ``gain_ref`` in the table of ``ModelPlotPy``
+  follows the size of the groups too. With groups of one size nothing changes.
+  With ``weights``, the perfect model that ``decileplot`` draws no longer lies
+  above what is possible or misses positives.

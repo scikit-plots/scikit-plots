@@ -41,7 +41,8 @@ SPECS = [
 def page(revision="r1"):
     """The part of a topic page that holds its sections, written by the real templates."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
-    html = ['<nav><a data-toc-section="summary">Summary</a></nav><div class="learn-page" data-learn-page>']
+    listed = [{"id": spec["id"], "title": spec["title"], "anchor": spec["id"], "level": 2} for spec in SPECS]
+    html = [env.get_template("learn/toc.html").render(learn_sections=listed, learn_subject=SUBJECT), '<div class="learn-page" data-learn-page>']
     for spec, content in zip(SPECS, SUBJECT["sections"]):
         body = content["body"]
         context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#"}
@@ -189,7 +190,7 @@ def test_an_edit_is_kept_and_nothing_closes_it_by_accident():
     out = run("""
       const t = await tab(); await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', EDIT); t.type('summary', '[name=body]', 'My own words'); t.type('summary', '[name=title]', 'In short');
       await t.press('summary', OPEN); const stays = [t.message(), t.find('summary', '[data-ai-edit]').hidden, t.find('summary', '[name=body]').value]; await t.press('summary', SAVE);
-      const heading = [t.page.words('section h2'), t.page.words('[data-toc-section=summary]')], later = await tab(); return {stays, heading, shown: later.shown('summary'), entries: drafts().length};
+      const heading = [t.page.words('section h2'), t.page.words('[data-toc-section=summary] bdi')], later = await tab(); return {stays, heading, shown: later.shown('summary'), entries: drafts().length};
     """)
     assert out["stays"] == ["Save or cancel your edit first.", False, "My own words"]
     assert out["heading"] == ["In short #", "In short"]
@@ -454,3 +455,25 @@ def test_the_box_names_the_place_where_this_site_publishes(capability, says, can
     # After a failure the service is asked again: it may know the reason now.
     assert out["again"] == out["asks"] + bool(capability and can)
     assert out["question"].startswith(says if known else "Send this reviewed draft to the AI service" if can else "")
+
+
+def test_a_reader_with_a_keyboard_stays_at_the_button_when_it_fails():
+    """A button that is switched off while it works loses the keyboard, and the reader began again at the top of the page."""
+    out = run("""
+      const t = await tab(), {document} = t, at = part => document.activeElement === t.find('summary', part), lose = () => { document.activeElement = document.body; };
+      const SEND = '[data-section-ai-publish]', SAVE_FILE = '[data-publication-save]';
+      let publishes = {contract: 'learn.publication-capability.v2', site_id: 's', enabled: true, mode: 'github', ready: true, repository: 'lab/owls'}; where = () => reply(publishes);
+      await t.press('summary', OPEN); service = async () => { lose(); throw new TypeError('Failed to fetch'); };
+      await t.press('summary', RUN); const failed = [t.says('summary'), at(RUN)];
+      service = async () => { t.find('summary', '[data-section-ai-instructions]').focus(); return reply({}, 503); };
+      await t.press('summary', RUN); const elsewhere = at('[data-section-ai-instructions]');
+      service = async () => { lose(); return answer('A text.'); }; await t.press('summary', RUN); const made = at(RUN);
+      service = async () => { lose(); throw new TypeError('Failed to fetch'); }; await t.press('summary', SEND); const lost = at(SEND);
+      // GitHub refuses: that way is closed, so the keyboard goes to the other one.
+      service = async () => { lose(); publishes = {...publishes, ready: false, reason: 'destination-refused'}; return reply({detail: 'GitHub answered 403'}, 502); };
+      await t.press('summary', SEND); const refused = [t.find('summary', SEND).disabled, at(SAVE_FILE)];
+      return {failed, elsewhere, made, lost, refused};
+    """)
+    assert out == {
+        "failed": ["Unable to generate this section: The connection broke before an answer came. Your request may have arrived.", True],
+        "elsewhere": True, "made": True, "lost": True, "refused": [True, True]}

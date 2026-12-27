@@ -70,6 +70,11 @@ base URL with credentials, a query or a fragment, a `/v1/...` route, a
 credential-named key, an endpoint with another runtime, and the endpoint
 runtime together with the AI Assistant extension (one authority per page).
 
+It asks the proxy when a page opens, so it is only on pages where AI can write
+and on the page of the models. A page loads the scripts of what stands on it
+and no other (`_scripts.py`). A list and the start page only name the service:
+with that they offer *Research*, and the page of the record asks.
+
 ### What a studio says about itself
 
 `_static/studio-status.js` fills the status chips in every studio's header from
@@ -87,6 +92,15 @@ that the next request is within its quota. "Unknown" never disables anything:
 the service decides when the reader tries. A test service is named before the
 reader starts and again beside each result, so a sample picture or a test tone is
 never taken for the real thing.
+
+When a request gets no answer, `runtimeFetch` in `_static/generation-ui.js` finds out why, because a browser
+has one bare error for all of it. It asks the service again, without what the reader sent, and names one of
+five reasons in the words of the AI Assistant: the connection broke, the reader is offline, the service does
+not answer, it does not allow this site, or the page is opened from disk. The chips are read again at the
+same moment, and when the connection goes or comes back. The form stays as it is.
+
+A document whose end is missing is kept, and the studio says so beside it, also after a reload. The service
+tells it with `finish_reason: "length"`. An older service does not, and then the studio cannot know it.
 
 ### A models and endpoints page
 
@@ -522,6 +536,9 @@ only selects directives and structural classes.
 - `topic.js` stores a reader's choice with `keep()`, which is true only when the value is there afterwards, and writes
   what became of it with `below()` into a line under the control (`.learn-said`). Use both for every new control that
   stores something: a browser can refuse to store, or be full. The switch takes the name it shows from `data-title`.
+- What is stored can change in another tab. `keep()` and the browser tell everybody who said `follow()`, so a control has one function
+  that shows what is stored, and never sets itself after a press. The marks of a reader (bookmark, answer, reading status) are read,
+  kept and followed through `marksOf(site)`; other scripts get it as `window.AI_LEARN_MARKS.open(site)`.
 - Every creation index uses `learn-index-actions` plus a page-specific hook such
   as `learn-topic-index-actions` or `learn-video-index-actions`. The shared class
   controls spacing only; the link deliberately keeps the native theme/Sphinx link
@@ -545,6 +562,10 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
   The kinds are those of `KINDS`, and `prompt`, `skill` and `library` (bookmarks and collections).
 - **A row** is written by `explorer-row.html` or `explorer-card.html`. The same template, empty, is what the browser
   fills for the other records; `test_the_browser_makes_the_rows_of_the_build` compares the two for every kind.
+- **A title, a summary, an author or a publisher** may be in another language than the site. A template that prints one gives it
+  an element of its own with `dir="auto"`, or `<bdi>` inside a line, so that its letters say where it starts; a test reads every
+  template for it. Where Sphinx writes a heading or a script writes a text, one rule of `topic.css` (`unicode-bidi:plaintext`)
+  names the element.
 - **The box** above the list is *Explore a topic* with the name of the list. What is found stands in the list: first
   the records that have what was typed, also a part of a word, in any order and place (title, summary, category,
   publisher, format, status, address of the source), then those whose texts are about it. Capital letters and accents

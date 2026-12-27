@@ -1,0 +1,48 @@
+{
+ "package": "seaborn",
+ "with": [
+  "_api",
+  "_compat",
+  "_docstrings",
+  "_globals",
+  "_testing",
+  "_utils",
+  "annoy",
+  "cexternals",
+  "environment_variables",
+  "exceptions",
+  "experimental",
+  "externals",
+  "impute",
+  "logging",
+  "utils"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider",
+  "-k",
+  "TestImport"
+ ],
+ "mutations": [
+  {
+   "label": "_decile: the unused import is back",
+   "file": "_decile.py",
+   "old": "import matplotlib.pyplot as plt\nimport numpy as np\n",
+   "new": "import matplotlib.pyplot as plt\nimport matplotlib.typing as mpt  # noqa: F401\nimport numpy as np\n"
+  },
+  {
+   "label": "_auc: the same import in another file of the module",
+   "file": "_auc.py",
+   "old": "import matplotlib.pyplot as plt\n",
+   "new": "import matplotlib.pyplot as plt\nimport matplotlib.typing as mpt  # noqa: F401\n"
+  },
+  {
+   "label": "_decile: a name taken from it, without a use",
+   "file": "_decile.py",
+   "old": "import matplotlib.pyplot as plt\nimport numpy as np\n",
+   "new": "import matplotlib.pyplot as plt\nfrom matplotlib.typing import ColorType  # noqa: F401\nimport numpy as np\n"
+  }
+ ]
+}

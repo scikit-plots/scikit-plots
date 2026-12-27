@@ -1,0 +1,118 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__text_detect.py",
+  "_readers/tests/test__html.py",
+  "_readers/tests/test__mhtml.py",
+  "_readers/tests/test__web.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "codecs of Python alone are charsets",
+   "file": "_readers/_text.py",
+   "old": "return info.name not in _PYTHON_CODECS and getattr(info, \"_is_text_encoding\", True)",
+   "new": "return getattr(info, \"_is_text_encoding\", True)"
+  },
+  {
+   "label": "codecs that are not for text are charsets",
+   "file": "_readers/_text.py",
+   "old": "return info.name not in _PYTHON_CODECS and getattr(info, \"_is_text_encoding\", True)",
+   "new": "return info.name not in _PYTHON_CODECS"
+  },
+  {
+   "label": "the name is compared as it was written",
+   "file": "_readers/_text.py",
+   "old": "return info.name not in",
+   "new": "return name not in"
+  },
+  {
+   "label": "a NUL in a name raises",
+   "file": "_readers/_text.py",
+   "old": "    except ValueError:  # a NUL in the name\n",
+   "new": "    except KeyError:\n"
+  },
+  {
+   "label": "idna is a charset",
+   "file": "_readers/_text.py",
+   "old": "        \"idna\",\n",
+   "new": ""
+  },
+  {
+   "label": "punycode is a charset",
+   "file": "_readers/_text.py",
+   "old": "        \"punycode\",\n",
+   "new": ""
+  },
+  {
+   "label": "undefined is a charset",
+   "file": "_readers/_text.py",
+   "old": "        \"undefined\",\n",
+   "new": ""
+  },
+  {
+   "label": "a page's <meta> name is not checked",
+   "file": "_readers/_html.py",
+   "old": "return name if _is_charset(name) else None",
+   "new": "return name if _is_codec(name) else None"
+  },
+  {
+   "label": "a container's name is not checked",
+   "file": "_readers/_html.py",
+   "old": "if _is_charset(declared) and",
+   "new": "if _is_codec(declared) and"
+  },
+  {
+   "label": "a server's name is not checked",
+   "file": "_readers/_web.py",
+   "old": "named if _is_charset(named) else \"utf-8\"",
+   "new": "named or \"utf-8\""
+  },
+  {
+   "label": "a server's charset is ignored",
+   "file": "_readers/_web.py",
+   "old": "named if _is_charset(named) else \"utf-8\"",
+   "new": "\"utf-8\""
+  },
+  {
+   "label": "no limit on Content-Type",
+   "file": "_readers/_mhtml.py",
+   "old": "if len(value) > _MAX_CONTENT_TYPE_CHARS and",
+   "new": "if False and"
+  },
+  {
+   "label": "the limit is one character short",
+   "file": "_readers/_mhtml.py",
+   "old": "len(value) > _MAX_CONTENT_TYPE_CHARS",
+   "new": "len(value) >= _MAX_CONTENT_TYPE_CHARS"
+  },
+  {
+   "label": "every long header is refused",
+   "file": "_readers/_mhtml.py",
+   "old": " and name.lower() == \"content-type\"",
+   "new": ""
+  },
+  {
+   "label": "the case of a header's name counts",
+   "file": "_readers/_mhtml.py",
+   "old": "name.lower() == \"content-type\"",
+   "new": "name == \"Content-Type\""
+  },
+  {
+   "label": "a refusal does not name the file",
+   "file": "_readers/_mhtml.py",
+   "old": "f\"MHTMLReader: {self.file_name}: {exc}.\") from exc\n        parts",
+   "new": "f\"{exc}.\") from exc\n        parts"
+  }
+ ]
+}

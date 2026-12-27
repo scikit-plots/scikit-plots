@@ -1,0 +1,5 @@
+- ``scikitplot.stats`` has three tests that say whether models really differ on
+  the same test samples: :func:`~scikitplot.stats.mcnemar_test` for the accuracy
+  of two models (exact, or chi-square), :func:`~scikitplot.stats.cochran_q_test`
+  for three or more, and :func:`~scikitplot.stats.delong_test` for two ROC AUCs.
+  Each returns the statistic, the p-value and the table or covariance behind it.

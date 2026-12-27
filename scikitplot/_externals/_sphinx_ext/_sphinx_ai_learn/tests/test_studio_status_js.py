@@ -43,7 +43,7 @@ const list = node({bubblesTo: root,
   parentElement: {querySelector: s => s === '[data-studio-status-line]' ? line : null},
   querySelector: s => { const m = /data-studio-(\w+)\]/.exec(s); return (m && chips[m[1]]) || null; }});
 const data = node({textContent: JSON.stringify({site_id: 's', revision: 'tree-0123456789abcdef', topics: [], sources: []})});
-const words = node(), box = node({querySelector: s => ({'[data-publication-target]': target, '[data-publication-recipe]': node(), '[data-publication-instruction]': node({querySelector: q => q === 'input' ? node() : words})})[s] || null});
+const save = node(), words = node(), box = node({querySelector: s => ({'[data-publication-target]': target, '[data-publication-send]': button, '[data-publication-save]': save, '[data-publication-recipe]': node(), '[data-publication-instruction]': node({querySelector: q => q === 'input' ? node() : words})})[s] || null});
 root.querySelector = s => ({'[data-studio-status]': list, '[data-record-publish]': button,
   '[data-publication-box]': box, '[data-record-publication-status]': pubStatus,
   '.learn-record-generation-data': data})[s] || null;
@@ -54,6 +54,7 @@ const endpointApi = {resolveEndpoint: f => scenario.base ? scenario.base + ({pub
 const modelApi = {getState: () => ({active: model ? {id: model, model} : null}), onChange: f => { models.push(f); return () => {}; }};
 const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.length; }, clearTimeout() {},
   addEventListener(n, f) { (windowListeners[n] = windowListeners[n] || []).push(f); }, removeEventListener() {}, dispatchEvent() {},
+  tell: name => (windowListeners[name] || []).forEach(f => f({type: name})),
   location: {href: 'https://site.example/', origin: 'https://site.example'},
   confirm: text => { confirms.push(text); return scenario.confirm !== false; }};
 if (!scenario.late) { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi; }
@@ -65,18 +66,20 @@ for (const [name, value] of Object.entries({getItem: key => store[key] ?? null, 
 const fetchFake = (url, init) => {
   const method = (init && init.method) || 'GET';
   requests.push(method + ' ' + url);
+  if (method === 'POST') doc.activeElement = doc.body;  // The button is off by now, and a browser takes the keyboard from it.
   const key = url.endsWith('/v1/learn') ? (method === 'POST' ? 'post' : 'learn') : 'caps';
   const answer = scenario[key];
   if (answer === undefined || answer === 'offline') return Promise.reject(new TypeError('Failed to fetch'));
   return Promise.resolve(new Response(JSON.stringify(answer.body), {status: answer.status || 200, headers: {'Content-Type': 'application/json'}}));
 };
+for (const one of [button, save]) one.focus = () => { doc.activeElement = one; };
 class Event_ { constructor(type, init) { this.type = type; this.bubbles = !!(init && init.bubbles); } }
 let drafts = null;
-const doc = {querySelectorAll: s => s === '[data-studio-status]' ? [list] : (s === '[data-record-generation]' && scenario.record ? [root] : []),
+const doc = {body: {}, querySelectorAll: s => s === '[data-studio-status]' ? [list] : (s === '[data-record-generation]' && scenario.record ? [root] : []),
   querySelector: () => null, addEventListener() {}, removeEventListener() {}, createElement: () => node({append() {}, focus() {}})};
 const ctx = {window, document: doc, console, URL, URLSearchParams, Map, Set, Promise, Date, JSON, Object, Array, String, Number, Boolean,
   RegExp, Error, AbortController, TextDecoder, TextEncoder, Response, Headers, Blob, setTimeout, clearTimeout, fetch: fetchFake,
-  CustomEvent: Event_, localStorage: store, location: {search: ''}, navigator: {}};
+  CustomEvent: Event_, localStorage: store, location: {search: ''}, navigator: {onLine: true}};
 ctx.globalThis = ctx; window.localStorage = store;
 vm.createContext(ctx);
 const load = name => vm.runInContext(fs.readFileSync(dir + '/' + name, 'utf8'), ctx);
@@ -97,8 +100,11 @@ const snap = () => Object.assign({line: line.textContent, button: button.disable
     await settle(); out.late = snap();
   }
   if (scenario.nextModel !== undefined) { model = scenario.nextModel; const n = requests.length; models.forEach(f => f({})); out.changed = snap(); out.extra = requests.length - n; }
-  if (scenario.click) { const done = button.fire('click'); if (scenario.learnAfter) scenario.learn = scenario.learnAfter; await done; await settle(); out.clicked = snap(); out.pubStatus = pubStatus.textContent; }
+  if (scenario.click) { doc.activeElement = button; const done = button.fire('click'); if (scenario.learnAfter) scenario.learn = scenario.learnAfter; await done; await settle(); out.clicked = snap(); out.pubStatus = pubStatus.textContent; }
+  for (const [name, change] of scenario.then || []) { Object.assign(scenario, change); ctx.navigator.onLine = name !== 'offline';
+    const n = requests.length; window.tell(name); await settle(); out[name] = {...snap(), asked: requests.slice(n)}; }
   if (drafts) out.drafts = drafts.rows().map(row => [row.title, row.state, row.message]);
+  out.keyboard = doc.activeElement === button ? 'publish' : doc.activeElement === save ? 'save' : 'elsewhere';
   out.requests = requests; out.confirms = confirms;
   process.stdout.write(JSON.stringify(out));
 })().catch(e => { console.error(e); process.exit(1); });
@@ -405,6 +411,7 @@ def test_a_refused_publication_is_not_offered_again():
               learnAfter=learn(ready=False, reason="destination-refused"))
     assert out["settled"]["button"] is False
     assert "403" in out["pubStatus"]
+    assert out["keyboard"] == "save"  # the way that is still open
     assert out["drafts"] == [["T", "draft", ""]]
     assert out["clicked"]["button"] is True
     assert "refused this site's publishing key for owner/site" in out["clicked"]["target"]
@@ -412,10 +419,55 @@ def test_a_refused_publication_is_not_offered_again():
 
 
 @needs_node
+def test_a_page_that_opens_takes_the_keyboard_from_nobody():
+    out = run(base=BASE, caps=caps(), learn=OFF, record=True)
+    assert (out["settled"]["button"], out["keyboard"]) == (True, "elsewhere")
+
+
+@needs_node
+def test_a_lost_publication_says_so_and_can_be_tried_again():
+    out = run(base=BASE, caps=caps(), learn=learn(), post="offline", record=True, click=True)
+    assert out["pubStatus"] == ("Publication failed; this draft is still local. "
+                                "The connection broke before an answer came. Your request may have arrived.")
+    assert (out["clicked"]["button"], out["keyboard"]) == (False, "publish")
+
+
+@needs_node
 def test_declining_the_question_sends_nothing():
     out = run(base=BASE, caps=caps(), learn=learn(), record=True, click=True, confirm=False)
     assert len(out["confirms"]) == 1
     assert not [r for r in out["requests"] if r.startswith("POST")]
+
+
+@needs_node
+def test_the_head_notices_that_the_connection_is_gone_and_that_it_is_back():
+    """What was known half a minute ago is not true any more."""
+    gone, back = {"caps": "offline", "learn": "offline"}, {"caps": caps(), "learn": learn()}
+    out = run(base=BASE, caps=caps(), learn=learn(), then=[["offline", gone], ["online", back]])
+    assert out["settled"]["generation"] == ["Ready", "ready"]
+    assert out["offline"]["mode"] == ["Unreachable", "off"]
+    assert out["offline"]["generation"] == ["Unavailable", "off"] and out["offline"]["can"] is False
+    assert out["offline"]["line"] == "You are offline, so there is no way to proxy.example."
+    assert out["online"]["generation"] == ["Ready", "ready"] and out["online"]["can"] is True
+
+
+@needs_node
+def test_a_service_on_this_computer_works_without_a_connection():
+    local = "http://127.0.0.1:8000"
+    out = run(base=local, caps=caps(), learn=learn(), then=[["offline", {}]])
+    assert out["offline"]["mode"] == ["Local", "ready"]
+    assert out["offline"]["generation"] == ["Ready", "ready"]
+    # When it is off, that is not because of the connection.
+    out = run(base=local, caps=caps(), learn=learn(), then=[["offline", {"caps": "offline"}]])
+    assert "No answer from the AI service on this computer" in out["offline"]["line"]
+
+
+@needs_node
+def test_the_head_asks_again_after_a_request_without_an_answer():
+    out = run(base=BASE, caps=caps(), learn=learn(), then=[["ai-learn-no-answer", {"learn": "offline"}]])
+    # The shared answer of the service is still good here: generation-ui.js forgets it when it is not.
+    assert out["ai-learn-no-answer"]["asked"] == [f"GET {BASE}/v1/learn"]
+    assert out["ai-learn-no-answer"]["publication"] == ["Unknown", "pending"]
 
 
 # --- the pages ------------------------------------------------------------------

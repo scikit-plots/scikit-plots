@@ -1790,7 +1790,7 @@ The public Space exposes one compact generation route per output modality:
 | Image | ``POST /v1/image`` | ``/v1/artifacts/provider-output`` |
 | Video | ``POST /v1/video`` | jobs under ``/v1/video/{generation_id}`` |
 | Audio | ``POST /v1/audio`` | jobs under ``/v1/audio/{generation_id}`` |
-| Document | ``POST /v1/document`` | chat-backed |
+| Document | ``POST /v1/document`` | chat-backed; ``finish_reason`` is ``length`` when the end is missing, ``stop`` when it is whole, else ``null`` |
 | AI Learn reviewed publication | ``GET/POST /v1/learn`` | explicit reviewed workflow dispatch |
 
 ``GET /v1/learn`` exposes only the calling site's non-secret policy (see

@@ -52,6 +52,14 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
 
 from . import _parallel
+from ._archive import (
+    MAX_FILES,
+    Held,
+    open_source,
+    read_archive,
+    read_source,
+    source_size,
+)
 from ._shapes import _bound_names, shape_tokens, states_a_claim, vacuity
 from ._shapes import _digest as _shape_digest
 from ._syntax import (
@@ -163,10 +171,10 @@ _CONTEXT_CACHE = 256
 _LINES_CACHE = 64
 
 
-def _commands_of(path: Path) -> dict[str, int]:
+def _commands_of(path: Path | Held) -> dict[str, int]:
     """Return the commands *path* defines; none when it cannot be read (it is skipped later)."""
     try:
-        with open(path, encoding="utf-8", errors="replace") as stream:
+        with open_source(path) as stream:
             return _defined_commands(stream)
     except OSError:
         return {}
@@ -372,7 +380,7 @@ def _compact(chunk: dict[str, Any], keep_shapes: bool = False) -> tuple[Any, ...
 
 
 def _read_file(
-    path: str | Path,
+    path: Path | Held,
     label: str,
     settings: tuple[str, frozenset[str], int, int, bool],
 ) -> tuple[Any, ...]:
@@ -386,9 +394,8 @@ def _read_file(
     any of it is added, so a skipped file adds nothing.
     """
     dialect, commands, max_depth, max_bytes, keep_shapes = settings
-    path = Path(path)
     try:
-        size = path.stat().st_size
+        size = source_size(path)
     except OSError as exc:
         return ("skip", f"unreadable: {exc.strerror or exc}")
     if size > max_bytes:
@@ -411,8 +418,7 @@ def _read_file(
     records: list[tuple[Any, ...]] = []
     number = 0
     try:
-        with open(path, "rb") as stream:
-            data = stream.read()
+        data = read_source(path)
     except OSError as exc:
         return ("skip", f"unreadable: {exc.strerror or exc}")
     text, invalid = _decode(data)
@@ -531,7 +537,7 @@ def _reading_pool(workers: int, files: int) -> Iterator[Any]:
 
 
 def _learn(
-    files: list[tuple[Path, str]], pool: Any, workers: int
+    files: Sequence[tuple[Path | Held, str]], pool: Any, workers: int
 ) -> dict[str, tuple[str, int]]:
     """Return the commands *files* define: keyword to (label, line), first wins."""
     paths = [path for path, _label in files]
@@ -605,7 +611,8 @@ class LeanIndex:
     r"""
     Declarations of a Lean project, their audit flags and the names they use.
 
-    Build one with :meth:`from_folder` (or :meth:`add_file` per file), then
+    Build one with :meth:`from_folder` (:meth:`from_archive` for a zip or
+    tar, :meth:`add_file` per file), then
     ask :meth:`summary` for the project and :meth:`dossier` for a claim.
     Both return JSON-ready dicts; :meth:`render` turns either into Markdown.
 
@@ -647,7 +654,9 @@ class LeanIndex:
         vectorised. ``"scipy"``: packed as for ``"numpy"``, the
         breadth-first searches in :mod:`scipy.sparse.csgraph` (a fixed cost
         of milliseconds per search: for benchmarking, and for closures of
-        hundreds of thousands of declarations). Reports are identical for
+        hundreds of thousands of declarations), and the search of
+        :meth:`near_duplicates` as sparse matrix products, several times
+        faster below a similarity of 0.7. Reports are identical for
         all three; name resolution, most of the time on real projects, is
         the same in all of them.
     workers : int or None, optional
@@ -842,7 +851,9 @@ class LeanIndex:
         # files
         self._labels: list[str] = []
         self._label_ids: dict[str, int] = {}
-        self._paths: list[Path | None] = []
+        # Per file: its path, or a member of an archive held in memory
+        # (from_archive); None when neither is known. Not saved.
+        self._paths: list[Path | Held | None] = []
         self._first_node: list[int] = []  # each file's first node
         self._learned: dict[str, tuple[str, int]] = {}
         self._file_lines: list[int] = []
@@ -953,16 +964,111 @@ class LeanIndex:
         root = Path(folder)
         if not root.is_dir():
             raise ValueError(f"LeanIndex: {folder!s} is not a folder.")
-        workers = _workers(workers)
+        index = cls(workers=workers, **options)
         files, refused = _lean_files(root, include_hidden=include_hidden)
-        with _reading_pool(workers, len(files)) as pool:
-            learned = _learn(files, pool, workers) if learn_commands else {}
-            index = cls(workers=workers, **options)
-            index._learned = learned
-            index._set_layer_commands(0, frozenset(learned))
-            index._layer_roots[0] = root
-            index._skipped.extend(refused)
-            index._read_files(files, pool, workers, layer=0)
+        index._read_layer(0, files, refused, learn_commands=learn_commands)
+        index._layer_roots[0] = root
+        return index
+
+    @classmethod
+    def from_archive(
+        cls,
+        path: str | Path,
+        *,
+        include_hidden: bool = False,
+        learn_commands: bool = True,
+        workers: int | None = 1,
+        max_files: int = MAX_FILES,
+        **options: Any,
+    ) -> LeanIndex:
+        """
+        Index every ``.lean`` file of a zip or tar archive, without unpacking it.
+
+        Parameters
+        ----------
+        path : str or pathlib.Path
+            A ``.zip``, or a ``.tar``, plain or compressed with gzip, bzip2
+            or xz. The file's first bytes decide, not its name.
+        include_hidden : bool, optional
+            As for :meth:`from_folder`. Also read ``__MACOSX``, the folder
+            macOS adds to a zip for its own data. Default: ``False``.
+        learn_commands : bool, optional
+            As for :meth:`from_folder`. Default: ``True``.
+        workers : int or None, optional
+            As for :meth:`from_folder`. Default: ``1``.
+        max_files : int, optional
+            Most ``.lean`` files the archive may hold; one with more is
+            refused. Default: 100,000 (mathlib has about 9,500).
+        **options
+            As for :class:`LeanIndex`.
+
+        Returns
+        -------
+        LeanIndex
+            The index :meth:`from_folder` gives on the unpacked archive. Each
+            file is named by its path in the archive.
+
+        Raises
+        ------
+        ValueError
+            If *path* is not a file, not a zip or tar archive, damaged or
+            locked with a password; if it holds more than *max_files* Lean
+            files or gives too much data for its size; or if an option is
+            invalid.
+        OSError
+            If the file cannot be opened.
+
+        See Also
+        --------
+        from_folder : The same for a folder.
+        add_archive : Add an archive as a layer over an index.
+        refresh : Compare the index with the unpacked folder later.
+
+        Notes
+        -----
+        **User.** Nothing is written to disk. The files' text stays in
+        memory, compressed (32 MB for mathlib), so reports quote it as they
+        do for a folder. It is not saved: an index that :meth:`load` read
+        quotes only the files of its ``root``.
+
+        A member is listed as skipped, with its reason, when it is a link,
+        its path is not inside the archive, a later member has the same
+        path, or it is an archive itself (those are never opened). An
+        archive is refused whole when it is damaged, so a report never
+        speaks for files that were not read.
+
+        An archive may give 200 bytes for each of its own bytes (4 MiB for
+        a small one), and 2 GiB in all: the limits of the corpus archive
+        readers. Every member counts in a compressed tar, whatever its type,
+        since each is decompressed on the way. Lean sources stay far below
+        this (about 4 bytes for each). Unpack a larger archive that you
+        trust, and use :meth:`from_folder`.
+
+        **Developer.** A file larger than ``max_file_bytes`` is not read at
+        all; :meth:`from_folder` skips it too, but learns the commands it
+        defines.
+
+        Examples
+        --------
+        >>> import pathlib, tempfile, zipfile
+        >>> from scikitplot.lean import LeanIndex
+        >>> path = pathlib.Path(tempfile.mkdtemp()) / "project.zip"
+        >>> with zipfile.ZipFile(path, "w") as archive:
+        ...     archive.writestr("project/A.lean", "theorem t : True := trivial")
+        >>> index = LeanIndex.from_archive(path)
+        >>> index.find("t")[0]["file"]
+        'project/A.lean'
+        """
+        index = cls(workers=workers, **options)
+        _positive(max_files, "max_files")
+        files, refused = read_archive(
+            Path(path),
+            call="LeanIndex.from_archive",
+            include_hidden=include_hidden,
+            max_files=max_files,
+            max_file_bytes=index._max_bytes,
+        )
+        index._read_layer(0, files, refused, learn_commands=learn_commands)
         return index
 
     def add_folder(
@@ -1018,15 +1124,94 @@ class LeanIndex:
         refuse to build them together. Files are read with the index's
         ``workers``.
         """
+        self._check_layer_name(name, "LeanIndex.add_folder")
+        root = Path(folder)
+        if not root.is_dir():
+            raise ValueError(f"LeanIndex.add_folder: {folder!s} is not a folder.")
+        files, refused = _lean_files(root, include_hidden=include_hidden)
+        self._add_layer(name, root, source_root)
+        self._read_layer(
+            len(self._layers) - 1, files, refused, learn_commands=learn_commands
+        )
+
+    def add_archive(  # noqa: PLR0913
+        self,
+        path: str | Path,
+        *,
+        name: str,
+        include_hidden: bool = False,
+        learn_commands: bool = True,
+        source_root: str | None = None,
+        max_files: int = MAX_FILES,
+    ) -> None:
+        """
+        Add the files of a zip or tar archive as a layer over what the index holds.
+
+        Parameters
+        ----------
+        path : str or pathlib.Path
+            The archive, as for :meth:`from_archive`.
+        name : str
+            The layer's name, as for :meth:`add_folder`.
+        include_hidden : bool, optional
+            As for :meth:`from_archive`. Default: ``False``.
+        learn_commands : bool, optional
+            As for :meth:`add_folder`. Default: ``True``.
+        source_root : str or None, optional
+            As for :meth:`add_folder`, with the archive as the folder: a
+            top folder that the archive holds is part of it
+            (``"project-1.0/src"``). Default: ``None``.
+        max_files : int, optional
+            As for :meth:`from_archive`. Default: 100,000.
+
+        Raises
+        ------
+        ValueError
+            If *name* is not a valid layer name or is taken, or the archive
+            is refused as in :meth:`from_archive`; the index is then as it
+            was.
+        OSError
+            If the file cannot be opened.
+
+        See Also
+        --------
+        from_archive : What is read of an archive, what is skipped, the limits.
+        add_folder : The same for a folder; how layers see each other.
+
+        Examples
+        --------
+        >>> import pathlib, tempfile, zipfile
+        >>> from scikitplot.lean import LeanIndex
+        >>> path = pathlib.Path(tempfile.mkdtemp()) / "project.zip"
+        >>> with zipfile.ZipFile(path, "w") as archive:
+        ...     archive.writestr("A.lean", "theorem t : True := trivial")
+        >>> index = LeanIndex()
+        >>> index.add_archive(path, name="project")
+        >>> index.find("t")[0]["file"]
+        'project:A.lean'
+        """
+        self._check_layer_name(name, "LeanIndex.add_archive")
+        _positive(max_files, "max_files")
+        files, refused = read_archive(
+            Path(path),
+            call="LeanIndex.add_archive",
+            include_hidden=include_hidden,
+            max_files=max_files,
+            max_file_bytes=self._max_bytes,
+        )
+        self._add_layer(name, None, source_root)
+        self._read_layer(
+            len(self._layers) - 1, files, refused, learn_commands=learn_commands
+        )
+
+    def _check_layer_name(self, name: Any, call: str) -> None:
+        """Raise :exc:`ValueError`, naming *call*, unless *name* can name a new layer."""
         if not isinstance(name, str) or not _LAYER_NAME.fullmatch(name):
             raise ValueError(
-                f"LeanIndex.add_folder: name must be letters, digits, '_', '-' or '.';"
-                f" got {name!r}."
+                f"{call}: name must be letters, digits, '_', '-' or '.'; got {name!r}."
             )
         if name in (layer for layer, _root in self._layers):
-            raise ValueError(
-                f"LeanIndex.add_folder: a layer is already named {name!r}."
-            )
+            raise ValueError(f"{call}: a layer is already named {name!r}.")
         # A label tells its layer by its prefix: no file already indexed or
         # skipped may start with this one (a base path "p:x.lean", say).
         prefix = f"{name}:"
@@ -1034,31 +1219,42 @@ class LeanIndex:
         held += [label for label, _ in self._skipped if label.startswith(prefix)]
         if held:
             raise ValueError(
-                f"LeanIndex.add_folder: {held[0]!r} already starts with {prefix!r};"
+                f"{call}: {held[0]!r} already starts with {prefix!r};"
                 " choose another name."
             )
-        root = Path(folder)
-        if not root.is_dir():
-            raise ValueError(f"LeanIndex.add_folder: {folder!s} is not a folder.")
-        found, refused = _lean_files(root, include_hidden=include_hidden)
-        files = [(path, f"{name}:{label}") for path, label in found]
-        taken = [label for _path, label in files if label in self._label_ids]
-        if taken:
-            raise ValueError(f"LeanIndex.add_folder: {taken[0]!r} is already indexed.")
+
+    def _add_layer(self, name: str, root: Path | None, source_root: str | None) -> None:
+        """Add a layer without files; *root* is where they are, to refresh them."""
         clean = None if source_root is None else source_root.strip("/")
         self._layers.append((name, clean))
         self._layer_roots.append(root)
         self._layer_commands.append(frozenset())
+
+    def _read_layer(
+        self,
+        layer: int,
+        files: Sequence[tuple[Path | Held, str]],
+        refused: list[tuple[str, str]],
+        *,
+        learn_commands: bool,
+    ) -> None:
+        """
+        Read the *files* of the new layer *layer*, the commands they define first.
+
+        *files* and *refused* are labelled within the layer, as
+        :func:`_lean_files` and :func:`._archive.read_archive` list them.
+        """
+        name = self._layers[layer][0]
+        prefix = f"{name}:" if name else ""
+        files = [(source, prefix + label) for source, label in files]
         with _reading_pool(self._workers, len(files)) as pool:
             if learn_commands:
                 learned = _learn(files, pool, self._workers)
                 for keyword, where in learned.items():
                     self._learned.setdefault(keyword, where)
-                self._set_layer_commands(len(self._layers) - 1, frozenset(learned))
-            self._skipped.extend(
-                (f"{name}:{label}", reason) for label, reason in refused
-            )
-            self._read_files(files, pool, self._workers, layer=len(self._layers) - 1)
+                self._set_layer_commands(layer, frozenset(learned))
+            self._skipped.extend((prefix + label, reason) for label, reason in refused)
+            self._read_files(files, pool, self._workers, layer=layer)
 
     def refresh(
         self,
@@ -1253,7 +1449,7 @@ class LeanIndex:
         only where each command is defined is learned again. Returns the
         number of files read.
         """
-        upper: list[list[tuple[Path, str]]] = []
+        upper: list[list[tuple[Path | Held, str]]] = []
         for j in range(at + 1, len(self._layers)):
             held = [f for f, layer in enumerate(self._layer_of) if layer == j]
             missing = [self._labels[f] for f in held if self._paths[f] is None]
@@ -1294,7 +1490,12 @@ class LeanIndex:
         return read
 
     def _read_files(
-        self, files: list[tuple[Path, str]], pool: Any, workers: int, *, layer: int
+        self,
+        files: Sequence[tuple[Path | Held, str]],
+        pool: Any,
+        workers: int,
+        *,
+        layer: int,
     ) -> None:
         """Read *files* (path, label) into the index, in order, as layer *layer*."""
         settings = self._settings(layer)
@@ -1505,7 +1706,8 @@ class LeanIndex:
         chunks : iterable of dict
             Raw chunks read with ``references=True``, ``statements=True``
             and ``lines_per_chunk=None`` (``proofs="keep"``, the default),
-            for example from a file inside an archive, and with
+            for example from text that is in no file (:meth:`from_archive`
+            reads a zip or tar), and with
             ``commands`` the project's (:meth:`commands`, or
             :func:`defined_commands` of every file). Chunks without
             ``statement`` give results without a statement shape, so
@@ -1548,7 +1750,7 @@ class LeanIndex:
         if problems:
             self._problems[file_id] = tuple(sorted(problems))
 
-    def _new_file(self, label: str, path: Path | None, *, layer: int = 0) -> int:
+    def _new_file(self, label: str, path: Path | Held | None, *, layer: int = 0) -> int:
         """
         Register a file and drop every cache that a new declaration can change.
 
@@ -2403,7 +2605,7 @@ class LeanIndex:
         if path is None:
             return None
         try:
-            with open(path, encoding="utf-8", errors="replace", newline=None) as stream:
+            with open_source(path) as stream:
                 lines = [line[:-1] if line.endswith("\n") else line for line in stream]
         except OSError:
             return None  # gone since indexing: locations without quoted text
@@ -2905,7 +3107,7 @@ class LeanIndex:
         )
         text = None
         try:
-            with open(path, encoding="utf-8", errors="replace", newline=None) as stream:
+            with open_source(path) as stream:
                 for number, read in enumerate(stream, start=1):
                     line = read[:-1] if read.endswith("\n") else read
                     if number == 1 and line.startswith("﻿"):
@@ -3094,7 +3296,7 @@ class LeanIndex:
         min_pairs: int = 4,
         top: int = 50,
     ) -> dict[str, Any]:
-        """
+        r"""
         Find results whose statements are nearly the same, but not of one shape.
 
         Parameters
@@ -3147,8 +3349,29 @@ class LeanIndex:
         the index reads them, with the index's ``workers``. Either way the
         report is the same. Pairs
         are found by prefix filtering over token pairs ordered rarest
-        first (:func:`._similar.similar_pairs`). On mathlib4 with PFR it
+        first (:func:`._similar.similar_pairs`; with ``graph="scipy"``,
+        :func:`._similar_scipy.similar_pairs`). On mathlib4 with PFR it
         compares about 200,000 statements; see the user guide for times.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from scikitplot.lean import LeanIndex
+        >>> source = (
+        ...     "theorem le (a b c : Nat) (h : a ≤ b) : a + c ≤ b + c := by omega\n"
+        ...     "theorem lt (a b c : Nat) (h : a < b) : a + c < b + c := by omega\n"
+        ... )
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     _ = Path(folder, "A.lean").write_text(source, encoding="utf-8")
+        ...     report = LeanIndex.from_folder(folder).near_duplicates(threshold=0.7)
+        >>> for pair in report["pairs"]["items"]:
+        ...     print(
+        ...         pair["a"]["declaration"],
+        ...         pair["b"]["declaration"],
+        ...         pair["similarity"],
+        ...     )
+        le lt 0.7391
         """
         from ._similar import near_duplicates  # noqa: PLC0415  (imports this module)
 

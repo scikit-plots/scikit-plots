@@ -145,14 +145,14 @@
     {
       "label": "a capital letter makes another maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "\\t\\xa0\").lower() for",
-      "new": "\\t\\xa0\") for"
+      "old": "name.strip(_EDGES).lower() for",
+      "new": "name.strip(_EDGES) for"
     },
     {
       "label": "a tab hides a maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "\"*_`. \\t\\xa0\"",
-      "new": "\"*_`. \""
+      "old": "_EDGES = \"*_`. \\t\\xa0\"",
+      "new": "_EDGES = \"*_`. \\xa0\""
     },
     {
       "label": "a bold line names no maker",
@@ -181,32 +181,32 @@
     {
       "label": "that only the repairer is known is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "made or own[1].lower() in (\"made by\", \"chat\")",
-      "new": "True"
+      "old": "made = made or maker\n",
+      "new": "made = True\n"
     },
     {
       "label": "a letter of another alphabet makes a maker of who repaired it",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "own[1].lower() in (\"made by\", \"chat\")",
-      "new": "own[1].lower() != \"repaired by\""
+      "old": "maker = own[1].lower() in (\"made by\", \"chat\")",
+      "new": "maker = own[1].lower() != \"repaired by\""
     },
     {
       "label": "a second line of a repairer forgets the maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "made or own[1].lower() in",
-      "new": "own[1].lower() in"
+      "old": "made = made or maker\n",
+      "new": "made = maker\n"
     },
     {
       "label": "half of the makers is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "                unread.append(line)\n",
+      "old": "                unread.append(shown)\n",
       "new": "                pass\n"
     },
     {
       "label": "with a line that cannot be read a name without a dash is forgotten",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "            chats.update(name for name in names if NAME.fullmatch(name))\n            if all(NAME.fullmatch(name) for name in names):\n",
-      "new": "            if all(NAME.fullmatch(name) for name in names):\n                chats.update(names)\n"
+      "old": "others.update(known, _dashed(own[2]))",
+      "new": "others.update(_dashed(own[2]))"
     },
     {
       "label": "a repair in another form is not seen",
@@ -241,38 +241,128 @@
     {
       "label": "a name with another dash is not read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "for one in (text, _DASHES.sub(\"-\", text))",
-      "new": "for one in (text,)"
+      "old": "for one in (text, plain, plain.replace(_EN_DASH, \"-\")) for",
+      "new": "for one in (text,) for"
     },
     {
       "label": "a dash that ends a name hides it",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "for one in (text, _DASHES.sub(\"-\", text))",
-      "new": "for one in (_DASHES.sub(\"-\", text),)"
+      "old": "for one in (text, plain, plain.replace(_EN_DASH, \"-\")) for",
+      "new": "for one in (plain.replace(_EN_DASH, \"-\"),) for"
     },
     {
-      "label": "the long dash of a sentence belongs to a name",
+      "label": "two other dashes in one word hide a name",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "\\u2010-\\u2013\\u2212",
-      "new": "\\u2010-\\u2015\\u2212"
+      "old": "for one in (text, plain, plain.replace(_EN_DASH, \"-\")) for",
+      "new": "for one in (text, plain.replace(_EN_DASH, \"-\")) for"
+    },
+    {
+      "label": "every name of a line that cannot be read holds the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                    chats.update(first)\n",
+      "new": "                    chats.update(first and _dashed(bare))\n"
+    },
+    {
+      "label": "every good name between two commas holds the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                    chats.update(first)\n",
+      "new": "                    chats.update(first | known)\n"
+    },
+    {
+      "label": "a good name between two commas goes before the first one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                    sure, first = False, _first(bare)\n",
+      "new": "                    sure, first = False, _first(sorted(known)[0] if known else bare)\n"
     },
     {
       "label": "a chat loses its draft by one word too many",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "                chats.update(_dashed(bare))\n",
+      "old": "                    chats.update(first)\n",
       "new": ""
+    },
+    {
+      "label": "who repaired it holds the draft by a line that cannot be read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                if maker:\n",
+      "new": "                if True:\n"
+    },
+    {
+      "label": "who repaired it holds the draft when it is not sure who made it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(chats if sure else others).update(repairers)",
+      "new": "chats.update(repairers)"
+    },
+    {
+      "label": "who repaired it can check it when it is not sure who made it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(chats if sure else others).update(repairers)",
+      "new": "(chats if sure else set()).update(repairers)"
+    },
+    {
+      "label": "who repaired it never holds the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(chats if sure else others).update(repairers)",
+      "new": "others.update(repairers)"
     },
     {
       "label": "who stands in brackets holds the draft",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "chats.update(_dashed(bare))",
-      "new": "chats.update(_dashed(own[2]))"
+      "old": "sure, first = False, _first(bare)",
+      "new": "sure, first = False, _first(own[2])"
+    },
+    {
+      "label": "a draft does not show who holds it when a line has a word too many",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                    made = made or bool(first)\n",
+      "new": ""
+    },
+    {
+      "label": "only a name at the beginning of its line holds the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "                continue\n",
+      "new": "                break\n"
+    },
+    {
+      "label": "a name without a dash does not hold the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        return {name.lower()} if NAME.fullmatch(name) else set()\n    return set()",
+      "new": "        return {name.lower()} if \"-\" in name and NAME.fullmatch(name) else set()\n    return set()"
+    },
+    {
+      "label": "a longer dash behind a name takes the draft from its chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "map(_DASHED.search, (plain, plain.replace(_EN_DASH, \"-\")))",
+      "new": "map(_DASHED.search, (plain.replace(_EN_DASH, \"-\"),))"
+    },
+    {
+      "label": "a name with U+2013 in it loses the draft",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "map(_DASHED.search, (plain, plain.replace(_EN_DASH, \"-\")))",
+      "new": "map(_DASHED.search, (plain,))"
+    },
+    {
+      "label": "a later name goes before one with U+2013 in it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "min(found, key=lambda one: one.start())[0]",
+      "new": "found[0][0]"
+    },
+    {
+      "label": "a draft shows a name of any length",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        return {name.lower()} if NAME.fullmatch(name) else set()\n",
+      "new": "        return {name.lower()}\n"
+    },
+    {
+      "label": "the long dash of a sentence belongs to a name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "_EN_DASH = \"\\u2013\"\n",
+      "new": "_EN_DASH = \"\\u2014\"\n"
     },
     {
       "label": "who stands in brackets of a line that cannot be read is forgotten",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "                others.update(_dashed(own[2]))\n",
-      "new": ""
+      "old": "others.update(known, _dashed(own[2]))",
+      "new": "others.update(known, _dashed(bare))"
     },
     {
       "label": "nobody hears what is wrong with a line",
@@ -289,8 +379,8 @@
     {
       "label": "a draft names a maker whom nobody has named",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "', '.join(sorted(own)) if named",
-      "new": "', '.join(sorted(own)) if own"
+      "old": "if named else ''}{unknown}\"",
+      "new": "if own else ''}{unknown}\""
     },
     {
       "label": "the text for a repair names a checker behind the words",
@@ -325,8 +415,8 @@
     {
       "label": "the draft of a chat shows everybody whom a sentence names",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "', '.join(sorted(own)) if named",
-      "new": "', '.join(sorted(made)) if named"
+      "old": "', '.join(sorted(own)) if named else",
+      "new": "', '.join(sorted(made)) if named else"
     },
     {
       "label": "who is named only in a sentence can check the change",
@@ -379,8 +469,20 @@
     {
       "label": "nobody hears which line cannot be read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "f\" {_plain(unread[0])}{f'",
-      "new": "f\"{f'"
+      "old": "         f\" {_shown(unread)}\" if unread else",
+      "new": "         \"\" if unread else"
+    },
+    {
+      "label": "look does not show the line that cannot be read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "for number, lines in unread if lines]",
+      "new": "for number, lines in () if lines]"
+    },
+    {
+      "label": "look shows a line of somebody from outside",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "_worked(pull[\"body\"])[3]) for pull in _ours(facts)]",
+      "new": "_worked(pull[\"body\"])[3]) for pull in facts[\"pulls\"]]"
     },
     {
       "label": "words of others are shown as they are",
@@ -445,8 +547,8 @@
     {
       "label": "a capital letter makes another chat of a wish",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "    chat = chat.lower()\n",
-      "new": ""
+      "old": "    chat = _NUMBERED.sub(\"-\", chat).lower()\n",
+      "new": "    chat = _NUMBERED.sub(\"-\", chat)\n"
     },
     {
       "label": "a chat is called like the maintainer",
@@ -919,14 +1021,14 @@
     {
       "label": "a line that nobody filled in says that there is nothing",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "if kind == \"decide\" else question, \"NUMBER\")",
-      "new": "if kind == \"decide\" else question, \"0\")"
+      "old": "question: str, must: str = \"NUMBER\") -> str:",
+      "new": "question: str, must: str = \"0\") -> str:"
     },
     {
       "label": "a decision looks like a check",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "mark=mark % (f\"decide {question}\" if kind == \"decide\" else question,",
-      "new": "mark=mark % (question,"
+      "old": "mark=mark_of(chat, pull, f\"decide {question}\" if kind == \"decide\" else question),",
+      "new": "mark=mark_of(chat, pull, question),"
     },
     {
       "label": "an answer does not say what its chat could know",
@@ -1395,6 +1497,138 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
       "old": "git ls-remote origin refs/pull/{number}/head",
       "new": "git ls-remote origin refs/pull/{number}/merge"
+    },
+    {
+      "label": "a chat with an open pull request is told to close",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        if chat and chat not in busy:\n",
+      "new": "        if chat:\n"
+    },
+    {
+      "label": "a name in brackets is the chat, and a line without a name stops the program",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            return next(iter(_first(re.sub(r\"\\([^()]*\\)\", \"\", own[2]))), \"\")\n",
+      "new": "            return next(iter(_first(own[2])))\n"
+    },
+    {
+      "label": "who repaired a change is called its chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        if own and own[1].lower() != \"repaired by\":\n",
+      "new": "        if own:\n"
+    },
+    {
+      "label": "what the maintainer decides is left to the chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if pull[\"outside\"] or row[\"merge\"] or row[\"now\"].startswith(\"you decide\"):\n",
+      "new": "    if pull[\"outside\"] or row[\"merge\"]:\n"
+    },
+    {
+      "label": "a change that nobody has checked waits for the maintainer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if row[\"open\"]:\n        return \"check\"\n",
+      "new": ""
+    },
+    {
+      "label": "tests that still run are a decision",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    return \"github\" if pull[\"tests\"] == \"running\" or pull[\"fits\"] == \"unknown\" else \"you\"",
+      "new": "    return \"you\""
+    },
+    {
+      "label": "a title is longer than its list",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    return whole if len(whole) <= TITLE else whole[:TITLE].rsplit(\" \", 1)[0].rstrip(\",;:\")",
+      "new": "    return whole"
+    },
+    {
+      "label": "an anchor chat checks what it made",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        mine = [job for job in jobs if _fit(chat, \"pro\", job, facts) is not None]\n",
+      "new": "        mine = jobs\n"
+    },
+    {
+      "label": "a round names what another chat is at",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        jobs = [job for job in row[\"jobs\"] if job not in held]\n",
+      "new": "        jobs = row[\"jobs\"]\n"
+    },
+    {
+      "label": "nobody hears that two changes meet in one file",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            if same:\n                more",
+      "new": "            if False:\n                more"
+    },
+    {
+      "label": "a decision is written down as a check",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "f\"decide {question[0]}\" if kind == \"decide\" else question[0]))",
+      "new": "question[0]))"
+    },
+    {
+      "label": "old pull requests are named for ever",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            for one in items if _time(one[\"closed_at\"]) >= first and _counts(repo, one)\n",
+      "new": "            for one in items if _counts(repo, one)\n"
+    },
+    {
+      "label": "a pull request of a stranger is a chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            for one in items if _time(one[\"closed_at\"]) >= first and _counts(repo, one)\n",
+      "new": "            for one in items if _time(one[\"closed_at\"]) >= first\n"
+    },
+    {
+      "label": "a round is not counted",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        number = len({m[\"content\"] for m in marks(pull)} | {pull[\"content\"]})\n",
+      "new": "        number = 1\n"
+    },
+    {
+      "label": "a chat checks its own change under a name with a number sign",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        line = _NUMBERED.sub(\"-\", shown)\n",
+      "new": "        line = shown\n"
+    },
+    {
+      "label": "an answer under a name with a number sign is not read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "MARK.fullmatch(_NUMBERED.sub(\"-\", line.strip()))",
+      "new": "MARK.fullmatch(line.strip())"
+    },
+    {
+      "label": "a job cannot be asked for with a number sign",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    chat = _NUMBERED.sub(\"-\", chat).lower()\n",
+      "new": "    chat = chat.lower()\n"
+    },
+    {
+      "label": "claude-2 is shown as the chat of pull request 2",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    sign = rest.isdigit() and re.search(",
+      "new": "    sign = rest.isdigit() and not re.search("
+    },
+    {
+      "label": "a chat that only checks gets a task",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if not may_have(chat, job):\n        return None\n",
+      "new": ""
+    },
+    {
+      "label": "a chat that only checks is named for a repair",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if not may_have(chat, job):\n        raise ValueError(",
+      "new": "    if False:\n        raise ValueError("
+    },
+    {
+      "label": "a project chat gets a job",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        if role_of(chat) and not ROLES[role_of(chat)]:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a role is found anywhere in a name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    word = chat.split(\"-\")[1:2]\n",
+      "new": "    word = [one for one in chat.split(\"-\") if one in ROLES]\n"
     }
   ]
 }

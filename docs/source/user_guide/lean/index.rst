@@ -186,6 +186,36 @@ mathlib4 + PFR  27 s          0.8 s               1.4 s
 175,187 files   222 s         13 s                —
 ==============  ============  ==================  ==================
 
+Reading an archive
+------------------
+
+A project that comes as a ``.zip`` or ``.tar`` (plain, or compressed with
+gzip, bzip2 or xz) is read without unpacking it::
+
+    index = LeanIndex.from_archive("project-1.0.tar.gz")
+
+This is the index :meth:`~LeanIndex.from_folder` gives on the unpacked
+archive, down to the bytes it saves (checked on mathlib4, batteries and pfr,
+as zip and as tar.gz). Each file is named by its path in the archive.
+Nothing is written to disk. The files' text stays in memory, compressed
+(32 MB for mathlib4), so reports quote it. It is not saved: to quote from
+a loaded index, or to :meth:`~LeanIndex.refresh` one, give the folder of the
+unpacked project (``root=`` and ``folder=``).
+
+Members listed as skipped, with the reason
+    A link; a path that is not inside the archive (``../x.lean``,
+    ``/x.lean``); a member that a later one with the same path replaces; an
+    archive inside the archive, which is never opened; a file larger than
+    ``max_file_bytes``.
+
+Archives refused with :class:`ValueError`
+    One that is damaged or cut short, or locked with a password: a report
+    must not say "no ``sorry``" about files that were not read. One with more
+    than ``max_files`` Lean files (default 100,000). One that unpacks to more
+    than 200 bytes for each of its own bytes (4 MiB for a small one), or to
+    more than 2 GiB, since it may be made to fill the memory. Unpack a larger
+    archive that you trust, and use ``from_folder``.
+
 A project over its dependencies
 -------------------------------
 
@@ -195,6 +225,9 @@ the saved dependency and add the project over it as a *layer*::
     index = LeanIndex.load("mathlib.leanidx", root="path/to/mathlib")
     index.add_folder("path/to/project", name="project")
     index.dossier("main_theorem")
+
+A project in an archive is added with
+``index.add_archive("project-1.0.zip", name="project")``.
 
 From the shell, ``--base FILE`` loads the dependency (``--base-root`` is
 where its files are, to quote them) and ``FOLDER`` is added over it,
@@ -247,8 +280,8 @@ run end to end.
 Files one at a time
 -------------------
 
-Files read one at a time (the members of an archive, extracted, say) are
-read with :class:`scikitplot.corpus.LeanReader` and added with
+Files that are neither in a folder nor in one archive are read one at a time
+with :class:`scikitplot.corpus.LeanReader` and added with
 :meth:`~LeanIndex.add_chunks`. To get the index :meth:`~LeanIndex.from_folder`
 gives, learn every file's commands first, then read each file with them;
 both loops take the files in any order::
@@ -258,7 +291,7 @@ both loops take the files in any order::
     from scikitplot.corpus import LeanReader
     from scikitplot.lean import LeanIndex, defined_commands
 
-    root = Path("extracted")
+    root = Path("sources")
     files = [(p.relative_to(root).as_posix(), p) for p in root.rglob("*.lean")]
     index = LeanIndex()
     for label, path in files:
@@ -293,7 +326,7 @@ they hold the same pairs in another order.
 
 The search is exact: every pair at or above ``threshold`` is found and none
 below, by prefix filtering (pairs ordered rarest first, so only statements
-sharing a rare pair are compared). It reads the statements again from the
+sharing three rare pairs are compared; fewer for tiny ones). It reads the statements again from the
 files, exactly as the index read them, with the index's ``workers``; files
 without a known path are listed as not read. From the shell,
 ``--near-duplicates`` with ``--threshold``, ``--layer`` and ``--against``.
@@ -305,17 +338,28 @@ report. Layers added over a kept index keep theirs; a saved index keeps
 the option. On mathlib4 that keeps 6.1 million token numbers (29 MB),
 makes the saved index 85 MB instead of 57 MB and reading 5% longer.
 
-On mathlib4 with PFR (196,029 statements, two workers):
+A low threshold finds loose restatements (a lemma generalized, hypotheses
+reordered), and takes longer: more statements share a few pairs. With NumPy
+and SciPy installed, ``graph="scipy"`` (``--graph scipy``) counts them as
+sparse matrix products and gives the same report::
 
-==========  =====================  ============  ========
-threshold   statements read again  shapes kept   pairs
-==========  =====================  ============  ========
-0.8         33 s                   11 s          29,062
-0.9         28 s                   6 s           3,491
-==========  =====================  ============  ========
+    index = LeanIndex.load("project.leanidx", root="path/to/project", graph="scipy")
+    index.near_duplicates(threshold=0.5)
 
-The number of pairs grows fast below 0.7: at 0.5 the search alone takes
-about 4 minutes (515,934 pairs).
+On mathlib4 with PFR (196,029 statements), shapes kept, one process:
+
+==========  ==============  =================  ========
+threshold   default         ``graph="scipy"``  pairs
+==========  ==============  =================  ========
+0.9         6 s             5 s                3,491
+0.8         7 s             5 s                29,062
+0.7         13 s            6 s                76,787
+0.6         33 s            11 s               174,427
+0.5         100 s           24 s               512,082
+==========  ==============  =================  ========
+
+Reading the statements again adds about 25 s with two workers. The search
+at 0.5 takes about 1 GB of memory with SciPy and 0.9 GB without.
 
 Scale
 -----
@@ -340,8 +384,9 @@ Two options change how the work is done, never what is reported:
 - ``graph=`` (``--graph``) chooses the graph backend: ``"python"`` (the
   default, standard library only), ``"numpy"`` (edges packed into
   arrays, use counts and searches vectorised) or ``"scipy"`` (packed as
-  for ``"numpy"``, searches in :mod:`scipy.sparse.csgraph`). A missing
-  optional dependency raises :class:`ImportError` when the index is made.
+  for ``"numpy"``, searches in :mod:`scipy.sparse.csgraph`; near-duplicates
+  as sparse matrix products, see above). A missing optional dependency
+  raises :class:`ImportError` when the index is made.
 
 Each file keeps the set of project files it sees, one bit per file, so
 these sets grow with the square of the file count. Past 20,000 files they

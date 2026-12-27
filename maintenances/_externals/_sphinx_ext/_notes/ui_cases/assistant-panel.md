@@ -105,6 +105,28 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.tab-through-the-page</code> (normal) With the panel open, each stop of the keyboard on the page can be seen</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Make the window 1200 px wide and 900 px high
+5. Wait 0.6 s
+6. → `Tab`, pressed until the keyboard has been everywhere, stops at 30 places or more, and each can be seen
+7. Open the page *guide*
+8. Press the button **Open AI Assistant** if it is shown
+9. Wait 0.8 s
+10. → `Shift+Tab`, pressed until the keyboard has been everywhere, stops at 30 places or more, and each can be seen
+11. Make the window 768 px wide and 1024 px high
+12. Open the page *guide*
+13. Press the button **Open AI Assistant** if it is shown
+14. Wait 0.8 s
+15. → `Tab`, pressed until the keyboard has been everywhere, stops at 30 places or more, and each can be seen
+
+</details>
+
 <details><summary><code>panel.ask-about-marked-text</code> (normal) Marked text goes with the next question, and only with that one</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -214,6 +236,45 @@ It was cut although the row had room (until 23 December 2026).
 
 </details>
 
+<details><summary><code>panel.pressed-with-a-mouse</code> (normal) No control is too small for the mouse</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → a finger hits each `.ai-assistant-panel-mover` on an area of at least 23x23 px, and never the button beside it
+5. → a finger hits each `.ai-assistant-panel-header-menu` on an area of at least 23x23 px, and never the button beside it
+6. → a finger hits each `.ai-assistant-panel-contribute-link` on an area of at least 60x23 px, and never the button beside it
+7. → a finger hits each `.ai-assistant-panel-site-btn` on an area of at least 23x23 px, and never the button beside it
+8. Type into the field **Your question**: `What draws a ROC curve?`
+9. Press the key `Enter`
+10. → `.ai-assistant-panel-bubble-action--more-toggle` is visible
+11. Wait 0.6 s
+12. → a finger hits each `.ai-assistant-panel-bubble-actions--user button` on an area of at least 23x23 px, and never the button beside it
+13. → a finger hits each `.ai-assistant-panel-bubble-action--more-toggle` on an area of at least 23x23 px, and never the button beside it
+14. → a finger hits each `.ai-assistant-panel-chat-privacy-more` on an area of at least 60x23 px, and never the button beside it
+15. Press the button **Open menu**
+16. Wait 0.4 s
+17. Press the menuitem **More, shortcut O**
+18. Wait 0.4 s
+19. Press the menuitem **Endpoint Configuration…**
+20. Wait 0.6 s
+21. → a finger hits each `.ai-assistant-panel-ep-card-detail-toggle` on an area of at least 60x23 px, and never the button beside it
+22. → a finger hits each `.ai-assistant-panel-ep-ext-pill` on an area of at least 30x23 px, and never the button beside it
+23. Press `#ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0`
+24. Press `#ai-assistant-panel-ep-sheet [aria-label='Maximize panel']`
+25. Wait 0.6 s
+26. → a finger hits each `.ai-assistant-panel-ep-body a.ai-assistant-panel-ep-route-url >> nth=0` on an area of at least 100x23 px, and never the button beside it
+27. Press the button **Close Endpoint Configuration**
+28. Wait 0.4 s
+29. Press the button **Contribute conversation content to dataset review**
+30. Wait 0.6 s
+31. → a finger hits each `.ai-assistant-panel label:has(> input[type=checkbox])` on an area of at least 100x23 px, and never the button beside it
+32. → a finger hits each `.ai-assistant-panel-contribution-recovery > summary` on an area of at least 100x23 px, and never the button beside it
+
+</details>
+
 <details><summary><code>panel.write-during-an-answer</code> (normal) The next question can be written while an answer comes</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -289,7 +350,7 @@ The field was locked. The keyboard then stood on another button, and what was ty
 
 <details><summary><code>panel.shortcut-mac</code> (edge) The shortcut opens the panel on a Mac</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the keys `Alt+Shift+A` on a keyboard that types `Å` with them
@@ -310,7 +371,7 @@ The field was locked. The keyboard then stood on another button, and what was ty
 
 <details><summary><code>panel.shortcut-cyrillic</code> (edge) The shortcut opens the panel on a Cyrillic keyboard</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the keys `Alt+Shift+A` on a keyboard that types `Ф` with them
@@ -539,6 +600,68 @@ The buttons stood in two or three rows, and on its side a phone showed two lines
 
 </details>
 
+<details><summary><code>panel.steps-aside-for-the-keyboard</code> (edge) The panel steps aside from what has the keyboard, and comes back to its place with it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → `#ai-assistant-panel` stands at the right edge of the window (left, right, top or bottom)
+5. Press the button **Open menu**
+6. Wait 0.4 s
+7. Press the key `Escape`
+8. Press the key `Shift+Tab`
+9. → the keyboard is in `.ai-assistant-panel-mover`
+10. Press the key `Shift+Tab`
+11. Wait 0.8 s
+12. → the keyboard is in `.bd-footer`
+13. → `#ai-assistant-panel` stands at the left edge of the window (left, right, top or bottom)
+14. Press the key `Tab`
+15. Wait 0.6 s
+16. → the keyboard is in `.ai-assistant-panel-mover`
+17. → `#ai-assistant-panel` stands at the right edge of the window (left, right, top or bottom)
+
+</details>
+
+<details><summary><code>panel.tab-stays-without-room</code> (edge) Where the panel leaves no room beside it, Tab goes round in the panel, and Escape closes it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → `Tab`, pressed until the keyboard has been everywhere, stops at 10 places or more, and each can be seen
+5. → the keyboard is in `#ai-assistant-panel`
+6. Press the button **Maximize panel**
+7. Wait 0.6 s
+8. → `Tab`, pressed until the keyboard has been everywhere, stops at 10 places or more, and each can be seen
+9. → the keyboard is in `#ai-assistant-panel`
+10. → `Shift+Tab`, pressed until the keyboard has been everywhere, stops at 10 places or more, and each can be seen
+11. → the keyboard is in `#ai-assistant-panel`
+12. Press the key `Escape`
+13. Wait 0.6 s
+14. → `#ai-assistant-panel` is not visible
+
+</details>
+
+<details><summary><code>panel.tab-stays-in-a-maximized-panel</code> (edge) In a panel that fills the window Tab goes round, and Escape closes it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Maximize panel**
+5. Wait 0.6 s
+6. → `Tab`, pressed until the keyboard has been everywhere, stops at 10 places or more, and each can be seen
+7. → the keyboard is in `#ai-assistant-panel`
+8. Press the key `Escape`
+9. Wait 0.6 s
+10. → `#ai-assistant-panel` is not visible
+
+</details>
+
 <details><summary><code>panel.shortcut-takes-marked-text</code> (edge) Opening the panel with the keyboard takes the marked text along</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: browser
@@ -650,14 +773,63 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 
 </details>
 
-<details><summary><code>panel.right-to-left</code> (edge) An Arabic question is laid out from right to left</summary>
+<details><summary><code>panel.right-to-left</code> (edge) An Arabic question runs from right to left, in the field and in the conversation</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/text-direction-is-always-left-to-right.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+Every text was laid out from left to right (until 27 December 2026).
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
-3. Type into the field **Your question**: `كيف أرسم المنحنى`
-4. → `#ai-assistant-panel-input:dir(rtl)` is visible
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `كيف أرسم المنحنى (ROC)؟`
+5. → `#ai-assistant-panel-input:dir(rtl)` is visible
+6. Press the key `Enter`
+7. Wait 2 s
+8. → `.ai-assistant-panel-user-turn-question:dir(rtl)` is visible
+9. → `.ai-assistant-panel-bubble--assistant .ai-md-p:dir(ltr)` is visible
+10. Press the button **Edit this question**
+11. → `.ai-assistant-panel-question-edit-text:dir(rtl)` is visible
+
+</details>
+
+<details><summary><code>panel.arabic-word-in-english</code> (edge) An English question with one Arabic word stays from left to right</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What does المنحنى mean?`
+5. → `#ai-assistant-panel-input:dir(ltr)` is visible
+6. Press the key `Enter`
+7. Wait 2 s
+8. → `.ai-assistant-panel-user-turn-question:dir(ltr)` is visible
+
+</details>
+
+<details><summary><code>panel.right-to-left-notes</code> (edge) A comment and the name of a chat follow their first letter too</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `كيف أرسم المنحنى (ROC)؟`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Type into the textbox **Feedback details**: `الإجابة ناقصة.`
+11. → `.ai-assistant-panel-feedback-text:dir(rtl)` is visible
+12. Press the button **Start a new chat**
+13. Wait 0.5 s
+14. → `.ai-assistant-panel-earlier .ai-assistant-panel-chip:dir(rtl)` is visible
+15. Press the button **Open menu**
+16. Press the menuitem **Chats, shortcut H**
+17. Press the button **Rename: …**
+18. → `.ai-assistant-panel-chat-ask input:dir(rtl)` is visible
 
 </details>
 
@@ -788,6 +960,18 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 5. Press the button **Open AI Assistant**
 6. Wait 0.8 s
 7. → every text in `.ai-assistant-mic-shortcut-kbd` stands out from its ground (contrast 4.5, large text 3)
+
+</details>
+
+<details><summary><code>panel.space-only-with-a-keyboard</code> (edge) A phone is not told to hold a key for speaking</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → the button **Speak with your assistant.** is visible
+5. → `.ai-assistant-mic-shortcut-kbd` is not visible
 
 </details>
 

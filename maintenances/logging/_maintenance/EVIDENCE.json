@@ -1,8 +1,8 @@
 {
   "schema_version": 3,
   "subsystem": "scikitplot.logging",
-  "updated_at": "2026-12-05",
-  "runtime_tree_fingerprint": "abbfdaa47fa2fa1a2ec4bc25fb2a1e73d75251ad2ae1a1aa566d0a5908caad02",
+  "updated_at": "2026-12-26",
+  "runtime_tree_fingerprint": "6c40a079e44d06c8992254545ca635ca00bc7c0be3fec279b224df1e1285798f",
   "lanes": [
     {
       "id": "maintenance_contract",
@@ -13,16 +13,16 @@
     {
       "id": "focused_runtime_tests_native",
       "status": "PASS",
-      "result": "233 passed, 1 skipped (the CLI test; no _cli in the stand-in) on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); after PR 1112",
+      "result": "252 passed, 1 skipped (the CLI test; no _cli in the stand-in) on CPython 3.8, 3.9, 3.13, 3.14, 3.15.0b4; after PR 1517",
       "artifact": "evidence/focused-native.log",
-      "sha256": "ca86855572aac54ab007b5f2c919b9085354447b5c27a0a23f550d516caca631"
+      "sha256": "dc81abc793e939b2d7783ff6311cf24101093e19b2208abd9b19d336ef0e8c4a"
     },
     {
       "id": "focused_runtime_tests_harness",
       "status": "PASS",
-      "result": "234 passed on 3.9, 3.13, 3.15.0b4 with scikitplot._cli in the stand-in, so the CLI handler test runs; no source rewriting",
+      "result": "253 passed on 3.8, 3.9, 3.13, 3.14, 3.15.0b4 with scikitplot._cli in the stand-in, so the CLI handler test runs; no source rewriting",
       "artifact": "evidence/focused-harness.log",
-      "sha256": "420eb72ad65a28ab7dca6ddd0c1938cb784ae3e00c79f8b347d55e2a0fa15112"
+      "sha256": "16252ad5d90abe7aadc3f9327df87aa86a1ce0581746bd62ff34565f7e84ffc5"
     },
     {
       "id": "direct_runtime_probe",
@@ -44,9 +44,9 @@
     {
       "id": "runtime_integrity",
       "status": "PASS",
-      "result": "runtime changed on purpose by PR 1112 (the LOG fixes); inventory reviewed",
+      "result": "runtime changed on purpose by PR 1517 (LOG-FMT-002); inventory reviewed",
       "artifact": "evidence/runtime-integrity.log",
-      "sha256": "dcec3f25cabc4d5147da983a1092cdbf9b8810936771287235fcd10bb25fb4a3"
+      "sha256": "582cff4c001810dd88354a1f53bc3c1ce943ad8b28e17313c6f3df5d3c0fa11e"
     }
   ]
 }

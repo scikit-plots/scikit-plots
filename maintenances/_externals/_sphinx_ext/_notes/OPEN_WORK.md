@@ -11,12 +11,10 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 
 | # | Note, under `upcoming_changes/scikitplot/_externals/_sphinx_ext/` | In one line |
 |---|---|---|
-| 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents, refusals and a lost connection are misreported |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4c-4h | a text for other readers takes the place of the published one, and the same text again opens another pull request; nobody learns what became of a sent draft |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
-| 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
 | 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
 | 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | a reader cannot store what a studio made; nothing makes copies by itself |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |
@@ -36,20 +34,17 @@ Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/ca
 
 ## Repairs in the panel (audit of 2026-12-25)
 
-Each row is one pull request, in this order. The first two are about what a reader gives away: take them before row 3
+Each row is one pull request, in this order. The first is about what a reader gives away: take it before row 3
 above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_changes/tools/maint_tools/`.
 
 | Note | In one line |
 |---|---|
-| `share-gives-the-private-rating-along.md` | **Share** below an answer copies the rating and its comment |
 | `the-privacy-question-comes-when-nothing-private-goes-out.md` | it asks about an address that the page prints, and about a file that stays here |
-| `the-more-menu-reaches-behind-the-input-area.md` | *Listen*, *Share* and *Bookmark* cannot be reached |
 | `a-fresh-installation-answers-with-test-words.md` | a new site answers "Stub echo", with a wrong warning |
 | `the-command-for-ollama-misses-two-things.md` | not for a page from the disk, and a long page is cut without a word |
 | `small-words-are-too-pale.md` | sixteen texts below 4.5 to 1, half of them in **Endpoint Configuration** |
 | `a-public-link-shows-raw-text.md` | no tables, no code. The maintainer has a picture of the new page and has not decided yet |
 | `a-saved-conversation-shows-what-was-written-for-the-ai.md` | words for the AI stand in the reader's question |
-| `a-preview-of-yaml-closes-at-once.md` | the sheet says "ready", and nothing is there |
 | `the-copy-check-of-learn-gives-up-at-once.md` | red, because GitHub was busy for a moment |
 
 All of this was seen in Chrome. Safari, Firefox, a real phone and a screen reader were not tried in this audit.
@@ -62,11 +57,11 @@ in `_sphinx_collection/README.md`). Next, one pull request each, in this order:
 1. **Dropped: videos that load after a press.** #1396 did it and was taken back on 2026-12-24 (`UI_DESIGN.md`, *A video*). Do not propose it again.
 2. **One video after the other, with a swipe**: `_sphinx_youtube_gallery/one-video-after-the-other.md`. It must keep the players of step 1.
 3. **The reader's library** on `learn-catalog.js` instead of the catalog in five pages. Marks keep title and date, a record that is gone is
-   named, one function for marks also listens to other tabs, messages have a place of their own with **Undo**, the keyboard stays, the grid
-   buttons and the move of old marks go. Notes: `a-bookmark-keeps-neither-name-nor-date`, `a-record-page-does-not-see-another-tab`,
-   `list-controls-lose-the-keyboard`, `messages-are-overwritten-by-the-count`, `grid-buttons-do-nothing`.
+   named, the keyboard stays, the grid buttons and the move of old marks go. Done: one function for marks, `marksOf` in `topic.js`, also
+   listens to other tabs (#1522); messages have a place of their own with **Undo** (#1536). Notes: `a-bookmark-keeps-neither-name-nor-date`,
+   `list-controls-lose-the-keyboard`, `grid-buttons-do-nothing`.
 4. **Remove the first interface** (directive `ai-learn`) and `tests/_browser`: `code-that-no-site-and-no-test-uses.md`.
-5. **Scripts only where a page needs them**: `pages-carry-what-they-do-not-use.md`, in `html-page-context`, by the parts of the page.
+5. **Done: scripts only where a page needs them** (#1524): by the parts of the page, from one table, `_scripts.py`.
 6. **Done: the three shared colors hold on the whole page** (`topic.css`, `test__topic_colors.py`).
 7. Audits `learn-record`, `learn-publication`, then `gallery-video`, `site-frame`, `proxy-answers`, `same-everywhere`.
 

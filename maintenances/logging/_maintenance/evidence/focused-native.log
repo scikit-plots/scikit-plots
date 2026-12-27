@@ -1,19 +1,28 @@
-# 2026-12-05, PR 1112 (LOG-ERR-001, LOG-ENV-001, LOG-HDL-001, LOG-CLI-001, LOG-CALL-001, LOG-ATTR-001, LOG-FMT-001, LOG-TEST-002 fixed). Stand-in parent (submodule_check.py); tree: main c3b5647 + this change.
+# 2026-12-26, PR 1517 (LOG-FMT-002 fixed). Stand-in parent (submodule_check.py); tree: main 97d0371 + this change.
 
-## lane 3.9 (CPython 3.9.25 NumPy 1.20.0)
-$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.9 --lane 3.9 --only logging
-PASS logging: 233 passed, 1 skipped
-lane 3.9 (numpy 1.20.0): 0 failed
-EXIT=0
+## CPython 3.8.20 NumPy 1.24.4
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --run PYTHON3.8
+252 passed, 1 skipped
 
-## lane 3.13 (CPython 3.13.14 NumPy 2.1.0)
-$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.13 --lane 3.13 --only logging
-PASS logging: 233 passed, 1 skipped
-lane 3.13 (numpy 2.1.0): 0 failed
-EXIT=0
+## CPython 3.9.25 NumPy 2.0.2
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --run PYTHON3.9
+252 passed, 1 skipped
 
-## lane 3.15 (CPython 3.15.0b4 NumPy 2.5.2)
-$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.15 --lane 3.15 --only logging
-PASS logging: 233 passed, 1 skipped
-lane 3.15 (numpy 2.5.2): 0 failed
-EXIT=0
+## CPython 3.13.18 NumPy 2.5.3
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --run PYTHON3.13
+252 passed, 1 skipped
+
+## CPython 3.14.6 NumPy 2.5.5
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --run PYTHON3.14
+252 passed, 1 skipped
+
+## CPython 3.15.0b4 NumPy 2.5.5
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --run PYTHON3.15
+252 passed, 1 skipped
+
+## The new tests with the code of main 97d0371 (CPython 3.13)
+18 failed, 234 passed, 1 skipped
+
+## Planted mistakes
+$ python -B tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/logging_formatter_error_text.json
+10 killed, 0 survived

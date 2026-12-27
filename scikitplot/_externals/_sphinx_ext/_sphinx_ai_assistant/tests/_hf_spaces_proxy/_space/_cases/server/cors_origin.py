@@ -298,3 +298,22 @@ def test_readme_documents_builtin_and_downstream_origin_workflows():
 
 def test_proxy_patch_version_is_bumped_for_deploy_verification():
     assert tuple(int(part) for part in shared.PROXY_VERSION.split(".")) >= (6, 8, 0)
+
+
+def test_a_page_of_another_origin_can_read_when_to_try_again(monkeypatch):
+    """Without the exposed name a browser hides ``Retry-After`` from the page."""
+
+    async def used_up(*_args, **_kwargs):
+        return False, 99
+
+    monkeypatch.setattr(proxy, "_consume_rate_limit", used_up)
+    with TestClient(proxy.app) as client:
+        refused = client.post(
+            "/v1/chat/completions",
+            json={},
+            headers={"Origin": "https://scikit-plots.github.io"},
+        )
+    assert refused.status_code == 429
+    assert refused.headers["retry-after"] == "3600"
+    exposed = refused.headers["access-control-expose-headers"]
+    assert "retry-after" in [name.strip().lower() for name in exposed.split(",")]

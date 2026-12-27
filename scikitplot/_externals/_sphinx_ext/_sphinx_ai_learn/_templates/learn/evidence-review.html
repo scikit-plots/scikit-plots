@@ -2,7 +2,7 @@
   <div class="learn-evidence-review-heading">
     <div>
       <p class="learn-kicker">Evidence workspace</p>
-      <h4>Review sources for {{ spec.title|e }}</h4>
+      <h4>Review sources for <bdi>{{ spec.title|e }}</bdi></h4>
     </div>
     <span class="learn-evidence-review-badge" data-evidence-review-summary>{{ citations|length }} attached</span>
   </div>
@@ -17,7 +17,7 @@
     <article class="learn-evidence-review-row" data-evidence-source-id="{{ citation.source_id|default('')|e }}">
       <div class="learn-evidence-review-source">
         <label class="learn-evidence-context-toggle"><input type="checkbox" data-evidence-use checked> <span>Use in AI context</span></label>
-        <a href="{{ citation.url|e }}" target="_blank" rel="noopener noreferrer"><strong>{{ citation.title|e }}</strong></a>
+        <a href="{{ citation.url|e }}" target="_blank" rel="noopener noreferrer"><strong dir="auto">{{ citation.title|e }}</strong></a>
         <span class="learn-meta">{{ citation.locator|e }}</span>
       </div>
       <label>Review assessment

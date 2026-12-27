@@ -612,21 +612,24 @@
         }
         if (d.code === 'AI_HTTP_ERROR') {
             if (d.status === 401 || d.status === 403) {
-                return 'The AI proxy rejected the request (HTTP ' + d.status + '). Check server-side authentication and endpoint permissions.';
+                return 'The AI service does not take this from here. Choose another model, or try again later. Site owner: check the key and the access rules of the proxy (HTTP ' + d.status + ').';
             }
             if (d.status === 404) {
-                return 'The configured AI endpoint was not found (HTTP 404). Check the proxy route in Endpoint Configuration.';
+                return 'The AI service of this model was not found. Choose another model. Site owner: check the address in Endpoint Configuration (HTTP 404).';
+            }
+            if (d.status === 413) {
+                return 'This is too long for the AI service. Shorten it, or send less of the page and fewer files. Site owner: the proxy or its host limits the size (HTTP 413).';
+            }
+            if (d.status === 429 || (d.status >= 500 && err.retryAfter)) {
+                return 'The AI service takes no more requests for now (HTTP ' + d.status + '). Try again ' + (err.retryAfter ? _inAWhile(err.retryAfter) : 'later') + '.';
             }
             if (d.status === 408 || d.status === 504) {
                 return 'The AI request timed out (HTTP ' + d.status + '). Please retry.';
             }
-            if (d.status === 429) {
-                return 'The AI service is rate-limited (HTTP 429). Please retry later.';
-            }
             if (d.status >= 500) {
                 return 'The AI proxy or upstream service failed (HTTP ' + d.status + '). Please retry.';
             }
-            return 'The AI endpoint rejected the request (HTTP ' + d.status + '). Check model and proxy configuration.';
+            return 'The AI service could not use this. Say it differently, or choose another model. Site owner: check the model and the proxy (HTTP ' + d.status + ').';
         }
         if (d.code === 'AI_NETWORK_ERROR') {
             return 'The connection broke before an answer came. Your question may have arrived.';
@@ -2590,6 +2593,12 @@
     //   http(s) or it is text. A null byte marks what is put back at the end; it
     //   is taken out of the input, so no text can name a piece.
     //
+    // The browser takes the direction of a text from its first letter: dir="auto".
+    // Each outermost block asks for it, and what is in a list, a quote or a table
+    // goes with it: the browser passes over parts that have a `dir` of their own,
+    // so a list whose items all had one would find no letter. Code, formulas and
+    // addresses run from left to right everywhere.
+    //
     // An answer that is being written is rendered piece by piece, see
     // _growingAnswer(). It stays linear: no rule scans the rest of the text once
     // per match, and nesting is limited.
@@ -2617,7 +2626,7 @@
             var lang = _escapeHtml(parsed.lang || '');
             // A file that is still being written is not offered as a file.
             var path = open ? '' : _escapeHtml(parsed.path || '');
-            pieces.push('<pre class="ai-md-pre"' + (open ? ' data-open="true"' : '') + (lang ? ' data-lang="' + lang + '"' : '') +
+            pieces.push('<pre class="ai-md-pre" dir="ltr"' + (open ? ' data-open="true"' : '') + (lang ? ' data-lang="' + lang + '"' : '') +
                 (path ? ' data-artifact-path="' + path + '"' : '') + '>' +
                 '<span class="ai-md-code-lang">' + (lang || 'text') + '</span>' +
                 '<code>' + _escapeHtml(code) + '</code></pre>');
@@ -2685,7 +2694,7 @@
                 var raw = s.slice(a, b + 2);
                 if (!/\x00[BP]/.test(raw)) {
                     raw = raw.replace(/\x00C(\d+)\x00/g, function (_, n) { return '`' + codes[+n] + '`'; });
-                    raw = keep('<span class="ai-md-math ai-md-math--' + kind + '">' + _escapeHtml(raw) + '</span>');
+                    raw = keep('<span class="ai-md-math ai-md-math--' + kind + '" dir="ltr">' + _escapeHtml(raw) + '</span>');
                 }
                 out += s.slice(at, a) + raw;
                 at = b + 2;
@@ -2701,14 +2710,14 @@
 
         // ── 2. Inside a line ───────────────────────────────────────────────
 
-        function link(url, label) {
+        function link(url, label, dir) {
             // `url` is escaped; put back "\_" and the like.
             url = url.replace(/\x00E(\d+)\x00/g, function (_, n) { return unescaped(n); });
             var address = _wholeAddress(_unescapeHtml(url), page);
             if (!address) return label;
             // A page of this site opens in this tab, like every other link of it.
             var here = !saved && _isOwnPage(address);
-            return keep('<a href="' + _escapeHtml(address) + '"' + (here ? '>' : ' target="_blank" rel="noopener noreferrer">')) + label + '</a>';
+            return keep('<a href="' + _escapeHtml(address) + '"' + (dir || '') + (here ? '>' : ' target="_blank" rel="noopener noreferrer">')) + label + '</a>';
         }
 
         function bare(url) {
@@ -2722,7 +2731,7 @@
             }
             var address = url.slice(0, end);
             if (!/^https?:\/\/./i.test(address)) return url;
-            return link(address, keep(address)) + url.slice(end);
+            return link(address, keep(address), ' dir="ltr"') + url.slice(end);
         }
 
         var SPACE = /[\s\u00a0]/;
@@ -2863,14 +2872,14 @@
         }
 
         function blocks(lines, depth, tight) {
-            var out = [], para = [], i = 0;
+            var out = [], para = [], i = 0, dir = depth ? '' : ' dir="auto"';
             function flush() {
                 if (!para.length) return;
                 // A fence that starts inside a line stands on its own.
                 para.join('\n').split(/\x00B(\d+)\x00/).forEach(function (part, n) {
                     if (n % 2) { out.push(pieces[+part]); return; }
                     part = part.trim();
-                    if (part) out.push(tight ? inline(part) : '<p class="ai-md-p">' + inline(part) + '</p>');
+                    if (part) out.push(tight ? inline(part) : '<p class="ai-md-p"' + dir + '>' + inline(part) + '</p>');
                 });
                 para = [];
             }
@@ -2885,7 +2894,7 @@
                     var title = h[2].trim(), end = title.length;
                     while (end && title.charAt(end - 1) === '#') end--;
                     if (end < title.length && (!end || /[ \t]/.test(title.charAt(end - 1)))) title = title.slice(0, end).trim();
-                    out.push('<h' + h[1].length + ' class="ai-md-h">' + inline(title) + '</h' + h[1].length + '>');
+                    out.push('<h' + h[1].length + ' class="ai-md-h"' + dir + '>' + inline(title) + '</h' + h[1].length + '>');
                     i++;
                     continue;
                 }
@@ -2893,7 +2902,7 @@
                     flush();
                     var quoted = [];
                     for (; i < lines.length && /^ {0,3}>/.test(lines[i]); i++) quoted.push(lines[i].replace(/^ {0,3}> ?/, ''));
-                    out.push('<blockquote class="ai-md-quote">' + blocks(quoted, depth + 1) + '</blockquote>');
+                    out.push('<blockquote class="ai-md-quote"' + dir + '>' + blocks(quoted, depth + 1) + '</blockquote>');
                     continue;
                 }
                 if ((cols = columns(line, lines[i + 1]))) {
@@ -2901,7 +2910,7 @@
                     var html = '<thead>' + row(line, 'th', cols) + '</thead>', body = '';
                     for (i += 2; i < lines.length && lines[i].trim() && !starts(lines[i]); i++) body += row(lines[i], 'td', cols);
                     // Wider than the panel: it scrolls, also with the keyboard.
-                    out.push('<div class="ai-md-table-wrap" role="region" aria-label="Table" tabindex="0"><table class="ai-md-table">' +
+                    out.push('<div class="ai-md-table-wrap"' + dir + ' role="region" aria-label="Table" tabindex="0"><table class="ai-md-table">' +
                         html + (body ? '<tbody>' + body + '</tbody>' : '') + '</table></div>');
                     continue;
                 }
@@ -2930,7 +2939,7 @@
                     blank = false;
                 }
                 var tagName = first.ordered ? 'ol' : 'ul';
-                out.push('<' + tagName + ' class="ai-md-' + tagName + '"' +
+                out.push('<' + tagName + ' class="ai-md-' + tagName + '"' + dir +
                     (first.ordered && first.start !== 1 ? ' start="' + first.start + '"' : '') + '>' +
                     items.map(function (it) { return item(it, loose, depth); }).join('') + '</' + tagName + '>');
             }
@@ -2943,7 +2952,7 @@
 
         return blocks(src.split('\n'), 0).replace(/\x00([PBCE])(\d+)\x00/g, function (_, kind, n) {
             if (kind === 'E') return unescaped(n);
-            return kind === 'C' ? '<code class="ai-md-inline-code">' + _escapeHtml(codes[+n]) + '</code>' : pieces[+n];
+            return kind === 'C' ? '<code class="ai-md-inline-code" dir="ltr">' + _escapeHtml(codes[+n]) + '</code>' : pieces[+n];
         });
     }
 
@@ -8884,13 +8893,54 @@
         } catch (_) { return '[invalid endpoint]'; }
     }
 
+    /** After how many seconds a service wants to be asked again; 0 when it does not say so. */
+    function _retryAfter(response) {
+        var said = response && response.headers && response.headers.get ? response.headers.get('Retry-After') : '';
+        return /^[1-9]\d{0,4}$/.test(said || '') ? Number(said) : 0;
+    }
+
+    /** How long *seconds* are, for a reader: "in an hour". Never less than it is. */
+    function _inAWhile(seconds) {
+        var minutes = Math.ceil(seconds / 60), hours = Math.ceil(minutes / 60);
+        return minutes < 2 ? 'in a minute' : minutes < 50 ? 'in ' + minutes + ' minutes'
+            : hours < 2 ? 'in an hour' : 'in ' + hours + ' hours';
+    }
+
+    /**
+     * Tell a reader that a service did not do what was asked, and why.
+     *
+     * The service knows the reason, so its sentence is shown, and when to try again.
+     * A page of the host in its place has none, and neither has a request without an
+     * answer: then the page says *own*.
+     *
+     * @param {{reason: string=, retryAfter: number=}|null} err  From ``_remotePost``.
+     * @param {string} what  What did not happen, without a full stop.
+     * @param {string} own  All that is said when there is no reason.
+     * @param {string} [after]  What is true now, or what the reader can do.
+     * @returns {string}  Text, never markup.
+     */
+    function _refusalText(err, what, own, after) {
+        if (!err || !err.reason) return own;
+        return what + ': ' + err.reason + (/[.!?]$/.test(err.reason) ? '' : '.') +
+            (err.retryAfter ? ' Try again ' + _inAWhile(err.retryAfter) + '.' : '') + (after ? ' ' + after : '');
+    }
+
+    /**
+     * Send JSON to a service of the site.
+     *
+     * ``onError`` gets ``status`` (0: there was no answer), ``message``, and only when the
+     * service itself said why: ``reason``, and ``retryAfter`` in seconds. See ``_refusalText``.
+     */
     function _remotePost(url, token, body, opts) {
         opts = opts || {};
-        function fail(status, message) {
+        function fail(status, message, refusal) {
             if (typeof opts.onError !== 'function') return;
             var text = String(message || '').replace(/\s+/g, ' ').trim();
             if (text.length > 240) text = text.slice(0, 237) + '...';
-            opts.onError({ status: Number(status) || 0, message: text || 'Request failed' });
+            opts.onError({
+                status: Number(status) || 0, message: text || 'Request failed',
+                reason: refusal ? text : '', retryAfter: refusal ? _retryAfter(refusal) : 0
+            });
         }
         if (!url) { fail(0, 'Endpoint is not configured.'); return; }
         var keepalive = opts.keepalive !== false;
@@ -8942,7 +8992,7 @@
 
                 _log('warn', '[ai-assistant] _remotePost HTTP', r.status, _safeUrlForLog(url));
                 if (typeof opts.onError !== 'function') return;
-                var message = r.statusText || ('HTTP ' + r.status);
+                var message = r.statusText || ('HTTP ' + r.status), refusal = null;
                 try {
                     var errorText = await _readResponseTextBounded(r, 64 * 1024);
                     if (String(errorText || '').trim()) {
@@ -8950,14 +9000,14 @@
                             var errorData = JSON.parse(errorText);
                             if (errorData && typeof errorData === 'object') {
                                 var candidate = errorData.detail || errorData.message || errorData.error;
-                                if (typeof candidate === 'string' && candidate.trim()) message = candidate;
+                                if (typeof candidate === 'string' && candidate.trim()) { message = candidate; refusal = r; }
                             }
                         } catch (_errorJsonErr) {
                             // Do not reflect arbitrary HTML/proxy bodies into the UI.
                         }
                     }
                 } catch (_errorReadErr) {}
-                fail(r.status, message);
+                fail(r.status, message, refusal);
             }).catch(function (e) {
                 _log('warn', '[ai-assistant] _remotePost fetch error', _safeUrlForLog(url), e);
                 fail(0, 'Network/CORS request failed.');
@@ -9038,8 +9088,11 @@
         if (seen) container.scrollIntoView({ block: 'nearest' });
     }
 
+    /** Take the rating of an answer away here, too. Its comment stays in the form, not sent. */
     function _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText) {
+        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';
         delete _feedbackStore[answerIndex];
+        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted
         _feedbackGivenSet.delete(answerIndex);
         _saveFeedbackState();
         _syncFeedbackRatingControls(answerIndex);
@@ -9062,9 +9115,9 @@
         if (!_feedbackReviewEnabled && !grantedAt) return;
         _feedbackReviewRequest(detail, function (res) {
             if (res && res.error) {
-                showProblem(res.status === 422 ? 'Your rating is saved in this browser. It cannot be sent, because a part of it is missing.'
-                    : res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
-                        : 'Your rating could not be sent. It is saved in this browser, and you can send it later.');
+                showProblem(res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
+                    : _refusalText(res, res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent',
+                        'The service did not confirm your rating. It is saved in this browser, and you can send it later.', 'It is saved in this browser.'));
                 _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
                 return;
             }
@@ -9172,7 +9225,7 @@
                         }
                         reviewText.textContent = _feedbackReviewBadgeText(answerIndex);
                     } else if (res && res.error) {
-                        showProblem('Feedback review status could not be checked.');
+                        showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
                     }
                 });
             });
@@ -9182,18 +9235,7 @@
             withdraw.type = 'button';
             withdraw.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-ep-io-btn--danger ai-assistant-panel-feedback-withdraw';
             withdraw.textContent = 'Withdraw feedback';
-            withdraw.addEventListener('click', function () {
-                withdraw.disabled = true;
-                _withdrawFeedbackReview(answerIndex, function (res) {
-                    if (res && res.error) {
-                        withdraw.disabled = false;
-                        showProblem('Feedback withdrawal could not be completed.');
-                        return;
-                    }
-                    _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
-                    showNotification('Feedback withdrawn. Local rating controls were reset.');
-                });
-            });
+            withdraw.addEventListener('click', function () { _withdrawRating(withdraw, answerIndex, answerText, questionText); });
             reviewActions.appendChild(withdraw);
             reviewWrap.appendChild(reviewActions);
             container.appendChild(reviewWrap);
@@ -9402,6 +9444,7 @@
 
         var ta = document.createElement('textarea');
         ta.className = 'ai-assistant-panel-feedback-text';
+        ta.dir = 'auto';
         ta.placeholder = (typeof cfg.panelFeedbackPlaceholder === 'string' &&
             cfg.panelFeedbackPlaceholder) ||
             'Optional: tell us more (what worked, what didn\u2019t)\u2026';
@@ -9891,7 +9934,7 @@
             if (err && (err.status === 404 || err.status === 409 || err.status === 410)) {
                 _forgetActiveFeedbackReview(answerIndex);
             }
-            if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message });
+            if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
         }
         // What was typed becomes public, so the reader is asked as for a contribution.
         var conversationId = _getConversationId();
@@ -9966,7 +10009,7 @@
             onError: function (err) {
                 var status = Number(err && err.status) || 0;
                 if (status === 404 || status === 410) _forgetActiveFeedbackReview(answerIndex);
-                if (typeof onResult === 'function') onResult({ error: true, status: status });
+                if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
             }
         });
         return true;
@@ -9986,9 +10029,33 @@
                 if (typeof onResult === 'function') onResult(res || { status: 'withdrawn' });
                 try { _dispatchAssistantEvent(new CustomEvent('ai-assistant-feedback-review-change', { detail: { answerIndex: answerIndex, status: 'withdrawn' } })); } catch (_) {}
             },
-            onError: function (err) { if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message }); }
+            onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }
         });
         return true;
+    }
+
+    /**
+     * Take a rating back, for a *button*: the only place that does.
+     *
+     * The rating leaves this page only when the service has withdrawn it. Otherwise
+     * others could still read what the reader believes to be gone.
+     *
+     * @param {Function} [done]  Called after it is withdrawn.
+     */
+    function _withdrawRating(button, answerIndex, answerText, questionText, done) {
+        button.disabled = true;
+        _withdrawFeedbackReview(answerIndex, function (res) {
+            if (res && res.error) {
+                button.disabled = false;
+                // The service may have removed the rating and failed after that (5xx). Then it does not start again (409).
+                showProblem(_refusalText(res, res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished' : 'Your rating was not withdrawn',
+                    'The service did not confirm that your rating is withdrawn. Try again later.'));
+                return;
+            }
+            _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
+            showNotification('Feedback withdrawn. Local rating controls were reset.');
+            if (done) done();
+        });
     }
 
     var _CONTRIBUTION_SCHEMA_VERSION = 4;
@@ -10100,6 +10167,9 @@
         if (item.known === 'not-open') {
             return { title: 'Not in review yet', text: 'The service has it, but had not opened its review when it was last asked.', next: '“Send again” opens it.' };
         }
+        if (item.known === 'unfinished') {
+            return { title: 'Not finished', text: 'The service answered, but could not finish it.', next: '“Send again” goes on with the same one.' };
+        }
         if (item.known === 'held') {
             return { title: 'Not confirmed', text: 'The service has it, but could not look for its review.', next: '“Check status” asks again.' };
         }
@@ -10162,9 +10232,9 @@
      * What is being sent for the same receipt is stopped first. Otherwise an older
      * text could arrive after a newer one, or after the reader has withdrawn it.
      *
-     * @returns {Promise<{change: boolean, res: Object=, status: number=}|{stopped: true}|null>}
-     *     The answer, or the status it failed with (0: there was none), and whether that
-     *     was to a change of a review. It comes whenever it comes; how long a reader waits
+     * @returns {Promise<{change: boolean, res: Object=, status: number=, reason: string=}|{stopped: true}|null>}
+     *     The answer, or the status it failed with (0: there was none) and why, and whether
+     *     that was to a change of a review. It comes whenever it comes; how long a reader waits
      *     is not decided here. `stopped`: a later request took over. null: this browser
      *     cannot make an identity, and nothing was sent.
      */
@@ -10190,7 +10260,7 @@
                     // A review that was closed or merged is told in the same way as an open one.
                     resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });
                 }
-                function failed(err) { resolve({ change: change, status: Number(err && err.status) || 0 }); }
+                function failed(err) { resolve(Object.assign({}, err, { change: change })); }
                 if (change) _putTrainingContribution(url, payload, receipt, done, failed, way.request.signal);
                 else _postTrainingContribution(url, payload, receipt.envelope, done, failed, way.request.signal);
             });
@@ -10223,7 +10293,8 @@
             // The review has ended, or the service did not take this one: nothing is left to go on with.
             _forgetActiveContributionReviewSlot(slot);
         } else {
-            _noteContribution(receipt.receiptId, absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
+            _noteContribution(receipt.receiptId, answer.status >= 500 && answer.reason ? 'unfinished'
+                : absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
         }
         return answer;
     }
@@ -13484,12 +13555,17 @@
                 // A malformed/unsupported archive may still be useful as an opaque
                 // raw resource. Failed local inspection never grants extraction
                 // authority; provider routing remains a separate explicit decision.
-                await _stageComposerFiles([{
+                // It is in the question already when it was opened from there, and
+                // must not be sent twice. A full question takes no more and says so.
+                var isInQuestion = function () { return _composerAttachments.some(function (item) { return item.file === file; }); };
+                if (!isInQuestion()) await _stageComposerFiles([{
                     file: file,
                     relativePath: _attachmentSafeName(file && file.name || 'archive.zip'),
                     sourceKind: 'zip-invalid'
                 }], expectedGeneration);
-                showProblem('ZIP browsing was blocked (' + String(err && err.message || 'invalid archive') + '). The original archive remains staged as an opaque resource.');
+                if (isInQuestion()) showProblem('This ZIP cannot be opened here. It stays in your question as it is.');
+                // The code is for whoever looks for the fault, not for the reader.
+                if (typeof console !== 'undefined' && console.warn) console.warn('[ai-assistant] ZIP not opened: ' + String(err && err.message || err));
             }
         }).catch(function () {
             if (expectedGeneration === _attachmentStageGeneration) showProblem('The ZIP inventory could not be prepared locally.');
@@ -17323,7 +17399,7 @@
      * Feedback submitted this session, keyed by answer index (0-based).
      *
      * Written by _buildFeedbackBlock submit handler when the user rates an answer.
-     * Read by export functions (JSON/HTML) and by _shareAnswer to enrich payloads.
+     * Read by export functions (JSON/HTML).
      *
      * It belongs to the open chat, as _feedbackGivenSet does.
      *
@@ -19073,7 +19149,7 @@
                 turnsHtml +=
                     '<article class="msg msg--user">' +
                         _resourceManifestHtml(r.resources) +
-                        '<div class="msg__bubble">' + _escapeHtml(String(r.text || '')) + '</div>' +
+                        '<div class="msg__bubble" dir="auto">' + _escapeHtml(String(r.text || '')) + '</div>' +
                         (tsUser ? '<footer class="msg__meta"><time>' + _escapeHtml(tsUser) + '</time></footer>' : '') +
                     '</article>';
                 continue;
@@ -19106,7 +19182,7 @@
                     '<span class="badge badge--rating badge--' + _escapeHtml(r.feedback_rating_label || 'rating') + '">' +
                         ratingInfo.emoji + ' ' + _escapeHtml(ratingText) +
                         (r.feedback_message
-                            ? ' — “' + _escapeHtml(String(r.feedback_message).slice(0, 120)) + '”'
+                            ? ' — “<bdi>' + _escapeHtml(String(r.feedback_message).slice(0, 120)) + '</bdi>”'
                             : '') +
                     '</span>';
             }
@@ -19456,7 +19532,7 @@
 '.chat-meta-url:hover{text-decoration:underline}\n' +
 '.messages{display:flex;flex-direction:column;gap:1.25rem}\n' +
 '.msg--user{align-self:flex-end;max-width:82%;display:flex;flex-direction:column;align-items:flex-end}\n' +
-'.msg--user .msg__bubble{background:var(--user-bg);color:var(--user-tx);border-radius:var(--r) var(--r) .25rem var(--r);padding:.75rem 1rem;white-space:pre-wrap;word-break:break-word;font-size:.9375rem}\n' +
+'.msg--user .msg__bubble{background:var(--user-bg);color:var(--user-tx);border-radius:var(--r) var(--r) .25rem var(--r);padding:.75rem 1rem;white-space:pre-wrap;unicode-bidi:plaintext;word-break:break-word;font-size:.9375rem}\n' +
 '.msg--user .msg__meta{margin-top:.25rem;font-size:.75rem;color:var(--tx3)}\n' +
 '.msg__resources{width:100%;max-width:100%;margin:0 0 .45rem;text-align:left}\n' +
 '.resource-summary{font-size:.72rem;color:var(--tx2);margin:0 0 .3rem;padding:0 .15rem}\n' +
@@ -19482,7 +19558,7 @@
 'h1,h2,h3,h4,h5,h6{margin:.85rem 0 .4rem;font-weight:600;line-height:1.3}\n' +
 'h1{font-size:1.25rem}h2{font-size:1.1rem}h3{font-size:1rem}h4{font-size:.92rem}h5,h6{font-size:.85rem;color:var(--tx2)}\n' +
 'p{margin:.4rem 0}\n' +
-'ul,ol{margin:.4rem 0 .4rem 1.4rem;padding:0}\n' +
+'ul,ol{margin:.4rem 0;margin-inline-start:1.4rem;padding:0}\n' +
 'li{margin:.15rem 0}\n' +
 'pre.ai-md-pre{background:var(--code-bg);color:var(--code-tx);border-radius:var(--rs);padding:.75rem 1rem;overflow-x:auto;margin:.6rem 0;font-size:.8125rem;font-family:ui-monospace,"SF Mono","Fira Code","Cascadia Code",Consolas,monospace;border:1px solid var(--border)}\n' +
 // .ai-md-code-lang MUST be display:block — the source HTML (from _mdToHtml)
@@ -19494,13 +19570,13 @@
 'code{font-family:ui-monospace,"SF Mono","Fira Code",Consolas,monospace;font-size:.875em;background:var(--code-bg);padding:.1em .35em;border-radius:.25rem}\n' +
 'pre code{background:none;padding:0;font-size:inherit}\n' +
 'table{border-collapse:collapse;width:100%;margin:.6rem 0;font-size:.875rem}\n' +
-'th{background:var(--code-bg);font-weight:600;text-align:left;padding:.5rem .75rem;border:1px solid var(--border)}\n' +
+'th{background:var(--code-bg);font-weight:600;text-align:start;padding:.5rem .75rem;border:1px solid var(--border)}\n' +
 'td{padding:.4rem .75rem;border:1px solid var(--border)}\n' +
 'tr:nth-child(even) td{background:var(--code-bg)}\n' +
 'strong{font-weight:600}\n' +
 'em{font-style:italic}\n' +
-'.ai-md-table-wrap{overflow-x:auto}.ai-md-cell--center{text-align:center}.ai-md-cell--end{text-align:right}.ai-md-task{list-style:none}\n' +
-'blockquote{border-left:3px solid var(--border);margin:.6rem 0;padding:.3rem .75rem;color:var(--tx2)}\n' +
+'.ai-md-table-wrap{overflow-x:auto}.ai-md-cell--center{text-align:center}.ai-md-cell--end{text-align:end}.ai-md-task{list-style:none}\n' +
+'blockquote{border-inline-start:3px solid var(--border);margin:.6rem 0;padding:.3rem .75rem;color:var(--tx2)}\n' +
 'a{color:var(--model-tx);text-decoration:none}a:hover{text-decoration:underline}\n' +
 '.chat-footer{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--border);font-size:.8rem;color:var(--tx3);display:flex;flex-direction:column;gap:.4rem}\n' +
 '.chat-footer a{color:var(--tx3)}\n' +
@@ -20197,6 +20273,7 @@
 
                 wrap = document.createElement('div');
                 wrap.className = 'ai-md-pre-wrap';
+                wrap.dir = 'ltr';
                 parent.insertBefore(wrap, pre);
                 wrap.appendChild(pre);
 
@@ -20256,6 +20333,7 @@
                 if (!stepEl) {
                     stepEl = document.createElement('span');
                     stepEl.className = 'ai-md-code-step';
+                    stepEl.dir = 'ltr';
                     wrap.parentNode.insertBefore(stepEl, wrap);
                 }
                 stepEl.textContent = 'Block ' + (i + 1) + ' of ' + total;
@@ -20314,6 +20392,7 @@
             summary.appendChild(chevron);
             var titleSpan = document.createElement('span');
             titleSpan.className = 'ai-md-section-title';
+            titleSpan.dir = 'auto';
             titleSpan.textContent = h.textContent;
             summary.appendChild(titleSpan);
 
@@ -20353,18 +20432,15 @@
     }
 
     /**
-     * Share a single Q&A pair with model and rating context.
+     * Share a single Q&A pair: the question, the answer and the address of the page.
      *
      * Share payload (text format):
      *
      * .. code-block:: text
      *
      *     Q: <question>
-     *     Model: <model-name> · <provider>
      *
      *     A: <answer>
-     *
-     *     Rating: <emoji> <label> — "<message>"   (if submitted)
      *
      *     — AI Assistant · https://docs.example.com/page
      *
@@ -20383,62 +20459,27 @@
      *     Assistant bubble element; used to read data-raw markdown.
      * btn : HTMLElement | null
      *     Share button element; label is briefly changed for visual confirmation.
-     * answerIndex : number, optional
-     *     0-based index of this answer in _feedbackStore.  Passed from callers
-     *     that have already computed it (see _renderBubble and streaming path).
      *
      * Notes
      * -----
      * User: On mobile the native share sheet appears.  On desktop without Web
      *   Share API the payload is placed on the clipboard — paste to share.
+     *   A rating and its comment stay private: nothing of them goes along.
      *
      * Developer: AbortError from navigator.share is silent, the reader cancelled.
      *   NotAllowedError is the browser that refused: the payload is copied instead.
      */
-    function _shareAnswer(answerText, questionText, bubbleEl, btn, answerIndex) {
+    function _shareAnswer(answerText, questionText, bubbleEl, btn) {
         var raw    = _bubbleRawText(bubbleEl, answerText);
         var cfg    = _cfg();
         var aiName = cfg.panelTitle || 'AI Assistant';
         var pageUrl = _sanitizePage(_pageUrl());
 
-        // ── Resolve model attribution from transcript ─────────────────────────
-        var modelLine = '';
-        if (typeof answerIndex === 'number' && answerIndex >= 0) {
-            // Walk transcript to find the nth assistant entry
-            var ai = 0;
-            for (var t = 0; t < _transcript.length; t++) {
-                if (_transcript[t].role === 'assistant' || _transcript[t].role === 'error') {
-                    if (ai === answerIndex) {
-                        var mdl = _transcript[t].model;
-                        if (mdl) {
-                            modelLine = '\nModel: ' +
-                                (mdl.model || mdl.id) + ' \u00b7 ' + mdl.provider;
-                        }
-                        break;
-                    }
-                    ai++;
-                }
-            }
-        }
-
-        // ── Resolve rating from feedback store ────────────────────────────────
-        var ratingLine = '';
-        if (typeof answerIndex === 'number') {
-            var fb = _feedbackStore[answerIndex];
-            if (fb) {
-                var rdisp = _ratingDisplay(fb.ratingLabel, fb.ratingValue);
-                // ratingTitle ("Helpful", "Mostly yes") is the human-readable
-                // form; ratingLabel is the snake_case slug used for CSS/training.
-                ratingLine = '\n\nRating: ' + rdisp.emoji + ' ' + (fb.ratingTitle || fb.ratingLabel);
-                if (fb.message) { ratingLine += ' \u2014 \u201c' + fb.message + '\u201d'; }
-            }
-        }
-
         // ── Compose payload ───────────────────────────────────────────────────
         var questionPart = questionText
-            ? 'Q: ' + questionText + modelLine + '\n\nA: '
+            ? 'Q: ' + questionText + '\n\nA: '
             : '';
-        var payload = questionPart + raw + ratingLine;
+        var payload = questionPart + raw;
         // Not the place of a file on this computer.
         if (/^https?:/i.test(pageUrl)) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
 
@@ -20846,7 +20887,7 @@
      *
      * To ask again stands at the question, with its versions and *Edit*.
      *
-     * @param {{text: string, asked: ?object, bubble: HTMLElement, answerIndex: number}} answer
+     * @param {{text: string, asked: ?object, bubble: HTMLElement}} answer
      *     `asked` is the question in the transcript, or null.
      * @returns {HTMLElement}  The button, and its menu while it is open.
      */
@@ -20894,7 +20935,7 @@
             var share = _answerMenuEntry(ICONS.shareAns, 'Share', 'Share this answer');
             share.title = 'Share Q & A \u2014 send question + answer to another app or clipboard';
             share.addEventListener('click', function () {
-                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share, answer.answerIndex);
+                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share);
             });
             menu.appendChild(share);
             _addBookmark(menu, answer.text, answer.asked ? answer.asked.text : '');
@@ -21190,6 +21231,38 @@
         return e.isComposing === true || e.keyCode === 229;
     }
 
+    /** Are these the keys of a Mac? They have Option and Command, and no AltGr. */
+    function _hasMacKeys() {
+        return _shortcutGlyph('Alt') !== 'Alt';
+    }
+
+    /**
+     * Is this the key that the shortcut names?
+     *
+     * What the key types counts first, so the letter A works wherever it lies.
+     * A key that types no Latin letter and no digit counts by its place: the key A
+     * types an A with a ring on a Mac (Option+Shift+A), and a Cyrillic letter on a
+     * Cyrillic keyboard. Punctuation has no fixed place, so there only the typed
+     * character counts.
+     *
+     * @param {KeyboardEvent} e
+     * @param {string} wanted Lower case: "a", "1", "space", "/", "f2".
+     * @returns {boolean}
+     */
+    function _isShortcutKey(e, wanted) {
+        var typed = String(e.key || '').toLowerCase();
+        if (typed === wanted) return true;
+        if (/^[a-z0-9]$/.test(typed)) return false;
+        // AltGr reports Ctrl and Alt, and writes: AltGr+A is a Polish letter. On a
+        // Mac, Firefox reports AltGraph for every Option key, so it says nothing there.
+        if (!_hasMacKeys() && typeof e.getModifierState === 'function' &&
+            e.getModifierState('AltGraph')) return false;
+        var place = /^[a-z]$/.test(wanted) ? 'Key' + wanted.toUpperCase()
+            : /^[0-9]$/.test(wanted) ? 'Digit' + wanted
+                : wanted === 'space' ? 'Space' : '';
+        return place !== '' && e.code === place;
+    }
+
     /**
      * Parse a human shortcut string ("Alt+Shift+A", "Ctrl+/") into a
      * predicate over a KeyboardEvent.  Defensive: returns null for empty or
@@ -21216,12 +21289,11 @@
         // Require at least one modifier — never bind a bare key.
         if (!(want.ctrl || want.alt || want.meta)) return null;
         return function (e) {
-            var k = (e.key || '').toLowerCase();
             return e.ctrlKey === want.ctrl &&
                    e.altKey === want.alt &&
                    e.shiftKey === want.shift &&
                    e.metaKey === want.meta &&
-                   k === want.key;
+                   _isShortcutKey(e, want.key);
         };
     }
 
@@ -21241,7 +21313,11 @@
         if (!pred) return;             // disabled or invalid → safe no-op
         _shortcutBound = true;
         document.addEventListener('keydown', function (e) {
-            if (pred(e)) { e.preventDefault(); toggleAIPanel(); }
+            if (_inComposition(e) || !pred(e)) return;
+            // Also while it is held down: the open panel has the keyboard then,
+            // and Option+Shift+A would write its letter into the question.
+            e.preventDefault();
+            if (!e.repeat) toggleAIPanel();
         });
     }
 
@@ -21251,6 +21327,23 @@
         var spec = typeof cfg.panelShortcut === 'string'
             ? cfg.panelShortcut : 'Alt+Shift+A';
         return _parseShortcut(spec) ? spec : '';
+    }
+
+    /**
+     * Write the keys of the shortcut as a hint: Alt+Shift+A, and the signs of the
+     * keys on a Mac, where no key is called Alt.
+     *
+     * @param {HTMLElement} parent
+     * @param {string} label What _shortcutLabel() gives.
+     */
+    function _appendShortcutKeys(parent, label) {
+        var mac = _hasMacKeys();
+        label.split('+').forEach(function (token, i) {
+            if (i > 0 && !mac) parent.appendChild(document.createTextNode('+'));
+            var k = document.createElement('kbd');
+            k.textContent = mac ? _shortcutGlyph(token) : token.trim();
+            parent.appendChild(k);
+        });
     }
 
     // ── The size and the place of the panel ───────────────────────────────────
@@ -21276,7 +21369,9 @@
             if (box[side] === undefined) panel.style.removeProperty('--ai-panel-' + side);
             else panel.style.setProperty('--ai-panel-' + side, box[side] + 'px');
         });
-        if (keep) _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
+        if (!keep) return;
+        panel._home = null;  // the reader has chosen, so there is nothing to go back to
+        _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
     }
 
     /** The size and the place this tab remembers; anything else in there is left out. */
@@ -21366,6 +21461,14 @@
 
     function _between(least, value, most) { return Math.round(Math.max(least, Math.min(most, value))); }
 
+    /** *right* and *bottom* px from the corner, but never so that the panel leaves the window. */
+    function _panelPlace(room, right, bottom) {
+        return {
+            right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
+            bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
+        };
+    }
+
     /**
      * Edges that change the size of the panel. The opposite edge stays where it is.
      *
@@ -21419,12 +21522,18 @@
 
         /** Put the panel *right* and *bottom* px from the corner, never outside the window. */
         function put(right, bottom, keep) {
-            var room = _panelRoom(panel);
-            _setPanelBox(panel, {
-                right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
-                bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
-            }, keep);
+            _setPanelBox(panel, _panelPlace(_panelRoom(panel), right, bottom), keep);
         }
+        /**
+         * Whether the panel covers some of the window from every place it can have:
+         * where it has only one, and where it is wider and higher than half the
+         * window. Else a control is seen beside it, at the one side or at the other.
+         */
+        panel._leavesNoRoom = function () {
+            var room = _panelRoom(panel);
+            return fixed() || (2 * (room.box.width + room.edge) > room.width &&
+                2 * room.box.height + room.edge + room.top > room.height);
+        };
         panel._moveHome = function () { if (!fixed()) _setPanelBox(panel, { right: null, bottom: null }, true); };
         panel._moveAcross = function () {
             var room = _panelRoom(panel);
@@ -21470,6 +21579,98 @@
         }, function () { _setPanelBox(panel, {}, true); });
         panel.addEventListener('dblclick', function (event) {
             if (headOf(event) && !event.target.closest('button')) panel._moveHome();
+        });
+    }
+
+    /**
+     * Tab never stops at something that the panel covers (WCAG 2.2, 2.4.11).
+     *
+     * The page cannot scroll such a control clear: most of them stand in a side bar
+     * or at the end of the page. So the panel steps aside, and only then. It goes
+     * back to the place the reader chose when the keyboard comes back to it. That
+     * place stays the remembered one. A panel that leaves no room cannot step
+     * aside: it keeps Tab (`_keepTabIn`), and takes it back from what it covers.
+     *
+     * @param {HTMLElement} panel  With `_leavesNoRoom` of `_attachMover`.
+     */
+    function _attachStepAside(panel) {
+        var byTab = false, pressed = false;  // how the keyboard got where it is
+
+        /** Points all over *el*, as far as they are in the window. */
+        function pointsOf(el) {
+            var points = [];
+            Array.prototype.forEach.call(el.getClientRects(), function (box) {
+                [0.1, 0.3, 0.5, 0.7, 0.9].forEach(function (across) {
+                    [0.2, 0.5, 0.8].forEach(function (down) {
+                        var x = box.left + across * box.width, y = box.top + down * box.height;
+                        if (x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight) points.push([x, y]);
+                    });
+                });
+            });
+            return points;
+        }
+
+        function uncover(el) {
+            var points = pointsOf(el);
+            var hidden = points.filter(function (at) { return panel.contains(document.elementFromPoint(at[0], at[1])); });
+            if (!hidden.length) return;
+            var allHidden = hidden.length === points.length;
+            if (panel._leavesNoRoom()) {
+                if (allHidden) panel.focus({ preventScroll: true });
+                return;
+            }
+            var room = _panelRoom(panel), box = panel._box || {}, far = room.width + room.height;
+            var home = panel._home || {
+                right: box.right === undefined ? null : box.right, bottom: box.bottom === undefined ? null : box.bottom
+            };
+            /** How many of the points the panel covers from *place*. */
+            function covers(place) {
+                var right = room.width - place.right, bottom = room.height - place.bottom;
+                return points.filter(function (at) {
+                    return at[0] >= right - room.box.width && at[0] <= right && at[1] >= bottom - room.box.height && at[1] <= bottom;
+                }).length;
+            }
+            // The place the reader chose comes first, then the same height at each side.
+            var places = [_panelPlace(room, home.right || 0, home.bottom || 0)];
+            [home.bottom || 0, 0, far].forEach(function (bottom) {
+                [0, far].forEach(function (right) { places.push(_panelPlace(room, right, bottom)); });
+            });
+            var best = places.reduce(function (one, other) { return covers(other) < covers(one) ? other : one; });
+            // What is wider than the room beside the panel is seen in part from
+            // everywhere: no reason to move.
+            if (covers(best) && !allHidden) return;
+            if (best === places[0]) { goHome(); return; }
+            panel._home = home;
+            _setPanelBox(panel, best);
+        }
+
+        function goHome() {
+            if (panel._home) _setPanelBox(panel, panel._home);
+            panel._home = null;
+        }
+
+        /** Look at *el* when nothing moves any more: the page scrolls to it, or the panel is on its way. */
+        function whenAtRest(el, last, looks) {
+            if (document.activeElement !== el || !panel.classList.contains('ai-assistant-panel--open')) return;
+            var now = [el, panel].map(function (one) {
+                var box = one.getBoundingClientRect();
+                return [box.left, box.top, box.width].join(' ');
+            }).join();
+            if (now === last || looks > 20) uncover(el);
+            else setTimeout(function () { whenAtRest(el, now, looks + 1); }, 60);
+        }
+
+        document.addEventListener('keydown', function (event) { byTab = event.key === 'Tab'; pressed = false; }, true);
+        document.addEventListener('pointerdown', function (event) { byTab = false; pressed = panel.contains(event.target); }, true);
+        document.addEventListener('focusin', function (event) {
+            if (!panel.contains(event.target)) { if (byTab) whenAtRest(event.target, '', 0); }
+            // Never under a finger or the mouse.
+            else if (!pressed && !panel.contains(event.relatedTarget)) goHome();
+        });
+        // A frame, such as a video, takes the keyboard without a `focusin`: the window only loses it.
+        window.addEventListener('blur', function () {
+            var el = document.activeElement;
+            if (byTab && el && el.tagName === 'IFRAME') whenAtRest(el, '', 0);
         });
     }
 
@@ -21730,16 +21931,10 @@
         var activeValue = options.activeValue || 'true';
         if (activeAttr && popup.getAttribute(activeAttr) !== activeValue) return;
 
-        // Boundary defaults to the transcript, but a caller may widen it.
-        //
-        // The transcript is right for a menu that has room in it. On a short
-        // panel it is not: the menu was clamped to whatever height the body
-        // happened to have -- 181px in one report -- and its lower rows became
-        // unreachable. A menu with items you cannot see is worse than one that
-        // overlaps the composer.
-        var body = (options && options.boundarySelector)
-            ? document.querySelector(options.boundarySelector)
-            : document.getElementById('ai-assistant-panel-body');
+        // The conversation is the limit, however low it is: these menus stand
+        // in it, and it cuts off what leaves it. A menu that is longer scrolls
+        // in itself.
+        var body = document.getElementById('ai-assistant-panel-body');
         var wrapperSelector = options.wrapperSelector || '';
         var wrapper = wrapperSelector && popup.closest ? popup.closest(wrapperSelector) : null;
         if (!body || !wrapper || typeof body.getBoundingClientRect !== 'function' ||
@@ -22047,10 +22242,6 @@
             activeAttr: 'data-open',
             activeValue: 'true',
             wrapperSelector: '.ai-assistant-panel-bubble-action-more',
-            // The panel, not the transcript: this menu carries the model
-            // list, the longest in the panel, and a short body left its
-            // last entries off the bottom.
-            boundarySelector: '.ai-assistant-panel',
             minWidth: hasModels ? 224 : 144,
             maxWidth: hasModels ? 320 : 220,
             horizontalAlign: 'start'
@@ -26885,8 +27076,14 @@
         actions.appendChild(choose);
     }
 
+    /** Why a question failed, for ``_wayOut``. A status that says what helps is a part of it. */
+    function _failureCode(err) {
+        var found = _safeErrorDiagnostic(err) || {};
+        return found.code === 'AI_HTTP_ERROR' && [401, 403, 404, 413].indexOf(found.status) >= 0 ? 'AI_HTTP_' + found.status : found.code;
+    }
+
     /** Failures that another model may not have. */
-    var _MODEL_FAILURE_RE = /^(?:PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
+    var _MODEL_FAILURE_RE = /^(?:AI_HTTP_40[134]|PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
 
     /**
      * The one thing that helps after a failure.
@@ -26909,6 +27106,7 @@
         if (_MODEL_FAILURE_RE.test(code) && _quickModelCandidates(_cfg()).length > 1) {
             return { name: 'Change model', press: _openModelChoice };
         }
+        if (code === 'AI_HTTP_413' && asked) return { name: 'Edit question', press: function () { _editQuestion(asked); } };
         return asked ? { name: 'Try again', press: function () { _askAgain(asked); } } : null;
     }
 
@@ -35891,6 +36089,7 @@
         noteCounter.textContent = '0 / ' + _CONTRIBUTION_NOTE_MAX_CHARS;
         noteHead.appendChild(noteLabel); noteHead.appendChild(noteOptional); noteHead.appendChild(noteCounter);
         var noteInput = document.createElement('textarea');
+        noteInput.dir = 'auto';
         noteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;
         noteInput.rows = 2;
         noteInput.placeholder = 'Optional context for dataset reviewers…';
@@ -36407,6 +36606,7 @@
             var feedbackNoteCounter = document.createElement('span');
             feedbackNoteCounter.className = 'ai-assistant-panel-contribution-note-count';
             var feedbackNoteInput = document.createElement('textarea');
+            feedbackNoteInput.dir = 'auto';
             feedbackNoteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;
             feedbackNoteInput.rows = 2;
             feedbackNoteInput.placeholder = entry
@@ -36730,18 +36930,18 @@
                 var check = _feedbackWorkspaceButton('↻ Check status');
                 check.addEventListener('click', function () {
                     _feedbackReviewStatus(context.answerIndex, function (res) {
-                        if (res && res.status) review.status = res.status;
+                        if (res && res.error) showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
+                        else if (res && res.status) review.status = res.status;
                         if (res && res.reviewRevision) review.reviewRevision = res.reviewRevision;
                         _refreshFeedbackWorkspace();
-                    }, function () { showProblem('Feedback review status could not be refreshed.'); });
+                    });
                 });
                 var withdraw = _feedbackWorkspaceButton('Withdraw feedback', '', 'danger');
                 withdraw.addEventListener('click', function () {
-                    _withdrawFeedbackReview(context.answerIndex, function () {
-                        _clearFeedbackAfterWithdrawal(context.answerIndex, context.answerText || '', context.questionText || '');
+                    _withdrawRating(withdraw, context.answerIndex, context.answerText || '', context.questionText || '', function () {
                         _refreshFeedbackWorkspace();
                         _refreshActivityWorkspace();
-                    }, function () { showProblem('Feedback could not be withdrawn.'); });
+                    });
                 });
                 manageActions.appendChild(check); manageActions.appendChild(withdraw);
                 lifecycle.appendChild(manageActions);
@@ -37191,6 +37391,7 @@
                 text.textContent = (first ? first + ' ' : '') + where.text + (last ? ' ' + last : loaded ? '' : ' ' + where.next);
             }
             if (unconfirmed) sayWhere('');
+            if (res && res.refusal) text.textContent = res.refusal;
             if (loaded) {
                 if (!unconfirmed) { title.textContent = 'Contribution management'; text.textContent = ''; }
                 text.textContent = (text.textContent + ' This receipt is not for what is selected above. You can check it and withdraw it here. New content never goes into it.').trim();
@@ -37338,7 +37539,7 @@
                             text.textContent = 'This contribution receipt or provider review is no longer available. Local tracking was cleared; no remote deletion was attempted.';
                             return;
                         }
-                        text.textContent = 'Contribution status could not be checked.';
+                        text.textContent = _refusalText(err, 'It is not known how it stands', 'Contribution status could not be checked.');
                     }
                 });
             });
@@ -37395,8 +37596,9 @@
                             : status === 404
                                 ? 'No matching contribution receipt exists at this service.'
                                 : refused
-                                    ? 'Contribution deletion/withdrawal could not be completed.'
-                                    : 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.';
+                                    ? _refusalText(err, 'It was not withdrawn', 'Contribution deletion/withdrawal could not be completed.')
+                                    : _refusalText(err, 'The withdrawal is not finished', 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.',
+                                        '“Check status” asks the service, and you can withdraw it again.');
                     }
                 });
             });
@@ -37446,21 +37648,22 @@
         function _failureText(answer, kept) {
             if (!answer) return 'Secure browser randomness is unavailable, so a recoverable contribution cannot be created.';
             var refused = answer.status >= 400 && answer.status < 500;
-            if (answer.status === 422) {
-                return (answer.change && !kept ? 'Update' : 'Contribution') + ' rejected: the reviewed payload does not match the current consent/schema limits.';
+            if (kept) {
+                return _refusalText(answer, refused ? 'The service did not take it this time' : 'The service answered',
+                    'The service did not take it this time. “Send again” goes on with the same one.', '“Send again” goes on with the same one.');
             }
-            if (kept) return 'The service did not take it this time. “Send again” goes on with the same one.';
             if (answer.change) {
                 return answer.status === 409
                     ? 'The previous review is no longer open. Review the payload again and submit to create a new follow-up review.'
                     : answer.status === 404 || answer.status === 410
                         ? 'The previous review receipt is no longer available. Review the payload again and submit to create a new review.'
                         : refused
-                            ? 'The service did not take the change, so the review is as it was. Try again later.'
-                            : 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.';
+                            ? _refusalText(answer, 'The change was not accepted', 'The service did not take the change, so the review is as it was. Try again later.', 'The review is as it was.')
+                            : _refusalText(answer, 'The change is not finished', 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.',
+                                '“Update existing review” sends it again, to the same review.');
             }
             return answer.status === 409 ? 'Contribution operation conflict or recovery window expired. Review the content again before starting a new operation.'
-                : refused ? 'Contribution failed. No retry identity is being retained for this definite response.'
+                : refused ? _refusalText(answer, 'Your contribution was not accepted', 'The service did not accept your contribution. Try again later.')
                 : 'It is not known whether it has arrived, and you have removed its receipt.';
         }
 
@@ -37481,15 +37684,17 @@
             var receipt = _activeContributionReview(slot, endpoint), arrived = !!answer && !!answer.res;
             var unknown = !arrived && !!receipt && receipt.status === 'outcome_unknown';
             var refused = !answer || (answer.status >= 400 && answer.status < 500);
-            var failure = arrived || (unknown && !refused) ? '' : _failureText(answer, unknown);
+            // With a reason of the service it is not finished, and without one nobody knows. Both keep the receipt.
+            var unfinished = unknown && !refused;
+            var failure = arrived || (unfinished && !answer.reason) ? '' : _failureText(answer, unknown);
             if (!_looksAt(slot)) {
                 if (arrived) showNotification('Your contribution is in review.');
-                else wayBack = showProblem(failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
+                else wayBack = showProblem((failure && unfinished ? 'Your contribution is not finished. ' : '') + failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
             }
             if (shownSlot === slot) {
                 if (arrived) consentCheck.checked = false;
-                if (failure) result.textContent = failure;
-                else _renderReceipt(arrived ? answer.res : Object.assign({}, receipt), endpoint);
+                if (failure && !unfinished) result.textContent = failure;
+                else _renderReceipt(arrived ? answer.res : Object.assign({ refusal: failure }, receipt), endpoint);
             }
             _refresh(false);
             if (activeWorkspaceTab === 'activity') _refreshActivityWorkspace();
@@ -37693,7 +37898,9 @@
         part.setAttribute('aria-label', 'Earlier chats');
         part.appendChild(_chatPart('p', '', 'Go on with'));
         heads.slice(0, 3).forEach(function (head) {
-            part.appendChild(_chatButton('chip', head.title, function () { _goOnWith(head.id); }));
+            var chip = _chatButton('chip', head.title, function () { _goOnWith(head.id); });
+            chip.dir = 'auto';
+            part.appendChild(chip);
         });
         if (heads.length > 3) {
             part.appendChild(_chatButton('chip', 'All ' + heads.length + ' chats', function (event) {
@@ -37821,6 +38028,7 @@
             rename.addEventListener('click', function () {
                 var form = _chatPart('form', 'chat-ask'), field = _chatPart('input', 'chat-search'), save = _chatPart('button', 'ep-io-btn', 'Save');
                 field.value = one.title;
+                field.dir = 'auto';
                 field.maxLength = _CHAT_TITLE_CHARS;
                 field.setAttribute('aria-label', 'Name of this chat');
                 save.type = 'submit';
@@ -39585,7 +39793,9 @@
 
             if (selectedDestination === 'local') {
                 try {
-                    var blob = new Blob([content], { type: meta.mime });
+                    // A browser saves what it cannot show, and closes the tab. Plain text it always shows.
+                    var shown = /^(?:text\/html|application\/json)(?:;|$)/.test(meta.mime);
+                    var blob = new Blob([content], { type: shown ? meta.mime : 'text/plain;charset=utf-8' });
                     var url = URL.createObjectURL(blob);
                     var artifact = _addArtifact({ kind: 'local', url: url, snapshot: snapshot, bytes: bytes,
                         format: meta.fmt, lifecycle: 'only in this browser' });
@@ -42010,15 +42220,10 @@
             hIcon.setAttribute('aria-hidden', 'true');
             hIcon.innerHTML = ICONS.keyboard;        // ICONS constant — safe.
             hint.appendChild(hIcon);
-            // Render each chord token as its own <kbd>.
-            kbdLabel.split('+').forEach(function (tok, i, arr) {
-                var k = document.createElement('kbd');
-                k.textContent = tok.trim();
-                hint.appendChild(k);
-                if (i < arr.length - 1) {
-                    hint.appendChild(document.createTextNode('+'));
-                }
-            });
+            // A screen reader gets words: it cannot say the signs of a Mac.
+            hint.setAttribute('role', 'img');
+            hint.setAttribute('aria-label', _shortcutSpokenList(kbdLabel.split('+')));
+            _appendShortcutKeys(hint, kbdLabel);
             bar.appendChild(hint);
         } else {
             var spacer = document.createElement('span');
@@ -42277,14 +42482,7 @@
             // below for how they still learn the shortcut.
             var keysWrap = document.createElement('span');
             keysWrap.className = 'ai-assistant-panel-kbd-hint-keys';
-            kbdLabel.split('+').forEach(function (tok, i, arr) {
-                var k = document.createElement('kbd');
-                k.textContent = tok.trim();
-                keysWrap.appendChild(k);
-                if (i < arr.length - 1) {
-                    keysWrap.appendChild(document.createTextNode('+'));
-                }
-            });
+            _appendShortcutKeys(keysWrap, kbdLabel);
             hint.appendChild(keysWrap);
             // Left-click: minimize panel.
             hint.addEventListener('click', function () { _hapticFeedback([8]); minimizeAIPanel(); });
@@ -42314,7 +42512,7 @@
             // passing a second handler here would double-fire it.
             if (_isTouchDevice()) {
                 _attachLongPress(hint, null, function () {
-                    showNotification('Shortcut: ' + kbdLabel.split('+').join(' + '));
+                    showNotification('Shortcut: ' + keysWrap.textContent);
                 }, { hapticTap: null });
             }
             leftCluster.appendChild(hint);
@@ -42607,14 +42805,14 @@
             speakBannerEl.className = 'ai-assistant-panel-speak-banner';
             speakBannerEl.id = 'ai-assistant-panel-speak-banner';
             speakBannerEl.type = 'button';
-            speakBannerEl.setAttribute('aria-label', 'Speak with your assistant. Hold Space to speak.');
+            speakBannerEl.setAttribute('aria-label', 'Speak with your assistant.' + _spaceHint());
             if (micSpaceShortcut) speakBannerEl.setAttribute('aria-keyshortcuts', 'Space');
             speakBannerEl.innerHTML = ICONS.mic;   // ICONS constant — safe.
 
             var speakText = document.createElement('span');
             speakText.textContent = 'Speak with your assistant';
             speakBannerEl.appendChild(speakText);
-            if (micSpaceShortcut) {
+            if (_spaceHint()) {
                 var speakKbd = document.createElement('kbd');
                 speakKbd.className = 'ai-assistant-mic-shortcut-kbd';
                 speakKbd.setAttribute('aria-hidden', 'true');
@@ -42684,6 +42882,7 @@
         var input = document.createElement('textarea');
         input.id = 'ai-assistant-panel-input';
         input.className = 'ai-assistant-panel-input';
+        input.dir = 'auto';
         input.rows = 2;
         input.placeholder = placeholder;
         input.setAttribute('aria-label', 'Your question');
@@ -44190,7 +44389,7 @@
         });
         _syncSheets();
         panel.addEventListener('keydown', function (event) {
-            if (body.inert) _keepTabIn(event, panel);
+            if (body.inert || panel._leavesNoRoom()) _keepTabIn(event, panel);
         });
 
         /**
@@ -44559,6 +44758,7 @@
         _restorePanelBox(panel);
         _attachResizer(panel);
         _attachMover(panel, header);
+        _attachStepAside(panel);
 
         // ResizeObserver: toggle data-narrow on the panel root when the panel
         // is narrower than the breakpoint so CSS collapses the subbar clusters
@@ -48105,6 +48305,12 @@
         _disconnectWebAudio();
     }
 
+    /** What a label adds about the Space key: nothing where it does nothing, or where there is only a touch screen. */
+    function _spaceHint() {
+        var onlyTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+        return _cfg().panelMicSpaceShortcut === false || onlyTouch ? '' : ' Hold Space to speak.';
+    }
+
     /**
      * Update the mic button, speak-banner, voice-level bars, and footer
      * soundbar visual state.
@@ -48116,16 +48322,17 @@
         var bannerBtn = document.getElementById('ai-assistant-panel-speak-banner');
         if (micBtn) {
             micBtn.classList.toggle('recording', active);
-            var shortcutHint = (_cfg().panelMicSpaceShortcut !== false) ? ' Hold Space to speak.' : '';
             var activeLabel = active
                 ? 'Stop recording'
-                : ((_micHoldMode ? 'Press and hold to record.' : 'Speak your question.') + shortcutHint);
+                : ((_micHoldMode ? 'Press and hold to record.' : 'Speak your question.') + _spaceHint());
             micBtn.setAttribute('aria-label', activeLabel);
             micBtn.setAttribute('title',      activeLabel);
         }
         if (bannerBtn) {
             bannerBtn.classList.toggle('recording', active);
-            bannerBtn.setAttribute('aria-label', active ? 'Listening. Release Space or activate to stop.' : 'Speak with your assistant. Hold Space to speak.');
+            bannerBtn.setAttribute('aria-label', active
+                ? 'Listening. ' + (_spaceHint() ? 'Release Space or activate to stop.' : 'Activate to stop.')
+                : 'Speak with your assistant.' + _spaceHint());
             var bannerText = bannerBtn.querySelector('span');
             if (bannerText) bannerText.textContent = active ? 'Listening…' : 'Speak with your assistant';
         }
@@ -48575,6 +48782,7 @@
             questionWrap.className = 'ai-assistant-panel-user-turn-question-wrap';
             var questionText = document.createElement('div');
             questionText.className = 'ai-assistant-panel-user-turn-question';
+            questionText.dir = 'auto';
             questionText.textContent = text;
 
             var lineCount = String(text || '').split(/\r\n|\r|\n/).length;
@@ -48743,7 +48951,7 @@
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
             if (fbkFloat) actions.appendChild(fbkFloat);
 
-            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble, answerIndex: answerIndex }));
+            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble }));
 
             body.appendChild(actions);
 
@@ -51063,6 +51271,7 @@
         var lines = _attachmentLineCount(text);
         var sheet = document.createElement('div');
         sheet.className = sheetCls || 'ai-md-file-sheet';
+        sheet.dir = 'ltr';
         var gutter = document.createElement('div');
         gutter.className = 'ai-md-file-gutter';
         gutter.setAttribute('aria-hidden', 'true');
@@ -51133,6 +51342,7 @@
             var head = document.createElement('button');
             head.type = 'button';
             head.className = 'ai-md-file-disclosure-head';
+            head.dir = 'ltr';
             head.setAttribute('aria-expanded', 'false');
             head.setAttribute('aria-controls', body.id);
 
@@ -51879,6 +52089,7 @@
         editor.setAttribute('role', 'group');
         editor.setAttribute('aria-label', 'Edit this question');
         field.className = 'ai-assistant-panel-question-edit-text';
+        field.dir = 'auto';
         field.setAttribute('aria-label', 'Changed question');
         field.setAttribute('enterkeyhint', 'send');
         field.value = _editedTexts.has(entry) ? _editedTexts.get(entry) : sent.question;
@@ -52250,7 +52461,7 @@
                 _log('error', '[ai-assistant][request] AI request failed.', err);
                 failure = _requestFailureDisplayText(err);
                 if (!continues) {
-                    _appendPanelMessage(failure, 'error', undefined, { failure: (_safeErrorDiagnostic(err) || {}).code });
+                    _appendPanelMessage(failure, 'error', undefined, { failure: _failureCode(err) });
                 }
             }
         } finally {
@@ -52363,6 +52574,7 @@
         var err = new Error('AI request failed (HTTP ' + status + ').');
         if (status >= 100 && status <= 599) err.status = status;
         if (code) err.code = code;
+        err.retryAfter = _retryAfter(response);
         return err;
     }
 

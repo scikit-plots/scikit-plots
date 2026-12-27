@@ -2,7 +2,7 @@
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
   "updated_at": "2026-12-27",
-  "runtime_fingerprint": "07205acd629b851e916def0594aadd304d9dc8b0c1c42abe7745a82974d1f2fd",
+  "runtime_fingerprint": "2a91eecac2adf262c51b9b9877c601ed09cab6827e181d50ddd1971d35b82ddf",
   "gates": {
     "snapshot": {
       "status": "GREEN",

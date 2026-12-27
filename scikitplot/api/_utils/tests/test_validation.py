@@ -1,10 +1,14 @@
+import inspect
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import re
+import warnings
 
+from sklearn.cluster import KMeans
 from sklearn.datasets import load_breast_cancer, load_iris
+from sklearn.decomposition import PCA
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import auc, precision_recall_curve, roc_auc_score, roc_curve
@@ -13,6 +17,8 @@ from sklearn.multiclass import OneVsRestClassifier
 from sklearn.preprocessing import label_binarize
 from sklearn.tree import DecisionTreeClassifier
 
+from .... import api
+from ....decile import kds
 from ....decile.kds import decile_table
 from ...metrics import plot_calibration, plot_precision_recall, plot_roc
 from ..validation import (
@@ -654,3 +660,205 @@ class TestTableOfOnlyZeroAndOne:
     def test_scaled_labels_are_refused(self, labels):
         with pytest.raises(ValueError, match=self.REFUSED):
             validate_inputs([0, 1, 1], labels)
+
+
+def _has_the_check(function):
+    """Tell whether `validate_plotting_kwargs_decorator` is around a function."""
+    wrapper = validate_plotting_kwargs_decorator(lambda: None)
+    while function is not None:
+        if getattr(function, "__code__", None) is wrapper.__code__:
+            return True
+        function = getattr(function, "__wrapped__", None)
+    return False
+
+
+# Every public plot with the check, also one that is added later. A plot may
+# refuse an unknown option in its own way instead.
+PLOTS = {
+    f"{module.__name__.rpartition('.')[2]}.{name}": getattr(module, name)
+    for module in (api, kds)
+    for name in dir(module)
+    if _has_the_check(getattr(module, name))
+}
+
+
+@pytest.fixture(name="data", scope="module")
+def _data():
+    """The arguments that each plot needs."""
+    X, y = load_iris(return_X_y=True)
+    model = LogisticRegression(max_iter=500).fit(X, y)
+    p, pca = model.predict_proba(X), PCA().fit(X)
+    binary = (y == 1, p[:, 1])
+    return {
+        "api.plot_calibration": (y, [p]),
+        "api.plot_classifier_eval": (y, y),
+        "api.plot_confusion_matrix": (y, y),
+        "api.plot_elbow": (KMeans(n_init=1, random_state=0), X),
+        "api.plot_feature_importances": (model,),
+        "api.plot_learning_curve": (model, X, y),
+        "api.plot_pca_2d_projection": (pca, X, y),
+        "api.plot_pca_component_variance": (pca,),
+        "api.plot_precision_recall": (y, p),
+        "api.plot_residuals_distribution": (X[:, 0], X[:, 1]),
+        "api.plot_roc": (y, p),
+        "api.plot_silhouette": (X, y),
+        "kds.plot_cumulative_gain": binary,
+        "kds.plot_ks_statistic": binary,
+        "kds.plot_lift": binary,
+        "kds.plot_lift_decile_wise": binary,
+        "kds.report": binary,
+    }
+
+
+# The options of the two decorators, each with its default. The first line is
+# for the figure, the others are for saving; get_path reads the last ones.
+SHARED_OPTIONS = {
+    **{"ax": None, "fig": None, "figsize": None, "plot_style": None},
+    **{"nrows": 1, "ncols": 1},
+    **{"show_fig": True, "save_fig": False, "save_fig_filename": ""},
+    **{"overwrite": True, "add_timestamp": False, "verbose": False},
+    **{"file_path": None, "subfolder": None, "ext": None},
+}
+
+
+# Documented as deprecated, and nothing reads it any more: it is told.
+GONE = {"kds.report": {"labels"}}
+
+
+def _documented_options(function):
+    """Read the names below "Parameters" and "Other Parameters"."""
+    text = inspect.getdoc(function).partition("\nReturns\n---")[0]
+    parameters = text.partition("\nParameters\n---")[2]
+    lines = re.findall(r"^(\w+(?:, \w+)*) ?:", parameters, re.MULTILINE)
+    return {name for line in lines for name in line.split(", ")}
+
+
+def _told(warned):
+    """Return the messages about unknown options."""
+    return [str(w.message) for w in warned if "no such option" in str(w.message)]
+
+
+class TestUnknownOption:
+    """An option that a plot does not know is told."""
+
+    @pytest.fixture(autouse=True)
+    def close(self):
+        """Close every figure."""
+        plt.close("all")
+        yield
+        plt.close("all")
+
+    def test_the_search_finds_the_plots(self, data):
+        """The next tests run for every public plot."""
+        assert set(data) <= set(PLOTS)
+
+    @pytest.mark.parametrize("name", sorted(PLOTS))
+    def test_every_plot_tells_it(self, name):
+        """The check comes first, so the call needs no data."""
+        with pytest.warns(UserWarning, match="ignores 'no_such_option'"):
+            with pytest.raises((TypeError, ValueError)):
+                PLOTS[name](no_such_option=1)
+
+    @pytest.mark.parametrize("name", sorted(PLOTS))
+    def test_every_documented_option_is_known(self, name, data):
+        """All of them in one call, each with its default, tell nothing."""
+        plot, arguments = PLOTS[name], data.get(name, ())
+        own = inspect.signature(plot).parameters
+        optional = {
+            option: parameter.default
+            for option, parameter in list(own.items())[len(arguments) :]
+            if parameter.default is not inspect.Parameter.empty
+        }
+        needed = set(own) - set(optional)
+        defaults = {**SHARED_OPTIONS, **optional}
+        documented = _documented_options(plot) - needed - GONE.get(name, set())
+        given = {option: defaults[option] for option in documented}
+        assert {"ax", "save_fig", "title_fontsize"} <= set(given)
+        with warnings.catch_warnings(record=True) as warned:
+            warnings.simplefilter("always")
+            if arguments:
+                plot(*arguments, **given)
+            else:  # A new plot: the check comes before it misses its data
+                with pytest.raises((TypeError, ValueError)):
+                    plot(**given)
+        assert _told(warned) == []
+
+    @pytest.mark.parametrize("name", sorted(PLOTS))
+    def test_shared_options_are_known(self, name):
+        """Also those that only `get_path` documents."""
+        with warnings.catch_warnings(record=True) as warned:
+            warnings.simplefilter("always")
+            with pytest.raises((TypeError, ValueError)):
+                PLOTS[name](**SHARED_OPTIONS)
+        assert _told(warned) == []
+
+    def test_the_whole_message(self, data):
+        """It names the plot, the option and the nearest name."""
+        with pytest.warns(UserWarning) as warned:
+            plot_roc(*data["api.plot_roc"], show_fig=False, clas_index=1)
+        assert _told(warned) == [
+            "plot_roc ignores 'clas_index': it has no such option, so the plot is "
+            "drawn as if it were not passed. Did you mean 'class_index'?"
+        ]
+
+    @pytest.mark.parametrize(
+        ("option", "hint"),
+        [
+            ("Figsize", "Did you mean 'figsize'?"),
+            ("save_fg", "Did you mean 'save_fig'?"),
+            ("filepath", "Did you mean 'file_path'?"),
+            ("plot_mcro", "Did you mean 'plot_micro' or 'plot_macro'?"),
+            # Nothing is near: no hint is better than a wrong one
+            ("color", "not passed."),
+            ("pos_label", "not passed."),
+        ],
+    )
+    def test_the_hint(self, data, option, hint):
+        """The options of both decorators are offered too."""
+        with pytest.warns(UserWarning) as warned:
+            plot_roc(*data["api.plot_roc"], show_fig=False, **{option: 1})
+        (message,) = _told(warned)
+        assert message.endswith(hint)
+
+    def test_each_option_is_told(self, data):
+        """In the order of the call. A name of the machinery is no option."""
+        wrong = {"title_size": 9, "func": 1, "params": 1, "kwargs": {}, "args": ()}
+        with pytest.warns(UserWarning) as warned:
+            plot_roc(*data["api.plot_roc"], show_fig=False, **wrong)
+        assert [message.split("'")[1] for message in _told(warned)] == list(wrong)
+
+    @pytest.mark.parametrize("name", ["api.plot_roc", "kds.plot_lift"])
+    def test_it_names_the_line_of_the_caller(self, name, data):
+        """Python shows a warning once for a line: it must be the user's line."""
+        with pytest.warns(UserWarning, match="no_such_option") as warned:
+            PLOTS[name](*data[name], show_fig=False, no_such_option=1)
+        assert [w.filename for w in warned] == [__file__]
+
+    def test_the_plot_stays_the_same(self, data):
+        """The option is told and changes nothing."""
+        expected = plot_roc(*data["api.plot_roc"], show_fig=False)
+        with pytest.warns(UserWarning, match="clas_index"):
+            ax = plot_roc(*data["api.plot_roc"], show_fig=False, clas_index=1)
+        assert ax is not expected
+        assert len(ax.lines) == len(expected.lines) > 1
+        for line, other in zip(ax.lines, expected.lines):
+            np.testing.assert_array_equal(line.get_xydata(), other.get_xydata())
+
+    def test_no_figure_is_left_when_warnings_are_errors(self, data):
+        """The check comes before the figure is made."""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            with pytest.raises(UserWarning, match="clas_index"):
+                plot_roc(*data["api.plot_roc"], clas_index=1)
+        assert plt.get_fignums() == []
+
+    def test_a_dictionary_for_matplotlib_is_not_opened(self):
+        """What is inside an option belongs to Matplotlib."""
+
+        @validate_plotting_kwargs_decorator
+        def plot(text_kws=None, **kwargs):
+            return text_kws
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert plot(text_kws={"no_such_option": 1}) == {"no_such_option": 1}

@@ -125,6 +125,7 @@ class TestSetup:
             config=types.SimpleNamespace(extensions=list(extensions)),
             extensions={},
             add_directive=lambda name, cls: added.append((name, cls)),
+            connect=lambda event, callback, priority: None,
         )
         return app, added
 

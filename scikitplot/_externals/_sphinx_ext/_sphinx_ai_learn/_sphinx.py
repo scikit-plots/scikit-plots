@@ -29,14 +29,23 @@ from ._explorer import LISTS, setup_explorer
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
 from ._media import addresses, files, not_in_the_site, without_a_store
-from ._models_page import ModelsDirective
-from ._pages import TEMPLATES, paragraphs, setup_pages
+from ._models_page import LIVE_MARKER, ModelsDirective
+from ._pages import TEMPLATES, Component, PageMarker, paragraphs, setup_pages
 from ._schema import (
     DOMAINS,
     ID_PATTERN,
     KINDS,
     SECTION_PRESETS,
     LearnValidationError,
+)
+from ._scripts import (
+    CONFIGURED,
+    LEARN,
+    MODELS,
+    RECORD,
+    RUNTIME,
+    SCRIPTS,
+    scripts_of,
 )
 from ._stores import StoreError, media_stores
 from ._versions import setup_versions
@@ -292,10 +301,6 @@ def _configure(  # ruff: ignore[too-many-branches]
                 f"ai_learn_runtime = 'endpoint' cannot be combined with {assistant[0]}: "
                 "use ai_learn_runtime = 'assistant' to keep the AI Assistant panel"
             )
-        # Inline and not deferred: it runs before the deferred page scripts,
-        # so endpoint-runtime.js (priority 605) finds the configuration.
-        app.add_js_file(None, body=page_script(endpoint), priority=604)
-        app.add_js_file("endpoint-runtime.js", defer="defer", priority=605)
     if not isinstance(config.ai_learn_media, bool):
         raise ConfigError("ai_learn_media must be true or false")
     try:
@@ -483,10 +488,32 @@ def _merge_feedback_consumers(app, env, docnames, other):
             consumers.setdefault(record_id, set()).update(selected)
 
 
+def _parts(doctree):
+    """Return what stands on a page, as :data:`._scripts.PARTS` names it."""
+    found = {node["start"] for node in doctree.findall(Component)}
+    if any(doctree.findall(LearnRoot)):
+        found.add(LEARN)
+    if any(doctree.findall(PageMarker)):
+        found.add(RECORD)
+    if any(LIVE_MARKER in node.astext() for node in doctree.findall(nodes.raw)):
+        found.add(MODELS)
+    return found
+
+
 def _page_assets(app, pagename, templatename, context, doctree):
-    if doctree is not None and any(doctree.findall(LearnRoot)):
+    """Give a page the scripts of what stands on it, and no other (:mod:`._scripts`)."""
+    # A page that is written without a document names its parts itself: _versions.py.
+    parts = context.get("learn_parts", ()) if doctree is None else _parts(doctree)
+    scripts = scripts_of(parts)
+    if LEARN in parts:
         app.add_css_file("ai-learn.css")
-        app.add_js_file("ai-learn.js", defer="defer", priority=600)
+    if app.config.ai_learn_runtime != "endpoint":
+        scripts = [name for name in scripts if name != RUNTIME]
+    elif not CONFIGURED.isdisjoint(scripts):
+        # Inline and not deferred: it runs before the scripts that read it.
+        app.add_js_file(None, body=page_script(app._ai_learn_endpoint), priority=604)
+    for name in scripts:
+        app.add_js_file(name, defer="defer", priority=SCRIPTS[name])
 
 
 def setup_extension(app):

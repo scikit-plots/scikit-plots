@@ -1,0 +1,2 @@
+- **Share**, **Preview** shows a conversation in YAML or TOML. The tab closed at once before, and a
+  file with a meaningless name was saved. A file that you save keeps its type.
