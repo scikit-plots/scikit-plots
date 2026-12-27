@@ -464,7 +464,7 @@ class _WordTokenizer:
 
     def __init__(self) -> None:
         self.calls: list[dict] = []
-        self.sizes: list[int] = []
+        self.slices: list[list[str]] = []
         self.copies: list[_WordTokenizer] = []
 
     def __deepcopy__(self, memo: dict) -> _WordTokenizer:
@@ -473,8 +473,13 @@ class _WordTokenizer:
 
     def __call__(self, texts: list[str], **kwargs: Any) -> dict:
         self.calls.append(kwargs)
-        self.sizes.append(len(texts))
+        self.slices.append(list(texts))
         return {"input_ids": [[0, *text.split(), 0] for text in texts]}
+
+    @property
+    def sizes(self) -> list[int]:
+        """How many texts came in each call."""
+        return [len(texts) for texts in self.slices]
 
 
 class _ShortModel:
@@ -570,6 +575,26 @@ class TestTextsReadOnlyInPart:
         assert f"2 of {size + 2} texts" in text
         assert "the longest has 10" in text
 
+    def test_long_texts_are_counted_in_smaller_slices(self, make, said) -> None:
+        # 1,000 whole documents in one slice needed 2 GB. Even 1,000,000
+        # characters can need 500 MB, when each of them is four tokens.
+        limit = _embedding._CHARACTERS_AT_ONCE
+        assert limit < 1_000_000
+        half = limit // 2
+        lengths = [limit + 1, 10, half, half - 10, limit + 2, 5, limit, 7, half]
+        lengths.append(half + 1)
+        texts = [f"{i} ".ljust(length, "x") for i, length in enumerate(lengths)]
+        texts.append(self.too_long)
+        model = _ShortModel()
+        make(model).embed(texts)
+        (counter,) = model.tokenizer.copies
+        assert [text for part in counter.slices for text in part] == texts
+        for part in counter.slices:
+            assert len(part) == 1 or sum(map(len, part)) <= limit
+        assert counter.sizes == [1, 3, 1, 1, 1, 2, 2]
+        ((_, text),) = said()
+        assert "1 of 11 texts" in text
+
     @pytest.mark.parametrize("fails", [False, True])
     def test_the_copy_is_let_go_when_nothing_is_counted_any_more(
         self, make, said, monkeypatch: pytest.MonkeyPatch, fails: bool
@@ -642,12 +667,20 @@ class TestTextsReadOnlyInPart:
             {"truncation": False, "padding": False, "verbose": False}
         ]
 
-    @pytest.mark.parametrize("limit", ["missing", None, float("inf")])
+    # transformers writes "no limit" as int(1e30).
+    @pytest.mark.parametrize("limit", ["missing", None, float("inf"), int(1e30)])
     def test_no_known_limit_no_warning(self, make, said, limit: Any) -> None:
         model = _ShortModel(limit)
         assert make(model).embed([self.too_long]).shape == (1, 2)
         assert said() == []
         assert model.tokenizer.copies == []
+
+    def test_only_a_number_above_ten_to_the_twentieth_is_no_limit(self, make) -> None:
+        # As in transformers: ``model_max_length > LARGE_INTEGER``.
+        for limit, copies in ((10**20, 1), (10**20 + 1, 0)):
+            model = _ShortModel(limit)
+            make(model).embed([self.too_long])
+            assert len(model.tokenizer.copies) == copies
 
     @pytest.mark.parametrize("tokenizer", ["no tokenizer", lambda texts, **kw: {}])
     def test_the_vectors_come_when_counting_fails(

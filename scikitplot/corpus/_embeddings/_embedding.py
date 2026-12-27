@@ -96,6 +96,8 @@ if TYPE_CHECKING:
     # Annotations in this module are strings (``from __future__ import
     # annotations``) and nothing evaluates them, so ``npt`` and ``EmbedFn``
     # are for type checkers only: ``numpy.typing.NDArray`` is NumPy 1.21.
+    from collections.abc import Iterable, Iterator
+
     import numpy.typing as npt
 
     #: A callable that accepts a list of strings and returns a 2-D float32 array.
@@ -380,6 +382,59 @@ def _l2_normalise_rows(matrix: npt.NDArray[np.floating]) -> npt.NDArray[np.float
 #: How many texts are given to the tokenizer in one call when they are counted.
 _COUNTED_AT_ONCE = 1000
 
+#: And how many characters together, because whole documents are sent too. One
+#: text that is longer than this is counted alone.
+_CHARACTERS_AT_ONCE = 200_000
+
+#: A model that names no limit has the number ``int(1e30)``. transformers takes
+#: every number above this one (its ``LARGE_INTEGER``) for "no limit".
+_NO_LIMIT_ABOVE = 10**20
+
+
+def _slices(texts: Iterable[str]) -> Iterator[list[str]]:
+    """
+    Yield the texts in slices that are safe to count in one call.
+
+    Parameters
+    ----------
+    texts : iterable of str
+        The texts, of any length.
+
+    Yields
+    ------
+    list of str
+        At most ``_COUNTED_AT_ONCE`` texts with at most
+        ``_CHARACTERS_AT_ONCE`` characters together, or one longer text alone.
+        Every text comes once, in the order of ``texts``.
+
+    Notes
+    -----
+    **Developer.** The tokens cost the memory, about 200 bytes each, and a
+    character can be four of them. A slice of 200,000 characters needed 40 MB
+    for English and 110 MB for emoji; one of 1,000,000 needed 160 and 490 MB
+    and was not faster.
+
+    Examples
+    --------
+    >>> [len(part) for part in _slices(["short"] * 1001)]
+    [1000, 1]
+    >>> [len(part) for part in _slices(["short", "long" * 100_000, "short"])]
+    [1, 1, 1]
+    """
+    part: list[str] = []
+    characters = 0
+    for text in texts:
+        if part and (
+            len(part) == _COUNTED_AT_ONCE
+            or characters + len(text) > _CHARACTERS_AT_ONCE
+        ):
+            yield part
+            part, characters = [], 0
+        part.append(text)
+        characters += len(text)
+    if part:
+        yield part
+
 
 class _UnreadTextNotice:
     """Say once that a model reads only the beginning of some texts.
@@ -399,11 +454,11 @@ class _UnreadTextNotice:
     **Developer.** Texts are counted with a copy of the model's tokenizer. A
     fast tokenizer keeps "cut or do not cut" as state: counting with the
     model's own one while another thread encodes gave wrong vectors, because
-    a text reached the model uncut. The texts are counted in slices of
-    ``_COUNTED_AT_ONCE``, because the tokens of a text need some 50 times
-    the memory of the text; only their number is kept. After the message
-    nothing is counted, and the copy is let go: with 250,000 entries it can
-    weigh 270 MB.
+    a text reached the model uncut. The texts are counted in slices
+    (:func:`_slices`), because the tokens of a text need 50 times the memory
+    of the text or more; only their number is kept. After the message nothing
+    is counted, and the copy is let go: with 250,000 entries it can weigh
+    270 MB.
     """
 
     def __init__(self, model_name: str) -> None:
@@ -418,13 +473,14 @@ class _UnreadTextNotice:
         Parameters
         ----------
         model : SentenceTransformer
-            The loaded model. One without an integer ``max_seq_length`` (no
-            limit is known) is not checked.
+            The loaded model. One that names no limit is not checked: its
+            ``max_seq_length`` is no whole number, or one above
+            ``_NO_LIMIT_ABOVE``.
         texts : list of str
             The texts as they are sent to the model.
         """
         limit = getattr(model, "max_seq_length", None)
-        if self._done or not isinstance(limit, int):
+        if self._done or not isinstance(limit, int) or limit > _NO_LIMIT_ABOVE:
             return
         if not logger.isEnabledFor(logging.WARNING):
             return  # nobody would see it now; a later call can still say it
@@ -434,7 +490,7 @@ class _UnreadTextNotice:
             try:
                 if self._tokenizer is None:
                     self._tokenizer = copy.deepcopy(model.tokenizer)
-                sizes = self._count(list(texts))
+                sizes = self._count(texts)
             except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure
                 # The vectors do not depend on the count, so they still come.
                 self._finish()
@@ -478,14 +534,13 @@ class _UnreadTextNotice:
             One number for each text, in the same order.
         """
         sizes: list[int] = []
-        for start in range(0, len(texts), _COUNTED_AT_ONCE):
-            ids = self._tokenizer(
-                texts[start : start + _COUNTED_AT_ONCE],
-                truncation=False,
-                padding=False,
-                verbose=False,
-            )["input_ids"]
-            sizes.extend(len(tokens) for tokens in ids)
+        for part in _slices(texts):
+            sizes.extend(
+                len(tokens)
+                for tokens in self._tokenizer(
+                    part, truncation=False, padding=False, verbose=False
+                )["input_ids"]
+            )
         return sizes
 
     def _finish(self) -> None:
