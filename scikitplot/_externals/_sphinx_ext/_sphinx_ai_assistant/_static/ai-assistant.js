@@ -21232,6 +21232,31 @@
     }
 
     /**
+     * Is this the key that the shortcut names?
+     *
+     * What the key types counts first, so the letter A works wherever it lies.
+     * A key that types no Latin letter and no digit counts by its place: the key A
+     * types an A with a ring on a Mac (Option+Shift+A), and a Cyrillic letter on a
+     * Cyrillic keyboard. Punctuation has no fixed place, so there only the typed
+     * character counts.
+     *
+     * @param {KeyboardEvent} e
+     * @param {string} wanted Lower case: "a", "1", "space", "/", "f2".
+     * @returns {boolean}
+     */
+    function _isShortcutKey(e, wanted) {
+        var typed = String(e.key || '').toLowerCase();
+        if (typed === wanted) return true;
+        if (/^[a-z0-9]$/.test(typed)) return false;
+        // AltGr reports Ctrl and Alt, and writes: AltGr+A is a Polish letter.
+        if (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) return false;
+        var place = /^[a-z]$/.test(wanted) ? 'Key' + wanted.toUpperCase()
+            : /^[0-9]$/.test(wanted) ? 'Digit' + wanted
+                : wanted === 'space' ? 'Space' : '';
+        return place !== '' && e.code === place;
+    }
+
+    /**
      * Parse a human shortcut string ("Alt+Shift+A", "Ctrl+/") into a
      * predicate over a KeyboardEvent.  Defensive: returns null for empty or
      * unparsable input so the caller can simply skip binding.
@@ -21257,12 +21282,11 @@
         // Require at least one modifier — never bind a bare key.
         if (!(want.ctrl || want.alt || want.meta)) return null;
         return function (e) {
-            var k = (e.key || '').toLowerCase();
             return e.ctrlKey === want.ctrl &&
                    e.altKey === want.alt &&
                    e.shiftKey === want.shift &&
                    e.metaKey === want.meta &&
-                   k === want.key;
+                   _isShortcutKey(e, want.key);
         };
     }
 
@@ -21282,7 +21306,11 @@
         if (!pred) return;             // disabled or invalid → safe no-op
         _shortcutBound = true;
         document.addEventListener('keydown', function (e) {
-            if (pred(e)) { e.preventDefault(); toggleAIPanel(); }
+            if (_inComposition(e) || !pred(e)) return;
+            // Also while it is held down: the open panel has the keyboard then,
+            // and Option+Shift+A would write its letter into the question.
+            e.preventDefault();
+            if (!e.repeat) toggleAIPanel();
         });
     }
 
@@ -21292,6 +21320,23 @@
         var spec = typeof cfg.panelShortcut === 'string'
             ? cfg.panelShortcut : 'Alt+Shift+A';
         return _parseShortcut(spec) ? spec : '';
+    }
+
+    /**
+     * Write the keys of the shortcut as a hint: Alt+Shift+A, and the signs of the
+     * keys on a Mac, where no key is called Alt.
+     *
+     * @param {HTMLElement} parent
+     * @param {string} label What _shortcutLabel() gives.
+     */
+    function _appendShortcutKeys(parent, label) {
+        var mac = _shortcutGlyph('Alt') !== 'Alt';
+        label.split('+').forEach(function (token, i) {
+            if (i > 0 && !mac) parent.appendChild(document.createTextNode('+'));
+            var k = document.createElement('kbd');
+            k.textContent = mac ? _shortcutGlyph(token) : token.trim();
+            parent.appendChild(k);
+        });
     }
 
     // ── The size and the place of the panel ───────────────────────────────────
@@ -42168,15 +42213,10 @@
             hIcon.setAttribute('aria-hidden', 'true');
             hIcon.innerHTML = ICONS.keyboard;        // ICONS constant — safe.
             hint.appendChild(hIcon);
-            // Render each chord token as its own <kbd>.
-            kbdLabel.split('+').forEach(function (tok, i, arr) {
-                var k = document.createElement('kbd');
-                k.textContent = tok.trim();
-                hint.appendChild(k);
-                if (i < arr.length - 1) {
-                    hint.appendChild(document.createTextNode('+'));
-                }
-            });
+            // A screen reader gets words: it cannot say the signs of a Mac.
+            hint.setAttribute('role', 'img');
+            hint.setAttribute('aria-label', _shortcutSpokenList(kbdLabel.split('+')));
+            _appendShortcutKeys(hint, kbdLabel);
             bar.appendChild(hint);
         } else {
             var spacer = document.createElement('span');
@@ -42435,14 +42475,7 @@
             // below for how they still learn the shortcut.
             var keysWrap = document.createElement('span');
             keysWrap.className = 'ai-assistant-panel-kbd-hint-keys';
-            kbdLabel.split('+').forEach(function (tok, i, arr) {
-                var k = document.createElement('kbd');
-                k.textContent = tok.trim();
-                keysWrap.appendChild(k);
-                if (i < arr.length - 1) {
-                    keysWrap.appendChild(document.createTextNode('+'));
-                }
-            });
+            _appendShortcutKeys(keysWrap, kbdLabel);
             hint.appendChild(keysWrap);
             // Left-click: minimize panel.
             hint.addEventListener('click', function () { _hapticFeedback([8]); minimizeAIPanel(); });
@@ -42472,7 +42505,7 @@
             // passing a second handler here would double-fire it.
             if (_isTouchDevice()) {
                 _attachLongPress(hint, null, function () {
-                    showNotification('Shortcut: ' + kbdLabel.split('+').join(' + '));
+                    showNotification('Shortcut: ' + keysWrap.textContent);
                 }, { hapticTap: null });
             }
             leftCluster.appendChild(hint);
