@@ -321,6 +321,20 @@ class TestBuildWithAWrongSetting:
             "feedback_of_this_site = 'x'",
         )
 
+    def test_what_can_be_called_is_no_setting(self, sphinx_test_app, tmp_path):
+        found = self._warnings(
+            sphinx_test_app,
+            tmp_path,
+            "from functools import partial",
+            "from os.path import join as feedback_join",
+            "def feedback_url(): return 'x'",
+            "class feedback_Tool: pass",
+            "feedback_later = partial(feedback_url)",
+            "feedback_positon = feedback_url()",
+        )
+        assert len(found) == 1
+        assert "'feedback_positon'" in found[0]
+
     def test_it_is_told_before_an_extension_reads_its_settings(
         self, sphinx_test_app, tmp_path
     ):

@@ -49,8 +49,14 @@
     {
       "label": "an imported module is told",
       "file": "_sphinx_ext/_extension_setup.py",
-      "old": " if not isinstance(value, ModuleType)\n",
-      "new": "\n"
+      "old": "(callable(value) or isinstance(value, ModuleType))",
+      "new": "callable(value)"
+    },
+    {
+      "label": "a function or a class is told",
+      "file": "_sphinx_ext/_extension_setup.py",
+      "old": "(callable(value) or isinstance(value, ModuleType))",
+      "new": "isinstance(value, ModuleType)"
     },
     {
       "label": "the names of conf.py are not read",
