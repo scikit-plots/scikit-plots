@@ -46,6 +46,9 @@ is('with the time, and with what is true now', say({ reason: 'Too many', retryAf
 is('without a reason the page speaks for itself', [say({ status: 502, reason: '' }, 'It is kept.'), say(null), say(undefined)], ['Try later.', 'Try later.', 'Try later.']);
 is('a time in words', [1, 60, 61, 900, 2940, 3000, 3600, 5400, 7200, 86400].map((s) => w._inAWhile(s)),
   ['in a minute', 'in a minute', 'in 2 minutes', 'in 15 minutes', 'in 49 minutes', 'in an hour', 'in an hour', 'in 2 hours', 'in 2 hours', 'in 24 hours']);
+// Who comes back when the page says so is not refused again.
+const named = (text) => (/ (?:a minute|an hour)$/.test(text) ? 1 : Number(text.match(/\d+/)[0])) * (/hour/.test(text) ? 3600 : 60);
+is('no time is named too early', Array.from({ length: 99999 }, (_, i) => i + 1).filter((s) => named(w._inAWhile(s)) < s), []);
 
 // -- Taking a rating back, below the answer and in the feedback center -----------
 async function withdraw(answer) {
@@ -57,10 +60,18 @@ async function withdraw(answer) {
   return [waits, button.disabled, !!w.review, did.slice()];
 }
 is('a refused withdrawal keeps the rating and its receipt, says why, and can be pressed again',
-  await withdraw(reply(503, { detail: 'Feedback review could not be closed safely.' })),
-  [true, false, true, ['! Your rating was not withdrawn: Feedback review could not be closed safely.']]);
-is('one without an answer as well', await withdraw(() => { throw new TypeError('Failed to fetch'); }),
-  [true, false, true, ['! Feedback withdrawal could not be completed.']]);
+  await withdraw(reply(410, { detail: 'Feedback review receipt expired.' })),
+  [true, false, true, ['! Your rating was not withdrawn: Feedback review receipt expired.']]);
+// The service can fail after it has removed the rating (503), and does not start again while
+// that is open (409). See test_a_withdrawal_without_its_last_step_is_not_a_refusal.
+for (const [status, detail] of [[503, 'Feedback removal completed but lifecycle confirmation failed.'], [409, 'Feedback review cannot be withdrawn in its current state.']]) {
+  is(`${status}: one that may be done is not called "not withdrawn"`, await withdraw(reply(status, { detail })),
+    [true, false, true, ['! Withdrawing your rating is not finished: ' + detail]]);
+}
+for (const [what, answer] of [['no answer', () => { throw new TypeError('Failed to fetch'); }], ['a page of the host', reply(502, '<h1>Bad gateway</h1>')]]) {
+  is(`${what}: the page says neither yes nor no`, await withdraw(answer),
+    [true, false, true, ['! The service did not confirm that your rating is withdrawn. Try again later.']]);
+}
 is('only one that is done takes the rating away', await withdraw(reply(200, { status: 'withdrawn' })),
   [true, true, false, ['rating gone', 'Feedback withdrawn. Local rating controls were reset.', 'drawn']]);
 w.review = { receiptId: 'r', deleteToken: 't' }; w.answer = reply(503, { detail: 'Not now.' });

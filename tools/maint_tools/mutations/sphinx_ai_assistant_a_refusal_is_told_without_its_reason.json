@@ -101,8 +101,8 @@
     {
       "label": "after a refused withdrawal the button is dead",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                button.disabled = false;\n                showProblem(_refusalText(res, 'Your rating was not withdrawn'",
-      "new": "                showProblem(_refusalText(res, 'Your rating was not withdrawn'"
+      "old": "                button.disabled = false;\n                // The service may have removed",
+      "new": "                // The service may have removed"
     },
     {
       "label": "the withdrawal can be pressed twice",
@@ -265,6 +265,42 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "        \"Retry-After\",\n    ],\n",
       "new": "    ],\n"
+    },
+    {
+      "label": "a withdrawal that may be done is called not withdrawn",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished'",
+      "new": "res.status === 409 ? 'Withdrawing your rating is not finished'"
+    },
+    {
+      "label": "a second try of it is called not withdrawn",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished'",
+      "new": "res.status >= 500 ? 'Withdrawing your rating is not finished'"
+    },
+    {
+      "label": "a refused withdrawal is called not finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished'",
+      "new": "true ? 'Withdrawing your rating is not finished'"
+    },
+    {
+      "label": "a time is named too early",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "hours = Math.ceil(minutes / 60)",
+      "new": "hours = Math.round(minutes / 60)"
+    },
+    {
+      "label": "a service that is paused does not say until when",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "d.status === 429 || (d.status >= 500 && err.retryAfter)",
+      "new": "d.status === 429"
+    },
+    {
+      "label": "a service that names no time is told as paused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "d.status === 429 || (d.status >= 500 && err.retryAfter)",
+      "new": "d.status === 429 || d.status >= 500"
     }
   ]
 }

@@ -83,7 +83,7 @@ t('the question is about the three texts and nothing else', JSON.stringify(quest
 t('it says that everybody can read it', /everybody can read/.test(questions[0][1].destination));
 t('with the switch on, too, nothing is offered on the way', !offer());
 await answered('onError', { status: 503 });
-t('a rating that did not arrive is offered again, and that is said', !!offer() && context.drawn === 1 && /could not be sent.*you can send it later/.test(context.problems[0]));
+t('a rating that did not arrive is offered again, and that is said', !!offer() && context.drawn === 1 && /^The service did not confirm your rating\. It is saved in this browser, and you can send it later\.$/.test(context.problems[0]));
 await press(one('a1')); await answered('onError', { status: 422, reason: 'This text (message) looks like it holds a GitHub token. Remove it and send again.', retryAfter: 0 });
 t('a refusal says why, and where the rating is', !!offer() && context.problems[0] === 'Your rating was not sent: This text (message) looks like it holds a GitHub token. Remove it and send again. It is saved in this browser.');
 await press(one('a1')); await answered('onError', { status: 429, reason: 'Rate limit exceeded for feedback reviews.', retryAfter: 3600 });

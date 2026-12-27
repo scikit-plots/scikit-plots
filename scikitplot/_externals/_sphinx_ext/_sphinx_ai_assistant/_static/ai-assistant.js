@@ -620,11 +620,11 @@
             if (d.status === 413) {
                 return 'This is too long for the AI service. Shorten it, or send less of the page and fewer files. Site owner: the proxy or its host limits the size (HTTP 413).';
             }
+            if (d.status === 429 || (d.status >= 500 && err.retryAfter)) {
+                return 'The AI service takes no more requests for now (HTTP ' + d.status + '). Try again ' + (err.retryAfter ? _inAWhile(err.retryAfter) : 'later') + '.';
+            }
             if (d.status === 408 || d.status === 504) {
                 return 'The AI request timed out (HTTP ' + d.status + '). Please retry.';
-            }
-            if (d.status === 429) {
-                return 'The AI service takes no more requests for now (HTTP 429). Try again ' + (err.retryAfter ? _inAWhile(err.retryAfter) : 'later') + '.';
             }
             if (d.status >= 500) {
                 return 'The AI proxy or upstream service failed (HTTP ' + d.status + '). Please retry.';
@@ -8899,9 +8899,9 @@
         return /^[1-9]\d{0,4}$/.test(said || '') ? Number(said) : 0;
     }
 
-    /** How long *seconds* are, for a reader: "in an hour". */
+    /** How long *seconds* are, for a reader: "in an hour". Never less than it is. */
     function _inAWhile(seconds) {
-        var minutes = Math.ceil(seconds / 60), hours = Math.round(minutes / 60);
+        var minutes = Math.ceil(seconds / 60), hours = Math.ceil(minutes / 60);
         return minutes < 2 ? 'in a minute' : minutes < 50 ? 'in ' + minutes + ' minutes'
             : hours < 2 ? 'in an hour' : 'in ' + hours + ' hours';
     }
@@ -9117,7 +9117,7 @@
             if (res && res.error) {
                 showProblem(res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
                     : _refusalText(res, res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent',
-                        'Your rating could not be sent. It is saved in this browser, and you can send it later.', 'It is saved in this browser.'));
+                        'The service did not confirm your rating. It is saved in this browser, and you can send it later.', 'It is saved in this browser.'));
                 _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
                 return;
             }
@@ -10047,7 +10047,9 @@
         _withdrawFeedbackReview(answerIndex, function (res) {
             if (res && res.error) {
                 button.disabled = false;
-                showProblem(_refusalText(res, 'Your rating was not withdrawn', 'Feedback withdrawal could not be completed.'));
+                // The service may have removed the rating and failed after that (5xx). Then it does not start again (409).
+                showProblem(_refusalText(res, res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished' : 'Your rating was not withdrawn',
+                    'The service did not confirm that your rating is withdrawn. Try again later.'));
                 return;
             }
             _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);

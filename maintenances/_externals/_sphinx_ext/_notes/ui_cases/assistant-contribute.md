@@ -730,7 +730,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 13. Let the feedback service answer `503`
 14. Press `.ai-assistant-panel-feedback-lifecycle >> css=button >> text=Withdraw feedback`
 15. Wait 1 s
-16. → `.ai-assistant-notifications` says `Your rating was not withdrawn: HTTP 503 from the test.`
+16. → `.ai-assistant-notifications` says `Withdrawing your rating is not finished: HTTP 503 from the test.`
 17. → `.ai-assistant-panel-feedback-current-card` says `Helpful`
 18. Let every service answer normally again
 19. Press `.ai-assistant-panel-feedback-lifecycle >> css=button >> text=Withdraw feedback`
@@ -758,7 +758,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 13. Let the feedback service answer `offline`
 14. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
 15. Wait 1.2 s
-16. → `.ai-assistant-notifications` says `Your rating could not be sent.`
+16. → `.ai-assistant-notifications` says `The service did not confirm your rating.`
 17. → the button **Send to the maintainers** is inside the window and nothing covers it
 18. Let every service answer normally again
 19. Press the button **Send to the maintainers**

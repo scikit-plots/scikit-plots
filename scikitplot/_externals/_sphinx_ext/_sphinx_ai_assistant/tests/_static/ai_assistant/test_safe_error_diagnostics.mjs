@@ -49,6 +49,10 @@ for (const [status, help] of [[401, /another model/], [403, /another model/], [4
 const busy = (retryAfter) => _requestFailureDisplayText(Object.assign(new Error('AI request failed (HTTP 429).'), { status: 429, retryAfter }));
 ok(/no more requests for now/.test(busy(0)) && / later\.$/.test(busy(0)), '429 says that it passes');
 ok(/ Try again in an hour\.$/.test(busy(3600)), 'and when');
+const paused = (status, retryAfter) => _requestFailureDisplayText(Object.assign(new Error(`AI request failed (HTTP ${status}).`), { status, retryAfter }));
+ok(/HTTP 503.* Try again in 15 minutes\.$/.test(paused(503, 900)) && !/retry/i.test(paused(503, 900)), 'a service that is paused says until when');
+ok(/HTTP 504.* Try again in 15 minutes\.$/.test(paused(504, 900)), 'so does a slow one');
+ok(/Please retry\.$/.test(paused(503, 0)), 'one that names no time can be asked at once');
 ok(!/CORS|endpoint/i.test(_requestFailureDisplayText(vm.runInNewContext("new TypeError('Failed to fetch')"))), 'a service that does not answer is told in words of a reader');
 ok(_requestFailureDisplayText(new SyntaxError('private response fragment')).includes('valid JSON'), 'parse error never echoes response fragment');
 
