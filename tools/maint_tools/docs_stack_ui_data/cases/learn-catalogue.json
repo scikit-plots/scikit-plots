@@ -472,7 +472,6 @@
    "title": "The page of a record with a title from right to left",
    "kind": "edge",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md",
    "steps": [
     "open | topics",
     "click | link: شجرة الزيتون",

@@ -217,6 +217,20 @@
     "holds | css: [data-reading] | Unread",
     "reachable | css: .learn-overview-actions .learn-said.learn-problem"
    ]
+  },
+  {
+   "id": "library.right-to-left",
+   "title": "A bookmark with a title from right to left is set from right to left",
+   "kind": "edge",
+   "sites": ["many"],
+   "steps": [
+    "open | topics",
+    "click | link: شجرة الزيتون",
+    "click | button: Bookmark",
+    "open | bookmarks",
+    "says | css: .learn-library-title:dir(rtl) | شجرة الزيتون",
+    "says | css: .learn-library-summary:dir(rtl) | شجرة دائمة الخضرة"
+   ]
   }
  ]
 }

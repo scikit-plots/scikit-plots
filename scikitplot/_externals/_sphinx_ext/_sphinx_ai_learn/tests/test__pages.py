@@ -242,7 +242,9 @@ def test_a_text_says_who_wrote_it():
     edited = byline({**AI_TEXT, "contributors": ["Ada", "Bo"], "provenance": {"authorship": "ai-assisted", "model": "small"}})
     assert re.sub("<[^>]+>", "", line(edited)) == "Written by AI (small) and edited by a person, proposed by Ada, Bo · 2026-12-22"
     assert re.sub("<[^>]+>", "", line(byline({"contributors": ["Ada", "Bo"]}))) == "Contributed by Ada, Bo"
-    assert line(byline({"contributors": ["Anonymous"]})) == "Contributed by Anonymous"
+    assert line(byline({"contributors": ["Anonymous"]})) == "Contributed by <bdi>Anonymous</bdi>"
+    # Each name for itself: behind an Arabic one, a comma or the date would change places.
+    assert line({**byline(AI_TEXT), "names": ["סמי", "Ada"]}).endswith('proposed by <bdi>סמי</bdi>, <bdi>Ada</bdi> · <time datetime="2026-12-22">2026-12-22</time>')
     # Where nobody has written anything there is nobody to name.
     assert line({}) == ""
     hostile = line(byline({**AI_TEXT, "contributors": ["<b>me</b>"], "provenance": {"authorship": "ai-generated", "model": '"><script>'}}))
@@ -255,7 +257,7 @@ def test_a_text_says_who_wrote_it():
     ({"unsourced": True}, "No references attached · check this text before you rely on it."),
     ({"citations": [{}]}, "Evidence review pending · 1 reference attached."),
     ({"citations": [{}, {}]}, "Evidence review pending · 2 references attached."),
-    ({"citations": [{}], "review": {"by": "Cy", "at": "2026-12-23T10:00:00Z"}}, "Evidence reviewed by Cy · 2026-12-23 · 1 reference attached."),
+    ({"citations": [{}], "review": {"by": "Cy", "at": "2026-12-23T10:00:00Z"}}, "<span>Evidence reviewed by <bdi>Cy</bdi> · 2026-12-23 · 1 reference attached.</span>"),
 ])
 def test_a_text_says_what_it_rests_on(given, says):
     assert re.findall(r'<p class="learn-meta" data-review>(.*?)</p>', below_a_text(**given)[0]) == [says]
@@ -1168,3 +1170,121 @@ def test_a_video_is_opened_on_youtube():
     other = page.render(subject={**video, 'media': {}}, **links)
     assert 'youtube' not in other
     assert 'href="https://example.org/"' in other
+
+
+class _OwnDirection(HTMLParser):
+    """The texts of all elements whose direction follows their own letters: ``dir="auto"`` and ``<bdi>``."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.open, self.texts, self.others = [], [], []
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        own = tag == 'bdi' or dict(attrs).get('dir') == 'auto'
+        self.open.append((tag, len(self.texts) if own else None))
+        if own:
+            self.texts.append('')
+
+    def handle_endtag(self, tag):
+        while self.open and self.open.pop()[0] != tag:
+            pass
+
+    def handle_data(self, data):
+        own = [at for _, at in self.open if at is not None]
+        for at in own:
+            self.texts[at] += data
+        if not own:
+            self.others.append(data)
+
+
+OLIVE = {
+    'id': 'topic-olive', 'kind': 'topic', 'title': 'שמן זית: מה זה?', 'summary': 'שמן (Olea europaea) טוב.', 'domains': ['trees'],
+    'href': 'olive.html', 'url': 'https://example.org/', 'authors': ['דנה', 'Ada'], 'publisher': 'ספריית העץ', 'format': 'PDF',
+}
+PROMPT = {**OLIVE, 'id': 'eli14', 'author': 'דנה', 'description': ''}
+LINKS = dict.fromkeys(('bookmarks_href', 'collections_href', 'video_generation_href', 'audio_generation_href', 'document_generation_href', 'whiteboard_generation_href'), '#')
+
+
+@pytest.mark.parametrize(('name', 'given', 'texts'), [
+    ('card', {'item': OLIVE}, ['title', 'summary']),
+    ('media-card-start', {'item': {**OLIVE, 'kind': 'whiteboard'}}, ['title']),
+    ('inline-media-header', {'item': {**OLIVE, 'kind': 'audio'}}, ['title']),
+    ('related', {'learn_related': [OLIVE]}, ['title']),
+    ('original-source', {'source': OLIVE}, ['publisher']),
+    ('overview', {'subject': OLIVE, 'byline': {}, 'sources': [OLIVE], 'related': [OLIVE], 'contents': [OLIVE] * 3, **LINKS},
+     ['summary', *['title'] * 5, 'authors', 'title', 'title', 'publisher']),
+    ('toc', {'learn_sections': [OLIVE], 'learn_subject': OLIVE, 'learn_related': [OLIVE]}, ['title', 'title']),
+    ('prompt-card-start', {'prompt': PROMPT}, ['title', 'author']),
+    ('prompt-detail-start', {'prompt': PROMPT}, ['author']),
+    ('prompt-group', {'prompts': [PROMPT]}, ['title']),
+    ('skill-card-start', {'skill': PROMPT}, ['title', 'author']),
+    ('skill-detail-start', {'skill': PROMPT}, ['author']),
+    ('skill-group', {'skills': [PROMPT]}, ['title']),
+    ('versions', {'title': 'All versions', 'record': OLIVE, 'versions': 1, 'pages': 1, 'rows': []}, ['title']),
+    ('evidence-review', {'spec': OLIVE, 'citations': [OLIVE]}, ['title', 'title']),
+    ('generation-context', {'topics': [OLIVE], 'sources': [OLIVE]}, ['title', 'summary', 'title', 'summary']),
+    ('explorer-row', {'item': OLIVE, 'details': [{'field': 'publisher', 'label': 'Publisher'}]}, ['title', 'summary', 'publisher']),
+])
+def test_the_letters_of_a_text_say_where_it_starts(name, given, texts):
+    """The site has one language and its records have others. Each text stands alone in its element, so no neighbor decides for it."""
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    expected = [text for key in texts for text in (PROMPT[key] if key == 'authors' else [PROMPT[key]])]
+    # The box for a draft is empty until there is one.
+    assert [text for text in _OwnDirection(env.get_template(f'learn/{name}.html').render(**given)).texts if text.strip()] == expected
+
+
+def test_the_line_below_a_reference_is_one_text():
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    page = env.get_template('learn/overview.html').render(subject=OLIVE, byline={}, sources=[{**OLIVE, 'publisher': 'A & B'}], related=[], **LINKS)
+    assert '<span class="learn-meta"><span>PDF · <bdi>A &amp; B</bdi></span></span>' in page
+
+
+def test_no_template_prints_a_text_of_a_record_without_its_direction():
+    """The cause and not one place: a new template that forgets it is told here."""
+    folder = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
+    # The names of the collections are words of this extension ("Want to Read") and not texts of a record.
+    ours = {'user-library.html': ['item.title|e']}
+    found = {}
+    for path in sorted(folder.glob('*.html')):
+        printed = []
+
+        def mark(match, printed=printed):
+            printed.append(match[1].strip())
+            return f'[[{len(printed) - 1}]]'
+
+        source = re.sub(r'\{#.*?#\}|\{%.*?%\}', '', path.read_text(encoding='utf-8'), flags=re.DOTALL)
+        words = ''.join(_OwnDirection(re.sub(r'\{\{(.*?)\}\}', mark, source, flags=re.DOTALL)).others)
+        texts = [printed[int(at)] for at in re.findall(r'\[\[(\d+)\]\]', words)]
+        # `named` in who.html puts each name into a <bdi>.
+        loose = [text for text in texts if re.search(r'\.(title|summary|author|authors|names|publisher|by)\b', text) and not text.startswith('named(') and not text.endswith('|length')]
+        if loose:
+            found[path.name] = loose
+    assert found == ours
+
+
+def test_the_letters_decide_where_sphinx_and_the_scripts_write_a_text():
+    """They set no ``dir``, so one rule of the style sheet names their elements. A name that nobody writes any more is told here."""
+    static = EXT/'_sphinx_ext/_sphinx_ai_learn/_static'
+    css = re.sub(r'/\*.*?\*/', '', (static/'topic.css').read_text(encoding='utf-8'), flags=re.DOTALL)
+    rule, = re.findall(r'([^{}]*)\{ unicode-bidi:plaintext; \}', css)
+    assert {'.learn-page :is(h1,h2,h3)', 'h1:has(+.learn-prompt-detail-page)'} <= set(re.split(r',\s*(?![^(]*\))', rule.strip()))
+    written = ''.join(path.read_text(encoding='utf-8') for path in [*static.glob('*.js'), *(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn').glob('*.html')])
+    names = re.findall(r'\.(learn-[\w-]+)|\[(data-[\w-]+)\]', rule)
+    assert len(names) == 14
+    assert [name for pair in names for name in pair if name and name not in written] == []
+    assert '.skplt-learn-ai :is(h2, h3, p, a) { unicode-bidi: plaintext; }' in (static/'ai-learn.css').read_text(encoding='utf-8')
+
+
+@pytest.mark.parametrize(('known', 'line'), [
+    ({'publisher': 'A & B', 'format': 'PDF'}, '<bdi>A &amp; B</bdi> · PDF'),
+    ({'publisher': 'A & B'}, '<bdi>A &amp; B</bdi>'),
+    ({'format': 'PDF'}, 'PDF'),
+])
+def test_the_line_beside_an_original_says_only_what_is_known(known, line):
+    """``.learn-meta`` is a flex row: its words stand in one ``<span>``, or the row puts a gap before and after ``<bdi>``."""
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    page = env.get_template('learn/original-source.html')
+    assert f'<span class="learn-meta"><span>{line}</span></span>' in page.render(source={'url': '#', **known})
+    assert 'learn-meta' not in page.render(source={'url': '#'})
