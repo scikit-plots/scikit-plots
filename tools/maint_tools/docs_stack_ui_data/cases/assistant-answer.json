@@ -1392,7 +1392,6 @@
     "desktop",
     "phone"
    ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-more-menu-reaches-behind-the-input-area.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -1402,9 +1401,16 @@
     "wait | 2",
     "click | button: More actions",
     "wait | 0.4",
+    "reachable | menuitem: Change model for the next message",
+    "press | End",
     "reachable | menuitem: Bookmark this answer",
     "click | menuitem: Change model for the next message",
     "wait | 0.5",
+    "scroll | css: .ai-assistant-panel-bubble-action-more-menu | 2000",
+    "reachable | menuitem: Bookmark this answer",
+    "press | Home",
+    "reachable | menuitem: Change model for the next message",
+    "press | End",
     "reachable | menuitem: Bookmark this answer"
    ]
   },

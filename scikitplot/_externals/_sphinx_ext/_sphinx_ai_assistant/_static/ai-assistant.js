@@ -21879,16 +21879,10 @@
         var activeValue = options.activeValue || 'true';
         if (activeAttr && popup.getAttribute(activeAttr) !== activeValue) return;
 
-        // Boundary defaults to the transcript, but a caller may widen it.
-        //
-        // The transcript is right for a menu that has room in it. On a short
-        // panel it is not: the menu was clamped to whatever height the body
-        // happened to have -- 181px in one report -- and its lower rows became
-        // unreachable. A menu with items you cannot see is worse than one that
-        // overlaps the composer.
-        var body = (options && options.boundarySelector)
-            ? document.querySelector(options.boundarySelector)
-            : document.getElementById('ai-assistant-panel-body');
+        // The conversation is the limit, however low it is: these menus stand
+        // in it, and it cuts off what leaves it. A menu that is longer scrolls
+        // in itself.
+        var body = document.getElementById('ai-assistant-panel-body');
         var wrapperSelector = options.wrapperSelector || '';
         var wrapper = wrapperSelector && popup.closest ? popup.closest(wrapperSelector) : null;
         if (!body || !wrapper || typeof body.getBoundingClientRect !== 'function' ||
@@ -22196,10 +22190,6 @@
             activeAttr: 'data-open',
             activeValue: 'true',
             wrapperSelector: '.ai-assistant-panel-bubble-action-more',
-            // The panel, not the transcript: this menu carries the model
-            // list, the longest in the panel, and a short body left its
-            // last entries off the bottom.
-            boundarySelector: '.ai-assistant-panel',
             minWidth: hasModels ? 224 : 144,
             maxWidth: hasModels ? 320 : 220,
             horizontalAlign: 'start'
