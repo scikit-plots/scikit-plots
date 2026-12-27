@@ -118,7 +118,7 @@
     {
       "label": "the page cannot be reached from the conversation",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "if (body.inert) _keepTabIn(event, panel);",
+      "old": "if (body.inert || panel._leavesNoRoom()) _keepTabIn(event, panel);",
       "new": "_keepTabIn(event, panel);"
     },
     {

@@ -544,6 +544,102 @@
    ]
   },
   {
+   "id": "panel.tab-through-the-page",
+   "title": "With the panel open, each stop of the keyboard on the page can be seen",
+   "kind": "normal",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "window | 1200 | 900",
+    "wait | 0.6",
+    "stops-seen | Tab | 30",
+    "open | guide",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "stops-seen | Shift+Tab | 30",
+    "window | 768 | 1024",
+    "open | guide",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "stops-seen | Tab | 30"
+   ]
+  },
+  {
+   "id": "panel.steps-aside-for-the-keyboard",
+   "title": "The panel steps aside from what has the keyboard, and comes back to its place with it",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "near | css: #ai-assistant-panel | right",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "press | Escape",
+    "press | Shift+Tab",
+    "focus-in | css: .ai-assistant-panel-mover",
+    "press | Shift+Tab",
+    "wait | 0.8",
+    "focus-in | css: .bd-footer",
+    "near | css: #ai-assistant-panel | left",
+    "press | Tab",
+    "wait | 0.6",
+    "focus-in | css: .ai-assistant-panel-mover",
+    "near | css: #ai-assistant-panel | right"
+   ]
+  },
+  {
+   "id": "panel.tab-stays-without-room",
+   "title": "Where the panel leaves no room beside it, Tab goes round in the panel, and Escape closes it",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "stops-seen | Tab | 10",
+    "focus-in | css: #ai-assistant-panel",
+    "click | button: Maximize panel",
+    "wait | 0.6",
+    "stops-seen | Tab | 10",
+    "focus-in | css: #ai-assistant-panel",
+    "stops-seen | Shift+Tab | 10",
+    "focus-in | css: #ai-assistant-panel",
+    "press | Escape",
+    "wait | 0.6",
+    "not-see | css: #ai-assistant-panel"
+   ],
+   "windows": [
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.tab-stays-in-a-maximized-panel",
+   "title": "In a panel that fills the window Tab goes round, and Escape closes it",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Maximize panel",
+    "wait | 0.6",
+    "stops-seen | Tab | 10",
+    "focus-in | css: #ai-assistant-panel",
+    "press | Escape",
+    "wait | 0.6",
+    "not-see | css: #ai-assistant-panel"
+   ]
+  },
+  {
    "id": "panel.ask-about-marked-text",
    "title": "Marked text goes with the next question, and only with that one",
    "kind": "normal",
@@ -722,6 +818,49 @@
    ],
    "windows": [
     "phone"
+   ]
+  },
+  {
+   "id": "panel.pressed-with-a-mouse",
+   "title": "No control is too small for the mouse",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "pressable | css: .ai-assistant-panel-mover | 23x23",
+    "pressable | css: .ai-assistant-panel-header-menu | 23x23",
+    "pressable | css: .ai-assistant-panel-contribute-link | 60x23",
+    "pressable | css: .ai-assistant-panel-site-btn | 23x23",
+    "fill | label: Your question | What draws a ROC curve?",
+    "press | Enter",
+    "see | css: .ai-assistant-panel-bubble-action--more-toggle",
+    "wait | 0.6",
+    "pressable | css: .ai-assistant-panel-bubble-actions--user button | 23x23",
+    "pressable | css: .ai-assistant-panel-bubble-action--more-toggle | 23x23",
+    "pressable | css: .ai-assistant-panel-chat-privacy-more | 60x23",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Endpoint Configuration…",
+    "wait | 0.6",
+    "pressable | css: .ai-assistant-panel-ep-card-detail-toggle | 60x23",
+    "pressable | css: .ai-assistant-panel-ep-ext-pill | 30x23",
+    "click | css: #ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0",
+    "click | css: #ai-assistant-panel-ep-sheet [aria-label='Maximize panel']",
+    "wait | 0.6",
+    "pressable | css: .ai-assistant-panel-ep-body a.ai-assistant-panel-ep-route-url >> nth=0 | 100x23",
+    "click | button: Close Endpoint Configuration",
+    "wait | 0.4",
+    "click | button: Contribute conversation content to dataset review",
+    "wait | 0.6",
+    "pressable | css: .ai-assistant-panel label:has(> input[type=checkbox]) | 100x23",
+    "pressable | css: .ai-assistant-panel-contribution-recovery > summary | 100x23"
    ]
   },
   {
@@ -1074,6 +1213,21 @@
    ],
    "windows": [
     "desktop"
+   ]
+  },
+  {
+   "id": "panel.space-only-with-a-keyboard",
+   "title": "A phone is not told to hold a key for speaking",
+   "kind": "edge",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "see | button: Speak with your assistant.",
+    "not-see | css: .ai-assistant-mic-shortcut-kbd"
    ]
   }
  ]
