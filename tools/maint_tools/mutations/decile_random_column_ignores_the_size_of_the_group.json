@@ -1,0 +1,127 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/decile/kds/tests/test__kds.py",
+  "scikitplot/seaborn/tests/test__decile.py",
+  "scikitplot/decile/tests/test__decile_modelplotpy.py",
+  "scikitplot/decile/modelplotpy/tests/test__modelplotpy.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "RandomColumn or gain_ref"
+ ],
+ "mutations": [
+  {
+   "label": "kds: the positives are divided by the number of deciles again",
+   "file": "scikitplot/decile/kds/_kds.py",
+   "old": "        dt[\"cnt_cust\"] * np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"])\n",
+   "new": "        np.sum(dt[\"cnt_resp\"]) / change_deciles\n"
+  },
+  {
+   "label": "kds: divided by the groups that are there, whatever their size",
+   "file": "scikitplot/decile/kds/_kds.py",
+   "old": "        dt[\"cnt_cust\"] * np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"])\n",
+   "new": "        np.sum(dt[\"cnt_resp\"]) / len(dt)\n"
+  },
+  {
+   "label": "kds: the share without the size of the group",
+   "file": "scikitplot/decile/kds/_kds.py",
+   "old": "        dt[\"cnt_cust\"] * np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"])\n",
+   "new": "        np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"])\n"
+  },
+  {
+   "label": "kds: divided first, so equal groups change in the last digit",
+   "file": "scikitplot/decile/kds/_kds.py",
+   "old": "        dt[\"cnt_cust\"] * np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"])\n",
+   "new": "        dt[\"cnt_cust\"] * (np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"]))\n"
+  },
+  {
+   "label": "kds: what the model found in the group, not what all have",
+   "file": "scikitplot/decile/kds/_kds.py",
+   "old": "        dt[\"cnt_cust\"] * np.sum(dt[\"cnt_resp\"]) / np.sum(dt[\"cnt_cust\"])\n",
+   "new": "        dt[\"cnt_cust\"] * dt[\"cnt_resp\"] / np.sum(dt[\"cnt_cust\"])\n"
+  },
+  {
+   "label": "seaborn: the positives are divided by n_deciles again",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "            agg[\"cnt_resp_total\"]\n            * agg[\"cnt_resp_true\"].sum()\n            / agg[\"cnt_resp_total\"].sum()\n",
+   "new": "            agg[\"cnt_resp_true\"].sum() / n_deciles\n"
+  },
+  {
+   "label": "seaborn: divided by the groups that are there, whatever their size",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "            agg[\"cnt_resp_total\"]\n            * agg[\"cnt_resp_true\"].sum()\n            / agg[\"cnt_resp_total\"].sum()\n",
+   "new": "            agg[\"cnt_resp_true\"].sum() / len(agg)\n"
+  },
+  {
+   "label": "seaborn: rows are counted, not their weight",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "            agg[\"cnt_resp_total\"]\n            * agg[\"cnt_resp_true\"].sum()\n            / agg[\"cnt_resp_total\"].sum()\n",
+   "new": "            dt.groupby(\"decile\").size().to_numpy()\n            * agg[\"cnt_resp_true\"].sum()\n            / len(dt)\n"
+  },
+  {
+   "label": "seaborn: divided first, so equal groups change in the last digit",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "            agg[\"cnt_resp_total\"]\n            * agg[\"cnt_resp_true\"].sum()\n            / agg[\"cnt_resp_total\"].sum()\n",
+   "new": "            agg[\"cnt_resp_total\"]\n            * (agg[\"cnt_resp_true\"].sum() / agg[\"cnt_resp_total\"].sum())\n"
+  },
+  {
+   "label": "seaborn: the explanation has the old formula",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "\"Formula: cnt_resp_total * sum(cnt_resp_true) / sum(cnt_resp_total).\"\n",
+   "new": "\"Formula: total_positives / n_deciles.\"\n"
+  },
+  {
+   "label": "ModelPlotPy: the reference gain counts groups, not rows",
+   "file": "scikitplot/decile/_decile_modelplotpy.py",
+   "old": "agg[\"gain_ref\"] = agg[\"cumtot\"] / tottot\n",
+   "new": "agg[\"gain_ref\"] = agg[\"ntile\"] / self.ntiles\n"
+  },
+  {
+   "label": "ModelPlotPy: the reference gain is of one group, not of all so far",
+   "file": "scikitplot/decile/_decile_modelplotpy.py",
+   "old": "agg[\"gain_ref\"] = agg[\"cumtot\"] / tottot\n",
+   "new": "agg[\"gain_ref\"] = agg[\"tot\"] / tottot\n"
+  },
+  {
+   "label": "legacy ModelPlotPy: the reference gain counts groups, not rows",
+   "file": "scikitplot/decile/modelplotpy/_modelplotpy.py",
+   "old": "ntiles_agg[\"gain_ref\"] = ntiles_agg.cumtot / ntiles_agg.tottot\n",
+   "new": "ntiles_agg[\"gain_ref\"] = ntiles_agg.ntile / self.ntiles\n"
+  },
+  {
+   "label": "legacy ModelPlotPy: the reference gain is of one group, not of all so far",
+   "file": "scikitplot/decile/modelplotpy/_modelplotpy.py",
+   "old": "ntiles_agg[\"gain_ref\"] = ntiles_agg.cumtot / ntiles_agg.tottot\n",
+   "new": "ntiles_agg[\"gain_ref\"] = ntiles_agg.tot / ntiles_agg.tottot\n"
+  },
+  {
+   "label": "seaborn: the perfect model has groups of its own again",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        agg[\"cnt_resp_wiz_true\"] = np.diff(filled, prepend=0)\n",
+   "new": "        tmp = dt.sort_values(\"y_true\", ascending=False)\n        tmp[\"decile\"] = _assign_deciles(\n            n_deciles, len(tmp), tmp[\"w\"].to_numpy() if weighted else None\n        )\n        agg[\"cnt_resp_wiz_true\"] = (\n            tmp.groupby(\"decile\")[\"resp_w\" if weighted else \"y_true\"]\n            .sum()\n            .reset_index(drop=True)\n        )\n"
+  },
+  {
+   "label": "seaborn: the perfect model never runs out of positives",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        filled = np.minimum(\n            np.cumsum(agg[\"cnt_resp_total\"]), agg[\"cnt_resp_true\"].sum()\n        )\n",
+   "new": "        filled = np.cumsum(agg[\"cnt_resp_total\"])\n"
+  },
+  {
+   "label": "seaborn: the perfect model fills groups of rows, not of weight",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        filled = np.minimum(\n            np.cumsum(agg[\"cnt_resp_total\"]), agg[\"cnt_resp_true\"].sum()\n        )\n",
+   "new": "        filled = np.minimum(\n            np.cumsum(dt.groupby(\"decile\").size().to_numpy()),\n            agg[\"cnt_resp_true\"].sum(),\n        )\n"
+  },
+  {
+   "label": "seaborn: the counts of the perfect model are no whole rows",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        if not weighted:  # whole rows\n",
+   "new": "        if False:\n"
+  }
+ ]
+}

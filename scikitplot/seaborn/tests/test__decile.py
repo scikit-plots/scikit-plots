@@ -471,6 +471,100 @@ class TestWeightedDecileTable(_Base):
         self.assertAlmostEqual(agg["prob_avg"].iloc[0], (0.9 * 3 + 0.8) / 4)
 
 
+class TestRandomColumnFollowsTheGroups(_Base):
+    """``cnt_resp_rndm_true`` is what a random choice finds in a group of this size.
+
+    It was the number of positives divided by ``n_deciles``: the same for each
+    group, although the groups differ in rows or in weight.
+    """
+
+    @staticmethod
+    def _table(rows, n_deciles=10, weights=None):
+        df = pd.DataFrame({"x": np.arange(rows) % 2, "y": np.linspace(0.99, 0.01, rows)})
+        if weights is not None:
+            df["w"] = np.asarray(weights, dtype=float)
+        return decileplot(
+            df, x="x", y="y", kind="df", n_deciles=n_deciles,
+            weights=None if weights is None else "w",
+        )
+
+    def _check(self, dt):
+        total, true = dt["cnt_resp_total"], dt["cnt_resp_true"]
+        np.testing.assert_allclose(dt["cnt_resp_rndm_true"], total * (true.sum() / total.sum()))
+        self.assertAlmostEqual(dt["cnt_resp_rndm_true"].sum(), true.sum())
+        np.testing.assert_allclose(dt["cum_resp_rndm_true_pct"], dt["cum_resp_total_pct"])
+        np.testing.assert_allclose(dt["decile_wise_lift"], dt["rate_resp"] / dt["overall_rate"])
+
+    def test_it_is_the_share_of_positives_times_the_rows_of_the_group(self):
+        for rows in (5, 25, 100):
+            for n_deciles in (3, 7, 10):
+                with self.subTest(rows=rows, n_deciles=n_deciles):
+                    self._check(self._table(rows, n_deciles))
+
+    def test_groups_of_one_size_keep_their_exact_values(self):
+        for rows, n_deciles in ((100, 10), (21, 7), (30, 3)):
+            with self.subTest(rows=rows, n_deciles=n_deciles):
+                dt = self._table(rows, n_deciles)
+                self.assertEqual(set(dt["cnt_resp_rndm_true"]), {(rows // 2) / n_deciles})
+
+    def test_with_weights_it_follows_the_weight_of_the_group(self):
+        # one row holds most of the weight, and leaves some deciles without a row
+        for name, weights in (
+            ("whole", [1, 30] + [1] * 10),
+            ("fractional", [0.5, 7.25, 0.1] * 4),
+        ):
+            with self.subTest(weights=name):
+                dt = self._table(12, weights=weights)
+                self.assertGreater(dt["cnt_resp_total"].nunique(), 1)
+                self._check(dt)
+
+    def test_a_group_without_weight_has_no_lift(self):
+        # like its rate, which is 0 / 0 too; the other groups are not touched
+        dt = self._table(4, weights=[1, 1, 1, 0])
+        self.assertEqual(dt["cnt_resp_total"].tolist(), [1, 1, 1, 0])
+        np.testing.assert_allclose(dt["cnt_resp_rndm_true"], [1 / 3, 1 / 3, 1 / 3, 0])
+        self.assertEqual(dt["decile_wise_lift"].isna().tolist(), [False, False, False, True])
+        self.assertEqual(dt["rate_resp"].isna().tolist(), [False, False, False, True])
+
+    def test_no_line_is_above_the_best_possible_model(self):
+        # The perfect model had its own groups, with other weights than those of
+        # the model, and was divided by the weights of the model's groups.
+        rng = np.random.default_rng(0)
+        for case in range(60):
+            n = int(rng.integers(8, 200))
+            y = (rng.random(n) < 0.4).astype(int)
+            y[:2] = 0, 1
+            w = rng.lognormal(0, 1, n)
+            if case % 2:  # one heavy row leaves some deciles without a row
+                w[rng.integers(n)] = 5 * w.sum()
+            df = pd.DataFrame({"x": y, "y": rng.random(n), "w": w})
+            dt = decileplot(df, x="x", y="y", weights="w", kind="df")
+            best = 100 / dt["overall_rate"] * (1 + 1e-9)
+            with self.subTest(case=case):
+                for lift in (
+                    "decile_wise_lift", "decile_wise_lift_wiz",
+                    "cumulative_lift", "cumulative_lift_wiz",
+                ):
+                    self.assertTrue((dt[lift] <= best).all(), lift)
+                self.assertTrue((dt["rate_resp_wiz"] <= 100 * (1 + 1e-9)).all())
+                self.assertAlmostEqual(dt["cum_resp_wiz_true_pct"].iloc[-1], 100)
+                self.assertAlmostEqual(dt["cnt_resp_wiz_true"].sum(), (w * y).sum())
+                slack = 1e-9 * w.sum()
+                self.assertTrue((dt["cum_resp_true"] <= dt["cum_resp_wiz_true"] + slack).all())
+
+    def test_the_perfect_model_fills_the_groups_from_the_top(self):
+        dt = self._table(25)  # 12 positives, groups of 3 and 2 rows
+        self.assertEqual(dt["cnt_resp_wiz_true"].tolist(), [3, 2, 3, 2, 2, 0, 0, 0, 0, 0])
+        self.assertEqual(dt["cnt_resp_wiz_true"].dtype.kind, "i")
+        # the heavy row is negative, so the perfect model leaves it for later
+        dt = self._table(6, n_deciles=3, weights=[8, 1, 1, 1, 1, 1])
+        self.assertEqual(dt["cnt_resp_total"].tolist(), [8, 1, 4])
+        self.assertEqual(dt["cnt_resp_wiz_true"].tolist(), [3, 0, 0])
+
+    def test_the_explanation_names_the_size_of_the_group(self):
+        self.assertIn("cnt_resp_total", get_feature_infos()["cnt_resp_rndm_true"])
+
+
 class TestHueOptionsForwarded(_Base):
     def _df(self):
         y_true, y_score = _make_data(n=200, seed=5)
