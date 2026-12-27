@@ -34,14 +34,26 @@
     {
       "label": "AltGr opens the panel",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) return false;\n",
+      "old": "        if (!_hasMacKeys() && typeof e.getModifierState === 'function' &&\n            e.getModifierState('AltGraph')) return false;\n",
       "new": ""
+    },
+    {
+      "label": "Firefox on a Mac does not open the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_hasMacKeys() && typeof e.getModifierState",
+      "new": "        if (typeof e.getModifierState"
+    },
+    {
+      "label": "every computer counts as a Mac",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return _shortcutGlyph('Alt') !== 'Alt';\n",
+      "new": "        return true;\n"
     },
     {
       "label": "an old event without getModifierState breaks",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')",
-      "new": "e.getModifierState('AltGraph')"
+      "old": "!_hasMacKeys() && typeof e.getModifierState === 'function' &&\n            e.getModifierState('AltGraph')",
+      "new": "!_hasMacKeys() && e.getModifierState('AltGraph')"
     },
     {
       "label": "a digit has no place",
@@ -82,13 +94,13 @@
     {
       "label": "a Mac reads Alt+Shift+A",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        var mac = _shortcutGlyph('Alt') !== 'Alt';\n",
+      "old": "        var mac = _hasMacKeys();\n",
       "new": "        var mac = false;\n"
     },
     {
       "label": "every computer shows the signs of a Mac",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        var mac = _shortcutGlyph('Alt') !== 'Alt';\n",
+      "old": "        var mac = _hasMacKeys();\n",
       "new": "        var mac = true;\n"
     },
     {

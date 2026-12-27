@@ -21231,6 +21231,11 @@
         return e.isComposing === true || e.keyCode === 229;
     }
 
+    /** Are these the keys of a Mac? They have Option and Command, and no AltGr. */
+    function _hasMacKeys() {
+        return _shortcutGlyph('Alt') !== 'Alt';
+    }
+
     /**
      * Is this the key that the shortcut names?
      *
@@ -21248,8 +21253,10 @@
         var typed = String(e.key || '').toLowerCase();
         if (typed === wanted) return true;
         if (/^[a-z0-9]$/.test(typed)) return false;
-        // AltGr reports Ctrl and Alt, and writes: AltGr+A is a Polish letter.
-        if (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) return false;
+        // AltGr reports Ctrl and Alt, and writes: AltGr+A is a Polish letter. On a
+        // Mac, Firefox reports AltGraph for every Option key, so it says nothing there.
+        if (!_hasMacKeys() && typeof e.getModifierState === 'function' &&
+            e.getModifierState('AltGraph')) return false;
         var place = /^[a-z]$/.test(wanted) ? 'Key' + wanted.toUpperCase()
             : /^[0-9]$/.test(wanted) ? 'Digit' + wanted
                 : wanted === 'space' ? 'Space' : '';
@@ -21330,7 +21337,7 @@
      * @param {string} label What _shortcutLabel() gives.
      */
     function _appendShortcutKeys(parent, label) {
-        var mac = _shortcutGlyph('Alt') !== 'Alt';
+        var mac = _hasMacKeys();
         label.split('+').forEach(function (token, i) {
             if (i > 0 && !mac) parent.appendChild(document.createTextNode('+'));
             var k = document.createElement('kbd');

@@ -118,6 +118,17 @@ t('AltGr writes: it is no shortcut', () => {
   assert.equal(context._parseShortcut('Ctrl+Alt+A')(old), true, 'an event without getModifierState');
 });
 
+t('a Mac has no AltGr: Firefox reports it there for every Option key', () => {
+  const firefox = { altGraph: true };
+  const p = page('Alt+Shift+A', 'MacIntel');
+  assert.equal(p.press(AS, '\u00c5', 'KeyA', firefox), 'opens', 'US keyboard');
+  assert.equal(p.press(AS, '\u0424', 'KeyA', firefox), 'opens', 'Russian keyboard');
+  assert.equal(p.press(AS, '\u00cd', 'KeyS', firefox), 'free', 'another key');
+  assert.equal(page('Alt+1', 'MacIntel').press(['Alt'], '\u00a1', 'Digit1', firefox), 'opens');
+  assert.equal(page('Alt+Space', 'MacIntel').press(['Alt'], '\u00a0', 'Space', firefox), 'opens');
+  assert.equal(page('Ctrl+Alt+A', 'Linux x86_64').press(['Ctrl', 'Alt'], '\u0105', 'KeyA', firefox), 'free', 'AltGr is there on other computers');
+});
+
 t('the keys of an input method belong to it', () => {
   const p = page('Alt+Shift+A');
   assert.equal(p.press(AS, 'Process', 'KeyA', { isComposing: true }), 'free');
