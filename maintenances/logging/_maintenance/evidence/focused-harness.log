@@ -1,14 +1,22 @@
-# 2026-12-05, PR 1112 (LOG-ERR-001, LOG-ENV-001, LOG-HDL-001, LOG-CLI-001, LOG-CALL-001, LOG-ATTR-001, LOG-FMT-001, LOG-TEST-002 fixed). Stand-in parent (submodule_check.py); tree: main c3b5647 + this change.
+# 2026-12-26, PR 1517 (LOG-FMT-002 fixed). Stand-in parent (submodule_check.py); tree: main 97d0371 + this change.
 # The logging suite with scikitplot._cli in the stand-in, so the CLI handler test (LOG-CLI-001) runs instead of skipping.
 
-## CPython 3.9.25
-$ python -m pytest -q -rs scikitplot/logging/tests   # stand-in: logging + _cli
-234 passed
+## CPython 3.8.20
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --with _cli --with-auto --run PYTHON3.8
+253 passed
 
-## CPython 3.13.14
-$ python -m pytest -q -rs scikitplot/logging/tests   # stand-in: logging + _cli
-234 passed
+## CPython 3.9.25
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --with _cli --with-auto --run PYTHON3.9
+253 passed
+
+## CPython 3.13.18
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --with _cli --with-auto --run PYTHON3.13
+253 passed
+
+## CPython 3.14.6
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --with _cli --with-auto --run PYTHON3.14
+253 passed
 
 ## CPython 3.15.0b4
-$ python -m pytest -q -rs scikitplot/logging/tests   # stand-in: logging + _cli
-234 passed
+$ python -B tools/maint_tools/submodule_check.py standin logging DEST --with _cli --with-auto --run PYTHON3.15
+253 passed
