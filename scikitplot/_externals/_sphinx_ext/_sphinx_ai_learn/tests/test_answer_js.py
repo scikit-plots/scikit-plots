@@ -35,7 +35,7 @@ def page():
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], stored = {}, asked = [];
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'answer'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'topic', 'answer'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -55,7 +55,7 @@ async function tab({hash = '', endpoint = 'https://ai.example/v1/chat/completion
   };
   class Link extends URL { static createObjectURL(file) { files.push(file); return 'blob:1'; } static revokeObjectURL() {} }
   const ctx = {window, document, localStorage, navigator: {clipboard: {writeText: async text => { copied.push(text); }}}, console, crypto: globalThis.crypto, location, Event: page.Event, CustomEvent: page.CustomEvent,
-    URL: Link, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
+    HTMLImageElement: class {}, URL: Link, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
     fetch: async (url, init) => { const body = JSON.parse(init.body); sent.push(body); calls += 1; try {
       return await Promise.race([service(body), new Promise((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('x', 'AbortError'))))]); } finally { calls -= 1; } }};
@@ -67,6 +67,8 @@ async function tab({hash = '', endpoint = 'https://ai.example/v1/chat/completion
     page, document, location, files, copied, all,
     buttons: () => all('.learn-answer button').map(node => node.textContent), names: selector => all(selector).map(node => node.textContent),
     press: async name => { named(name).click(); await tick(); },
+    // Another tab of the site stores something, or takes it away with null.
+    elsewhere: (key, value) => { if (value === null) delete stored[key]; else stored[key] = value; (heard.storage || []).forEach(listener => listener({key})); },
     question: async (number, keys = {}) => {
       const link = all('.learn-question')[number], event = Object.assign(new page.Event('click', {bubbles: true}), keys);
       link.dispatchEvent(event); if (!keys.ctrlKey) location.hash = link.getAttribute('href'); await tick();
@@ -169,6 +171,27 @@ def test_versions_bookmark_file_and_delete():
     assert out["file"].startswith("# Another\n\n> One?\n\ntext\n\n*Written by AI (small) from this page and 2 other records. Nobody has checked it.*")
     assert "1. The guide <https://docs.example/guide>\n2. The trap\n" in out["file"]
     assert (out["none"], out["one"], out["last"], out["asked"]) == (0, [["A short title"], 1], [0, True, 0], 2)
+
+
+def test_the_bookmark_of_an_answer_follows_another_tab():
+    """The button and its line say what is stored, and the first press does what the button says."""
+    out = run("""
+      const t = await tab(), name = 'learn-user:v1:site:answer:topic-step:One?', out = [], look = () => out.push([t.buttons().find(words => words.startsWith('Bookmark')), t.all('[aria-pressed]').slice(-1)[0].getAttribute('aria-pressed'), t.says(), name in stored]);
+      await t.question(0); await t.press('Bookmark'); look(); t.elsewhere(name, null); look(); t.elsewhere(name, '{}'); look(); t.elsewhere(name, null); await t.press('Bookmark'); look();
+      await t.press('Copy text'); t.elsewhere('learn-user:v1:site:answer:topic-step:Two?', '{}'); look();
+      t.location.hash = t.all('.learn-answer-back')[0].getAttribute('href'); await tick(); t.elsewhere(name, null); out.push([t.open(), name in stored]); return out;
+    """)
+    yes, no = "It is in your bookmarks, on this device.", "It is no bookmark any more."
+    assert out == [["Bookmarked", "true", yes, True], ["Bookmark", "false", no, False], ["Bookmarked", "true", yes, True], ["Bookmarked", "true", yes, True],
+                   ["Bookmarked", "true", "The answer is copied.", True], [False, False]]
+
+
+def test_a_bookmark_that_the_browser_refuses_is_not_shown():
+    out = run("""
+      const t = await tab(); await t.question(0); Object.freeze(stored); await t.press('Bookmark');
+      return [t.buttons().includes('Bookmark'), t.says()];
+    """)
+    assert out == [True, "This browser did not keep the bookmark."]
 
 
 def test_the_way_back_shows_the_page_again():

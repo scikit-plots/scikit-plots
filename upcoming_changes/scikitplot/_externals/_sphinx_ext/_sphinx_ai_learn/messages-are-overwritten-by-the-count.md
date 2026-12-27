@@ -31,7 +31,8 @@ Main commit `add5799f`, Chrome, template and learn. Each seen twice.
 
 ## Root cause / current understanding
 
-`makeItem` (`topic.js`, `[data-user-library]`) writes "Reading status updated." and calls `render`, which writes the count into the same element.
+`render` (`topic.js`, `[data-user-library]`) follows every mark and writes the count into the one element for words. So `makeItem` has no
+place for a message, and writes none since #1522: it was overwritten at once.
 
 ## Expected behavior
 

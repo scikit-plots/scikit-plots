@@ -95,15 +95,43 @@
   },
   {
    "id": "library.other-tab",
-   "title": "A bookmark that is removed in another tab is removed here",
+   "title": "A bookmark that is removed in another tab is removed here, and one press sets it again",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-record-page-does-not-see-another-tab.md",
    "steps": [
     "open | a topic",
     "click | button: Bookmark",
     "see | button: Bookmarked",
-    "elsewhere | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | false",
-    "see | button: Bookmark"
+    "other-tab | bookmarks",
+    "choose | css: .learn-library-item select | Completed",
+    "click | button: Remove bookmark",
+    "switch-tab",
+    "see | button: Bookmark",
+    "see | css: [data-reading]:has(option:checked:text-is('Completed'))",
+    "click | button: Bookmark",
+    "see | button: Bookmarked",
+    "switch-tab",
+    "count | css: .learn-library-item | 1"
+   ]
+  },
+  {
+   "id": "library.answer-other-tab",
+   "title": "The bookmark of an answer that is removed in another tab is removed here, and one press sets it again",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",
+    "see | css: .learn-answer h1",
+    "click | css: .learn-answer >> text=Bookmark",
+    "says | css: .learn-answer-says | It is in your bookmarks",
+    "other-tab | bookmarks",
+    "click | button: Remove bookmark",
+    "switch-tab",
+    "says | css: .learn-answer-says | It is no bookmark any more.",
+    "click | css: .learn-answer >> text=Bookmark",
+    "says | css: .learn-answer-says | It is in your bookmarks",
+    "switch-tab",
+    "count | css: .learn-library-item | 1"
    ]
   },
   {

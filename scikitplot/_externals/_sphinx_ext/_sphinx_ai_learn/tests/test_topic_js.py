@@ -1,8 +1,9 @@
 """What a page says that it kept (``topic.js``), run in Node on the real templates.
 
 A browser can refuse to store, or be full. Then a choice is gone on the next page, and
-nothing may say that it was kept. How it looks and feels is tested in a real browser
-(``catalogue.switch-not-kept`` and ``library.not-kept`` in
+nothing may say that it was kept. Another tab can change it, and then every control says
+so. How it looks and feels is tested in a real browser (``catalogue.switch-not-kept``,
+``catalogue.switch-other-page``, ``library.not-kept`` and ``library.other-tab`` in
 ``tools/maint_tools/docs_stack_ui_data/cases``).
 """
 
@@ -30,7 +31,12 @@ def switches(kind, where):
         return cards(kind, 2).replace("Card ", "A &amp; &#34;B&#34; ")
     if where == "topic":
         return render(f"{kind}-group", **{f"{kind}s": rows, f"{kind}s_href": "all.html"})
-    return "".join(render(f"{kind}-detail-start", **{kind: row}) + render(f"{kind}-detail-end", **{kind: row}) for row in rows)
+    return "".join(detail(kind, row) for row in rows)
+
+
+def detail(kind, row):
+    """The page of one prompt or one skill."""
+    return render(f"{kind}-detail-start", **{kind: row}) + render(f"{kind}-detail-end", **{kind: row})
 
 
 #: Press the first switch. What it shows, what is said below its line, and what all others say.
@@ -171,3 +177,117 @@ def test_a_mark_in_a_list_that_was_not_kept_goes_back(act):
     """.replace("ACT", act)
     stored = {KEPT + "bookmark:r1": "true"}
     assert tell(story, library("bookmarks", "", 2), stored, storage="full") == ["Unread", NOT_KEPT, 1, "1 bookmark in this browser."]
+
+
+# Another tab ------------------------------------------------------------------------------------
+
+#: The marks on the page of a record, and what stands below them.
+LOOK = """
+  const reading = document.querySelector('[data-reading]'), bookmark = document.querySelector('[data-bookmark]'), out = [];
+  const look = () => out.push([reading.value, bookmark.textContent, bookmark.getAttribute('aria-pressed'), document.querySelectorAll('.learn-said').map(node => node.textContent).join('')]);
+"""
+FRESH, MARKED = ["Unread", "Bookmark", "false", ""], ["Completed", "Bookmarked", "true", ""]
+
+
+def test_a_record_follows_another_tab():
+    assert tell(LOOK + """
+      look();
+      elsewhere('learn-user:v1:s:bookmark:r1', 'true'); elsewhere('learn-user:v1:s:reading:r1', 'Completed'); look();
+      elsewhere('learn-user:v1:s:bookmark:r1', 'false'); elsewhere('learn-user:v1:s:reading:r1', 'no such status'); look();
+      return out;
+    """, record()) == [FRESH, MARKED, FRESH]
+
+
+def test_a_record_is_unmarked_when_another_tab_cleared_everything():
+    stored = {KEPT + "bookmark:r1": "true", KEPT + "reading:r1": "Completed"}
+    assert tell(LOOK + "look(); elsewhere(null); look(); return out;", record(), stored) == [MARKED, FRESH]
+
+
+def test_the_first_press_does_what_the_button_says():
+    """A bookmark that another tab removed is set again with one press, and not with two."""
+    story = LOOK + "elsewhere('learn-user:v1:s:bookmark:r1', 'false'); bookmark.click(); look(); return [...out, kept];"
+    assert tell(story, record(), {KEPT + "bookmark:r1": "true"}) == [["Unread", "Bookmarked", "true", ""], {KEPT + "bookmark:r1": "true"}]
+
+
+def test_marks_of_another_record_or_site_change_nothing():
+    """What stands below the marks of this record stays, too."""
+    assert tell(LOOK + """
+      input.storage = 'full'; bookmark.click();
+      for (const name of ['s:bookmark:r2', 't:bookmark:r1', 's:answer:r1:Why?']) elsewhere(`learn-user:v1:${name}`, 'true'); look(); return out;
+    """, record()) == [["Unread", "Bookmark", "false", NOT_KEPT]]
+
+
+def test_a_refusal_goes_when_another_tab_could_store():
+    assert tell(LOOK + """
+      input.storage = 'full'; bookmark.click(); reading.value = 'Completed'; reading.dispatchEvent(new page.Event('change')); look();
+      elsewhere('learn-user:v1:s:bookmark:r1', 'true'); elsewhere('learn-user:v1:s:reading:r1', 'Completed'); look(); return out;
+    """, record()) == [["Unread", "Bookmark", "false", NOT_KEPT * 2], MARKED]
+
+
+def test_a_press_is_told_to_everything_on_the_page():
+    """Two places of one page show the same record: its own marks and a list."""
+    assert tell(LOOK + """
+      const count = () => cards('.learn-library-item').length; out.push(count()); bookmark.click(); out.push(count());
+      document.querySelector('.learn-library-item button').click(); out.push(count()); look(); return out;
+    """, record() + library("bookmarks", "", 2)) == [0, 1, 0, FRESH]
+
+
+def test_the_lists_follow_another_tab():
+    story = """
+      const out = [], look = () => out.push([cards('.learn-library-item').length, document.querySelector('.learn-library-grid').dataset.gridColumns]);
+      elsewhere('learn-user:v1:s:bookmark:r1', 'true'); elsewhere('learn-user:v1:s:library-grid-columns', '4'); look(); elsewhere(null); look(); return out;
+    """
+    assert tell(story, library("bookmarks", "", 2)) == [[1, "4"], [0, "2"]]
+
+
+@pytest.mark.parametrize(("storage", "left", "words"), [("", 0, "0 bookmarks in this browser."), ("full", 1, NOT_KEPT)])
+def test_a_marked_answer_is_taken_from_the_list(storage, left, words):
+    stored = {KEPT + "answer:r1:Why?": json.dumps({"title": "Why?", "about": "R", "href": "https://learn.example/r.html#ask=Why%3F"})}
+    story = "document.querySelector('.learn-library-item button').click(); return [cards('.learn-library-item').length, Object.keys(kept).length, page.words('[data-library-status]')];"
+    assert tell(story, library("bookmarks", "", 2), stored, storage=storage) == [left, left, words]
+
+
+@EVERYWHERE
+def test_a_switch_follows_another_tab(kind, where):
+    """Its line goes when it is no longer true. The line of a switch that nobody changed stays."""
+    story = """
+      const all = document.querySelectorAll('.learn-switch>input'), says = () => document.querySelectorAll('[role="status"]').map(node => node.textContent).filter(Boolean), out = [];
+      const look = () => out.push([all.map(node => node.checked), says().length]);
+      look(); all[0].click(); all[1].click(); look();
+      elsewhere('learn-KINDs:v1:s', JSON.stringify({'KIND-1': true, 'KIND-2': all[1].checked})); look(); elsewhere(null); look(); return out;
+    """.replace("KIND", kind)
+    first, second = tell("return document.querySelectorAll('.learn-switch>input').map(node => node.checked);", switches(kind, where))
+    assert first is True
+    assert tell(story, switches(kind, where)) == [[[True, second], 0], [[False, not second], 2], [[True, not second], 1], [[True, second], 0]]
+
+
+@pytest.mark.parametrize("kind", ["prompt", "skill"])
+def test_a_switch_keeps_the_choices_that_its_page_does_not_show(kind):
+    """The page of one prompt has one switch. What was chosen on another page, or in another tab, stays."""
+    name, alone = f"learn-{kind}s:v1:s", detail(kind, {"id": f"{kind}-1", "title": "A", "author": "A", "href": "1.html", "default_enabled": True})
+    story = "document.querySelector('.learn-switch>input').click(); return JSON.parse(kept[NAME]);".replace("NAME", json.dumps(name))
+    assert tell(story, alone, {name: json.dumps({f"{kind}-7": False})}) == {f"{kind}-7": False, f"{kind}-1": False}
+    told_late = "kept[NAME] = JSON.stringify({'KIND-7': false}); ".replace("NAME", json.dumps(name)).replace("KIND", kind)
+    assert tell(told_late + story, alone) == {f"{kind}-7": False, f"{kind}-1": False}
+    # The same for a switch that this page shows, when the browser has not told it yet.
+    second = told_late.replace(f"{kind}-7", f"{kind}-2")
+    assert tell(second + story, switches(kind, "cards")) == {f"{kind}-1": False, f"{kind}-2": False}
+
+
+@pytest.mark.parametrize("damaged", ["{", "[true]", "null", '"text"', json.dumps({"prompt-7": "x", "prompt-8": {"a": 1}}), json.dumps({f"prompt-{n}": False for n in range(7, 999)})])
+def test_a_damaged_choice_is_not_carried_on(damaged):
+    """No JSON, no choices, or far more than a site can have."""
+    story = "document.querySelector('.learn-switch>input').click(); return JSON.parse(kept['learn-prompts:v1:s']);"
+    assert tell(story, switches("prompt", "cards"), {"learn-prompts:v1:s": damaged}) == {"prompt-1": False, "prompt-2": True}
+
+
+def test_a_part_that_a_link_opened_stays_open():
+    """A link leads to a part that is switched off. Another tab changes another switch: nothing goes away below the reader."""
+    parts = "".join(f'<section id="part-{n}"><div class="learn-section" data-section="prompt-{n}"></div></section>' for n in (1, 2))
+    data = json.dumps({"site_id": "s", "revision": "1", "subject": {"id": "r1"}, "sections": []})
+    html = f'<div data-learn-page data-site="s">{parts}<script class="learn-page-data">{data}</script><p class="learn-message"></p></div>'
+    story = """
+      const off = () => [1, 2].map(n => document.getElementById(`part-${n}`).hidden), out = [off()];
+      elsewhere('learn-prompts:v1:s', JSON.stringify({'prompt-1': false, 'prompt-2': true})); out.push(off()); return out;
+    """
+    assert tell(story, html + switches("prompt", "topic"), {"learn-prompts:v1:s": json.dumps({"prompt-1": False, "prompt-2": False})}, hash_="#part-1") == [[False, True], [False, False]]
