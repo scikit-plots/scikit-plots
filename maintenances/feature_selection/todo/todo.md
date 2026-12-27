@@ -255,7 +255,12 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
   up to the alert threshold and in powers of ten above it; one PSI of 9 would hide
   the thresholds on an even axis. Windows are periods of one calendar unit:
   pandas starts a period such as `2D` at every single date, so they overlap.
-- **Found, not repaired here.** `few-rows-are-called-drift.md` and
-  `mostly-zero-numbers-hide-drift.md` under
-  `upcoming_changes/scikitplot/feature_selection/`.
+- **Learned from the check by another chat.** `insufficient` has two reasons: few
+  rows, or a column that has lost its values. The charts tell them apart by the
+  missing shares in the report. "No value at all" is not enough as a rule: it
+  misses 29 of 4,000 values, and it is true for 67% of the tables with 40 rows
+  when the column was 99% empty in the training.
+- **Found, not repaired here.** `few-rows-are-called-drift.md`,
+  `mostly-zero-numbers-hide-drift.md` and `lost-values-are-not-called-drift.md`
+  under `upcoming_changes/scikitplot/feature_selection/`.
 - **Checked.** `tools/maint_tools/mutations/feature_selection_drift_plots.json`.

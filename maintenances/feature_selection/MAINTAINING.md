@@ -51,6 +51,8 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
 8. Values that a format cannot hold are refused at write time (Rule 107).
 9. A chart shows what the report says: statuses come from the report, thresholds
    from the policy of its reference, and a report that does not fit is refused.
+   Only the reason of `insufficient` is worked out from the missing shares in the
+   report (`_lost_values`): few rows, or a column that has lost its values.
    Matplotlib is imported inside the functions only.
 
 ## Verification

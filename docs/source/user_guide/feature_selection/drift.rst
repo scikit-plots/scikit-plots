@@ -42,9 +42,10 @@ how one of them moved:
    plot_feature_drift(reference, later, "income")
 
 The largest PSI is on top, with both thresholds of the policy as lines. Above
-them stands what has no PSI and is worse than drift: a column that is missing or
-has another type. The axis is even up to the alert threshold and in powers of ten
-above it, so a very large PSI does not hide the thresholds.
+them stands what has no PSI and is worse than drift: a column that is missing,
+has another type or has lost its values. The axis is even up to the alert
+threshold and in powers of ten above it, so a very large PSI does not hide the
+thresholds.
 
 :meth:`ReferenceProfile.drift_over_time` compares each day, week or month on its
 own, and :func:`plot_drift_over_time` shows when the features moved:
@@ -57,6 +58,10 @@ own, and :func:`plot_drift_over_time` shows when the features moved:
    later["day"] = pd.date_range("2026-01-05", periods=len(later), freq="h")
    weekly = reference.drift_over_time(later, "day", freq="W")
    plot_drift_over_time(reference, weekly)
+
+A line has a gap where there is no PSI. A thin gray "x" below it says that too few
+values came, a thick red one that the column or its values are missing, or that
+its type has changed.
 
 A window can also be a batch number or a model version: name its column and leave
 ``freq`` out. Reports that a job has stored need no data to be drawn: put them

@@ -26,8 +26,10 @@ A PSI can be 0.02 for one feature and 9 for the next: on an even axis the
 thresholds would vanish.
 
 **Developer note.** Matplotlib is imported inside the functions, so importing
-the package stays free of it. Nothing is judged here: statuses come from the
-report, thresholds from the policy of the reference.
+the package stays free of it. Statuses come from the report, thresholds from the
+policy of the reference. One thing is added: "too few values" has two reasons,
+few rows or values that are missing, and the second is no small sample
+(:func:`_lost_values`).
 """
 
 from __future__ import annotations
@@ -53,7 +55,12 @@ if TYPE_CHECKING:
 __all__ = ["plot_drift", "plot_drift_over_time", "plot_feature_drift"]
 
 _STATUS_COLOR = {"stable": "#8a94a0", "warn": "#f2a600", "drift": "#dc3c3d"}
-_BROKEN = {"missing_column": "column is missing", "type_changed": "type has changed"}
+_LOST = "values_missing"  # not a status of a report, see _lost_values
+_BROKEN = {
+    "missing_column": "column is missing",
+    "type_changed": "type has changed",
+    _LOST: "values are missing",
+}
 _NO_PSI = {
     **_BROKEN,
     "insufficient": "too few values",
@@ -101,8 +108,11 @@ def _hidden_text(psi: Iterable[float]) -> str:
     """Say how many features are not drawn, and how large their PSI is."""
     values = np.asarray(list(psi), dtype=float)
     known = values[~np.isnan(values)]
-    largest = f"PSI up to {_number(known.max())}" if known.size else "without a PSI"
-    return f"{len(values)} more, not shown: {largest}"
+    if not known.size:
+        return f"{len(values)} more, not shown: without a PSI"
+    text = f"{len(values)} more, not shown: PSI up to {_number(known.max())}"
+    unknown = len(values) - len(known)
+    return f"{text}, {unknown} without a PSI" if unknown else text
 
 
 def _cut_texts(cuts: Sequence[float]) -> list[str]:
@@ -173,6 +183,30 @@ def _check_row(feature: Any, psi: float, status: Any, policy: DriftPolicy) -> No
         )
 
 
+def _lost_values(report: pd.DataFrame, policy: DriftPolicy) -> np.ndarray:
+    """
+    Tell which rows of ``report`` have few values because values are missing.
+
+    A report calls a feature ``insufficient`` when few values are left, whether
+    few rows came or many rows without a value. In the second case the share of
+    missing values is known well. When it alone is drift by the thresholds of the
+    policy, the column has lost its values. A column that was nearly empty in the
+    training stays a small sample. A stored report without these columns cannot
+    tell, so nothing is found.
+    """
+    columns = ["n_current", "missing_reference", "missing_current"]
+    if not set(columns) <= set(report.columns):
+        return np.zeros(len(report), dtype=bool)
+    rows, before, now = (
+        pd.to_numeric(report[name]).astype(float).to_numpy() for name in columns
+    )
+    psi = _psi_terms(
+        np.stack([1 - before, before]), np.stack([1 - now, now]), policy.epsilon
+    ).sum(axis=0)
+    few = (report["status"] == "insufficient").to_numpy()
+    return few & (rows >= policy.min_count) & (psi >= policy.psi_alert)
+
+
 def _check_report(reference: Any, report: Any, keys: Sequence[str]) -> pd.DataFrame:
     """Return the columns to draw, after checking that they fit ``reference``."""
     _check_reference(reference)
@@ -204,6 +238,7 @@ def _check_report(reference: Any, report: Any, keys: Sequence[str]) -> pd.DataFr
     frame["psi"] = pd.to_numeric(frame["psi"]).astype(float)
     for feature, psi, status in zip(frame["feature"], frame["psi"], frame["status"]):
         _check_row(feature, psi, status, reference.policy)
+    frame.loc[_lost_values(report, reference.policy), "status"] = _LOST
     frame.loc[frame["status"].isin(list(_NO_PSI)), "psi"] = np.nan
     frame = frame[frame["status"] != "not_applicable"]
     if frame.empty:
@@ -341,10 +376,11 @@ def plot_drift(
 
     Notes
     -----
-    **User note.** A feature whose column is missing or whose type has changed
-    stands on top: it has no PSI, and it is worse than drift. A feature with too
-    few values stands below the others. Identifiers, dates and text are never
-    compared; the line below the chart counts them.
+    **User note.** A feature whose column is missing, whose type has changed or
+    whose values are missing stands on top: it has no PSI, and it is worse than
+    drift. A feature with too few values, because few rows came, stands below the
+    others. Identifiers, dates and text are never compared; the line below the
+    chart counts them.
 
     **Developer note.** Features with the same PSI keep the order of the report.
 
@@ -441,8 +477,9 @@ def plot_drift_over_time(
         :meth:`ReferenceProfile.drift` below each other with a column ``window``.
         Windows are drawn in the order of the report.
     features : str, sequence of str or None, default=None
-        Features to draw. When None, those with a missing or changed column come
-        first, then those with the largest PSI in any window.
+        Features to draw. When None, those whose column or values are missing or
+        whose type has changed in a window come first, then those with the largest
+        PSI in any window.
     max_features : int, default=5
         Most features to draw when ``features`` is None. A line below the chart
         says how many are left out, and how large their PSI is.
@@ -471,10 +508,11 @@ def plot_drift_over_time(
 
     Notes
     -----
-    **User note.** A line has a gap where a feature could not be compared, and an
-    "x" at the bottom marks that window. Choose windows with some hundred rows:
-    small ones have a large PSI by chance (see
-    :meth:`ReferenceProfile.drift_over_time`).
+    **User note.** A line has a gap where a feature could not be compared, and a
+    mark at the bottom shows that window: a thin gray "x" when too few values came,
+    a thick red one when a column or its values are missing or its type has
+    changed. Choose windows with some hundred rows: small ones have a large PSI by
+    chance (see :meth:`ReferenceProfile.drift_over_time`).
 
     **Developer note.** Windows stand at equal distances, so a batch number or a
     model version works like a date.
@@ -522,20 +560,28 @@ def plot_drift_over_time(
             zorder=3,
         )
     labels = [_text(name) for name in chosen]
-    gaps = np.flatnonzero(np.isnan(values).any(axis=0))
-    if gaps.size:
+    found = status.loc[chosen]
+    broken = found.isin(list(_BROKEN)).to_numpy()
+    for gaps, marker, color in (
+        (broken, "X", _STATUS_COLOR["drift"]),
+        (np.isnan(values) & ~broken, "x", _QUIET),
+    ):
+        if not gaps.any():
+            continue
+        marked = np.flatnonzero(gaps.any(axis=0))
         handles += ax.plot(
-            gaps,
-            np.zeros(gaps.size),
-            color=_QUIET,
-            marker="x",
+            marked,
+            np.zeros(marked.size),
+            color=color,
+            marker=marker,
+            markersize=7,
             linestyle="none",
             clip_on=False,
             zorder=4,
         )
-        found = status.loc[chosen]
-        reasons = [t for key, t in _NO_PSI.items() if (found == key).to_numpy().any()]
-        if found.isna().to_numpy().any():
+        kinds = found.to_numpy()[gaps]
+        reasons = [text for key, text in _NO_PSI.items() if key in kinds]
+        if pd.isna(kinds).any():
             reasons.append("not in the report")
         labels.append("no PSI:\n" + ",\n".join(reasons))
     _psi_axis(ax, "y", reference.policy, values)
@@ -630,8 +676,10 @@ def plot_feature_drift(
     if not len(X):
         raise ValueError("X has no rows")
     X = X[[feature]]
-    result = ReferenceProfile((ref,), reference.policy).drift(X).iloc[0]
-    status = result["status"]
+    report = ReferenceProfile((ref,), reference.policy).drift(X)
+    psi, status = report["psi"].iloc[0], report["status"].iloc[0]
+    if _lost_values(report, reference.policy)[0]:
+        status = _LOST
     if status in ("not_applicable", "type_changed"):
         reason = f" ({ref.note})" if ref.note else ""
         raise ValueError(f"{feature!r} cannot be drawn: {_NO_PSI[status]}{reason}")
@@ -668,10 +716,6 @@ def plot_feature_drift(
         bbox_to_anchor=(0.0, 1.0),
         ncol=2,
     )
-    judged = (
-        _NO_PSI[status]
-        if status in _NO_PSI
-        else f"PSI {_number(result['psi'])}, {status}"
-    )
+    judged = _NO_PSI[status] if status in _NO_PSI else f"PSI {_number(psi)}, {status}"
     _style(ax, f"{_text(feature)}: {judged}")
     return ax

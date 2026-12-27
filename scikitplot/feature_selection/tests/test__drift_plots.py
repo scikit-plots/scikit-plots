@@ -134,21 +134,67 @@ def test_a_broken_column_stands_on_top_and_says_why(reference):
     assert [bar.get_width() for bar in ax.patches][:2] == [0.0, 0.0]
 
 
-def test_too_few_values_stand_below_and_draw_no_bar(reference):
-    later = _moved()
-    later.loc[later.index[5:], "pay"] = np.nan
-    ax = plot_drift(reference, reference.drift(later))
-    assert _names(ax.yaxis) == ["city", "calm", "pay"]
+def test_too_few_values_stand_below_and_draw_no_bar():
+    """``rare`` has 20 values in the training and 20 later: a small sample."""
+    later = _moved().assign(rare=np.arange(1200.0))
+    later["rare"] = later["rare"].where(later["rare"] < 20)
+    own = ReferenceProfile.fit(_table().assign(rare=later["rare"]))
+    ax = plot_drift(own, own.drift(later))
+    assert _names(ax.yaxis) == ["pay", "city", "calm", "rare"]
     assert _written(ax)[-1] == "too few values"
     assert ax.patches[-1].get_width() == 0
 
 
 def test_too_few_values_stand_below_a_feature_without_any_drift():
     train = pd.DataFrame({name: np.arange(300.0) for name in ("few", "same")})
+    train["few"] = train["few"].where(train["few"] < 5)
     own = ReferenceProfile.fit(train)
-    report = own.drift(train.assign(few=train["few"].where(train["few"] < 5)))
+    report = own.drift(train)
     assert report["psi"].tolist()[1] == 0
     assert _names(plot_drift(own, report).yaxis) == ["same", "few"]
+
+
+@pytest.mark.parametrize("left", [0, 1, 29])
+@pytest.mark.parametrize("feature", ["calm", "city"])
+def test_a_column_that_lost_its_values_stands_on_top(reference, feature, left):
+    later = _moved()
+    later[feature] = later[feature].astype(object).where(later.index < left, None)
+    if feature == "calm":
+        later[feature] = later[feature].astype(float)
+    report = reference.drift(later)
+    assert report.set_index("feature")["status"][feature] == "insufficient"
+    ax = plot_drift(reference, report, max_features=1)
+    assert _names(ax.yaxis) == [feature]
+    assert _written(ax)[-1] == "values are missing"
+    ax = plot_feature_drift(reference, later, feature)
+    assert ax.get_title(loc="left") == f"{feature}: values are missing"
+
+
+@pytest.mark.parametrize("rows", [40, 25])
+def test_few_values_as_in_the_training_are_no_loss(rows):
+    """A column that is 99% empty in the training is empty in most small tables."""
+    train = pd.DataFrame({"calm": np.arange(5000.0), "rare": np.arange(5000.0)})
+    train.loc[50:, "rare"] = np.nan
+    own = ReferenceProfile.fit(train)
+    later = train.tail(rows).assign(calm=0.0)
+    ax = plot_drift(own, own.drift(later))
+    assert _names(ax.yaxis)[-1] == "rare"
+    assert _written(ax)[-1] == "too few values"
+
+
+def test_a_missing_value_in_a_few_rows_is_no_loss(reference):
+    later = _table(25)
+    later["calm"] = later["calm"].where(later.index >= 5)  # 5 of 25 are missing
+    ax = plot_drift(reference, reference.drift(later))
+    assert _written(ax)[2:] == ["too few values"] * 3
+
+
+def test_a_stored_report_without_the_missing_shares_is_drawn(reference):
+    report = reference.drift(_moved().assign(calm=np.nan))
+    ax = plot_drift(reference, report[["feature", "psi", "status"]])
+    assert _written(ax)[-1] == "too few values"
+    ax = plot_drift(reference, pd.read_csv(io.StringIO(report.to_csv())))
+    assert _written(ax)[2] == "values are missing"
 
 
 def test_what_is_not_drawn_is_told(reference):
@@ -160,6 +206,11 @@ def test_what_is_not_drawn_is_told(reference):
         f"2 more, not shown: PSI up to {rest:.3f}",
         "1 never compared (identifiers, dates, text)",
     ]
+    lost = reference.drift(_moved().drop(columns=["calm", "city"]))
+    top = lost["psi"].astype(float).max()
+    ax = plot_drift(reference, lost, max_features=1)
+    text = f"2 more, not shown: PSI up to {top:.2f}, 1 without a PSI"
+    assert text in ax.get_xlabel()
     few = reference.drift(_table(20))
     ax = plot_drift(reference, few, max_features=1)
     assert "2 more, not shown: without a PSI" in ax.get_xlabel()
@@ -239,7 +290,29 @@ def test_every_reason_of_a_gap_is_told(reference):
     report = pd.concat([first, second[second["feature"] != "city"]])
     ax = plot_drift_over_time(reference, report)
     assert _legend(ax)[0] == "calm"  # its column is missing in one window
-    assert _legend(ax)[-1] == "no PSI:\ncolumn is missing,\nnot in the report"
+    assert _legend(ax)[-2:] == [
+        "no PSI:\ncolumn is missing",
+        "no PSI:\nnot in the report",
+    ]
+    third = reference.drift(_table(seed=3).assign(calm=np.nan)).assign(window=3)
+    ax = plot_drift_over_time(reference, pd.concat([report, third]))
+    assert _legend(ax)[-2] == "no PSI:\ncolumn is missing,\nvalues are missing"
+
+
+def test_a_week_that_lost_its_values_is_not_a_week_without_rows(reference):
+    lost = reference.drift(_moved().assign(calm=np.nan)).assign(window=2)
+    full = reference.drift(_moved()).assign(window=1)
+    none = reference.drift(_moved().head(0)).assign(window=3)
+    ax = plot_drift_over_time(reference, pd.concat([full, lost]), max_features=1)
+    assert _legend(ax) == ["calm", "no PSI:\nvalues are missing"]
+    ax = plot_drift_over_time(reference, pd.concat([full, none]), max_features=1)
+    assert _legend(ax) == ["pay", "no PSI:\ntoo few values"]
+    ax = plot_drift_over_time(reference, pd.concat([full, lost, none]), max_features=1)
+    assert _legend(ax)[1:] == ["no PSI:\nvalues are missing", "no PSI:\ntoo few values"]
+    red, gray = ax.lines[1:3]
+    assert list(red.get_xdata()) == [1] and list(gray.get_xdata()) == [2]
+    assert (red.get_marker(), gray.get_marker()) == ("X", "x")
+    assert red.get_color() == "#dc3c3d" != gray.get_color()
 
 
 def test_a_broken_column_is_chosen_before_the_largest_psi(reference):
@@ -275,7 +348,9 @@ def test_stored_reports_can_be_drawn_without_data(reference):
     text = stored.round(2).to_csv(index=False)
     ax = plot_drift_over_time(reference, pd.read_csv(io.StringIO(text)))
     assert _names(ax.xaxis) == days
-    stamps = stored.assign(window=pd.to_datetime(stored["window"].str.replace("/", "-")))
+    stamps = stored.assign(
+        window=pd.to_datetime(stored["window"].str.replace("/", "-"))
+    )
     ax = plot_drift_over_time(reference, stamps)
     assert _names(ax.xaxis) == ["2026-01-02", "2026-01-01", "2026-01-03"]
 
@@ -336,7 +411,11 @@ def test_number_buckets_are_named_by_their_borders():
 
 @pytest.mark.parametrize(
     ("low", "step", "first"),
-    [(1e6, 1e-3, "below 1000000.2"), (1e20, 1e18, "below 3."), (-3.0, 0.01, "below -0.5")],
+    [
+        (1e6, 1e-3, "below 1000000.2"),
+        (1e20, 1e18, "below 3."),
+        (-3.0, 0.01, "below -0.5"),
+    ],
 )
 def test_borders_that_are_near_or_huge_stay_apart(low, step, first):
     train = pd.DataFrame({"x": low + step * np.arange(1000.0)})
@@ -440,7 +519,11 @@ def test_the_same_input_gives_the_same_picture(reference, weekly):
     [
         (lambda r: r.to_dict(), TypeError, "table of ReferenceProfile"),
         (lambda r: r.drop(columns="psi"), ValueError, r"no column \['psi'\]"),
-        (lambda r: r.assign(feature="zz"), ValueError, r"not know the features \['zz'\]"),
+        (
+            lambda r: r.assign(feature="zz"),
+            ValueError,
+            r"not know the features \['zz'\]",
+        ),
         (lambda r: r.assign(feature=None), ValueError, "not know the features"),
         (lambda r: pd.concat([r, r]), ValueError, "two rows for one"),
         (lambda r: r.assign(status="odd"), ValueError, "unknown status 'odd'"),
@@ -459,7 +542,9 @@ def test_a_report_that_does_not_fit_is_refused(reference, draw, change, error, m
 
 def test_a_report_without_windows_is_refused(reference):
     report = reference.drift(_table(seed=1))
-    with pytest.raises(ValueError, match="make it with ReferenceProfile.drift_over_time"):
+    with pytest.raises(
+        ValueError, match="make it with ReferenceProfile.drift_over_time"
+    ):
         plot_drift_over_time(reference, report)
     with pytest.raises(ValueError, match="a row without window"):
         plot_drift_over_time(reference, report.assign(window=None))

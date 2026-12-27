@@ -147,20 +147,20 @@
   {
    "label": "a gap has no mark",
    "file": "_drift_plots.py",
-   "old": "    if gaps.size:",
-   "new": "    if False:"
+   "old": "        if not gaps.any():\n            continue\n",
+   "new": "        continue\n"
   },
   {
    "label": "the mark stands in the first window",
    "file": "_drift_plots.py",
-   "old": "        handles += ax.plot(\n            gaps,",
-   "new": "        handles += ax.plot(\n            gaps * 0,"
+   "old": "        handles += ax.plot(\n            marked,",
+   "new": "        handles += ax.plot(\n            marked * 0,"
   },
   {
    "label": "a reason that does not occur is told",
    "file": "_drift_plots.py",
-   "old": "if (found == key).to_numpy().any()]",
-   "new": "]"
+   "old": "for key, text in _NO_PSI.items() if key in kinds]",
+   "new": "for key, text in _NO_PSI.items()]"
   },
   {
    "label": "the largest line is not chosen first",
@@ -251,6 +251,60 @@
    "file": "_drift_plots.py",
    "old": "return plt.subplots(figsize=(width, height), constrained_layout=True)[1]",
    "new": "return plt.gca()"
+  },
+  {
+   "label": "a column that lost its values is a small sample",
+   "file": "_drift_plots.py",
+   "old": "    frame.loc[_lost_values(report, reference.policy), \"status\"] = _LOST\n",
+   "new": ""
+  },
+  {
+   "label": "the title does not tell lost values",
+   "file": "_drift_plots.py",
+   "old": "    if _lost_values(report, reference.policy)[0]:\n        status = _LOST\n",
+   "new": ""
+  },
+  {
+   "label": "only a column without a single value has lost them",
+   "file": "_drift_plots.py",
+   "old": "(psi >= policy.psi_alert)\n",
+   "new": "(now == 1.0)\n"
+  },
+  {
+   "label": "few rows are lost values",
+   "file": "_drift_plots.py",
+   "old": "few & (rows >= policy.min_count) & (psi >= policy.psi_alert)",
+   "new": "few & (psi >= policy.psi_alert)"
+  },
+  {
+   "label": "a column that was nearly empty before has lost its values",
+   "file": "_drift_plots.py",
+   "old": "few & (rows >= policy.min_count) & (psi >= policy.psi_alert)",
+   "new": "few & (rows >= policy.min_count)"
+  },
+  {
+   "label": "a report must have the missing shares",
+   "file": "_drift_plots.py",
+   "old": "    if not set(columns) <= set(report.columns):\n        return np.zeros(len(report), dtype=bool)\n",
+   "new": ""
+  },
+  {
+   "label": "hidden features without a PSI are not told",
+   "file": "_drift_plots.py",
+   "old": "return f\"{text}, {unknown} without a PSI\" if unknown else text",
+   "new": "return text"
+  },
+  {
+   "label": "a broken week looks like a small one",
+   "file": "_drift_plots.py",
+   "old": "(broken, \"X\", _STATUS_COLOR[\"drift\"])",
+   "new": "(broken, \"x\", _QUIET)"
+  },
+  {
+   "label": "a broken week is marked as a small one too",
+   "file": "_drift_plots.py",
+   "old": "np.isnan(values) & ~broken",
+   "new": "np.isnan(values)"
   }
  ]
 }
