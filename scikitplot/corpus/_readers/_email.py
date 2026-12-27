@@ -67,7 +67,7 @@ from .._base import _TEXT_RATIO_FLOOR, ReadCoverage
 from .._schema import SectionType, SourceType
 from ._html import _declared_charset
 from ._mhtml import _root_first
-from ._text import _bom_encoding, _decodes
+from ._text import _bom_encoding, _decodes, _is_charset
 from ._zip import (
     _MAX_BYTES_PER_CHAR,
     ArchiveBudgetError,
@@ -100,10 +100,6 @@ _MAX_LINE_BYTES = 1024 * 1024
 #: Messages of one mailbox that log a warning when something is left out;
 #: ``coverage`` counts all of them.
 _MAX_WARNINGS = 20
-#: Codecs of Python that are not charsets of mail.
-_NOT_CHARSETS = frozenset(
-    {"idna", "punycode", "raw-unicode-escape", "undefined", "unicode-escape"}
-)
 #: Charsets that mail names while it is written in a larger one of the same
 #: family, by the name Python gives them. The Encoding Standard of the web
 #: (WHATWG) reads them so.
@@ -207,26 +203,6 @@ class _MailPolicy(Compat32):
 # ===========================================================================
 
 
-def _charset(name: str | None) -> str | None:
-    """
-    Return *name* when it is a codec that mail text can be written in, else ``None``.
-
-    Examples
-    --------
-    >>> _charset("ISO-8859-9"), _charset("x-unknown"), _charset("hex")
-    ('ISO-8859-9', None, None)
-    """
-    if not name:
-        return None
-    try:
-        info = codecs.lookup(name)
-    except (LookupError, ValueError):  # ValueError: a NUL in the name
-        return None
-    if info.name in _NOT_CHARSETS or not getattr(info, "_is_text_encoding", True):
-        return None
-    return name
-
-
 def _mostly_decodes(raw: bytes, codec: str) -> bool:
     r"""
     Return whether *raw* is text in *codec* that was damaged on its way.
@@ -266,9 +242,9 @@ def _codec(raw: bytes, declared: str | None = None, *, html: bool = False) -> st
     bom = _bom_encoding(raw)
     if bom is not None:
         return bom
-    declared = _charset(declared)
+    declared = declared if _is_charset(declared) else None
     wider = _WIDER_CHARSETS.get(codecs.lookup(declared).name) if declared else None
-    named = _charset(_declared_charset(raw)) if html else None
+    named = _declared_charset(raw) if html else None
     order = (
         (wider, _decodes),
         (declared, _decodes),

@@ -78,14 +78,8 @@
   {
    "label": "codecs that are no charsets are used",
    "file": "_readers/_email.py",
-   "old": "    if info.name in _NOT_CHARSETS or not getattr(info, \"_is_text_encoding\", True):\n        return None\n",
-   "new": ""
-  },
-  {
-   "label": "only codecs that are not for text are refused",
-   "file": "_readers/_email.py",
-   "old": "info.name in _NOT_CHARSETS or ",
-   "new": ""
+   "old": "declared if _is_charset(declared) else None",
+   "new": "declared or None"
   },
   {
    "label": "the declared charset is ignored",
@@ -126,8 +120,8 @@
   {
    "label": "the charset of a page counts in plain text",
    "file": "_readers/_email.py",
-   "old": "named = _charset(_declared_charset(raw)) if html else None",
-   "new": "named = _charset(_declared_charset(raw))"
+   "old": "named = _declared_charset(raw) if html else None",
+   "new": "named = _declared_charset(raw)"
   },
   {
    "label": "the charset of a page is ignored",

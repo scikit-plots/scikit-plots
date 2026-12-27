@@ -10,8 +10,16 @@
 - A charset that mail names while it is written in a larger one of its family (`gb2312` for GBK, `iso-8859-9` for `windows-1254`) is read as the larger one, as the Encoding Standard of the web does; a raw header is read in the charset of the body. Found with messages shaped like those of common programs.
 - Found by the review of another chat (claude-anchor): messages that Thunderbird or another program marked as deleted were read, since they stay in the file until it is compacted; one broken byte garbled a whole text; a sentence with a time could begin a message. A text is now taken for damaged when more letters outside ASCII are whole than broken, in the charset named and then in UTF-8. `format=flowed` lines (RFC 3676) are joined.
 - Found by random damage on Python 3.9: the standard library raises on damaged uuencoded text and on parameters numbered in part. Both are contained.
-- Evidence: 179 new tests and five hostile samples; mutation spec `corpus_email_and_mailbox_reader.json` 96/96. No mail of real people was at hand.
+- Evidence: 179 new tests and five hostile samples; mutation spec `corpus_email_and_mailbox_reader.json` 95/95. No mail of real people was at hand.
 - Found, not changed: nine tenths of the time to read a mailbox goes to the word count of the default filter (`_count_words`, about 1 ms for 1,700 characters), as for every reader; `HTMLReader` gives nothing for a page of bare `<div>` elements.
+
+## 2026-12-27 - names of charsets that pages and servers state, PR 1545
+
+- `_is_charset` (`_readers/_text.py`) decides whether a name that a page, a saved page or a web server states is a charset. Before, every codec of Python counted (`_is_codec`), and `WebReader` used the name as it came. A page that named `hex` or `undefined` raised, and so did a web page whose server sent `utf8mb4`. Such a name now counts as none.
+- The codecs left out are those that Python's documentation lists as specific to Python, and those that are not for text. An `encoding` option is the user's own choice and still takes any codec.
+- `MHTMLReader` refuses a `Content-Type` header over 16 KiB: the standard library reads that header before the reader sees it.
+- Evidence: mutation spec `corpus_page_charset_names.json` 16/16; a test goes through all codecs of the running Python.
+- Found, not changed: a UTF-8 web page whose server names no charset is read as ISO-8859-1 (the default of `requests`), so `café` comes out wrong; an RFC 2231 `start*` parameter raises `AttributeError` in `MHTMLReader`.
 
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502
 

@@ -37,9 +37,12 @@ to facilitate the validation and processing of inputs.
 # |                  | ``ndarray``)        |                                            | like ``np.matrix`` or ``np.ma.masked_array``|
 # +------------------+---------------------+--------------------------------------------+---------------------------------------------+
 
-# import inspect
+import difflib
 import functools
 import importlib
+import inspect
+import sys
+import warnings
 from collections.abc import Sequence
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
@@ -56,6 +59,7 @@ from ...utils._inspect import (
     _get_param_w_index,
     _resolve_args_and_kwargs,
 )
+from ...utils._path import get_path
 from ..._docstrings import _docstring
 
 if TYPE_CHECKING:
@@ -299,10 +303,92 @@ def validate_plotting_kwargs(
     return fig, ax
 
 
+def _option_names(func):
+    """Return the names of the parameters, without ``*args`` and ``**kwargs``."""
+    several = (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
+    parameters = inspect.signature(func).parameters.values()
+    return {p.name for p in parameters if p.kind not in several}
+
+
+# What a plot passes on through its ``**kwargs``: `validate_plotting_kwargs`
+# reads the first line, `save_plot_decorator` the second, and it gives the
+# rest to `get_path`.
+_SHARED_OPTIONS = {
+    *("ax", "fig", "figsize", "nrows", "ncols", "plot_style"),
+    *("show_fig", "save_fig", "save_fig_filename"),
+    *_option_names(get_path),
+}
+
+
+def _warn_unknown_options(func, given):
+    """
+    Warn about each keyword that neither a plot nor its decorators read.
+
+    Parameters
+    ----------
+    func : callable
+        The plot.
+    given : iterable of str
+        The keywords of the call.
+
+    Warns
+    -----
+    UserWarning
+        Once for each unknown keyword, with the names that are close to it.
+
+    Notes
+    -----
+    **Developer notes.** The warning names the first line outside the package.
+    Python shows a warning once for each line, so a line of ours would hide the
+    second mistake of the user. The tests are inside the package and count as
+    a user.
+    """
+    known = _option_names(func) | _SHARED_OPTIONS
+    unknown = [name for name in given if name not in known]
+    if not unknown:
+        return
+    package = __name__.partition(".")[0] + "."
+    frame, stacklevel = sys._getframe(), 1
+    while frame.f_back is not None:
+        module = frame.f_globals.get("__name__", "")
+        if not module.startswith(package) or ".tests." in module:
+            break
+        frame, stacklevel = frame.f_back, stacklevel + 1
+    for name in unknown:
+        close = difflib.get_close_matches(name, sorted(known), n=3, cutoff=0.8)
+        hint = f" Did you mean {' or '.join(map(repr, close))}?" if close else ""
+        warnings.warn(
+            f"{func.__name__} ignores {name!r}: it has no such option, so the plot "
+            f"is drawn as if it were not passed.{hint}",
+            UserWarning,
+            stacklevel=stacklevel,
+        )
+
+
 # Define the decorator to validate plotting arguments
 def validate_plotting_kwargs_decorator(func):
+    """
+    Give a plot its figure and axes, and warn about options it does not know.
+
+    Parameters
+    ----------
+    func : callable
+        The plot. It reads ``fig`` and ``ax`` from its keywords.
+
+    Returns
+    -------
+    callable
+        The plot, which gets a valid ``fig`` and ``ax``.
+
+    See Also
+    --------
+    validate_plotting_kwargs : Makes the figure and the axes.
+    """
+
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
+        # First, so that no figure is left when a warning is an error
+        _warn_unknown_options(func, kwargs)
         _args, _kwargs = _resolve_args_and_kwargs(
             *args,
             **{**kwargs, "func": func},

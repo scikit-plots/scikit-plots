@@ -1181,6 +1181,29 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 </details>
 
+<details><summary><code>answer.right-to-left</code> (edge) An Arabic answer runs from right to left, its code and its addresses do not</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+Every text was laid out from left to right (until 27 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:arabic`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → `.ai-assistant-panel-bubble--assistant .ai-md-h:dir(rtl)` is visible
+8. → `.ai-assistant-panel-bubble--assistant .ai-md-p:dir(rtl)` is visible
+9. → there are 4 of `.ai-assistant-panel-bubble--assistant li:dir(rtl)`
+10. → `.ai-assistant-panel-bubble--assistant .ai-md-quote:dir(rtl)` is visible
+11. → `.ai-assistant-panel-bubble--assistant td:dir(rtl)` is visible
+12. → there are 0 of `.ai-assistant-panel-bubble--assistant :is(code, pre, .ai-md-file-sheet, .ai-md-p > a):dir(rtl)`
+13. → `.ai-assistant-panel-bubble--assistant .ai-md-p:last-of-type:dir(ltr)` is visible
+14. → `.ai-assistant-panel-user-turn-question:dir(ltr)` is visible
+
+</details>
+
 <details><summary><code>answer.breaks-off</code> (failure) An answer that breaks off says so and can go on</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model

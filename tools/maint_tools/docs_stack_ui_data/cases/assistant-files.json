@@ -354,7 +354,7 @@
   },
   {
    "id": "files.archive-is-broken",
-   "title": "A ZIP that cannot be read is told as a problem",
+   "title": "A ZIP that cannot be opened is told in words, and is in the question once",
    "kind": "failure",
    "effect": "none",
    "windows": [
@@ -368,7 +368,9 @@
     "attach | broken archive",
     "click | button: Details broken.zip",
     "click | button: Inspect contents",
-    "says | css: .ai-assistant-notification.error | ZIP browsing was blocked"
+    "says | css: .ai-assistant-notification.error | This ZIP cannot be opened here. It stays in your question as it is.",
+    "not-says | css: .ai-assistant-notification.error | ZIP_",
+    "count | button: Details broken.zip | 1"
    ]
   },
   {

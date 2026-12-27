@@ -1,0 +1,2 @@
+- **Withdraw feedback** takes a rating back from the review and leaves its comment in the
+  form, not sent, so that you can correct it and send it again. It deleted the comment, too.
