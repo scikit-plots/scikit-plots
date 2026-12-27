@@ -10165,6 +10165,9 @@
         if (item.known === 'not-open') {
             return { title: 'Not in review yet', text: 'The service has it, but had not opened its review when it was last asked.', next: '“Send again” opens it.' };
         }
+        if (item.known === 'unfinished') {
+            return { title: 'Not finished', text: 'The service answered, but could not finish it.', next: '“Send again” goes on with the same one.' };
+        }
         if (item.known === 'held') {
             return { title: 'Not confirmed', text: 'The service has it, but could not look for its review.', next: '“Check status” asks again.' };
         }
@@ -10288,7 +10291,8 @@
             // The review has ended, or the service did not take this one: nothing is left to go on with.
             _forgetActiveContributionReviewSlot(slot);
         } else {
-            _noteContribution(receipt.receiptId, absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
+            _noteContribution(receipt.receiptId, answer.status >= 500 && answer.reason ? 'unfinished'
+                : absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
         }
         return answer;
     }
@@ -37234,10 +37238,8 @@
                 title.textContent = where.title;
                 text.textContent = (first ? first + ' ' : '') + where.text + (last ? ' ' + last : loaded ? '' : ' ' + where.next);
             }
-            if (unconfirmed && res.refusal) {
-                title.textContent = 'Not finished';
-                text.textContent = res.refusal;
-            } else if (unconfirmed) sayWhere('');
+            if (unconfirmed) sayWhere('');
+            if (res && res.refusal) text.textContent = res.refusal;
             if (loaded) {
                 if (!unconfirmed) { title.textContent = 'Contribution management'; text.textContent = ''; }
                 text.textContent = (text.textContent + ' This receipt is not for what is selected above. You can check it and withdraw it here. New content never goes into it.').trim();

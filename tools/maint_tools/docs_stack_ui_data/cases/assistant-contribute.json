@@ -556,6 +556,7 @@
     "wait | 1.5",
     "says | css: .ai-assistant-panel-contribution-result | The service answered: HTTP 503 from the test.",
     "not-says | css: .ai-assistant-panel-contribution-result | not known",
+    "says | css: .ai-assistant-panel-contribution-continuity | could not finish it",
     "says | css: .ai-assistant-panel-contribution-submit | Send again",
     "see | button: Delete pending / withdraw training use",
     "answer-normally",

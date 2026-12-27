@@ -682,12 +682,13 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 12. Wait 1.5 s
 13. → `.ai-assistant-panel-contribution-result` says `The service answered: HTTP 503 from the test.`
 14. → `.ai-assistant-panel-contribution-result` does not say `not known`
-15. → `.ai-assistant-panel-contribution-submit` says `Send again`
-16. → the button **Delete pending / withdraw training use** is visible
-17. Let every service answer normally again
-18. Press `.ai-assistant-panel-contribution-submit`
-19. Wait 1.5 s
-20. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+15. → `.ai-assistant-panel-contribution-continuity` says `could not finish it`
+16. → `.ai-assistant-panel-contribution-submit` says `Send again`
+17. → the button **Delete pending / withdraw training use** is visible
+18. Let every service answer normally again
+19. Press `.ai-assistant-panel-contribution-submit`
+20. Wait 1.5 s
+21. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
 
 </details>
 

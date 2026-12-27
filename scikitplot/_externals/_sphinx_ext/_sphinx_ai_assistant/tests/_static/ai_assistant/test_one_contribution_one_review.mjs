@@ -221,6 +221,9 @@ for (const [what, how] of [['a lost answer', 'lost'], ['a page of the host in pl
   const first = page.receipts()[0]?.receiptId;
   t('a service that could not finish says why, and that is not told as unknown', /^Not finishedThe service answered: no review\. “Send again” goes on with the same one\./.test(page.card()) && !/not known/.test(page.card()), page.card());
   t('its receipt stays, with the right to withdraw', page.state() === 'Send again (can be pressed)' && !!page.button('Delete pending / withdraw training use') && page.receipts().length === 1, page.state());
+  t('the line at the button and "Activity" say the same', /could not finish it/.test(page.beside()) && page.list().every((one) => /Not finished · .*could not finish it/.test(one)), [page.beside(), page.list()]);
+  const next = open(service, page); next.show();
+  t('and after a reload', /^Not finishedThe service answered, but could not finish it\. “Send again”/.test(next.card()), next.card());
   page.shut(); await page.start();
   t('who has gone on is told what is not finished', /^Your contribution is not finished\. The service answered: no review\./.test(page.notes.at(-1)), page.notes);
   page.show(); service.down = false; await page.start();

@@ -179,8 +179,20 @@
     {
       "label": "the card of one that is not finished has no reason",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "if (unconfirmed && res.refusal) {",
-      "new": "if (false) {"
+      "old": "            if (res && res.refusal) text.textContent = res.refusal;\n",
+      "new": ""
+    },
+    {
+      "label": "beside the card it is still told as unknown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.status >= 500 && answer.reason ? 'unfinished'",
+      "new": "false ? 'unfinished'"
+    },
+    {
+      "label": "a page of the host in place of an answer is told as not finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.status >= 500 && answer.reason ? 'unfinished'",
+      "new": "answer.status >= 500 ? 'unfinished'"
     },
     {
       "label": "who has gone on is not told what is not finished",
