@@ -279,6 +279,9 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
   when it is full later: its reference is `skipped` and holds no share.
 - **Different from the note.** `_lost_values` stays in the charts, only shorter: a
   report says `drift`, and the reader needs the reason. It judges nothing any more.
+- **Found by the lanes with NumPy 1.20.** Before pandas 2.0, `numeric_values` refused
+  an object column with `pandas.NA`, so `drift` said `type_changed`. It drops the
+  missing values first now; the numbers are the same.
 - **Checked.** 3,063 features with 30 values or more, in 1,296 tables: identical to
   the last digit before and after.
   `tools/maint_tools/mutations/feature_selection_lost_values_are_not_called_drift.json`.
