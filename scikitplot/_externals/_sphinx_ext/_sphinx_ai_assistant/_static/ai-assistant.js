@@ -39550,7 +39550,9 @@
 
             if (selectedDestination === 'local') {
                 try {
-                    var blob = new Blob([content], { type: meta.mime });
+                    // A browser saves what it cannot show, and closes the tab. Plain text it always shows.
+                    var shown = /^(?:text\/html|application\/json)(?:;|$)/.test(meta.mime);
+                    var blob = new Blob([content], { type: shown ? meta.mime : 'text/plain;charset=utf-8' });
                     var url = URL.createObjectURL(blob);
                     var artifact = _addArtifact({ kind: 'local', url: url, snapshot: snapshot, bytes: bytes,
                         format: meta.fmt, lifecycle: 'only in this browser' });

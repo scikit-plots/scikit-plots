@@ -48,7 +48,6 @@ above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_ch
 | `small-words-are-too-pale.md` | sixteen texts below 4.5 to 1, half of them in **Endpoint Configuration** |
 | `a-public-link-shows-raw-text.md` | no tables, no code. The maintainer has a picture of the new page and has not decided yet |
 | `a-saved-conversation-shows-what-was-written-for-the-ai.md` | words for the AI stand in the reader's question |
-| `a-preview-of-yaml-closes-at-once.md` | the sheet says "ready", and nothing is there |
 | `the-copy-check-of-learn-gives-up-at-once.md` | red, because GitHub was busy for a moment |
 
 All of this was seen in Chrome. Safari, Firefox, a real phone and a screen reader were not tried in this audit.
