@@ -72,10 +72,10 @@ function page(kind, more = {}) {
   const renderer = {id: 'maker', model: 'maker-1', ...more.renderer}, state = {can: true, state: 'ready', detail: 'No service.', endpoint: AI + '/v1/' + ({whiteboard: 'image'}[kind] || kind), renderer: kind === 'document' ? null : renderer, ...more.service};
   const heard = {}, window = {AI_LEARN_CONTEXT_API: {get: () => context}, AI_LEARN_STUDIO_STATUS: {generation: () => state, refresh: async () => more.later ? Object.assign(state, more.later) : state},
     AI_ASSISTANT_MODEL_API: {getState: () => ({active: {id: 'lab/small', model: 'lab/small'}})}, location: {href: 'https://site.example/new.html'},
-    addEventListener(n, f) { (heard[n] = heard[n] || []).push(f); }, removeEventListener(n, f) { heard[n] = (heard[n] || []).filter(g => g !== f); }, confirm: text => { asked.push(text); return true; }};
+    addEventListener(n, f) { (heard[n] = heard[n] || []).push(f); }, removeEventListener(n, f) { heard[n] = (heard[n] || []).filter(g => g !== f); }, dispatchEvent() {}, confirm: text => { asked.push(text); return true; }};
   const localStorage = {getItem: k => store_[k] ?? null, setItem: (k, v) => { store_[k] = v; }, removeItem: k => { delete store_[k]; }};
   const ctx = {window, document, localStorage, location: {href: 'https://site.example/new.html?x=1', origin: 'https://site.example', pathname: '/new.html', search: more.search || ''}, navigator: {}, console, crypto: globalThis.crypto,
-    URL, URLSearchParams, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Event: class { constructor(type) { this.type = type; } }, Date: Clock, BroadcastChannel,
+    URL, URLSearchParams, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Event: class { constructor(type) { this.type = type; } }, CustomEvent: class { constructor(type) { this.type = type; } }, Date: Clock, BroadcastChannel,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
     setTimeout: (f, ms) => timers.push({f, at: now_ + ms}), clearTimeout: id => { if (timers[id - 1]) timers[id - 1].f = null; },
     fetch: async (url, init = {}) => { const entry = {url: String(url), method: init.method || 'GET', headers: init.headers || {}, body: init.body ? JSON.parse(init.body) : null}; log.push(entry);
@@ -229,15 +229,40 @@ def test_a_damaged_job_sends_its_key_nowhere(address):
 
 def test_an_answer_that_got_lost_is_not_paid_twice():
     out = run("""
-      const speak = service; service = async r => { await speak(r); throw new TypeError('Failed to fetch'); };
+      const speak = service; service = async r => { if (r.method === 'GET') return reply({}); await speak(r); throw new TypeError('Failed to fetch'); };
       const p = await open('audio'); await p.press(); const says = p.says(); p.chosen.id = 't2'; await p.press(); service = speak;
       p.chosen.id = 't1'; await p.press(); p.chosen.id = 't2'; await p.press(); await p.press(); again(p)[2].click(); await tick();
       const [a, b, c, d, e] = log.filter(r => r.method === 'POST').map(r => r.headers['Idempotency-Key']);
       return {says, same: [a === c, b === d], other: [a !== b, e !== d], rows: entries().map(r => [r.draft.job.id, r.title, r.version])};
     """, SPEAKER)
     # Another version is another job, and no request gets the job of another one.
-    assert out == {"says": "The audio was not made: Failed to fetch.", "same": [True, True], "other": [True, True],
+    assert out == {"says": "The audio was not made: The connection broke before an answer came. Your request may have arrived.", "same": [True, True], "other": [True, True],
                    "rows": [["j1", "Step size", 1], ["j2", "Adım büyüklüğü", 1], ["j3", "Adım büyüklüğü", 2]]}
+
+
+def test_a_document_that_stopped_at_the_limit_is_kept_and_said_to_be_cut():
+    out = run("""
+      let reason = 'length'; service = async () => reply({content: 'Half a sen', mime_type: 'text/markdown', selected_model: 'lab/small', finish_reason: reason});
+      const p = await open('document'); await p.press(); const cut = [p.says(), p.shown(), entries()[0].cut, p.buttons()]; p.close();
+      const q = await open('document'); const later = [q.shown()[1], q.list()[0]];
+      reason = 'stop'; q.fields.format.value = 'rst'; await q.press();
+      return {cut, later, whole: [q.says(), q.shown()[1], entries()[1].cut]};
+    """)
+    end = "Its end is missing: the model reached its length limit."
+    assert out["cut"] == [
+        "The document stopped at the length limit, so its end is missing. It is saved in this browser. Ask for less, or choose another model.",
+        ["Step size", f"Only in this browser. {end}"], True, ["download", "copy", "reuse", "delete"]]
+    # Who comes back tomorrow is told too, in the result and in the list.
+    assert out["later"][0] == f"Only in this browser. {end}" and end in out["later"][1]
+    assert out["whole"] == ["The document is ready. It is saved in this browser.", "Only in this browser", False]
+
+
+@pytest.mark.parametrize("reason", ["", "finish_reason: null", "finish_reason: 'tired'"])
+def test_a_document_of_a_service_that_does_not_know_is_not_called_cut(reason):
+    assert run(f"""
+      service = async () => reply({{content: 'Text', mime_type: 'text/markdown', {reason}}});
+      const p = await open('document'); await p.press(); return [p.says(), entries()[0].cut];
+    """) == ["The document is ready. It is saved in this browser.", False]
 
 
 def test_an_answer_that_does_not_name_the_job_stores_nothing():
@@ -249,7 +274,7 @@ def test_an_answer_that_does_not_name_the_job_stores_nothing():
 @pytest.mark.parametrize(
     ("answer", "state", "text"),
     [
-        ("new TypeError('Failed to fetch')", "running", "No news of “Step size”: Failed to fetch. Asking again…"),
+        ("new TypeError('Failed to fetch')", "running", "No news of “Step size”: The AI service does not answer. It may still be starting. Asking again…"),
         ("reply({error: {message: 'Busy.'}}, 503)", "running", "No news of “Step size”: Busy. Asking again…"),
         ("reply({detail: 'Slow down'}, 429)", "running", "Slow down. Asking again…"),
         ("reply({}, 404)", "failed", "The service does not have it any more. Make it again with the same settings."),

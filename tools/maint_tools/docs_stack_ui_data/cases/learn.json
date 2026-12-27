@@ -290,6 +290,7 @@
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | Publication failed; this draft is still local.",
     "disabled | button: Open pull request",
+    "focus-in | button: Save as file",
     "says | css: [data-studio-status] | Refused",
     "says | css: [data-record-result] | Gradient descent, draft"
    ]
@@ -507,14 +508,83 @@
    "id": "learn.offline-says-so",
    "title": "No connection: the studio says that, and not a message of the browser",
    "kind": "failure",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | new topic",
     "answer | chat | offline",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
     "click | button: Generate Now",
-    "wait | 1.5",
-    "not-says | css: [data-generation-status-message] | Failed to fetch"
+    "says | css: [data-generation-status-message] | The connection broke before an answer came. Your request may have arrived.",
+    "not-says | css: [data-generation-status-message] | Failed to fetch",
+    "says | css: [data-studio-status] | Ready",
+    "holds | label: Creation brief… | Explain gradient descent",
+    "focus-in | button: Generate Now"
+   ]
+  },
+  {
+   "id": "learn.service-goes-away",
+   "title": "The AI service stops answering: the studio says that, its head too, and it comes back by itself",
+   "kind": "failure",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "says | css: [data-studio-status] | Ready",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "answer | any | offline",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | The AI service does not answer. It may still be starting.",
+    "says | css: [data-studio-status] | Unreachable",
+    "not-says | css: [data-studio-status] | Ready",
+    "holds | label: Creation brief… | Explain gradient descent",
+    "focus-in | button: Generate Now",
+    "answer-normally",
+    "connection | off",
+    "connection | on",
+    "says | css: [data-studio-status] | Ready",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.cancel",
+   "title": "Cancel while the AI service is silent: it ends at once, and the form and the keyboard stay",
+   "kind": "failure",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "answer | any | silent",
+    "click | button: Generate Now",
+    "click | css: [data-record-cancel]",
+    "says | css: [data-generation-status-message] | Generation cancelled.",
+    "holds | label: Creation brief… | Explain gradient descent",
+    "focus-in | button: Generate Now"
+   ]
+  },
+  {
+   "id": "learn.service-not-for-this-site",
+   "title": "The AI service does not allow this site: the studio says who has to change that",
+   "kind": "failure",
+   "steps": [
+    "open | new document",
+    "answer | any | refused",
+    "reload",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | not open to this site. Nothing was sent.",
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | its owner has to add 127.0.0.1"
    ]
   },
   {
@@ -751,6 +821,44 @@
     "answer-normally",
     "click | button: Generate Now",
     "see | css: [data-media-view] img"
+   ]
+  },
+  {
+   "id": "learn.document-cut",
+   "title": "The model stopped in the middle of a document: the reader is told so, also after a reload",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new document",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | The document stopped at the length limit, so its end is missing. It is saved in this browser.",
+    "says | css: [data-media-view] | of the test model.",
+    "reload",
+    "says | css: [data-media-state] | Its end is missing",
+    "says | css: [data-generation-library] | Its end is missing"
+   ]
+  },
+  {
+   "id": "learn.document-no-text",
+   "title": "The model used its whole budget for thinking and wrote no document",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | button: Try a different model",
+    "click | menuitem: demo/thinker…",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | used the whole length limit for thinking and wrote no text. Choose another model.",
+    "not-see | css: [data-media-result]",
+    "focus-in | button: Generate Now"
    ]
   },
   {

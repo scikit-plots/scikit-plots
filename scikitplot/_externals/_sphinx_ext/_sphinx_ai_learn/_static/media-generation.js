@@ -43,7 +43,7 @@
    * limit     how many characters the service takes as `text`
    * request   the request in the words of the service
    * fresh     what each new request needs besides: names that nothing else has
-   * make      sends it and returns {file, by, note}, for what is made at once
+   * make      sends it and returns {file, by, note, cut}, for what is made at once
    * stop      tells the service that nobody waits for it any more
    * job       for what takes minutes: `read` gives the state of the job from an
    *           answer of the service, `headers` what the service asks to see
@@ -68,7 +68,7 @@
           name => ui.fetchJson(address, post({...request, selected_model: name}, {signal}), {label: SERVICE, timeoutMs: 180000, maxBytes: 8 * MIB}),
           (why, next) => say(`${why} Asking ${next}…`, 'working'));
         if (typeof body.content !== 'string' || !body.content.trim()) throw new Error('The AI service answered without a document.');
-        return {file: new Blob([body.content], {type: TYPES[body.mime_type] ? body.mime_type : 'text/plain'}), by: body.selected_model || model, note};
+        return {file: new Blob([body.content], {type: TYPES[body.mime_type] ? body.mime_type : 'text/plain'}), by: body.selected_model || model, note, cut: body.finish_reason === 'length'};
       },
     },
     whiteboard: {
@@ -258,7 +258,8 @@
       !result(row).sample && (result(row).by || row.model) ? `Made by ${result(row).by || row.model}` : '', row.file ? `${TYPES[row.file.type]?.[0] || row.file.type}, ${size(row.file.size)}` : '',
       row.version > 1 ? `Version ${row.version} with these settings` : '',
     ].filter(Boolean).join(' · ');
-    const noteOf = row => row.message || (isThere(row) && result(row).sample ? kind.sample : '');
+    const noteOf = row => row.message || (isThere(row) ? when(
+      [result(row).sample, kind.sample], [row.cut, 'Its end is missing: the model reached its length limit.']).join(' ') : '');
     const library = ui.bindPrivateLibrary(root, {singular: kind.name, plural: kind.names, entries: {
       rows: () => rows().map(row => ({
         id: row.id, title: row.title, created_at: row.created_at, preview_label: kind.name, meta: metaOf(row), note: noteOf(row), state_label: stateOf(row),
@@ -424,11 +425,12 @@
       // Leaving the page now loses a result that is already paid for.
       window.addEventListener('beforeunload', leaving);
       try {
-        const {file, by, note} = await kind.make({...order, signal: controller.signal, now, say});
-        const row = await drafts.add({...entry, file, model: by || entry.model, draft: {settings: wanted.settings, result: about}});
+        const {file, by, note, cut = false} = await kind.make({...order, signal: controller.signal, now, say});
+        const row = await drafts.add({...entry, file, cut, model: by || entry.model, draft: {settings: wanted.settings, result: about}});
         // The reader may have opened something else meanwhile.
         if (openId === MAKING) { open(row.id); card.scrollIntoView({block: 'nearest'}); }
-        say([`The ${kind.name} is ready.`, row.stored ? 'It is saved in this browser.' : store.notStored(row), note].filter(Boolean).join(' '), row.stored ? 'success' : 'warning');
+        say([`The ${kind.name} ${cut ? 'stopped at the length limit, so its end is missing' : 'is ready'}.`, row.stored ? 'It is saved in this browser.' : store.notStored(row),
+          cut ? 'Ask for less, or choose another model.' : '', note].filter(Boolean).join(' '), row.stored && !cut ? 'success' : 'warning');
       } finally { making = null; window.removeEventListener('beforeunload', leaving); }
     }
     async function startJob(wanted, now, entry, about) {
