@@ -3836,6 +3836,7 @@ app.add_middleware(
         "X-AI-Artifact-Receipt",
         "X-AI-Artifact-SHA256",
         "X-AI-Answered-By",
+        "Retry-After",
     ],
     allow_credentials=False,
 )
