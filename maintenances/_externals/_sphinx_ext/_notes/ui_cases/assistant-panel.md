@@ -350,7 +350,7 @@ The field was locked. The keyboard then stood on another button, and what was ty
 
 <details><summary><code>panel.shortcut-mac</code> (edge) The shortcut opens the panel on a Mac</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the keys `Alt+Shift+A` on a keyboard that types `Å` with them
@@ -371,7 +371,7 @@ The field was locked. The keyboard then stood on another button, and what was ty
 
 <details><summary><code>panel.shortcut-cyrillic</code> (edge) The shortcut opens the panel on a Cyrillic keyboard</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the keys `Alt+Shift+A` on a keyboard that types `Ф` with them
