@@ -3,8 +3,8 @@
 `scikitplot.feature_selection` profiles wide pandas tables into a fitted
 `FeatureSchema`, traces fitted scikit-learn pipelines into a `FeatureLineage`,
 and freezes drift references. Runtime: `scikitplot/feature_selection/`
-(pure Python on pandas, NumPy, SciPy and scikit-learn; PyYAML and `tomli-w`
-optional). Skill: [`plugins/scikitplot-dev/skills/scikitplot-feature-selection-dev/SKILL.md`](../../plugins/scikitplot-dev/skills/scikitplot-feature-selection-dev/SKILL.md).
+(pure Python on pandas, NumPy, SciPy and scikit-learn; PyYAML, `tomli-w` and
+Matplotlib optional). Skill: [`plugins/scikitplot-dev/skills/scikitplot-feature-selection-dev/SKILL.md`](../../plugins/scikitplot-dev/skills/scikitplot-feature-selection-dev/SKILL.md).
 
 Start a session with [`maintenances/README.md`](../README.md), then the active
 [`todo/todo.md`](todo/todo.md) and this area's [`todo/lessons.md`](todo/lessons.md).
@@ -24,7 +24,8 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
 | `_rename.py` | `RenamePlan` |
 | `_estimators.py` | `FeatureProfiler`, `FeatureFilter`, `FeatureColumnSelector`, `FeatureRenamer` |
 | `_lineage.py` | `trace_pipeline`, `FeatureLineage`, `FeatureMapping`, `Attribution` |
-| `_drift.py` | `ReferenceProfile` |
+| `_drift.py` | `ReferenceProfile`: the drift of all rows, and per time window |
+| `_drift_plots.py` | `plot_drift`, `plot_drift_over_time`, `plot_feature_drift`: draw a report, judge nothing |
 | `_analysis.py` | `analysis_plan`, `recommend_treatments` (advisory tables) |
 
 ## Invariants (each has tests in `scikitplot/feature_selection/tests/`)
@@ -48,6 +49,9 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
 7. Every persisted artefact has `schema_version` and `artifact`; another
    generation raises `IncompatibleSchemaError`; every field is type-checked.
 8. Values that a format cannot hold are refused at write time (Rule 107).
+9. A chart shows what the report says: statuses come from the report, thresholds
+   from the policy of its reference, and a report that does not fit is refused.
+   Matplotlib is imported inside the functions only.
 
 ## Verification
 

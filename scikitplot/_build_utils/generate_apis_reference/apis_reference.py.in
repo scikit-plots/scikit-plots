@@ -3189,6 +3189,9 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 "autosummary": [
                     "ReferenceProfile",
                     "FeatureReference",
+                    "plot_drift",
+                    "plot_drift_over_time",
+                    "plot_feature_drift",
                 ],
             },
             {

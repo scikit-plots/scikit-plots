@@ -26,5 +26,51 @@ Statuses are ``stable``, ``warn``, ``drift`` (population stability index at
 (fewer than ``drift.min_count`` values), ``missing_column``, ``type_changed`` and
 ``not_applicable`` (datetime, text, other kinds).
 
+See the drift
+-------------
+
+:func:`plot_drift` shows which features moved, and :func:`plot_feature_drift`
+how one of them moved:
+
+.. code-block:: python
+
+   from scikitplot.feature_selection import plot_drift, plot_feature_drift
+
+   ax = plot_drift(reference, report)
+   ax.figure.savefig("drift.png")
+
+   plot_feature_drift(reference, later, "income")
+
+The largest PSI is on top, with both thresholds of the policy as lines. Above
+them stands what has no PSI and is worse than drift: a column that is missing or
+has another type. The axis is even up to the alert threshold and in powers of ten
+above it, so a very large PSI does not hide the thresholds.
+
+:meth:`ReferenceProfile.drift_over_time` compares each day, week or month on its
+own, and :func:`plot_drift_over_time` shows when the features moved:
+
+.. code-block:: python
+
+   import pandas as pd
+   from scikitplot.feature_selection import plot_drift_over_time
+
+   later["day"] = pd.date_range("2026-01-05", periods=len(later), freq="h")
+   weekly = reference.drift_over_time(later, "day", freq="W")
+   plot_drift_over_time(reference, weekly)
+
+A window can also be a batch number or a model version: name its column and leave
+``freq`` out. Reports that a job has stored need no data to be drawn: put them
+below each other, with a column ``window``.
+
+.. warning::
+
+   Choose windows with some hundred rows. With few rows the PSI is large by
+   chance alone, about ``(buckets - 1) / rows``. In a test with a number that did
+   not change at all (10 buckets), 68% of the windows with 30 rows were called
+   ``drift``, 28% of those with 50 rows and 1% of those with 100 rows. With 40
+   categories it was still 43% at 200 rows. Set ``drift.min_count`` in the policy
+   to the fewest values that you want judged; windows with fewer are
+   ``insufficient``, a marked gap in the line.
+
 For transformed features, fit a reference on ``pipeline[:-1].transform(X_train)``
 and map findings back to raw columns with :meth:`FeatureLineage.origins`.
