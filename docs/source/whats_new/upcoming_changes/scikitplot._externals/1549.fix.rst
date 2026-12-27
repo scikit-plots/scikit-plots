@@ -1,0 +1,3 @@
+- A function or a class in ``conf.py`` whose name begins like a setting of the
+  bundled Sphinx extensions, such as ``def feedback_url()``, is not told as a
+  wrong setting. The build warned about it, and stopped with ``-W``.

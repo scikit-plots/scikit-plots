@@ -262,7 +262,8 @@ once::
 
 * **Misspelled?**  Take the name that the warning gives.
 * **No name given?**  The setting was probably removed.  Delete the line.
-* **A helper of your own?**  Put an underscore in front of its name.
+* **A value of your own?**  Put an underscore in front of its name.  Functions,
+  classes and imported modules are left alone under any name.
 * **On purpose?**  For a site that is built with several versions, switch the
   warning off::
 
