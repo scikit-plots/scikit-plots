@@ -70,6 +70,11 @@ base URL with credentials, a query or a fragment, a `/v1/...` route, a
 credential-named key, an endpoint with another runtime, and the endpoint
 runtime together with the AI Assistant extension (one authority per page).
 
+It asks the proxy when a page opens, so it is only on pages where AI can write
+and on the page of the models. A page loads the scripts of what stands on it
+and no other (`_scripts.py`). A list and the start page only name the service:
+with that they offer *Research*, and the page of the record asks.
+
 ### What a studio says about itself
 
 `_static/studio-status.js` fills the status chips in every studio's header from

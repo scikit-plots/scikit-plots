@@ -1249,6 +1249,44 @@ Every text was laid out from left to right (until 27 December 2026).
 
 </details>
 
+<details><summary><code>answer.too-long-is-edited</code> (failure) A question that is too long for the service: the reader learns that, and can shorten it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `413`
+5. Type into the textbox **Your question**: `What is an axis?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `This is too long for the AI service. Shorten it,`
+9. → the button **Try again** is not visible
+10. Press the button **Edit question**
+11. Wait 0.5 s
+12. → the keyboard is in `.ai-assistant-panel-question-edit`
+
+</details>
+
+<details><summary><code>answer.refused-offers-another-model</code> (failure) A service that refuses the question: the reader is told what helps, before the owner of the site is</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `403`
+5. Type into the textbox **Your question**: `What is an axis?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `Choose another model, or try again later. Site owner:`
+9. → the button **Try again** is not visible
+10. Press the button **Change model**
+11. Wait 0.5 s
+12. → the menuitem **demo/short…** is visible
+
+</details>
+
 <details><summary><code>answer.left-in-the-middle</code> (failure) Leaving the page keeps the answer so far, and it can go on</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model

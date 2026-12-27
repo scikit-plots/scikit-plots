@@ -139,7 +139,9 @@ that give context, and children inside each parent that are retrieved. Each
 parent is followed by its children; a document built from a child carries
 ``parent_doc_id``, its parent's ``doc_id``, so a hit on a child can return the
 parent (:func:`children` and :func:`ancestors` traverse them). Neither is a
-default.
+default. An embedding model reads only the first part of a long chunk, so keep
+the chunks that you embed small
+(:ref:`how small <corpus-texts-longer-than-the-model-reads>`).
 
 .. code-block:: python
 

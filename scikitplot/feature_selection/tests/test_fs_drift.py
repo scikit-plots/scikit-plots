@@ -161,3 +161,118 @@ def test_identifiers_are_not_compared():
     train = _train().assign(code=[f"id{i}" for i in range(1000)])
     report = ReferenceProfile.fit(train).drift(train.assign(code="x"))
     assert _status(report)["code"] == "not_applicable"
+
+
+# --------------------------------------------------------------------------- #
+# drift_over_time
+# --------------------------------------------------------------------------- #
+
+
+def _dated(days, seed=9):
+    """``len(days)`` rows with a date each, in a shuffled order and with odd labels."""
+    X = _train(len(days), seed=seed).assign(day=pd.DatetimeIndex(days))
+    order = np.random.default_rng(seed).permutation(len(X))
+    X = X.iloc[order]
+    X.index = np.arange(len(X)) * 7 + 3
+    return X
+
+
+def test_each_window_is_the_drift_of_its_rows(reference):
+    X = _dated(pd.date_range("2026-01-05", periods=21 * 24, freq="h"))
+    kept = X.copy()
+    report = reference.drift_over_time(X, "day", freq="W")
+    weeks = pd.period_range("2026-01-05", periods=3, freq="W")
+    assert list(report.columns)[0] == "window"
+    assert list(dict.fromkeys(report["window"])) == list(weeks)
+    for week in weeks:
+        rows = X[(X["day"] >= week.start_time) & (X["day"] <= week.end_time)]
+        assert len(rows) == 7 * 24
+        part = report[report["window"] == week].drop(columns="window")
+        pd.testing.assert_frame_equal(
+            part.reset_index(drop=True), reference.drift(rows), check_dtype=False
+        )
+    pd.testing.assert_frame_equal(X, kept)
+
+
+def test_a_window_without_rows_is_in_the_report(reference):
+    days = np.repeat(pd.to_datetime(["2026-01-31", "2026-04-01"]), 40)
+    report = reference.drift_over_time(_dated(days), "day", freq="M")
+    x = report[report["feature"] == "x"]
+    assert x["window"].astype(str).tolist() == [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+    ]
+    assert x["n_current"].tolist() == [40, 0, 0, 40]
+    assert x["status"].tolist()[1:3] == ["insufficient"] * 2
+    assert x["psi"].isna().tolist() == [False, True, True, False]
+
+
+def test_a_time_zone_cuts_the_days_of_its_own_calendar(reference):
+    late = pd.DatetimeIndex(["2026-01-01 22:30"] * 40, tz="UTC")  # 01:30 in Istanbul
+    X = _train(40)
+    for zone, day in (("UTC", "2026-01-01"), ("Europe/Istanbul", "2026-01-02")):
+        report = reference.drift_over_time(X, late.tz_convert(zone), freq="D")
+        assert set(report["window"].astype(str)) == {day}
+
+
+@pytest.mark.parametrize(
+    ("windows", "expected"),
+    [
+        ([10, 9, 2] * 30, [2, 9, 10]),
+        (
+            pd.Categorical(["new", "old", "mid"] * 30, categories=["old", "mid", "new"]),
+            ["old", "mid", "new"],
+        ),
+        (
+            pd.PeriodIndex(["2026Q3", "2026Q1", "2026Q3"] * 30, freq="Q"),
+            list(pd.period_range("2026Q1", "2026Q3", freq="Q")),
+        ),
+    ],
+)
+def test_ready_windows_are_used_in_their_order(reference, windows, expected):
+    report = reference.drift_over_time(_train(90), windows)
+    assert list(dict.fromkeys(report["window"])) == expected
+    n = report[report["feature"] == "x"].set_index("window")["n_current"]
+    assert n.sum() == 90 and n[expected[-1]] >= 30
+
+
+def test_a_series_is_matched_by_its_index(reference):
+    X = _dated(pd.date_range("2026-01-05", periods=90, freq="D"))
+    day = X["day"]
+    assert len(reference.drift_over_time(X, day, freq="M")) == 4 * 4
+    with pytest.raises(ValueError, match="different indexes"):
+        reference.drift_over_time(X, day.reset_index(drop=True), freq="M")
+
+
+@pytest.mark.parametrize(
+    ("time", "freq", "error", "message"),
+    [
+        ("nope", "D", KeyError, "is not in X"),
+        ("day", None, ValueError, "name the length of a window with freq"),
+        ("k", "D", ValueError, "freq needs dates"),
+        ("c", "D", ValueError, "pd.to_datetime"),
+        ("day", "2D", ValueError, "overlap"),
+        ("day", "banana", ValueError, "banana"),
+        ("day", "min", ValueError, "makes 125224 windows, more than 1000"),
+        (range(90), None, ValueError, None),
+        (range(89), None, ValueError, "89 values for 90 rows"),
+        ([None, *range(89)], None, ValueError, "1 of 90 rows have no time"),
+    ],
+)
+def test_a_time_that_makes_no_windows_is_refused(
+    reference, time, freq, error, message
+):
+    X = _dated(pd.date_range("2026-01-05 01:00", periods=90, freq="1407min"))
+    if message is None:  # one window per row is allowed, only up to a limit
+        assert len(reference.drift_over_time(X, time)) == 90 * 4
+        X, time = pd.concat([X] * 12), range(1080)
+        message = "makes 1080 windows"
+    with pytest.raises(error, match=message):
+        reference.drift_over_time(X, time, freq=freq)
+
+
+def test_no_rows_make_no_window(reference):
+    with pytest.raises(ValueError, match="no rows"):
+        reference.drift_over_time(_train().head(0), "k")

@@ -1,0 +1,98 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__scripts.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_explore_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__versions.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "what a script needs does not come with it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
+   "old": "            waiting += NEEDS.get(name, ())\n",
+   "new": ""
+  },
+  {
+   "label": "the scripts come in another order",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
+   "old": "return [name for name in SCRIPTS if name in found]",
+   "new": "return sorted(found)"
+  },
+  {
+   "label": "a list loads the script that asks the proxy",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
+   "old": "    \"explore.js\": (\"draft-store.js\",),\n",
+   "new": "    \"explore.js\": (\"draft-store.js\", RUNTIME),\n"
+  },
+  {
+   "label": "an answer comes without the script that keeps its bookmark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
+   "old": "    \"answer.js\": (\n        \"topic.js\",\n",
+   "new": "    \"answer.js\": (\n"
+  },
+  {
+   "label": "a studio comes without its choice of readers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
+   "old": "(\"media-generation.js\", \"lens-selection.js\")",
+   "new": "(\"media-generation.js\",)"
+  },
+  {
+   "label": "a site without an endpoint gets its script",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+   "old": "        scripts = [name for name in scripts if name != RUNTIME]\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "a list is not told that there is a service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
+   "old": "CONFIGURED = frozenset({RUNTIME, \"explore.js\"})",
+   "new": "CONFIGURED = frozenset({RUNTIME})"
+  },
+  {
+   "label": "every page is told the address of the service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+   "old": "    elif not CONFIGURED.isdisjoint(scripts):\n",
+   "new": "    else:\n"
+  },
+  {
+   "label": "the page of a record is not known",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+   "old": "        found.add(RECORD)\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "the table of models is not known",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+   "old": "        found.add(MODELS)\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "the page of old versions names no part",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_versions.py",
+   "old": "                        \"learn_parts\": (\"versions.html\",),\n",
+   "new": ""
+  },
+  {
+   "label": "a list does not believe the page about the service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+   "old": " || window.AI_LEARN_ENDPOINT_CONFIG?.base\n",
+   "new": "\n"
+  },
+  {
+   "label": "a list does not ask the Assistant for the service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+   "old": "window.AI_ASSISTANT_ENDPOINT_API?.resolveEndpoint?.('chat')",
+   "new": "false"
+  }
+ ]
+}
