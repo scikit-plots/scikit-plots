@@ -14,17 +14,27 @@ of at least a threshold, over the sets of adjacent token pairs.
 
 The search is exact: every pair at or above the threshold is found, and
 none below. Sets are compared by *prefix filtering*: with the tokens of
-every set put in one global order (rarest first), two sets of similarity
-at least ``t`` share a token among the first ``|x| - ceil(t |x|) + 1`` of
-each, so only sets sharing such a token are compared, and those of sizes
-that cannot reach ``t`` are not. No hashing decides what is found.
+every set put in one global order (rarest first), two sets that share at
+least ``o`` tokens share the first ``k`` of them within the first
+``|x| - o + k`` tokens of ``x`` and the first ``|y| - o + k`` of ``y``: only
+``o - k`` shared tokens come later in each. So only sets sharing ``k``
+tokens there are compared, and those of sizes that cannot reach the
+threshold are not. No hashing decides what is found.
+
+With ``k = 1`` a pair is compared for one token in common, and at low
+thresholds, where prefixes are long, most pairs that are compared have no
+more than that. ``k`` is :data:`SHARED`: the prefixes are a little longer
+and far fewer pairs are compared. :mod:`._similar_scipy` counts the shared
+tokens as a sparse matrix product; it finds the same pairs.
 """
 
 from __future__ import annotations
 
 from array import array
+from bisect import bisect_left
 from collections import Counter
 from fractions import Fraction
+from itertools import chain, compress
 from typing import TYPE_CHECKING, Any
 
 from ._index import (
@@ -43,6 +53,11 @@ __all__: list[str] = []
 
 #: What a near-duplicate report measures, recorded on every report.
 MEASURE = "jaccard of adjacent token pairs of statement shapes"
+
+#: Tokens two sets share within their prefixes before they are compared
+#: (fewer when the smaller overlap a pair needs is fewer). Any value finds
+#: the same pairs; on mathlib4, 3 is the fastest or close to it from 0.5 up.
+SHARED = 3
 
 #: Marks the start and end of a shape, so its first and last tokens count.
 _EDGE = "\x02"
@@ -88,90 +103,47 @@ def similar_pairs(
     comparing every two sets, found by prefix filtering (see the module
     docstring).
 
-    Sets are taken smallest first. A set ``x`` probes with its first
-    ``|x| - ceil(t |x|) + 1`` tokens, and is indexed under its first
-    ``|y| - ceil(2t / (1 + t) |y|) + 1``: a later set is at least as large,
-    so a pair of Jaccard ``t`` overlaps by at least ``2t / (1 + t)`` of the
-    smaller set, and shares a token of both prefixes (positions counted in
-    the global order). Each candidate is then counted once, and compared
-    only when the overlap still reachable from the first shared position
-    can reach the overlap the pair needs.
+    Sets are taken smallest first, so a set ``x`` meets only sets ``y`` no
+    larger than it. A pair of Jaccard ``t`` shares at least
+    ``t (|x| + |y|) / (1 + t)`` tokens: ``ceil(t |x|)`` or more, since
+    ``|y| >= t |x|``, which gives the prefix ``x`` is looked up with; and
+    ``ceil(2t / (1 + t) |y|)`` or more, since ``|x| >= |y|``, which gives the
+    prefix ``y`` is indexed under.
     """
     num, den = threshold.numerator, threshold.denominator
     order = sorted(range(len(sets)), key=lambda i: (len(sets[i]), i))
-    # token -> [(set, position of the token in it)], in the order indexed
-    # (sizes ascending), and where its sets still large enough start.
-    inverted: dict[int, list[tuple[int, int]]] = {}
-    first: dict[int, int] = {}
+    sizes = [len(sets[i]) for i in order]
+    # token -> places (in *order*) of the sets indexed under it, ascending.
+    inverted: dict[int, list[int]] = {}
     found = []
-    for i in order:
-        x = sets[i]
-        size = len(x)
+    for place, i in enumerate(order):
+        x, size = sets[i], sizes[place]
         if not size:
             continue
-        seen = _candidates(x, sets, num, den, inverted=inverted, first=first)
         # Integers only (ceil(a / b) is -(-a // b)): t is num / den.
-        for px in range(size + (-2 * num * size // (num + den)) + 1):
-            token = x[px]
-            if token not in inverted:
-                inverted[token] = []
-                first[token] = 0
-            inverted[token].append((i, px))
-        if not seen:
-            continue
-        mine = set(x)
-        for j, count in seen.items():
-            if count < 0:
-                continue
-            shared = len(mine.intersection(sets[j]))
-            union = size + len(sets[j]) - shared
-            if shared * den >= num * union:
-                found.append((min(i, j), max(i, j), shared, union))
+        least = -(-num * size // den)
+        common = min(SHARED, least)
+        # Smaller sets are too small for x and for every later, larger set.
+        start = bisect_left(sizes, least)
+        held = []
+        for token in x[: size - least + common]:
+            places = inverted.get(token)
+            if places and places[0] < start:
+                del places[: bisect_left(places, start)]
+            if places:
+                held.append(places)
+        if len(held) >= common:
+            counts = Counter(chain.from_iterable(held))
+            mine = set(x)
+            for other in compress(counts, map(common.__le__, counts.values())):
+                j = order[other]
+                shared = len(mine.intersection(sets[j]))
+                union = size + sizes[other] - shared
+                if shared * den >= num * union:
+                    found.append((min(i, j), max(i, j), shared, union))
+        for token in x[: size + (-2 * num * size // (num + den)) + SHARED]:
+            inverted.setdefault(token, []).append(place)
     return found
-
-
-def _candidates(  # noqa: PLR0913
-    x: array,
-    sets: list[array],
-    num: int,
-    den: int,
-    *,
-    inverted: dict[int, list[tuple[int, int]]],
-    first: dict[int, int],
-) -> dict[int, int]:
-    """
-    Return the indexed sets *x* may reach: set to overlap so far, -1 when pruned.
-
-    *x* probes with its first ``|x| - ceil(t |x|) + 1`` tokens (t is
-    ``num / den``). A set too small for *x* is too small for every later,
-    larger set, so it is skipped for good (``first``). A set whose overlap
-    still reachable from the shared positions cannot reach the overlap a
-    pair of Jaccard t needs, ``t (|x| + |y|) / (1 + t)``, is pruned.
-    """
-    size = len(x)
-    seen: dict[int, int] = {}
-    for px in range(size + (-num * size // den) + 1):
-        token = x[px]
-        held = inverted.get(token)
-        if held is None:
-            continue
-        # Sizes ascend: |y| <= |x|, and Jaccard <= |y| / |x|.
-        start = first[token]
-        while start < len(held) and len(sets[held[start][0]]) * den < num * size:
-            start += 1
-        first[token] = start
-        for k in range(start, len(held)):
-            j, py = held[k]
-            if seen.get(j, 0) < 0:
-                continue
-            other = len(sets[j])
-            need = -(-num * (size + other) // (num + den))
-            count = seen.get(j, 0) + 1
-            if count + min(size - px - 1, other - py - 1) < need:
-                seen[j] = -1
-            else:
-                seen[j] = count
-    return seen
 
 
 def _ranked(shapes: list[tuple[int, array]], names: list[str]) -> list[array]:
@@ -223,11 +195,18 @@ def near_duplicates(  # noqa: PLR0913
     sets = _ranked(shapes, names)
     del shapes, names
 
+    if index._graph == "scipy":
+        from . import _similar_scipy  # noqa: PLC0415  (optional dependency)
+
+        search = _similar_scipy.similar_pairs
+    else:
+        search = similar_pairs
+
     def side(node: int, scope: frozenset[int] | None) -> bool:
         return scope is None or index._file[node] in scope
 
     pairs = []
-    for i, j, shared, union in similar_pairs(sets, exact):
+    for i, j, shared, union in search(sets, exact):
         a, b = nodes[i], nodes[j]
         if index._shape_of.get(a) == index._shape_of.get(b):
             continue  # one shape: discovery's statement_shapes lists them

@@ -75,6 +75,25 @@ def test_prefix_filtering_finds_what_comparing_every_pair_finds(seed):
             assert sorted(similar_pairs(sets, threshold)) == _brute(raw, threshold)
 
 
+class _Counted(array):
+    """An array that counts how often it is read from start to end."""
+
+    reads = 0
+
+    def __iter__(self):
+        type(self).reads += 1
+        return super().__iter__()
+
+
+def test_sets_sharing_a_rare_token_or_two_are_not_compared():
+    # 40 sets of 12 tokens: two tokens in all of them, ten of their own.
+    # At 0.5 a pair needs 8 in common; one token of a prefix says nothing yet.
+    sets = [_Counted("i", [0, 1, *range(2 + 10 * k, 12 + 10 * k)]) for k in range(40)]
+    _Counted.reads = 0
+    assert similar_pairs(sets, Fraction(1, 2)) == []
+    assert _Counted.reads <= len(sets)  # each read once at most, none against another
+
+
 def test_near_statements_are_paired_and_one_shape_left_to_discovery(tmp_path):
     index = LeanIndex.from_folder(_write(tmp_path / "p", SOURCE))
     report = index.near_duplicates(threshold=0.5)
