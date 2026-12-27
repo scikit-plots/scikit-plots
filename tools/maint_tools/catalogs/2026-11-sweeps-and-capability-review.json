@@ -1678,44 +1678,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/corpus/email-and-mailbox-reader.md",
-   "title": "corpus: no reader for e-mail messages and mailboxes (EML, MBOX)",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "`.eml` files are refused by `DocumentReader.create`. Correspondence archives are a primary research and compliance source.",
-   "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A reader on the standard library `email` package yielding one record per message: headers as metadata, plain and HTML bodies as text, attachments through `DocumentReader.create` under the expansion limits, MBOX streamed.",
-   "affected": [
-    "`scikitplot/corpus/_readers/`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Encoded headers (RFC 2047)",
-    "Nested multipart and forwarded messages",
-    "Huge mailboxes (streaming)",
-    "Malformed dates"
-   ],
-   "direction": "Implement as an optional reader with the shared limits and a hostile-sample case.",
-   "accept": [
-    "A synthetic file of the format yields its text and structure; a malformed one raises a clear error"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "ext-unregistered",
-     "ext": ".eml"
-    },
-    {
-     "kind": "absent",
-     "pattern": "mailbox\\.|message_from_bytes"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/corpus/subtitle-files-reader.md",
    "title": "corpus: a malformed subtitle file gives warnings, not a clear error",
    "kind": "other",

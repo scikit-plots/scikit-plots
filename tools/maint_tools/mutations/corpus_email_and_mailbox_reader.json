@@ -1,0 +1,433 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__email.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "the ending .mbox is not registered",
+   "file": "_readers/_email.py",
+   "old": "[\".eml\", \".mbox\"]\n    _BOMB",
+   "new": "[\".eml\"]\n    _BOMB"
+  },
+  {
+   "label": "the reader is not in the package",
+   "file": "_readers/__init__.py",
+   "old": "__all__ += _email.__all__\n",
+   "new": ""
+  },
+  {
+   "label": "the subject is not part of the text",
+   "file": "_readers/_email.py",
+   "old": "\"\\n\\n\".join(piece for piece in (subject, body) if piece)",
+   "new": "body"
+  },
+  {
+   "label": "the body begins at 0",
+   "file": "_readers/_email.py",
+   "old": "\"body_start\": len(text) - len(body),",
+   "new": "\"body_start\": 0,"
+  },
+  {
+   "label": "blind copies are kept",
+   "file": "_readers/_email.py",
+   "old": "    (\"email_cc\", \"Cc\"),\n",
+   "new": "    (\"email_cc\", \"Cc\"),\n    (\"email_bcc\", \"Bcc\"),\n"
+  },
+  {
+   "label": "encoded words are not joined before decoding",
+   "file": "_readers/_email.py",
+   "old": "        elif charset != run_charset:\n            flush()\n",
+   "new": "        else:\n            flush()\n"
+  },
+  {
+   "label": "words of two charsets are joined",
+   "file": "_readers/_email.py",
+   "old": "        elif charset != run_charset:\n            flush()\n",
+   "new": ""
+  },
+  {
+   "label": "the language of an encoded word is part of the charset",
+   "file": "_readers/_email.py",
+   "old": "charset.partition(\"*\")[0].lower()",
+   "new": "charset.lower()"
+  },
+  {
+   "label": "missing padding damages a word",
+   "file": "_readers/_email.py",
+   "old": "raw + b\"=\" * (-len(raw) % 4)",
+   "new": "raw"
+  },
+  {
+   "label": "a header keeps control characters",
+   "file": "_readers/_email.py",
+   "old": ".split()).translate(_CONTROLS)",
+   "new": ".split())"
+  },
+  {
+   "label": "codecs that are no charsets are used",
+   "file": "_readers/_email.py",
+   "old": "    if info.name in _NOT_CHARSETS or not getattr(info, \"_is_text_encoding\", True):\n        return None\n",
+   "new": ""
+  },
+  {
+   "label": "only codecs that are not for text are refused",
+   "file": "_readers/_email.py",
+   "old": "info.name in _NOT_CHARSETS or ",
+   "new": ""
+  },
+  {
+   "label": "the declared charset is ignored",
+   "file": "_readers/_email.py",
+   "old": "if declared is not None and _decodes(raw, declared):",
+   "new": "if False:"
+  },
+  {
+   "label": "the charset of a page counts in plain text",
+   "file": "_readers/_email.py",
+   "old": "if html else None",
+   "new": "if raw else None"
+  },
+  {
+   "label": "the charset of a page is ignored",
+   "file": "_readers/_email.py",
+   "old": "_charset(_declared_charset(raw)) if html else None",
+   "new": "None"
+  },
+  {
+   "label": "latin-1 for all other bytes",
+   "file": "_readers/_email.py",
+   "old": "return \"cp1252\" if _decodes(raw, \"cp1252\") else \"latin-1\"",
+   "new": "return \"latin-1\""
+  },
+  {
+   "label": "the zone of a date is lost",
+   "file": "_readers/_email.py",
+   "old": "parsedate_to_datetime(value).isoformat()",
+   "new": "parsedate_to_datetime(value).replace(tzinfo=None).isoformat()"
+  },
+  {
+   "label": "scripts and styles are text",
+   "file": "_readers/_email.py",
+   "old": "frozenset({\"script\", \"style\", \"title\"})",
+   "new": "frozenset()"
+  },
+  {
+   "label": "a line break in the source is one in the text",
+   "file": "_readers/_email.py",
+   "old": "data.replace(\"\\n\", \" \").replace(\"\\r\", \" \")",
+   "new": "data"
+  },
+  {
+   "label": "table cells stick together",
+   "file": "_readers/_email.py",
+   "old": "        elif tag in (\"td\", \"th\"):\n            self._pieces.append(\" \")\n",
+   "new": ""
+  },
+  {
+   "label": "a block's end is no line's end",
+   "file": "_readers/_email.py",
+   "old": "        elif tag in self._BLOCKS:\n            self._pieces.append(\"\\n\")\n",
+   "new": ""
+  },
+  {
+   "label": "folders stay in a file's name",
+   "file": "_readers/_email.py",
+   "old": "re.split(r\"[/\\\\]\", value)[-1]",
+   "new": "value"
+  },
+  {
+   "label": "the name of Content-Type is not used",
+   "file": "_readers/_email.py",
+   "old": "        (\"name\", \"Content-Type\"),\n",
+   "new": ""
+  },
+  {
+   "label": "a text with a name is never the body",
+   "file": "_readers/_email.py",
+   "old": "and (part._top or not _file_name(part))",
+   "new": "and not _file_name(part)"
+  },
+  {
+   "label": "a text with a name is always the body",
+   "file": "_readers/_email.py",
+   "old": "and (part._top or not _file_name(part))",
+   "new": ""
+  },
+  {
+   "label": "an attached text is the body",
+   "file": "_readers/_email.py",
+   "old": "        and part.get_content_disposition() != \"attachment\"\n        and (part._top",
+   "new": "        and (part._top"
+  },
+  {
+   "label": "the page before the plain text",
+   "file": "_readers/_email.py",
+   "old": "(*plain, *reversed(others))",
+   "new": "(*reversed(others), *plain)"
+  },
+  {
+   "label": "the first page, not the last",
+   "file": "_readers/_email.py",
+   "old": "*reversed(others)",
+   "new": "*others"
+  },
+  {
+   "label": "every version is text",
+   "file": "_readers/_email.py",
+   "old": "if kind == \"multipart/alternative\":",
+   "new": "if kind == \"multipart/none\":"
+  },
+  {
+   "label": "the root of a page is its first part",
+   "file": "_readers/_email.py",
+   "old": "_root_first(children, start if isinstance(start, str) else None)",
+   "new": "children"
+  },
+  {
+   "label": "pictures of a page are attached",
+   "file": "_readers/_email.py",
+   "old": "                kind == \"multipart/related\"\n                and position > 0",
+   "new": "                False\n                and position > 0"
+  },
+  {
+   "label": "files in a page are pictures",
+   "file": "_readers/_email.py",
+   "old": "                and child.get_content_disposition() != \"attachment\"\n            ):",
+   "new": "            ):"
+  },
+  {
+   "label": "forwarded messages are not read",
+   "file": "_readers/_email.py",
+   "old": "        found.forwarded.extend(part.get_payload())\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "faults are not named",
+   "file": "_readers/_email.py",
+   "old": "    found.defects.update(type(defect).__name__ for defect in part.defects)\n",
+   "new": ""
+  },
+  {
+   "label": "a time is not needed in the first line",
+   "file": "_readers/_email.py",
+   "old": "        and _TIME_RE.search(line) is not None\n",
+   "new": ""
+  },
+  {
+   "label": "a header is not needed after the first line",
+   "file": "_readers/_email.py",
+   "old": "        and _HEADER_LINE_RE.match(following) is not None\n",
+   "new": ""
+  },
+  {
+   "label": "an address is a header",
+   "file": "_readers/_email.py",
+   "old": "[ \\t]*:(?!//)\")",
+   "new": "[ \\t]*:\")"
+  },
+  {
+   "label": "every mark of a quoted line goes",
+   "file": "_readers/_email.py",
+   "old": "                line = line[1:]\n",
+   "new": "                line = line.lstrip(b\">\")\n"
+  },
+  {
+   "label": "a piece of a long line can begin a message",
+   "file": "_readers/_email.py",
+   "old": "        line_start = line.endswith(b\"\\n\")\n",
+   "new": "        line_start = True\n"
+  },
+  {
+   "label": "a message past the limit is held in memory",
+   "file": "_readers/_email.py",
+   "old": "                lines.clear()\n",
+   "new": "                lines.append(line)\n"
+  },
+  {
+   "label": "a large message in a mailbox is cut",
+   "file": "_readers/_email.py",
+   "old": "yield b\"\".join(lines) if size <= max_message_bytes else None\n            lines, size",
+   "new": "yield b\"\".join(lines)\n            lines, size"
+  },
+  {
+   "label": "a single large message is read",
+   "file": "_readers/_email.py",
+   "old": "yield fh.read() if size <= self.max_message_bytes else None",
+   "new": "yield fh.read()"
+  },
+  {
+   "label": "no limit on depth",
+   "file": "_readers/_email.py",
+   "old": "        if payload._depth > _MAX_DEPTH:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "no limit on parts",
+   "file": "_readers/_email.py",
+   "old": "        if self._tally[0] > self.policy.max_parts:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "max_files is not handed over",
+   "file": "_readers/_email.py",
+   "old": "_MailPolicy(max_parts=self.max_files)",
+   "new": "_MailPolicy()"
+  },
+  {
+   "label": "no limit on a content header",
+   "file": "_readers/_email.py",
+   "old": "        if len(value) > _MAX_CONTENT_HEADER_CHARS and",
+   "new": "        if False and"
+  },
+  {
+   "label": "every long header is refused",
+   "file": "_readers/_email.py",
+   "old": "name.lower().startswith(\n            \"content-\"\n        )",
+   "new": "True"
+  },
+  {
+   "label": "a refused message ends a mailbox",
+   "file": "_readers/_email.py",
+   "old": "                    if not mailbox:\n                        raise ValueError(",
+   "new": "                    if True:\n                        raise ValueError("
+  },
+  {
+   "label": "a refused message is not counted",
+   "file": "_readers/_email.py",
+   "old": "                    coverage.skip(exc.reason)\n",
+   "new": ""
+  },
+  {
+   "label": "the parser's failure ends a mailbox",
+   "file": "_readers/_email.py",
+   "old": "        except Exception as exc:  # noqa: BLE001\n",
+   "new": "        except KeyError as exc:\n"
+  },
+  {
+   "label": "a file without headers is a message",
+   "file": "_readers/_email.py",
+   "old": "        if not message.keys():\n            raise",
+   "new": "        if False:\n            raise"
+  },
+  {
+   "label": "blank lines before the headers hide them",
+   "file": "_readers/_email.py",
+   "old": "message_from_bytes(raw.lstrip(b\"\\r\\n\"), policy=policy)",
+   "new": "message_from_bytes(raw, policy=policy)"
+  },
+  {
+   "label": "a byte-order mark hides the headers",
+   "file": "_readers/_email.py",
+   "old": "        if raw.startswith(codecs.BOM_UTF8):\n            raw = raw[len(codecs.BOM_UTF8) :]\n",
+   "new": ""
+  },
+  {
+   "label": "attachments are always read",
+   "file": "_readers/_email.py",
+   "old": "if self.attachments and enclosed.files:",
+   "new": "if enclosed.files:"
+  },
+  {
+   "label": "two files of one name are one",
+   "file": "_readers/_email.py",
+   "old": "if copy > 1 else",
+   "new": "if False else"
+  },
+  {
+   "label": "a mailbox's files are not told apart",
+   "file": "_readers/_email.py",
+   "old": "folder=f\"{index}/\" if mailbox else \"\",",
+   "new": "folder=\"\","
+  },
+  {
+   "label": "a bomb ends a mailbox",
+   "file": "_readers/_email.py",
+   "old": "            if not contained:\n                raise\n",
+   "new": "            raise\n"
+  },
+  {
+   "label": "a bomb in an archive is only skipped",
+   "file": "_readers/_email.py",
+   "old": "            if not contained:\n                raise\n",
+   "new": ""
+  },
+  {
+   "label": "what a bomb leaves unread is not counted",
+   "file": "_readers/_email.py",
+   "old": "coverage.skip(\"too-deep\" if nested else \"over-budget\", len(unread))",
+   "new": "pass"
+  },
+  {
+   "label": "a bomb's cost is forgotten",
+   "file": "_readers/_email.py",
+   "old": "            budget.remaining = 0\n",
+   "new": ""
+  },
+  {
+   "label": "small messages do not share a limit",
+   "file": "_readers/_email.py",
+   "old": "given = budget.remaining = min(limit, allowance)",
+   "new": "given = budget.remaining = limit"
+  },
+  {
+   "label": "the text of attachments has no limit of its own",
+   "file": "_readers/_email.py",
+   "old": "                    if self._attached_chars_left < 0:\n",
+   "new": "                    if False:\n"
+  },
+  {
+   "label": "files that are cut off are left out without a warning",
+   "file": "_readers/_email.py",
+   "old": "            if stopped is not None:\n                raise stopped\n",
+   "new": "            if stopped is not None:\n                return\n"
+  },
+  {
+   "label": "the folder stays on disk",
+   "file": "_readers/_email.py",
+   "old": "            shutil.rmtree(tmp_dir, ignore_errors=True)",
+   "new": "            pass"
+  },
+  {
+   "label": "every message can warn",
+   "file": "_readers/_email.py",
+   "old": "if self._reported <= _MAX_WARNINGS else logging.DEBUG",
+   "new": ""
+  },
+  {
+   "label": "a long header is not cut",
+   "file": "_readers/_email.py",
+   "old": "                value = value[:_MAX_HEADER_CHARS]\n",
+   "new": ""
+  },
+  {
+   "label": "a large mailbox is refused for its text",
+   "file": "_readers/_email.py",
+   "old": "max_text_chars: int | None = field(default=None)",
+   "new": "max_text_chars: int | None = field(default=256 * 1024 * 1024)"
+  },
+  {
+   "label": "a damaged parameter raises",
+   "file": "_readers/_email.py",
+   "old": "    except TypeError:\n        return None\n\n\ndef _payload",
+   "new": "    except KeyError:\n        return None\n\n\ndef _payload"
+  },
+  {
+   "label": "damaged uuencoded text raises",
+   "file": "_readers/_email.py",
+   "old": "    except ValueError:  # damaged uuencoded",
+   "new": "    except KeyError:  # damaged uuencoded"
+  }
+ ]
+}

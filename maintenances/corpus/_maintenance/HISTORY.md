@@ -1,5 +1,16 @@
 # Corpus maintenance history
 
+## 2026-12-27 - e-mail messages and mailboxes, PR 1527
+
+- `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.
+- Decided by the maintainer: the subject is the first line of the text, because the default filter drops a reply of one word ("Approved."); attachments are read by default, with a switch.
+- HTML bodies are not read through `_html_chunks`: it takes `p`, `li`, `td` and the like, and a mail whose lines are bare `<div>` elements gives nothing there.
+- A new message in a mailbox needs a time in its `From ` line and a header line after it, not a blank line before it. Mailboxes that do not mark such lines in a body are the reason.
+- Limits: a message whose attachments exceed one keeps its text and the mailbox goes on. All messages together may unpack and yield only what the size of the file allows, else many tiny messages with a small bomb each would cost gigabytes.
+- Found by random damage on Python 3.9: the standard library raises on damaged uuencoded text and on parameters numbered in part. Both are contained.
+- Evidence: 137 new tests and five hostile samples; mutation spec `corpus_email_and_mailbox_reader.json` 69/69.
+- Found, not changed: nine tenths of the time to read a mailbox goes to the word count of the default filter (`_count_words`, about 1 ms for 1,700 characters), as for every reader; `HTMLReader` gives nothing for a page of bare `<div>` elements.
+
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502
 
 - **CX-51 (narrowed):** `ImageReader` ran OCR on every frame of an animated image and gave a chunk for each. In GIF, WebP and PNG, a frame with exactly the same picture as the last one read is now left out, and a frame joins the chunk before it when it has no new line, or when every line of that chunk is still there and others came; `frame_range` names the frames. New `frame_tolerance` (default `0`; `None` is the result of before). TIFF pages and single images are not compared.
