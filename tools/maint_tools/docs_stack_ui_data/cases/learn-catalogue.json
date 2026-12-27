@@ -400,11 +400,17 @@
    "id": "catalogue.no-grid-buttons",
    "title": "The number of columns of a collection follows the window, not a button",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/grid-buttons-do-nothing.md",
    "steps": [
     "open | completed",
     "see | link: ← Back to Collections",
-    "not-see | css: [data-library-grid]"
+    "not-see | css: [data-library-grid]",
+    "store | learn-user:v1:learn-hub:reading:topic-bayesian-regression | Completed",
+    "store | learn-user:v1:learn-hub:reading:topic-gaussian-processes | Completed",
+    "store | learn-user:v1:learn-hub:reading:source-sklearn-linear-models | Completed",
+    "reload",
+    "beside | css: .learn-library-item:nth-child(3) | css: .learn-library-item:nth-child(1)",
+    "window | 768 | 900",
+    "beside | css: .learn-library-item:nth-child(2) | css: .learn-library-item:nth-child(1)"
    ]
   },
   {

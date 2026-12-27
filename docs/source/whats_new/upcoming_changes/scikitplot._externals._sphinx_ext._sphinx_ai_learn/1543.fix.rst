@@ -1,0 +1,2 @@
+- **Bookmarks** and the reading collections show as many columns as fit: one on a phone, two on a tablet, three on a computer. The buttons
+  for two to five columns are gone. **4** and **5** gave the same three columns as **3**, and on a phone or a tablet no button did anything.

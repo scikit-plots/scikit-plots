@@ -176,30 +176,12 @@
     const status=one(library,'[data-library-status]');
     const readingValues=['Unread','Want to Read','Currently Reading','Completed'];
     const key=(type,id)=>prefix+type+':'+id;
-    const gridKey=prefix+'library-grid-columns';
     const grid=one(library,'.learn-library-grid');
-    const gridControl=one(library,'[data-library-grid-control]');
-    const validGridColumns=new Set(['2','3','4','5']);
     const more=data.mode==='collections'?null:window.SK_SHOW_MORE({
       button:one(library,'[data-display-load-more]'),count:one(library,'[data-display-summary]'),
       row:'.learn-library-item',way:library.dataset.showMore,size:Number(library.dataset.size),
       draw:()=>{const before=grid.children.length;render();return grid.children[before]||null;}
     });
-    function gridColumns(){
-      try {const value=localStorage.getItem(gridKey);return validGridColumns.has(value)?value:'2';}
-      catch {return '2';}
-    }
-    function applyGridColumns(value=gridColumns(),persist=false){
-      const columns=validGridColumns.has(String(value))?String(value):'2';
-      if(grid)grid.dataset.gridColumns=columns;
-      all(gridControl,'[data-library-grid]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.libraryGrid===columns)));
-      if(persist){
-        try {localStorage.setItem(gridKey,columns);status.textContent='Grid preference updated.';}
-        catch {status.textContent='Browser storage is unavailable.';}
-      }
-    }
-    all(gridControl,'[data-library-grid]').forEach(button=>button.addEventListener('click',()=>applyGridColumns(button.dataset.libraryGrid,true)));
-    applyGridColumns();
     function migrate(record) {
       const legacy='learn-page:v1:'+data.site_id+':'+record.id+':'+data.revision+':';
       try {
@@ -277,7 +259,6 @@
       status.textContent=matches.length+' record'+(matches.length===1?'':'s')+' in '+data.collection_name+'.';
     }
     window.addEventListener('storage',event=>{
-      if(event.key===gridKey)applyGridColumns();
       if(event.key?.startsWith(prefix))render();
     });
     render();

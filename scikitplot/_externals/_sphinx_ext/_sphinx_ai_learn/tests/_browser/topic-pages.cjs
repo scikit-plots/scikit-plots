@@ -182,13 +182,15 @@ test('bookmarks and reading collections share stable browser-local preferences w
  const wantCard=p.locator('[data-collection-link="Want to Read"]');assert.equal(await wantCard.locator('[data-collection-count-for="Want to Read"]').innerText(),'1');
  await wantCard.click();assert.match(new URL(p.url()).pathname,/\/collections\/want-to-read\/index\.html$/);assert.match(await p.locator('[data-collection-items]').innerText(),/Lasso/);
 });
-test('bookmarks and reading collections share responsive grid density preference',async t=>{
+test('bookmarks and reading collections show as many columns as fit, without a button',async t=>{
  const p=await open(t);await p.getByRole('button',{name:'Bookmark',exact:true}).click();await p.getByLabel('Reading',{exact:true}).selectOption('Want to Read');
- await p.getByRole('link',{name:'Bookmarks',exact:true}).click();const bookmarkGrid=p.locator('[data-bookmarks-list]');assert.equal(await bookmarkGrid.getAttribute('data-grid-columns'),'2');
- const four=p.getByRole('button',{name:'4',exact:true});await four.click();assert.equal(await bookmarkGrid.getAttribute('data-grid-columns'),'4');assert.equal(await four.getAttribute('aria-pressed'),'true');
- assert.equal(await p.evaluate(()=>localStorage.getItem('learn-user:v1:scikit-plots-learn:library-grid-columns')),'4');
- await p.goto(origin+'/learn-ai/collections/want-to-read/index.html');const readingGrid=p.locator('[data-collection-items]');assert.equal(await readingGrid.getAttribute('data-grid-columns'),'4');assert.equal(await p.getByRole('button',{name:'4',exact:true}).getAttribute('aria-pressed'),'true');
- await p.setViewportSize({width:390,height:900});const mobile=await readingGrid.evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length}));assert.ok(mobile.scroll<=mobile.client+1);assert.equal(mobile.columns,1);
+ for(const [address,list] of [['/learn-ai/bookmarks/index.html','[data-bookmarks-list]'],['/learn-ai/collections/want-to-read/index.html','[data-collection-items]']]){
+  await p.goto(origin+address);const grid=p.locator(list);assert.equal(await p.locator('[data-library-grid]').count(),0);
+  for(const [width,columns] of [[390,1],[768,2],[1280,3]]){
+   await p.setViewportSize({width,height:900});const seen=await grid.evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length}));
+   assert.ok(seen.scroll<=seen.client+1);assert.equal(seen.columns,columns);
+  }
+ }
 });
 
 test('canonical audio document and whiteboard generation pages are materialized',async t=>{
