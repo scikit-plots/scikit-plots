@@ -7,9 +7,12 @@ The subsystem is deliberately small:
 ```text
 scikitplot/levenshtein/
 ├── __init__.py
-├── _core.py
+├── _core.py          text and symbols
+├── _dtw.py           rows of numbers (dynamic time warping)
 ├── meson.build
-└── tests/test_levenshtein.py
+└── tests/
+    ├── test_levenshtein.py
+    └── test__dtw.py
 ```
 
 Its implementation dependencies are intentionally asymmetric:
@@ -47,7 +50,7 @@ Then run:
 python -B maintenances/levenshtein/_maintenance/tools/check_contract.py --json
 python -B maintenances/levenshtein/_maintenance/tools/review_subsystem.py --json
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -c /dev/null \
-  scikitplot/levenshtein/tests/test_levenshtein.py \
+  scikitplot/levenshtein/tests \
   maintenances/levenshtein/_maintenance/tests \
   docs/source/user_guide/levenshtein \
   -q -p no:cacheprovider \
@@ -127,6 +130,13 @@ surface without forcing heavy API discovery or optional accelerators.
 Gallery examples use deterministic local data and no network access. The
 user-guide synchronization tests derive public names and known backend names
 from runtime code.
+
+### L11 — time warping is exact, and nothing in it is silent
+
+`dtw_distance`, `dtw_path` and `dtw_pairwise` come from one kernel (`_warp`) and
+are equal to the recursion in `tests/test__dtw.py`. A window that is too small,
+NaN, infinity, an empty row, an overflow and a table that is too large are
+errors. NumPy is imported at the first call, not by the import of the facade.
 
 ## Known open work
 

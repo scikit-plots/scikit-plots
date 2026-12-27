@@ -3310,6 +3310,17 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 # for inheritance-diagram
                 "classes": [],
             },
+            {
+                "title": "Distances for rows of numbers (dynamic time warping).",
+                "description": _get_guide("levenshtein-dtw"),
+                "autosummary": [
+                    "dtw_distance",
+                    "dtw_pairwise",
+                    "dtw_path",
+                ],
+                # for inheritance-diagram
+                "classes": [],
+            },
         ],
     },
     "scikitplot.logging": {
