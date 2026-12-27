@@ -1483,6 +1483,33 @@
     "wait | 0.3",
     "readable | css: .ai-assistant-panel-feedback-btn[aria-pressed=true] .ai-fbk-score"
    ]
+  },
+  {
+   "id": "answer.right-to-left",
+   "title": "An Arabic answer runs from right to left, its code and its addresses do not",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:arabic",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-bubble--assistant .ai-md-h:dir(rtl)",
+    "see | css: .ai-assistant-panel-bubble--assistant .ai-md-p:dir(rtl)",
+    "count | css: .ai-assistant-panel-bubble--assistant li:dir(rtl) | 4",
+    "see | css: .ai-assistant-panel-bubble--assistant .ai-md-quote:dir(rtl)",
+    "see | css: .ai-assistant-panel-bubble--assistant td:dir(rtl)",
+    "count | css: .ai-assistant-panel-bubble--assistant :is(code, pre, .ai-md-file-sheet, .ai-md-p > a):dir(rtl) | 0",
+    "see | css: .ai-assistant-panel-bubble--assistant .ai-md-p:last-of-type:dir(ltr)",
+    "see | css: .ai-assistant-panel-user-turn-question:dir(ltr)"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "Every text was laid out from left to right (until 27 December 2026)."
   }
  ]
 }
