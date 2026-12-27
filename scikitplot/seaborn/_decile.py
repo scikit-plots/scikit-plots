@@ -207,7 +207,7 @@ def get_feature_infos() -> dict[str, str]:
         "cnt_resp_rndm_true": (
             "Meaning: Expected positives in the decile under a random model. "
             "Critical: Baseline for lift/gain comparison; fatal if model barely exceeds random. "
-            "Formula: total_positives / n_deciles."
+            "Formula: cnt_resp_total * sum(cnt_resp_true) / sum(cnt_resp_total)."
         ),
         "cnt_resp_wiz_true": (
             "Meaning: Ideal/maximum possible positives if the model were perfect. "
@@ -699,8 +699,6 @@ class _DecilePlotter(VectorPlotter):
         if weighted:
             dt["resp_w"] = dt["w"] * dt["y_true"]
         resp = "resp_w" if weighted else "y_true"
-        # Random baseline: positives (weighted) spread evenly over the deciles
-        rndm = dt[resp].sum() / n_deciles
         # Wizard (perfect model): all positives first, same decile rule
         cols = ["y_true", "w", "resp_w"] if weighted else ["y_true"]
         tmp = dt[cols].sort_values("y_true", ascending=False)
@@ -758,7 +756,13 @@ class _DecilePlotter(VectorPlotter):
         # agg["cnt_nonresp"] = agg["cnt_total"] - agg["cnt_resp_true"]
 
         # Add random/wizard responders for benchmarking
-        agg["cnt_resp_rndm_true"] = rndm  # Baseline scaler constant
+        # Random: the overall share of positives, in a group of any size (or
+        # weight). Multiply first: equal groups give exactly positives / n_deciles.
+        agg["cnt_resp_rndm_true"] = (
+            agg["cnt_resp_total"]
+            * agg["cnt_resp_true"].sum()
+            / agg["cnt_resp_total"].sum()
+        )
         agg["cnt_resp_wiz_true"] = wiz  # Perfect by y_true
 
         # Direct decile quality metric

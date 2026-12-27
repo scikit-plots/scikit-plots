@@ -637,6 +637,25 @@ class TestAggregateCorrectness(unittest.TestCase):
     def test_gain_opt_non_negative(self):
         self.assertTrue((self.sub["gain_opt"] >= 0.0).all())
 
+    def test_gain_ref_is_the_share_of_the_rows_so_far(self):
+        """A random choice finds as large a share as the rows it takes."""
+        X, y = _make_binary_data(25)
+        mp = ModelPlotPy(
+            feature_data=[X], label_data=[y], dataset_labels=["train"],
+            models=[_make_fitted_lr(X, y)], model_labels=["lr"], ntiles=10,
+        )
+        for name, agg in (("25 rows", mp.aggregate_over_ntiles()), ("200 rows", self.agg)):
+            with self.subTest(name):
+                rows = agg[agg["ntile"] > 0]
+                np.testing.assert_allclose(
+                    rows["gain_ref"].to_numpy(float),
+                    (rows["cumtot"] / rows["tottot"]).to_numpy(float),
+                )
+                self.assertTrue((agg.loc[agg["ntile"] == 0, "gain_ref"] == 0).all())
+                self.assertTrue((agg.loc[agg["ntile"] == 10, "gain_ref"] == 1).all())
+        # groups of one size keep their exact values
+        self.assertEqual(self.sub["gain_ref"].tolist(), (self.sub["ntile"] / 10).tolist())
+
     def test_lift_positive_for_non_zero_pct_ref(self):
         """For any group with a non-trivial base rate, lift must be positive."""
         self.assertTrue((self.sub["lift"] >= 0.0).all())

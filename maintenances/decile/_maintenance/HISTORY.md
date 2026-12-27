@@ -40,3 +40,17 @@ It now has one line for each of the 20 columns, in their order, and
 `TestPrintLabels` compares it with a table. The columns keep their names. Two
 gallery notebooks (`kds_notebook`, `plot_kds_report_notebook`) show the old text
 in their saved output until they are run again.
+
+## 2026-12-27 — the random column follows the size of each group (PR 1534)
+
+Closed `upcoming_changes/scikitplot/decile/random-column-ignores-the-size-of-the-group.md`.
+`cnt_resp_rndm` was the number of positives divided by `change_deciles`: the
+same for groups of 2 and of 3 rows, and too small in total with fewer rows than
+deciles. It is now the size of the group times the share of all positives,
+multiplied first, so groups of one size keep their exact values. `gain_ref` of
+both `ModelPlotPy` classes had the same cause (`ntile / ntiles`) and is now
+`cumtot / tottot`; no plot reads it. With fewer rows than deciles the groups
+keep their names (1, 3, 5, 7, 9 for 5 rows): the values are right either way,
+and the maintainer agreed to that plan. Mutations 14/14
+(`decile_random_column_ignores_the_size_of_the_group.json`). The saved output of
+three gallery notebooks shows the old values until they are run again.
