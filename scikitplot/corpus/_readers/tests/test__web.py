@@ -58,7 +58,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from scikitplot.corpus import _base, _schema, _readers
+from scikitplot.corpus import _base, _schema, _readers, _url_handler
 from scikitplot.corpus._readers._web import (   # noqa: E402
     WebReader,
     YouTubeReader,
@@ -444,6 +444,39 @@ class TestWebReaderValidation:
         r = _make_web_reader("/local/path/file.txt")
         with pytest.raises(ValueError):
             r.validate_input()
+
+
+class TestWebReaderCharset:
+    """The charset a server names is used when it is one."""
+
+    @staticmethod
+    def _text(encoding: str | None, body: bytes) -> str:
+        pytest.importorskip("bs4")
+        req_m = _make_requests_mock()
+        response = req_m.get.return_value
+        response.is_redirect = False
+        response.headers = {}
+        response.encoding = encoding
+        response.iter_content.return_value = iter([body])
+        reader = _make_web_reader()
+        with patch.dict("sys.modules", {"requests": req_m}), patch.object(
+            _web_mod, "validate_url_safety"
+        ), patch.object(
+            _url_handler, "_get_with_validated_redirects", return_value=response
+        ):
+            (chunk,) = reader.get_raw_chunks()
+        return chunk["text"]
+
+    @pytest.mark.parametrize(
+        "name",
+        ["utf8mb4", "utf-8, text/html", "hex", "undefined", "punycode", "", None],
+    )
+    def test_a_name_that_is_no_charset_counts_as_none(self, name) -> None:
+        body = "<p>caf\u00e9-b au lait</p>".encode()
+        assert self._text(name, body) == "caf\u00e9-b au lait"
+
+    def test_a_charset_is_used(self) -> None:
+        assert self._text("windows-1254", b"<p>\xdeubat</p>") == "\u015eubat"
 
 
 # ---------------------------------------------------------------------------

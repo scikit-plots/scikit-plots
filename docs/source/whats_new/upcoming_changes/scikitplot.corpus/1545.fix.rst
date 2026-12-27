@@ -1,0 +1,4 @@
+- A web page, HTML file or saved page (``.mhtml``) that names something other
+  than a charset, such as ``hex`` or ``utf8mb4``, is read as if it named none.
+  Some of these raised ``LookupError`` or ``UnicodeError``. A saved page with
+  a ``Content-Type`` header of more than 16 KiB is refused.

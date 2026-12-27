@@ -1,5 +1,13 @@
 # Corpus maintenance history
 
+## 2026-12-27 - names of charsets that pages and servers state, PR 1545
+
+- `_is_charset` (`_readers/_text.py`) decides whether a name that a page, a saved page or a web server states is a charset. Before, every codec of Python counted (`_is_codec`), and `WebReader` used the name as it came. A page that named `hex` or `undefined` raised, and so did a web page whose server sent `utf8mb4`. Such a name now counts as none.
+- The codecs left out are those that Python's documentation lists as specific to Python, and those that are not for text. An `encoding` option is the user's own choice and still takes any codec.
+- `MHTMLReader` refuses a `Content-Type` header over 16 KiB: the standard library reads that header before the reader sees it.
+- Evidence: mutation spec `corpus_page_charset_names.json` 16/16; a test goes through all codecs of the running Python.
+- Found, not changed: a UTF-8 web page whose server names no charset is read as ISO-8859-1 (the default of `requests`), so `café` comes out wrong; an RFC 2231 `start*` parameter raises `AttributeError` in `MHTMLReader`.
+
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502
 
 - **CX-51 (narrowed):** `ImageReader` ran OCR on every frame of an animated image and gave a chunk for each. In GIF, WebP and PNG, a frame with exactly the same picture as the last one read is now left out, and a frame joins the chunk before it when it has no new line, or when every line of that chunk is still there and others came; `frame_range` names the frames. New `frame_tolerance` (default `0`; `None` is the result of before). TIFF pages and single images are not compared.
