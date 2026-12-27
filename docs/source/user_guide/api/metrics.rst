@@ -143,3 +143,72 @@ For an example of performing image:
 
   * `"scikit-learn mini-batch-k-means"
     <https://scikit-learn.org/stable/modules/clustering.html#mini-batch-k-means>`_.
+
+
+.. _retrieval_metrics:
+
+Retrieval metrics
+----------------------------------------------------------------------
+
+This module contains functions related to ``Retrieval metrics``: how good is a
+search system, or the search step of a question answering system. The numbers
+come from :mod:`scikitplot.corpus`, see :ref:`corpus-evaluation`.
+
+
+.. _plot_retrieval_at_k:
+
+plot retrieval at k
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:py:func:`~scikitplot.api.metrics.plot_retrieval_at_k`
+
+Recall, precision, nDCG, MRR, hit rate or MAP over the number of results, one
+line for each system. It shows from which ``k`` on more results do not help any
+more. ``ci=0.95`` adds a band over the queries.
+
+.. plot::
+   :include-source:
+   :align: center
+   :context: close-figs
+   :alt: Recall at k of two search systems, with a band for each
+
+   import scikitplot as skplt
+
+   relevant = {"q1": {"a": 3, "b": 1}, "q2": ["c"], "q3": ["d", "e"], "q4": ["f"]}
+   found = {
+       "keywords": {
+           "q1": ["x", "a", "b"],
+           "q2": ["y", "z", "c"],
+           "q3": ["d", "x", "y"],
+           "q4": ["f", "x", "y"],
+       },
+       "vectors": {
+           "q1": ["a", "b", "x"],
+           "q2": ["c", "y", "z"],
+           "q3": ["d", "e", "x"],
+           "q4": ["x", "y", "z"],
+       },
+   }
+   skplt.metrics.plot_retrieval_at_k(relevant, found, k_values=[1, 2, 3], ci=0.95)
+
+
+.. _plot_retrieval_difference:
+
+plot retrieval difference
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:py:func:`~scikitplot.api.metrics.plot_retrieval_difference`
+
+One bar for each query: how much better or worse a system is than another. The
+mean can go up while some queries get much worse. The plot names those that lost
+most.
+
+.. plot::
+   :include-source:
+   :align: center
+   :context:
+   :alt: Difference in nDCG between two search systems for each query
+
+   skplt.metrics.plot_retrieval_difference(
+       relevant, found, system="vectors", baseline="keywords", k=3
+   )

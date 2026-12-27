@@ -792,6 +792,9 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "metrics.plot_calibration",
                     # Clustering metrics
                     "metrics.plot_silhouette",
+                    # Retrieval metrics
+                    "metrics.plot_retrieval_at_k",
+                    "metrics.plot_retrieval_difference",
                 ],
             },
             {
@@ -2121,6 +2124,8 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     # custom
                     "CustomReader",
                     "normalize_extractor_output",
+                    # email
+                    "EmailReader",
                     # image
                     "ImageReader",
                     # lean

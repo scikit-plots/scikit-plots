@@ -1,0 +1,7 @@
+- Two plots show how good a search system is.
+  :func:`~scikitplot.api.metrics.plot_retrieval_at_k` draws recall, precision, nDCG,
+  MRR, hit rate or MAP over the number of results, one line for each system, with
+  an optional confidence band over the queries (``ci=0.95``).
+  :func:`~scikitplot.api.metrics.plot_retrieval_difference` draws one bar for each
+  query and names the queries where a system lost most. The values are those of
+  :func:`~scikitplot.corpus.ranking_metrics`.

@@ -75,6 +75,9 @@ Function (name)                   Per-query value
 ``average=None`` for per-query values. Mappings keyed by query identifier and
 sequences aligned by position are both accepted.
 
+:func:`~scikitplot.api.metrics.plot_retrieval_at_k` draws these metrics over
+``k``, for several systems at once.
+
 Undefined values
 ----------------
 
@@ -158,6 +161,22 @@ sampling beyond):
    comparison = candidate.compare(report)
    [(m.metric, m.delta, m.p_value) for m in comparison.metrics]
    # [('recall@1', -0.5, 1.0), ('mrr', -0.666..., 0.5), ('ndcg@3', -0.75, 0.5)]
+
+:func:`~scikitplot.api.metrics.plot_retrieval_difference` draws the difference
+for each query, and names the queries that lost most. It reads the rankings that
+the two reports keep:
+
+.. code-block:: python
+
+   import scikitplot as skplt
+
+   found = {
+       name: {query.query_id: query.retrieved for query in evaluation.queries}
+       for name, evaluation in {"any word": report, "every word": candidate}.items()
+   }
+   skplt.metrics.plot_retrieval_difference(
+       qrels, found, system="every word", baseline="any word", metric="recall", k=1
+   )
 
 Two queries cannot show a significant difference: with ``n`` pairs the
 smallest exact two-sided p-value is ``2 / 2**n``, here 0.5. Evaluate on a query
