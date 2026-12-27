@@ -126,8 +126,8 @@ class TestPlotPrecisionRecall(unittest.TestCase):
         clf = LogisticRegression(max_iter=int(1e5))
         clf.fit(self.X, self.y)
         probas = clf.predict_proba(self.X)
-        plot_precision_recall(self.y, probas, classes_to_plot=[0, 1])
-        plot_precision_recall(self.y, probas, classes_to_plot=np.array([0, 1]))
+        plot_precision_recall(self.y, probas, to_plot_class_index=[0, 1])
+        plot_precision_recall(self.y, probas, to_plot_class_index=np.array([0, 1]))
 
     def test_array_like(self):
         plot_precision_recall([0, 1], [[0.8, 0.2], [0.2, 0.8]])

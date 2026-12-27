@@ -1,0 +1,6 @@
+- The plots of :mod:`scikitplot.api` and :mod:`scikitplot.decile.kds` warn about an
+  option that they do not know, and name the options that are close to it:
+  ``plot_roc(..., clas_index=1)`` drew all classes without a word. The plot itself
+  stays the same. :func:`~scikitplot.api.metrics.plot_calibration` no longer documents
+  ``multi_class``, nor :func:`~scikitplot.api.metrics.plot_silhouette` ``copy``: they
+  never had these options.
