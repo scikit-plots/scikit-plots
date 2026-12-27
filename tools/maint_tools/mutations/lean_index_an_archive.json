@@ -1,0 +1,272 @@
+{
+  "package": "lean",
+  "with": [],
+  "test_paths": [
+    "tests/test__archive.py",
+    "tests/test__layers.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "a held file loses its declared size",
+      "file": "_archive.py",
+      "old": "self.size = len(data) if size is None else size",
+      "new": "self.size = len(data)"
+    },
+    {
+      "label": "carriage returns are kept in a held text",
+      "file": "_archive.py",
+      "old": "return io.StringIO(text, newline=None)",
+      "new": "return io.StringIO(text)"
+    },
+    {
+      "label": "no ratio in the size limit",
+      "file": "_archive.py",
+      "old": "chars = max(CHARS_PER_BYTE * size, RATIO_FLOOR)",
+      "new": "chars = MAX_TOTAL_BYTES"
+    },
+    {
+      "label": "no 2 GiB cap",
+      "file": "_archive.py",
+      "old": "return min(MAX_TOTAL_BYTES, BYTES_PER_CHAR * chars)",
+      "new": "return BYTES_PER_CHAR * chars"
+    },
+    {
+      "label": "an absolute path is read",
+      "file": "_archive.py",
+      "old": "if name.startswith(\"/\") or _DRIVE.match(name)",
+      "new": "if _DRIVE.match(name)"
+    },
+    {
+      "label": "a drive is read",
+      "file": "_archive.py",
+      "old": " or _DRIVE.match(name) or \"\\x00\" in name",
+      "new": " or \"\\x00\" in name"
+    },
+    {
+      "label": "dots above the root are dropped",
+      "file": "_archive.py",
+      "old": "            if not parts:\n                return None\n            parts.pop()",
+      "new": "            if parts:\n                parts.pop()"
+    },
+    {
+      "label": "hidden folders are read",
+      "file": "_archive.py",
+      "old": "f.startswith(\".\") or f == _MACOS",
+      "new": "f == _MACOS"
+    },
+    {
+      "label": "macOS data is read",
+      "file": "_archive.py",
+      "old": "f.startswith(\".\") or f == _MACOS",
+      "new": "f.startswith(\".\")"
+    },
+    {
+      "label": "include_hidden does nothing",
+      "file": "_archive.py",
+      "old": "not self._include_hidden and self._is_hidden(label)",
+      "new": "self._is_hidden(label)"
+    },
+    {
+      "label": "a nested archive is passed over in silence",
+      "file": "_archive.py",
+      "old": "            self.skipped.append((label, _WHY_NESTED))\n",
+      "new": ""
+    },
+    {
+      "label": "a nested archive's name in capitals is missed",
+      "file": "_archive.py",
+      "old": "name.lower().endswith(_NESTED)",
+      "new": "name.endswith(_NESTED)"
+    },
+    {
+      "label": "a replaced member is not listed",
+      "file": "_archive.py",
+      "old": "            self.skipped.append((label, _WHY_REPLACED))",
+      "new": "            pass"
+    },
+    {
+      "label": "a link is read",
+      "file": "_archive.py",
+      "old": "        if why is not None:\n            self.skipped.append((label, why))\n            return\n",
+      "new": ""
+    },
+    {
+      "label": "a large file is decompressed",
+      "file": "_archive.py",
+      "old": "        if size > self._max_file_bytes:  # the index lists it as skipped\n            self.files[label] = Held(b\"\", size)\n            return\n",
+      "new": ""
+    },
+    {
+      "label": "sizes are not added up",
+      "file": "_archive.py",
+      "old": "self._spent += size",
+      "new": "self._spent = size"
+    },
+    {
+      "label": "the file count is off by one",
+      "file": "_archive.py",
+      "old": "if self._listed > self._max_files:",
+      "new": "if self._listed >= self._max_files:"
+    },
+    {
+      "label": "no file count",
+      "file": "_archive.py",
+      "old": "if self._listed > self._max_files:",
+      "new": "if False:"
+    },
+    {
+      "label": "a zip's own count is not compared",
+      "file": "_archive.py",
+      "old": "if stated is not None and found % _ZIP_COUNT != stated:",
+      "new": "if False:"
+    },
+    {
+      "label": "the end of a zip is looked for without a comment",
+      "file": "_archive.py",
+      "old": "raw.seek(max(0, size - _ZIP_END - _ZIP_COMMENT))",
+      "new": "raw.seek(max(0, size - _ZIP_END))"
+    },
+    {
+      "label": "a full count is taken as the number",
+      "file": "_archive.py",
+      "old": "if at >= 0 and stated != _ZIP_COUNT - 1 else None",
+      "new": "if at >= 0 else None"
+    },
+    {
+      "label": "a zip's backslash stays",
+      "file": "_archive.py",
+      "old": ".replace(\"\\\\\", \"/\")",
+      "new": ""
+    },
+    {
+      "label": "a zip's links are files",
+      "file": "_archive.py",
+      "old": "if stat.S_ISLNK(mode):",
+      "new": "if False:"
+    },
+    {
+      "label": "a zip's pipes are files",
+      "file": "_archive.py",
+      "old": "elif stat.S_IFMT(mode) not in (0, stat.S_IFREG):",
+      "new": "elif False:"
+    },
+    {
+      "label": "a lock is called damage",
+      "file": "_archive.py",
+      "old": "if info.flag_bits & 0x1:",
+      "new": "if False:"
+    },
+    {
+      "label": "no check of a header's size",
+      "file": "_archive.py",
+      "old": "or (self.header or 0) > _MAX_HEADER",
+      "new": ""
+    },
+    {
+      "label": "headers of all members are one sum",
+      "file": "_archive.py",
+      "old": "        stream.header = 0  # the next member's headers start here",
+      "new": "        stream.header = 1500"
+    },
+    {
+      "label": "a compressed tar has no bound",
+      "file": "_archive.py",
+      "old": "bounded=codec is not None",
+      "new": "bounded=False"
+    },
+    {
+      "label": "nothing is checked after a read",
+      "file": "_archive.py",
+      "old": "        self._within(self._raw.tell())\n",
+      "new": ""
+    },
+    {
+      "label": "the end of a compressed tar is not read",
+      "file": "_archive.py",
+      "old": "        if codec is not None:  # to the end",
+      "new": "        if False:  # to the end"
+    },
+    {
+      "label": "a tar that stops early is whole",
+      "file": "_archive.py",
+      "old": "if not stream.last or stream.last.strip(b\"\\x00\"):",
+      "new": "if False:"
+    },
+    {
+      "label": "a tar without its end is whole",
+      "file": "_archive.py",
+      "old": "if not stream.last or stream.last.strip(b\"\\x00\"):",
+      "new": "if stream.last.strip(b\"\\x00\"):"
+    },
+    {
+      "label": "a tar's folder is a file",
+      "file": "_archive.py",
+      "old": "if not info.isdir():",
+      "new": "if True:"
+    },
+    {
+      "label": "a tar's hard link is a file",
+      "file": "_archive.py",
+      "old": "if info.issym() or info.islnk():",
+      "new": "if info.issym():"
+    },
+    {
+      "label": "a tar's pipe is a file",
+      "file": "_archive.py",
+      "old": "elif not info.isreg():",
+      "new": "elif False:"
+    },
+    {
+      "label": "a refusal names no file",
+      "file": "_archive.py",
+      "old": "{self._path!s} {why}",
+      "new": "{why}"
+    },
+    {
+      "label": "statements are quoted from paths only",
+      "file": "_index.py",
+      "old": "            with open_source(path) as stream:\n                for number",
+      "new": "            with open(path) as stream:\n                for number"
+    },
+    {
+      "label": "discovery quotes from paths only",
+      "file": "_discovery.py",
+      "old": "with open_source(path) as stream:",
+      "new": "with open(path) as stream:"
+    },
+    {
+      "label": "max_files is not checked in from_archive",
+      "file": "_index.py",
+      "old": "        index = cls(workers=workers, **options)\n        _positive(max_files, \"max_files\")\n",
+      "new": "        index = cls(workers=workers, **options)\n"
+    },
+    {
+      "label": "add_archive reads with the default limit",
+      "file": "_index.py",
+      "old": "            max_file_bytes=self._max_bytes,\n        )\n        self._add_layer(name, None",
+      "new": "            max_file_bytes=MAX_FILES * 0 + 1,\n        )\n        self._add_layer(name, None"
+    },
+    {
+      "label": "an archive layer loses its source root",
+      "file": "_index.py",
+      "old": "self._add_layer(name, None, source_root)",
+      "new": "self._add_layer(name, None, None)"
+    },
+    {
+      "label": "commands of a layer are not learned",
+      "file": "_index.py",
+      "old": "                self._set_layer_commands(layer, frozenset(learned))\n",
+      "new": ""
+    },
+    {
+      "label": "skipped members of a layer lose its name",
+      "file": "_index.py",
+      "old": "self._skipped.extend((prefix + label, reason) for label, reason in refused)",
+      "new": "self._skipped.extend(refused)"
+    }
+  ]
+}

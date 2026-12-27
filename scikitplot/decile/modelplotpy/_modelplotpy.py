@@ -524,7 +524,7 @@ class ModelPlotPy:
                     ntiles_agg["cumpct"] = ntiles_agg.cumpos / ntiles_agg.cumtot
                     ntiles_agg["gain"] = ntiles_agg.pos / ntiles_agg.postot
                     ntiles_agg["cumgain"] = ntiles_agg.cumpos / ntiles_agg.postot
-                    ntiles_agg["gain_ref"] = ntiles_agg.ntile / self.ntiles
+                    ntiles_agg["gain_ref"] = ntiles_agg.cumtot / ntiles_agg.tottot
                     ntiles_agg["pct_ref"] = ntiles_agg.postot / ntiles_agg.tottot
                     ntiles_agg["gain_opt"] = 1.0
                     ntiles_agg.loc[

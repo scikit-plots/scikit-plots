@@ -1,0 +1,174 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_answer_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "nobody listens to another tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "window.addEventListener('storage',event=>tell(event.key));",
+   "new": ""
+  },
+  {
+   "label": "a storage that was cleared is not told",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (name===null||name.startsWith(begins)) show();",
+   "new": "if (name!==null&&name.startsWith(begins)) show();"
+  },
+  {
+   "label": "everybody is told about everything",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (name===null||name.startsWith(begins)) show();",
+   "new": "show();"
+  },
+  {
+   "label": "a press is not told to the rest of the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (kept) tell(name); return kept;",
+   "new": "return kept;"
+  },
+  {
+   "label": "a refusal is told as a change",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (kept) tell(name); return kept;",
+   "new": "tell(name); return kept;"
+  },
+  {
+   "label": "null is stored as a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (value===null) localStorage.removeItem(name); else localStorage.setItem(name,value);",
+   "new": "localStorage.setItem(name,value);"
+  },
+  {
+   "label": "the bookmark of a record does not follow",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "marks.follow('bookmark',subject.id,show);show();",
+   "new": "show();"
+  },
+  {
+   "label": "the reading status of a record does not follow",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "marks.follow('reading',subject.id,show);show();",
+   "new": "show();"
+  },
+  {
+   "label": "a status that does not exist is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "known.includes(status)?status:known[0]",
+   "new": "status||known[0]"
+  },
+  {
+   "label": "a press goes by the button and not by what is stored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "String(!saved())",
+   "new": "String(bookmark.getAttribute('aria-pressed')==='true')"
+  },
+  {
+   "label": "the lists do not follow",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "follow(prefix,render);",
+   "new": ""
+  },
+  {
+   "label": "the columns of the lists do not follow",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "follow(gridKey,()=>applyGridColumns());",
+   "new": ""
+  },
+  {
+   "label": "a refused removal of an answer is not explained",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!keep(row.name,null))status.textContent=NOT_KEPT;",
+   "new": "keep(row.name,null);"
+  },
+  {
+   "label": "the switches do not follow",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "follow(key(site),refresh);",
+   "new": ""
+  },
+  {
+   "label": "a choice of another page is thrown away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "{...stored(site),...read(site,rows),[id]:wanted}",
+   "new": "{...read(site,rows),[id]:wanted}"
+  },
+  {
+   "label": "a choice that came late is overwritten",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "{...stored(site),...read(site,rows),[id]:wanted}",
+   "new": "{...stored(site),...state,[id]:wanted}"
+  },
+  {
+   "label": "words that are no longer true stay beside a switch",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (state[id]!==before[id]) say('');",
+   "new": ""
+  },
+  {
+   "label": "the words of every switch go",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (state[id]!==before[id]) say('');",
+   "new": "say('');"
+  },
+  {
+   "label": "a part that a link opened is closed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (enabled===before[id]) continue;",
+   "new": ""
+  },
+  {
+   "label": "damaged choices are carried on",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": ".filter(([,on])=>typeof on==='boolean')",
+   "new": ""
+  },
+  {
+   "label": "a very long entry is read",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "raw&&raw.length<=10000?JSON.parse(raw):null",
+   "new": "raw?JSON.parse(raw):null"
+  },
+  {
+   "label": "the bookmark of an answer does not follow",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "marks.follow('answer', markOf(''), () => {",
+   "new": "(() => {}, () => {"
+  },
+  {
+   "label": "the line beside an answer says the opposite",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "say(was === 'true' ?",
+   "new": "say(was !== 'true' ?"
+  },
+  {
+   "label": "a bookmark of another answer is announced here",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (mark && String(showMark()) !== was) say(",
+   "new": "if (mark && (showMark(), true)) say("
+  },
+  {
+   "label": "an answer that is no longer open is asked for its bookmark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "shown = mark = null;",
+   "new": "shown = null;"
+  },
+  {
+   "label": "a refused bookmark of an answer is not explained",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "if (!marks.keep('answer', markOf(talk.question), value)) say('This browser did not keep the bookmark.');",
+   "new": "marks.keep('answer', markOf(talk.question), value);"
+  }
+ ]
+}

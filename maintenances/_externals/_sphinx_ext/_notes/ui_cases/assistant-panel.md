@@ -650,14 +650,63 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 
 </details>
 
-<details><summary><code>panel.right-to-left</code> (edge) An Arabic question is laid out from right to left</summary>
+<details><summary><code>panel.right-to-left</code> (edge) An Arabic question runs from right to left, in the field and in the conversation</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/text-direction-is-always-left-to-right.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+Every text was laid out from left to right (until 27 December 2026).
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
-3. Type into the field **Your question**: `كيف أرسم المنحنى`
-4. → `#ai-assistant-panel-input:dir(rtl)` is visible
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `كيف أرسم المنحنى (ROC)؟`
+5. → `#ai-assistant-panel-input:dir(rtl)` is visible
+6. Press the key `Enter`
+7. Wait 2 s
+8. → `.ai-assistant-panel-user-turn-question:dir(rtl)` is visible
+9. → `.ai-assistant-panel-bubble--assistant .ai-md-p:dir(ltr)` is visible
+10. Press the button **Edit this question**
+11. → `.ai-assistant-panel-question-edit-text:dir(rtl)` is visible
+
+</details>
+
+<details><summary><code>panel.arabic-word-in-english</code> (edge) An English question with one Arabic word stays from left to right</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What does المنحنى mean?`
+5. → `#ai-assistant-panel-input:dir(ltr)` is visible
+6. Press the key `Enter`
+7. Wait 2 s
+8. → `.ai-assistant-panel-user-turn-question:dir(ltr)` is visible
+
+</details>
+
+<details><summary><code>panel.right-to-left-notes</code> (edge) A comment and the name of a chat follow their first letter too</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `كيف أرسم المنحنى (ROC)؟`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Type into the textbox **Feedback details**: `الإجابة ناقصة.`
+11. → `.ai-assistant-panel-feedback-text:dir(rtl)` is visible
+12. Press the button **Start a new chat**
+13. Wait 0.5 s
+14. → `.ai-assistant-panel-earlier .ai-assistant-panel-chip:dir(rtl)` is visible
+15. Press the button **Open menu**
+16. Press the menuitem **Chats, shortcut H**
+17. Press the button **Rename: …**
+18. → `.ai-assistant-panel-chat-ask input:dir(rtl)` is visible
 
 </details>
 

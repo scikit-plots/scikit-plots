@@ -14,7 +14,7 @@
   'use strict';
   const page = document.querySelector('[data-learn-page]'), kept = window.AI_LEARN_DRAFTS, ai = window.AI_LEARN_TEXT_GENERATION_API;
   const payload = page?.querySelector('.learn-page-data');
-  if (!payload || !kept || !ai) return;
+  if (!payload || !kept || !ai || !window.AI_LEARN_MARKS) return;
   let data;
   try { data = JSON.parse(payload.textContent); } catch { return; }
   const subject = data.subject || {}, CONTRACT = 'learn.answer.v1', SECTION = 'continue-learning', MARK = '#ask=', MAX_QUESTION = 600;
@@ -166,8 +166,18 @@
   let shown = null, pressed = '';
   const home = () => page.querySelector(`[data-section="${SECTION}"]`)?.closest('section');
   const say = words => { says.textContent = words; };
-  const bookmarkKey = question => `learn-user:v1:${data.site_id}:answer:${subject.id}:${question}`;
-  const bookmarked = question => { try { return localStorage.getItem(bookmarkKey(question)) !== null; } catch { return false; } };
+  // The bookmark of the answer that is open (topic.js has the marks of a reader): its button says what is stored, whoever changed it.
+  const marks = window.AI_LEARN_MARKS.open(data.site_id), markOf = question => `${subject.id}:${question}`;
+  let mark = null;
+  function showMark() {
+    const on = marks.read('answer', markOf(shown.question)) !== null;
+    mark.textContent = on ? 'Bookmarked' : 'Bookmark'; mark.setAttribute('aria-pressed', String(on));
+    return on;
+  }
+  marks.follow('answer', markOf(''), () => {
+    const was = mark?.getAttribute('aria-pressed');
+    if (mark && String(showMark()) !== was) say(was === 'true' ? 'It is no bookmark any more.' : 'It is in your bookmarks, on this device.');
+  });
 
   function field(words, placeholder, value, send, typed) {
     const form = make('form', 'learn-answer-ask'), label = make('label', '', words), input = make('textarea'), go = make('button', 'learn-primary', 'Ask');
@@ -200,16 +210,11 @@
   }
   function actions(talk) {
     const bar = make('div', 'learn-actions'), address = window.location.href;
-    const mark = button(bookmarked(talk.question) ? 'Bookmarked' : 'Bookmark', () => {
-      const on = !bookmarked(talk.question);
-      try {
-        if (on) localStorage.setItem(bookmarkKey(talk.question), JSON.stringify({title: talk.question, about: subject.title || '', href: address}));
-        else localStorage.removeItem(bookmarkKey(talk.question));
-      } catch { say('This browser did not keep the bookmark.'); return; }
-      mark.textContent = on ? 'Bookmarked' : 'Bookmark'; mark.setAttribute('aria-pressed', String(on));
-      say(on ? 'It is in your bookmarks, on this device.' : 'It is no bookmark any more.');
+    mark = button('', () => {
+      const value = showMark() ? null : JSON.stringify({title: talk.question, about: subject.title || '', href: address});
+      if (!marks.keep('answer', markOf(talk.question), value)) say('This browser did not keep the bookmark.');
     });
-    mark.setAttribute('aria-pressed', String(bookmarked(talk.question)));
+    showMark();
     bar.append(
       button('Markdown', () => {
         const url = URL.createObjectURL(new Blob([markdown(talk.turns, talk.used, address)], {type: 'text/markdown'})), link = make('a');
@@ -236,6 +241,7 @@
   }
   function draw(talk, focus = false) {
     if (shown !== talk) return;
+    mark = null;
     const back = make('a', 'learn-answer-back', `← Back to ${subject.title || 'the page'}`), nodes = [back];
     back.href = `#${home()?.id || SECTION}`;
     nodes.push(field('Question', '', talk.question, question => {
@@ -286,7 +292,7 @@
     pressed = '';
     if (!question) {
       if (shown) {
-        const from = shown.question; shown = null;
+        const from = shown.question; shown = mark = null;
         view.hidden = true; page.classList.remove('learn-answering'); document.title = title;
         // The hidden part had no place on the page while the browser went there.
         const target = document.getElementById(decodeURIComponent(String(window.location.hash).slice(1)));

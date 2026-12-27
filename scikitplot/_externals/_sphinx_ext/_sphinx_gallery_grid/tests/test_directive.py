@@ -824,7 +824,7 @@ class FakeApp:
     def add_js_file(self, name, **options):
         self.scripts.append(name)
 
-    def connect(self, event, callback):
+    def connect(self, event, callback, priority=500):
         self.events.append(event)
 
 
@@ -839,6 +839,7 @@ class TestSetup:
         assert app.config_values["collection_show_more"] == ("press-then-scroll", "env")
         assert app.scripts == ["sk-show-more.js"]
         assert app.events == [
+            "config-inited",  # a setting that no extension knows
             "config-inited",
             "config-inited",
             "config-inited",
