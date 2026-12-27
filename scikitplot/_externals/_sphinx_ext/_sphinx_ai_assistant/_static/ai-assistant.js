@@ -17323,7 +17323,7 @@
      * Feedback submitted this session, keyed by answer index (0-based).
      *
      * Written by _buildFeedbackBlock submit handler when the user rates an answer.
-     * Read by export functions (JSON/HTML) and by _shareAnswer to enrich payloads.
+     * Read by export functions (JSON/HTML).
      *
      * It belongs to the open chat, as _feedbackGivenSet does.
      *
@@ -20353,18 +20353,15 @@
     }
 
     /**
-     * Share a single Q&A pair with model and rating context.
+     * Share a single Q&A pair: the question, the answer and the address of the page.
      *
      * Share payload (text format):
      *
      * .. code-block:: text
      *
      *     Q: <question>
-     *     Model: <model-name> · <provider>
      *
      *     A: <answer>
-     *
-     *     Rating: <emoji> <label> — "<message>"   (if submitted)
      *
      *     — AI Assistant · https://docs.example.com/page
      *
@@ -20383,62 +20380,27 @@
      *     Assistant bubble element; used to read data-raw markdown.
      * btn : HTMLElement | null
      *     Share button element; label is briefly changed for visual confirmation.
-     * answerIndex : number, optional
-     *     0-based index of this answer in _feedbackStore.  Passed from callers
-     *     that have already computed it (see _renderBubble and streaming path).
      *
      * Notes
      * -----
      * User: On mobile the native share sheet appears.  On desktop without Web
      *   Share API the payload is placed on the clipboard — paste to share.
+     *   A rating and its comment stay private: nothing of them goes along.
      *
      * Developer: AbortError from navigator.share is silent, the reader cancelled.
      *   NotAllowedError is the browser that refused: the payload is copied instead.
      */
-    function _shareAnswer(answerText, questionText, bubbleEl, btn, answerIndex) {
+    function _shareAnswer(answerText, questionText, bubbleEl, btn) {
         var raw    = _bubbleRawText(bubbleEl, answerText);
         var cfg    = _cfg();
         var aiName = cfg.panelTitle || 'AI Assistant';
         var pageUrl = _sanitizePage(_pageUrl());
 
-        // ── Resolve model attribution from transcript ─────────────────────────
-        var modelLine = '';
-        if (typeof answerIndex === 'number' && answerIndex >= 0) {
-            // Walk transcript to find the nth assistant entry
-            var ai = 0;
-            for (var t = 0; t < _transcript.length; t++) {
-                if (_transcript[t].role === 'assistant' || _transcript[t].role === 'error') {
-                    if (ai === answerIndex) {
-                        var mdl = _transcript[t].model;
-                        if (mdl) {
-                            modelLine = '\nModel: ' +
-                                (mdl.model || mdl.id) + ' \u00b7 ' + mdl.provider;
-                        }
-                        break;
-                    }
-                    ai++;
-                }
-            }
-        }
-
-        // ── Resolve rating from feedback store ────────────────────────────────
-        var ratingLine = '';
-        if (typeof answerIndex === 'number') {
-            var fb = _feedbackStore[answerIndex];
-            if (fb) {
-                var rdisp = _ratingDisplay(fb.ratingLabel, fb.ratingValue);
-                // ratingTitle ("Helpful", "Mostly yes") is the human-readable
-                // form; ratingLabel is the snake_case slug used for CSS/training.
-                ratingLine = '\n\nRating: ' + rdisp.emoji + ' ' + (fb.ratingTitle || fb.ratingLabel);
-                if (fb.message) { ratingLine += ' \u2014 \u201c' + fb.message + '\u201d'; }
-            }
-        }
-
         // ── Compose payload ───────────────────────────────────────────────────
         var questionPart = questionText
-            ? 'Q: ' + questionText + modelLine + '\n\nA: '
+            ? 'Q: ' + questionText + '\n\nA: '
             : '';
-        var payload = questionPart + raw + ratingLine;
+        var payload = questionPart + raw;
         // Not the place of a file on this computer.
         if (/^https?:/i.test(pageUrl)) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
 
@@ -20846,7 +20808,7 @@
      *
      * To ask again stands at the question, with its versions and *Edit*.
      *
-     * @param {{text: string, asked: ?object, bubble: HTMLElement, answerIndex: number}} answer
+     * @param {{text: string, asked: ?object, bubble: HTMLElement}} answer
      *     `asked` is the question in the transcript, or null.
      * @returns {HTMLElement}  The button, and its menu while it is open.
      */
@@ -20894,7 +20856,7 @@
             var share = _answerMenuEntry(ICONS.shareAns, 'Share', 'Share this answer');
             share.title = 'Share Q & A \u2014 send question + answer to another app or clipboard';
             share.addEventListener('click', function () {
-                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share, answer.answerIndex);
+                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share);
             });
             menu.appendChild(share);
             _addBookmark(menu, answer.text, answer.asked ? answer.asked.text : '');
@@ -48743,7 +48705,7 @@
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
             if (fbkFloat) actions.appendChild(fbkFloat);
 
-            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble, answerIndex: answerIndex }));
+            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble }));
 
             body.appendChild(actions);
 
