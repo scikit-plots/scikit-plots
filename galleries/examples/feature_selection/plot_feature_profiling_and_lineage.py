@@ -15,7 +15,8 @@ answers for a table with many columns:
    :meth:`FeatureLineage.attribute` sums one-hot importances back to raw
    columns.
 3. *Has it drifted?* -- :class:`ReferenceProfile` freezes the training
-   distribution and compares later data with it.
+   distribution and compares later data with it; :func:`plot_drift` shows
+   what moved.
 """
 
 # Authors: The scikit-plots developers
@@ -38,6 +39,9 @@ from scikitplot.feature_selection import (
     FeatureColumnSelector,
     FeatureFilter,
     ReferenceProfile,
+    plot_drift,
+    plot_drift_over_time,
+    plot_feature_drift,
     profile_features,
     recommend_treatments,
     trace_pipeline,
@@ -141,4 +145,25 @@ fig.tight_layout()
 # ==================
 reference = ReferenceProfile.fit(X_train, schema)
 later = X_test.assign(income=X_test["income"] * 1.8)
-reference.drift(later)[["feature", "kind", "psi", "missing_delta", "status"]]
+report = reference.drift(later)
+report[["feature", "kind", "psi", "missing_delta", "status"]]
+
+# %%
+# Which features moved: the largest population stability index (PSI) is on top,
+# the dashed lines are the thresholds of the policy.
+ax = plot_drift(reference, report)
+
+# %%
+# How it moved: the training bars are even, because the buckets are quantiles.
+ax = plot_feature_drift(reference, later, "income")
+
+# %%
+# When they moved: one PSI per feature and week. Income rises from the fourth
+# week on.
+weeks = np.arange(len(X)) * 8 // len(X)
+stream = X.assign(
+    day=pd.Timestamp("2026-01-05") + pd.to_timedelta(7 * weeks, unit="D"),
+    income=X["income"] * (1 + 0.3 * np.clip(weeks - 2, 0, None)),
+)
+weekly = reference.drift_over_time(stream, "day", freq="W")
+ax = plot_drift_over_time(reference, weekly)
