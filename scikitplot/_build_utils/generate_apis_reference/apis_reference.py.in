@@ -3896,6 +3896,19 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
         "description": _get_guide("stats-index"),
         "sections": [
             {
+                "title": "Model Comparison",
+                "description": (
+                    _get_submodule("scikitplot.stats", "_model_comparison")
+                    + "\n\n" +
+                    _get_guide("stats-model-comparison")
+                ),
+                "autosummary": [
+                    "cochran_q_test",
+                    "delong_test",
+                    "mcnemar_test",
+                ],
+            },
+            {
                 "title": "Astrostatistics: Bayesian Blocks for Time Series Analysis",
                 "description": (
                     # _get_submodule("scikitplot.cexternals", "_astropy")

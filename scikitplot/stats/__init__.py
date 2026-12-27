@@ -20,6 +20,8 @@ from __future__ import annotations
 import logging as _logging
 
 from ..exceptions import ScikitplotException as _ScikitplotException
+from . import _model_comparison
+from ._model_comparison import *  # noqa: F403
 
 logger = _logging.getLogger(__name__)
 
@@ -27,6 +29,7 @@ logger = _logging.getLogger(__name__)
 # imports, so ``__all__`` never lists a name that is absent (and
 # ``import *`` no longer leaks ``logger``, ``suppress`` or ``annotations``).
 __all__: list[str] = []
+__all__ += _model_comparison.__all__
 
 # Both backends are bundled, so an ImportError here is a defect (it hid the
 # astropy functions on Python 3.8-3.10 until PR 1134): log its cause.
