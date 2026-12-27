@@ -37,12 +37,16 @@ Every chat has a name. Begin it with the AI when you have more than one: `claude
 `chatgpt-1`. Then a change is checked by another AI where that is possible. With one AI, account and chat
 are enough: `1-2`. Capital letters make no difference. Everybody can see these names on GitHub.
 
+A name can say a role, and the program keeps to it. `gemini-audit-1` gets only checks, and so does `claude-anchor`;
+`claude-project` gives out jobs and gets none. `#` in a name is a pull request: the chat that made number 27 is
+`Claude-#27`. The older `Claude-27` is the same chat.
+
 | The person says | What comes back |
 |---|---|
 | `claude-2 pro, gemini-1 free` | one text for each of them, to paste there |
 | `look` | what can be merged, what is being checked, what needs a repair, what the person has to decide |
 | `look 1471` | the merge rules of this pull request one by one, and what is missing |
-| `chats` | one line for each chat, sorted by who has to act: `Claude-1517 \| pull request #1517 \| active, ready to merge \| chat waits for your decision`, and its title for the list of chats |
+| `chats` | one line for each chat, sorted by who has to act: `Claude-#1517 \| pull request #1517 \| active, ready to merge \| chat waits for your decision`, and its title for the list of chats |
 | `round claude-anchor` | all that this chat can check now, with the first lines of its comments |
 | `gone claude-2` | that chat has stopped; its job can go to another one |
 | `answer of gemini-1`, with its text or file | a chat that cannot write on GitHub is done |
@@ -140,7 +144,7 @@ Get the newest main branch first, and run the program from there.
 - **Nobody checks itself.** The text of a pull request says `Made by: NAME`, and `Repaired by: NAME` when
   another chat repaired it. That such a chat finds nothing does not count; what it finds does. NAME is the name
   under which a chat got its job. It got none? Then it is the AI and the number of its own first pull request, such
-  as `Claude-1482`, never the number of the one that it repairs. It only repairs, and has none? Then it asks for a
+  as `Claude-#1482`, never the number of the one that it repairs. It only repairs, and has none? Then it asks for a
   name such as `claude-2`, never the name of a person: everybody can see it.
 - **Other words for who worked on it.** In older pull requests one line, `Chat: NAME, NAME`, says both. When one
   of these lines cannot be read, it could name somebody, so the merge rules are not met until it is changed, and

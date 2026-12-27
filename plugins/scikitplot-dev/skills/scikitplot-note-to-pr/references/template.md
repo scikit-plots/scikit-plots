@@ -78,8 +78,8 @@ One pull request that solves the note below, and nothing else. {heart}
 I am the maintainer. I decide, and I merge; you never do. Wait for me three times: after your picture,
 when a decision is mine, and when the pull request is open. Talk to me in short and plain English.
 Begin every answer to me with one line, so that I find you among many chats:
-`Claude-1490 | pull request #1490 | draft, coding | chat works, round 1`. `.claude/roles/status.md` has all states. Name this
-chat `Claude-1490 for` and your task if you can, else tell me that title once. How you talk with other chats stands
+`Claude-#1490 | pull request #1490 | draft, coding | chat works, round 1`. `.claude/roles/status.md` has all states. Name this
+chat `Claude-#1490 for` and your task if you can, else tell me that title once. How you talk with other chats stands
 in `.claude/roles/README.md`, and your steps until the merge in `.claude/roles/pull-request-chat.md`.
 
 ## part: goal-review
@@ -97,8 +97,8 @@ in `.claude/roles/README.md`, and your steps until the merge in `.claude/roles/p
 I am the maintainer. I decide, and I merge; you never do. Wait for me three times: after your list,
 when a decision is mine, and when the pull request is open. Talk to me in short and plain English.
 Begin every answer to me with one line, so that I find you among many chats:
-`Claude-1490 | pull request #1490 | draft, coding | chat works, round 1`. `.claude/roles/status.md` has all states. Name this
-chat `Claude-1490 for` and your task if you can, else tell me that title once. How you talk with other chats stands
+`Claude-#1490 | pull request #1490 | draft, coding | chat works, round 1`. `.claude/roles/status.md` has all states. Name this
+chat `Claude-#1490 for` and your task if you can, else tell me that title once. How you talk with other chats stands
 in `.claude/roles/README.md`, and your steps until the merge in `.claude/roles/pull-request-chat.md`.
 
 These faults and gaps are known already. Do not report them again:
@@ -173,7 +173,7 @@ repository. Else:
 - No yes of mine to a picture stands there? Show me the picture first.
 - Push to its own branch, never with force: `git push origin HEAD:<its branch>`. My sentence allows this for
   this one pull request.
-- Add your name to the line `Made by:` of its description, with a comma: `Made by: Claude-1490, claude-2`. You have no name, and no pull request of your own?
+- Add your name to the line `Made by:` of its description, with a comma: `Made by: Claude-#1490, claude-2`. You have no name, and no pull request of your own?
   Then ask me for a name such as `claude-2`, and go on. Never take the number of this one: it is the name of the
   chat before you.
 
@@ -221,7 +221,7 @@ begins with these lines (did I give you a name? then use that one):
     Claims: {note}
 
 Is it your first one? You learn the number when the draft is open. Write it in, and tell me: your AI and this
-number, such as `Claude-1490`, are your name from now on.
+number, such as `Claude-#1490`, are your name from now on.
 Then ask once more who holds it. The answer names every pull request of a member that claims this note, also yours:
 
     python -B {self} --github {note}
@@ -257,7 +257,7 @@ Open a draft pull request. Its description begins with these lines (did I give y
     Claims: none
 
 Is it your first one? You learn the number when the draft is open. Write it in, and tell me: your AI and this
-number, such as `Claude-1490`, are your name from now on. You cannot push? Say so with your picture, and give
+number, such as `Claude-#1490`, are your name from now on. You cannot push? Say so with your picture, and give
 me a patch file at the end.
 
 ## part: note

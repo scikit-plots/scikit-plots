@@ -83,6 +83,10 @@ NOT_YET = {
 #: The questions about a change, in the order in which they are given out.
 QUESTIONS = ("read", "break", "protect", "use")
 
+#: What a chat can get whose name says its role, such as ``claude-audit-1``: the kinds of its jobs. Who checks writes no
+#: code, and who gives out jobs gets none. A chat with any other name can get each job.
+ROLES = {"anchor": ("check", "again", "decide"), "audit": ("check", "again", "decide"), "project": ()}
+
 #: How the AIs write their names. Another one stays as it is.
 AIS = {"chatgpt": "ChatGPT", "claude": "Claude", "gemini": "Gemini"}
 
@@ -151,6 +155,9 @@ _MAKERS = re.compile(rf"^(?:- )?{_MD}(Made by|Repaired by|Chat){_MD}:(.*)$", re.
 #: chats do no harm, because they only say who may not check: nobody gets or keeps a job by them.
 _ELSEWHERE = re.compile(r"(?:made|repaired)[\W_]*by(.*)", re.IGNORECASE)
 _DASHED = re.compile(r"(?<![a-z0-9])[a-z0-9]+(?:-[a-z0-9]+)+", re.IGNORECASE)
+#: The number of a pull request in a name, in every form that people write: ``Claude-#1517``, ``Claude-pr-1517`` and
+#: ``Claude-1517`` are one chat.
+_NUMBERED = re.compile("(?<=[a-z0-9])[-\u2010-\u2012\u2212\ufe63\uff0d](?:#|pr-?#?)(?=\\d)", re.IGNORECASE)
 #: Dashes that look like the one on the keyboard: text programs, and some AIs, write them in its place.
 _DASHES = re.compile("[\u2010-\u2012\u2212\ufe63\uff0d]")
 #: One more, that can also stand between two words. The longer U+2014 always does.
@@ -235,7 +242,7 @@ def _read(body: str) -> list[dict[str, str]]:
     """Return the marks in the first lines of a comment."""
     found = []
     for line in body.strip().split("\n"):
-        mark = MARK.fullmatch(line.strip())
+        mark = MARK.fullmatch(_NUMBERED.sub("-", line.strip()))
         if mark is None:
             break
         found.append({**mark.groupdict(), "chat": mark["chat"].lower()})
@@ -358,7 +365,8 @@ def _worked(body: str) -> tuple[set[str], set[str], bool, list[str]]:
     others: set[str] = set()
     unread: list[str] = []
     made, sure = False, True
-    for line in body.split("\n"):
+    for shown in body.split("\n"):
+        line = _NUMBERED.sub("-", shown)
         own = _MAKERS.match(line)
         if own:
             bare = re.sub(r"\([^()]*\)", "", own[2])
@@ -369,7 +377,7 @@ def _worked(body: str) -> tuple[set[str], set[str], bool, list[str]]:
                 (chats if maker else repairers).update(known)
                 made = made or maker
             else:
-                unread.append(line)
+                unread.append(shown)
                 others.update(known, _dashed(own[2]))
                 if maker:
                     sure, first = False, _first(bare)
@@ -678,11 +686,13 @@ def _fit(chat: str, kind: str, job: str, facts: dict[str, Any]) -> tuple[bool, b
     """
     Return how well *job* fits *chat* (smaller is better), or ``None`` when it must not have it.
 
-    Nobody checks a change it worked on, neither of two chats that disagree decides, and who
+    A name can say a role, and then only its jobs fit (:data:`ROLES`). Nobody checks a change it worked on, neither of two chats that disagree decides, and who
     did not see a fault is not asked whether it is gone. New eyes are better than ones that
     have answered before, and a chat of another maker of AI (``gemini-1`` for a change by
     ``claude-1``) is better than one of the same.
     """
+    if not may_have(chat, job):
+        return None
     size = (kind == "free") != (job.startswith("check:") and job.endswith(SMALL))
     pull = None if job.startswith("task:") else _pull_of(job, facts)
     if pull is None:
@@ -728,6 +738,9 @@ def give(
     names = [chat for chat, _, _ in wishes]
     if len(set(names)) != len(names):
         raise ValueError("a chat is named twice")
+    for chat in names:
+        if role_of(chat) and not ROLES[role_of(chat)]:
+            raise ValueError(f"{chat} gives out jobs and gets none: name the chats that have time")
     for chat, _, job in wishes:
         if chat in log:  # it asks again, so it works: its time begins anew
             if job not in (None, log[chat]["job"]):
@@ -750,6 +763,8 @@ def _check_wanted(chat: str, job: str, facts: dict[str, Any], log: dict[str, Any
     other = next((name for name, entry in log.items() if entry["job"] == job), None)
     if other:
         raise ValueError(f"{other} has {job}")
+    if not may_have(chat, job):
+        raise ValueError(f"{chat} only checks, as its name says: {job} needs a chat with another name")
     if job.startswith("task:"):
         if job not in open_jobs(facts, log, 10**6):
             raise ValueError(f"{job} is not free: it is not open, or something that is open changes its files")
@@ -773,7 +788,7 @@ def wish(text: str) -> tuple[str, str, str | None]:
     """
     head, equals, job = text.partition("=")
     chat, _, kind = head.partition(":")
-    chat = chat.lower()
+    chat = _NUMBERED.sub("-", chat).lower()
     if not NAME.fullmatch(chat):
         raise ValueError(f"{chat!r} is no name: only the letters a to z, digits, and dashes between them, at most 30")
     if chat == PERSON:
@@ -812,8 +827,9 @@ def text_for(chat: str, job: str, facts: dict[str, Any], texts: dict[str, str], 
         If a part of the texts is missing, or has a word in braces that is not known here.
     """
     kind, _, what = job.partition(":")
-    words: dict[str, Any] = {"chat": chat, "name": as_written(chat), "url": facts["url"], "base": facts["base"], "outside": ""}
+    words: dict[str, Any] = {"chat": chat, "url": facts["url"], "base": facts["base"], "outside": ""}
     pull = draft_of(what, facts) if kind == "task" else _pull_of(job, facts)
+    words["name"] = as_written(chat, pull["body"] if pull else "")
     if kind == "task" and pull is not None:  # a chat of this name began it: go on, do not begin again
         kind = "finish"
     if pull is None:
@@ -912,25 +928,42 @@ def short(job: str) -> str:
     return f"{'look again at' if kind == 'again' else kind} #{number}"
 
 
-def as_written(chat: str) -> str:
-    """Return the name of a chat as people write it: ``Claude-1517`` for ``claude-1517``."""
+def as_written(chat: str, body: str = "") -> str:
+    """
+    Return the name of a chat as people write it: ``Claude-audit-1`` for ``claude-audit-1``.
+
+    When *body*, the text of its pull request, writes the name with a number sign, so does the answer:
+    ``Claude-#1517``. A name alone does not say it: ``claude-2`` can also be the second chat of somebody.
+    """
     first, dash, rest = chat.partition("-")
-    return f"{AIS.get(first, first)}{dash}{rest}"
+    sign = rest.isdigit() and re.search(rf"\b{re.escape(first)}-(?:#|pr-?#?){rest}\b", body, re.IGNORECASE)
+    return f"{AIS.get(first, first)}{dash}{'#' if sign else ''}{rest}"
+
+
+def role_of(chat: str) -> str:
+    """Return the role that a name says, a key of :data:`ROLES`, or ``""``: the second word of ``claude-audit-1``."""
+    word = chat.split("-")[1:2]
+    return word[0] if word and word[0] in ROLES else ""
+
+
+def may_have(chat: str, job: str) -> bool:
+    """Return whether the role of *chat* allows *job*."""
+    return not role_of(chat) or job.partition(":")[0] in ROLES[role_of(chat)]
 
 
 def maker(body: str) -> str:
     """Return the chat that the text of a pull request names first as its maker, or ``""``."""
     for line in body.split("\n"):
-        own = _MAKERS.match(line)
+        own = _MAKERS.match(_NUMBERED.sub("-", line))
         if own and own[1].lower() != "repaired by":
             return next(iter(_first(re.sub(r"\([^()]*\)", "", own[2]))), "")
     return ""
 
 
-def title_of(chat: str, title: str) -> str:
-    """Return the title that a chat should have in the list of an AI app: who it is, and for what."""
+def title_of(name: str, title: str) -> str:
+    """Return the title that the chat *name* should have in the list of an AI app: who it is, and for what."""
     what = _plain(re.sub(r"^\w+(?:\([^()]*\))?!?: *", "", title))
-    whole = f"{as_written(chat)} for {what}" if chat else what
+    whole = f"{name} for {what}" if name else what
     return whole if len(whole) <= TITLE else whole[:TITLE].rsplit(" ", 1)[0].rstrip(",;:")
 
 
@@ -982,9 +1015,10 @@ def chats(facts: dict[str, Any], ended: Sequence[dict[str, Any]], names: Sequenc
     def add(key: str, chat: str, pulls: Sequence[dict[str, Any]], state: str, number: int = 0) -> None:
         if not names or chat in names:
             numbers = ", ".join(f"#{pull['number']}" for pull in pulls)
+            name = as_written(chat, "\n".join(pull["body"] for pull in pulls))
             lines[key].append(
-                f"| {as_written(chat) or 'no name'} | pull request{'s' if pulls[1:] else ''} {numbers} | {state}"
-                f" | {TURNS[key][1].format(round=number)} | {title_of(chat, pulls[0]['title'])} |")
+                f"| {name or 'no name'} | pull request{'s' if pulls[1:] else ''} {numbers} | {state}"
+                f" | {TURNS[key][1].format(round=number)} | {title_of(name, pulls[0]['title'])} |")
 
     for pull in facts["pulls"]:
         row = stand(pull, facts["log"])
@@ -1049,7 +1083,7 @@ def round_of(chat: str, facts: dict[str, Any], texts: dict[str, str]) -> str:
             if same:
                 more = f" and {len(same) - 1} more" if same[1:] else ""
                 near.append(f"#{other['number']} ({_plain(Path(same[0]).name)}{more})")
-        out += [f"## #{number} {_plain(pull['title'])}", "", f"- By {as_written(maker(pull['body'])) or 'no name'}. {row['now']}.",
+        out += [f"## #{number} {_plain(pull['title'])}", "", f"- By {as_written(maker(pull['body']), pull['body']) or 'no name'}. {row['now']}.",
                 *([f"- Changes the same files as {', '.join(near)}. Say who goes first."] if near else []),
                 f"- To do: {', '.join(short(job) for job in mine)}. The first lines of your comment:", "", "```text"]
         for job in mine:

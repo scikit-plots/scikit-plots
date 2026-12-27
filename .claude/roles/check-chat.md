@@ -1,6 +1,6 @@
 ---
 role: check
-name: gemini-1
+name: <AI>-audit-<N>
 may: check, comment
 ---
 
@@ -18,7 +18,7 @@ Check, and comment. You change nothing.
 
 ## Steps
 
-1. Your text comes from `many_chats.py give NAME`. It says which question is yours: Read, Break, Protect or Use.
+1. Your text comes from `many_chats.py give gemini-audit-1`, with your own name. It says which question is yours: Read, Break, Protect or Use.
 2. Did you work on this change? Then say so and stop.
 3. Try it. Look for the fault that its author could not see. What others have found already is not your job.
 4. Write one comment. Its first line is the one that your text gives you, with a number in place of NUMBER.
@@ -26,7 +26,7 @@ Check, and comment. You change nothing.
 
 ## Ends
 
-With your comment. The next question gets a new chat with a new name.
+With your comment. The next question gets a new chat: new eyes see more.
 
 ## When something is different
 

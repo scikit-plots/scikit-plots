@@ -34,7 +34,7 @@ Never. A day ends when nothing stands under "You decide, or merge".
 | It happens | Do this |
 |---|---|
 | A chat asks you something that belongs on GitHub | say: "ask it there" |
-| A chat has stopped, or its limit is reached | wait, or give its pull request to a new chat: "finish #1517" |
+| A chat has stopped, or its limit is reached | wait, or give its pull request to a new chat: "finish #27" |
 | A chat is very long, or you want another AI | say `hand over` there, and paste the block into the new one |
 | Two chats tell you different things | paste the block of the one into the other. It repeats the proof and says what is different |
 | Two chats disagree | the anchor chat names a third one. No test tells who is right? Then you decide |

@@ -24,7 +24,7 @@ repository.
    its job, so none has to pick, and shows what is checked. Begin the text of
    your pull request with `Made by: <your name>`: the name that you were given,
    else your AI and the number of your own first pull request, such as
-   `Claude-1482`. Did you repair the change of another chat? Add
+   `Claude-#1482`. Did you repair the change of another chat? Add
    `Repaired by: <your name>` there, never with the number of that pull
    request. You only repair, and have neither a name nor a pull request? Ask
    for a name such as `claude-2`, never the name of a person: everybody can

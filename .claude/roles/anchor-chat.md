@@ -1,6 +1,6 @@
 ---
 role: anchor
-name: Claude-anchor
+name: <AI>-anchor
 may: check, comment
 ---
 
@@ -34,7 +34,7 @@ One round:
      checked this."
    - **Must be repaired.** **Should be repaired.** **Not sure.** **Tried and fine.** **Not tried.** For each thing: what
      happens, how to repeat it, what should happen.
-   - **To Claude-1517:** what this chat does next, in one sentence.
+   - **To `<AI>-#<PR>`:** what this chat does next, in one sentence.
 5. **Put together what is ready.** Merge all of them into one local tree, in the order that you want to name, and run the
    tests. Two good changes can break each other. Tell both chats, and who goes first.
 6. **Report to the maintainer**, in this order and no longer than one screen:

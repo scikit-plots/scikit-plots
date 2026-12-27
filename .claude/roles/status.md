@@ -4,7 +4,10 @@ The first line of every answer to the maintainer. It has four parts, always in t
 
     <name> | <what it works on> | <its state> | <the chat>
 
-    Claude-1524 | pull request #1524 | draft, coding | chat works, round 1
+    <AI>-#<PR> | pull request #<PR> | draft, coding | chat works, round 1
+
+`<AI>`, `<PR>` and `<N>` are as in "Names" of [`README.md`](README.md). For pull request 27 of a Claude chat this is
+`Claude-#27 | pull request #27 | draft, coding | chat works, round 1`.
 
 `many_chats.py chats` prints the same line for every chat from what GitHub knows. The first line of
 `many_chats.py round claude-anchor` is that of the anchor chat. More than one line is needed to go on? That is
@@ -49,7 +52,7 @@ Another step needs other words? Use them, as short as these. Only the first word
 
 ## The state of an anchor chat
 
-`Claude-anchor | 19 open pull requests | <its state> | <the chat>`
+`<AI>-anchor | <how many> open pull requests | <its state> | <the chat>`
 
 | Step | State | The chat |
 |---|---|---|
@@ -61,7 +64,7 @@ Another step needs other words? Use them, as short as these. Only the first word
 
 ## The state of a project chat
 
-`Claude-project | 5 tasks | <its state> | <the chat>`
+`<AI>-project | <how many> tasks | <its state> | <the chat>`
 
 | Step | State | The chat |
 |---|---|---|
@@ -73,11 +76,11 @@ Another step needs other words? Use them, as short as these. Only the first word
 
 ## The state of a check chat
 
-`gemini-1 | check of #1524, Break | <its state> | <the chat>`: `trying it` with `chat works, round 1`, then
+`<AI>-audit-<N> | check of #<PR>, Break | <its state> | <the chat>`: `trying it` with `chat works, round 1`, then
 `1 thing must be repaired` or `nothing found` with `chat done`.
 
 ## The title of a chat
 
-`<name> for <task>`, at most 60 letters: `Claude-1524 for a page loads only the scripts it uses`. So one search for the
+`<name> for <task>`, at most 60 letters: `Claude-#27 for a bookmark keeps its name`. So one search for the
 number finds the chat among many. A chat that can rename itself does so as soon as it has its name. Another one says
 the title once, and the maintainer pastes it.

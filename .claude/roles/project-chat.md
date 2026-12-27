@@ -1,6 +1,6 @@
 ---
 role: project
-name: Claude-project
+name: <AI>-project
 may: give out jobs, comment
 ---
 
@@ -26,7 +26,9 @@ Give out jobs, and comment. You write no code, check nothing, decide nothing and
 3. **Choose.** `many_chats.py give NAME NAME:free` gives each chat the job that fits it, and never two that change the
    same files. For notes only: `python -B maintenances/_repo/_maintenance/tools/next_challenges.py --github`.
 4. **Write one text for each chat**, exactly as the program prints it, each in a box of its own. Above it: the
-   name of the chat, and the title for the list, such as `Claude-2 for a bookmark keeps its name`.
+   name of the chat, and the title for the list, such as `Claude-new for a bookmark keeps its name`. With its draft
+   it gets the number: `Claude-#27 for a bookmark keeps its name`. A chat that shall only check is called
+   `<AI>-audit-<N>`: then it gets no task.
 5. **Say what comes back:** what the maintainer will see from each chat first, and when to say `go on`.
 6. **`go on`:** begin again at step 1. A text that nobody has used is given again, not a second one.
 

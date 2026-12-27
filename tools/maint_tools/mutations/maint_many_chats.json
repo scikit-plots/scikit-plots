@@ -199,7 +199,7 @@
     {
       "label": "half of the makers is enough",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "                unread.append(line)\n",
+      "old": "                unread.append(shown)\n",
       "new": "                pass\n"
     },
     {
@@ -547,8 +547,8 @@
     {
       "label": "a capital letter makes another chat of a wish",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "    chat = chat.lower()\n",
-      "new": ""
+      "old": "    chat = _NUMBERED.sub(\"-\", chat).lower()\n",
+      "new": "    chat = _NUMBERED.sub(\"-\", chat)\n"
     },
     {
       "label": "a chat is called like the maintainer",
@@ -1581,6 +1581,54 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
       "old": "        number = len({m[\"content\"] for m in marks(pull)} | {pull[\"content\"]})\n",
       "new": "        number = 1\n"
+    },
+    {
+      "label": "a chat checks its own change under a name with a number sign",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        line = _NUMBERED.sub(\"-\", shown)\n",
+      "new": "        line = shown\n"
+    },
+    {
+      "label": "an answer under a name with a number sign is not read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "MARK.fullmatch(_NUMBERED.sub(\"-\", line.strip()))",
+      "new": "MARK.fullmatch(line.strip())"
+    },
+    {
+      "label": "a job cannot be asked for with a number sign",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    chat = _NUMBERED.sub(\"-\", chat).lower()\n",
+      "new": "    chat = chat.lower()\n"
+    },
+    {
+      "label": "claude-2 is shown as the chat of pull request 2",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    sign = rest.isdigit() and re.search(",
+      "new": "    sign = rest.isdigit() and not re.search("
+    },
+    {
+      "label": "a chat that only checks gets a task",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if not may_have(chat, job):\n        return None\n",
+      "new": ""
+    },
+    {
+      "label": "a chat that only checks is named for a repair",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if not may_have(chat, job):\n        raise ValueError(",
+      "new": "    if False:\n        raise ValueError("
+    },
+    {
+      "label": "a project chat gets a job",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        if role_of(chat) and not ROLES[role_of(chat)]:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a role is found anywhere in a name",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    word = chat.split(\"-\")[1:2]\n",
+      "new": "    word = [one for one in chat.split(\"-\") if one in ROLES]\n"
     }
   ]
 }

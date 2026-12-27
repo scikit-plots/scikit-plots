@@ -2209,6 +2209,54 @@ def test_the_chat_of_a_pull_request_is_the_first_one_that_made_it(body, chat):
     assert mc["maker"](body) == chat
 
 
+@pytest.mark.parametrize("name", ["Claude-#27", "claude-#27", "Claude-pr-27", "Claude-pr27", "CLAUDE-PR-#27", "Claude-27", "Claude\u2011#27"])
+def test_every_way_to_write_the_number_of_a_pull_request_is_one_chat(name):
+    """Else a chat could check its own change, because it wrote its name a little differently."""
+    plain = name.replace("\u2011", "-")
+    for body in (f"Made by: {name}", f"Made by: a\nRepaired by: {name}", f"Made by: a\n\nIt was repaired by {name}."):
+        assert "claude-27" in mc["makers"](pull(body=body)), body
+    assert mc["maker"](f"Made by: {name}, b") == "claude-27" and mc["stand"](pull(body=f"Made by: {name}"), {})["rules"][1][0]
+    assert mc["wish"](f"{plain}:free") == ("claude-27", "free", None)
+    mark = say(plain, "read", 0)
+    assert [m["chat"] for m in mc["marks"](pull(comments=[mark]))] == ["claude-27"]
+    assert mc["marks"](pull(body=f"Made by: {name}", comments=[mark])) == []
+
+
+def test_the_number_sign_is_shown_where_the_text_has_it_and_nowhere_else():
+    data = facts(pull(27, draft=True, body="Made by: Claude-#27"), pull(28, draft=True, body="Made by: claude-2"),
+                 pull(29, draft=True, body="Made by: Claude-pr-29"), pull(30, draft=True, body="Made by: Claude-#300, b"))
+    rows = lines_of(mc["chats"](data, [ended(26, "Made by: Claude-26")]))
+    assert [row[0] for row in rows[ITSELF]] == ["Claude-#27", "Claude-2", "Claude-#29", "Claude-#300"]
+    assert rows[ITSELF][0][4] == "Claude-#27 for change 27" and rows[OVER][0][0] == "Claude-26"
+    assert lines_of(mc["chats"](data, [], [mc["wish"]("Claude-#27")[0]])) == {ITSELF: rows[ITSELF][:1]}
+    assert "- By Claude-#7. " in mc["round_of"]("x", facts(pull(body="Made by: Claude-#7")), TEXTS)
+    text = mc["text_for"]("claude-7", "repair:7", facts(pull(body="Made by: Claude-#7", comments=[say("x", "read", 1)])), TEXTS)
+    assert "  Claude-#7 | pull request #NUMBER | " in text and 'call it "Claude-#7 for"' in text
+
+
+def test_what_is_no_name_stays_as_it_is():
+    for line in ("Made by: claude-project-2", "Made by: claude-pro-2", "Made by: a-pr", "Made by: 1-2"):
+        assert mc["maker"](line) == line[9:]
+    assert mc["maker"]("Made by: #27") == "" and mc["maker"]("Made by: Claude-#x") == ""
+
+
+def test_a_role_in_a_name_decides_which_jobs_it_gets():
+    data = facts(pull(7, files=WORDS), pull(8, comments=[say("x", "read", 1, number=8)]), pull(9, draft=True), issues=[{"id": "#5", "member": True}])
+    assert give(data, "gemini-audit-1", "claude-2")[1]["gemini-audit-1"] == "check:7:read"
+    assert give(data, "gemini-audit-1", "claude-anchor", "gemini-audit-2")[1]["gemini-audit-2"] is None  # only the task is left
+    assert give(data, "claude-2=check:7:read", "gemini-audit-1", "claude-3")[1]["claude-3"] == "task:#5"
+    for name in ("gemini-audit-1", "claude-anchor", "claude-anchor-2"):
+        for job in ("repair:8", "finish:9", "task:#5"):
+            with pytest.raises(ValueError, match=f"{name} only checks, as its name says: {job} needs a chat with another name"):
+                give(data, f"{name}={job}")
+    for name in ("claude-project", "claude-project-a"):
+        with pytest.raises(ValueError, match=f"{name} gives out jobs and gets none"):
+            give(data, name)
+    # the word counts only as the role, not as a part of another one or at another place
+    assert [mc["role_of"](name) for name in ("claude-audit", "claude-audit-1", "claude-auditor", "audit-1", "claude-1-audit", "1-2", "a")] == [
+        "audit", "audit", "", "", "", "", ""]
+
+
 @pytest.mark.parametrize(("chat", "title", "shown"), [
     ("claude-1517", "fix(logging): the log says why something failed", "Claude-1517 for the log says why something failed"),
     ("gemini-1", "feat!: x", "Gemini-1 for x"),
@@ -2218,7 +2266,7 @@ def test_the_chat_of_a_pull_request_is_the_first_one_that_made_it(body, chat):
     ("", "docs: y", "y"),
 ])
 def test_the_title_of_a_chat_is_short_and_can_do_nothing(chat, title, shown):
-    assert mc["title_of"](chat, title) == shown and len(shown) <= mc["TITLE"]
+    assert mc["title_of"](mc["as_written"](chat), title) == shown and len(shown) <= mc["TITLE"]
 
 
 def test_a_round_names_all_that_an_anchor_chat_can_check_and_nothing_twice():
@@ -2305,6 +2353,33 @@ def test_every_role_has_the_same_parts_and_may_do_what_the_table_says(name):
     assert f"({FILES[name].name})" in table and FILES[name].name in table
 
 
+def test_the_name_in_a_role_file_is_a_pattern_that_the_program_reads():
+    """One sample in place of the pattern, such as Claude-1517, reads as if every chat had this name."""
+    table = (ROLES / "README.md").read_text(encoding="ascii")
+    names = {name: role(path)[0]["name"] for name, path in FILES.items()}
+    assert names == {"maintainer": "a person", "project": "<AI>-project", "anchor": "<AI>-anchor", "check": "<AI>-audit-<N>",
+                     "pull-request": "<AI>-#<PR>"}
+    for name, pattern in names.items():
+        if name == "maintainer":
+            continue
+        assert f"`{pattern}`" in table
+        chat = mc["wish"](pattern.replace("<AI>", "Claude").replace("<PR>", "27").replace("<N>", "1"))[0]
+        jobs = mc["ROLES"].get(mc["role_of"](chat), ("task", "repair", "finish", "check", "again", "decide"))
+        may = role(FILES[name])[0]["may"].split(", ")
+        assert ("task" in jobs) is ("write code" in may) and ("repair" in jobs) is ("repair" in may), name
+        assert name == "pull-request" or ("check" in jobs) is ("check" in may), name
+    # each example in the table fits its pattern
+    rows = re.findall(r"^\| [A-Z][a-z ]+ chat \| (`<AI>.+?) \| (.+?) \|$", table, re.MULTILINE)
+    assert len(rows) == 4  # noqa: PLR2004 - one for each role of a chat
+    for patterns, examples in rows:
+        forms = [re.escape(one).replace("<AI>", "[A-Za-z]+").replace("<PR>", r"\d+").replace("<N>", r"(?:\d+|[A-Z])")
+                 for one in re.findall(r"`([^`]+)`", patterns)]
+        for example in re.findall(r"`([^`]+)`", examples):
+            assert any(re.fullmatch(form, example) for form in forms), example
+    for path in sorted(ROLES.glob("*.md")):
+        assert not re.search(r"(?:Claude|Gemini|ChatGPT)-\d{3}", path.read_text(encoding="ascii")), path.name
+
+
 def test_only_a_person_decides_and_merges_and_nobody_checks_what_it_writes():
     may = {name: role(path)[0]["may"].split(", ") for name, path in FILES.items()}
     assert set(may) == {"maintainer", "project", "anchor", "pull-request", "check"}
@@ -2336,7 +2411,7 @@ def test_the_status_line_is_the_same_in_every_text_and_the_program_prints_it():
     for path in (*sorted(ROLES.glob("*.md")), ROOT / ".claude/rules/parallel-sessions.md", SKILL / "SKILL.md",
                  SKILL.parent / "scikitplot-note-to-pr/references/template.md"):
         plain = re.sub(r"\s+", " ", path.read_text(encoding="utf-8").replace("\\|", "|"))
-        for name, end in re.findall(r"(Claude-\w+|gemini-1|<your name>) \| [^|`]+ \| [^|`]+ \| (chat (?:begins|works|waits|done)[a-zA-Z ]*(?:, round \d)?)", plain.replace(" Task:", ".")):
+        for name, end in re.findall(r"((?:Claude|<AI>)-[#\w<>-]+|<your name>) \| [^|`]+ \| [^|`]+ \| (chat (?:begins|works|waits|done)[a-zA-Z ]*(?:, round \d)?)", plain.replace(" Task:", ".")):
             number += 1
             assert any(re.sub(r"\d", "1", end).startswith(one) for one in ends), (path.name, name, end)
     assert number >= 10  # noqa: PLR2004 - else the search has found nothing

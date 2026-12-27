@@ -963,14 +963,14 @@
     {
       "label": "two names with a word between them",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/references/template.md",
-      "old": "`Made by: Claude-1490, claude-2`",
-      "new": "`Made by: Claude-1490 and claude-2`"
+      "old": "`Made by: Claude-#1490, claude-2`",
+      "new": "`Made by: Claude-#1490 and claude-2`"
     },
     {
       "label": "the same in the guide",
       "file": "plugins/scikitplot-dev/skills/scikitplot-note-to-pr/SKILL.md",
-      "old": "`Made by: Claude-1490, claude-2`",
-      "new": "`Made by: Claude-1490 and claude-2`"
+      "old": "`Made by: Claude-#1490, claude-2`",
+      "new": "`Made by: Claude-#1490 and claude-2`"
     },
     {
       "label": "the questions for the maintainer have no numbers",

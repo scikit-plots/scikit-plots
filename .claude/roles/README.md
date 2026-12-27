@@ -53,16 +53,24 @@ something could not check it any more, so it asks the chat that made it.
 
 ## Names
 
-| Role | Name | More than one |
-|---|---|---|
-| Project chat | `Claude-project` | `Claude-project-2`, or a word of the maintainer: `Claude-project-A` |
-| Anchor chat | `Claude-anchor` | `Claude-anchor-2`, or a word of the maintainer |
-| Pull request chat | `Claude-1517`: the AI and the number of its first pull request | the number differs |
-| Check chat | the name that it was given, such as `gemini-1` | the number differs |
+A name is made from a pattern. `<AI>` is the AI: `Claude`, `Gemini`, `ChatGPT` or another one. `<PR>` is the number of a pull
+request on GitHub, and `<N>` a count, or a word of the maintainer.
 
-- The first word is the AI: `Gemini-anchor`, `ChatGPT-1517`. Only letters, digits and `-`, at most 30.
-- Before it has a pull request, a chat calls itself what it was given, or "new chat". It says its name as soon as it has one,
-  and keeps it, also when it makes a second pull request.
+| Role | Pattern | For example |
+|---|---|---|
+| Pull request chat | `<AI>-#<PR>` | pull request 1: `Claude-#1`, pull request 27: `Gemini-#27` |
+| Check chat | `<AI>-audit-<N>` | `Claude-audit-1`, `Gemini-audit-1`, `ChatGPT-audit-2` |
+| Anchor chat | `<AI>-anchor`, the next ones `<AI>-anchor-<N>` | `Claude-anchor`, `Claude-anchor-2` |
+| Project chat | `<AI>-project`, the next ones `<AI>-project-<N>` | `Claude-project`, `Claude-project-2`, `Claude-project-A` |
+
+- **`#` is always a pull request**, as on GitHub, and one press on it opens it there. `Claude-#2` belongs to pull request 2;
+  `claude-2` is only the second chat of somebody.
+- A pull request chat has its name when its first draft is open, and keeps it, also for a second pull request. Until then
+  it is `<AI>-new`.
+- The programs read `Claude-#27`, `Claude-pr-27` and the older `Claude-27` as one chat, and capital letters make no difference.
+- The word in the middle is a promise: a chat with `audit` or `anchor` in its name gets only checks, and one with `project`
+  gets no job.
+- A check chat answers one question and is done. Its number can be used again, but not for the same pull request.
 - A new chat can take the place of an anchor or project chat that has stopped, under the same name: all that
   counts is on GitHub. Two chats never have one name at the same time.
 
@@ -71,9 +79,9 @@ something could not check it any more, so it asks the chat that made it.
 By the first line of every answer, and by the title of the chat. Both have the same form for every role, and
 [`status.md`](status.md) has all states:
 
-    Claude-1517 | pull request #1517 | draft, coding | chat works, round 1
-    Claude-1517 | pull request #1517 | active, ready to merge | chat waits for your decision
-    Claude-1517 | pull request #1517 | merged | chat done
+    <AI>-#<PR> | pull request #<PR> | draft, coding | chat works, round 1
+    <AI>-#<PR> | pull request #<PR> | active, ready to merge | chat waits for your decision
+    <AI>-#<PR> | pull request #<PR> | merged | chat done
 
 `many_chats.py chats` prints this line and the title for every chat, sorted by whose turn it is.
 

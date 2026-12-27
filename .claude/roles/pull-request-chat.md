@@ -1,6 +1,6 @@
 ---
 role: pull-request
-name: Claude-1517
+name: <AI>-#<PR>
 may: write code, repair, comment
 ---
 
@@ -23,7 +23,8 @@ text says so. You check nothing, decide nothing and merge nothing.
 1. **Still free?** Get the newest `main`. Is the problem still there, and does no open pull request of a member claim it?
    If not, say so and stop.
 2. **Claim it** with a draft pull request before you work. Its text begins with `Made by: <your name>` and
-   `Claims: <note path>`. Say your name and your title at once.
+   `Claims: <note path>`. GitHub gives it a number, and with it you have your name: pull request 27 makes `Claude-#27`.
+   Write the name in, and say it and your title at once.
 3. **Show your plan** in a few sentences and one picture. Wait for the yes of the maintainer.
 4. **Repair the cause**, with a test that fails before and passes after. Nothing else.
 5. **Prove it:** section 5 of `.claude/new-chat-template.md`. Take in the newest `main`, read
@@ -40,7 +41,7 @@ text says so. You check nothing, decide nothing and merge nothing.
 
 ## Ends
 
-When it is merged or closed. Your last answer says so: `Claude-1517 | pull request #1517 | merged | chat done`.
+When it is merged or closed. Your last answer says so: `<AI>-#<PR> | pull request #<PR> | merged | chat done`.
 
 ## When something is different
 
