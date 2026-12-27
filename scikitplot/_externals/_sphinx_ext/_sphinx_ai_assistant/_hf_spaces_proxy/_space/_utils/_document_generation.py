@@ -28,6 +28,8 @@ FORMATS = {
     "rst": ("rst", "text/x-rst"),
     "text": ("txt", "text/plain"),
 }
+#: What providers call it when an answer reached its length limit.
+_LENGTH_LIMIT = frozenset({"length", "max_tokens", "max_output_tokens", "model_length"})
 
 
 class DocumentGenerationError(ValueError):
@@ -147,6 +149,38 @@ def build_document_prompt(
     )
 
 
+def finish_reason_of(payload: Any) -> str | None:
+    """
+    Say whether the model finished the text.
+
+    Parameters
+    ----------
+    payload : Any
+        An OpenAI-compatible non-stream response.
+
+    Returns
+    -------
+    str or None
+        ``"length"`` when the length limit cut the end off, ``"stop"`` when the
+        model finished, and None when the provider says something else or nothing.
+
+    Notes
+    -----
+    **User notes.** Without it a page calls half a document "ready".
+
+    **Developer notes.** Providers have several names for the limit; the page gets
+    one. Any other word stays here, so no foreign text reaches a reader. The AI
+    Assistant knows the same names (``_answerEnd`` in ``ai-assistant.js``).
+    """
+    choices = payload.get("choices") if isinstance(payload, dict) else None
+    first = choices[0] if isinstance(choices, list) and choices else None
+    reason = first.get("finish_reason") if isinstance(first, dict) else None
+    reason = reason.lower() if isinstance(reason, str) else ""
+    if reason in _LENGTH_LIMIT:
+        return "length"
+    return "stop" if reason == "stop" else None
+
+
 def extract_text_completion(
     payload: Any,
 ) -> str:
@@ -173,7 +207,12 @@ def extract_text_completion(
     if not text:
         raise DocumentGenerationError(
             "UPSTREAM_RESPONSE_INVALID",
-            "model returned no document text",
+            (
+                "The model used the whole length limit for thinking and wrote no "
+                "text. Choose another model."
+                if finish_reason_of(payload) == "length"
+                else "model returned no document text"
+            ),
         )
     if len(text) > MAX_DOCUMENT_OUTPUT_CHARS:
         raise DocumentGenerationError(
@@ -195,6 +234,7 @@ def build_document_response(
     content: str,
     *,
     selected_model: str,
+    finish_reason: str | None = None,
 ) -> dict[str, Any]:
     if len(content) > MAX_DOCUMENT_OUTPUT_CHARS:
         raise DocumentGenerationError("UPSTREAM_RESPONSE_TOO_LARGE")
@@ -210,6 +250,7 @@ def build_document_response(
         "sha256": hashlib.sha256(raw).hexdigest(),
         "size": len(raw),
         "selected_model": selected_model,
+        "finish_reason": finish_reason,
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "publication": "separate-reviewed-step",
     }

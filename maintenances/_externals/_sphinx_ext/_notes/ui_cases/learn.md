@@ -1391,8 +1391,9 @@ The public template has no AI service.
 6. Press the button **Open pull request**
 7. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
 8. → the button **Open pull request** cannot be used
-9. → `[data-studio-status]` says `Refused`
-10. → `[data-record-result]` says `Gradient descent, draft`
+9. → the keyboard is in the button **Save as file**
+10. → `[data-studio-status]` says `Refused`
+11. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 
@@ -1516,14 +1517,104 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 <details><summary><code>learn.offline-says-so</code> (failure) No connection: the studio says that, and not a message of the browser</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *new topic*
 2. Let the chat service answer `offline`
 3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
 4. Press the button **Generate Now**
-5. Wait 1.5 s
+5. → `[data-generation-status-message]` says `The connection broke before an answer came. Your request may have arrived.`
 6. → `[data-generation-status-message]` does not say `Failed to fetch`
+7. → `[data-studio-status]` says `Ready`
+8. → the field **Creation brief…** holds `Explain gradient descent`
+9. → the keyboard is in the button **Generate Now**
+
+</details>
+
+<details><summary><code>learn.service-goes-away</code> (failure) The AI service stops answering: the studio says that, its head too, and it comes back by itself</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new topic*
+2. → `[data-studio-status]` says `Ready`
+3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+4. Let the any service answer `offline`
+5. Press the button **Generate Now**
+6. → `[data-generation-status-message]` says `The AI service does not answer. It may still be starting.`
+7. → `[data-studio-status]` says `Unreachable`
+8. → `[data-studio-status]` does not say `Ready`
+9. → the field **Creation brief…** holds `Explain gradient descent`
+10. → the keyboard is in the button **Generate Now**
+11. Let every service answer normally again
+12. Switch the internet connection off
+13. Switch the internet connection on
+14. → `[data-studio-status]` says `Ready`
+15. Press the button **Generate Now**
+16. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.cancel</code> (failure) Cancel while the AI service is silent: it ends at once, and the form and the keyboard stay</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Let the any service answer `silent`
+4. Press the button **Generate Now**
+5. Press `[data-record-cancel]`
+6. → `[data-generation-status-message]` says `Generation cancelled.`
+7. → the field **Creation brief…** holds `Explain gradient descent`
+8. → the keyboard is in the button **Generate Now**
+
+</details>
+
+<details><summary><code>learn.service-not-for-this-site</code> (failure) The AI service does not allow this site: the studio says who has to change that</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new document*
+2. Let the any service answer `refused`
+3. Reload the page
+4. Press the radio **Bayesian Regression…**
+5. Press the button **Generate Now**
+6. → `[data-generation-status-message]` says `not open to this site. Nothing was sent.`
+7. Open the page *new topic*
+8. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+9. Press the button **Generate Now**
+10. → `[data-generation-status-message]` says `its owner has to add 127.0.0.1`
+
+</details>
+
+<details><summary><code>learn.document-cut</code> (failure) The model stopped in the middle of a document: the reader is told so, also after a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new document*
+2. Press the button **Try a different model**
+3. Press the menuitem **demo/short…**
+4. Press the radio **Bayesian Regression…**
+5. Press the button **Generate Now**
+6. → `[data-generation-status-message]` says `The document stopped at the length limit, so its end is missing. It is saved in this browser.`
+7. → `[data-media-view]` says `of the test model.`
+8. Reload the page
+9. → `[data-media-state]` says `Its end is missing`
+10. → `[data-generation-library]` says `Its end is missing`
+
+</details>
+
+<details><summary><code>learn.document-no-text</code> (failure) The model used its whole budget for thinking and wrote no document</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press the button **Try a different model**
+3. Press the menuitem **demo/thinker…**
+4. Press the radio **Bayesian Regression…**
+5. Press the button **Generate Now**
+6. → `[data-generation-status-message]` says `used the whole length limit for thinking and wrote no text. Choose another model.`
+7. → `[data-media-result]` is not visible
+8. → the keyboard is in the button **Generate Now**
 
 </details>
 

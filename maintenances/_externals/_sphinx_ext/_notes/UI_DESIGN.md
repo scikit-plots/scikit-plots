@@ -69,6 +69,10 @@ this way and never stands in it.
 - Where the reader has nothing to decide, there is nothing to press. Without a connection, and while a
   service starts, the question waits and goes by itself (`_waitForService`, a minute). It is sent again
   without asking only when it did not arrive: an answer is never paid twice.
+- A studio of AI Learn says the same five reasons in the same words (`NO_ANSWER` in `generation-ui.js`; a test
+  compares them), below its button, and never a sentence of the browser. It does not wait by itself: the form
+  stays, and the reader presses again. The keyboard is then still at the button, and after a refused
+  publication at **Save as file**.
 - A refusal says first what the reader can do, and its button does that. One short sentence for the owner of the
   site comes last.
 - A rating, a contribution and a withdrawal say the reason in the words of the service (`_refusalText`). "Not known"
