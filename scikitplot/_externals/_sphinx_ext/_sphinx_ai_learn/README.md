@@ -93,6 +93,15 @@ the service decides when the reader tries. A test service is named before the
 reader starts and again beside each result, so a sample picture or a test tone is
 never taken for the real thing.
 
+When a request gets no answer, `runtimeFetch` in `_static/generation-ui.js` finds out why, because a browser
+has one bare error for all of it. It asks the service again, without what the reader sent, and names one of
+five reasons in the words of the AI Assistant: the connection broke, the reader is offline, the service does
+not answer, it does not allow this site, or the page is opened from disk. The chips are read again at the
+same moment, and when the connection goes or comes back. The form stays as it is.
+
+A document whose end is missing is kept, and the studio says so beside it, also after a reload. The service
+tells it with `finish_reason: "length"`. An older service does not, and then the studio cannot know it.
+
 ### A models and endpoints page
 
 ```rst

@@ -1,0 +1,4 @@
+- When a request gets no answer, the studios, sections, answers and questions say why: the connection broke, you are offline, the AI
+  service does not answer, or it does not allow this site. "Failed to fetch" is gone, and the head of a studio no longer says "Ready"
+  when it cannot know it. A document that stopped at the length limit is kept and said to be cut, also after a reload. After a
+  failure the keyboard stays at the button.

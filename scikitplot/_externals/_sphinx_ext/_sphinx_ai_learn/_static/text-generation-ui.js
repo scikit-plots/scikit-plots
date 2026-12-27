@@ -145,7 +145,7 @@
         if(error?.name==='AbortError')status(workflowMessage(messages,'cancelled','Generation cancelled. No draft was changed.'),'warning');
         else status(workflowMessage(messages,'generateFailed','Unable to generate: '+String(error?.message||error),{error,request,profile}),'error');
         return false;
-      }finally{controller=null;running=false;sync();}
+      }finally{controller=null;running=false;sync();generationUi()?.keepKeyboard?.(runButton);}
     }
 
     function cancel(){if(controller)controller.abort();}
@@ -186,7 +186,7 @@
         status(workflowMessage(messages,'publishFailed','Unable to open publication review: '+String(error?.message||error),{draft,error}),'error');
         publication.box.askAgain();
         return false;
-      }finally{publishing=false;sync();}
+      }finally{publishing=false;sync();generationUi()?.keepKeyboard?.(publishButtons[0]);}
     }
 
     publication?.box?.onPlace(sync);
