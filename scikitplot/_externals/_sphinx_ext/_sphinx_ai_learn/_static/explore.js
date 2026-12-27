@@ -239,7 +239,10 @@
     return node;
   };
   const clean = text => String(text || '').replace(/\s+/g, ' ').trim();
-  const hasService = () => Boolean(window.AI_LEARN_TEXT_GENERATION_API?.chatEndpoint?.());
+  /** Whether the site has an AI service. The answer is written on the page of a record, which loads what that
+   *  needs. Here it is enough that the page names the service: nobody is asked. */
+  const hasService = () => Boolean(window.AI_LEARN_TEXT_GENERATION_API?.chatEndpoint?.() || window.AI_LEARN_ENDPOINT_CONFIG?.base
+    || window.AI_ASSISTANT_ENDPOINT_API?.resolveEndpoint?.('chat') || window.AI_ASSISTANT_CONFIG?.panelApiModels?.[0]?.endpoint);
   const quoted = list => list.map(word => `“${word}”`).join(', ').replace(/, ([^,]*)$/, ' or $1');
   const lacks = found => (found.missing.length ? `No record has ${quoted(found.missing)}.` : '');
   const plural = (number, one) => `${number} ${one}${number === 1 ? '' : 's'}`;

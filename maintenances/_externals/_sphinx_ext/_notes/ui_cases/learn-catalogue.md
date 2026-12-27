@@ -174,12 +174,28 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.light-page</code> (normal) A list loads no studio and asks no AI proxy</summary>
 
-`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/pages-carry-what-they-do-not-use.md`
+`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. → the page fetched 1 address(es) with `/_static/topic.js` since it was opened
 3. → the page fetched 0 address(es) with `-generation.js` since it was opened
 4. → the page fetched 0 address(es) with `:8901/` since it was opened
+
+</details>
+
+<details><summary><code>catalogue.light-start</code> (normal) A page without a studio asks no AI proxy, and still offers Research</summary>
+
+`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none
+
+1. Open the page *home*
+2. → the page fetched 0 address(es) with `-generation` since it was opened
+3. → the page fetched 0 address(es) with `endpoint-runtime.js` since it was opened
+4. → the page fetched 0 address(es) with `:8901/` since it was opened
+5. Open the page *learn home*
+6. → the page fetched 0 address(es) with `-generation` since it was opened
+7. → the page fetched 0 address(es) with `endpoint-runtime.js` since it was opened
+8. → the page fetched 0 address(es) with `:8901/` since it was opened
+9. → the field **Mode** is visible
 
 </details>
 

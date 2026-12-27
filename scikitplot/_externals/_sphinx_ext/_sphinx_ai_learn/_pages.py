@@ -1684,34 +1684,8 @@ def page_context(app, pagename, templatename, context, doctree):
 
 
 def setup_pages(app):
-    # Register the scoped Learn page assets during extension setup, before any
-    # HTML page is rendered. Registering from ``html-page-context`` is too late
-    # for the current page in some Sphinx/theme combinations and makes behavior
-    # depend on document build order (for example an index page may work while
-    # the immediately preceding detail page has dead controls). The CSS/JS are
-    # selector-scoped and no-op on pages without Learn markup.
+    # The scripts of a page come with what stands on it: _scripts.py.
     app.add_css_file("topic.css")
-    app.add_js_file("generation-ui.js", defer="defer", priority=606)
-    # Before ai-learn.js, the first script that shows a text.
-    app.add_js_file("text.js", defer="defer", priority=599)
-    app.add_js_file("text-generation-ui.js", defer="defer", priority=607)
-    app.add_js_file("draft-store.js", defer="defer", priority=607)
-    app.add_js_file("publication-box.js", defer="defer", priority=608)
-    app.add_js_file("evidence-review.js", defer="defer", priority=608)
-    app.add_js_file("section-generation.js", defer="defer", priority=609)
-    app.add_js_file("overview-generation.js", defer="defer", priority=610)
-    app.add_js_file("topic.js", defer="defer", priority=611)
-    app.add_js_file("rating.js", defer="defer", priority=612)
-    app.add_js_file("generation-context.js", defer="defer", priority=613)
-    # After generation-ui.js (606), whose discovery it shares; before the
-    # studios (615-619), which read its answers.
-    app.add_js_file("studio-status.js", defer="defer", priority=614)
-    app.add_js_file("media-generation.js", defer="defer", priority=615)
-    app.add_js_file("answer.js", defer="defer", priority=616)
-    app.add_js_file("questions.js", defer="defer", priority=617)
-    app.add_js_file("record-generation.js", defer="defer", priority=619)
-    app.add_js_file("lens-selection.js", defer="defer", priority=620)
-    app.add_js_file("models-page.js", defer="defer", priority=621)
     app.add_node(
         PageMarker,
         html=(visit_marker, passthrough),
