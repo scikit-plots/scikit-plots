@@ -13494,12 +13494,17 @@
                 // A malformed/unsupported archive may still be useful as an opaque
                 // raw resource. Failed local inspection never grants extraction
                 // authority; provider routing remains a separate explicit decision.
-                await _stageComposerFiles([{
+                // It is in the question already when it was opened from there, and
+                // must not be sent twice. A full question takes no more and says so.
+                var isInQuestion = function () { return _composerAttachments.some(function (item) { return item.file === file; }); };
+                if (!isInQuestion()) await _stageComposerFiles([{
                     file: file,
                     relativePath: _attachmentSafeName(file && file.name || 'archive.zip'),
                     sourceKind: 'zip-invalid'
                 }], expectedGeneration);
-                showProblem('ZIP browsing was blocked (' + String(err && err.message || 'invalid archive') + '). The original archive remains staged as an opaque resource.');
+                if (isInQuestion()) showProblem('This ZIP cannot be opened here. It stays in your question as it is.');
+                // The code is for whoever looks for the fault, not for the reader.
+                if (typeof console !== 'undefined' && console.warn) console.warn('[ai-assistant] ZIP not opened: ' + String(err && err.message || err));
             }
         }).catch(function () {
             if (expectedGeneration === _attachmentStageGeneration) showProblem('The ZIP inventory could not be prepared locally.');

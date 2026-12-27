@@ -28,8 +28,8 @@
     {
       "label": "a broken ZIP is good news",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "showProblem('ZIP browsing was blocked",
-      "new": "showNotification('ZIP browsing was blocked"
+      "old": "showProblem('This ZIP cannot be opened here.",
+      "new": "showNotification('This ZIP cannot be opened here."
     },
     {
       "label": "a ZIP that was read is a problem",
