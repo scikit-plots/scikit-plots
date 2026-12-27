@@ -22,6 +22,8 @@ python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chat
 python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py look 1471
 python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py give claude-2 gemini-1:free
 python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py gone claude-2
+python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py chats
+python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py round claude-anchor
 ```
 
 These paths are the ones in a checkout of scikit-plots. Anywhere else the program is `scripts/many_chats.py` beside this file.
@@ -35,11 +37,17 @@ Every chat has a name. Begin it with the AI when you have more than one: `claude
 `chatgpt-1`. Then a change is checked by another AI where that is possible. With one AI, account and chat
 are enough: `1-2`. Capital letters make no difference. Everybody can see these names on GitHub.
 
+A name can say a role, and the program keeps to it. `gemini-audit-1` gets only checks, and so does `claude-anchor`;
+`claude-project` gives out jobs and gets none. `#` in a name is a pull request: the chat that made number 27 is
+`Claude-#27`. The older `Claude-27` is the same chat.
+
 | The person says | What comes back |
 |---|---|
 | `claude-2 pro, gemini-1 free` | one text for each of them, to paste there |
 | `look` | what can be merged, what is being checked, what needs a repair, what the person has to decide |
 | `look 1471` | the merge rules of this pull request one by one, and what is missing |
+| `chats` | one line for each chat, sorted by who has to act: `Claude-#1517 \| pull request #1517 \| active, ready to merge \| chat waits for your decision`, and its title for the list of chats |
+| `round claude-anchor` | all that this chat can check now, with the first lines of its comments |
 | `gone claude-2` | that chat has stopped; its job can go to another one |
 | `answer of gemini-1`, with its text or file | a chat that cannot write on GitHub is done |
 | `file for gemini-1` | a file to download with everything in it, for a chat that cannot load the repository |
@@ -66,6 +74,10 @@ What to say when `look` shows one of these:
 
 The person says yes to every plan and merges. No chat merges.
 
+**Two chats that stay.** With many pull requests, let one chat plan (`claude-project`) and one check all of them
+(`claude-anchor`). In scikit-plots each role has a file with its steps in `.claude/roles/`; copy the folder to have them
+in your own repository. Both can be begun anew at any time under the same name: nothing is kept in them.
+
 **How many?** As many as the person can read. One pull request is checked by at most four, each with another
 question. When all checks are given out, every further chat brings one more pull request.
 
@@ -87,6 +99,9 @@ Get the newest main branch first, and run the program from there.
   first and run the tests, because two good changes can break each other.
 - **`look 1471`:** show the table. A rule is not met, and the chat that has to act cannot know it? Show the
   person the words for a comment on the pull request, and write it only after a yes.
+- **`chats`:** show the tables as they are. What stands under "You decide, or merge" comes first.
+- **`round NAME`:** only that chat runs it, and answers on GitHub: one comment for each pull request, with all first
+  lines that the list gives for it. What it has answered is gone from the next list until something is new.
 - **`file for NAME`:** run the same `give` with `--files DIR` and hand the person the file. It holds the text,
   the description, the answers of members and the whole change, so a repair can be asked for in any chat.
   It leaves GitHub then: in a repository that is not public, ask the person first.
@@ -129,7 +144,7 @@ Get the newest main branch first, and run the program from there.
 - **Nobody checks itself.** The text of a pull request says `Made by: NAME`, and `Repaired by: NAME` when
   another chat repaired it. That such a chat finds nothing does not count; what it finds does. NAME is the name
   under which a chat got its job. It got none? Then it is the AI and the number of its own first pull request, such
-  as `Claude-1482`, never the number of the one that it repairs. It only repairs, and has none? Then it asks for a
+  as `Claude-#1482`, never the number of the one that it repairs. It only repairs, and has none? Then it asks for a
   name such as `claude-2`, never the name of a person: everybody can see it.
 - **Other words for who worked on it.** In older pull requests one line, `Chat: NAME, NAME`, says both. When one
   of these lines cannot be read, it could name somebody, so the merge rules are not met until it is changed, and
