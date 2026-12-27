@@ -3917,6 +3917,17 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 ],
             },
             {
+                "title": "Uncertainty of a Score",
+                "description": (
+                    _get_submodule("scikitplot.stats", "_bootstrap_interval")
+                    + "\n\n" +
+                    _get_guide("stats-bootstrap-interval")
+                ),
+                "autosummary": [
+                    "bootstrap_interval",
+                ],
+            },
+            {
                 "title": "Astrostatistics: Bayesian Blocks for Time Series Analysis",
                 "description": (
                     # _get_submodule("scikitplot.cexternals", "_astropy")

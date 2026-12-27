@@ -1,5 +1,5 @@
 ---
-title: "api: metric plots show no confidence bands"
+title: "api: precision-recall and calibration plots show no confidence bands"
 status: open
 kind: "other"
 area: "scikitplot/api"
@@ -10,11 +10,11 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# api: metric plots show no confidence bands
+# api: precision-recall and calibration plots show no confidence bands
 
 ## Summary
 
-ROC, precision-recall and calibration plots draw point estimates only. `stats.bootstrap` exists but no plot uses it.
+`plot_precision_recall` and `plot_calibration` draw point estimates only. `plot_roc` has `ci`, `n_boot`, `seed` and `groups`, and its draws come from `scikitplot.stats.bootstrap_interval`.
 
 ## Why it matters
 
@@ -22,8 +22,8 @@ A curve without its uncertainty overstates differences, especially on small or i
 
 ## Current evidence
 
-- `grep -rEil 'bootstrap' scikitplot/api --include=*.py` (tests and vendored code excluded) finds nothing.
-- Already public in `scikitplot.stats`: `bootstrap` (the base to build on).
+- `grep -l "ci=None" scikitplot/api/metrics/_classification/*.py` finds `_roc_curve.py` and no other plot.
+- Already there to build on: `scikitplot.stats.bootstrap_interval`, and `_roc_interval.py` beside the plots, which has the text of the legend, the band and the warnings.
 
 ## Root cause / current understanding
 
@@ -31,7 +31,7 @@ Not implemented: the capability was outside the submodule's scope so far.
 
 ## Expected behavior
 
-An option (`ci=0.95, n_boot=..., seed=...`) on the metric plots computing bootstrap bands with a fixed seed and drawing them, plus the interval of the summary metric in the legend.
+The options of `plot_roc` (`ci=0.95, n_boot=..., seed=..., groups=...`) on both plots, with the same words in the legend and the same warnings.
 
 ## Affected paths and ownership
 
@@ -47,10 +47,13 @@ Optional extra, imported lazily; no new base dependency; the same size, time and
 - Very small test sets (wide bands)
 - Class missing in a resample
 - Many classes (cost)
+- Precision-recall: precision has no value where nothing is predicted, and the curve goes in steps. A line between two points is wrong there.
+- Precision-recall: the share of the class matters. Drawing inside of each class takes that share as known; measure how often the interval then holds the true value.
+- Calibration: a bin can be empty in a draw.
 
 ## Proposed direction
 
-Shared resampling helper with a seed; vectorised where possible.
+One plot for each pull request. Move what both need out of `_roc_interval.py`, and leave the numbers of `plot_roc` as they are.
 
 ## Verification / acceptance criteria
 

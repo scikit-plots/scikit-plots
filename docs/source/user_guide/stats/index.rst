@@ -101,6 +101,40 @@ Three things to keep in mind:
 * **Many comparisons find something by luck.** For ``n`` pairs, a simple rule is
   to multiply each p-value by ``n``.
 
+.. _stats-bootstrap-interval:
+
+How sure is a score
+----------------------------------------------------------------------
+
+A score from few samples is one of many that such samples can give.
+:py:func:`~.bootstrap_interval` draws the samples again, many times, and returns
+the interval that holds the middle 95 percent of the scores. It works with every
+metric that takes ``sample_weight``:
+
+.. code-block:: python
+
+   from sklearn.metrics import average_precision_score
+
+   from scikitplot.stats import bootstrap_interval
+
+   def score(times):
+       # times says how often each sample was drawn
+       return average_precision_score(y_test, y_score, sample_weight=times)
+
+   result = bootstrap_interval(score, len(y_test), strata=y_test)
+   result.low, result.high
+
+* ``strata=y_test`` draws inside of each class, so that no class is ever missing.
+* ``groups=patient`` draws whole patients. Use it when several samples belong to
+  the same patient, document or user. Drawing them one by one gives an interval
+  that is too narrow.
+* The interval knows chance only. Samples that do not look like the real world
+  give a narrow interval around a wrong number.
+
+:py:func:`~scikitplot.api.metrics.plot_roc` draws such an interval with
+``ci=0.95``. To compare two models use :py:func:`~.delong_test`: two intervals
+that overlap do not say that the models are equal.
+
 .. TODO: Describe Astrostatistics Tools
 .. TODO: Describe Tweedie Distribution
 
