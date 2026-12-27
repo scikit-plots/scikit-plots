@@ -264,3 +264,21 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
   `mostly-zero-numbers-hide-drift.md` and `lost-values-are-not-called-drift.md`
   under `upcoming_changes/scikitplot/feature_selection/`.
 - **Checked.** `tools/maint_tools/mutations/feature_selection_drift_plots.json`.
+
+## Task: a column that has lost its values (2026-12-27, pull request 1563)
+
+- **Repaired.** `drift` stopped below `min_count` values before it looked at the
+  missing share. Now this share alone is judged there, by the PSI of two buckets.
+- **Decided by the maintainer.** (1) The rule counts the values that were to be
+  expected, not the rows. With the rows, a column that was 95% empty in the training
+  is a false alarm in 21% of the tables with 30 rows; with the expected values the
+  largest chance is 0.18% (5.65% empty, 32 rows; binomial, default policy, shares
+  in steps of 0.05%). The price: a column that was 60% empty is judged from 75 rows
+  on, and in smaller tables the charts say "too few values" where they said "values
+  are missing". (2) A column that was empty in the training stays `not_applicable`
+  when it is full later: its reference is `skipped` and holds no share.
+- **Different from the note.** `_lost_values` stays in the charts, only shorter: a
+  report says `drift`, and the reader needs the reason. It judges nothing any more.
+- **Checked.** 3,063 features with 30 values or more, in 1,296 tables: identical to
+  the last digit before and after.
+  `tools/maint_tools/mutations/feature_selection_lost_values_are_not_called_drift.json`.

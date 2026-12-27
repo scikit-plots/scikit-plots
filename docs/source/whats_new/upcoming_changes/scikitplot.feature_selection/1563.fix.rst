@@ -1,0 +1,5 @@
+- ``ReferenceProfile.drift`` and ``drift_over_time`` now call a column ``drift`` when it
+  has lost its values. With fewer than ``drift.min_count`` values left it was
+  ``insufficient`` before, so a job that looks for ``drift`` did not see a column that a
+  broken import had emptied. A small table in which few values were to be expected
+  stays ``insufficient``.
