@@ -48,20 +48,20 @@
   {
    "label": "encoded words are not joined before decoding",
    "file": "_readers/_email.py",
-   "old": "        elif charset != run_charset:\n            flush()\n",
+   "old": "        elif name != run_charset:\n            flush()\n",
    "new": "        else:\n            flush()\n"
   },
   {
    "label": "words of two charsets are joined",
    "file": "_readers/_email.py",
-   "old": "        elif charset != run_charset:\n            flush()\n",
+   "old": "        elif name != run_charset:\n            flush()\n",
    "new": ""
   },
   {
    "label": "the language of an encoded word is part of the charset",
    "file": "_readers/_email.py",
-   "old": "charset.partition(\"*\")[0].lower()",
-   "new": "charset.lower()"
+   "old": "name.partition(\"*\")[0].lower()",
+   "new": "name.lower()"
   },
   {
    "label": "missing padding damages a word",
@@ -90,8 +90,38 @@
   {
    "label": "the declared charset is ignored",
    "file": "_readers/_email.py",
-   "old": "if declared is not None and _decodes(raw, declared):",
+   "old": "    if declared is not None:\n        wider",
+   "new": "    if False:\n        wider"
+  },
+  {
+   "label": "a charset is not read as its larger one",
+   "file": "_readers/_email.py",
+   "old": "if wider is not None and _decodes(raw, wider):",
    "new": "if False:"
+  },
+  {
+   "label": "the larger charset is used without a look",
+   "file": "_readers/_email.py",
+   "old": "if wider is not None and _decodes(raw, wider):",
+   "new": "if wider is not None:"
+  },
+  {
+   "label": "a raw header ignores the charset of the body",
+   "file": "_readers/_email.py",
+   "old": "else _codec(raw, charset)",
+   "new": "else _codec(raw)"
+  },
+  {
+   "label": "a raw header is never tried as UTF-8 first",
+   "file": "_readers/_email.py",
+   "old": "\"utf-8\" if utf8 else _codec(raw, charset)",
+   "new": "_codec(raw, charset)"
+  },
+  {
+   "label": "only the outermost part names a charset",
+   "file": "_readers/_email.py",
+   "old": "for part in message.walk())",
+   "new": "for part in (message,))"
   },
   {
    "label": "the charset of a page counts in plain text",
@@ -420,8 +450,8 @@
   {
    "label": "a damaged parameter raises",
    "file": "_readers/_email.py",
-   "old": "    except TypeError:\n        return None\n\n\ndef _payload",
-   "new": "    except KeyError:\n        return None\n\n\ndef _payload"
+   "old": "    except TypeError:\n        return None\n\n\ndef _header(",
+   "new": "    except KeyError:\n        return None\n\n\ndef _header("
   },
   {
    "label": "damaged uuencoded text raises",

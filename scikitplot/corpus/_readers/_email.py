@@ -102,6 +102,19 @@ _MAX_WARNINGS = 20
 _NOT_CHARSETS = frozenset(
     {"idna", "punycode", "raw-unicode-escape", "undefined", "unicode-escape"}
 )
+#: Charsets that mail names while it is written in a larger one of the same
+#: family, by the name Python gives them. The Encoding Standard of the web
+#: (WHATWG) reads them so.
+_WIDER_CHARSETS = {
+    "iso8859-1": "cp1252",
+    "iso8859-9": "cp1254",
+    "tis-620": "cp874",
+    "gb2312": "gb18030",
+    "gbk": "gb18030",
+    "big5": "big5hkscs",
+    "euc_kr": "cp949",
+    "shift_jis": "cp932",
+}
 _FORWARDED_TYPES = ("message/rfc822", "message/global")
 _TEXT_TYPES = ("text/plain", "text/html")
 #: Metadata key of each header kept beside sender, date and subject.
@@ -218,19 +231,24 @@ def _codec(raw: bytes, declared: str | None = None, *, html: bool = False) -> st
     The first of these that decodes all of it: a byte-order mark, the
     *declared* charset, UTF-8, the charset an HTML text names itself,
     ``cp1252``, ``latin-1``. The order is that of
-    :func:`~scikitplot.corpus._readers._html.page_codec`.
+    :func:`~scikitplot.corpus._readers._html.page_codec`; a declared charset
+    of :data:`_WIDER_CHARSETS` gives way to its larger one.
 
     Examples
     --------
     >>> _codec(b"\xfe", "iso-8859-9"), _codec(b"\xfe", "x-unknown"), _codec(b"ok")
-    ('iso-8859-9', 'cp1252', 'utf-8')
+    ('cp1254', 'cp1252', 'utf-8')
     """
     bom = _bom_encoding(raw)
     if bom is not None and _decodes(raw, bom):
         return bom
     declared = _charset(declared)
-    if declared is not None and _decodes(raw, declared):
-        return declared
+    if declared is not None:
+        wider = _WIDER_CHARSETS.get(codecs.lookup(declared).name)
+        if wider is not None and _decodes(raw, wider):
+            return wider
+        if _decodes(raw, declared):
+            return declared
     if _decodes(raw, "utf-8"):
         return "utf-8"
     named = _charset(_declared_charset(raw)) if html else None
@@ -250,14 +268,14 @@ def _decode_word(encoding: str, text: str) -> bytes | None:
         return None
 
 
-def _header_text(value: str) -> str:
+def _header_text(value: str, charset: str | None = None) -> str:
     r"""
     Return a header's value as one line of text, its encoded words decoded.
 
     Neighbouring encoded words with one charset are joined before they are
     decoded, since some programs split a character between two of them. Raw
-    8-bit text is decoded as :func:`_codec` decides. A damaged word stays as
-    it was sent.
+    8-bit text is UTF-8, else in *charset*, the one the message names for its
+    body. A damaged word stays as it was sent.
 
     Examples
     --------
@@ -278,22 +296,23 @@ def _header_text(value: str) -> str:
     def plain(text: str) -> None:
         if text:
             raw = text.encode("utf-8", "surrogateescape")
-            out.append(raw.decode(_codec(raw)))
+            utf8 = _decodes(raw, "utf-8")
+            out.append(raw.decode("utf-8" if utf8 else _codec(raw, charset)))
 
     end = 0
     for match in _WORD_RE.finditer(value):
-        charset, encoding, text = match.groups()
+        name, encoding, text = match.groups()
         decoded = _decode_word(encoding, text)
         gap = value[end : match.start()]
         if decoded is None:
             continue
-        charset = charset.partition("*")[0].lower()  # RFC 2231: charset*language
+        name = name.partition("*")[0].lower()  # RFC 2231: charset*language
         if gap.strip() or not end:
             flush()
             plain(gap)
-        elif charset != run_charset:
+        elif name != run_charset:
             flush()
-        run_charset = charset
+        run_charset = name
         run.append(decoded)
         end = match.end()
     flush()
@@ -372,6 +391,16 @@ def _param(part: Message, name: str, header: str = "Content-Type") -> Any:
         return part.get_param(name, header=header)
     except TypeError:
         return None
+
+
+def _header(message: Message, name: str) -> str:
+    """Return the header *name* of a message as text, ``""`` without one."""
+    value = message.get(name, "")
+    charset = None
+    if not value.isascii():
+        named = (_param(part, "charset") for part in message.walk())
+        charset = next((c for c in named if isinstance(c, str) and c), None)
+    return _header_text(value, charset)
 
 
 def _payload(part: Message) -> bytes:
@@ -894,7 +923,7 @@ class EmailReader(ZipReader):
         if enclosed.unnamed:
             coverage.skip("unnamed", enclosed.unnamed)
         origin = {"message_index": fields["message_index"]}
-        message_id = _header_text(message.get("Message-ID", ""))[:_MAX_HEADER_CHARS]
+        message_id = _header(message, "Message-ID")[:_MAX_HEADER_CHARS]
         for position, inner in enumerate(enclosed.forwarded, start=1):
             if not inner.keys():
                 coverage.skip("malformed")
@@ -929,7 +958,7 @@ class EmailReader(ZipReader):
         self, message: _Part, body: str, enclosed: _Enclosed, fields: dict[str, Any]
     ) -> dict[str, Any] | None:
         """Return the chunk of one message, or ``None`` when it has no subject or text."""
-        subject = _header_text(message.get("Subject", ""))
+        subject = _header(message, "Subject")
         text = "\n\n".join(piece for piece in (subject, body) if piece)
         if not text:
             return None
@@ -938,14 +967,14 @@ class EmailReader(ZipReader):
             "section_type": SectionType.TEXT.value,
             "source_type": SourceType.EMAIL.value,
             "source_title": subject or None,
-            "source_author": _header_text(message.get("From", "")) or None,
-            "source_date": _iso_date(_header_text(message.get("Date", ""))),
+            "source_author": _header(message, "From") or None,
+            "source_date": _iso_date(_header(message, "Date")),
             "body_start": len(text) - len(body),
             **fields,
         }
         cut = []
         for key, header in _HEADER_KEYS:
-            value = _header_text(message.get(header, ""))
+            value = _header(message, header)
             if len(value) > _MAX_HEADER_CHARS:
                 value = value[:_MAX_HEADER_CHARS]
                 cut.append(key)

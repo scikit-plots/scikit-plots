@@ -196,6 +196,22 @@ def test_header_text(value, expected):
     assert _header_text(value) == expected
 
 
+@pytest.mark.parametrize(
+    ("subject", "expected"),
+    [
+        (b"\xdeubat", "\u015eubat"),  # raw, in the charset of the body
+        ("\u00e7ubuk".encode(), "\u00e7ubuk"),  # raw UTF-8, whatever the body has
+    ],
+)
+def test_a_raw_header_is_read_as_the_body_is(tmp_path, subject, expected):
+    body = b"\nContent-Type: text/plain; charset=windows-1254\n\n\xfd"
+    (chunk,), _ = _read(tmp_path, b"Subject: " + subject + body)
+    assert chunk["text"] == f"{expected}\n\n\u0131"
+    parts = _multi("mixed", _part(b"\xfd", "Content-Type: text/plain; charset=windows-1254"))
+    (chunk,), _ = _read(tmp_path, b"Subject: " + subject + b"\n" + parts)
+    assert chunk["source_title"] == expected
+
+
 @pytest.mark.parametrize("charset", ["utf-8", "iso-8859-9", "windows-1254"])
 @pytest.mark.parametrize("text", ["\u0130mza ve onay", "\u015eubat " * 30])
 def test_encoded_headers_read_as_the_standard_library_reads_them(charset, text):
@@ -299,6 +315,17 @@ def test_visible_text_of_an_html_body(tmp_path, page, expected):
         ("text/plain; charset=iso-8859-9", b"\xdeubat", "\u015eubat"),
         ("text/plain; charset*=utf-8''iso-8859-9", b"\xdeubat", "\u015eubat"),
         ("text/plain; charset=x-unknown", "caf\u00e9".encode(), "caf\u00e9"),
+        # Labelled with the small charset of a family, written in the large one.
+        ("text/plain; charset=iso-8859-1", b"\x93caf\xe9\x94 \x805", "\u201ccaf\u00e9\u201d \u20ac5"),
+        ("text/plain; charset=gb2312", "\u9555\u57fa".encode("gbk"), "\u9555\u57fa"),
+        ("text/plain; charset=GBK", "\u3400".encode("gb18030"), "\u3400"),
+        ("text/plain; charset=big5", "\u5605".encode("big5hkscs"), "\u5605"),
+        ("text/plain; charset=ks_c_5601-1987", "\ub620".encode("cp949"), "\ub620"),
+        ("text/plain; charset=shift_jis", "\u2460\u9ad9".encode("cp932"), "\u2460\u9ad9"),
+        ("text/plain; charset=tis-620", b"\xa1\x85", "\u0e01\u2026"),
+        # The larger one lacks a byte that the declared one has.
+        ("text/plain; charset=iso-8859-1", b"\x81a", "\x81a"),
+        ("text/plain; charset=iso-2022-jp", "\u5951\u7d04".encode("iso2022_jp"), "\u5951\u7d04"),
         ("text/plain; charset=us-ascii", b"\x93caf\xe9\x94", "\u201ccaf\u00e9\u201d"),
         ("text/plain; charset=utf-8", b"\x81caf\xe9", "\x81caf\u00e9"),
         ("text/plain", b"\xef\xbb\xbfwords", "words"),
