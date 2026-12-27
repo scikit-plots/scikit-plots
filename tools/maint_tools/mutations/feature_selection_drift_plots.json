@@ -111,7 +111,7 @@
   {
    "label": "the axis ends below the largest PSI",
    "file": "_drift_plots.py",
-   "old": "end = max(1.25 * float(np.nanmax(psi, initial=0.0)), 4 * even)",
+   "old": "end = max(1.25 * largest, 4 * even)",
    "new": "end = 4 * even"
   },
   {

@@ -245,7 +245,8 @@ def _psi_axis(ax: Axes, axis: str, policy: DriftPolicy, psi: np.ndarray) -> None
     from matplotlib import ticker  # noqa: PLC0415
 
     even = policy.psi_alert or _EVEN
-    end = max(1.25 * float(np.nanmax(psi, initial=0.0)), 4 * even)
+    largest = float(np.fmax.reduce(psi, axis=None, initial=0.0))  # NaN is passed over
+    end = max(1.25 * largest, 4 * even)
     ticks = {0.0, policy.psi_warn, policy.psi_alert}
     ticks.update(t for t in (1.0, 3.0, 10.0, 30.0) if 2 * even < t <= end)
     getattr(ax, f"set_{axis}scale")("symlog", linthresh=even)
