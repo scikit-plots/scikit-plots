@@ -1,0 +1,107 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_local_model"
+ ],
+ "mutations": [
+  {
+   "label": "the page asks for its address, not for what is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "_localSetup(one, window.origin)",
+   "new": "_localSetup(one, location.origin)"
+  },
+  {
+   "label": "a page from the disk gets the command",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var disk = origin === 'null' && /\\{site\\}/.test(one.command)",
+   "new": "var disk = false"
+  },
+  {
+   "label": "LM Studio loses its command on the disk",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "var disk = origin === 'null' && /\\{site\\}/.test(one.command)",
+   "new": "var disk = origin === 'null'"
+  },
+  {
+   "label": "the message after the press hides the disk",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return new Error(window.origin === 'null' ? 'AI_LOCAL_DISK' : 'AI_LOCAL_UNREACHABLE');",
+   "new": "return new Error('AI_LOCAL_UNREACHABLE');"
+  },
+  {
+   "label": "every page is said to come from the disk",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return new Error(window.origin === 'null' ? 'AI_LOCAL_DISK' : 'AI_LOCAL_UNREACHABLE');",
+   "new": "return new Error('AI_LOCAL_DISK');"
+  },
+  {
+   "label": "the message for the disk has no words",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (d.code === 'AI_LOCAL_DISK') {",
+   "new": "        if (d.code === 'AI_LOCAL_DISC') {"
+  },
+  {
+   "label": "a site that begins like localhost needs nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "0\\.0\\.0\\.0)(?::\\d+)?$/,",
+   "new": "0\\.0\\.0\\.0)/,"
+  },
+  {
+   "label": "a page of this computer gets the command",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "open = !!one.open && one.open.test(origin);",
+   "new": "open = false;"
+  },
+  {
+   "label": "127.0.0.1 is forgotten",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "open: /^https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|",
+   "new": "open: /^https?:\\/\\/(?:localhost|"
+  },
+  {
+   "label": "the address is not filled in",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "return text.split('{site}').join(origin);",
+   "new": "return text;"
+  },
+  {
+   "label": "the steps keep the placeholder",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "(one.steps || []).map(here)",
+   "new": "(one.steps || [])"
+  },
+  {
+   "label": "a fixed number comes back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "command: 'OLLAMA_ORIGINS={site} ollama serve',",
+   "new": "command: 'OLLAMA_CONTEXT_LENGTH=16384 OLLAMA_ORIGINS={site} ollama serve',"
+  },
+  {
+   "label": "every site is let in",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "command: 'OLLAMA_ORIGINS={site} ollama serve',",
+   "new": "command: 'OLLAMA_ORIGINS=* ollama serve',"
+  },
+  {
+   "label": "the long page is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "length: disk ? '' : one.length || ''",
+   "new": "length: ''"
+  },
+  {
+   "label": "the reader is not told what is allowed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "Ollama has to allow this site; every page of it can then use your models.",
+   "new": "Ollama has to allow this site."
+  }
+ ]
+}

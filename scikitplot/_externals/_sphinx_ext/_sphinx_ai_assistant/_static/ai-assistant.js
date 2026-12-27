@@ -538,6 +538,9 @@
         if (d.code === 'AI_LOCAL_UNREACHABLE') {
             return 'No answer from the server on this computer. It may not be running, or it does not allow this site: “Use a model on this computer” in the model settings shows how to allow it. Safari does not let web pages reach it at all; Chrome, Edge and Firefox do.';
         }
+        if (d.code === 'AI_LOCAL_DISK') {
+            return 'No answer from the server on this computer. It may not be running, or it does not answer a page that was opened from the disk. Open the page from a web server, for example with python -m http.server, and try again.';
+        }
         if (d.code === 'AI_LOCAL_DENIED') {
             return 'Your browser does not let this site reach programs on this computer. Allow it in the site settings, next to the address of this page, and try again.';
         }
@@ -28059,11 +28062,21 @@
     //   * the server has to allow this site (CORS), and its owner decides that.
 
     var _LOCAL_KEY_RE = /^[!-~]{1,512}$/;
-    /** What the form offers. `{site}` in a command is the address of this site. */
+    /**
+     * What the form offers. `{site}` is the address of this site; between backticks
+     * is something to type. ``open``: pages that the program allows by itself.
+     */
     var _LOCAL_SERVERS = [
         { id: 'ollama', name: 'Ollama', port: 11434, keyless: true, help: 'https://docs.ollama.com/faq',
-            allow: 'Ollama has to allow this site. Quit it and start it with this command, or set the variable for the app:',
-            command: 'OLLAMA_ORIGINS={site} ollama serve' },
+            allow: 'Ollama has to allow this site; every page of it can then use your models. Quit Ollama, and start it in a terminal of macOS or Linux:',
+            command: 'OLLAMA_ORIGINS={site} ollama serve',
+            open: /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?$/,
+            steps: [
+                'Windows: quit Ollama. Look for \u201cenvironment variables\u201d in the settings of Windows, and add `OLLAMA_ORIGINS` with the value `{site}` for your account. Start Ollama again.',
+                'macOS, the app: `launchctl setenv OLLAMA_ORIGINS "{site}"`, then quit Ollama and start it again. A restart of the Mac forgets it.',
+                'Linux, the service: `sudo systemctl edit ollama.service`, and add the two lines `[Service]` and `Environment="OLLAMA_ORIGINS={site}"`. Then `sudo systemctl daemon-reload` and `sudo systemctl restart ollama`.'
+            ],
+            length: 'With less than 24 GB of graphics memory, Ollama has room for about 4,000 tokens. It reads only a part of a longer page, and does not say so. \u201cContext length\u201d in the settings of its app, or the variable `OLLAMA_CONTEXT_LENGTH`, gives it more room.' },
         { id: 'lmstudio', name: 'LM Studio', port: 1234, help: 'https://lmstudio.ai/docs/developer/core/server/settings',
             allow: 'Switch on \u201cEnable CORS\u201d in the server settings, or start the server with:',
             command: 'lms server start --cors' },
@@ -28075,6 +28088,27 @@
         { id: 'other', name: 'Another server', port: 8000,
             allow: 'It has to offer /v1/chat/completions, as vLLM and most others do, and to allow this site (CORS).' }
     ];
+
+    /**
+     * What the form says about letting this page in.
+     *
+     * @param {Object} one  Of ``_LOCAL_SERVERS``.
+     * @param {string} origin  What the browser tells the server, ``window.origin``.
+     *     A page from the disk sends 'null', and ``location.origin`` hides that. No
+     *     command helps there: a server that allows 'null' allows every such page.
+     * @returns {{allow: string, command: string, steps: Array<string>, length: string}}
+     */
+    function _localSetup(one, origin) {
+        var disk = origin === 'null' && /\{site\}/.test(one.command), open = !!one.open && one.open.test(origin);
+        function here(text) { return text.split('{site}').join(origin); }
+        return {
+            allow: disk ? 'This page was opened from the disk, so it has no address that ' + one.name + ' could allow. Open it from a web server, for example with `python -m http.server --bind 127.0.0.1` in its folder, at http://127.0.0.1:8000.'
+                : open ? one.name + ' allows pages of this computer. There is nothing to set.' : one.allow,
+            command: disk || open ? '' : here(one.command || ''),
+            steps: disk || open ? [] : (one.steps || []).map(here),
+            length: disk ? '' : one.length || ''
+        };
+    }
 
     /**
      * The origin of a server on this computer.
@@ -28130,7 +28164,7 @@
                 if ((await navigator.permissions.query({ name: names[i] })).state === 'denied') return new Error('AI_LOCAL_DENIED');
             } catch (_) { /* this browser has no such permission */ }
         }
-        return new Error('AI_LOCAL_UNREACHABLE');
+        return new Error(window.origin === 'null' ? 'AI_LOCAL_DISK' : 'AI_LOCAL_UNREACHABLE');
     }
 
     /**
@@ -28317,7 +28351,7 @@
         var address = textInput('text', 200);
         address.inputMode = 'url';
         var note = el('div', 'ai-assistant-panel-own-key-note');
-        var allow = el('span'), command = el('code', 'ai-assistant-panel-local-command');
+        var allow = el('p'), command = el('code', 'ai-assistant-panel-local-command');
         var commandRow = el('div', 'ai-assistant-panel-own-key-row');
         var copy = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Copy');
         copy.type = 'button';
@@ -28326,7 +28360,8 @@
         var help = el('a', '', '');
         help.target = '_blank';
         help.rel = 'noopener noreferrer';
-        note.append(allow, commandRow, help);
+        var steps = el('details'), length = el('p');
+        note.append(allow, commandRow, steps, length, help);
         var key = textInput('password', 512);
         key.placeholder = 'Only if your server wants one';
         var keep = el('input');
@@ -28366,11 +28401,22 @@
             list.disabled = false;
             known.textContent = '';
         }
+        /** Put *text* into *node*; what stands between backticks is something to type. */
+        function write(node, text) {
+            node.textContent = '';
+            node.hidden = !text;
+            text.split('`').forEach(function (part, i) { node.append(i % 2 ? el('code', '', part) : part); });
+            return node;
+        }
         function show() {
-            var one = chosen();
-            allow.textContent = one.allow;
-            command.textContent = (one.command || '').replace('{site}', location.origin);
-            commandRow.hidden = !one.command;
+            var one = chosen(), setup = _localSetup(one, window.origin);
+            write(allow, setup.allow);
+            command.textContent = setup.command;
+            commandRow.hidden = !setup.command;
+            steps.replaceChildren(el('summary', '', 'On Windows, or when ' + one.name + ' starts by itself'));
+            setup.steps.forEach(function (step) { steps.append(write(el('p'), step)); });
+            steps.hidden = !setup.steps.length;
+            write(length, setup.length);
             help.hidden = !one.help;
             keyRow.hidden = keepRow.hidden = !!one.keyless;
             help.href = one.help || '#';

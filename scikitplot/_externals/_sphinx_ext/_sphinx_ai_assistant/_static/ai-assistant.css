@@ -13638,6 +13638,10 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
     padding: 0.15rem 0.35rem;
     overflow-wrap: anywhere;
 }
+.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note :is(p, summary) {
+    margin: 0 0 0.35rem;
+    overflow-wrap: anywhere;
+}
 .ai-assistant-panel-own-key-status.is-error { color: var(--pst-color-danger, #b02a37); }
 
 /* An answer that is a file: an image, or speech */

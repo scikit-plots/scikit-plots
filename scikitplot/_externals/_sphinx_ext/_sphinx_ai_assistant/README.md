@@ -195,19 +195,35 @@ default, and rationale.
 llama.cpp, vLLM or another server with an OpenAI-compatible `/v1/chat/completions`. The page asks
 that server itself; the question does not pass the proxy of the site and costs nobody anything.
 
-| Program | Usual address | It has to allow the site |
-|---|---|---|
-| Ollama | `localhost:11434` | `OLLAMA_ORIGINS=https://<your docs site> ollama serve` |
-| LM Studio | `localhost:1234` | "Enable CORS" in the server settings, or `lms server start --cors` |
-| Jan | `localhost:1337` | CORS in the settings of its Local API Server, which also wants an API key |
-| llama.cpp | `localhost:8080` | `llama-server -m model.gguf --port 8080 --cors-origins https://<your docs site>` |
+| Program | Usual address | It has to allow the site | Room for a long page |
+|---|---|---|---|
+| Ollama | `localhost:11434` | `OLLAMA_ORIGINS=https://<your docs site> ollama serve` | "Context length" in the settings of its app, or `OLLAMA_CONTEXT_LENGTH` |
+| LM Studio | `localhost:1234` | "Enable CORS" in the server settings, or `lms server start --cors` | `lms load <model> --context-length <tokens>` |
+| Jan | `localhost:1337` | CORS in the settings of its Local API Server, which also wants an API key | |
+| llama.cpp | `localhost:8080` | `llama-server -m model.gguf --port 8080 --cors-origins https://<your docs site>` | `-c <tokens>`; without it, what the model was made for |
 
+- The command for Ollama is for a terminal of macOS or Linux. On Windows, or when Ollama starts by
+  itself, set the variable where Ollama finds it:
+
+  | System | Set it | Then |
+  |---|---|---|
+  | Windows | `OLLAMA_ORIGINS` as an environment variable for your account, in the settings of Windows. Quit Ollama first | start Ollama again |
+  | macOS, the app | `launchctl setenv OLLAMA_ORIGINS "https://<your docs site>"`, again after each restart of the Mac | quit Ollama and start it again |
+  | Linux, the service | `sudo systemctl edit ollama.service`, with the two lines `[Service]` and `Environment="OLLAMA_ORIGINS=https://<your docs site>"` | `sudo systemctl daemon-reload`, `sudo systemctl restart ollama` |
+
+- Allowing a site is not a password: every page of it can then use your models. Pages of `localhost`,
+  `127.0.0.1` and `0.0.0.0` are allowed by Ollama itself.
+- **A page that was opened from the disk** has no address that Ollama or llama.cpp could allow: the
+  browser sends `null`, and Ollama does not even start with `OLLAMA_ORIGINS=file://`. Open the page
+  from a web server, for example with `python -m http.server --bind 127.0.0.1` in its folder. Do not
+  allow `null` or `*`: then every site can use the models.
 - Only `localhost`, `127.0.0.1` and `[::1]` are accepted. No other machine of the network.
 - Nothing is asked before the reader presses a button. Chrome and Edge then ask the reader once
   whether this site may reach programs on the computer.
 - **Safari does not allow it** from a site with https.
-- The page text needs room: Ollama's usual context of about 4,000 tokens may cut a long page off
-  without a word. `OLLAMA_CONTEXT_LENGTH=16384` gives it more.
+- With less than 24 GB of graphics memory, Ollama has room for about 4,000 tokens. It reads only a
+  part of a longer page, and does not say so. `ollama ps` shows the room under `CONTEXT`. With 24 GB
+  or more it takes 32,000 or more by itself, so a smaller `OLLAMA_CONTEXT_LENGTH` takes room away.
 - Files cannot be sent to such a model yet.
 - `ai_assistant_panel_local_models = False` removes this. A site with a Content-Security-Policy has
   to name the addresses in `connect-src`.

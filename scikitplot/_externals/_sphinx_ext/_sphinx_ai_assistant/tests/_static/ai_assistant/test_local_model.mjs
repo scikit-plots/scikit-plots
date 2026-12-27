@@ -11,13 +11,14 @@ const fn = (name) => cut(`    function ${name}(`, '\n    }\n') + '\n    }\n';
 const HERE = 'http://localhost:11434', calls = [];
 let reply = { ok: true, doc: {} }, state = 'prompt', custom = [];
 const c = vm.createContext({
-  URL, location: { origin: 'https://docs.example' }, keys: {}, _OWN_KEY_MODEL_RE: /^[A-Za-z0-9][\w.:\/@+-]{0,199}$/, _CONTROL_RESPONSE_MAX_BYTES: 1,
+  URL, origin: 'https://docs.example', location: { origin: 'https://docs.example' }, keys: {}, _OWN_KEY_MODEL_RE: /^[A-Za-z0-9][\w.:\/@+-]{0,199}$/, _CONTROL_RESPONSE_MAX_BYTES: 1,
   navigator: { permissions: { query: async ({ name }) => { if (name !== 'loopback-network') throw new TypeError(name); return { state }; } } },
   _MODEL_STORE: { listCustom: () => custom }, _ownKeyFor: (id, origin) => (origin === HERE && id === 'local-11434' ? 'kept' : ''),
   _responseFailureError: async (r) => Object.assign(new Error('x'), { status: r.status }), _readResponseJsonBounded: async (r) => r.doc,
   _fetch: async (url, o) => { calls.push([url, o]); if (reply instanceof Error) throw reply; return reply; },
   _readerServer: () => 'https://mine.example/v1/chat/completions', _EP: { hasProfiles: () => true, resolveEndpoint: () => 'https://proxy.example/v1/chat/completions' },
 });
+c.window = c;
 vm.runInContext(cut('    var _LOCAL_KEY_RE = ', '    /**\n     * Build "Use a model on this computer"') + fn('_modelEndpoint'), c);
 
 for (const good of ['localhost:11434', ' http://localhost:11434/v1 ', 'HTTP://LOCALHOST:11434']) t('this computer: ' + good, c._localServer(good), HERE);
@@ -56,8 +57,43 @@ state = 'denied';
 t('the browser said no', await code(), 'AI_LOCAL_DENIED');
 c.location.origin = 'http://127.0.0.1:8900';
 t('which a page of this computer need not ask', await code(), 'AI_LOCAL_UNREACHABLE');
+// location.origin is 'file://' for a page from the disk; what the browser sends is 'null'.
+c.location.origin = 'file://'; c.origin = 'null'; state = 'prompt';
+t('a page from the disk learns that this is why', await code(), 'AI_LOCAL_DISK');
 reply = Object.assign(new Error('stop'), { name: 'AbortError' });
 t('a stopped question is no failure', await code(), 'stop');
+
+// What the form says about letting the page in, for each program and each kind of page.
+const setup = (id, origin) => c._localSetup(c._LOCAL_SERVERS.find((one) => one.id === id), origin);
+const every = (help) => [help.allow, help.command, ...help.steps, help.length].join('\n');
+let help = setup('ollama', 'https://docs.example');
+t('a site gets the command with its address', help.command, 'OLLAMA_ORIGINS=https://docs.example ollama serve');
+t('and learns what it allows', help.allow.includes('every page of it can then use your models'), true);
+t('the steps for each system', ['Windows', 'macOS', 'Linux'].map((name) => help.steps.filter((step) => step.startsWith(name)).length).join(), '1,1,1');
+t('each has the address too', help.steps.every((step) => step.includes('https://docs.example')), true);
+t('a preview gets its own port', setup('ollama', 'https://pr-7.example:8443').command.includes('=https://pr-7.example:8443 '), true);
+for (const origin of ['http://localhost:8000', 'http://127.0.0.1:8900', 'https://localhost', 'http://0.0.0.0:8000']) {
+  help = setup('ollama', origin);
+  t('Ollama lets this in by itself: ' + origin, /nothing to set/.test(help.allow) && !help.command && !help.steps.length, true);
+}
+for (const origin of ['http://localhost.example', 'http://127.0.0.1.example:80', 'http://[::1]:8000', 'https://localhost.evil.example:8000']) {
+  t('but not this: ' + origin, setup('ollama', origin).command, `OLLAMA_ORIGINS=${origin} ollama serve`);
+}
+for (const id of ['ollama', 'llamacpp']) {
+  help = setup(id, 'null');
+  t(id + ': no command for a page from the disk', help.command + help.steps.length, '0');
+  t(id + ': a web server instead', help.allow.includes('python -m http.server'), true);
+}
+t('LM Studio needs no address', setup('lmstudio', 'null').command, 'lms server start --cors');
+t('llama.cpp gets the address', setup('llamacpp', 'https://docs.example').command.endsWith('--cors-origins https://docs.example'), true);
+for (const one of c._LOCAL_SERVERS) for (const origin of ['null', 'https://docs.example', 'http://localhost:8000']) {
+  const text = every(setup(one.id, origin));
+  t(`${one.id}, ${origin}: opens to no other site`, /\*|=null|file:\/|\{site\}|undefined/.test(text), false);
+}
+t('a long page: when it is cut, and where to change it', ['24 GB', '4,000', 'OLLAMA_CONTEXT_LENGTH'].every((part) => setup('ollama', 'https://docs.example').length.includes(part)), true);
+t('no fixed number, which is less than a large machine takes', every(setup('ollama', 'https://docs.example')).includes('16384'), false);
+t('also for a page of this computer', setup('ollama', 'http://localhost:8000').length !== '', true);
+t('the form asks for what the browser sends', cut('    function _appendLocalModelSection(', '        /** The server and the key in the form').includes('_localSetup(one, window.origin)'), true);
 
 // Nothing asks a local server by itself.
 for (const name of ['_capsDiscover', '_resourceTransportDiscover', '_chatContractDiscover']) {
