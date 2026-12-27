@@ -28,11 +28,13 @@ It is a statement about privacy, and it is false: the rating is public.
 2. The review is merged. Press **Check review**: the answer says "REVIEWED · merged".
 3. **Feedback options**, **Open feedback center**: "Nothing was sent."
 
+Since #1557 a merged rating keeps its receipt, so step 3 shows it. The false sentence still comes after a look at one whose receipt has expired, and in another tab.
+
 With the switch on, the center also says nothing about a rating that did not arrive. The answer says it since #1466.
 
 ## Root cause / current understanding
 
-Verified: the center looks only for an active review. That one is forgotten after the merge (`checking-a-merged-rating-ends-the-right-to-withdraw-it.md`), and in another tab it was never there. Since #1466 a rating keeps `sent`, and the center does not read it.
+Verified: the center looks only for an active review. That one is forgotten when nothing can be done with it any more, and in another tab it was never there. Since #1466 a rating keeps `sent`, and the center does not read it.
 
 ## Expected behavior
 

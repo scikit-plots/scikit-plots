@@ -1,0 +1,161 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_a_merged_rating_can_be_withdrawn or test_one_contribution_one_review or test_activity_forget_pruning"
+  ],
+  "mutations": [
+    {
+      "label": "a merged one is over, as before",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            : is(['eligible', 'reviewed', 'merged']) ? 'merged'\n",
+      "new": "            : is(['eligible', 'reviewed', 'merged']) ? 'over'\n"
+    },
+    {
+      "label": "a rejected one is over",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            : is(['rejected', 'closed']) ? 'rejected'\n",
+      "new": "            : is(['rejected', 'closed']) ? 'over'\n"
+    },
+    {
+      "label": "one that is withdrawn, deleted or expired is not over",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return is(['withdrawn', 'deleted', 'expired']) ? 'over'",
+      "new": "return is(['withdrawn', 'deleted']) ? 'over'"
+    },
+    {
+      "label": "what the service refused to change counts as open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            : state === 'ended' ? 'ended' : '';",
+      "new": "            : '';"
+    },
+    {
+      "label": "a look forgets every rating whose review has ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_reviewEnd(res.status, res.reviewStatus) === 'over') {\n                    _forgetActiveFeedbackReview",
+      "new": "if (_reviewEnd(res.status, res.reviewStatus)) {\n                    _forgetActiveFeedbackReview"
+    },
+    {
+      "label": "a new receipt takes the place of the earlier one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (before && before.receiptId !== String(receipt.receiptId)) map[slot + '|' + before.receiptId] = before;\n",
+      "new": ""
+    },
+    {
+      "label": "a changed rating is sent to the review that has ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (active && _reviewEnd(active.status, active.reviewStatus)) active = null;\n",
+      "new": ""
+    },
+    {
+      "label": "a refused change forgets the receipt",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "else if (active && err && err.status === 409) _noteFeedbackReviewEnded(active.receiptId);",
+      "new": "else if (active && err && err.status === 409) _forgetActiveFeedbackReview(answerIndex);"
+    },
+    {
+      "label": "the buttons stay below a rating without a receipt",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "container, function () { _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg); });",
+      "new": "container, function () {});"
+    },
+    {
+      "label": "the keyboard is lost with the drawn box",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (here) (root.querySelector(",
+      "new": "            if (false) (root.querySelector("
+    },
+    {
+      "label": "a withdrawal in \"Activity\" clears the rating that is shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!slot) _clearFeedbackAfterWithdrawal(",
+      "new": "            _clearFeedbackAfterWithdrawal("
+    },
+    {
+      "label": "a withdrawal in \"Activity\" forgets the receipt of the shown one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (slot) _forgetActiveFeedbackReviewSlot(slot);\n                else _forget",
+      "new": "                _forget"
+    },
+    {
+      "label": "a file that could not be removed is told as gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "said.indexOf('degraded') < 0 && (said",
+      "new": "(said"
+    },
+    {
+      "label": "nothing removed is told as gone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(said.indexOf('removed-current-view') >= 0 || said.indexOf('already-absent') >= 0)) {",
+      "new": "true) {"
+    },
+    {
+      "label": "\"Activity\" offers a withdrawal at another service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (rating && item.endpoint === _resolveFeedbackReviewEndpoint()) {",
+      "new": "if (rating) {"
+    },
+    {
+      "label": "\"Manage\" stands at a rating that it cannot open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!rating || shown) actions.appendChild(manage);",
+      "new": "            actions.appendChild(manage);"
+    },
+    {
+      "label": "a contribution that is refused a change is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        } else if (answer.change && answer.status === 409) {",
+      "new": "        } else if (false) {"
+    },
+    {
+      "label": "a new contribution is sent as a change of the one that has ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (receipt && _reviewEnd(receipt.status, receipt.reviewStatus)) receipt = null;\n",
+      "new": ""
+    },
+    {
+      "label": "a new contribution takes the place of the earlier receipt",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "before.status !== 'outcome_unknown') {",
+      "new": "false) {"
+    },
+    {
+      "label": "the button for contributions still offers to change it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            submit.textContent = unknown || ended || !activeReview",
+      "new": "            submit.textContent = unknown || !activeReview"
+    },
+    {
+      "label": "the card keeps its buttons without a receipt",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                [supportRef, privateActions.root, lifecycleActions.root].forEach(function (one) { one.remove(); });\n",
+      "new": ""
+    },
+    {
+      "label": "a look at a rating sends the keyboard on to the button that withdraws",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        button.setAttribute('aria-disabled', 'true');\n        _feedbackReviewStatus(",
+      "new": "        button.disabled = true;\n        _feedbackReviewStatus("
+    },
+    {
+      "label": "a look at a contribution does so",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                check.setAttribute('aria-disabled', 'true');\n",
+      "new": "                check.disabled = true;\n"
+    },
+    {
+      "label": "a second press asks a second time",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (button.getAttribute('aria-disabled') === 'true') return;\n",
+      "new": ""
+    }
+  ]
+}

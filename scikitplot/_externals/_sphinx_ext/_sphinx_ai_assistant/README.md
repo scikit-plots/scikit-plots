@@ -353,8 +353,10 @@ The **Activity** tab is deliberately a management ledger, not an audit archive. 
 keeps only bounded tab-local private receipts that may still be useful. Each tracked
 review can be **Forgotten** locally, and each Feedback/Dataset section provides a
 two-click **Forget all** action. Forgetting never changes remote provider or dataset
-state. Terminal or missing reviews are removed automatically when their status is
-checked; the UI does not poll providers in the background.
+state. Merged and rejected reviews stay, because they can still be withdrawn; each
+rating has a **Withdraw** button here, also an earlier one of the same answer and one of
+another chat. Withdrawn, deleted, expired or missing reviews are removed automatically
+when their status is checked; the UI does not poll providers in the background.
 
 A quick or detailed rating always updates local state first. With **Maintainer feedback
 review / Share with maintainers** Off, no Q&A is uploaded for repository review or
@@ -366,6 +368,7 @@ first rating              -> feedback PR/MR #27 · revision 1
 same rating/note again    -> no-op
 changed quick rating      -> feedback PR/MR #27 · revision 2
 saved detailed note       -> feedback PR/MR #27 · revision 3
+changed after its merge   -> feedback PR/MR #31 · revision 1; both can be withdrawn
 withdraw                  -> close/remove according to lifecycle state
 ```
 
