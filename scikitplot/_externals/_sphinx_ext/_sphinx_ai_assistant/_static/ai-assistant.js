@@ -612,21 +612,24 @@
         }
         if (d.code === 'AI_HTTP_ERROR') {
             if (d.status === 401 || d.status === 403) {
-                return 'The AI proxy rejected the request (HTTP ' + d.status + '). Check server-side authentication and endpoint permissions.';
+                return 'The AI service does not take this from here. Choose another model, or try again later. Site owner: check the key and the access rules of the proxy (HTTP ' + d.status + ').';
             }
             if (d.status === 404) {
-                return 'The configured AI endpoint was not found (HTTP 404). Check the proxy route in Endpoint Configuration.';
+                return 'The AI service of this model was not found. Choose another model. Site owner: check the address in Endpoint Configuration (HTTP 404).';
+            }
+            if (d.status === 413) {
+                return 'This is too long for the AI service. Shorten it, or send less of the page and fewer files. Site owner: the proxy or its host limits the size (HTTP 413).';
             }
             if (d.status === 408 || d.status === 504) {
                 return 'The AI request timed out (HTTP ' + d.status + '). Please retry.';
             }
             if (d.status === 429) {
-                return 'The AI service is rate-limited (HTTP 429). Please retry later.';
+                return 'The AI service takes no more requests for now (HTTP 429). Try again ' + (err.retryAfter ? _inAWhile(err.retryAfter) : 'later') + '.';
             }
             if (d.status >= 500) {
                 return 'The AI proxy or upstream service failed (HTTP ' + d.status + '). Please retry.';
             }
-            return 'The AI endpoint rejected the request (HTTP ' + d.status + '). Check model and proxy configuration.';
+            return 'The AI service could not use this. Say it differently, or choose another model. Site owner: check the model and the proxy (HTTP ' + d.status + ').';
         }
         if (d.code === 'AI_NETWORK_ERROR') {
             return 'The connection broke before an answer came. Your question may have arrived.';
@@ -8890,13 +8893,54 @@
         } catch (_) { return '[invalid endpoint]'; }
     }
 
+    /** After how many seconds a service wants to be asked again; 0 when it does not say so. */
+    function _retryAfter(response) {
+        var said = response && response.headers && response.headers.get ? response.headers.get('Retry-After') : '';
+        return /^[1-9]\d{0,4}$/.test(said || '') ? Number(said) : 0;
+    }
+
+    /** How long *seconds* are, for a reader: "in an hour". */
+    function _inAWhile(seconds) {
+        var minutes = Math.ceil(seconds / 60), hours = Math.round(minutes / 60);
+        return minutes < 2 ? 'in a minute' : minutes < 50 ? 'in ' + minutes + ' minutes'
+            : hours < 2 ? 'in an hour' : 'in ' + hours + ' hours';
+    }
+
+    /**
+     * Tell a reader that a service did not do what was asked, and why.
+     *
+     * The service knows the reason, so its sentence is shown, and when to try again.
+     * A page of the host in its place has none, and neither has a request without an
+     * answer: then the page says *own*.
+     *
+     * @param {{reason: string=, retryAfter: number=}|null} err  From ``_remotePost``.
+     * @param {string} what  What did not happen, without a full stop.
+     * @param {string} own  All that is said when there is no reason.
+     * @param {string} [after]  What is true now, or what the reader can do.
+     * @returns {string}  Text, never markup.
+     */
+    function _refusalText(err, what, own, after) {
+        if (!err || !err.reason) return own;
+        return what + ': ' + err.reason + (/[.!?]$/.test(err.reason) ? '' : '.') +
+            (err.retryAfter ? ' Try again ' + _inAWhile(err.retryAfter) + '.' : '') + (after ? ' ' + after : '');
+    }
+
+    /**
+     * Send JSON to a service of the site.
+     *
+     * ``onError`` gets ``status`` (0: there was no answer), ``message``, and only when the
+     * service itself said why: ``reason``, and ``retryAfter`` in seconds. See ``_refusalText``.
+     */
     function _remotePost(url, token, body, opts) {
         opts = opts || {};
-        function fail(status, message) {
+        function fail(status, message, refusal) {
             if (typeof opts.onError !== 'function') return;
             var text = String(message || '').replace(/\s+/g, ' ').trim();
             if (text.length > 240) text = text.slice(0, 237) + '...';
-            opts.onError({ status: Number(status) || 0, message: text || 'Request failed' });
+            opts.onError({
+                status: Number(status) || 0, message: text || 'Request failed',
+                reason: refusal ? text : '', retryAfter: refusal ? _retryAfter(refusal) : 0
+            });
         }
         if (!url) { fail(0, 'Endpoint is not configured.'); return; }
         var keepalive = opts.keepalive !== false;
@@ -8948,7 +8992,7 @@
 
                 _log('warn', '[ai-assistant] _remotePost HTTP', r.status, _safeUrlForLog(url));
                 if (typeof opts.onError !== 'function') return;
-                var message = r.statusText || ('HTTP ' + r.status);
+                var message = r.statusText || ('HTTP ' + r.status), refusal = null;
                 try {
                     var errorText = await _readResponseTextBounded(r, 64 * 1024);
                     if (String(errorText || '').trim()) {
@@ -8956,14 +9000,14 @@
                             var errorData = JSON.parse(errorText);
                             if (errorData && typeof errorData === 'object') {
                                 var candidate = errorData.detail || errorData.message || errorData.error;
-                                if (typeof candidate === 'string' && candidate.trim()) message = candidate;
+                                if (typeof candidate === 'string' && candidate.trim()) { message = candidate; refusal = r; }
                             }
                         } catch (_errorJsonErr) {
                             // Do not reflect arbitrary HTML/proxy bodies into the UI.
                         }
                     }
                 } catch (_errorReadErr) {}
-                fail(r.status, message);
+                fail(r.status, message, refusal);
             }).catch(function (e) {
                 _log('warn', '[ai-assistant] _remotePost fetch error', _safeUrlForLog(url), e);
                 fail(0, 'Network/CORS request failed.');
@@ -9071,9 +9115,9 @@
         if (!_feedbackReviewEnabled && !grantedAt) return;
         _feedbackReviewRequest(detail, function (res) {
             if (res && res.error) {
-                showProblem(res.status === 422 ? 'Your rating is saved in this browser. It cannot be sent, because a part of it is missing.'
-                    : res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
-                        : 'Your rating could not be sent. It is saved in this browser, and you can send it later.');
+                showProblem(res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
+                    : _refusalText(res, res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent',
+                        'Your rating could not be sent. It is saved in this browser, and you can send it later.', 'It is saved in this browser.'));
                 _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
                 return;
             }
@@ -9181,7 +9225,7 @@
                         }
                         reviewText.textContent = _feedbackReviewBadgeText(answerIndex);
                     } else if (res && res.error) {
-                        showProblem('Feedback review status could not be checked.');
+                        showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
                     }
                 });
             });
@@ -9191,18 +9235,7 @@
             withdraw.type = 'button';
             withdraw.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-ep-io-btn--danger ai-assistant-panel-feedback-withdraw';
             withdraw.textContent = 'Withdraw feedback';
-            withdraw.addEventListener('click', function () {
-                withdraw.disabled = true;
-                _withdrawFeedbackReview(answerIndex, function (res) {
-                    if (res && res.error) {
-                        withdraw.disabled = false;
-                        showProblem('Feedback withdrawal could not be completed.');
-                        return;
-                    }
-                    _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
-                    showNotification('Feedback withdrawn. Local rating controls were reset.');
-                });
-            });
+            withdraw.addEventListener('click', function () { _withdrawRating(withdraw, answerIndex, answerText, questionText); });
             reviewActions.appendChild(withdraw);
             reviewWrap.appendChild(reviewActions);
             container.appendChild(reviewWrap);
@@ -9901,7 +9934,7 @@
             if (err && (err.status === 404 || err.status === 409 || err.status === 410)) {
                 _forgetActiveFeedbackReview(answerIndex);
             }
-            if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message });
+            if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
         }
         // What was typed becomes public, so the reader is asked as for a contribution.
         var conversationId = _getConversationId();
@@ -9976,7 +10009,7 @@
             onError: function (err) {
                 var status = Number(err && err.status) || 0;
                 if (status === 404 || status === 410) _forgetActiveFeedbackReview(answerIndex);
-                if (typeof onResult === 'function') onResult({ error: true, status: status });
+                if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
             }
         });
         return true;
@@ -9996,9 +10029,31 @@
                 if (typeof onResult === 'function') onResult(res || { status: 'withdrawn' });
                 try { _dispatchAssistantEvent(new CustomEvent('ai-assistant-feedback-review-change', { detail: { answerIndex: answerIndex, status: 'withdrawn' } })); } catch (_) {}
             },
-            onError: function (err) { if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message }); }
+            onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }
         });
         return true;
+    }
+
+    /**
+     * Take a rating back, for a *button*: the only place that does.
+     *
+     * The rating leaves this page only when the service has withdrawn it. Otherwise
+     * others could still read what the reader believes to be gone.
+     *
+     * @param {Function} [done]  Called after it is withdrawn.
+     */
+    function _withdrawRating(button, answerIndex, answerText, questionText, done) {
+        button.disabled = true;
+        _withdrawFeedbackReview(answerIndex, function (res) {
+            if (res && res.error) {
+                button.disabled = false;
+                showProblem(_refusalText(res, 'Your rating was not withdrawn', 'Feedback withdrawal could not be completed.'));
+                return;
+            }
+            _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
+            showNotification('Feedback withdrawn. Local rating controls were reset.');
+            if (done) done();
+        });
     }
 
     var _CONTRIBUTION_SCHEMA_VERSION = 4;
@@ -10172,9 +10227,9 @@
      * What is being sent for the same receipt is stopped first. Otherwise an older
      * text could arrive after a newer one, or after the reader has withdrawn it.
      *
-     * @returns {Promise<{change: boolean, res: Object=, status: number=}|{stopped: true}|null>}
-     *     The answer, or the status it failed with (0: there was none), and whether that
-     *     was to a change of a review. It comes whenever it comes; how long a reader waits
+     * @returns {Promise<{change: boolean, res: Object=, status: number=, reason: string=}|{stopped: true}|null>}
+     *     The answer, or the status it failed with (0: there was none) and why, and whether
+     *     that was to a change of a review. It comes whenever it comes; how long a reader waits
      *     is not decided here. `stopped`: a later request took over. null: this browser
      *     cannot make an identity, and nothing was sent.
      */
@@ -10200,7 +10255,7 @@
                     // A review that was closed or merged is told in the same way as an open one.
                     resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });
                 }
-                function failed(err) { resolve({ change: change, status: Number(err && err.status) || 0 }); }
+                function failed(err) { resolve(Object.assign({}, err, { change: change })); }
                 if (change) _putTrainingContribution(url, payload, receipt, done, failed, way.request.signal);
                 else _postTrainingContribution(url, payload, receipt.envelope, done, failed, way.request.signal);
             });
@@ -26865,8 +26920,14 @@
         actions.appendChild(choose);
     }
 
+    /** Why a question failed, for ``_wayOut``. A status that says what helps is a part of it. */
+    function _failureCode(err) {
+        var found = _safeErrorDiagnostic(err) || {};
+        return found.code === 'AI_HTTP_ERROR' && [401, 403, 404, 413].indexOf(found.status) >= 0 ? 'AI_HTTP_' + found.status : found.code;
+    }
+
     /** Failures that another model may not have. */
-    var _MODEL_FAILURE_RE = /^(?:PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
+    var _MODEL_FAILURE_RE = /^(?:AI_HTTP_40[134]|PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
 
     /**
      * The one thing that helps after a failure.
@@ -26889,6 +26950,7 @@
         if (_MODEL_FAILURE_RE.test(code) && _quickModelCandidates(_cfg()).length > 1) {
             return { name: 'Change model', press: _openModelChoice };
         }
+        if (code === 'AI_HTTP_413' && asked) return { name: 'Edit question', press: function () { _editQuestion(asked); } };
         return asked ? { name: 'Try again', press: function () { _askAgain(asked); } } : null;
     }
 
@@ -36712,18 +36774,18 @@
                 var check = _feedbackWorkspaceButton('↻ Check status');
                 check.addEventListener('click', function () {
                     _feedbackReviewStatus(context.answerIndex, function (res) {
-                        if (res && res.status) review.status = res.status;
+                        if (res && res.error) showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
+                        else if (res && res.status) review.status = res.status;
                         if (res && res.reviewRevision) review.reviewRevision = res.reviewRevision;
                         _refreshFeedbackWorkspace();
-                    }, function () { showProblem('Feedback review status could not be refreshed.'); });
+                    });
                 });
                 var withdraw = _feedbackWorkspaceButton('Withdraw feedback', '', 'danger');
                 withdraw.addEventListener('click', function () {
-                    _withdrawFeedbackReview(context.answerIndex, function () {
-                        _clearFeedbackAfterWithdrawal(context.answerIndex, context.answerText || '', context.questionText || '');
+                    _withdrawRating(withdraw, context.answerIndex, context.answerText || '', context.questionText || '', function () {
                         _refreshFeedbackWorkspace();
                         _refreshActivityWorkspace();
-                    }, function () { showProblem('Feedback could not be withdrawn.'); });
+                    });
                 });
                 manageActions.appendChild(check); manageActions.appendChild(withdraw);
                 lifecycle.appendChild(manageActions);
@@ -37172,7 +37234,10 @@
                 title.textContent = where.title;
                 text.textContent = (first ? first + ' ' : '') + where.text + (last ? ' ' + last : loaded ? '' : ' ' + where.next);
             }
-            if (unconfirmed) sayWhere('');
+            if (unconfirmed && res.refusal) {
+                title.textContent = 'Not finished';
+                text.textContent = res.refusal;
+            } else if (unconfirmed) sayWhere('');
             if (loaded) {
                 if (!unconfirmed) { title.textContent = 'Contribution management'; text.textContent = ''; }
                 text.textContent = (text.textContent + ' This receipt is not for what is selected above. You can check it and withdraw it here. New content never goes into it.').trim();
@@ -37320,7 +37385,7 @@
                             text.textContent = 'This contribution receipt or provider review is no longer available. Local tracking was cleared; no remote deletion was attempted.';
                             return;
                         }
-                        text.textContent = 'Contribution status could not be checked.';
+                        text.textContent = _refusalText(err, 'It is not known how it stands', 'Contribution status could not be checked.');
                     }
                 });
             });
@@ -37377,8 +37442,9 @@
                             : status === 404
                                 ? 'No matching contribution receipt exists at this service.'
                                 : refused
-                                    ? 'Contribution deletion/withdrawal could not be completed.'
-                                    : 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.';
+                                    ? _refusalText(err, 'It was not withdrawn', 'Contribution deletion/withdrawal could not be completed.')
+                                    : _refusalText(err, 'The withdrawal is not finished', 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.',
+                                        '“Check status” asks the service, and you can withdraw it again.');
                     }
                 });
             });
@@ -37428,21 +37494,22 @@
         function _failureText(answer, kept) {
             if (!answer) return 'Secure browser randomness is unavailable, so a recoverable contribution cannot be created.';
             var refused = answer.status >= 400 && answer.status < 500;
-            if (answer.status === 422) {
-                return (answer.change && !kept ? 'Update' : 'Contribution') + ' rejected: the reviewed payload does not match the current consent/schema limits.';
+            if (kept) {
+                return _refusalText(answer, refused ? 'The service did not take it this time' : 'The service answered',
+                    'The service did not take it this time. “Send again” goes on with the same one.', '“Send again” goes on with the same one.');
             }
-            if (kept) return 'The service did not take it this time. “Send again” goes on with the same one.';
             if (answer.change) {
                 return answer.status === 409
                     ? 'The previous review is no longer open. Review the payload again and submit to create a new follow-up review.'
                     : answer.status === 404 || answer.status === 410
                         ? 'The previous review receipt is no longer available. Review the payload again and submit to create a new review.'
                         : refused
-                            ? 'The service did not take the change, so the review is as it was. Try again later.'
-                            : 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.';
+                            ? _refusalText(answer, 'The change was not accepted', 'The service did not take the change, so the review is as it was. Try again later.', 'The review is as it was.')
+                            : _refusalText(answer, 'The change is not finished', 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.',
+                                '“Update existing review” sends it again, to the same review.');
             }
             return answer.status === 409 ? 'Contribution operation conflict or recovery window expired. Review the content again before starting a new operation.'
-                : refused ? 'Contribution failed. No retry identity is being retained for this definite response.'
+                : refused ? _refusalText(answer, 'Your contribution was not accepted', 'The service did not accept your contribution. Try again later.')
                 : 'It is not known whether it has arrived, and you have removed its receipt.';
         }
 
@@ -37463,15 +37530,17 @@
             var receipt = _activeContributionReview(slot, endpoint), arrived = !!answer && !!answer.res;
             var unknown = !arrived && !!receipt && receipt.status === 'outcome_unknown';
             var refused = !answer || (answer.status >= 400 && answer.status < 500);
-            var failure = arrived || (unknown && !refused) ? '' : _failureText(answer, unknown);
+            // With a reason of the service it is not finished, and without one nobody knows. Both keep the receipt.
+            var unfinished = unknown && !refused;
+            var failure = arrived || (unfinished && !answer.reason) ? '' : _failureText(answer, unknown);
             if (!_looksAt(slot)) {
                 if (arrived) showNotification('Your contribution is in review.');
-                else wayBack = showProblem(failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
+                else wayBack = showProblem((failure && unfinished ? 'Your contribution is not finished. ' : '') + failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
             }
             if (shownSlot === slot) {
                 if (arrived) consentCheck.checked = false;
-                if (failure) result.textContent = failure;
-                else _renderReceipt(arrived ? answer.res : Object.assign({}, receipt), endpoint);
+                if (failure && !unfinished) result.textContent = failure;
+                else _renderReceipt(arrived ? answer.res : Object.assign({ refusal: failure }, receipt), endpoint);
             }
             _refresh(false);
             if (activeWorkspaceTab === 'activity') _refreshActivityWorkspace();
@@ -52242,7 +52311,7 @@
                 _log('error', '[ai-assistant][request] AI request failed.', err);
                 failure = _requestFailureDisplayText(err);
                 if (!continues) {
-                    _appendPanelMessage(failure, 'error', undefined, { failure: (_safeErrorDiagnostic(err) || {}).code });
+                    _appendPanelMessage(failure, 'error', undefined, { failure: _failureCode(err) });
                 }
             }
         } finally {
@@ -52355,6 +52424,7 @@
         var err = new Error('AI request failed (HTTP ' + status + ').');
         if (status >= 100 && status <= 599) err.status = status;
         if (code) err.code = code;
+        err.retryAfter = _retryAfter(response);
         return err;
     }
 

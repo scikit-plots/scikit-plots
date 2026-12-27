@@ -621,7 +621,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>contribute.refusal-says-why</code> (failure) A refused contribution says why</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-refusal-is-told-without-its-reason.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -635,7 +635,106 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Let the contribution service answer `429`
 11. Press `.ai-assistant-panel-contribution-submit`
 12. Wait 1 s
-13. → `.ai-assistant-panel-contribution-result` does not say `No retry identity is being retained`
+13. → `.ai-assistant-panel-contribution-result` says `Your contribution was not accepted: HTTP 429 from the test.`
+
+</details>
+
+<details><summary><code>contribute.refused-for-a-key</code> (failure) Who left a key in the text learns that, and that it should be replaced</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `Why does @TOKEN@ not work?`
+5. Press the key `Enter`
+6. Wait 1 s
+7. Press the button **Send unchanged**
+8. Wait 2 s
+9. Press the button **Contribute conversation…**
+10. Wait 0.5 s
+11. Press `.ai-assistant-panel-contribution-consent input`
+12. Press `.ai-assistant-panel-contribution-submit`
+13. Wait 1 s
+14. Press the button **Submit reviewed JSON**
+15. Wait 1.5 s
+16. → `.ai-assistant-panel-contribution-result` says `looks like it holds a GitHub token.`
+17. → `.ai-assistant-panel-contribution-result` says `replace it where you got it.`
+18. → `.ai-assistant-panel-contribution-submit` says `Submit for review`
+
+</details>
+
+<details><summary><code>contribute.unfinished-says-why</code> (failure) A contribution that the service could not finish says why, and goes on as the same one</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Contribute conversation…**
+8. Wait 0.5 s
+9. Press `.ai-assistant-panel-contribution-consent input`
+10. Let the contribution service answer `503`
+11. Press `.ai-assistant-panel-contribution-submit`
+12. Wait 1.5 s
+13. → `.ai-assistant-panel-contribution-result` says `The service answered: HTTP 503 from the test.`
+14. → `.ai-assistant-panel-contribution-result` does not say `not known`
+15. → `.ai-assistant-panel-contribution-submit` says `Send again`
+16. → the button **Delete pending / withdraw training use** is visible
+17. Let every service answer normally again
+18. Press `.ai-assistant-panel-contribution-submit`
+19. Wait 1.5 s
+20. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+
+</details>
+
+<details><summary><code>contribute.refused-rating-says-why</code> (failure) A refused rating says why, and stays in the browser</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+8. Let the feedback service answer `422`
+9. Press the button **Send to the maintainers**
+10. Wait 1 s
+11. → `.ai-assistant-notifications` says `Your rating was not sent: HTTP 422 from the test. It is saved in this browser.`
+12. → the button **Send to the maintainers** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>contribute.refused-withdrawal-keeps-the-rating</code> (failure) A refused withdrawal says why, and the rating stays in the feedback center</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+8. Press the button **Send to the maintainers**
+9. Wait 1.2 s
+10. Press the button **Feedback options**
+11. Press the button **Open feedback center…**
+12. Wait 0.6 s
+13. Let the feedback service answer `503`
+14. Press `.ai-assistant-panel-feedback-lifecycle >> css=button >> text=Withdraw feedback`
+15. Wait 1 s
+16. → `.ai-assistant-notifications` says `Your rating was not withdrawn: HTTP 503 from the test.`
+17. → `.ai-assistant-panel-feedback-current-card` says `Helpful`
+18. Let every service answer normally again
+19. Press `.ai-assistant-panel-feedback-lifecycle >> css=button >> text=Withdraw feedback`
+20. Wait 1.2 s
+21. → `.ai-assistant-panel-feedback-current-card` says `No rating selected yet`
 
 </details>
 

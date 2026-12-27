@@ -1,0 +1,5 @@
+- When a service refuses a rating, a contribution or a withdrawal, the assistant says why,
+  in the words of the service, and when to try again. Who left a key in the text learns
+  that, and that the key should be replaced. A question that is refused says first what
+  the reader can do, with a button for it. A refused withdrawal in the feedback center no
+  longer takes the rating away as if it were done.

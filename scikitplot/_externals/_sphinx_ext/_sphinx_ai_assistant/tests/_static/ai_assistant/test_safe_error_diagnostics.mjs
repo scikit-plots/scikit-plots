@@ -6,7 +6,8 @@ const start = src.indexOf('    var _SENSITIVE_KEY = ');
 const end = src.indexOf('    /**\n     * Gated, scrubbing logger', start);
 if (start < 0 || end < 0) throw new Error('logger helper block not found');
 const block = src.slice(start, end);
-const helpers = new Function(block + '\nreturn {_sanitizeDiagnosticText,_safeErrorDiagnostic,_requestFailureDisplayText,_scrubArg};')();
+const wait = src.slice(src.indexOf('    function _inAWhile('), src.indexOf('\n    }\n', src.indexOf('    function _inAWhile(')) + 7);
+const helpers = new Function(wait + block + '\nreturn {_sanitizeDiagnosticText,_safeErrorDiagnostic,_requestFailureDisplayText,_scrubArg};')();
 const { _sanitizeDiagnosticText, _safeErrorDiagnostic, _requestFailureDisplayText, _scrubArg } = helpers;
 
 let passed = 0, failed = 0;
@@ -39,7 +40,15 @@ ok(remote.code === 'REMOTE_RESPONSE_TOO_LARGE' && remote.message.includes('byte 
 ok(!('stack' in remote), 'raw stack excluded');
 
 ok(_requestFailureDisplayText(new Error('AI request failed (HTTP 404).')).includes('Endpoint Configuration'), '404 gives actionable endpoint hint');
-ok(_requestFailureDisplayText(new Error('AI request failed (HTTP 429).')).includes('rate-limited'), '429 gives rate-limit hint');
+// A status without a code: first what the reader can do, then one sentence for the owner.
+for (const [status, help] of [[401, /another model/], [403, /another model/], [404, /another model/], [413, /Shorten it/], [422, /another model/]]) {
+  const text = _requestFailureDisplayText(new Error(`AI request failed (HTTP ${status}).`)), owner = text.indexOf('Site owner:');
+  ok(owner > 0 && help.test(text.slice(0, owner)) && !/proxy|endpoint|server|HTTP/i.test(text.slice(0, owner)), `${status}: the reader comes first, in plain words`);
+  ok(text.includes(`HTTP ${status}`) && !/retry/i.test(text), `${status}: the owner sees the status, and nobody is told to repeat it`);
+}
+const busy = (retryAfter) => _requestFailureDisplayText(Object.assign(new Error('AI request failed (HTTP 429).'), { status: 429, retryAfter }));
+ok(/no more requests for now/.test(busy(0)) && / later\.$/.test(busy(0)), '429 says that it passes');
+ok(/ Try again in an hour\.$/.test(busy(3600)), 'and when');
 ok(!/CORS|endpoint/i.test(_requestFailureDisplayText(vm.runInNewContext("new TypeError('Failed to fetch')"))), 'a service that does not answer is told in words of a reader');
 ok(_requestFailureDisplayText(new SyntaxError('private response fragment')).includes('valid JSON'), 'parse error never echoes response fragment');
 

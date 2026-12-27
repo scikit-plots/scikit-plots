@@ -32,7 +32,7 @@ const context = vm.createContext({
   answer: (value) => ({ action: 'continue', value }),
 });
 vm.runInContext("var _feedbackReviewEnabled = false, _feedbackReviewGrantedAt = null, _feedbackStore = { 0: { feedbackId: 'first', ratingValue: -1, ts: 5, message: '', sent: false } }, endpoint = 'https://proxy/review', active = null, _ratingsOnTheirWay = new Set();\n" +
-  ['_queueFeedbackReview', '_appendFeedbackSendOffer', '_feedbackReviewPayload', '_feedbackReviewPayloadIssue', '_feedbackReviewFingerprint', '_feedbackReviewRequest', '_sendFeedbackReview'].map(take).join('\n'), context);
+  ['_queueFeedbackReview', '_appendFeedbackSendOffer', '_feedbackReviewPayload', '_feedbackReviewPayloadIssue', '_feedbackReviewFingerprint', '_feedbackReviewRequest', '_sendFeedbackReview', '_inAWhile', '_refusalText'].map(take).join('\n'), context);
 const offer = (cfg = {}) => { const box = new Node('div'); context._appendFeedbackSendOffer(box, 0, '', '', cfg); return box.kids[0]; };
 const detail = { answerIndex: 0, feedbackId: 'first', ratingValue: -1, ts: 5, message: '', sent: false };
 const said = () => (offer() ? offer().kids.map((kid) => kid.textContent).join('|') : 'nothing');
@@ -84,7 +84,13 @@ t('it says that everybody can read it', /everybody can read/.test(questions[0][1
 t('with the switch on, too, nothing is offered on the way', !offer());
 await answered('onError', { status: 503 });
 t('a rating that did not arrive is offered again, and that is said', !!offer() && context.drawn === 1 && /could not be sent.*you can send it later/.test(context.problems[0]));
-await press(one('a2')); await answered('onError', { status: 409 });
+await press(one('a1')); await answered('onError', { status: 422, reason: 'This text (message) looks like it holds a GitHub token. Remove it and send again.', retryAfter: 0 });
+t('a refusal says why, and where the rating is', !!offer() && context.problems[0] === 'Your rating was not sent: This text (message) looks like it holds a GitHub token. Remove it and send again. It is saved in this browser.');
+await press(one('a1')); await answered('onError', { status: 429, reason: 'Rate limit exceeded for feedback reviews.', retryAfter: 3600 });
+t('and when to try again', /reviews\. Try again in an hour\. It is saved/.test(context.problems[0]));
+await press(one('a1')); await answered('onError', { status: 503, reason: 'Feedback was accepted into review lifecycle but its repository review could not be opened. Retry the same action.' });
+t('one that the service has and could not finish is not called "not sent"', /^Sending your rating is not finished: Feedback was accepted/.test(context.problems[0]));
+await press(one('a2')); await answered('onError', { status: 409, reason: 'Feedback review is no longer open for updates.' });
 t('a closed review is told as such', !!offer() && /closed.*as a new one/.test(context.problems[0]));
 context.answer = (value) => ({ action: 'cancel', value });
 await press(one('b'));
