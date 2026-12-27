@@ -1,2 +1,3 @@
 - An Arabic or Hebrew title, summary, author or publisher is written from right to left, and its full stop stands at the right
-  end: in the heading and the overview of a page, in cards, in **Related Topics**, and in **Bookmarks** and **Collections**.
+  end: on the page of a record, a prompt or a skill, in every list and card, in **Bookmarks** and **Collections**, and where a
+  studio offers topics and sources. In "Contributed by ..." the date stays behind the name.

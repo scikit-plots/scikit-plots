@@ -42,6 +42,8 @@
 }
 .skplt-learn-ai .la-toolbar input { flex: 1 1 15rem; }
 .skplt-learn-ai .la-toolbar select { flex: 0 1 13rem; }
+/* The letters of a title or a summary say where it starts, not the language of the site. */
+.skplt-learn-ai :is(h2, h3, p, a) { unicode-bidi: plaintext; }
 .skplt-learn-ai .la-status { min-height: 1.5em; font-weight: 600; overflow-wrap: anywhere; }
 .skplt-learn-ai .la-count, .skplt-learn-ai .la-note { font-size: .85rem; color: var(--la-muted); }
 .skplt-learn-ai .la-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }

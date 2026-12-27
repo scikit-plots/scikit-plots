@@ -554,8 +554,9 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
 - **A row** is written by `explorer-row.html` or `explorer-card.html`. The same template, empty, is what the browser
   fills for the other records; `test_the_browser_makes_the_rows_of_the_build` compares the two for every kind.
 - **A title, a summary, an author or a publisher** may be in another language than the site. A template that prints one gives it
-  an element of its own with `dir="auto"`, or `<bdi>` inside a line, so that its letters say where it starts. Sphinx writes the
-  heading of a page; `topic.css` does the same for it.
+  an element of its own with `dir="auto"`, or `<bdi>` inside a line, so that its letters say where it starts; a test reads every
+  template for it. Where Sphinx writes a heading or a script writes a text, one rule of `topic.css` (`unicode-bidi:plaintext`)
+  names the element.
 - **The box** above the list is *Explore a topic* with the name of the list. What is found stands in the list: first
   the records that have what was typed, also a part of a word, in any order and place (title, summary, category,
   publisher, format, status, address of the source), then those whose texts are about it. Capital letters and accents

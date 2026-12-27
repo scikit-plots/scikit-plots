@@ -7,7 +7,7 @@
 {% include "learn/overview-actions.html" %}
 {% if subject.url|default('') %}<p><a href="{{ subject.url|default('')|e }}" rel="noopener noreferrer" target="_blank">{{ 'Open original source' if subject.kind == 'source' else 'Open resource' }} ↗</a></p>{% endif %}
 {% if subject.kind == 'video' %}<div class="learn-actions" data-enhanced hidden><button type="button" data-copy-url>Copy URL</button></div>{% endif %}
-{% if contents|default([])|length > 2 %}<details class="learn-contents"><summary>Content</summary><ol>{% for row in contents %}<li{% if row.off %} class="learn-off"{% endif %}><a href="#{{ row.anchor|e }}" data-toc-section="{{ row.id|e }}">{{ row.title|e }}</a></li>{% endfor %}</ol></details>{% endif %}
+{% if contents|default([])|length > 2 %}<details class="learn-contents"><summary>Content</summary><ol>{% for row in contents %}<li{% if row.off %} class="learn-off"{% endif %}><a href="#{{ row.anchor|e }}" data-toc-section="{{ row.id|e }}"><bdi>{{ row.title|e }}</bdi></a></li>{% endfor %}</ol></details>{% endif %}
 {% if subject.authors|default([]) %}<details class="learn-authors"><summary>Authors · {{ subject.authors|default([])|length }}</summary><ul>{% for author in subject.authors|default([]) %}<li><bdi>{{ author|e }}</bdi></li>{% endfor %}</ul></details>{% endif %}
 {% if related %}<details><summary>Related Records · {{ related|length }}</summary><ul>{% for item in related %}<li><a dir="auto" href="{{ item.href|e }}">{{ item.title|e }}</a> <span class="learn-meta">{{ item.kind|e }}</span></li>{% endfor %}</ul></details>{% endif %}
 <details class="learn-reference-list"><summary>References · {{ sources|length }}</summary>

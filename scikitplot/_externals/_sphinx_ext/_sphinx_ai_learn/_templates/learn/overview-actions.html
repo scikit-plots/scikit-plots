@@ -26,7 +26,7 @@
     <div><p class="learn-kicker">Page-level AI workflow</p><h4>AI Overview</h4></div>
     <span class="learn-section-ai-badge">Private draft</span>
   </div>
-  <p class="learn-section-ai-intro">Create an AI overview of <strong>{{ subject.title|e }}</strong>. This is a draft for the current {{ subject.kind|replace('-', ' ')|e }} page—not a new Topic record and not a replacement for published catalog text.</p>
+  <p class="learn-section-ai-intro">Create an AI overview of <strong dir="auto">{{ subject.title|e }}</strong>. This is a draft for the current {{ subject.kind|replace('-', ' ')|e }} page—not a new Topic record and not a replacement for published catalog text.</p>
   {% set flow_scope = 'overview' %}
   {% set flow_aria_label = 'AI overview lifecycle' %}
   {% set flow_context_detail = 'Record + selected evidence' %}
@@ -70,7 +70,7 @@
     {% if sources %}
     <div class="learn-ai-context-sources" aria-label="Source context selection">
       <strong>Evidence sources</strong>
-      {% for source in sources %}<label><input type="checkbox" data-overview-source="{{ source.id|e }}" checked> <span>{{ source.title|e }}</span></label>{% endfor %}
+      {% for source in sources %}<label><input type="checkbox" data-overview-source="{{ source.id|e }}" checked> <span dir="auto">{{ source.title|e }}</span></label>{% endfor %}
     </div>
     {% else %}<p class="learn-meta">No Source records are attached to this page yet.</p>{% endif %}
   </fieldset>

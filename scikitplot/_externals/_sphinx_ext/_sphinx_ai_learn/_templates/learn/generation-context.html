@@ -54,7 +54,7 @@
         {% for row in context_topics %}
         <label data-generation-context-row data-context-kind="topic" data-search="{{ (row.title ~ ' ' ~ row.summary ~ ' ' ~ row.domains|default([])|join(' '))|lower|e }}">
           <input type="{{ context_input_type }}" name="{{ context_record_name|e }}" value="{{ row.id|e }}" data-generation-context-record data-context-kind="topic">
-          <span><strong>{{ row.title|e }}</strong>{% if row.summary %}<small>{{ row.summary[:150]|e }}</small>{% endif %}</span>
+          <span><strong dir="auto">{{ row.title|e }}</strong>{% if row.summary %}<small dir="auto">{{ row.summary[:150]|e }}</small>{% endif %}</span>
         </label>
         {% endfor %}
       </div>
@@ -70,7 +70,7 @@
         {% for row in context_sources %}
         <label data-generation-context-row data-context-kind="source" data-search="{{ (row.title ~ ' ' ~ row.summary ~ ' ' ~ row.domains|default([])|join(' '))|lower|e }}">
           <input type="{{ context_input_type }}" name="{{ context_record_name|e }}" value="{{ row.id|e }}" data-generation-context-record data-context-kind="source">
-          <span><strong>{{ row.title|e }}</strong>{% if row.summary %}<small>{{ row.summary[:150]|e }}</small>{% endif %}</span>
+          <span><strong dir="auto">{{ row.title|e }}</strong>{% if row.summary %}<small dir="auto">{{ row.summary[:150]|e }}</small>{% endif %}</span>
         </label>
         {% endfor %}
       </div>

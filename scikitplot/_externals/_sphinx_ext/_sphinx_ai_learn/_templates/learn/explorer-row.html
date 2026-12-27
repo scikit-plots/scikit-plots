@@ -5,7 +5,7 @@
     <a class="learn-topic-link" dir="auto" data-text="title" data-href="href"{% if item.href %} href="{{ item.href|e }}"{% endif %}>{{ item.title|e }}</a>
     {% if item.summary or blank %}<p class="learn-topic-summary" dir="auto" data-need="summary" data-text="summary">{{ item.summary|e }}</p>{% endif %}
     <p class="learn-topic-facts">
-      {% for fact in details if item[fact.field] or blank %}<span data-need="{{ fact.field|e }}">{{ fact.label|e }} <strong data-text="{{ fact.field|e }}">{{ item[fact.field]|e }}</strong></span>
+      {% for fact in details if item[fact.field] or blank %}<span data-need="{{ fact.field|e }}">{{ fact.label|e }} <strong dir="auto" data-text="{{ fact.field|e }}">{{ item[fact.field]|e }}</strong></span>
       {% endfor %}
       {% if item.original or blank %}<a data-need="original" data-href="original"{% if item.original %} href="{{ item.original|e }}"{% endif %} target="_blank" rel="noopener noreferrer">Open original source ↗</a>{% endif %}
     </p>
