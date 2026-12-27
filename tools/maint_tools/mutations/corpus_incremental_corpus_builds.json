@@ -1,0 +1,493 @@
+{
+ "package": "corpus",
+ "with": [
+  "_distributions",
+  "lean",
+  "logging"
+ ],
+ "test_paths": [
+  "tests/test__reuse.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "the time and size decide, not the content",
+   "file": "_reuse.py",
+   "old": "digests = [[file.name, _file_digest(file)] for file in files]",
+   "new": "digests = [[file.name, str(_stamp([file]))] for file in files]"
+  },
+  {
+   "label": "only the first block is hashed",
+   "file": "_reuse.py",
+   "old": "        for block in iter(lambda: stream.read(1 << 20), b\"\"):\n            digest.update(block)\n",
+   "new": "        digest.update(stream.read(16))\n"
+  },
+  {
+   "label": "the file name is not in the key",
+   "file": "_reuse.py",
+   "old": "digests = [[file.name, _file_digest(file)] for file in files]",
+   "new": "digests = [[\"\", _file_digest(file)] for file in files]"
+  },
+  {
+   "label": "the subtitles beside a film are not in the key",
+   "file": "_reuse.py",
+   "old": "    if not issubclass(reader, (_audio.AudioReader, _video.VideoReader)):\n",
+   "new": "    if True:\n"
+  },
+  {
+   "label": "every file has companions",
+   "file": "_reuse.py",
+   "old": "    if not issubclass(reader, (_audio.AudioReader, _video.VideoReader)):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the packages are not in the key",
+   "file": "_reuse.py",
+   "old": "                    \"environment\": self._environment_digest,\n",
+   "new": ""
+  },
+  {
+   "label": "the settings are not in the key",
+   "file": "_reuse.py",
+   "old": "                    \"settings\": settings(),\n",
+   "new": "                    \"settings\": bool(settings()),\n"
+  },
+  {
+   "label": "our own code is not hashed",
+   "file": "_reuse.py",
+   "old": "                digest.update(hashlib.sha256(path.read_bytes()).digest())\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "our tests are hashed too",
+   "file": "_reuse.py",
+   "old": "            if \"tests\" not in path.relative_to(root).parts:\n",
+   "new": "            if True:\n"
+  },
+  {
+   "label": "the Lean parser is not hashed",
+   "file": "_reuse.py",
+   "old": "    for root in (package, package.parent / \"lean\"):\n",
+   "new": "    for root in (package,):\n"
+  },
+  {
+   "label": "a program is known by its presence only",
+   "file": "_reuse.py",
+   "old": "found[name] = f\"{stat.st_size}:{stat.st_mtime_ns}\" if stat else None",
+   "new": "found[name] = \"here\" if stat else None"
+  },
+  {
+   "label": "a package is missing in the list",
+   "file": "_reuse.py",
+   "old": "    \"pypdf\": \"pypdf\",\n",
+   "new": ""
+  },
+  {
+   "label": "the source type is not in the key",
+   "file": "_reuse.py",
+   "old": "        \"source_type\": config.source_type,\n",
+   "new": ""
+  },
+  {
+   "label": "the language is not in the key",
+   "file": "_reuse.py",
+   "old": "        \"default_language\": config.default_language,\n",
+   "new": ""
+  },
+  {
+   "label": "title and author are not in the key",
+   "file": "_reuse.py",
+   "old": "        \"source\": dict(options),\n",
+   "new": ""
+  },
+  {
+   "label": "the filter is not in the key",
+   "file": "_reuse.py",
+   "old": "        \"filter_kwargs\": filter_spec,\n",
+   "new": ""
+  },
+  {
+   "label": "the chunker is not in the key",
+   "file": "_reuse.py",
+   "old": "        \"chunker\": chunker_spec,\n",
+   "new": "        \"chunker\": chunker_spec[1],\n"
+  },
+  {
+   "label": "the chunker options are not in the key",
+   "file": "_reuse.py",
+   "old": "        \"chunker\": chunker_spec,\n",
+   "new": "        \"chunker\": chunker_spec[0],\n"
+  },
+  {
+   "label": "options of any reader read a file again",
+   "file": "_reuse.py",
+   "old": "        settings[\"reader_kwargs\"] = config.reader_kwargs.get(ending, {})\n",
+   "new": "        settings[\"reader_kwargs\"] = config.reader_kwargs\n"
+  },
+  {
+   "label": "options of the reader are not in the key",
+   "file": "_reuse.py",
+   "old": "        settings[\"reader_kwargs\"] = config.reader_kwargs.get(ending, {})\n",
+   "new": ""
+  },
+  {
+   "label": "an archive does not know the options of its members",
+   "file": "_reuse.py",
+   "old": "        settings[\"reader_kwargs\"] = config.reader_kwargs\n        settings[\"limits\"]",
+   "new": "        settings[\"limits\"]"
+  },
+  {
+   "label": "an archive does not know its limits",
+   "file": "_reuse.py",
+   "old": "        settings[\"limits\"] = (config.max_archive_files, config.max_archive_bytes)\n",
+   "new": ""
+  },
+  {
+   "label": "an archive does not know the readers of its members",
+   "file": "_reuse.py",
+   "old": "    if is_archive(path) or (reader and issubclass(reader, ZipReader)):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a builder class of the user is taken for ours",
+   "file": "_reuse.py",
+   "old": "    if type(builder) is not CorpusBuilder:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the factories are not in the key",
+   "file": "_reuse.py",
+   "old": "        if factory is not None:\n            settings[name] = factory\n",
+   "new": "        if False:\n            settings[name] = factory\n"
+  },
+  {
+   "label": "a class of the user is taken for ours",
+   "file": "_reuse.py",
+   "old": "    if ours and not issubclass(cls, CustomReader):\n",
+   "new": "    if not issubclass(cls, CustomReader):\n"
+  },
+  {
+   "label": "a reader made with CustomReader is taken for ours",
+   "file": "_reuse.py",
+   "old": "    if ours and not issubclass(cls, CustomReader):\n",
+   "new": "    if ours:\n"
+  },
+  {
+   "label": "a fingerprint is not in the key",
+   "file": "_reuse.py",
+   "old": "        return [name, mark]\n",
+   "new": "        return name\n"
+  },
+  {
+   "label": "a tool that failed is not seen",
+   "file": "_reuse.py",
+   "old": "        if getattr(outcome, \"errors\", ()):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a part that failed is not seen",
+   "file": "_reuse.py",
+   "old": "_FAILED_PARTS = (\"error\", \"unreadable\", \"unwritable-name\")",
+   "new": "_FAILED_PARTS = ()"
+  },
+  {
+   "label": "a failed file inside an archive is not noted",
+   "file": "_corpus_builder.py",
+   "old": "                _note_problem(\"a file in it could not be read\")\n",
+   "new": ""
+  },
+  {
+   "label": "a failed archive reader is not noted",
+   "file": "_corpus_builder.py",
+   "old": "                    _note_problem(\"its own reader failed\")\n",
+   "new": ""
+  },
+  {
+   "label": "a problem does not keep a file out",
+   "file": "_reuse.py",
+   "old": "        why = why or problem\n",
+   "new": ""
+  },
+  {
+   "label": "a change while it is read is not seen",
+   "file": "_reuse.py",
+   "old": "                if _stamp(files) != stamp:\n",
+   "new": "                if False:\n"
+  },
+  {
+   "label": "a failure ends as success",
+   "file": "_reuse.py",
+   "old": "            self._note(name, \"failed\", entry)\n            raise\n",
+   "new": "            self._note(name, \"failed\", entry)\n            return [], 0\n"
+  },
+  {
+   "label": "a failure is counted as new",
+   "file": "_reuse.py",
+   "old": "            self._note(name, \"failed\", entry)\n",
+   "new": "            self._note(name, \"new\", entry)\n"
+  },
+  {
+   "label": "a store that cannot be written ends the build",
+   "file": "_reuse.py",
+   "old": "            except OSError as exc:\n                why = f\"it could not be stored: {exc}\"\n",
+   "new": "            except ZeroDivisionError as exc:\n                why = f\"it could not be stored: {exc}\"\n"
+  },
+  {
+   "label": "a book that cannot be written ends the build",
+   "file": "_reuse.py",
+   "old": "        except OSError as exc:\n            # The corpus is built;",
+   "new": "        except ZeroDivisionError as exc:\n            # The corpus is built;"
+  },
+  {
+   "label": "a name that is not text ends the source",
+   "file": "_reuse.py",
+   "old": "        except (CanonicalError, UnicodeError) as exc:\n",
+   "new": "        except CanonicalError as exc:\n"
+  },
+  {
+   "label": "a store in doubt is used",
+   "file": "_reuse.py",
+   "old": "        self._usable = damage is None\n",
+   "new": "        self._usable = True\n"
+  },
+  {
+   "label": "a book of another version is used",
+   "file": "_reuse.py",
+   "old": "        if book.get(\"version\") != _VERSION:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a key may be a path",
+   "file": "_reuse.py",
+   "old": "    return isinstance(value, str) and _KEY.fullmatch(value) is not None\n",
+   "new": "    return True\n"
+  },
+  {
+   "label": "a key may be a number",
+   "file": "_reuse.py",
+   "old": "    return isinstance(value, str) and _KEY.fullmatch(value) is not None\n",
+   "new": "    return _KEY.fullmatch(str(value)) is not None\n"
+  },
+  {
+   "label": "a key may end with a new line",
+   "file": "_reuse.py",
+   "old": "_KEY.fullmatch(value)",
+   "new": "re.match(r\"[0-9a-f]{64}$\", value)"
+  },
+  {
+   "label": "the hash of the pieces is not checked",
+   "file": "_reuse.py",
+   "old": "            if header != self._header(key, body, omitted) or type(omitted) is not int:\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "a damaged pieces file ends the build",
+   "file": "_reuse.py",
+   "old": "        except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:\n            logger.warning(\"%s is damaged",
+   "new": "        except OSError as exc:\n            logger.warning(\"%s is damaged"
+  },
+  {
+   "label": "deep JSON in a pieces file ends the build",
+   "file": "_reuse.py",
+   "old": "        except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:\n",
+   "new": "        except (OSError, ValueError, TypeError, KeyError) as exc:\n"
+  },
+  {
+   "label": "deep JSON in the book ends the build",
+   "file": "_reuse.py",
+   "old": "        except (OSError, ValueError, RecursionError):\n",
+   "new": "        except (OSError, ValueError):\n"
+  },
+  {
+   "label": "pictures are lost without a word",
+   "file": "_reuse.py",
+   "old": "            document.raw_bytes is not None\n            or document.raw_tensor",
+   "new": "            document.raw_tensor"
+  },
+  {
+   "label": "arrays are lost without a word",
+   "file": "_reuse.py",
+   "old": "            or document.raw_tensor is not None\n",
+   "new": ""
+  },
+  {
+   "label": "vectors are lost without a word",
+   "file": "_reuse.py",
+   "old": "            or document.embedding is not None\n",
+   "new": ""
+  },
+  {
+   "label": "a tuple comes back as a list",
+   "file": "_reuse.py",
+   "old": "            if json.loads(body) != rows:\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "NaN is written",
+   "file": "_reuse.py",
+   "old": "allow_nan=False, ",
+   "new": ""
+  },
+  {
+   "label": "False and 0 are left out",
+   "file": "_reuse.py",
+   "old": "                if value is not None\n",
+   "new": "                if value\n"
+  },
+  {
+   "label": "the count of the filter is not kept",
+   "file": "_reuse.py",
+   "old": "                    why = self._save(key, documents, omitted)\n",
+   "new": "                    why = self._save(key, documents, 0)\n"
+  },
+  {
+   "label": "the count of the filter is not added",
+   "file": "_corpus_builder.py",
+   "old": "            self._n_filtered_current_build += omitted\n        return documents\n",
+   "new": "            pass\n        return documents\n"
+  },
+  {
+   "label": "the count of the filter is added twice",
+   "file": "_corpus_builder.py",
+   "old": "        if note is None:  # not read, so not counted yet\n",
+   "new": "        if True:\n"
+  },
+  {
+   "label": "the notes of two threads mix",
+   "file": "_corpus_builder.py",
+   "old": "_READING = threading.local()\n",
+   "new": "_READING = type(\"Shared\", (), {})()\n"
+  },
+  {
+   "label": "the note of an outer build is lost",
+   "file": "_corpus_builder.py",
+   "old": "                _READING.note = outer\n",
+   "new": "                _READING.note = None\n"
+  },
+  {
+   "label": "a file that is gone stays in the book",
+   "file": "_reuse.py",
+   "old": "                unused.add(sources.pop(name).get(\"key\"))\n                self.report.removed += 1\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "a file that was not asked for counts as gone",
+   "file": "_reuse.py",
+   "old": "            if any(_is_below(name, base) for base in folders) and not (\n                os.path.exists(name)\n            ):\n",
+   "new": "            if any(_is_below(name, base) for base in folders):\n"
+  },
+  {
+   "label": "files of other folders count as gone",
+   "file": "_reuse.py",
+   "old": "            if any(_is_below(name, base) for base in folders) and not (\n",
+   "new": "            if not (\n"
+  },
+  {
+   "label": "a missing drive loses its pieces",
+   "file": "_reuse.py",
+   "old": "        folders = [base for base in self._bases if os.path.isdir(base)]\n",
+   "new": "        folders = self._bases\n"
+  },
+  {
+   "label": "old pieces are never deleted",
+   "file": "_reuse.py",
+   "old": "            for key in unused:\n",
+   "new": "            for key in ():\n"
+  },
+  {
+   "label": "pieces are deleted that another path uses",
+   "file": "_reuse.py",
+   "old": "        unused -= {entry.get(\"key\") for entry in sources.values()} | {None}\n",
+   "new": "        unused -= {None}\n"
+  },
+  {
+   "label": "what another build wrote is lost",
+   "file": "_reuse.py",
+   "old": "        sources = self._read_book()[0][\"sources\"]\n",
+   "new": "        sources = dict(self._known)\n"
+  },
+  {
+   "label": "the store may lie among the sources",
+   "file": "_reuse.py",
+   "old": "            if _is_below(place, base) and os.path.isdir(base):\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "a hidden store in the folder is refused",
+   "file": "_reuse.py",
+   "old": "if not any(p.startswith(\".\") and p != \".\" for p in Path(inner).parts):",
+   "new": "if True:"
+  },
+  {
+   "label": "the base of a pattern is not known",
+   "file": "_corpus_builder.py",
+   "old": "        bases.append(Path(_glob_base(source)) if is_glob else Path(source))\n",
+   "new": "        bases.append(Path(source))\n"
+  },
+  {
+   "label": "an empty name is the current folder",
+   "file": "_reuse.py",
+   "old": "        if not str(folder).strip():\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a file named twice counts twice",
+   "file": "_reuse.py",
+   "old": "            if name not in self._seen:\n                setattr",
+   "new": "            if True:\n                setattr"
+  },
+  {
+   "label": "an address is not told",
+   "file": "_corpus_builder.py",
+   "old": "            store.pass_by(str(src), \"an address on the web is always read\")\n",
+   "new": ""
+  },
+  {
+   "label": "a changed setting on a used builder is believed",
+   "file": "_corpus_builder.py",
+   "old": "                chunker_spec=self._chunker_spec,\n",
+   "new": "                chunker_spec=(self.config.chunker, self.config.chunker_kwargs),\n"
+  },
+  {
+   "label": "a changed filter on a used builder is believed",
+   "file": "_corpus_builder.py",
+   "old": "                filter_spec=self._filter_spec,\n",
+   "new": "                filter_spec=self.config.filter_kwargs,\n"
+  },
+  {
+   "label": "the names of the scheme are stored",
+   "file": "_corpus_builder.py",
+   "old": "        return assign_doc_ids(documents, self.config.doc_id_scheme)\n",
+   "new": "        return documents\n"
+  },
+  {
+   "label": "the notice does not name the package",
+   "file": "_reuse.py",
+   "old": "f\"other version of {', '.join(names)}\"",
+   "new": "\"other version\""
+  },
+  {
+   "label": "a known file counts as new",
+   "file": "_reuse.py",
+   "old": "\"read_again\" if name in self._known else \"new\"",
+   "new": "\"new\""
+  },
+  {
+   "label": "the summary of a build does not tell it",
+   "file": "_corpus_builder.py",
+   "old": "        if self.reuse is not None:\n            lines.append",
+   "new": "        if False:\n            lines.append"
+  },
+  {
+   "label": "the store is on without being asked",
+   "file": "_corpus_builder.py",
+   "old": "        if cfg.reuse_dir is not None:\n            from ._reuse import SourceStore  # noqa: PLC0415\n\n            store = SourceStore(cfg.reuse_dir,",
+   "new": "        if True:\n            from ._reuse import SourceStore  # noqa: PLC0415\n\n            store = SourceStore(cfg.reuse_dir or \"store\","
+  }
+ ]
+}

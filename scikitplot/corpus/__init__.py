@@ -170,6 +170,7 @@ from . import (
     _policies,
     _readers,  # Readers -- import triggers registry population for all 24 extensions
     _registry,
+    _reuse,
     _runtime,
     _samples,
     _schema,
@@ -197,6 +198,7 @@ from ._pipeline import *  # noqa: F403
 from ._policies import *  # noqa: F403  # Composable policy bundles
 from ._readers import *  # noqa: F403
 from ._registry import *  # noqa: F403  # Registry
+from ._reuse import *  # noqa: F403  # What a build took from its store
 from ._runtime import *  # noqa: F403  # Plan -> operational runtime materialization
 from ._samples import *  # noqa: F403  # Small deterministic public-domain samples
 
@@ -278,6 +280,7 @@ __all__ += _pipeline.__all__
 __all__ += _policies.__all__
 __all__ += _readers.__all__
 __all__ += _registry.__all__
+__all__ += _reuse.__all__
 __all__ += _runtime.__all__
 __all__ += _samples.__all__
 __all__ += _diagnostics.__all__

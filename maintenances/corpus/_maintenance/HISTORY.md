@@ -1,5 +1,16 @@
 # Corpus maintenance history
 
+## 2026-12-28 - a rebuild reads only the files that changed, PR 1561
+
+- `BuilderConfig(reuse_dir=...)` (`_reuse.py`) keeps what one local file gave, before the later stages, which run on every build. The name of a stored file is the hash of all that decides about it: content, file name, subtitle files beside a sound or film, settings, our own source code, the versions of the packages that read. A book (`corpus-reuse.json`) serves the report and the removal of old pieces; it never decides that a file is unchanged.
+- Decided by the maintainer: the user names the folder, and without it nothing is written; after an update of scikit-plots or of a reading package everything is read again, not by a number for each reader, because a number that somebody forgets to raise leaves old text without a warning. The source code is hashed, because `__version__` stays `0.5.dev0` between commits.
+- A source is not stored, and the report says why, when something in it could not be read, a tool failed, it changed while it was read, JSON cannot keep its pieces, or a class or function of the user works on it and has no `fingerprint`. One own reader without a `fingerprint` keeps every archive out, since a member could go to it.
+- `test_every_setting_has_its_place` fails for a new `BuilderConfig` field until somebody says whether it changes what a file gives. `test_every_package_that_reads_or_cuts_is_watched` does the same for a new import in `_readers` or `_chunkers`.
+- A folder that is missing as a whole keeps its pieces: it can be a drive that is not there.
+- Evidence: 113 new tests, among them 100 random rows of changes with a full build after each step; mutation spec `corpus_incremental_corpus_builds.json` 79/79. Real folders of this repository: 1,284 files 27.4 s without the store, 29.5 s for the first build, 2.1 s for the second. Four processes at once and 25 builds that were killed: no result differed from a full build.
+- Known limits: packages that a reading package itself needs, and a model exchanged under the same name, are not noticed. A build that is killed can leave a temporary file in the folder.
+- Found, not changed: with `max_workers` above 1 the documents come in the order in which the files are finished (`as_completed` in `CorpusBuilder.build`), so the order differs from run to run. Two files with the same name and text in two folders get the same `doc_id`.
+
 ## 2026-12-27 - e-mail messages and mailboxes, PR 1527
 
 - `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.
