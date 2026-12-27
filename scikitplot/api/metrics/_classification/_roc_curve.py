@@ -435,9 +435,14 @@ def plot_roc(
       :context: close-figs
       :alt: ROC AUC Curves of two classes, each with a pale band
 
-      >>> skplt.metrics.plot_roc(
-      ...     y_val, y_probas, ci=0.95, to_plot_class_index=[1, 8], plot_micro=False, digits=3
-      ... );
+      >>> ax = skplt.metrics.plot_roc(
+      ...     y_val,
+      ...     y_probas,
+      ...     ci=0.95,
+      ...     to_plot_class_index=[1, 8],
+      ...     plot_micro=False,
+      ...     digits=3,
+      ... )
 
     """
     if groups is not None and ci is None:
