@@ -1021,14 +1021,14 @@
     {
       "label": "a line that nobody filled in says that there is nothing",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "if kind == \"decide\" else question, \"NUMBER\")",
-      "new": "if kind == \"decide\" else question, \"0\")"
+      "old": "question: str, must: str = \"NUMBER\") -> str:",
+      "new": "question: str, must: str = \"0\") -> str:"
     },
     {
       "label": "a decision looks like a check",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "mark=mark % (f\"decide {question}\" if kind == \"decide\" else question,",
-      "new": "mark=mark % (question,"
+      "old": "mark=mark_of(chat, pull, f\"decide {question}\" if kind == \"decide\" else question),",
+      "new": "mark=mark_of(chat, pull, question),"
     },
     {
       "label": "an answer does not say what its chat could know",
@@ -1497,6 +1497,90 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
       "old": "git ls-remote origin refs/pull/{number}/head",
       "new": "git ls-remote origin refs/pull/{number}/merge"
+    },
+    {
+      "label": "a chat with an open pull request is told to close",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        if chat and chat not in busy:\n",
+      "new": "        if chat:\n"
+    },
+    {
+      "label": "a name in brackets is the chat, and a line without a name stops the program",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            return next(iter(_first(re.sub(r\"\\([^()]*\\)\", \"\", own[2]))), \"\")\n",
+      "new": "            return next(iter(_first(own[2])))\n"
+    },
+    {
+      "label": "who repaired a change is called its chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        if own and own[1].lower() != \"repaired by\":\n",
+      "new": "        if own:\n"
+    },
+    {
+      "label": "what the maintainer decides is left to the chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if pull[\"outside\"] or row[\"merge\"] or row[\"now\"].startswith(\"you decide\"):\n",
+      "new": "    if pull[\"outside\"] or row[\"merge\"]:\n"
+    },
+    {
+      "label": "a change that nobody has checked waits for the maintainer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    if row[\"open\"]:\n        return \"check\"\n",
+      "new": ""
+    },
+    {
+      "label": "tests that still run are a decision",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    return \"github\" if pull[\"tests\"] == \"running\" or pull[\"fits\"] == \"unknown\" else \"you\"",
+      "new": "    return \"you\""
+    },
+    {
+      "label": "a title is longer than its list",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "    return whole if len(whole) <= TITLE else whole[:TITLE].rsplit(\" \", 1)[0].rstrip(\",;:\")",
+      "new": "    return whole"
+    },
+    {
+      "label": "an anchor chat checks what it made",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        mine = [job for job in jobs if _fit(chat, \"pro\", job, facts) is not None]\n",
+      "new": "        mine = jobs\n"
+    },
+    {
+      "label": "a round names what another chat is at",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        jobs = [job for job in row[\"jobs\"] if job not in held]\n",
+      "new": "        jobs = row[\"jobs\"]\n"
+    },
+    {
+      "label": "nobody hears that two changes meet in one file",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            if same:\n                more",
+      "new": "            if False:\n                more"
+    },
+    {
+      "label": "a decision is written down as a check",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "f\"decide {question[0]}\" if kind == \"decide\" else question[0]))",
+      "new": "question[0]))"
+    },
+    {
+      "label": "old pull requests are named for ever",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            for one in items if _time(one[\"closed_at\"]) >= first and _counts(repo, one)\n",
+      "new": "            for one in items if _counts(repo, one)\n"
+    },
+    {
+      "label": "a pull request of a stranger is a chat",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "            for one in items if _time(one[\"closed_at\"]) >= first and _counts(repo, one)\n",
+      "new": "            for one in items if _time(one[\"closed_at\"]) >= first\n"
+    },
+    {
+      "label": "a round is not counted",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        number = len({m[\"content\"] for m in marks(pull)} | {pull[\"content\"]})\n",
+      "new": "        number = 1\n"
     }
   ]
 }

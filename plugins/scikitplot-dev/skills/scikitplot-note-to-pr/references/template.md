@@ -77,6 +77,10 @@ One pull request that solves the note below, and nothing else. {heart}
 
 I am the maintainer. I decide, and I merge; you never do. Wait for me three times: after your picture,
 when a decision is mine, and when the pull request is open. Talk to me in short and plain English.
+Begin every answer to me with one line, so that I find you among many chats:
+`Claude-1490 | pull request #1490 | draft, coding | chat works, round 1`. `.claude/roles/status.md` has all states. Name this
+chat `Claude-1490 for` and your task if you can, else tell me that title once. How you talk with other chats stands
+in `.claude/roles/README.md`, and your steps until the merge in `.claude/roles/pull-request-chat.md`.
 
 ## part: goal-review
 <!-- when: mode=review -->
@@ -92,6 +96,10 @@ when a decision is mine, and when the pull request is open. Talk to me in short 
 
 I am the maintainer. I decide, and I merge; you never do. Wait for me three times: after your list,
 when a decision is mine, and when the pull request is open. Talk to me in short and plain English.
+Begin every answer to me with one line, so that I find you among many chats:
+`Claude-1490 | pull request #1490 | draft, coding | chat works, round 1`. `.claude/roles/status.md` has all states. Name this
+chat `Claude-1490 for` and your task if you can, else tell me that title once. How you talk with other chats stands
+in `.claude/roles/README.md`, and your steps until the merge in `.claude/roles/pull-request-chat.md`.
 
 These faults and gaps are known already. Do not report them again:
 

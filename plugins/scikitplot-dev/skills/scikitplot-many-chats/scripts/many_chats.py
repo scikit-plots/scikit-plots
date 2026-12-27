@@ -11,6 +11,8 @@ Usage::
     python -B many_chats.py give claude-1 gemini-1:free     # one text for each chat
     python -B many_chats.py give claude-2=repair:1471       # a certain job
     python -B many_chats.py gone claude-1                   # it stopped: its job is free again
+    python -B many_chats.py chats                           # one line for each chat: who has to act?
+    python -B many_chats.py round claude-anchor             # all that an anchor chat can check now
 
 ``--write`` keeps the result on the page that all chats share. ``--files DIR`` makes a file for
 each chat that holds everything, for one that cannot load the repository. Exit status: 0, 1
@@ -80,6 +82,24 @@ NOT_YET = {
 
 #: The questions about a change, in the order in which they are given out.
 QUESTIONS = ("read", "break", "protect", "use")
+
+#: How the AIs write their names. Another one stays as it is.
+AIS = {"chatgpt": "ChatGPT", "claude": "Claude", "gemini": "Gemini"}
+
+#: Who has to act next, in the order of the answer to ``chats``, and what the last part of a status line says then.
+TURNS = {
+    "you": ("You decide, or merge", "chat waits for your decision"),
+    "check": ("An anchor chat, or another one, checks", "chat waits for a check"),
+    "chat": ("Its own chat goes on", "chat works, round {round}"),
+    "github": ("GitHub is at it", "chat waits for GitHub"),
+    "done": ("Done: you can close these chats", "chat done"),
+}
+
+#: For so many days ``chats`` still names a chat whose last pull request was merged or closed.
+DAYS = 2
+
+#: The title of a chat has at most so many letters: more does not fit into the list of an AI app.
+TITLE = 60
 
 #: So many seconds after a write the page is read again: until then a write of another chat can arrive.
 LAG = 6
@@ -771,6 +791,14 @@ def read_texts(path: Path) -> dict[str, str]:
     return {name: text.strip("\n") for name, text in zip(parts[1::2], parts[2::2])}
 
 
+def mark_of(chat: str, pull: dict[str, Any], question: str, must: str = "NUMBER") -> str:
+    """Return the first line of an answer of *chat* about the version of *pull* that is open now."""
+    # The newest answer that this chat can read before it begins: for what comes later, it cannot speak.
+    until = max((c["edited"] for c in pull["comments"] if c["member"]), default="")
+    version = f"{pull['head']} {pull['content']}{until and ' ' + until}"
+    return f"<!-- chat {chat}: {pull['number']} {question} {version} must={must} -->"
+
+
 def text_for(chat: str, job: str, facts: dict[str, Any], texts: dict[str, str], *, alone: bool = False) -> str:
     """
     Return the text that a person pastes into *chat*. It holds everything the chat needs.
@@ -784,7 +812,7 @@ def text_for(chat: str, job: str, facts: dict[str, Any], texts: dict[str, str], 
         If a part of the texts is missing, or has a word in braces that is not known here.
     """
     kind, _, what = job.partition(":")
-    words: dict[str, Any] = {"chat": chat, "url": facts["url"], "base": facts["base"], "outside": ""}
+    words: dict[str, Any] = {"chat": chat, "name": as_written(chat), "url": facts["url"], "base": facts["base"], "outside": ""}
     pull = draft_of(what, facts) if kind == "task" else _pull_of(job, facts)
     if kind == "task" and pull is not None:  # a chat of this name began it: go on, do not begin again
         kind = "finish"
@@ -796,16 +824,13 @@ def text_for(chat: str, job: str, facts: dict[str, Any], texts: dict[str, str], 
             words["outside"] = "\n" + texts["outside"]
     else:
         question = "again" if kind == "again" else what.partition(":")[2]
-        # The newest answer that this chat can read before it begins: for what comes later, it cannot speak.
-        until = max((c["edited"] for c in pull["comments"] if c["member"]), default="")
-        version = f"{pull['head']} {pull['content']}{until and ' ' + until}"
-        mark = f"<!-- chat {chat}: {pull['number']} %s {version} must=%s -->"
         older = [m["commit"] for m in marks(pull) if m["content"] != pull["content"]]
         words.update(
             number=pull["number"], base=shlex.quote(pull["base"]), commit=pull["head"], why=stand(pull, {})["why"],
             before=older[-1] if older else pull["head"], branch=shlex.quote(pull["branch"]), remote=pull["push"],
             members=", ".join(sorted({pull["by"], *[c["by"] for c in pull["comments"] if c["member"]]})),
-            mark=mark % (f"decide {question}" if kind == "decide" else question, "NUMBER"), no=mark % ("QUESTION", "no"),
+            mark=mark_of(chat, pull, f"decide {question}" if kind == "decide" else question),
+            no=mark_of(chat, pull, "QUESTION", "no"),
         )
         if kind == "check":
             words["question"] = f"{question.capitalize()}. {texts[question]}"
@@ -885,6 +910,165 @@ def short(job: str) -> str:
     if kind in ("check", "decide"):
         return f"{kind} #{number}, {question.capitalize()}"
     return f"{'look again at' if kind == 'again' else kind} #{number}"
+
+
+def as_written(chat: str) -> str:
+    """Return the name of a chat as people write it: ``Claude-1517`` for ``claude-1517``."""
+    first, dash, rest = chat.partition("-")
+    return f"{AIS.get(first, first)}{dash}{rest}"
+
+
+def maker(body: str) -> str:
+    """Return the chat that the text of a pull request names first as its maker, or ``""``."""
+    for line in body.split("\n"):
+        own = _MAKERS.match(line)
+        if own and own[1].lower() != "repaired by":
+            return next(iter(_first(re.sub(r"\([^()]*\)", "", own[2]))), "")
+    return ""
+
+
+def title_of(chat: str, title: str) -> str:
+    """Return the title that a chat should have in the list of an AI app: who it is, and for what."""
+    what = _plain(re.sub(r"^\w+(?:\([^()]*\))?!?: *", "", title))
+    whole = f"{as_written(chat)} for {what}" if chat else what
+    return whole if len(whole) <= TITLE else whole[:TITLE].rsplit(" ", 1)[0].rstrip(",;:")
+
+
+def turn(pull: dict[str, Any], row: dict[str, Any]) -> str:
+    """
+    Return who has to act on an open pull request: a key of :data:`TURNS`.
+
+    Parameters
+    ----------
+    pull : dict
+        One entry of the facts' ``pulls`` (:func:`fetch`).
+    row : dict
+        What it needs (:func:`stand`).
+    """
+    if pull["outside"] or row["merge"] or row["now"].startswith("you decide"):
+        return "you"
+    if pull["draft"] or row["why"]:
+        return "chat"
+    if row["open"]:
+        return "check"
+    return "github" if pull["tests"] == "running" or pull["fits"] == "unknown" else "you"
+
+
+def chats(facts: dict[str, Any], ended: Sequence[dict[str, Any]], names: Sequence[str] = ()) -> str:
+    """
+    Return one line for each chat and pull request, sorted by who has to act.
+
+    Parameters
+    ----------
+    facts : dict
+        See :func:`fetch`.
+    ended : sequence of dict
+        The pull requests that are over: ``number``, ``title``, ``body`` and ``merged`` (:func:`over`).
+    names : sequence of str
+        Only these chats, or all.
+
+    Returns
+    -------
+    str
+        A table for each key of :data:`TURNS` that has a line. The last column is the title that the
+        chat should have in the list of the AI app, so that it is found among many.
+
+    Notes
+    -----
+    **User notes.** A chat is only done when none of its pull requests is open any more.
+    """
+    lines: dict[str, list[str]] = {key: [] for key in TURNS}
+
+    def add(key: str, chat: str, pulls: Sequence[dict[str, Any]], state: str, number: int = 0) -> None:
+        if not names or chat in names:
+            numbers = ", ".join(f"#{pull['number']}" for pull in pulls)
+            lines[key].append(
+                f"| {as_written(chat) or 'no name'} | pull request{'s' if pulls[1:] else ''} {numbers} | {state}"
+                f" | {TURNS[key][1].format(round=number)} | {title_of(chat, pulls[0]['title'])} |")
+
+    for pull in facts["pulls"]:
+        row = stand(pull, facts["log"])
+        words = "ready to merge" if row["merge"] else row["now"]
+        state = ("draft" if words.startswith("a draft") else f"draft, {words}") if pull["draft"] else f"active, {words}"
+        # Each version that somebody has looked at was one round. The one that is open now is the last of them.
+        number = len({m["content"] for m in marks(pull)} | {pull["content"]})
+        add(turn(pull, row), maker(pull["body"]), [pull], state, number)
+    busy, ends = {maker(pull["body"]) for pull in facts["pulls"]}, {}
+    for pull in ended:
+        ends.setdefault(maker(pull["body"]), []).append(pull)
+    for chat, pulls in ends.items():
+        if chat and chat not in busy:
+            add("done", chat, pulls, " and ".join(sorted({"merged" if pull["merged"] else "closed" for pull in pulls}, reverse=True)))
+    out = []
+    for key, rows in lines.items():
+        if rows:
+            head = ["| Chat | Pull request | State | The chat | Its title in your list |", "|---|---|---|---|---|"]
+            out += [f"## {TURNS[key][0]} ({len(rows)})", "", *head, *rows, ""]
+    return "\n".join(out or ["No chat has a pull request.", ""])
+
+
+def round_of(chat: str, facts: dict[str, Any], texts: dict[str, str]) -> str:
+    """
+    Return all that *chat* can check now, for an anchor chat that looks after every pull request.
+
+    Parameters
+    ----------
+    chat : str
+        Its name. It gets nothing that it made or repaired, and does not decide where it is a side itself.
+    facts : dict
+        See :func:`fetch`.
+    texts : dict
+        See :func:`read_texts`; the words of the questions.
+
+    Returns
+    -------
+    str
+        For each pull request that needs a check: its questions, the first lines of the answer, and which
+        other open ones change the same files. Below it what this chat must not check, the drafts, and what
+        can be merged.
+
+    Notes
+    -----
+    **User notes.** What it has answered is not named again until something is new, so a round can be run at
+    any time, and twice in a row the second one is empty.
+    """
+    log, out, not_mine, asked = alive(facts), [], [], []
+    pulls = _ours(facts)
+    for pull in pulls:
+        row, number = stand(pull, log), pull["number"]
+        held = {entry["job"]: name for name, entry in log.items() if name != chat}
+        jobs = [job for job in row["jobs"] if job not in held]
+        mine = [job for job in jobs if _fit(chat, "pro", job, facts) is not None]
+        if len(mine) < len(jobs):
+            not_mine.append(f"- #{number}: {', '.join(short(job) for job in jobs if job not in mine)}")
+        if not mine:
+            continue
+        near = []
+        for other in pulls:
+            same = [] if other is pull else sorted(set(other["files"]) & set(pull["files"]))
+            if same:
+                more = f" and {len(same) - 1} more" if same[1:] else ""
+                near.append(f"#{other['number']} ({_plain(Path(same[0]).name)}{more})")
+        out += [f"## #{number} {_plain(pull['title'])}", "", f"- By {as_written(maker(pull['body'])) or 'no name'}. {row['now']}.",
+                *([f"- Changes the same files as {', '.join(near)}. Say who goes first."] if near else []),
+                f"- To do: {', '.join(short(job) for job in mine)}. The first lines of your comment:", "", "```text"]
+        for job in mine:
+            kind, question = job.split(":")[0], job.split(":")[2:] or ["again"]
+            asked += [q for q in question if q in QUESTIONS and q not in asked]
+            out.append(mark_of(chat, pull, f"decide {question[0]}" if kind == "decide" else question[0]))
+        out += ["```", ""]
+    many, drafts = len(re.findall(r"^## ", "\n".join(out), re.MULTILINE)), [f"#{p['number']}" for p in pulls if p["draft"]]
+    ready = [f"#{p['number']}" for p in pulls if stand(p, log)["merge"]]
+    does = "works" if many else "waits for your decision" if ready else "waits for new work"
+    state = f"{many or 'nothing'} to check, {len(ready)} ready to merge"
+    out = [f"{as_written(chat)} | {len(pulls)} open pull requests | {state} | chat {does}", "", *out]
+    if asked:
+        out += ["## The questions", "", *[f"- **{q.capitalize()}.** {texts[q]}" for q in QUESTIONS if q in asked], ""]
+    if not_mine:
+        out += [f"## Needs a chat that had no part in it, so not {as_written(chat)}", "", *not_mine, ""]
+    out += [f"Drafts, nothing to check yet: {', '.join(drafts) or 'none'}.", "",
+            f"Can be merged: {', '.join(ready) or 'none'}.", ""]
+    return "\n".join(out)
 
 
 def rules_of(number: str, facts: dict[str, Any], log: dict[str, Any]) -> str:
@@ -1123,6 +1307,20 @@ def _pull(repo: str, item: dict[str, Any], ledger: str, settings: dict[str, Any]
     return out
 
 
+def over(repo: str, now: str) -> list[dict[str, Any]]:
+    """Return the pull requests of members that were merged or closed in the last :data:`DAYS` days, the newest first."""
+    first, out = _time(now) - datetime.timedelta(days=DAYS), []
+    for page_ in range(1, 100):
+        items = _gh(f"repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page_}")
+        out += [
+            {"number": one["number"], "title": one["title"] or "", "body": (one["body"] or "").replace("\r", ""), "merged": bool(one["merged_at"])}
+            for one in items if _time(one["closed_at"]) >= first and _counts(repo, one)
+        ]
+        if len(items) < 100 or _time(items[-1]["updated_at"]) < first:  # noqa: PLR2004 - the size of a page
+            break
+    return sorted(out, key=lambda one: -one["number"])
+
+
 def _find_page(repo: str, issues: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
     """Return the oldest open issue titled :data:`PAGE` by somebody who may push, or ``None``."""
     found = [i for i in issues if i["title"] == PAGE and _counts(repo, i)]
@@ -1231,7 +1429,7 @@ def save(repo: str, before: dict[str, Any], text: str) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     """Answer one request."""
     parser = argparse.ArgumentParser(prog="many_chats.py", description=__doc__.strip().split("\n")[0])
-    parser.add_argument("what", choices=("look", "give", "gone"))
+    parser.add_argument("what", choices=("look", "give", "gone", "chats", "round"))
     parser.add_argument(
         "chats", nargs="*", metavar="NAME", help="NAME, NAME:free or NAME=JOB; for look: numbers of pull requests")
     parser.add_argument("--write", action="store_true", help=f"keep the result in the issue '{PAGE}'")
@@ -1244,10 +1442,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # a title can hold letters that the output does not know
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")
-    look = args.what == "look"
+    look, seen = args.what == "look", args.what in ("chats", "round")
+    if seen and args.write:
+        parser.error(f"{args.what} only reads: leave --write out")
+    if args.what == "round" and len(args.chats) != 1:
+        parser.error("round takes the name of one chat, such as claude-anchor")
     if look:
         args.chats = [one.lstrip("#") for one in args.chats]
-    if not args.chats and not look:
+    if not args.chats and not look and not seen:
         parser.error("say which chats: NAME, NAME:free or NAME=JOB")
     if look and not all(re.fullmatch(r"[1-9]\d*", one) for one in args.chats):
         parser.error("look takes numbers of pull requests, or nothing")
@@ -1263,6 +1465,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             else _settings(repo)
         )
         facts = fetch(repo, root, settings)
+        if seen:
+            names = [chat for chat, _, _ in wishes]
+            sys.stdout.write(round_of(names[0], facts, texts) if args.what == "round" else chats(facts, over(repo, facts["now"]), names))
+            return 0
         before, jobs = facts["log"], {}
         if args.what == "gone":
             names = {chat for chat, _, _ in wishes}
