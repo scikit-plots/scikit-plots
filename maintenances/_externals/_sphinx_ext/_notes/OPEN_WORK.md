@@ -36,12 +36,11 @@ Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/ca
 
 ## Repairs in the panel (audit of 2026-12-25)
 
-Each row is one pull request, in this order. The first two are about what a reader gives away: take them before row 3
+Each row is one pull request, in this order. The first is about what a reader gives away: take it before row 3
 above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_changes/tools/maint_tools/`.
 
 | Note | In one line |
 |---|---|
-| `share-gives-the-private-rating-along.md` | **Share** below an answer copies the rating and its comment |
 | `the-privacy-question-comes-when-nothing-private-goes-out.md` | it asks about an address that the page prints, and about a file that stays here |
 | `the-more-menu-reaches-behind-the-input-area.md` | *Listen*, *Share* and *Bookmark* cannot be reached |
 | `a-fresh-installation-answers-with-test-words.md` | a new site answers "Stub echo", with a wrong warning |

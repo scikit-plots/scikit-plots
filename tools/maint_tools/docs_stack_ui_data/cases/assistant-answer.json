@@ -1291,7 +1291,10 @@
    "title": "Share below an answer does not give the private rating and comment along",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-gives-the-private-rating-along.md",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -1308,7 +1311,9 @@
     "click | button: More actions",
     "click | menuitem: Share this answer",
     "copied | Q: What is an axis?",
-    "not-copied | My boss will not like it"
+    "not-copied | My boss will not like it",
+    "not-copied | Rating:",
+    "not-copied | Model:"
    ]
   },
   {
