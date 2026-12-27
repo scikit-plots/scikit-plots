@@ -90,20 +90,20 @@
   {
    "label": "the declared charset is ignored",
    "file": "_readers/_email.py",
-   "old": "    if declared is not None:\n        wider",
-   "new": "    if False:\n        wider"
+   "old": "        (wider, _decodes),\n        (declared, _decodes),\n",
+   "new": ""
   },
   {
    "label": "a charset is not read as its larger one",
    "file": "_readers/_email.py",
-   "old": "if wider is not None and _decodes(raw, wider):",
-   "new": "if False:"
+   "old": "        (wider, _decodes),\n",
+   "new": ""
   },
   {
    "label": "the larger charset is used without a look",
    "file": "_readers/_email.py",
-   "old": "if wider is not None and _decodes(raw, wider):",
-   "new": "if wider is not None:"
+   "old": "        (wider, _decodes),\n",
+   "new": "        (wider, lambda *_: True),\n"
   },
   {
    "label": "a raw header ignores the charset of the body",
@@ -126,20 +126,20 @@
   {
    "label": "the charset of a page counts in plain text",
    "file": "_readers/_email.py",
-   "old": "if html else None",
-   "new": "if raw else None"
+   "old": "named = _charset(_declared_charset(raw)) if html else None",
+   "new": "named = _charset(_declared_charset(raw))"
   },
   {
    "label": "the charset of a page is ignored",
    "file": "_readers/_email.py",
-   "old": "_charset(_declared_charset(raw)) if html else None",
-   "new": "None"
+   "old": "        (named, _decodes),\n        (named, _mostly_decodes),\n",
+   "new": ""
   },
   {
    "label": "latin-1 for all other bytes",
    "file": "_readers/_email.py",
-   "old": "return \"cp1252\" if _decodes(raw, \"cp1252\") else \"latin-1\"",
-   "new": "return \"latin-1\""
+   "old": "        (\"cp1252\", _decodes),\n",
+   "new": ""
   },
   {
    "label": "the zone of a date is lost",
@@ -458,6 +458,138 @@
    "file": "_readers/_email.py",
    "old": "    except ValueError:  # damaged uuencoded",
    "new": "    except KeyError:  # damaged uuencoded"
+  },
+  {
+   "label": "a year is not needed in the first line",
+   "file": "_readers/_email.py",
+   "old": "        and _YEAR_RE.search(line) is not None\n",
+   "new": ""
+  },
+  {
+   "label": "deleted messages are read",
+   "file": "_readers/_email.py",
+   "old": "if mailbox and _is_deleted(message):",
+   "new": "if False:"
+  },
+  {
+   "label": "a single message marked as deleted is left out",
+   "file": "_readers/_email.py",
+   "old": "if mailbox and _is_deleted(message):",
+   "new": "if _is_deleted(message):"
+  },
+  {
+   "label": "deleted messages are not counted",
+   "file": "_readers/_email.py",
+   "old": "                    coverage.skip(\"deleted\")\n",
+   "new": ""
+  },
+  {
+   "label": "the mark of Thunderbird is read as decimal",
+   "file": "_readers/_email.py",
+   "old": "message.get(\"X-Mozilla-Status\", \"0\"), 16)",
+   "new": "message.get(\"X-Mozilla-Status\", \"0\"))"
+  },
+  {
+   "label": "any mark of Thunderbird is a deletion",
+   "file": "_readers/_email.py",
+   "old": "\"0\"), 16) & 8",
+   "new": "\"0\"), 16)"
+  },
+  {
+   "label": "the mark of other programs is not read",
+   "file": "_readers/_email.py",
+   "old": "return bool(expunged) or \"D\" in message.get(\"X-Status\", \"\")",
+   "new": "return bool(expunged)"
+  },
+  {
+   "label": "a mark that is no number raises",
+   "file": "_readers/_email.py",
+   "old": "    except ValueError:\n        expunged = 0",
+   "new": "    except KeyError:\n        expunged = 0"
+  },
+  {
+   "label": "damaged text is never in the charset it names",
+   "file": "_readers/_email.py",
+   "old": "        (wider or declared, _mostly_decodes),\n",
+   "new": ""
+  },
+  {
+   "label": "damaged text is never UTF-8",
+   "file": "_readers/_email.py",
+   "old": "        (\"utf-8\", _mostly_decodes),\n",
+   "new": ""
+  },
+  {
+   "label": "a damaged page is never in the charset it names itself",
+   "file": "_readers/_email.py",
+   "old": "        (named, _mostly_decodes),\n",
+   "new": ""
+  },
+  {
+   "label": "one whole letter is enough",
+   "file": "_readers/_email.py",
+   "old": "return beyond_ascii > 2 * text.count(\"\\ufffd\")",
+   "new": "return beyond_ascii > text.count(\"\\ufffd\")"
+  },
+  {
+   "label": "text of ASCII bytes is always UTF-8",
+   "file": "_readers/_email.py",
+   "old": "(None if raw.isascii() else \"utf-8\", _decodes)",
+   "new": "(\"utf-8\", _decodes)"
+  },
+  {
+   "label": "UTF-8 is not looked for before damage",
+   "file": "_readers/_email.py",
+   "old": "        (None if raw.isascii() else \"utf-8\", _decodes),\n",
+   "new": ""
+  },
+  {
+   "label": "damage is judged in the smaller charset",
+   "file": "_readers/_email.py",
+   "old": "(wider or declared, _mostly_decodes)",
+   "new": "(declared, _mostly_decodes)"
+  },
+  {
+   "label": "a byte-order mark counts only for whole text",
+   "file": "_readers/_email.py",
+   "old": "    if bom is not None:\n",
+   "new": "    if bom is not None and _decodes(raw, bom):\n"
+  },
+  {
+   "label": "flowed lines stay broken",
+   "file": "_readers/_email.py",
+   "old": ".lower() == \"flowed\":",
+   "new": ".lower() == \"none\":"
+  },
+  {
+   "label": "the space of a break always stays",
+   "file": "_readers/_email.py",
+   "old": "delsp=str(_param(part, \"delsp\")).lower() == \"yes\"",
+   "new": "delsp=False"
+  },
+  {
+   "label": "lines of other quotes are joined",
+   "file": "_readers/_email.py",
+   "old": "if depth != open_depth or signature:",
+   "new": "if open_depth < 0 or signature:"
+  },
+  {
+   "label": "a signature is joined",
+   "file": "_readers/_email.py",
+   "old": "if depth != open_depth or signature:",
+   "new": "if depth != open_depth:"
+  },
+  {
+   "label": "a line after the signature mark is joined to it",
+   "file": "_readers/_email.py",
+   "old": "flows = content.endswith(\" \") and not signature",
+   "new": "flows = content.endswith(\" \")"
+  },
+  {
+   "label": "the stuffed space stays",
+   "file": "_readers/_email.py",
+   "old": "content = content[1:] if content.startswith(\" \") else content",
+   "new": "content = content"
   }
  ]
 }

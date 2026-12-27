@@ -5,11 +5,12 @@
 - `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.
 - Decided by the maintainer: the subject is the first line of the text, because the default filter drops a reply of one word ("Approved."); attachments are read by default, with a switch.
 - HTML bodies are not read through `_html_chunks`: it takes `p`, `li`, `td` and the like, and a mail whose lines are bare `<div>` elements gives nothing there.
-- A new message in a mailbox needs a time in its `From ` line and a header line after it, not a blank line before it. Mailboxes that do not mark such lines in a body are the reason.
+- A new message in a mailbox needs a time and a year in its `From ` line and a header line after it, not a blank line before it. Mailboxes that do not mark such lines in a body are the reason.
 - Limits: a message whose attachments exceed one keeps its text and the mailbox goes on. All messages together may unpack and yield only what the size of the file allows, else many tiny messages with a small bomb each would cost gigabytes.
 - A charset that mail names while it is written in a larger one of its family (`gb2312` for GBK, `iso-8859-9` for `windows-1254`) is read as the larger one, as the Encoding Standard of the web does; a raw header is read in the charset of the body. Found with messages shaped like those of common programs.
+- Found by the review of another chat (claude-anchor): messages that Thunderbird or another program marked as deleted were read, since they stay in the file until it is compacted; one broken byte garbled a whole text; a sentence with a time could begin a message. A text is now taken for damaged when more letters outside ASCII are whole than broken, in the charset named and then in UTF-8. `format=flowed` lines (RFC 3676) are joined.
 - Found by random damage on Python 3.9: the standard library raises on damaged uuencoded text and on parameters numbered in part. Both are contained.
-- Evidence: 148 new tests and five hostile samples; mutation spec `corpus_email_and_mailbox_reader.json` 74/74. No mail of real people was at hand.
+- Evidence: 179 new tests and five hostile samples; mutation spec `corpus_email_and_mailbox_reader.json` 96/96. No mail of real people was at hand.
 - Found, not changed: nine tenths of the time to read a mailbox goes to the word count of the default filter (`_count_words`, about 1 ms for 1,700 characters), as for every reader; `HTMLReader` gives nothing for a page of bare `<div>` elements.
 
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502

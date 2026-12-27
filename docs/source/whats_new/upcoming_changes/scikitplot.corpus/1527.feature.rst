@@ -6,4 +6,5 @@
   file type (``attachments=False`` leaves them out). A mailbox is read one
   message at a time. A message past a limit is refused, or skipped and
   counted in a mailbox, and an archive bomb in an attachment costs only the
-  attachments of its own message. Blind copies are never kept.
+  attachments of its own message. Blind copies are never kept, and messages
+  of a mailbox that a mail program marked as deleted are left out.

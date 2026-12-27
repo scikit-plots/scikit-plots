@@ -19,11 +19,11 @@ one does (below), else one message.
 
 Where a message begins in a mailbox:
 
-At a line that begins with ``From`` and a space, holds a time (``16:39``),
-and is followed by a header line (``Name: value``). A sentence of a body
-that begins with "From" does not match. One ``>`` is taken off a line that
-begins with ``>From``, ``>>From`` and so on, as programs that write
-mailboxes put one there.
+At a line that begins with ``From`` and a space, holds a time (``16:39``)
+and a year (``2001``), and is followed by a header line (``Name: value``). A
+sentence of a body that begins with "From" does not match. One ``>`` is taken
+off a line that begins with ``>From``, ``>>From`` and so on, as programs that
+write mailboxes put one there.
 
 Which text is the body:
 
@@ -31,6 +31,8 @@ Which text is the body:
   attachments, in their order.
 * Of the versions of one text (``multipart/alternative``): the plain one if
   it is not blank, else the last one that is not blank.
+* Lines that the sending program broke only for display (``format=flowed``)
+  are joined again.
 * HTML is reduced to its visible text here, not by
   :class:`~scikitplot.corpus._readers.HTMLReader`: that reader takes the
   text of paragraphs, lists and tables, and most mail programs write a line
@@ -128,6 +130,7 @@ _HEADER_KEYS = (
 )
 
 _TIME_RE = re.compile(rb"\d\d:\d\d")
+_YEAR_RE = re.compile(rb"\b(?:19|20)\d\d\b")
 #: A header line; ``http://...`` is not one.
 _HEADER_LINE_RE = re.compile(rb">?From |[!-9;-~]+[ \t]*:(?!//)")
 _QUOTED_FROM_RE = re.compile(rb">+From ")
@@ -224,15 +227,36 @@ def _charset(name: str | None) -> str | None:
     return name
 
 
+def _mostly_decodes(raw: bytes, codec: str) -> bool:
+    r"""
+    Return whether *raw* is text in *codec* that was damaged on its way.
+
+    It is when more letters outside ASCII are whole than broken. Text in
+    another charset has hardly a whole one.
+
+    Examples
+    --------
+    >>> _mostly_decodes(b"caf\xc3\xa9 cr\xc3\xa8me \xc3", "utf-8")
+    True
+    >>> _mostly_decodes(b"caf\xe9 cr\xe8me", "utf-8")
+    False
+    """
+    text = raw.decode(codec, "replace")
+    beyond_ascii = len(text) - len(text.encode("ascii", "ignore"))
+    return beyond_ascii > 2 * text.count("\ufffd")
+
+
 def _codec(raw: bytes, declared: str | None = None, *, html: bool = False) -> str:
     r"""
-    Return the codec that decodes the text *raw*.
+    Return the codec for the text *raw*, to decode it with ``"replace"``.
 
     The first of these that decodes all of it: a byte-order mark, the
     *declared* charset, UTF-8, the charset an HTML text names itself,
     ``cp1252``, ``latin-1``. The order is that of
     :func:`~scikitplot.corpus._readers._html.page_codec`; a declared charset
-    of :data:`_WIDER_CHARSETS` gives way to its larger one.
+    of :data:`_WIDER_CHARSETS` gives way to its larger one. The first four
+    also count when the text is damaged (:func:`_mostly_decodes`): a letter
+    cut in two costs that letter, not the whole text.
 
     Examples
     --------
@@ -240,21 +264,28 @@ def _codec(raw: bytes, declared: str | None = None, *, html: bool = False) -> st
     ('cp1254', 'cp1252', 'utf-8')
     """
     bom = _bom_encoding(raw)
-    if bom is not None and _decodes(raw, bom):
+    if bom is not None:
         return bom
     declared = _charset(declared)
-    if declared is not None:
-        wider = _WIDER_CHARSETS.get(codecs.lookup(declared).name)
-        if wider is not None and _decodes(raw, wider):
-            return wider
-        if _decodes(raw, declared):
-            return declared
-    if _decodes(raw, "utf-8"):
-        return "utf-8"
+    wider = _WIDER_CHARSETS.get(codecs.lookup(declared).name) if declared else None
     named = _charset(_declared_charset(raw)) if html else None
-    if named is not None and _decodes(raw, named):
-        return named
-    return "cp1252" if _decodes(raw, "cp1252") else "latin-1"
+    order = (
+        (wider, _decodes),
+        (declared, _decodes),
+        # Bytes that are ASCII alone are UTF-8 too, so they say nothing yet:
+        # Japanese mail can be written in them.
+        (None if raw.isascii() else "utf-8", _decodes),
+        (wider or declared, _mostly_decodes),
+        ("utf-8", _decodes),
+        ("utf-8", _mostly_decodes),
+        (named, _decodes),
+        (named, _mostly_decodes),
+        ("cp1252", _decodes),
+    )
+    for codec, fits in order:
+        if codec is not None and fits(raw, codec):
+            return codec
+    return "latin-1"
 
 
 def _decode_word(encoding: str, text: str) -> bytes | None:
@@ -290,14 +321,15 @@ def _header_text(value: str, charset: str | None = None) -> str:
     def flush() -> None:
         if run:
             raw = b"".join(run)
-            out.append(raw.decode(_codec(raw, run_charset)))
+            out.append(raw.decode(_codec(raw, run_charset), "replace"))
             run.clear()
 
     def plain(text: str) -> None:
         if text:
             raw = text.encode("utf-8", "surrogateescape")
             utf8 = _decodes(raw, "utf-8")
-            out.append(raw.decode("utf-8" if utf8 else _codec(raw, charset)))
+            codec = "utf-8" if utf8 else _codec(raw, charset)
+            out.append(raw.decode(codec, "replace"))
 
     end = 0
     for match in _WORD_RE.finditer(value):
@@ -419,6 +451,40 @@ def _payload(part: Message) -> bytes:
     return raw or b""
 
 
+def _unflow(text: str, *, delsp: bool) -> str:
+    r"""
+    Join the lines of ``format=flowed`` text (RFC 3676) into its paragraphs.
+
+    A line that ends with a space goes on in the next one, if that is quoted
+    as deeply (``>``) and is not the line ``"-- "`` before a signature.
+
+    Parameters
+    ----------
+    text : str
+        The text, its lines ended by ``\n``.
+    delsp : bool
+        Whether that space only marks the break (``delsp=yes``) and goes.
+
+    Examples
+    --------
+    >>> _unflow("a build \ning \n> quoted \n> text\n", delsp=True)
+    'a building\n> quotedtext\n'
+    """
+    pieces: list[str] = []
+    open_depth = -1  # quote depth of a line that goes on; -1: none does
+    for line in text.split("\n"):
+        content = line.lstrip(">")
+        depth = len(line) - len(content)
+        content = content[1:] if content.startswith(" ") else content
+        signature = content == "-- "
+        if depth != open_depth or signature:
+            pieces.append("\n" + ">" * depth + (" " if depth and content else ""))
+        flows = content.endswith(" ") and not signature
+        pieces.append(content[:-1] if flows and delsp else content)
+        open_depth = depth if flows else -1
+    return "".join(pieces)[1:]
+
+
 def _part_text(part: Message) -> str:
     """Return the text of a ``text/plain`` or ``text/html`` part, blank ends taken off."""
     raw = _payload(part)
@@ -426,13 +492,16 @@ def _part_text(part: Message) -> str:
     declared = _param(part, "charset")
     if isinstance(declared, tuple):  # RFC 2231: (charset, language, text)
         declared = declared[2]
-    text = raw.decode(_codec(raw, declared, html=html))
+    text = raw.decode(_codec(raw, declared, html=html), "replace")
     if html:
         parser = _VisibleText()
         parser.feed(text)
         parser.close()
         return parser.text()
-    return text.replace("\r\n", "\n").strip()
+    text = text.replace("\r\n", "\n")
+    if str(_param(part, "format")).lower() == "flowed":
+        text = _unflow(text, delsp=str(_param(part, "delsp")).lower() == "yes")
+    return text.strip()
 
 
 def _file_name(part: Message) -> str:
@@ -449,7 +518,7 @@ def _file_name(part: Message) -> str:
         value = _param(part, param, header)
         if isinstance(value, tuple):  # RFC 2231: (charset, language, text)
             raw = value[2].encode("latin-1", "replace")
-            value = raw.decode(_codec(raw, value[0]))
+            value = raw.decode(_codec(raw, value[0]), "replace")
         elif value:
             value = _header_text(value)
         if value:
@@ -567,8 +636,24 @@ def _begins_message(line: bytes, following: bytes) -> bool:
     return (
         line.startswith(b"From ")
         and _TIME_RE.search(line) is not None
+        and _YEAR_RE.search(line) is not None
         and _HEADER_LINE_RE.match(following) is not None
     )
+
+
+def _is_deleted(message: Message) -> bool:
+    """
+    Return whether a mail program marked this message of a mailbox as deleted.
+
+    The message stays in the file until the program compacts it. Thunderbird
+    sets bit 8 of ``X-Mozilla-Status``, a hexadecimal number; others write
+    ``D`` in ``X-Status``, as :class:`mailbox.mboxMessage` does.
+    """
+    try:
+        expunged = int(message.get("X-Mozilla-Status", "0"), 16) & 8
+    except ValueError:
+        expunged = 0
+    return bool(expunged) or "D" in message.get("X-Status", "")
 
 
 def _split_mailbox(
@@ -691,7 +776,9 @@ class EmailReader(ZipReader):
 
     **What is not read.** Pictures inside an HTML body (``page_parts``
     counts them), encrypted text, and files without a reader or a name,
-    which ``coverage`` counts. A message with neither subject nor text
+    which ``coverage`` counts. So does it count the messages of a mailbox
+    that are marked as deleted (``"deleted"``): mail programs keep them in
+    the file until they compact it. A message with neither subject nor text
     counts as empty.
 
     **Limits.** Each message has an extraction limit of its own, from its
@@ -788,6 +875,9 @@ class EmailReader(ZipReader):
                         ) from exc
                     coverage.skip(exc.reason)
                     self._report(f"message {index} is skipped", exc)
+                    continue
+                if mailbox and _is_deleted(message):
+                    coverage.skip("deleted")
                     continue
                 size, given = len(raw or b""), 0
                 if outermost:

@@ -350,6 +350,84 @@ def test_codecs_that_are_no_charsets_are_not_used(tmp_path, name):
     assert _header_text(f"=?{name}?q?caf=E9_a-b?=") == "caf\u00e9 a-b"
 
 
+_TURKISH = "toplant\u0131 yar\u0131n \u00f6\u011fleden sonra"
+_JAPANESE = "\u3053\u3093\u306b\u3061\u306f\u3001\u5951\u7d04\u66f8\u3067\u3059"
+
+
+@pytest.mark.parametrize(
+    ("ctype", "raw", "whole"),
+    [
+        ("text/plain; charset=utf-8", _TURKISH.encode() + b"\xc5", _TURKISH),
+        ("text/plain", _TURKISH.encode() + b"\xc5", _TURKISH),
+        ("text/html; charset=utf-8", _TURKISH.encode() + b"\xc5", _TURKISH),
+        ("text/plain", b"\xef\xbb\xbf" + _TURKISH.encode() + b"\xc5", _TURKISH),
+        ("text/plain; charset=windows-1254", _TURKISH.encode("cp1254") + b"\x9e", _TURKISH),
+        ("text/plain; charset=gb2312", "\u9555\u57fa\u5148\u751f\u7684".encode("gbk")[:-1], "\u9555\u57fa\u5148\u751f"),
+        ("text/plain; charset=shift_jis", _JAPANESE.encode("shift_jis")[:-1], _JAPANESE[:-1]),
+        # Seven-bit Japanese: all of its bytes are ASCII, or were.
+        ("text/plain; charset=iso-2022-jp", _JAPANESE.encode("iso2022_jp")[:-4], _JAPANESE[:-1]),
+        ("text/html", b"<meta charset=windows-1254>" + _TURKISH.encode("cp1254") + b"\x9e", _TURKISH),
+    ],
+)
+def test_a_damaged_letter_costs_that_letter_alone(tmp_path, ctype, raw, whole):
+    body = _body(tmp_path, f"Content-Type: {ctype}\n\n".encode() + raw)
+    assert body.startswith(whole)
+    assert set(body[len(whole) :]) <= {"\ufffd"}
+
+
+def test_the_charset_named_comes_before_utf_8(tmp_path):
+    """Both can decode these bytes."""
+    head = b"Content-Type: text/plain; charset=windows-1254\n\n"
+    assert _body(tmp_path, head + b"BOTA\xde\x92") == "BOTA\u015e\u2019"
+
+
+def test_damage_in_a_header_and_in_a_name(tmp_path):
+    raw = _TURKISH.encode() + b"\xc5"
+    assert _header_text(raw.decode("ascii", "surrogateescape")) == _TURKISH + "\ufffd"
+    word = base64.b64encode(raw).decode()
+    assert _header_text(f"=?utf-8?b?{word}?=") == _TURKISH + "\ufffd"
+    quoted = "".join(f"%{b:02X}" for b in raw)
+    part = _part(b"x", f"Content-Disposition: attachment; filename*=utf-8''{quoted}.txt")
+    (chunk, *_), _ = _read(tmp_path, _HEAD + _multi("mixed", _PLAIN, part))
+    assert chunk["attachments"] == [_TURKISH + "\ufffd.txt"]
+
+
+def test_a_wrong_label_is_not_taken_for_damage(tmp_path):
+    """Hardly a letter is whole in the charset named, so another one is right."""
+    raw = "d\u00e9j\u00e0 vu, caf\u00e9".encode("cp1252")
+    for name in ("utf-8", "us-ascii"):
+        head = f"Content-Type: text/plain; charset={name}\n\n".encode()
+        assert _body(tmp_path, head + raw) == "d\u00e9j\u00e0 vu, caf\u00e9"
+    # Two of its letters happen to be one in UTF-8, the others are broken there.
+    raw = "BOTA\u015e\u2019\u0131n a\u011f\u0131".encode("cp1254")
+    head = b"Content-Type: text/plain; charset=utf-8\n\n"
+    assert _body(tmp_path, head + raw) == raw.decode("cp1252")
+    chinese = "\u9555\u57fa\u5148\u751f\u7684"
+    head = b"Content-Type: text/plain; charset=gb2312\n\n"
+    assert _body(tmp_path, head + chinese.encode()) == chinese
+
+
+@pytest.mark.parametrize(
+    ("lines", "joined", "delsp"),
+    [
+        ("One long \nline.\nNext", "One long line.\nNext", "One longline.\nNext"),
+        ("build \ning", "build ing", "building"),
+        ("> a \n> b\nc", "> a b\nc", "> ab\nc"),
+        ("> a \n>> b \nc", "> a \n>> b \nc", "> a\n>> b\nc"),  # other depths
+        ("a \n-- \nAna", "a \n-- \nAna", "a\n-- \nAna"),  # a signature
+        (">quoted\n From here", "> quoted\nFrom here", "> quoted\nFrom here"),
+        ("a\n\nb", "a\n\nb", "a\n\nb"),
+    ],
+)
+def test_flowed_text_is_joined(tmp_path, lines, joined, delsp):
+    for params, expected in (("; format=Flowed", joined), ("; format=flowed; delsp=YES", delsp)):
+        head = f"Content-Type: text/plain{params}\n\n"
+        for end in ("\n", "\r\n"):
+            raw = (head + lines).replace("\n", end).encode()
+            assert _body(tmp_path, raw) == expected
+    assert _body(tmp_path, f"Content-Type: text/plain\n\n{lines}".encode()) == lines
+
+
 def test_transfer_encodings_are_decoded_and_what_is_wrong_is_named(tmp_path):
     quoted = b"Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: quoted-printable\n\ncaf=C3=\n=A9"
     assert _body(tmp_path, quoted) == "caf\u00e9"
@@ -524,16 +602,52 @@ def test_lines_that_begin_a_message(tmp_path, line, end):
 @pytest.mark.parametrize(
     "sentence",
     [
-        b"From the start we knew.\nNote: it is late.",  # no time
-        b"From 16:39 we were late.\nWe took a taxi.",  # no header after it
-        b"From 16:39 on, see\nhttp://example.org/late",
-        b"Taken From 16:39 on\nNote: it is late.",  # not at the line's start
+        b"From the start in 2001 we knew.\nNote: it is late.",  # no time
+        b"From 10:00 to 11:00 we meet.\nAgenda: the budget",  # no year
+        b"From 16:39 in 2001 on.\nWe took a taxi.",  # no header after it
+        b"From 16:39 in 2001 on, see\nhttp://example.org/late",
+        b"Taken From 16:39 in 2001\nNote: it is late.",  # not at the line's start
     ],
 )
 def test_sentences_that_do_not_begin_a_message(tmp_path, sentence):
     data = _FROM + _HEAD + b"\n" + sentence + b"\n\n"
     (chunk,), _ = _read(tmp_path, data, "in.mbox")
     assert chunk["text"].endswith(sentence.decode())
+
+
+@pytest.mark.parametrize(
+    ("mark", "deleted"),
+    [
+        (b"X-Mozilla-Status: 0009", True),
+        (b"X-Mozilla-Status: 0008", True),
+        (b"X-Mozilla-Status: 1019", True),
+        (b"X-Mozilla-Status: 0011", False),  # read and in 16: another bit
+        (b"X-Mozilla-Status: 0001", False),
+        (b"X-Mozilla-Status: none", False),
+        (b"X-Mozilla-Status2: 00000008", False),
+        (b"X-Status: AD", True),
+        (b"X-Status: AF", False),
+        (b"Status: RO", False),
+    ],
+)
+def test_deleted_messages_of_a_mailbox_are_left_out(tmp_path, mark, deleted):
+    marked = mark + b"\n" + _HEAD + _multi("mixed", _PLAIN, _file("n.txt", b"Notes."))
+    data = _FROM + marked + b"\n" + _FROM + b"Subject: Kept\n\nb\n"
+    chunks, coverage = _read(tmp_path, data, "in.mbox")
+    assert [c["message_index"] for c in chunks] == ([1] if deleted else [0, 0, 1])
+    assert coverage.skipped == ({"deleted": 1} if deleted else {})
+    assert len(_read(tmp_path, marked)[0]) == 2  # a single file was given on purpose
+
+
+def test_the_standard_library_marks_deleted_messages_so(tmp_path):
+    path = tmp_path / "in.mbox"
+    box = mailbox.mbox(str(path))
+    for flags in ("RO", "ROD"):
+        message = mailbox.mboxMessage(f"Subject: {flags}\n\nb\n")
+        message.set_flags(flags)
+        box.add(message)
+    box.close()
+    assert [c["source_title"] for c in _chunks(path)] == ["RO"]
 
 
 def test_a_quoted_from_line_loses_one_mark(tmp_path):
