@@ -1,0 +1,2 @@
+- An Arabic or Hebrew title, summary, author or publisher is written from right to left, and its full stop stands at the right
+  end: in the heading and the overview of a page, in cards, in **Related Topics**, and in **Bookmarks** and **Collections**.

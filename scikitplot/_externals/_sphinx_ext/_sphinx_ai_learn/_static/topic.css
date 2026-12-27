@@ -78,6 +78,8 @@
 .learn-edit textarea { resize:vertical; min-height:6rem; }
 .learn-message { position:sticky; bottom:.8rem; padding:.7rem; border-radius:8px; background:var(--learn-soft); font-size:.85rem; }
 .learn-message:empty { display:none; }
+/* Sphinx writes this heading and takes no `dir`: the letters of the title say where it starts. */
+.learn-page h1 { unicode-bidi:plaintext; }
 .learn-page h2,.learn-page h3 { scroll-margin-top:6rem; }
 .learn-toc-title { font-size:.9rem; font-weight:700; margin:.7rem 0; }
 .learn-toc ul { padding:0; list-style:none; }

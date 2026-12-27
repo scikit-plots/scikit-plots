@@ -172,6 +172,19 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>library.right-to-left</code> (edge) A bookmark with a title from right to left is set from right to left</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
+
+1. Open the page *topics*
+2. Press the link **شجرة الزيتون**
+3. Press the button **Bookmark**
+4. Open the page *bookmarks*
+5. → `.learn-library-title:dir(rtl)` says `شجرة الزيتون`
+6. → `.learn-library-summary:dir(rtl)` says `شجرة دائمة الخضرة`
+
+</details>
+
 <details><summary><code>library.not-kept</code> (failure) The browser is full: a reading status that was not kept is not shown as chosen</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none

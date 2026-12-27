@@ -272,8 +272,8 @@
     }
     function makeItem(record) {
       const state=getState(record), article=document.createElement('article');article.className='learn-library-item';
-      const title=safeLink(record.title,record.href);title.className='learn-library-title';article.append(title);
-      if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';article.append(summary);}
+      const title=safeLink(record.title,record.href);title.className='learn-library-title';title.dir='auto';article.append(title);
+      if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';summary.dir='auto';article.append(summary);}
       const meta=text('p',[record.kind,...record.domains.map(tag=>'#'+tag)].join(' · '));meta.className='learn-meta';article.append(meta);
       const actions=document.createElement('div');actions.className='learn-actions';
       const label=text('label','Reading '), select=document.createElement('select');select.setAttribute('aria-label','Reading status for '+record.title);

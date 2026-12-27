@@ -158,6 +158,14 @@ def test_a_list_is_called_empty_only_when_it_is(mode, name):
     assert tell(story, library(mode, name, 2))[0] is True
 
 
+@pytest.mark.parametrize(("mode", "name", "mark"), [("bookmarks", "", "bookmark:r1"), ("completed", "Completed", "reading:r1")])
+def test_in_a_list_of_the_reader_the_letters_say_where_a_text_starts(mode, name, mark):
+    """``dir="auto"``: the browser takes the direction of the text and not that of the site."""
+    html = library(mode, name, 1).replace('"summary": ""', '"summary": "S"')
+    story = "return ['title', 'summary'].map(part => document.querySelector(`.learn-library-${part}`).dir);"
+    assert tell(story, html, {KEPT + mark: name or "true"}) == ["auto", "auto"]
+
+
 @pytest.mark.parametrize("html", [collections(), library("bookmarks", "", 2), library("completed", "Completed", 2)])
 def test_without_scripts_nothing_is_counted(html):
     """The page as it is written: what a browser without scripts shows."""

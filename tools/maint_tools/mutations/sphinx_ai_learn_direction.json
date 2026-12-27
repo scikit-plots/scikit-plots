@@ -1,0 +1,126 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "the title of a card: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/card.html",
+   "old": "<h3 dir=\"auto\">",
+   "new": "<h3>"
+  },
+  {
+   "label": "the summary of a card: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/card.html",
+   "old": "<p dir=\"auto\">",
+   "new": "<p>"
+  },
+  {
+   "label": "the title of a card with a picture: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/media-card-start.html",
+   "old": "<h3 dir=\"auto\">",
+   "new": "<h3>"
+  },
+  {
+   "label": "the title above a film: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/inline-media-header.html",
+   "old": "<h4 dir=\"auto\">",
+   "new": "<h4>"
+  },
+  {
+   "label": "a related topic: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/related.html",
+   "old": "<a dir=\"auto\" ",
+   "new": "<a "
+  },
+  {
+   "label": "the publisher beside an original: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/original-source.html",
+   "old": "<bdi>{{ source.publisher|e }}</bdi>",
+   "new": "{{ source.publisher|e }}"
+  },
+  {
+   "label": "the dot between publisher and format",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/original-source.html",
+   "old": "{% if source.format|default('') %} · {% endif %}",
+   "new": " · "
+  },
+  {
+   "label": "the summary of a record: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<p dir=\"auto\">",
+   "new": "<p>"
+  },
+  {
+   "label": "an author: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<bdi>{{ author|e }}</bdi>",
+   "new": "{{ author|e }}"
+  },
+  {
+   "label": "a related record: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<a dir=\"auto\" href=\"{{ item.href|e }}\">",
+   "new": "<a href=\"{{ item.href|e }}\">"
+  },
+  {
+   "label": "a reference: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<a dir=\"auto\" href=\"{{ source.url|e }}\"",
+   "new": "<a href=\"{{ source.url|e }}\""
+  },
+  {
+   "label": "the publisher of a reference: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<bdi>{{ source.publisher|e }}</bdi>",
+   "new": "{{ source.publisher|e }}"
+  },
+  {
+   "label": "the kind joins the title of a related record",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<li><a dir=\"auto\" href=\"{{ item.href|e }}\">",
+   "new": "<li dir=\"auto\"><a href=\"{{ item.href|e }}\">"
+  },
+  {
+   "label": "a title in a list of the reader: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "title.dir='auto';",
+   "new": ""
+  },
+  {
+   "label": "a summary in a list of the reader: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "summary.dir='auto';",
+   "new": ""
+  },
+  {
+   "label": "the heading of a page: its letters do not decide",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ".learn-page h1 { unicode-bidi:plaintext; }",
+   "new": ""
+  },
+  {
+   "label": "the line below a reference falls apart into two items",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "old": "<span class=\"learn-meta\"><span>{{ source.format|default('reference')|e }}{% if source.publisher|default('') %} · <bdi>{{ source.publisher|e }}</bdi>{% endif %}</span></span>",
+   "new": "<span class=\"learn-meta\">{{ source.format|default('reference')|e }}{% if source.publisher|default('') %} · <bdi>{{ source.publisher|e }}</bdi>{% endif %}</span>"
+  },
+  {
+   "label": "the line beside an original falls apart into two items",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/original-source.html",
+   "old": "{{ source.format|default('')|e }}</span></span>",
+   "new": "{{ source.format|default('')|e }}</span>"
+  }
+ ]
+}

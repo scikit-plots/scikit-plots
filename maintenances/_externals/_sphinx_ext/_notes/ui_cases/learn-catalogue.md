@@ -421,7 +421,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.right-to-left-page</code> (edge) The page of a record with a title from right to left</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Press the link **شجرة الزيتون**

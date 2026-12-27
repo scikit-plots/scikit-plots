@@ -1168,3 +1168,76 @@ def test_a_video_is_opened_on_youtube():
     other = page.render(subject={**video, 'media': {}}, **links)
     assert 'youtube' not in other
     assert 'href="https://example.org/"' in other
+
+
+class _OwnDirection(HTMLParser):
+    """The texts of all elements whose direction follows their own letters: ``dir="auto"`` and ``<bdi>``."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.open, self.texts = [], []
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        own = tag == 'bdi' or dict(attrs).get('dir') == 'auto'
+        self.open.append((tag, len(self.texts) if own else None))
+        if own:
+            self.texts.append('')
+
+    def handle_endtag(self, tag):
+        while self.open and self.open.pop()[0] != tag:
+            pass
+
+    def handle_data(self, data):
+        for _, at in self.open:
+            if at is not None:
+                self.texts[at] += data
+
+
+OLIVE = {
+    'id': 'topic-olive', 'kind': 'topic', 'title': 'שמן זית: מה זה?', 'summary': 'שמן (Olea europaea) טוב.', 'domains': ['trees'],
+    'href': 'olive.html', 'url': 'https://example.org/', 'authors': ['דנה', 'Ada'], 'publisher': 'ספריית העץ', 'format': 'PDF',
+}
+LINKS = dict.fromkeys(('bookmarks_href', 'collections_href', 'video_generation_href', 'audio_generation_href', 'document_generation_href', 'whiteboard_generation_href'), '#')
+
+
+@pytest.mark.parametrize(('name', 'given', 'texts'), [
+    ('card', {'item': OLIVE}, ['title', 'summary']),
+    ('media-card-start', {'item': {**OLIVE, 'kind': 'whiteboard'}}, ['title']),
+    ('inline-media-header', {'item': {**OLIVE, 'kind': 'audio'}}, ['title']),
+    ('related', {'learn_related': [OLIVE]}, ['title']),
+    ('original-source', {'source': OLIVE}, ['publisher']),
+    ('overview', {'subject': OLIVE, 'byline': {}, 'sources': [OLIVE], 'related': [OLIVE], **LINKS}, ['summary', 'authors', 'title', 'title', 'publisher']),
+])
+def test_the_letters_of_a_text_say_where_it_starts(name, given, texts):
+    """The site has one language and its records have others. Each text stands alone in its element, so no neighbor decides for it."""
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    expected = [text for key in texts for text in (OLIVE[key] if key == 'authors' else [OLIVE[key]])]
+    # The box for a draft is empty until there is one.
+    assert [text for text in _OwnDirection(env.get_template(f'learn/{name}.html').render(**given)).texts if text.strip()] == expected
+
+
+def test_the_line_below_a_reference_is_one_text():
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    page = env.get_template('learn/overview.html').render(subject=OLIVE, byline={}, sources=[{**OLIVE, 'publisher': 'A & B'}], related=[], **LINKS)
+    assert '<span class="learn-meta"><span>PDF · <bdi>A &amp; B</bdi></span></span>' in page
+
+
+def test_the_heading_of_a_page_starts_where_its_letters_say():
+    """Sphinx writes the heading and takes no ``dir``."""
+    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding='utf-8')
+    assert '\n.learn-page h1 { unicode-bidi:plaintext; }\n' in css
+
+
+@pytest.mark.parametrize(('known', 'line'), [
+    ({'publisher': 'A & B', 'format': 'PDF'}, '<bdi>A &amp; B</bdi> · PDF'),
+    ({'publisher': 'A & B'}, '<bdi>A &amp; B</bdi>'),
+    ({'format': 'PDF'}, 'PDF'),
+])
+def test_the_line_beside_an_original_says_only_what_is_known(known, line):
+    """``.learn-meta`` is a flex row: its words stand in one ``<span>``, or the row puts a gap before and after ``<bdi>``."""
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    page = env.get_template('learn/original-source.html')
+    assert f'<span class="learn-meta"><span>{line}</span></span>' in page.render(source={'url': '#', **known})
+    assert 'learn-meta' not in page.render(source={'url': '#'})
