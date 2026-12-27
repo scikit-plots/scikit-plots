@@ -1,0 +1,359 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/metrics/_retrieval/tests/test___init__.py",
+  "scikitplot/api/metrics/_retrieval/tests/test__shared.py",
+  "scikitplot/api/metrics/_retrieval/tests/test__at_k.py",
+  "scikitplot/api/metrics/_retrieval/tests/test__difference.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "a missing value is not counted as 0",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "table = np.nan_to_num(table, nan=0.0)",
+   "new": "table = np.nan_to_num(table, nan=1.0)"
+  },
+  {
+   "label": "nobody is told about unanswered queries",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    if undefined:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "every cutoff warns on its own",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "zero_division=np.nan if warn else zero_division",
+   "new": "zero_division=zero_division"
+  },
+  {
+   "label": "the warning points into the library",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "            stacklevel=stacklevel,\n",
+   "new": "            stacklevel=1,\n"
+  },
+  {
+   "label": "the grade from which a document counts is ignored",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "                relevance_threshold=relevance_threshold,\n",
+   "new": "                relevance_threshold=1,\n"
+  },
+  {
+   "label": "the gain is ignored",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "                gain=gain,\n",
+   "new": "                gain=\"linear\",\n"
+  },
+  {
+   "label": "the rule for an id that is there twice is ignored",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "                duplicates=duplicates,\n",
+   "new": "                duplicates=\"raise\",\n"
+  },
+  {
+   "label": "an iterator of queries is read",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    _refuse_iterator(run, name)\n",
+   "new": "    pass\n"
+  },
+  {
+   "label": "an iterator as an entry is read",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "            _refuse_iterator(row, f\"An entry of {name}\")",
+   "new": "            pass"
+  },
+  {
+   "label": "the relevance judgments are not checked for iterators",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    _check_readable_twice(y_true, \"y_true\")\n",
+   "new": "    pass\n"
+  },
+  {
+   "label": "the message does not name the system",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "raise type(exc)(f\"y_pred[{system!r}]: {exc}\") from exc",
+   "new": "raise"
+  },
+  {
+   "label": "an unknown option is taken without a word",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    if unknown:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "several axes are taken",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    if axes is not None and not isinstance(axes, mpl.axes.Axes):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "rows and columns of plots are taken",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    if options.get(\"nrows\", 1) != 1 or options.get(\"ncols\", 1) != 1:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the depth counts an id twice",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "max(len(set(row)) for row in _rows(run))",
+   "new": "max(len(list(row)) for row in _rows(run))"
+  },
+  {
+   "label": "the depth is that of the shortest ranking",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "return max(len(set(row))",
+   "new": "return min(len(set(row))"
+  },
+  {
+   "label": "a dollar begins a formula",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "text = str(name).replace(\"$\", r\"\\$\")",
+   "new": "text = str(name)"
+  },
+  {
+   "label": "a name with an underscore is left out of the legend",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "return f\" {text}\" if text.startswith(\"_\") else text",
+   "new": "return text"
+  },
+  {
+   "label": "the colours do not follow the system",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "list(y_pred).index(system) / len(y_pred)",
+   "new": "(len(y_pred) - 1 - list(y_pred).index(system)) / len(y_pred)"
+  },
+  {
+   "label": "a corpus that does not run is reported as it comes",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    except Exception as exc:\n",
+   "new": "    except ZeroDivisionError as exc:\n"
+  },
+  {
+   "label": "only an absent corpus is explained",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "    except Exception as exc:\n",
+   "new": "    except ImportError as exc:\n"
+  },
+  {
+   "label": "true counts as a number",
+   "file": "scikitplot/api/metrics/_retrieval/_shared.py",
+   "old": "if isinstance(value, bool) or not isinstance(value, numbers.Integral)",
+   "new": "if not isinstance(value, numbers.Integral)"
+  },
+  {
+   "label": "the default ends at 9",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "list(range(1, 11))",
+   "new": "list(range(1, 10))"
+  },
+  {
+   "label": "the cutoffs keep the order of the caller",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "    return sorted(cutoffs)\n",
+   "new": "    return cutoffs\n"
+  },
+  {
+   "label": "a cutoff may be there twice",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "if len(set(cutoffs)) != len(cutoffs):",
+   "new": "if False:"
+  },
+  {
+   "label": "a band of 100 percent is taken",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "if not 0 < ci < 1:",
+   "new": "if not 0 < ci <= 1:"
+  },
+  {
+   "label": "the band is one-sided",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "[(1 - ci) / 2, (1 + ci) / 2]",
+   "new": "[1 - ci, ci]"
+  },
+  {
+   "label": "the seed is ignored",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "np.random.default_rng(seed)",
+   "new": "np.random.default_rng(0)"
+  },
+  {
+   "label": "the number of draws is ignored",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "range(0, n_boot, part)",
+   "new": "range(0, 1000, part)"
+  },
+  {
+   "label": "each part begins with the same draws",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "        counts = generator.multinomial(",
+   "new": "        generator = np.random.default_rng(seed)\n        counts = generator.multinomial("
+  },
+  {
+   "label": "one query gets a band",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "if level is not None and counted < 2:",
+   "new": "if False:"
+  },
+  {
+   "label": "a query left out stays in the mean",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "table[~np.isnan(table[:, 0])]",
+   "new": "np.nan_to_num(table)"
+  },
+  {
+   "label": "only unanswered queries make an empty plot",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "    if counted == 0:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a line is solid where there are no more results",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "        if inside < len(cutoffs):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "the dotted part begins one cutoff too late",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "first = max(inside - 1, 0)",
+   "new": "first = inside"
+  },
+  {
+   "label": "the last cutoff with results counts as without",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "_shared.depth(systems[name]), \"right\")",
+   "new": "_shared.depth(systems[name]), \"left\")"
+  },
+  {
+   "label": "the point between solid and dotted has two markers",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "markevery=slice(inside - first, None)",
+   "new": "markevery=slice(0, None)"
+  },
+  {
+   "label": "the legend shows the first value",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "= {means[-1]:.{digits}f}",
+   "new": "= {means[0]:.{digits}f}"
+  },
+  {
+   "label": "every system has the same marker",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "_MARKERS[number % len(_MARKERS)]",
+   "new": "_MARKERS[0]"
+  },
+  {
+   "label": "more systems than markers stop the plot",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "_MARKERS[number % len(_MARKERS)]",
+   "new": "_MARKERS[number]"
+  },
+  {
+   "label": "the scale of the caller is lost",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "if ax.get_xscale() == \"linear\":",
+   "new": "if True:"
+  },
+  {
+   "label": "the dotted line is not explained",
+   "file": "scikitplot/api/metrics/_retrieval/_at_k.py",
+   "old": "    if some_end_early:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the difference is the wrong way round",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "values[system] - values[baseline]",
+   "new": "values[baseline] - values[system]"
+  },
+  {
+   "label": "the bars are sorted from worst to best",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "np.argsort(-difference, kind=\"stable\")",
+   "new": "np.argsort(difference, kind=\"stable\")"
+  },
+  {
+   "label": "a bar has the wrong height",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "np.tile([0, 1, 1, 0], len(places))",
+   "new": "np.tile([0, 1, 0, 0], len(places))"
+  },
+  {
+   "label": "equal queries count as better",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "((system, heights > 0)",
+   "new": "((system, heights >= 0)"
+  },
+  {
+   "label": "the mean is the median",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "mean = difference.mean()",
+   "new": "mean = np.median(difference)"
+  },
+  {
+   "label": "a query that lost nothing is named",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "        if difference[place] < 0\n",
+   "new": "        if difference[place] <= 0\n"
+  },
+  {
+   "label": "the best queries are named",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "np.argsort(difference, kind=\"stable\")[:n_worst]",
+   "new": "np.argsort(-difference, kind=\"stable\")[:n_worst]"
+  },
+  {
+   "label": "the names move when a query is left out",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "[name for name, keep in zip(names, counted) if keep]",
+   "new": "list(names)"
+  },
+  {
+   "label": "a long query is not cut",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "if len(text) <= _LONGEST_NAME:",
+   "new": "if True:"
+  },
+  {
+   "label": "a system can be compared with itself",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "    if system == baseline:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a system that nobody asked for is read",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "{name: systems[name] for name in (system, baseline)}",
+   "new": "systems"
+  },
+  {
+   "label": "the cutoff is ignored",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "k_values=[cutoff]",
+   "new": "k_values=[10]"
+  },
+  {
+   "label": "the edges of the bars move to whole pixels",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "        snap=False,\n",
+   "new": ""
+  },
+  {
+   "label": "the bars of many queries have gaps",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "0.4 if len(heights) <= _WITH_GAPS else 0.5",
+   "new": "0.4"
+  },
+  {
+   "label": "the bars of few queries touch",
+   "file": "scikitplot/api/metrics/_retrieval/_difference.py",
+   "old": "0.4 if len(heights) <= _WITH_GAPS else 0.5",
+   "new": "0.5"
+  }
+ ]
+}

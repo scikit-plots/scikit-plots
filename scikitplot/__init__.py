@@ -251,6 +251,8 @@ _API_EXPORTS: frozenset[str] = frozenset(
         "plot_precision_recall",
         "plot_precision_recall_curve",
         "plot_residuals_distribution",
+        "plot_retrieval_at_k",
+        "plot_retrieval_difference",
         "plot_roc",
         "plot_roc_curve",
         "plot_silhouette",
