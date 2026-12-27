@@ -1,0 +1,173 @@
+{
+  "package": "agent",
+  "with": [],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "scikitplot/agent/tests/test__long_term.py"
+  ],
+  "mutations": [
+    {
+      "label": "a time without a time zone is taken",
+      "file": "_long_term.py",
+      "old": "    if value.tzinfo is None or value.utcoffset() is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a refused id is repeated in the error",
+      "file": "_long_term.py",
+      "old": "64 hexadecimal digits, got {got}\"",
+      "new": "64 hexadecimal digits, got {value!r}\""
+    },
+    {
+      "label": "accents make another word",
+      "file": "_long_term.py",
+      "old": " if unicodedata.category(c)[0] != \"M\")",
+      "new": ")"
+    },
+    {
+      "label": "the id forgets what a record was made from",
+      "file": "_long_term.py",
+      "old": "\"source\", \"happened\", \"made_from\")\n",
+      "new": "\"source\", \"happened\")\n"
+    },
+    {
+      "label": "a record whose content was changed is read",
+      "file": "_long_term.py",
+      "old": "        if record.id != data[\"id\"]:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "forget leaves what was made from a record",
+      "file": "_long_term.py",
+      "old": "            deleted = _with_derived(records, gone)\n",
+      "new": "            deleted = [key for key in records if key in gone]\n"
+    },
+    {
+      "label": "what was made from an expired record is found",
+      "file": "_long_term.py",
+      "old": "        return _with_derived(records, over)\n",
+      "new": "        return [key for key in records if key in over]\n"
+    },
+    {
+      "label": "an expired record is found",
+      "file": "_long_term.py",
+      "old": " or record.id in expired:\n",
+      "new": ":\n"
+    },
+    {
+      "label": "a record is found at the moment it expires",
+      "file": "_long_term.py",
+      "old": "record.expires <= now",
+      "new": "record.expires < now"
+    },
+    {
+      "label": "newer means when it was written",
+      "file": "_long_term.py",
+      "old": "    return (_NEWEST - record.happened, _NEWEST - record.written, record.id)\n",
+      "new": "    return (_NEWEST - record.written, _NEWEST - record.happened, record.id)\n"
+    },
+    {
+      "label": "the hook does not see the source",
+      "file": "_long_term.py",
+      "old": "            source=self._cleaned(source, \"source\"),\n",
+      "new": "            source=source,\n"
+    },
+    {
+      "label": "any answer of the hook is taken",
+      "file": "_long_term.py",
+      "old": "        if not isinstance(cleaned, str):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a clock that was set back makes a record older",
+      "file": "_long_term.py",
+      "old": "            if old is not None and old.written > record.written:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "a full memory takes more",
+      "file": "_long_term.py",
+      "old": "            if old is None and len(records) >= self.max_records:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "an unknown id is passed over in silence",
+      "file": "_long_term.py",
+      "old": "        if missing:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a record without confidence passes a limit",
+      "file": "_long_term.py",
+      "old": "record.confidence is None or record.confidence < min_confidence",
+      "new": "record.confidence is not None\n                and record.confidence < min_confidence"
+    },
+    {
+      "label": "a change disturbs somebody who is reading",
+      "file": "_long_term.py",
+      "old": "            records = dict(self._records)\n            yield records\n",
+      "new": "            records = self._records\n            yield records\n"
+    },
+    {
+      "label": "a reader answers with what it read before",
+      "file": "_long_term.py",
+      "old": "        if raw != last:\n",
+      "new": "        if last is None:\n"
+    },
+    {
+      "label": "a broken file is an empty memory",
+      "file": "_long_term.py",
+      "old": "                raise StateError(f\"{self.path}: {exc}\") from None\n",
+      "new": "                return {}\n"
+    },
+    {
+      "label": "a file of any size is read",
+      "file": "_long_term.py",
+      "old": "        if len(raw) > MAX_FILE_BYTES:\n            raise StateError",
+      "new": "        if False:\n            raise StateError"
+    },
+    {
+      "label": "the file of another user is read",
+      "file": "_long_term.py",
+      "old": "        if data[\"namespace\"] != self.namespace:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a later format is read",
+      "file": "_long_term.py",
+      "old": "        if data[\"schema_version\"] != SCHEMA_VERSION:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a file without the source of a record is read",
+      "file": "_long_term.py",
+      "old": "            if any(source not in records for source in record.made_from):\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "the text of a killed writer stays",
+      "file": "_long_term.py",
+      "old": "            temp.unlink(missing_ok=True)\n            before",
+      "new": "            before"
+    },
+    {
+      "label": "the file is written in place",
+      "file": "_long_term.py",
+      "old": "            os.replace(temp, self.path)\n",
+      "new": "            self.path.write_bytes(raw)\n            temp.unlink()\n"
+    },
+    {
+      "label": "everybody can read the file",
+      "file": "_long_term.py",
+      "old": "0o600",
+      "new": "0o644"
+    },
+    {
+      "label": "writers do not take turns",
+      "file": "_long_term.py",
+      "old": "        while not _try_lock(handle):\n",
+      "new": "        while False:\n"
+    }
+  ]
+}
