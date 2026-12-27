@@ -791,6 +791,12 @@ class GoogleLogFormatter(Formatter):
     * `filename`: The name of the file generating the log entry.
     * `lineno`: The line number where the log entry was generated.
     * `message`: The log message.
+    * `exc_text`: The error and the place where it happened, only for a record
+      with an error, as ``logger.exception(...)`` or ``exc_info=True`` makes it.
+    * `stack_info`: The call stack, only with ``stack_info=True``.
+
+    The text form writes the last two below the message, as
+    :py:class:`~logging.Formatter` does.
 
     See Also
     --------
@@ -885,14 +891,22 @@ class GoogleLogFormatter(Formatter):
             "funcName": f":{record.funcName}] ",
             "message": f"{message}",
         }
+        details = {}
+        if record.exc_info and not record.exc_text:
+            # Kept on the record: a second handler does not make it again.
+            record.exc_text = self.formatException(record.exc_info)
+        if record.exc_text:
+            details["exc_text"] = record.exc_text
+        if record.stack_info:
+            details["stack_info"] = self.formatStack(record.stack_info)
         try:
             if self.backend == "pprint":
                 # Pretty printing format
-                return pprint.pformat(payload)
+                return pprint.pformat({**payload, **details})
             if self.backend == "json":
                 # Format JSON with custom options
                 return json.dumps(
-                    payload,
+                    {**payload, **details},
                     indent=1,  # Pretty-print with 1 space
                     sort_keys=False,  # Do not sort keys
                     separators=(",", ": "),  # Maintain default spacing
@@ -901,7 +915,10 @@ class GoogleLogFormatter(Formatter):
         except Exception:  # noqa: BLE001
             pass
         # Fallback to a literal string format
-        return "".join(payload.values())
+        text = "".join(payload.values())
+        for detail in details.values():
+            text += detail if text.endswith("\n") else f"\n{detail}"
+        return text
 
 
 _FORMATTER_NAMES = frozenset({"BASIC_FORMAT", "CUSTOM_FORMAT", "GOOGLE_FORMAT"})

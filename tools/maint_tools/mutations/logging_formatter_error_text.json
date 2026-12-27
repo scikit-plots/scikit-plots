@@ -1,0 +1,74 @@
+{
+  "package": "logging",
+  "test_paths": [
+    "tests/test__logging.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "TestGoogleLogFormatter"
+  ],
+  "mutations": [
+    {
+      "label": "the text of the error is made for every handler",
+      "file": "_logging.py",
+      "old": "        if record.exc_info and not record.exc_text:\n",
+      "new": "        if record.exc_info:\n"
+    },
+    {
+      "label": "the error is not written",
+      "file": "_logging.py",
+      "old": "            details[\"exc_text\"] = record.exc_text\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "the call stack is not written",
+      "file": "_logging.py",
+      "old": "            details[\"stack_info\"] = self.formatStack(record.stack_info)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "a record without an error gets an empty field",
+      "file": "_logging.py",
+      "old": "        if record.exc_text:\n            details[\"exc_text\"]",
+      "new": "        if True:\n            details[\"exc_text\"]"
+    },
+    {
+      "label": "a record without a call stack gets an empty field",
+      "file": "_logging.py",
+      "old": "        if record.stack_info:\n            details[\"stack_info\"] = self.formatStack(record.stack_info)",
+      "new": "        if True:\n            details[\"stack_info\"] = record.stack_info or \"\""
+    },
+    {
+      "label": "the pprint form drops the error",
+      "file": "_logging.py",
+      "old": "pprint.pformat({**payload, **details})",
+      "new": "pprint.pformat(payload)"
+    },
+    {
+      "label": "the json form drops the error",
+      "file": "_logging.py",
+      "old": "                    {**payload, **details},\n",
+      "new": "                    payload,\n"
+    },
+    {
+      "label": "the text form drops the error",
+      "file": "_logging.py",
+      "old": "        for detail in details.values():\n",
+      "new": "        for detail in ():\n"
+    },
+    {
+      "label": "the error stands on the line of the message",
+      "file": "_logging.py",
+      "old": "text += detail if text.endswith(\"\\n\") else f\"\\n{detail}\"",
+      "new": "text += detail"
+    },
+    {
+      "label": "a message that ends with a new line gets an empty line",
+      "file": "_logging.py",
+      "old": "text += detail if text.endswith(\"\\n\") else f\"\\n{detail}\"",
+      "new": "text += f\"\\n{detail}\""
+    }
+  ]
+}

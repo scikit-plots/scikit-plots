@@ -48,6 +48,7 @@ from array import array
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from ._archive import Held, open_source
 from ._index import (
     _DEFINITIONS,
     PRODUCER,
@@ -436,7 +437,7 @@ class _Discovery:
 
 
 def _statement_chunks(
-    index: LeanIndex, path: Path, file_id: int
+    index: LeanIndex, path: Path | Held, file_id: int
 ) -> Iterable[dict[str, Any]]:
     """Yield the file's chunks with proofs left out, as the index reads the file."""
     splitter = _Splitter(
@@ -452,7 +453,7 @@ def _statement_chunks(
         max_scope_depth=index._max_depth,
         flag_tokens={},
     )
-    with open(path, encoding="utf-8", errors="replace", newline=None) as stream:
+    with open_source(path) as stream:
         for number, read in enumerate(stream, start=1):
             line = read[:-1] if read.endswith("\n") else read
             if number == 1 and line.startswith("﻿"):

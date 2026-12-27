@@ -562,7 +562,9 @@ extensions = [
 ```
 
 Keep the complete extension directory together, including `_static/`, proxy
-packages, and any files used by the deployment mode you enable.
+packages, and any files used by the deployment mode you enable. With the whole
+`_sphinx_ext/` of scikit-plots, the build also warns about a misspelled or removed
+setting; a copy of this directory alone does not.
 
 The original `sphinx-ai-assistant` project is credited in the source headers, but
 this adapted copy contains additional scikit-plots security, privacy, proxy,

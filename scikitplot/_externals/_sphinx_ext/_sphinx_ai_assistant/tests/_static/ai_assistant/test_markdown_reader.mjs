@@ -12,7 +12,8 @@ const fences = js.slice(js.indexOf('    var _MD_FENCE_RE'), js.indexOf('\n', js.
 vm.runInContext(fences + ['_escapeHtml', '_parseCodeFenceInfo', '_mdPlain', '_unescapeHtml', '_isOwnPage', '_wholeAddress', '_mdToHtml'].map(take).join('\n'), context);
 const md = context._mdToHtml;
 // Without our classes and what only the page needs: the form the specification uses.
-const plain = (text) => md(text).replace(/ class="[^"]*"| scope="col"| data-lang="[^"]*"| target="_blank" rel="noopener noreferrer"/g, '')
+// The direction has a test of its own, test_text_direction.mjs.
+const plain = (text) => md(text).replace(/ class="[^"]*"| dir="(?:auto|ltr)"| scope="col"| data-lang="[^"]*"| target="_blank" rel="noopener noreferrer"/g, '')
   .replace(/<div role="region"[^>]*>|<\/div>|<span>[^<]*<\/span>/g, '').replace(/ aria-label="[^"]*"/g, '').replace(/\n(?=<(?!\/code)|$)/g, '').replace(/>\n/g, '>');
 const is = (name, text, want) => { const got = plain(text); t(name, got === want, got); };
 
@@ -62,7 +63,7 @@ is('escaped signs (308)', '\\*not em\\* snake\\_case \\# \\`x\\` \\<b>', '<p>*no
 is('links', '[a **b**](https://x.y/a_b_(c)?d=1&e=2 "title") [c](//d) [e](javascript:f)', '<p><a href="https://x.y/a_b_(c)?d=1&amp;e=2">a <strong>b</strong></a> c e</p>');
 is('an image is a link', '![alt](https://x.y/a.png)', '<p><a href="https://x.y/a.png">alt</a></p>');
 is('bare addresses (628, 629)', 'See https://x.y/a_b_c. (https://x.y/q(a)) **https://x.y/z** <https://x.y> "https://x.y"', '<p>See <a href="https://x.y/a_b_c">https://x.y/a_b_c</a>. (<a href="https://x.y/q(a)">https://x.y/q(a)</a>) <strong><a href="https://x.y/z">https://x.y/z</a></strong> &lt;<a href="https://x.y">https://x.y</a>&gt; &quot;<a href="https://x.y">https://x.y</a>&quot;</p>');
-t('formulas stay as they are', /<span class="ai-md-math ai-md-math--inline">\\\(a_1 \* b_1 \* c\\\)<\/span>/.test(md('x \\(a_1 * b_1 * c\\) y')) && /--display">\\\[/.test(md('\\[\nx\n\\]')));
+t('formulas stay as they are', /<span class="ai-md-math ai-md-math--inline" dir="ltr">\\\(a_1 \* b_1 \* c\\\)<\/span>/.test(md('x \\(a_1 * b_1 * c\\) y')) && /--display" dir="ltr">\\\[/.test(md('\\[\nx\n\\]')));
 
 t('no empty line between two blocks', !md('# a\n\nb\n\n- c\n  - d\n\n> e\n\n|f|\n|-|\n|g|').includes('\n'));
 
@@ -77,7 +78,7 @@ for (let i = 1; i <= long.length; i++) { const html = md(long.slice(0, i)); if (
 t('every beginning of an answer can be shown', broken === 0, broken);
 
 // Nothing of the text becomes a tag or an attribute.
-const allowed = /^<\/?(?:p|br|hr|h[1-6]|ul|ol|li|blockquote|pre|code|span|a|em|strong|del|div|table|thead|tbody|tr|th|td|input)(?: (?:class|start|href|target|rel|type|aria-label|role|tabindex|scope|data-lang|data-open|data-artifact-path)="[^"<>]*"| disabled| checked)*>$/;
+const allowed = /^<\/?(?:p|br|hr|h[1-6]|ul|ol|li|blockquote|pre|code|span|a|em|strong|del|div|table|thead|tbody|tr|th|td|input)(?: (?:class|start|href|target|rel|type|aria-label|role|tabindex|scope|data-lang|data-open|data-artifact-path)="[^"<>]*"| dir="(?:auto|ltr)"| disabled| checked)*>$/;
 const bits = ['<img src=x onerror=a>', '"', "'", '`', '``', '```', '~~~', '\n', '\n\n', '*', '**', '_', '~~', '[', ']', '(', ')', '](', 'https://x.y/', 'javascript:', '/b.html', '../', '#options', '|', '|-|-|', '- ', '1. ', '> ', '# ', '\\', '\\(', '\\)', '\\[', '\\]', '\x00', '\x00P0\x00', '\x00E60\x00', '&', '&lt;', '<br>', ' ', 'a', '    ', '[x] ', 'file="a.py" ', '!'];
 let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
 let bad = null;

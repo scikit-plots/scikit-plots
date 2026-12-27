@@ -2590,6 +2590,12 @@
     //   http(s) or it is text. A null byte marks what is put back at the end; it
     //   is taken out of the input, so no text can name a piece.
     //
+    // The browser takes the direction of a text from its first letter: dir="auto".
+    // Each outermost block asks for it, and what is in a list, a quote or a table
+    // goes with it: the browser passes over parts that have a `dir` of their own,
+    // so a list whose items all had one would find no letter. Code, formulas and
+    // addresses run from left to right everywhere.
+    //
     // An answer that is being written is rendered piece by piece, see
     // _growingAnswer(). It stays linear: no rule scans the rest of the text once
     // per match, and nesting is limited.
@@ -2617,7 +2623,7 @@
             var lang = _escapeHtml(parsed.lang || '');
             // A file that is still being written is not offered as a file.
             var path = open ? '' : _escapeHtml(parsed.path || '');
-            pieces.push('<pre class="ai-md-pre"' + (open ? ' data-open="true"' : '') + (lang ? ' data-lang="' + lang + '"' : '') +
+            pieces.push('<pre class="ai-md-pre" dir="ltr"' + (open ? ' data-open="true"' : '') + (lang ? ' data-lang="' + lang + '"' : '') +
                 (path ? ' data-artifact-path="' + path + '"' : '') + '>' +
                 '<span class="ai-md-code-lang">' + (lang || 'text') + '</span>' +
                 '<code>' + _escapeHtml(code) + '</code></pre>');
@@ -2685,7 +2691,7 @@
                 var raw = s.slice(a, b + 2);
                 if (!/\x00[BP]/.test(raw)) {
                     raw = raw.replace(/\x00C(\d+)\x00/g, function (_, n) { return '`' + codes[+n] + '`'; });
-                    raw = keep('<span class="ai-md-math ai-md-math--' + kind + '">' + _escapeHtml(raw) + '</span>');
+                    raw = keep('<span class="ai-md-math ai-md-math--' + kind + '" dir="ltr">' + _escapeHtml(raw) + '</span>');
                 }
                 out += s.slice(at, a) + raw;
                 at = b + 2;
@@ -2701,14 +2707,14 @@
 
         // ── 2. Inside a line ───────────────────────────────────────────────
 
-        function link(url, label) {
+        function link(url, label, dir) {
             // `url` is escaped; put back "\_" and the like.
             url = url.replace(/\x00E(\d+)\x00/g, function (_, n) { return unescaped(n); });
             var address = _wholeAddress(_unescapeHtml(url), page);
             if (!address) return label;
             // A page of this site opens in this tab, like every other link of it.
             var here = !saved && _isOwnPage(address);
-            return keep('<a href="' + _escapeHtml(address) + '"' + (here ? '>' : ' target="_blank" rel="noopener noreferrer">')) + label + '</a>';
+            return keep('<a href="' + _escapeHtml(address) + '"' + (dir || '') + (here ? '>' : ' target="_blank" rel="noopener noreferrer">')) + label + '</a>';
         }
 
         function bare(url) {
@@ -2722,7 +2728,7 @@
             }
             var address = url.slice(0, end);
             if (!/^https?:\/\/./i.test(address)) return url;
-            return link(address, keep(address)) + url.slice(end);
+            return link(address, keep(address), ' dir="ltr"') + url.slice(end);
         }
 
         var SPACE = /[\s\u00a0]/;
@@ -2863,14 +2869,14 @@
         }
 
         function blocks(lines, depth, tight) {
-            var out = [], para = [], i = 0;
+            var out = [], para = [], i = 0, dir = depth ? '' : ' dir="auto"';
             function flush() {
                 if (!para.length) return;
                 // A fence that starts inside a line stands on its own.
                 para.join('\n').split(/\x00B(\d+)\x00/).forEach(function (part, n) {
                     if (n % 2) { out.push(pieces[+part]); return; }
                     part = part.trim();
-                    if (part) out.push(tight ? inline(part) : '<p class="ai-md-p">' + inline(part) + '</p>');
+                    if (part) out.push(tight ? inline(part) : '<p class="ai-md-p"' + dir + '>' + inline(part) + '</p>');
                 });
                 para = [];
             }
@@ -2885,7 +2891,7 @@
                     var title = h[2].trim(), end = title.length;
                     while (end && title.charAt(end - 1) === '#') end--;
                     if (end < title.length && (!end || /[ \t]/.test(title.charAt(end - 1)))) title = title.slice(0, end).trim();
-                    out.push('<h' + h[1].length + ' class="ai-md-h">' + inline(title) + '</h' + h[1].length + '>');
+                    out.push('<h' + h[1].length + ' class="ai-md-h"' + dir + '>' + inline(title) + '</h' + h[1].length + '>');
                     i++;
                     continue;
                 }
@@ -2893,7 +2899,7 @@
                     flush();
                     var quoted = [];
                     for (; i < lines.length && /^ {0,3}>/.test(lines[i]); i++) quoted.push(lines[i].replace(/^ {0,3}> ?/, ''));
-                    out.push('<blockquote class="ai-md-quote">' + blocks(quoted, depth + 1) + '</blockquote>');
+                    out.push('<blockquote class="ai-md-quote"' + dir + '>' + blocks(quoted, depth + 1) + '</blockquote>');
                     continue;
                 }
                 if ((cols = columns(line, lines[i + 1]))) {
@@ -2901,7 +2907,7 @@
                     var html = '<thead>' + row(line, 'th', cols) + '</thead>', body = '';
                     for (i += 2; i < lines.length && lines[i].trim() && !starts(lines[i]); i++) body += row(lines[i], 'td', cols);
                     // Wider than the panel: it scrolls, also with the keyboard.
-                    out.push('<div class="ai-md-table-wrap" role="region" aria-label="Table" tabindex="0"><table class="ai-md-table">' +
+                    out.push('<div class="ai-md-table-wrap"' + dir + ' role="region" aria-label="Table" tabindex="0"><table class="ai-md-table">' +
                         html + (body ? '<tbody>' + body + '</tbody>' : '') + '</table></div>');
                     continue;
                 }
@@ -2930,7 +2936,7 @@
                     blank = false;
                 }
                 var tagName = first.ordered ? 'ol' : 'ul';
-                out.push('<' + tagName + ' class="ai-md-' + tagName + '"' +
+                out.push('<' + tagName + ' class="ai-md-' + tagName + '"' + dir +
                     (first.ordered && first.start !== 1 ? ' start="' + first.start + '"' : '') + '>' +
                     items.map(function (it) { return item(it, loose, depth); }).join('') + '</' + tagName + '>');
             }
@@ -2943,7 +2949,7 @@
 
         return blocks(src.split('\n'), 0).replace(/\x00([PBCE])(\d+)\x00/g, function (_, kind, n) {
             if (kind === 'E') return unescaped(n);
-            return kind === 'C' ? '<code class="ai-md-inline-code">' + _escapeHtml(codes[+n]) + '</code>' : pieces[+n];
+            return kind === 'C' ? '<code class="ai-md-inline-code" dir="ltr">' + _escapeHtml(codes[+n]) + '</code>' : pieces[+n];
         });
     }
 
@@ -9038,8 +9044,11 @@
         if (seen) container.scrollIntoView({ block: 'nearest' });
     }
 
+    /** Take the rating of an answer away here, too. Its comment stays in the form, not sent. */
     function _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText) {
+        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';
         delete _feedbackStore[answerIndex];
+        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted
         _feedbackGivenSet.delete(answerIndex);
         _saveFeedbackState();
         _syncFeedbackRatingControls(answerIndex);
@@ -9402,6 +9411,7 @@
 
         var ta = document.createElement('textarea');
         ta.className = 'ai-assistant-panel-feedback-text';
+        ta.dir = 'auto';
         ta.placeholder = (typeof cfg.panelFeedbackPlaceholder === 'string' &&
             cfg.panelFeedbackPlaceholder) ||
             'Optional: tell us more (what worked, what didn\u2019t)\u2026';
@@ -13484,12 +13494,17 @@
                 // A malformed/unsupported archive may still be useful as an opaque
                 // raw resource. Failed local inspection never grants extraction
                 // authority; provider routing remains a separate explicit decision.
-                await _stageComposerFiles([{
+                // It is in the question already when it was opened from there, and
+                // must not be sent twice. A full question takes no more and says so.
+                var isInQuestion = function () { return _composerAttachments.some(function (item) { return item.file === file; }); };
+                if (!isInQuestion()) await _stageComposerFiles([{
                     file: file,
                     relativePath: _attachmentSafeName(file && file.name || 'archive.zip'),
                     sourceKind: 'zip-invalid'
                 }], expectedGeneration);
-                showProblem('ZIP browsing was blocked (' + String(err && err.message || 'invalid archive') + '). The original archive remains staged as an opaque resource.');
+                if (isInQuestion()) showProblem('This ZIP cannot be opened here. It stays in your question as it is.');
+                // The code is for whoever looks for the fault, not for the reader.
+                if (typeof console !== 'undefined' && console.warn) console.warn('[ai-assistant] ZIP not opened: ' + String(err && err.message || err));
             }
         }).catch(function () {
             if (expectedGeneration === _attachmentStageGeneration) showProblem('The ZIP inventory could not be prepared locally.');
@@ -17323,7 +17338,7 @@
      * Feedback submitted this session, keyed by answer index (0-based).
      *
      * Written by _buildFeedbackBlock submit handler when the user rates an answer.
-     * Read by export functions (JSON/HTML) and by _shareAnswer to enrich payloads.
+     * Read by export functions (JSON/HTML).
      *
      * It belongs to the open chat, as _feedbackGivenSet does.
      *
@@ -19073,7 +19088,7 @@
                 turnsHtml +=
                     '<article class="msg msg--user">' +
                         _resourceManifestHtml(r.resources) +
-                        '<div class="msg__bubble">' + _escapeHtml(String(r.text || '')) + '</div>' +
+                        '<div class="msg__bubble" dir="auto">' + _escapeHtml(String(r.text || '')) + '</div>' +
                         (tsUser ? '<footer class="msg__meta"><time>' + _escapeHtml(tsUser) + '</time></footer>' : '') +
                     '</article>';
                 continue;
@@ -19106,7 +19121,7 @@
                     '<span class="badge badge--rating badge--' + _escapeHtml(r.feedback_rating_label || 'rating') + '">' +
                         ratingInfo.emoji + ' ' + _escapeHtml(ratingText) +
                         (r.feedback_message
-                            ? ' — “' + _escapeHtml(String(r.feedback_message).slice(0, 120)) + '”'
+                            ? ' — “<bdi>' + _escapeHtml(String(r.feedback_message).slice(0, 120)) + '</bdi>”'
                             : '') +
                     '</span>';
             }
@@ -19456,7 +19471,7 @@
 '.chat-meta-url:hover{text-decoration:underline}\n' +
 '.messages{display:flex;flex-direction:column;gap:1.25rem}\n' +
 '.msg--user{align-self:flex-end;max-width:82%;display:flex;flex-direction:column;align-items:flex-end}\n' +
-'.msg--user .msg__bubble{background:var(--user-bg);color:var(--user-tx);border-radius:var(--r) var(--r) .25rem var(--r);padding:.75rem 1rem;white-space:pre-wrap;word-break:break-word;font-size:.9375rem}\n' +
+'.msg--user .msg__bubble{background:var(--user-bg);color:var(--user-tx);border-radius:var(--r) var(--r) .25rem var(--r);padding:.75rem 1rem;white-space:pre-wrap;unicode-bidi:plaintext;word-break:break-word;font-size:.9375rem}\n' +
 '.msg--user .msg__meta{margin-top:.25rem;font-size:.75rem;color:var(--tx3)}\n' +
 '.msg__resources{width:100%;max-width:100%;margin:0 0 .45rem;text-align:left}\n' +
 '.resource-summary{font-size:.72rem;color:var(--tx2);margin:0 0 .3rem;padding:0 .15rem}\n' +
@@ -19482,7 +19497,7 @@
 'h1,h2,h3,h4,h5,h6{margin:.85rem 0 .4rem;font-weight:600;line-height:1.3}\n' +
 'h1{font-size:1.25rem}h2{font-size:1.1rem}h3{font-size:1rem}h4{font-size:.92rem}h5,h6{font-size:.85rem;color:var(--tx2)}\n' +
 'p{margin:.4rem 0}\n' +
-'ul,ol{margin:.4rem 0 .4rem 1.4rem;padding:0}\n' +
+'ul,ol{margin:.4rem 0;margin-inline-start:1.4rem;padding:0}\n' +
 'li{margin:.15rem 0}\n' +
 'pre.ai-md-pre{background:var(--code-bg);color:var(--code-tx);border-radius:var(--rs);padding:.75rem 1rem;overflow-x:auto;margin:.6rem 0;font-size:.8125rem;font-family:ui-monospace,"SF Mono","Fira Code","Cascadia Code",Consolas,monospace;border:1px solid var(--border)}\n' +
 // .ai-md-code-lang MUST be display:block — the source HTML (from _mdToHtml)
@@ -19494,13 +19509,13 @@
 'code{font-family:ui-monospace,"SF Mono","Fira Code",Consolas,monospace;font-size:.875em;background:var(--code-bg);padding:.1em .35em;border-radius:.25rem}\n' +
 'pre code{background:none;padding:0;font-size:inherit}\n' +
 'table{border-collapse:collapse;width:100%;margin:.6rem 0;font-size:.875rem}\n' +
-'th{background:var(--code-bg);font-weight:600;text-align:left;padding:.5rem .75rem;border:1px solid var(--border)}\n' +
+'th{background:var(--code-bg);font-weight:600;text-align:start;padding:.5rem .75rem;border:1px solid var(--border)}\n' +
 'td{padding:.4rem .75rem;border:1px solid var(--border)}\n' +
 'tr:nth-child(even) td{background:var(--code-bg)}\n' +
 'strong{font-weight:600}\n' +
 'em{font-style:italic}\n' +
-'.ai-md-table-wrap{overflow-x:auto}.ai-md-cell--center{text-align:center}.ai-md-cell--end{text-align:right}.ai-md-task{list-style:none}\n' +
-'blockquote{border-left:3px solid var(--border);margin:.6rem 0;padding:.3rem .75rem;color:var(--tx2)}\n' +
+'.ai-md-table-wrap{overflow-x:auto}.ai-md-cell--center{text-align:center}.ai-md-cell--end{text-align:end}.ai-md-task{list-style:none}\n' +
+'blockquote{border-inline-start:3px solid var(--border);margin:.6rem 0;padding:.3rem .75rem;color:var(--tx2)}\n' +
 'a{color:var(--model-tx);text-decoration:none}a:hover{text-decoration:underline}\n' +
 '.chat-footer{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--border);font-size:.8rem;color:var(--tx3);display:flex;flex-direction:column;gap:.4rem}\n' +
 '.chat-footer a{color:var(--tx3)}\n' +
@@ -20197,6 +20212,7 @@
 
                 wrap = document.createElement('div');
                 wrap.className = 'ai-md-pre-wrap';
+                wrap.dir = 'ltr';
                 parent.insertBefore(wrap, pre);
                 wrap.appendChild(pre);
 
@@ -20256,6 +20272,7 @@
                 if (!stepEl) {
                     stepEl = document.createElement('span');
                     stepEl.className = 'ai-md-code-step';
+                    stepEl.dir = 'ltr';
                     wrap.parentNode.insertBefore(stepEl, wrap);
                 }
                 stepEl.textContent = 'Block ' + (i + 1) + ' of ' + total;
@@ -20314,6 +20331,7 @@
             summary.appendChild(chevron);
             var titleSpan = document.createElement('span');
             titleSpan.className = 'ai-md-section-title';
+            titleSpan.dir = 'auto';
             titleSpan.textContent = h.textContent;
             summary.appendChild(titleSpan);
 
@@ -20353,18 +20371,15 @@
     }
 
     /**
-     * Share a single Q&A pair with model and rating context.
+     * Share a single Q&A pair: the question, the answer and the address of the page.
      *
      * Share payload (text format):
      *
      * .. code-block:: text
      *
      *     Q: <question>
-     *     Model: <model-name> · <provider>
      *
      *     A: <answer>
-     *
-     *     Rating: <emoji> <label> — "<message>"   (if submitted)
      *
      *     — AI Assistant · https://docs.example.com/page
      *
@@ -20383,62 +20398,27 @@
      *     Assistant bubble element; used to read data-raw markdown.
      * btn : HTMLElement | null
      *     Share button element; label is briefly changed for visual confirmation.
-     * answerIndex : number, optional
-     *     0-based index of this answer in _feedbackStore.  Passed from callers
-     *     that have already computed it (see _renderBubble and streaming path).
      *
      * Notes
      * -----
      * User: On mobile the native share sheet appears.  On desktop without Web
      *   Share API the payload is placed on the clipboard — paste to share.
+     *   A rating and its comment stay private: nothing of them goes along.
      *
      * Developer: AbortError from navigator.share is silent, the reader cancelled.
      *   NotAllowedError is the browser that refused: the payload is copied instead.
      */
-    function _shareAnswer(answerText, questionText, bubbleEl, btn, answerIndex) {
+    function _shareAnswer(answerText, questionText, bubbleEl, btn) {
         var raw    = _bubbleRawText(bubbleEl, answerText);
         var cfg    = _cfg();
         var aiName = cfg.panelTitle || 'AI Assistant';
         var pageUrl = _sanitizePage(_pageUrl());
 
-        // ── Resolve model attribution from transcript ─────────────────────────
-        var modelLine = '';
-        if (typeof answerIndex === 'number' && answerIndex >= 0) {
-            // Walk transcript to find the nth assistant entry
-            var ai = 0;
-            for (var t = 0; t < _transcript.length; t++) {
-                if (_transcript[t].role === 'assistant' || _transcript[t].role === 'error') {
-                    if (ai === answerIndex) {
-                        var mdl = _transcript[t].model;
-                        if (mdl) {
-                            modelLine = '\nModel: ' +
-                                (mdl.model || mdl.id) + ' \u00b7 ' + mdl.provider;
-                        }
-                        break;
-                    }
-                    ai++;
-                }
-            }
-        }
-
-        // ── Resolve rating from feedback store ────────────────────────────────
-        var ratingLine = '';
-        if (typeof answerIndex === 'number') {
-            var fb = _feedbackStore[answerIndex];
-            if (fb) {
-                var rdisp = _ratingDisplay(fb.ratingLabel, fb.ratingValue);
-                // ratingTitle ("Helpful", "Mostly yes") is the human-readable
-                // form; ratingLabel is the snake_case slug used for CSS/training.
-                ratingLine = '\n\nRating: ' + rdisp.emoji + ' ' + (fb.ratingTitle || fb.ratingLabel);
-                if (fb.message) { ratingLine += ' \u2014 \u201c' + fb.message + '\u201d'; }
-            }
-        }
-
         // ── Compose payload ───────────────────────────────────────────────────
         var questionPart = questionText
-            ? 'Q: ' + questionText + modelLine + '\n\nA: '
+            ? 'Q: ' + questionText + '\n\nA: '
             : '';
-        var payload = questionPart + raw + ratingLine;
+        var payload = questionPart + raw;
         // Not the place of a file on this computer.
         if (/^https?:/i.test(pageUrl)) { payload += '\n\n\u2014 ' + aiName + ' \u00b7 ' + pageUrl; }
 
@@ -20846,7 +20826,7 @@
      *
      * To ask again stands at the question, with its versions and *Edit*.
      *
-     * @param {{text: string, asked: ?object, bubble: HTMLElement, answerIndex: number}} answer
+     * @param {{text: string, asked: ?object, bubble: HTMLElement}} answer
      *     `asked` is the question in the transcript, or null.
      * @returns {HTMLElement}  The button, and its menu while it is open.
      */
@@ -20894,7 +20874,7 @@
             var share = _answerMenuEntry(ICONS.shareAns, 'Share', 'Share this answer');
             share.title = 'Share Q & A \u2014 send question + answer to another app or clipboard';
             share.addEventListener('click', function () {
-                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share, answer.answerIndex);
+                _shareAnswer(answer.text, answer.asked ? _questionWithoutFiles(answer.asked) : null, answer.bubble, share);
             });
             menu.appendChild(share);
             _addBookmark(menu, answer.text, answer.asked ? answer.asked.text : '');
@@ -35891,6 +35871,7 @@
         noteCounter.textContent = '0 / ' + _CONTRIBUTION_NOTE_MAX_CHARS;
         noteHead.appendChild(noteLabel); noteHead.appendChild(noteOptional); noteHead.appendChild(noteCounter);
         var noteInput = document.createElement('textarea');
+        noteInput.dir = 'auto';
         noteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;
         noteInput.rows = 2;
         noteInput.placeholder = 'Optional context for dataset reviewers…';
@@ -36407,6 +36388,7 @@
             var feedbackNoteCounter = document.createElement('span');
             feedbackNoteCounter.className = 'ai-assistant-panel-contribution-note-count';
             var feedbackNoteInput = document.createElement('textarea');
+            feedbackNoteInput.dir = 'auto';
             feedbackNoteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;
             feedbackNoteInput.rows = 2;
             feedbackNoteInput.placeholder = entry
@@ -37693,7 +37675,9 @@
         part.setAttribute('aria-label', 'Earlier chats');
         part.appendChild(_chatPart('p', '', 'Go on with'));
         heads.slice(0, 3).forEach(function (head) {
-            part.appendChild(_chatButton('chip', head.title, function () { _goOnWith(head.id); }));
+            var chip = _chatButton('chip', head.title, function () { _goOnWith(head.id); });
+            chip.dir = 'auto';
+            part.appendChild(chip);
         });
         if (heads.length > 3) {
             part.appendChild(_chatButton('chip', 'All ' + heads.length + ' chats', function (event) {
@@ -37821,6 +37805,7 @@
             rename.addEventListener('click', function () {
                 var form = _chatPart('form', 'chat-ask'), field = _chatPart('input', 'chat-search'), save = _chatPart('button', 'ep-io-btn', 'Save');
                 field.value = one.title;
+                field.dir = 'auto';
                 field.maxLength = _CHAT_TITLE_CHARS;
                 field.setAttribute('aria-label', 'Name of this chat');
                 save.type = 'submit';
@@ -39585,7 +39570,9 @@
 
             if (selectedDestination === 'local') {
                 try {
-                    var blob = new Blob([content], { type: meta.mime });
+                    // A browser saves what it cannot show, and closes the tab. Plain text it always shows.
+                    var shown = /^(?:text\/html|application\/json)(?:;|$)/.test(meta.mime);
+                    var blob = new Blob([content], { type: shown ? meta.mime : 'text/plain;charset=utf-8' });
                     var url = URL.createObjectURL(blob);
                     var artifact = _addArtifact({ kind: 'local', url: url, snapshot: snapshot, bytes: bytes,
                         format: meta.fmt, lifecycle: 'only in this browser' });
@@ -42684,6 +42671,7 @@
         var input = document.createElement('textarea');
         input.id = 'ai-assistant-panel-input';
         input.className = 'ai-assistant-panel-input';
+        input.dir = 'auto';
         input.rows = 2;
         input.placeholder = placeholder;
         input.setAttribute('aria-label', 'Your question');
@@ -48575,6 +48563,7 @@
             questionWrap.className = 'ai-assistant-panel-user-turn-question-wrap';
             var questionText = document.createElement('div');
             questionText.className = 'ai-assistant-panel-user-turn-question';
+            questionText.dir = 'auto';
             questionText.textContent = text;
 
             var lineCount = String(text || '').split(/\r\n|\r|\n/).length;
@@ -48743,7 +48732,7 @@
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
             if (fbkFloat) actions.appendChild(fbkFloat);
 
-            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble, answerIndex: answerIndex }));
+            actions.appendChild(_buildBubbleMore({ text: text, asked: asked, bubble: bubble }));
 
             body.appendChild(actions);
 
@@ -51063,6 +51052,7 @@
         var lines = _attachmentLineCount(text);
         var sheet = document.createElement('div');
         sheet.className = sheetCls || 'ai-md-file-sheet';
+        sheet.dir = 'ltr';
         var gutter = document.createElement('div');
         gutter.className = 'ai-md-file-gutter';
         gutter.setAttribute('aria-hidden', 'true');
@@ -51133,6 +51123,7 @@
             var head = document.createElement('button');
             head.type = 'button';
             head.className = 'ai-md-file-disclosure-head';
+            head.dir = 'ltr';
             head.setAttribute('aria-expanded', 'false');
             head.setAttribute('aria-controls', body.id);
 
@@ -51879,6 +51870,7 @@
         editor.setAttribute('role', 'group');
         editor.setAttribute('aria-label', 'Edit this question');
         field.className = 'ai-assistant-panel-question-edit-text';
+        field.dir = 'auto';
         field.setAttribute('aria-label', 'Changed question');
         field.setAttribute('enterkeyhint', 'send');
         field.value = _editedTexts.has(entry) ? _editedTexts.get(entry) : sent.question;

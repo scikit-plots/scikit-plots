@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_copy.mjs or test_copy- or test_answer_menu"
+  ],
+  "mutations": [
+    {
+      "label": "the comment of the rating goes along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var payload = questionPart + raw;\n",
+      "new": "        var fb = _feedbackStore[arguments[4]];\n        var payload = questionPart + raw + (fb && fb.message ? '\\n\\n' + fb.message : '');\n"
+    },
+    {
+      "label": "the rating without its comment goes along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var payload = questionPart + raw;\n",
+      "new": "        var fb = _feedbackStore[arguments[4]];\n        var payload = questionPart + raw + (fb ? '\\n\\nRating: ' + fb.ratingTitle : '');\n"
+    },
+    {
+      "label": "a rating that was sent goes along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var payload = questionPart + raw;\n",
+      "new": "        var fb = _feedbackStore[arguments[4]];\n        var payload = questionPart + raw + (fb && fb.sentAt ? '\\n\\nRating: ' + fb.ratingTitle : '');\n"
+    },
+    {
+      "label": "the name of the model goes along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            ? 'Q: ' + questionText + '\\n\\nA: '\n",
+      "new": "            ? 'Q: ' + questionText + '\\nModel: ' + ((_transcript[1] || {}).model || {}).model + '\\n\\nA: '\n"
+    },
+    {
+      "label": "the menu gives the number of the answer again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "answer.bubble, share);",
+      "new": "answer.bubble, share, 0);"
+    },
+    {
+      "label": "the question is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var payload = questionPart + raw;\n",
+      "new": "        var payload = raw;\n"
+    },
+    {
+      "label": "the answer is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var payload = questionPart + raw;\n",
+      "new": "        var payload = questionPart;\n"
+    },
+    {
+      "label": "the address is left out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "payload += '\\n\\n\\u2014 ' + aiName + ' \\u00b7 ' + pageUrl;",
+      "new": ""
+    }
+  ]
+}
