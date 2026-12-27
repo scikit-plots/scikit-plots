@@ -70,8 +70,8 @@ let help = setup('ollama', 'https://docs.example');
 t('a site gets the command with its address', help.command, 'OLLAMA_ORIGINS=https://docs.example ollama serve');
 t('and learns what it allows', help.allow.includes('every page of it can then use your models'), true);
 t('the steps for each system', ['Windows', 'macOS', 'Linux'].map((name) => help.steps.filter((step) => step.startsWith(name)).length).join(), '1,1,1');
-t('each has the address too', help.steps.every((step) => step.includes('https://docs.example')), true);
-t('a preview gets its own port', setup('ollama', 'https://pr-7.example:8443').command.includes('=https://pr-7.example:8443 '), true);
+t('each has the address too, once', help.steps.map((step) => step.split('https://docs.example').length - 1).join(), '1,1,1');
+t('a preview gets its own port', setup('ollama', 'https://pr-7.example:8443').command, 'OLLAMA_ORIGINS=https://pr-7.example:8443 ollama serve');
 for (const origin of ['http://localhost:8000', 'http://127.0.0.1:8900', 'https://localhost', 'http://0.0.0.0:8000']) {
   help = setup('ollama', origin);
   t('Ollama lets this in by itself: ' + origin, /nothing to set/.test(help.allow) && !help.command && !help.steps.length, true);
