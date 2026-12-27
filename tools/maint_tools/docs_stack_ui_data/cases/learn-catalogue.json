@@ -301,14 +301,14 @@
    "title": "Change the reading status inside a collection",
    "kind": "normal",
    "sites": ["template"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md",
    "steps": [
     "open | completed",
     "store | learn-user:v1:learn-hub:reading:topic-bayesian-regression | Completed",
     "reload",
     "see | link: Bayesian Regression",
     "choose | label: Reading status for Bayesian Regression | Want to Read",
-    "says | css: [data-user-library] | Bayesian Regression is now in Want to Read."
+    "says | css: [data-user-library] | Bayesian Regression is now in Want to Read.",
+    "says | css: [data-library-status] | 0 records in Completed."
    ]
   },
   {

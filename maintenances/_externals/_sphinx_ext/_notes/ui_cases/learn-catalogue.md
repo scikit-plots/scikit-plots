@@ -137,7 +137,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.reading-status-is-confirmed</code> (normal) Change the reading status inside a collection</summary>
 
-`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md`
+`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none
 
 1. Open the page *completed*
 2. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
@@ -145,6 +145,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 4. → the link **Bayesian Regression** is visible
 5. Choose `Want to Read` in the field **Reading status for Bayesian Regression**
 6. → `[data-user-library]` says `Bayesian Regression is now in Want to Read.`
+7. → `[data-library-status]` says `0 records in Completed.`
 
 </details>
 
