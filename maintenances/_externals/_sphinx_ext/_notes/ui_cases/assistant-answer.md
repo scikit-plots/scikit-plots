@@ -1048,7 +1048,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.more-with-models-in-reach</code> (edge) With the list of models open, every entry of More can be pressed</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-more-menu-reaches-behind-the-input-area.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1058,10 +1058,17 @@ On learn the second press comes too late to be sent; the same code runs there.
 6. Wait 2 s
 7. Press the button **More actions**
 8. Wait 0.4 s
-9. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
-10. Press the menuitem **Change model for the next message**
-11. Wait 0.5 s
-12. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+9. → the menuitem **Change model for the next message** is inside the window and nothing covers it
+10. Press the key `End`
+11. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+12. Press the menuitem **Change model for the next message**
+13. Wait 0.5 s
+14. Turn the wheel over `.ai-assistant-panel-bubble-action-more-menu` by 2000 px (less than 0: up)
+15. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+16. Press the key `Home`
+17. → the menuitem **Change model for the next message** is inside the window and nothing covers it
+18. Press the key `End`
+19. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
 
 </details>
 
