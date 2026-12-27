@@ -1,0 +1,2 @@
+- **Bookmarks** and the reading collections say what a press changed, such as "Bayesian Regression is now in Want to Read.", in a line
+  above the count that stays in sight in a long list. **Undo** beside it takes the last change back.
