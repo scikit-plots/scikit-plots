@@ -1,4 +1,4 @@
-// A comment that a reader typed below an answer is not lost: not by a thumb, not by "Edit", not by a reload.
+// A comment that a reader typed below an answer is not lost: not by a thumb, not by "Edit", not by a reload, not by "Withdraw".
 import fs from 'node:fs';
 import { shipped } from './_shipped.mjs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
@@ -22,15 +22,17 @@ const FACES = [{ emoji: 'a', value: 'bad', title: 'Bad' }, { emoji: 'b', value: 
 let ids = 0;
 /** A page with *answers* answers; *tab* is its storage. */
 function page(tab = {}, { answers = 2, config = {}, reviewEnabled = true } = {}) {
-  const p = { blocks: [], said: [], sent: [], kept: 0, offered: 0 };
+  const p = { blocks: [], said: [], sent: [], kept: 0, offered: 0, review: null, refused: false };
   const names = ['_saveRating', '_rateWithThumb', '_noteComment', '_drawFeedbackBlock', '_rebuildFeedbackFormIn', '_buildFeedbackBlock', '_showFeedbackThanks', '_syncFeedbackRatingControls',
-    '_feedbackLineageFromPrior', '_ratingsToKeep', '_saveRatingsInTab', '_saveFeedbackState', '_loadFeedbackState', '_takeRatings', '_saveTyped'];
+    '_feedbackLineageFromPrior', '_ratingsToKeep', '_saveRatingsInTab', '_saveFeedbackState', '_loadFeedbackState', '_takeRatings', '_saveTyped', '_clearFeedbackAfterWithdrawal', '_withdrawFeedbackReview', '_feedbackReviewBadgeText'];
   p.run = shipped(src, names, { window: { crypto: { randomUUID: () => 'id-' + ++ids } }, _cfg: () => ({ panelFeedbackOptions: FACES, ...config }), Set,
     document: { createElement: (tag) => new Node(tag), querySelectorAll: () => [], querySelector: (what) => p.blocks[/index="(\d+)"/.exec(what)[1]] || null },
     _feedbackStore: {}, _feedbackGivenSet: new Set(), _unsavedComments: {}, _commentWasTyped: false, _FEEDBACK_LINEAGE_MAX_IDS: 1000, _CONTRIBUTION_NOTE_MAX_CHARS: 2000, _FEEDBACK_STATE_KEY: 'ratings', _FEEDBACK_DEFAULTS: FACES,
     _sessionId: 's', _transcript: [1], _persistEnabled: () => true, _ssGet: (k) => tab[k] ?? null, _ssSet: (k, v) => { tab[k] = v; return true; }, _ssDel: (k) => { delete tab[k]; },
     _redactSecrets: (text) => ({ text, findings: /sk-/.test(text) ? [1] : [] }), _contributionQaAtIndex: (i) => i < answers, _getConversationId: () => 'chat', _keepOpenChat: () => { p.kept++; }, _saveDraft() { p.drafted = true; },
-    _deriveDefaultScale: () => [-1, 0, 1], _getFeedbackTier: () => 1, _buildModelInfo: () => null, _sanitizePage: (x) => x, _pageUrl: () => 'p', _dispatchFeedbackIntegrationEvent() {}, _getActiveFeedbackReview: () => null, _feedbackReviewEnabled: reviewEnabled,
+    _deriveDefaultScale: () => [-1, 0, 1], _getFeedbackTier: () => 1, _buildModelInfo: () => null, _sanitizePage: (x) => x, _pageUrl: () => 'p', _dispatchFeedbackIntegrationEvent() {}, _getActiveFeedbackReview: () => p.review, _feedbackReviewEnabled: reviewEnabled,
+    _resolveFeedbackReviewEndpoint: () => 'https://service', _forgetActiveFeedbackReview: () => { p.review = null; }, _dispatchAssistantEvent() {}, showNotification() {},
+    _remotePost: (url, token, body, how) => (p.refused ? how.onError({ status: 503 }) : how.onSuccess({ status: 'withdrawn' })),
     _appendFeedbackSendOffer: () => { p.offered++; }, _queueFeedbackReview: (detail) => p.sent.push([detail.ratingValue, detail.message, detail.editCount]), showProblem: (text) => p.said.push(text) });
   p.run._loadFeedbackState();
   p.draw = () => { for (let i = 0; i < answers; i++) p.blocks[i] = p.run._buildFeedbackBlock(i, 'A' + i, 'Q' + i); };
@@ -45,6 +47,9 @@ function page(tab = {}, { answers = 2, config = {}, reviewEnabled = true } = {})
   p.thumb = (which, i = 0) => p.run._rateWithThumb(THUMB[which], i, 'A' + i, 'Q' + i);
   p.rating = (i = 0) => { const one = p.run._feedbackStore[i]; return one ? [one.ratingValue, one.message, one.ratingMode] : null; };
   p.leave = () => p.run._saveTyped();
+  p.inReview = () => { p.review = { receiptId: 'r', deleteToken: 't', reviewRevision: 1 }; p.draw(); };
+  p.withdraw = () => find(0, 'withdraw')[0].fire('click');
+  p.withdrawInCenter = () => p.run._withdrawFeedbackReview(0, () => p.run._clearFeedbackAfterWithdrawal(0, 'A0', 'Q0'));
   return p;
 }
 const WORDS = 'It misses the units.';
@@ -76,6 +81,22 @@ t('the feedback center opens the form: one, with the words', p.field(0), [WORDS]
 p = page(); p.type(WORDS); p.face(2); p.send(); p.run._rebuildFeedbackFormIn(p.blocks[0], 0, 'A0', 'Q0');
 t('... and of a rated answer with its comment and rating', [p.field(), p.pressed()], [[WORDS], 2]);
 p.send(); t('saving that is a change of the earlier one', p.sent.at(-1), [1, WORDS, 1]);
+
+// "Withdraw feedback" takes the rating back, and never the words.
+const sentWith = (text, store = {}) => { const one = page(store); if (text) one.type(text); one.face(2); one.send(); one.inReview(); return one; };
+tab = {}; p = sentWith(WORDS, tab); p.withdraw();
+t('withdrawn: the comment is in the form, the rating is gone, nothing is sent', [p.field(), p.rating(), p.pressed(), p.sent.length, p.review], [[WORDS], null, -1, 1, null]);
+t('... also on the next page', [page(tab).field(), page(tab).rating()], [[WORDS], null]);
+p.type(WORDS + ' And the axis.'); p.face(0); p.send();
+t('... corrected and sent again: a first rating, with all the words', [p.sent.at(-1), p.field()], [[-1, WORDS + ' And the axis.', 0], []]);
+p = sentWith(WORDS); p.withdrawInCenter(); t('withdrawn in the feedback center: the same', [p.field(), p.rating()], [[WORDS], null]);
+p = sentWith(WORDS); p.edit(); p.type('Changed since.'); p.withdrawInCenter(); t('changed after it was sent: the newer one stays', p.field(), ['Changed since.']);
+p = sentWith(WORDS); p.edit(); p.type(''); p.withdrawInCenter(); t('emptied after it was sent: it does not come back', [p.field(), p.run._unsavedComments], [[''], {}]);
+p = sentWith(''); p.withdraw(); t('without a comment: an empty form, and nothing is noted', [p.field(), p.rating(), p.run._unsavedComments], [[''], null, {}]);
+p = sentWith(WORDS); p.blocks[0] = null; p.withdrawInCenter(); p.draw(); t('the answer is not on the page: its form has the words later', p.field(), [WORDS]);
+p = sentWith(WORDS); p.refused = true; p.withdraw(); t('refused: rating and comment stay as they are', [p.rating(), p.field(), p.said], [[1, WORDS, 'panel'], [], ['Feedback withdrawal could not be completed.']]);
+tab = {}; p = sentWith('my key is sk-123', tab); p.withdraw();
+t('one with a key stays on the page and is not kept, as every typed one', [p.field(), page(tab).field(), JSON.stringify(tab).includes('sk-')], [['my key is sk-123'], [''], false]);
 
 // The next page.
 tab = {}; p = page(tab); p.type(WORDS); p.leave();

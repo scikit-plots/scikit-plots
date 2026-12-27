@@ -9038,8 +9038,11 @@
         if (seen) container.scrollIntoView({ block: 'nearest' });
     }
 
+    /** Take the rating of an answer away here, too. Its comment stays in the form, not sent. */
     function _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText) {
+        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';
         delete _feedbackStore[answerIndex];
+        _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted
         _feedbackGivenSet.delete(answerIndex);
         _saveFeedbackState();
         _syncFeedbackRatingControls(answerIndex);
