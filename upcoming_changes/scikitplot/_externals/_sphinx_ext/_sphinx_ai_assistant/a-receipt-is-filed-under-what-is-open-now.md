@@ -33,9 +33,9 @@ Main commits `0971d7fc` and `6634bfbf` (with #1449), main and learn:
 
 3. **Send to the maintainers**, and start a new chat before the reply arrives. The first answer of the new chat is shown as IN REVIEW, and **Send the change** replaces the rating of the old chat.
 
-Main commit `6e4b1615`, main, desktop and phone, with a review service whose answer to the withdrawal was held back:
+Main commits `6e4b1615` and `4dc9b75a` (with #1520), main, desktop and phone, with a review service whose answer to the withdrawal was held back:
 
-4. Rate an answer in chat A. Start chat B, rate its first answer, **Send to the maintainers**, **Withdraw feedback**, and go back to chat A before the reply arrives. The rating of chat A is gone, and its form is empty. Chat B still has its rating and its receipt, and says IN REVIEW when it is opened again. When the rating of chat A was in review too, its receipt is deleted, so the reader can no longer withdraw it. Without the change of the chat only the rating and the receipt of chat B go, as they should.
+4. Rate an answer in chat A. Start chat B, rate its first answer, **Send to the maintainers**, **Withdraw feedback**, and go back to chat A before the reply arrives. The rating of chat A is gone. Only its comment is left, in the form (before #1520 that was gone, too). Chat B still has its rating and its receipt, and says IN REVIEW when it is opened again. When the rating of chat A was in review too, its receipt is deleted, so the reader can no longer withdraw it. Without the change of the chat only the rating and the receipt of chat B go, as they should.
 
 ## Root cause / current understanding
 
