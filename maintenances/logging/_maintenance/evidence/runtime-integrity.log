@@ -1,4 +1,4 @@
-# 2026-12-05, PR 1112: the logging runtime was changed on purpose (the LOG fixes); inventory reviewed.
+# 2026-12-26, PR 1517: GoogleLogFormatter.format writes the error and the call stack (LOG-FMT-002); no file added or removed, inventory reviewed.
 $ git ls-files scikitplot/logging
 scikitplot/logging/__init__.py
 scikitplot/logging/_capture.py

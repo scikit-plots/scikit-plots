@@ -1001,7 +1001,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.share-keeps-the-rating-private</code> (edge) Share below an answer does not give the private rating and comment along</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-gives-the-private-rating-along.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1019,6 +1019,8 @@ On learn the second press comes too late to be sent; the same code runs there.
 14. Press the menuitem **Share this answer**
 15. → the clipboard holds `Q: What is an axis?`
 16. → the clipboard holds something, and `My boss will not like it` is not in it
+17. → the clipboard holds something, and `Rating:` is not in it
+18. → the clipboard holds something, and `Model:` is not in it
 
 </details>
 
