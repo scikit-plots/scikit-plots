@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_share_conversation_dom"
+  ],
+  "mutations": [
+    {
+      "label": "a preview has the type of its file again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var shown = /^(?:text\\/html|application\\/json)(?:;|$)/.test(meta.mime);",
+      "new": "var shown = true;"
+    },
+    {
+      "label": "a page is shown as text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var shown = /^(?:text\\/html|application\\/json)(?:;|$)/.test(meta.mime);",
+      "new": "var shown = /^(?:application\\/json)(?:;|$)/.test(meta.mime);"
+    },
+    {
+      "label": "JSON is shown as text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var shown = /^(?:text\\/html|application\\/json)(?:;|$)/.test(meta.mime);",
+      "new": "var shown = /^(?:text\\/html)(?:;|$)/.test(meta.mime);"
+    },
+    {
+      "label": "every kind of text counts as shown, CSV too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var shown = /^(?:text\\/html|application\\/json)(?:;|$)/.test(meta.mime);",
+      "new": "var shown = /^(?:text\\/|application\\/json(?:;|$))/.test(meta.mime);"
+    },
+    {
+      "label": "a longer name counts as JSON",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var shown = /^(?:text\\/html|application\\/json)(?:;|$)/.test(meta.mime);",
+      "new": "var shown = /^(?:text\\/html|application\\/json)/.test(meta.mime);"
+    },
+    {
+      "label": "letters outside ASCII are garbled",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ type: shown ? meta.mime : 'text/plain;charset=utf-8' }",
+      "new": "{ type: shown ? meta.mime : 'text/plain' }"
+    },
+    {
+      "label": "the unknown type is a page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ type: shown ? meta.mime : 'text/plain;charset=utf-8' }",
+      "new": "{ type: shown ? meta.mime : 'text/html;charset=utf-8' }"
+    },
+    {
+      "label": "a saved file of YAML loses its type",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "mime: 'application/yaml', ext: '.yaml',",
+      "new": "mime: 'text/plain;charset=utf-8', ext: '.yaml',"
+    },
+    {
+      "label": "a saved file of TOML loses its type",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "mime: 'application/toml', ext: '.toml',",
+      "new": "mime: 'text/plain;charset=utf-8', ext: '.toml',"
+    },
+    {
+      "label": "Open does nothing for a preview",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (artifact.kind === 'self_contained') {\n                // No page may open",
+      "new": "            if (artifact.kind === 'local' && artifact.opened) return;\n            artifact.opened = true;\n            if (artifact.kind === 'self_contained') {\n                // No page may open"
+    }
+  ]
+}

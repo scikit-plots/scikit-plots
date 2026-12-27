@@ -1,0 +1,5 @@
+- ``many_chats.py`` gives a draft to no chat that is only mentioned: when the
+  line ``Made by:`` cannot be read, only the first name in it holds the draft,
+  and nobody who only repaired it. ``look`` shows such a line, and says again
+  whose draft it is. And the name of a chat counts also beside another dash in
+  the same word.

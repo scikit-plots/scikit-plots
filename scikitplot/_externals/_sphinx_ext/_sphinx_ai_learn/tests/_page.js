@@ -178,7 +178,8 @@ class Element extends withPlace(Parent) {
   get checked() { return this.isChecked ?? this.hasAttribute('checked'); }
   set checked(on) { this.isChecked = Boolean(on); }
   get value() {
-    if (this.tagName === 'SELECT') { const {options} = this; return (options.find(node => node.isSelected) || options.find(node => node.hasAttribute('selected')) || options[0])?.value ?? ''; }
+    // A value that no option has leaves nothing chosen, as in a browser.
+    if (this.tagName === 'SELECT') { const {options} = this; return options.length && options.every(node => node.isSelected === false) ? '' : (options.find(node => node.isSelected) || options.find(node => node.hasAttribute('selected')) || options[0])?.value ?? ''; }
     return this.typed ?? (this.tagName === 'TEXTAREA' ? this.textContent : this.attributes.value ?? (this.tagName === 'OPTION' ? this.textContent.trim() : ''));
   }
   set value(value) {

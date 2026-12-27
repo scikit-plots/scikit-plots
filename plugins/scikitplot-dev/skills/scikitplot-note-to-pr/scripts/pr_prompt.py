@@ -11,7 +11,7 @@ Usage (from the root of a scikit-plots checkout)::
     python -B $P --github --slot 3 corpus  # the third free one of a submodule
     python -B $P rtf-reader                # exactly this note
     python -B $P --review corpus           # no note: look for new faults
-    python -B $P --decisions               # what the maintainer has to decide
+    python -B $P --github --decisions      # what the maintainer has to decide
     python -B $P --questions FILE...       # the questions for code just written
     python -B $P --all DIR --zip FILE      # every prompt, and one table
     python -B $P --check                   # are the three texts in order?
@@ -433,6 +433,7 @@ def vocabulary(root: Path, ways: Iterable[str], groups: Iterable[str], policy: D
         "state": frozenset(STATES),
         "area": None,
         "touches": None,
+        "attribution": frozenset(_ATTRIBUTIONS),
         "uses": frozenset(groups) | {"nothing"},
         "files": frozenset({"none", "one", "few", "many"}),
         "spoken": yes_no,
@@ -1074,7 +1075,7 @@ class Desk:
         return self._plans[count, area]
 
     @functools.cached_property
-    def _claims(self) -> Dict[str, List[int]]:
+    def claims(self) -> Dict[str, List[int]]:
         """Every note that an open pull request claims, also one that is blocked or put off: ``plan`` leaves those out."""
         notes = [{**note, "status": self.challenges.STARTABLE[0]} for note in self.notes]
         return self.challenges.plan(notes, self.prs, count=1)["claimed"] if notes and self.prs else {}
@@ -1082,8 +1083,8 @@ class Desk:
     def state(self, note: Dict[str, Any]) -> Tuple[str, Tuple[int, ...]]:
         """Return the state of a note (:data:`STATES`) and the pull requests behind it. Who has begun comes first."""
         path = note["path"]
-        if path in self._claims:
-            return "claimed", tuple(self._claims[path])
+        if path in self.claims:
+            return "claimed", tuple(self.claims[path])
         if path in self.deferred:
             return "deferred", ()
         if note["status"] not in self.challenges.STARTABLE:
@@ -1732,6 +1733,7 @@ class Facts:
             "state": one(subject.state),
             "area": frozenset({subject.area, subject.home}),
             "touches": frozenset(subject.paths),
+            "attribution": one(desk.policy["attribution"]),
             "uses": frozenset(uses) or one("nothing"),
             "files": one(files),
             "spoken": yes(self.spoken),
@@ -2353,8 +2355,8 @@ def problems(desk: Desk) -> List[str]:
     return found
 
 
-#: Conditions that depend on the run and not on the note.
-_OF_THE_RUN = ("code", "copy", "github", "main", "state", "onmain", "anyway", "takeover")
+#: Conditions that depend on the run, or on a setting, and not on the note.
+_OF_THE_RUN = ("code", "copy", "github", "main", "state", "onmain", "anyway", "takeover", "attribution")
 
 
 def never_printed(desk: Desk) -> List[str]:
@@ -2476,7 +2478,8 @@ def _answer(args: argparse.Namespace, desk: Desk) -> Tuple[Any, str, int]:
     if args.decisions:
         waiting = {one["path"]: one["decision"] for one in desk.notes
                    if one["decision"] and (not area or desk.challenges.belongs(one, area)) and (note is None or one is note)}
-        text = "\n".join(f"- {path}\n  {asked}" for path, asked in waiting.items())
+        held = {path: f"\n   {_numbers(desk.claims[path])} holds this note: perhaps the answer is there already." for path in waiting if path in desk.claims}
+        text = "\n".join(f"{number}. {path}\n   {asked}{held.get(path, '')}" for number, (path, asked) in enumerate(waiting.items(), 1))
         return waiting, text or "No note waits for a decision.", 0
     if args.all is not None or args.zip is not None:
         if note is not None or args.slot is not None:

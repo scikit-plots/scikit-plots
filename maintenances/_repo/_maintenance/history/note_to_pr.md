@@ -46,6 +46,26 @@
   another" is run while the draft is open, else the same note comes again. What the
   maintainer decides goes into the tree, in one small pull request. A chat that takes
   over a draft asks for a name: with the number of that draft, two chats have one name.
+- Repaired after the same question for #1511, by a chat that had other limits than the one
+  that wrote the texts (PR 1518). One branch only: the draft stays and its line `Claims:`
+  changes. No push: `--slot 2`. No login: the address has the search in it, because the list
+  of pull requests shows only titles. After a claim the program is asked again: it names
+  each draft, and the page does not.
+- Decided: a note stays held until the decision about it is merged. The draft becomes the
+  small pull request, or is closed after that one is open. Before, the next chat got the
+  note that the maintainer had just said no to.
+- Decided: a decision about a part without a `DESIGN.md` (180 of 207 notes on that day) goes
+  below "Decisions I have already taken" in `.claude/new-chat-template.md`; `--review` reads both.
+- Decided: the prompt has the whole command for the claim. It said `model-only`, and its own
+  first command made a commit with the name and the mail address of the computer. The words
+  are lines with the condition `attribution=...`, so another setting gives another command.
+- Decided: `--decisions` has numbers, and a number counts only for the list of the same chat.
+  With `--github` it names the pull request that holds a note: the answer can be there already.
+- Decided: a chat that goes on with a draft asks what `next_challenges.py` asks: is the branch
+  in this repository, and is it no robot? GitHub lets only members open a pull request from
+  such a branch, and calls them `CONTRIBUTOR` for a key that does not show the membership.
+- Decided: a note that only a branch has is brought to `main` by its draft, also when the
+  maintainer wants another one first. Who closes a draft without work deletes its branch.
 - Known: Python 3.9 and newer write the same bytes. 3.8 counts lines inside f-strings
   differently, so a place can be named a few lines beside. It also cannot read two test
   files of `corpus`; only this is said in the prompt.

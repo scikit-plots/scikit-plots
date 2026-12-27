@@ -28,14 +28,13 @@ as :func:`page_codec` for the default.
 
 from __future__ import annotations
 
-import codecs
 import logging
 import re
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Generator, Optional  # noqa: F401
 
 from .._schema import SectionType, SourceType
-from ._text import TextReader, _bom_encoding, _decodes, _is_codec
+from ._text import TextReader, _bom_encoding, _decodes, _is_charset, _is_codec
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +213,7 @@ def _declared_charset(raw: bytes) -> str | None:
     Returns
     -------
     str or None
-        The declared codec name, if Python knows it.
+        The declared name, if it is a charset Python can decode.
 
     Examples
     --------
@@ -227,11 +226,7 @@ def _declared_charset(raw: bytes) -> str | None:
     if match is None:
         return None
     name = match.group(1).decode("ascii")
-    try:
-        codecs.lookup(name)
-    except LookupError:
-        return None
-    return name
+    return name if _is_charset(name) else None
 
 
 def _declared_html_codec(raw: bytes) -> str | None:
@@ -406,7 +401,8 @@ def page_codec(
         The page's bytes.
     declared : str or None, optional
         A charset the container states for this page; tried before UTF-8
-        because the saver wrote the bytes in it.
+        because the saver wrote the bytes in it. A name that is no charset
+        counts as none.
     fallback : str or None, optional
         A codec the container suggests when the page itself says nothing;
         tried after the page's ``<meta>`` declaration.
@@ -428,7 +424,7 @@ def page_codec(
     bom = _bom_encoding(raw)
     if bom is not None:
         return bom
-    if declared and _is_codec(declared) and _decodes(raw, declared):
+    if _is_charset(declared) and _decodes(raw, declared):
         return declared
     if _decodes(raw, "utf-8"):
         return "utf-8"

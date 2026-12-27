@@ -1,0 +1,209 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_text_direction"
+  ],
+  "mutations": [
+    {
+      "label": "no block asks for its direction",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "dir = depth ? '' : ' dir=\"auto\"';",
+      "new": "dir = '';"
+    },
+    {
+      "label": "each part of a list asks too, so the list finds no letter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "dir = depth ? '' : ' dir=\"auto\"';",
+      "new": "dir = ' dir=\"auto\"';"
+    },
+    {
+      "label": "a paragraph does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'<p class=\"ai-md-p\"' + dir + '>'",
+      "new": "'<p class=\"ai-md-p\">'"
+    },
+    {
+      "label": "a heading does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "' class=\"ai-md-h\"' + dir + '>'",
+      "new": "' class=\"ai-md-h\">'"
+    },
+    {
+      "label": "a list does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "' class=\"ai-md-' + tagName + '\"' + dir +",
+      "new": "' class=\"ai-md-' + tagName + '\"' +"
+    },
+    {
+      "label": "a quote does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'<blockquote class=\"ai-md-quote\"' + dir + '>'",
+      "new": "'<blockquote class=\"ai-md-quote\">'"
+    },
+    {
+      "label": "a table does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'<div class=\"ai-md-table-wrap\"' + dir + '",
+      "new": "'<div class=\"ai-md-table-wrap\"' + '"
+    },
+    {
+      "label": "a piece of code follows the text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "<pre class=\"ai-md-pre\" dir=\"ltr\"'",
+      "new": "<pre class=\"ai-md-pre\"'"
+    },
+    {
+      "label": "code in a sentence follows the text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "<code class=\"ai-md-inline-code\" dir=\"ltr\">",
+      "new": "<code class=\"ai-md-inline-code\">"
+    },
+    {
+      "label": "a formula follows the text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'\" dir=\"ltr\">' + _escapeHtml(raw)",
+      "new": "'\">' + _escapeHtml(raw)"
+    },
+    {
+      "label": "an address follows the text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "keep(address), ' dir=\"ltr\"')",
+      "new": "keep(address))"
+    },
+    {
+      "label": "the words of a link run from left to right",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'\"' + (dir || '') + (here",
+      "new": "'\"' + (dir || ' dir=\"ltr\"') + (here"
+    },
+    {
+      "label": "a question in the file does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'<div class=\"msg__bubble\" dir=\"auto\">' + _escapeHtml(",
+      "new": "'<div class=\"msg__bubble\">' + _escapeHtml("
+    },
+    {
+      "label": "a comment in the file pulls its frame along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "“<bdi>' + _escapeHtml(String(r.feedback_message).slice(0, 120)) + '</bdi>”'",
+      "new": "“' + _escapeHtml(String(r.feedback_message).slice(0, 120)) + '”'"
+    },
+    {
+      "label": "the lines of a question in the file follow the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "white-space:pre-wrap;unicode-bidi:plaintext;",
+      "new": "white-space:pre-wrap;"
+    },
+    {
+      "label": "lists in the file have their room on the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "margin-inline-start:1.4rem",
+      "new": "margin-left:1.4rem"
+    },
+    {
+      "label": "quotes in the file have their bar on the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "blockquote{border-inline-start:",
+      "new": "blockquote{border-left:"
+    },
+    {
+      "label": "heads of tables in the file stand on the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "font-weight:600;text-align:start;",
+      "new": "font-weight:600;text-align:left;"
+    },
+    {
+      "label": "the end of a column in the file is the right",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ".ai-md-cell--end{text-align:end}",
+      "new": ".ai-md-cell--end{text-align:right}"
+    },
+    {
+      "label": "lists have their room on the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    margin-inline-start: 1.2em;",
+      "new": "    margin-left: 1.2em;"
+    },
+    {
+      "label": "the box of a task stands on the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    margin: 0;\n    margin-inline: -1.2em 0.4em;",
+      "new": "    margin: 0 0.4em 0 -1.2em;"
+    },
+    {
+      "label": "quotes have their space on the left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    padding-inline-start: 0.75rem;\n    border: 0;",
+      "new": "    padding-left: 0.75rem;\n    border: 0;"
+    },
+    {
+      "label": "the lines of a question follow the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    unicode-bidi: plaintext;    /* each line",
+      "new": "    /* each line"
+    },
+    {
+      "label": "the question field does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        input.dir = 'auto';\n",
+      "new": ""
+    },
+    {
+      "label": "the question does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            questionText.dir = 'auto';\n",
+      "new": ""
+    },
+    {
+      "label": "the changed question does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        field.dir = 'auto';\n        field.setAttribute('aria-label', 'Changed question');\n",
+      "new": "        field.setAttribute('aria-label', 'Changed question');\n"
+    },
+    {
+      "label": "the head of a section does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            titleSpan.dir = 'auto';\n",
+      "new": ""
+    },
+    {
+      "label": "a comment does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        ta.dir = 'auto';\n",
+      "new": ""
+    },
+    {
+      "label": "a note does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            feedbackNoteInput.dir = 'auto';\n",
+      "new": ""
+    },
+    {
+      "label": "the name of a chat does not ask",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            chip.dir = 'auto';\n",
+      "new": ""
+    },
+    {
+      "label": "a code frame in a list is turned round",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        sheet.dir = 'ltr';\n",
+      "new": ""
+    },
+    {
+      "label": "the head of a folded file is turned round",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            head.dir = 'ltr';\n",
+      "new": ""
+    }
+  ]
+}

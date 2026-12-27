@@ -812,18 +812,68 @@
   },
   {
    "id": "panel.right-to-left",
-   "title": "An Arabic question is laid out from right to left",
+   "title": "An Arabic question runs from right to left, in the field and in the conversation",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/text-direction-is-always-left-to-right.md",
+   "effect": "model",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
-    "fill | label: Your question | كيف أرسم المنحنى",
-    "see | css: #ai-assistant-panel-input:dir(rtl)"
+    "wait | 0.8",
+    "fill | textbox: Your question | كيف أرسم المنحنى (ROC)؟",
+    "see | css: #ai-assistant-panel-input:dir(rtl)",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-user-turn-question:dir(rtl)",
+    "see | css: .ai-assistant-panel-bubble--assistant .ai-md-p:dir(ltr)",
+    "click | button: Edit this question",
+    "see | css: .ai-assistant-panel-question-edit-text:dir(rtl)"
    ],
    "windows": [
     "desktop",
     "phone"
+   ],
+   "why": "Every text was laid out from left to right (until 27 December 2026)."
+  },
+  {
+   "id": "panel.arabic-word-in-english",
+   "title": "An English question with one Arabic word stays from left to right",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What does المنحنى mean?",
+    "see | css: #ai-assistant-panel-input:dir(ltr)",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-user-turn-question:dir(ltr)"
+   ]
+  },
+  {
+   "id": "panel.right-to-left-notes",
+   "title": "A comment and the name of a chat follow their first letter too",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | كيف أرسم المنحنى (ROC)؟",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 0.8",
+    "fill | textbox: Feedback details | الإجابة ناقصة.",
+    "see | css: .ai-assistant-panel-feedback-text:dir(rtl)",
+    "click | button: Start a new chat",
+    "wait | 0.5",
+    "see | css: .ai-assistant-panel-earlier .ai-assistant-panel-chip:dir(rtl)",
+    "click | button: Open menu",
+    "click | menuitem: Chats, shortcut H",
+    "click | button: Rename: …",
+    "see | css: .ai-assistant-panel-chat-ask input:dir(rtl)"
    ]
   },
   {

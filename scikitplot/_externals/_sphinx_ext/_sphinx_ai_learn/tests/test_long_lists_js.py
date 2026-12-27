@@ -32,7 +32,9 @@ const ctx = {
   // `input.storage`: '' keeps what is stored, 'full' can only be read, and 'blocked' cannot be used at all.
   get localStorage() {
     if (input.storage === 'blocked') throw refused;
-    return {getItem: key => kept[key] ?? null, setItem(key, value) { if (input.storage) throw refused; kept[key] = value; }};
+    return Object.defineProperties({...kept}, Object.fromEntries(Object.entries({
+      getItem: key => kept[key] ?? null, setItem(key, value) { if (input.storage) throw refused; kept[key] = value; }, removeItem(key) { if (input.storage) throw refused; delete kept[key]; },
+    }).map(([name, value]) => [name, {value}])));
   }, HTMLImageElement: class {},
 };
 vm.createContext(ctx);
@@ -41,6 +43,8 @@ const cards = selector => document.querySelectorAll(selector).filter(node => !no
 const end = () => page.words('.learn-display-pager');
 const press = async selector => { page.press(selector); await wait(); };
 const focus = () => document.activeElement.textContent.trim();
+// Another tab of the site: `elsewhere(name, value)` stores a value there, null takes it away, and `elsewhere(null)` clears everything.
+const elsewhere = (key, value = null) => { if (key === null) for (const name of Object.keys(kept)) delete kept[name]; else if (value === null) delete kept[key]; else kept[key] = value; (heard.storage || []).forEach(work => work({key})); };
 (async () => { const out = await (async () => { STORY })(); process.stdout.write(JSON.stringify(out)); })().catch(error => { console.error(error); process.exit(1); });
 """
 

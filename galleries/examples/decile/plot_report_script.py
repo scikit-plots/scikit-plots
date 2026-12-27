@@ -51,7 +51,7 @@ ax = sp.kds.report(
     # overwrite=True,
     add_timestamp=True,
     # verbose=True,
-    display_term_tables=True,
+    feature_infos=True,
 )
 
 # %%

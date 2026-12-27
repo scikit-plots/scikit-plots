@@ -1,0 +1,7 @@
+- :meth:`~scikitplot.lean.LeanIndex.from_archive` indexes a Lean project in a
+  zip or tar archive without unpacking it, and
+  :meth:`~scikitplot.lean.LeanIndex.add_archive` adds one as a layer. The index
+  is the one :meth:`~scikitplot.lean.LeanIndex.from_folder` gives on the
+  unpacked project, and its reports quote the source. Links, paths outside the
+  archive and archives inside it are listed as skipped; an archive that is
+  damaged, locked, or made to fill the memory is refused.

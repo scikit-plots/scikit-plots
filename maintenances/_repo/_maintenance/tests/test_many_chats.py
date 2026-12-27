@@ -209,7 +209,9 @@ def test_who_repaired_it_cannot_check_it_in_whatever_form_that_is_written(line):
 
 def test_every_name_behind_the_words_in_the_same_line_counts():
     assert mc["makers"](pull(body="Repaired by gemini-1 and claude-read-2, not by x\nand d-4")) == {"gemini-1", "claude-read-2"}
-    assert mc["makers"](pull(body="Repaired by b-2\u2013it was hard")) >= {"b-2"}  # a dash can end a name too
+    # a dash can end a name too, also beside another dash
+    assert mc["makers"](pull(body="Repaired by b-2\u2013it was hard")) >= {"b-2"}
+    assert mc["makers"](pull(body="Repaired by b\u20112\u2013c\u20113")) >= {"b-2", "c-3"}
     # so who only checked stands before them, as the guide says
     assert mc["makers"](pull(body="Found by gemini-1, repaired by claude-2.")) == {"claude-2"}
 
@@ -235,6 +237,8 @@ def test_only_a_line_in_the_right_form_says_who_made_it(line):
     *((line, {"a-1"}) for line in ("Chat: a-1, see above", "Chat: a-1\nChat: see above", "Made by: a-1 and b", "Chat: a-1 and b",
                                    "Made by: a\u20111", "Made by: Claude Opus (a-1)")),
     ("Made by: b, an AI", {"b"}),
+    # a name without a dash, that does not stand first: it holds no draft, and may not check all the same
+    *((line, {"a-1", "b"}) for line in ("Made by: a-1, b, see above", "Made by: a-1\nRepaired by: b, see above")),
     *((f"Made by: a-1\n{line}", {"a-1"}) for line in (
         "Repaired by:", "Repaired by: b and c", "- `Repaired by:` is a new line", "Repaired by: <your name>", "Repaired by: @b")),
 ])
@@ -271,13 +275,55 @@ def test_no_sentence_takes_a_draft_away_from_its_chat(line):
 @pytest.mark.parametrize(("line", "job", "now"), [
     ("An earlier try was made by b-2.", "task:#6", "a draft by a-1"), ("Repaired-by: b-2", "task:#6", "a draft by a-1"),
     ("Repaired by: b-2", "task:#5", "being built by b-2"),
-    ("Repaired by: c and d (found by b-2)", "task:#6", "a draft by a-1; a line about who worked on it cannot be read")])
+    *((line, "task:#6", "a draft by a-1; a line about who worked on it cannot be read") for line in (
+        "Repaired by: c and d (found by b-2)", "Repaired by: nobody. b-2 only looked at it", "Made by: a-1, after a try of b-2",
+        "Made by: a-1. An earlier try was made by b-2", "Chat: a-1 and b-2", "Made by: an AI (it goes on after b-2), namely a-1"))])
 def test_no_sentence_gives_a_draft_to_another_chat(line, job, now):
     """Found by checking: b-2 had the same task, a sentence named it, and it was sent to the branch of a-1."""
-    data = facts(pull(draft=True, body=f"Made by: a-1\nClaims: #5\n{line}"), log={"b-2": {"job": "task:#5", "since": NOW}},
+    first = "" if line.startswith(("Made", "Chat")) else "Made by: a-1\n"
+    data = facts(pull(draft=True, body=f"{first}Claims: #5\n{line}"), log={"b-2": {"job": "task:#5", "since": NOW}},
                  issues=[{"id": "#5", "member": True}, {"id": "#6", "member": True}])
     assert stand(data["pulls"][0], mc["alive"](data))["now"] == now and give(data, "b-2")[1] == {"b-2": job}
     assert mc["makers"](data["pulls"][0]) == {"a-1", "b-2"}  # it may not check it all the same
+
+
+@pytest.mark.parametrize(("line", "holds"), [
+    *((line, "claude-1") for line in (
+        "Made by: claude-1 after tries of claude-2, claude-3", "Chat: claude-1 and claude-2, claude-3",
+        "Made by: claude-1, after tries of claude-2, claude-3", "**Made by:** `claude-1`, `claude-2`, `claude-3` only looked",
+        "Made by: Claude Opus, claude-1, claude-2, claude-3 looked", "Made by: @claude-1 for claude-2, claude-3",
+        # a longer dash behind the name, and in it
+        *(f"Made by: claude-1{dash}after a try of claude-2, claude-3" for dash in ("\u2013", " \u2013 ", "\u2014", "\u2015")),
+        *(f"Made by: claude\u20131 after a try of claude{dash}2, claude{dash}3" for dash in "\u2013-"),
+        # who repaired it, in a line that cannot be read, and in a right one below a line that cannot be read
+        "Made by: claude-1\nRepaired by: claude-2, after a hint of claude-3",
+        "Repaired by: claude-2, claude-3\nMade by: claude-1, an AI")),
+    *((line, "") for line in (
+        "Made by: Claude Opus\nRepaired by: claude-1, claude-2, claude-3", "Made by:\nRepaired by: claude-1, claude-2, claude-3",
+        "Repaired by: claude-1, after tries of claude-2, claude-3", "REPA\u0130RED BY: claude-1, after tries of claude-2, claude-3")),
+])
+def test_only_the_first_name_holds_a_draft_when_its_line_cannot_be_read(line, holds):
+    """Found by checking: with several names the draft went to the last one, and the chat that made it lost it."""
+    draft = pull(draft=True, body=f"{line}\nClaims: #5")
+    names, issues = ("claude-1", "claude-2", "claude-3"), [{"id": "#5", "member": True}, {"id": "#6", "member": True}]
+    assert stand(draft)["now"] == f"a draft{holds and f' by {holds}'}; a line about who worked on it cannot be read"
+    for name in names:  # each had the same task, and asks again
+        log = {name: {"job": "task:#5", "since": NOW}}
+        assert give(facts(draft, log=log, issues=issues), name)[1] == {name: "task:#5" if name == holds else "task:#6"}
+    ready = facts(pull(files=WORDS, body=line))
+    assert give(ready, *names, "x")[1] == {**dict.fromkeys(names), "x": "check:7:read"}  # none of them may check it
+
+
+def test_look_shows_the_line_that_cannot_be_read():
+    line = "Made by: claude-1 after tries of claude-2, claude-3"
+    told = "- #7: this line about who worked on it cannot be read: "
+    for draft in (True, False):
+        assert f"\n{told}{line}\n" in mc["page"](facts(pull(draft=draft, body=f"text\n{line}\nmore")), {})
+    two = mc["page"](facts(pull(body=f"{line}\nRepaired by: @me [x](https://a.b) | c")), {})
+    assert f"\n{told}{line} (the first of 2 such lines)\n" in two
+    assert f"\n{told}Repaired by: me x ( a.b) c\n" in mc["page"](facts(pull(body="Repaired by: @me [x](https://a.b) | c")), {})
+    for one in (pull(), pull(body=""), pull(body=line, outside=True)):  # what somebody from outside writes is not shown
+        assert told not in mc["page"](facts(one), {})
 
 
 @pytest.mark.parametrize("line", [
@@ -458,6 +504,11 @@ NO = say("claude-1", "read", "no")
     (pull(draft=True, body="Chat: b, a"), [], "a draft by a, b"),
     (pull(draft=True, body=""), [], "a draft; its text does not say which chat made it"),
     (pull(draft=True, body="Repaired by: b"), [], "a draft; its text does not say which chat made it"),
+    (pull(draft=True, body="Made by: b, an AI-made thing"), [], "a draft by b; a line about who worked on it cannot be read"),
+    (pull(draft=True, body=f"Made by: {'a-' * 20}1"), [], "a draft; a line about who worked on it cannot be read"),
+    # who only repaired it is not shown as the one that made it
+    (pull(draft=True, body="Made by: Claude Opus\nRepaired by: b"), [], "a draft; a line about who worked on it cannot be read"),
+    (pull(draft=True, body="Repaired by: b, after a hint"), [], "a draft; a line about who worked on it cannot be read"),
     # who made it has to be known, or it could check itself
     (pull(body=""), ["check:7:read", "check:7:break"], "needs a check; its text does not say which chat made it"),
     (pull(body="", content=V2, comments=BOTH), ["again:7"],
