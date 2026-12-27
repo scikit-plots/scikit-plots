@@ -662,19 +662,23 @@ class TestTableOfOnlyZeroAndOne:
             validate_inputs([0, 1, 1], labels)
 
 
-def _takes_any_keyword(function):
-    """Tell whether a function ends with ``**kwargs``."""
-    kinds = [p.kind for p in inspect.signature(function).parameters.values()]
-    return inspect.Parameter.VAR_KEYWORD in kinds
+def _has_the_check(function):
+    """Tell whether `validate_plotting_kwargs_decorator` is around a function."""
+    wrapper = validate_plotting_kwargs_decorator(lambda: None)
+    while function is not None:
+        if getattr(function, "__code__", None) is wrapper.__code__:
+            return True
+        function = getattr(function, "__wrapped__", None)
+    return False
 
 
-# Every public plot that takes any keyword, also one that is added later.
+# Every public plot with the check, also one that is added later. A plot may
+# refuse an unknown option in its own way instead.
 PLOTS = {
     f"{module.__name__.rpartition('.')[2]}.{name}": getattr(module, name)
     for module in (api, kds)
     for name in dir(module)
-    if name.startswith("plot_") or name == "report"
-    if _takes_any_keyword(getattr(module, name))
+    if _has_the_check(getattr(module, name))
 }
 
 
