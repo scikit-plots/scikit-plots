@@ -67,51 +67,6 @@
      "path": "scikitplot/mcp"
     }
    ]
-  },
-  {
-   "path": "scikitplot/lean/approximate-near-duplicates.md",
-   "title": "lean: near-duplicate search below a similarity of 0.7 takes minutes",
-   "kind": "other",
-   "area": "scikitplot/lean",
-   "discovered": "@review",
-   "summary": "`LeanIndex.near_duplicates` is exact (prefix filtering). At 0.8 and 0.9 it takes 6 to 11 s on mathlib4 with PFR (shapes kept), but the number of pairs, and the time, grow fast below 0.7: at 0.5 the search alone takes about 4 minutes for 515,934 pairs.",
-   "why": "Low thresholds are how one finds loose restatements (a lemma generalized, hypotheses reordered). Exact search there is too slow to use interactively, and an agent calling it through a tool would time out.",
-   "evidence": [
-    "Measured on mathlib4 with PFR, 196,029 statements, two workers: 0.8 in 11 s (29,062 pairs), 0.9 in 6 s (3,491 pairs) with `keep_shapes=True`; at 0.5 the search alone takes about 4 minutes (515,934 pairs).",
-    "The search is `similar_pairs` in `scikitplot/lean/_similar.py`: exact, integer arithmetic, no sampling."
-   ],
-   "cause": "Prefix filtering prunes less as the threshold falls: prefixes grow, and so do candidate lists.",
-   "expected": "An opt-in approximate mode for low thresholds that reports what it may miss: `near_duplicates(..., method='exact'|'minhash'|'annoy')`, exact by default; the approximate modes verify every reported pair exactly (no false positives) and state their recall and parameters in the report.",
-   "affected": [
-    "`scikitplot/lean/_similar.py`",
-    "`scikitplot/annoy` (route 2)"
-   ],
-   "constraints": "Optional extras imported lazily, no new base dependency; Python 3.8 floor for everything SDK-free (the MCP SDK v2 needs Python >= 3.10); read-only by default; deterministic output for the same index and arguments; bounded responses; no network access. Exact stays the default and the reference: approximate results are a subset of exact ones, verified pair by pair, with seed and parameters in the report so a run can be repeated.",
-   "edges": [
-    "Threshold 1.0 and very small statements (approximate mode must not be used where exact is fast)",
-    "Recall measured against exact on a sample, reported",
-    "Layer and against sides as in exact mode"
-   ],
-   "direction": "Route 1: MinHash signatures (seeded, standard library hashing) with LSH banding chosen from the threshold, candidates verified exactly. Route 2: an Annoy index over the same signatures or over hashed pair vectors, through `scikitplot.annoy`, candidates verified exactly. Either way, measure recall against exact at 0.5 to 0.7 on mathlib4 before choosing a default for the mode.",
-   "accept": [
-    "At 0.5 on mathlib4 with PFR, the approximate mode runs in under 30 s and finds at least 95% of the exact pairs, every reported pair verified",
-    "The same seed gives the same report"
-   ],
-   "docs": "Lean user guide (near-duplicate section and its timing table), API reference.",
-   "release": "required",
-   "ttype": "feature",
-   "probes": [
-    {
-     "kind": "present",
-     "pattern": "def similar_pairs",
-     "path": "scikitplot/lean"
-    },
-    {
-     "kind": "absent",
-     "pattern": "minhash|annoy",
-     "path": "scikitplot/lean"
-    }
-   ]
   }
  ]
 }

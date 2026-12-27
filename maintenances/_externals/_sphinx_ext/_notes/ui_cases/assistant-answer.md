@@ -1048,7 +1048,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.more-with-models-in-reach</code> (edge) With the list of models open, every entry of More can be pressed</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-more-menu-reaches-behind-the-input-area.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1058,10 +1058,17 @@ On learn the second press comes too late to be sent; the same code runs there.
 6. Wait 2 s
 7. Press the button **More actions**
 8. Wait 0.4 s
-9. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
-10. Press the menuitem **Change model for the next message**
-11. Wait 0.5 s
-12. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+9. → the menuitem **Change model for the next message** is inside the window and nothing covers it
+10. Press the key `End`
+11. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+12. Press the menuitem **Change model for the next message**
+13. Wait 0.5 s
+14. Turn the wheel over `.ai-assistant-panel-bubble-action-more-menu` by 2000 px (less than 0: up)
+15. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
+16. Press the key `Home`
+17. → the menuitem **Change model for the next message** is inside the window and nothing covers it
+18. Press the key `End`
+19. → the menuitem **Bookmark this answer** is inside the window and nothing covers it
 
 </details>
 
@@ -1246,6 +1253,44 @@ Every text was laid out from left to right (until 27 December 2026).
 17. Wait 3 s
 18. → `.ai-assistant-panel-answer-end` is not visible
 19. → `.ai-assistant-panel-bubble--assistant` says `Run it with`
+
+</details>
+
+<details><summary><code>answer.too-long-is-edited</code> (failure) A question that is too long for the service: the reader learns that, and can shorten it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `413`
+5. Type into the textbox **Your question**: `What is an axis?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `This is too long for the AI service. Shorten it,`
+9. → the button **Try again** is not visible
+10. Press the button **Edit question**
+11. Wait 0.5 s
+12. → the keyboard is in `.ai-assistant-panel-question-edit`
+
+</details>
+
+<details><summary><code>answer.refused-offers-another-model</code> (failure) A service that refuses the question: the reader is told what helps, before the owner of the site is</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `403`
+5. Type into the textbox **Your question**: `What is an axis?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-failure` says `Choose another model, or try again later. Site owner:`
+9. → the button **Try again** is not visible
+10. Press the button **Change model**
+11. Wait 0.5 s
+12. → the menuitem **demo/short…** is visible
 
 </details>
 

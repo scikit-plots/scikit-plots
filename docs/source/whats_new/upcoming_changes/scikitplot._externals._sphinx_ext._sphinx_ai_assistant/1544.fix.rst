@@ -1,0 +1,3 @@
+- Every entry of the menu *More* below an answer can be reached. With *Change model*
+  open, *Listen*, *Share* and *Bookmark* lay behind the input area, and no scrolling
+  brought them back. The menu now ends above the input area and scrolls in itself.

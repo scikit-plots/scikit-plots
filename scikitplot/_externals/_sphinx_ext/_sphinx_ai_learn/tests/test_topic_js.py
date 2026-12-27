@@ -158,6 +158,14 @@ def test_a_list_is_called_empty_only_when_it_is(mode, name):
     assert tell(story, library(mode, name, 2))[0] is True
 
 
+@pytest.mark.parametrize(("mode", "name", "mark"), [("bookmarks", "", "bookmark:r1"), ("completed", "Completed", "reading:r1")])
+def test_in_a_list_of_the_reader_the_letters_say_where_a_text_starts(mode, name, mark):
+    """``dir="auto"``: the browser takes the direction of the text and not that of the site."""
+    html = library(mode, name, 1).replace('"summary": ""', '"summary": "S"')
+    story = "return ['title', 'summary'].map(part => document.querySelector(`.learn-library-${part}`).dir);"
+    assert tell(story, html, {KEPT + mark: name or "true"}) == ["auto", "auto"]
+
+
 @pytest.mark.parametrize("html", [collections(), library("bookmarks", "", 2), library("completed", "Completed", 2)])
 def test_without_scripts_nothing_is_counted(html):
     """The page as it is written: what a browser without scripts shows."""
@@ -184,7 +192,7 @@ def test_a_mark_in_a_list_that_was_not_kept_goes_back(act):
 #: The marks on the page of a record, and what stands below them.
 LOOK = """
   const reading = document.querySelector('[data-reading]'), bookmark = document.querySelector('[data-bookmark]'), out = [];
-  const look = () => out.push([reading.value, bookmark.textContent, bookmark.getAttribute('aria-pressed'), document.querySelectorAll('.learn-said').map(node => node.textContent).join('')]);
+  const look = () => out.push([reading.value, bookmark.textContent, bookmark.getAttribute('aria-pressed'), document.querySelectorAll('[data-learn-page] .learn-said').map(node => node.textContent).join('')]);
 """
 FRESH, MARKED = ["Unread", "Bookmark", "false", ""], ["Completed", "Bookmarked", "true", ""]
 
@@ -240,7 +248,7 @@ def test_the_lists_follow_another_tab():
     assert tell(story, library("bookmarks", "", 2)) == [[1, "4"], [0, "2"]]
 
 
-@pytest.mark.parametrize(("storage", "left", "words"), [("", 0, "0 bookmarks in this browser."), ("full", 1, NOT_KEPT)])
+@pytest.mark.parametrize(("storage", "left", "words"), [("", 0, "0 bookmarks in this browser."), ("full", 1, "1 bookmark in this browser.")])
 def test_a_marked_answer_is_taken_from_the_list(storage, left, words):
     stored = {KEPT + "answer:r1:Why?": json.dumps({"title": "Why?", "about": "R", "href": "https://learn.example/r.html#ask=Why%3F"})}
     story = "document.querySelector('.learn-library-item button').click(); return [cards('.learn-library-item').length, Object.keys(kept).length, page.words('[data-library-status]')];"

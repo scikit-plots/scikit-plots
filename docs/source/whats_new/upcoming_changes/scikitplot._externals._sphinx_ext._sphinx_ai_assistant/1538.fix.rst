@@ -1,0 +1,5 @@
+- The shortcut of the assistant (``Alt+Shift+A``, or what a site has chosen) opens the
+  panel on a Mac and on keyboards without Latin letters too: Cyrillic, Greek, Arabic,
+  Hebrew. It looked only at the typed letter, and these keys type another one there. On a
+  Mac the hint shows the signs of its keys. Held down, the shortcut opens the panel once
+  instead of opening and closing it in turns. ``Ctrl+Shift+Space`` works as a setting.

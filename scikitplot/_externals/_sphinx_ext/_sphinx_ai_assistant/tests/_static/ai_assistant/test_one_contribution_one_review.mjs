@@ -31,7 +31,8 @@ class Service {
     this.requests.push(method);
     if (how === 'offline') throw new TypeError('no connection');
     if (how === 'late') { this.held.push(run); throw new TypeError('given up'); }
-    if (typeof how === 'number') return this.reply(how, { detail: 'refused' });
+    if (typeof how === 'number') return this.reply(how, { detail: 'It says why.' });
+    if (how === 'a page of the host') return { ...this.reply(503, ''), body: '<h1>Bad gateway</h1>' };
     if (how === 'slow') {
       // It is still leaving the computer. A request that is stopped now never arrives.
       const gone = () => new Promise((go) => { const act = () => go(run()); this.held.push(act); signal?.addEventListener('abort', () => { this.held = this.held.filter((one) => one !== act); }); });
@@ -131,7 +132,7 @@ const crypto = {
 const REAL = ['_buildDatasetContributionSheet', '_contributionReviewSlot', '_readActiveContributionReviews', '_activeContributionReview',
   '_rememberActiveContributionReview', '_forgetActiveContributionReviewSlot', '_contributionSlotsOf', '_forgetActiveContributionReview',
   '_forgetAllActiveContributionReviews', '_deliverContribution', '_postTrainingContribution', '_putTrainingContribution', '_operationHeaders',
-  '_deriveOperationManagement', '_noteContribution', '_contributionWhereabouts', '_stopContribution', '_newOperationEnvelope', '_base64UrlBytes', '_hexBytes', '_remotePost', '_reviewTrackingTerminal', '_safeUrlForLog', '_ssGet', '_ssSet']
+  '_deriveOperationManagement', '_noteContribution', '_contributionWhereabouts', '_stopContribution', '_newOperationEnvelope', '_base64UrlBytes', '_hexBytes', '_remotePost', '_retryAfter', '_inAWhile', '_refusalText', '_reviewTrackingTerminal', '_safeUrlForLog', '_ssGet', '_ssSet']
   .filter((name) => js.includes('function ' + name + '('));      // the ones of an older script, to see these tests fail
 
 /** A page of a site, with a chat of its own. *before*: the page that is reloaded. */
@@ -206,12 +207,27 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   page.say('legends', 2); page.show(); await page.start();
   t('a longer chat changes its review', same(service.told(), [['axes', 'axes + legends']]) && /Review updated/.test(page.card()), service.told());
 }
-for (const [what, how] of [['a lost answer', 'lost'], ['a service that breaks', 503]]) {
+for (const [what, how] of [['a lost answer', 'lost'], ['a page of the host in place of an answer', 'a page of the host']]) {
   const [service, page] = begin();
   service.will(how); await page.start();
   t(`${what}: unknown, and it can be sent again`, page.state() === 'Send again (can be pressed)' && /^Not confirmedIt is not known whether it has arrived/.test(page.card()), [page.state(), page.card()]);
   await page.start();
   t(`${what}: sent again it is still one review`, same(service.told(), [['axes']]) && page.state() === 'Update existing review', service.told());
+}
+{
+  // It has taken the text and cannot open the review: "Retry the same submission."
+  const [service, page] = begin();
+  service.down = true; await page.start();
+  const first = page.receipts()[0]?.receiptId;
+  t('a service that could not finish says why, and that is not told as unknown', /^Not finishedThe service answered: no review\. “Send again” goes on with the same one\./.test(page.card()) && !/not known/.test(page.card()), page.card());
+  t('its receipt stays, with the right to withdraw', page.state() === 'Send again (can be pressed)' && !!page.button('Delete pending / withdraw training use') && page.receipts().length === 1, page.state());
+  t('the line at the button and "Activity" say the same', /could not finish it/.test(page.beside()) && page.list().every((one) => /Not finished · .*could not finish it/.test(one)), [page.beside(), page.list()]);
+  const next = open(service, page); next.show();
+  t('and after a reload', /^Not finishedThe service answered, but could not finish it\. “Send again”/.test(next.card()), next.card());
+  page.shut(); await page.start();
+  t('who has gone on is told what is not finished', /^Your contribution is not finished\. The service answered: no review\./.test(page.notes.at(-1)), page.notes);
+  page.show(); service.down = false; await page.start();
+  t('and sent again it is the same one', same(service.told(), [['axes']]) && service.repository.has(first), service.told());
 }
 {
   const [service, page] = begin();
@@ -277,7 +293,7 @@ for (const [what, how] of [['a lost answer', 'lost'], ['a service that breaks', 
   await page.start();
   t('and then it is still one review', same(service.told(), [['axes']]) && page.state() === 'Update existing review', service.told());
 }
-for (const [what, how, words] of [['a refusal of the second try', ['answer', 429], /did not take it.*same one/], ['something in between that knows nothing', [404, 404], /did not take it.*same one/], ['a text that is not accepted', ['answer', 422], /rejected/]]) {
+for (const [what, how, words] of [['a refusal of the second try', ['answer', 429], /did not take it this time: It says why\. “Send again”.*same one/], ['something in between that knows nothing', [404, 404], /did not take it.*same one/], ['a text that is not accepted', ['answer', 422], /did not take it this time: It says why\./]]) {
   const [service, page] = begin();
   service.will('late'); await page.start(); const first = page.receipts()[0]?.receiptId;
   service.will(...how); await page.start();
@@ -285,7 +301,7 @@ for (const [what, how, words] of [['a refusal of the second try', ['answer', 429
   await service.letGo(); await page.start();
   t(`${what}: when the first one comes after all, it is still one review`, same(service.told(), [['axes']]), service.told());
 }
-for (const [status, words] of [[422, /rejected/], [429, /failed/], [413, /failed/]]) {
+for (const [status, words] of [422, 429, 413].map((one) => [one, /^Your contribution was not accepted: It says why\.$/])) {
   const [service, page] = begin();
   service.will(status); await page.start();
   t(`refused with ${status}: nothing is kept, and that is said`, page.receipts().length === 0 && words.test(page.card()) && page.state() === 'Submit for review (can be pressed)', [page.state(), page.card()]);
@@ -549,9 +565,11 @@ for (const [what, status] of [['declined', 'closed'], ['accepted', 'merged']]) {
 {
   const [service, page] = begin();
   await page.start(); service.will(403); await page.press('Delete pending / withdraw training use');
-  t('one that was refused is in review as before', /^Submitted for review.*could not be completed/.test(page.card()) && page.receipts().length === 1, page.card());
+  t('one that was refused is in review as before', /^Submitted for review.*It was not withdrawn: It says why\./.test(page.card()) && page.receipts().length === 1, page.card());
   service.will(503); await page.press('Delete pending / withdraw training use');
-  t('one that the service could not finish is not known, and the receipt stays', /^Not confirmed.*not known whether it was withdrawn/.test(page.card()) && page.receipts().length === 1, page.card());
+  t('one that the service could not finish says why, and the receipt stays', /^Not confirmed.*The withdrawal is not finished: It says why\. “Check status”/.test(page.card()) && page.receipts().length === 1, page.card());
+  service.will(503); await page.press('↻ Check status');
+  t('a look that is refused says why', /It is not known how it stands: It says why\./.test(page.card()) && page.receipts().length === 1, page.card());
   await page.press('↻ Check status');
   t('and when it is in review still, a look says so', /^Submitted for review.*IN REVIEW/.test(page.card()) && page.receipts().length === 1, page.card());
   service.will('lost'); await page.press('Delete pending / withdraw training use');
@@ -582,7 +600,9 @@ for (const [what, status] of [['declined', 'closed'], ['accepted', 'merged']]) {
 {
   const [service, page] = begin();
   await page.start(); page.say('legends', 2); page.show(); service.will(429); await page.start();
-  t('a change that was refused leaves the review as it was, and that is said', same(service.told(), [['axes']]) && /did not take the change, so the review is as it was/.test(page.card()), page.card());
+  t('a change that was refused leaves the review as it was, and that is said', same(service.told(), [['axes']]) && /^The change was not accepted: It says why\. The review is as it was\.$/.test(page.card()), page.card());
+  service.will(503); await page.start();
+  t('a change that is not finished says why, and how to go on', /^The change is not finished: It says why\. “Update existing review” sends it again, to the same review\.$/.test(page.card()), page.card());
   service.will('lost'); await page.start();
   t('a lost answer to a change is not told as "not updated"', same(service.told(), [['axes', 'axes + legends']]) && /not known whether the change has arrived/.test(page.card()), page.card());
 }

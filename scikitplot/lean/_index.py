@@ -654,7 +654,9 @@ class LeanIndex:
         vectorised. ``"scipy"``: packed as for ``"numpy"``, the
         breadth-first searches in :mod:`scipy.sparse.csgraph` (a fixed cost
         of milliseconds per search: for benchmarking, and for closures of
-        hundreds of thousands of declarations). Reports are identical for
+        hundreds of thousands of declarations), and the search of
+        :meth:`near_duplicates` as sparse matrix products, several times
+        faster below a similarity of 0.7. Reports are identical for
         all three; name resolution, most of the time on real projects, is
         the same in all of them.
     workers : int or None, optional
@@ -3294,7 +3296,7 @@ class LeanIndex:
         min_pairs: int = 4,
         top: int = 50,
     ) -> dict[str, Any]:
-        """
+        r"""
         Find results whose statements are nearly the same, but not of one shape.
 
         Parameters
@@ -3347,8 +3349,29 @@ class LeanIndex:
         the index reads them, with the index's ``workers``. Either way the
         report is the same. Pairs
         are found by prefix filtering over token pairs ordered rarest
-        first (:func:`._similar.similar_pairs`). On mathlib4 with PFR it
+        first (:func:`._similar.similar_pairs`; with ``graph="scipy"``,
+        :func:`._similar_scipy.similar_pairs`). On mathlib4 with PFR it
         compares about 200,000 statements; see the user guide for times.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from scikitplot.lean import LeanIndex
+        >>> source = (
+        ...     "theorem le (a b c : Nat) (h : a ≤ b) : a + c ≤ b + c := by omega\n"
+        ...     "theorem lt (a b c : Nat) (h : a < b) : a + c < b + c := by omega\n"
+        ... )
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     _ = Path(folder, "A.lean").write_text(source, encoding="utf-8")
+        ...     report = LeanIndex.from_folder(folder).near_duplicates(threshold=0.7)
+        >>> for pair in report["pairs"]["items"]:
+        ...     print(
+        ...         pair["a"]["declaration"],
+        ...         pair["b"]["declaration"],
+        ...         pair["similarity"],
+        ...     )
+        le lt 0.7391
         """
         from ._similar import near_duplicates  # noqa: PLC0415  (imports this module)
 

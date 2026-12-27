@@ -21,6 +21,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>library.undo</code> (normal) A bookmark that was removed by mistake is named, and one press brings it back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *bookmarks*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
+3. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-gaussian-processes` (`name…`: into every entry that begins so; there must be one)
+4. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:source-sklearn-linear-models` (`name…`: into every entry that begins so; there must be one)
+5. Reload the page
+6. → there are 3 of `.learn-library-item`
+7. Press `.learn-library-item:has(a:text-is('Bayesian Regression')) button`
+8. → `[data-library-said]` says `Bayesian Regression is no longer in your bookmarks.`
+9. → `[data-library-status]` says `2 bookmarks in this browser.`
+10. → `[data-library-said]` is inside the window and nothing covers it
+11. → the button **Undo** is inside the window and nothing covers it
+12. Press the button **Undo**
+13. → the link **Bayesian Regression** is visible
+14. → `[data-library-said]` says `Bayesian Regression is in your bookmarks.`
+15. → the keyboard is in `.learn-library-told`
+16. Reload the page
+17. → the link **Bayesian Regression** is visible
+18. → the button **Undo** is not visible
+
+</details>
+
 <details><summary><code>library.archive-and-back</code> (normal) A draft goes to the archive of a studio and comes back, also after a reload</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
@@ -72,6 +97,30 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>library.message-in-sight</code> (edge) In a list that is longer than the window, the message and Undo stay in sight, and no button covers them</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *bookmarks*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:problem-regression-uncertainty-choice` (`name…`: into every entry that begins so; there must be one)
+3. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:skill-audit-evaluation` (`name…`: into every entry that begins so; there must be one)
+4. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:skill-check-reference` (`name…`: into every entry that begins so; there must be one)
+5. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:skill-compare-model-assumptions` (`name…`: into every entry that begins so; there must be one)
+6. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:skill-trace-model-choice` (`name…`: into every entry that begins so; there must be one)
+7. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:skill-validate-probabilities` (`name…`: into every entry that begins so; there must be one)
+8. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:source-sklearn-gaussian-processes` (`name…`: into every entry that begins so; there must be one)
+9. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:source-sklearn-linear-models` (`name…`: into every entry that begins so; there must be one)
+10. Reload the page
+11. → there are 8 of `.learn-library-item`
+12. Press `.learn-library-item:first-child button`
+13. → `[data-library-said]` says `is no longer in your bookmarks.`
+14. → `[data-library-said]` is inside the window and nothing covers it
+15. → the button **Undo** is inside the window and nothing covers it
+16. Press the button **Undo**
+17. → there are 8 of `.learn-library-item`
+
+</details>
+
 <details><summary><code>library.gone</code> (edge) A saved record that the site no longer has is named</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md`
@@ -120,6 +169,19 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. → `.learn-answer-says` says `It is in your bookmarks`
 12. Go to the tab that was in front before
 13. → there are 1 of `.learn-library-item`
+
+</details>
+
+<details><summary><code>library.right-to-left</code> (edge) A bookmark with a title from right to left is set from right to left</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
+
+1. Open the page *topics*
+2. Press the link **شجرة الزيتون**
+3. Press the button **Bookmark**
+4. Open the page *bookmarks*
+5. → `.learn-library-title:dir(rtl)` says `شجرة الزيتون`
+6. → `.learn-library-summary:dir(rtl)` says `شجرة دائمة الخضرة`
 
 </details>
 

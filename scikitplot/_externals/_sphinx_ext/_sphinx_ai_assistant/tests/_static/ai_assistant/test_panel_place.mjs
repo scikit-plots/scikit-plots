@@ -16,7 +16,7 @@ let blocks = 0;
 const block = (run) => { run(); blocks += 1; };
 
 class Target {
-  constructor() { this.on = []; this.set = new Set(); this.classList = { add: (...n) => n.forEach((x) => this.set.add(x)), remove: (...n) => n.forEach((x) => this.set.delete(x)) }; this.children = []; this.attributes = {}; }
+  constructor() { this.on = []; this.set = new Set(); this.classList = { contains: (x) => this.set.has(x), add: (...n) => n.forEach((x) => this.set.add(x)), remove: (...n) => n.forEach((x) => this.set.delete(x)) }; this.children = []; this.attributes = {}; }
   addEventListener(type, run) { this.on.push([type, run]); }
   removeEventListener(type, run) { this.on = this.on.filter(([t, r]) => t !== type || r !== run); }
   send(type, more = {}) { const event = { type, button: 0, isPrimary: true, pointerId: 1, target: this, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() {}, stopImmediatePropagation() { this.stopped = true; }, ...more }; this.on.filter(([t]) => t === type).forEach(([, run]) => run(event)); return event; }
@@ -33,7 +33,7 @@ function open({ store = {}, phone = false, width = 360, height = 500 } = {}) {
   const win = { w: 1000, h: 800 }, timers = [];
   const document = Object.assign(new Target(), { body: new Target(), documentElement: { get clientWidth() { return win.w; } }, createElement: () => new Target() });
   const window = Object.assign(new Target(), { getComputedStyle: () => ({ fontSize: '16.6667px' }), matchMedia: () => ({ matches: phone }) });
-  Object.defineProperty(window, 'innerHeight', { get: () => win.h });
+  Object.defineProperties(window, { innerHeight: { get: () => win.h }, innerWidth: { get: () => win.w } });
   const context = vm.createContext({ document, window, ICONS: {}, JSON, Math, Object, Number, isFinite, parseFloat, setTimeout: (run) => timers.push(run), _ssGet: (k) => store[k] ?? null, _ssSet: (k, v) => { store[k] = v; } });
   vm.runInContext(code, context);
   const panel = new Target(), props = {};
@@ -45,7 +45,23 @@ function open({ store = {}, phone = false, width = 360, height = 500 } = {}) {
     return { left: right - w, right, top: bottom - h, bottom, width: w, height: h };
   };
   const head = Object.assign(new Target(), { closest: (s) => (s.includes('panel-header') ? head : null) });
-  context._restorePanelBox(panel); context._attachResizer(panel); context._attachMover(panel, head);
+  context._restorePanelBox(panel); context._attachResizer(panel); context._attachMover(panel, head); context._attachStepAside(panel);
+  panel.set.add('ai-assistant-panel--open');
+  const question = new Target();
+  panel.contains = (el) => el === panel || el === question;
+  panel.focus = () => { document.activeElement = panel; };
+  document.elementFromPoint = (x, y) => { const r = panel.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? panel : document; };
+  /** The keyboard comes to something at *left*, *top* of the page: with Tab, or by *how*. The box of the panel after that. */
+  function stop(left, top, across = 100, down = 20, how = { key: 'Tab' }) {
+    const at = { left, top, width: across, height: down }, el = Object.assign(new Target(), { getClientRects: () => [at], getBoundingClientRect: () => at });
+    document.activeElement = el;
+    document.send(how.key ? 'keydown' : 'pointerdown', { target: el, ...how });
+    document.send('focusin', { target: el, relatedTarget: null });
+    while (timers.length) timers.shift()();
+    return box();
+  }
+  /** The keyboard comes back to the panel. */
+  function back(from = null) { document.activeElement = question; document.send('focusin', { target: question, relatedTarget: from }); return box(); }
   const box = () => { const r = panel.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(' '); };
   /** Press *host* (the event goes to *target*), move by each step, let go. */
   function drag(host, steps, { target = host, end = 'pointerup', at = {} } = {}) {
@@ -53,7 +69,7 @@ function open({ store = {}, phone = false, width = 360, height = 500 } = {}) {
     steps.forEach(([x, y]) => document.send('pointermove', { clientX: 500 + x, clientY: 400 + y }));
     if (end) document.send(end);
   }
-  return { panel, head, handle: head.children[0], edges: panel.children, props, store, win, document, window, box, drag, timers, move: (...steps) => drag(panel, steps, { target: head }) };
+  return { stop, back, question, panel, head, handle: head.children[0], edges: panel.children, props, store, win, document, window, box, drag, timers, move: (...steps) => drag(panel, steps, { target: head }) };
 }
 
 block(() => {
@@ -90,6 +106,7 @@ block(() => {
 block(() => {
   for (const end of ['Escape', 'pointercancel']) {
     const p = open({ store: { 'ai-assistant-panel-box': '{"right":100}' } });
+    const always = p.document.on.length;
     p.drag(p.panel, [[-100, 0]], { target: p.head, end: null });
     assert.ok(p.document.body.set.has('ai-assistant-moving'));
     assert.equal(p.panel.captured, 1);
@@ -99,7 +116,7 @@ block(() => {
     if (end === 'Escape') assert.ok(p.document.send('keydown', { key: 'Escape' }).stopped, 'and does not close the panel');
     else p.document.send(end);
     assert.equal(p.box(), '540 295 360 500', end);
-    assert.equal(p.document.body.set.size + p.document.on.length, 0);
+    assert.equal(p.document.body.set.size + p.document.on.length, always);
     assert.equal(p.store['ai-assistant-panel-box'].includes('200'), false);
   }
 });
@@ -164,6 +181,98 @@ block(() => {
   assert.deepEqual(large.props, {});
   large.panel.send('dblclick', { target: large.head });
   assert.deepEqual(large.props, {});
+});
+
+// The keyboard is never at something that the panel covers: the panel steps aside.
+block(() => {
+  const p = open();
+  assert.equal(p.stop(100, 400), '635 295 360 500', 'nothing is covered');
+  assert.equal(p.stop(700, 400, 100, 20, { how: 'mouse' }), '635 295 360 500', 'only for the keyboard');
+  assert.equal(p.stop(700, 400), `${EDGE} 295 360 500`, 'to the other side');
+  assert.equal(p.stop(700, 600), `${EDGE} 295 360 500`, 'and it stays there while that is enough');
+  assert.equal(p.stop(100, 400), '635 295 360 500', 'back, where that frees what has the keyboard');
+  p.stop(700, 400);
+  assert.equal(p.back(), '635 295 360 500', 'and back with the keyboard');
+  assert.deepEqual(p.store, {}, 'nothing of it is remembered');
+  assert.equal(p.stop(600, 400), `${EDGE} 295 360 500`, 'a part is covered, and need not be');
+  p.back();
+  assert.equal(p.stop(200, 400, 750), '635 295 360 500', 'wider than the room beside it: a part is seen from everywhere');
+  p.panel.set.clear();
+  assert.equal(p.stop(700, 400), '635 295 360 500', 'closed');
+});
+
+// It goes back to the place that the reader chose, unless the reader chose another one since.
+block(() => {
+  const p = open();
+  p.move([-300, -100]);  // 335 195
+  const chosen = p.store['ai-assistant-panel-box'];
+  assert.equal(p.stop(400, 300), '635 195 360 500', 'at the same height');
+  assert.equal(p.stop(650, 300), `${EDGE} 195 360 500`, 'its own place covers a part of this one');
+  assert.equal(p.back(), '335 195 360 500');
+  assert.equal(p.store['ai-assistant-panel-box'], chosen);
+  p.stop(400, 300);
+  p.move([-100, 0]);
+  assert.equal(p.back(), '535 195 360 500', 'the new place');
+  assert.equal(p.stop(700, 300), `${EDGE} 195 360 500`);
+  p.document.send('pointerdown', { target: p.question });
+  assert.equal(p.back(), `${EDGE} 195 360 500`, 'never away from under a finger');
+  p.document.send('keydown', { key: 'a', target: p.question });
+  assert.equal(p.back(p.question), `${EDGE} 195 360 500`, 'nor while the reader goes on in it');
+});
+
+// A video is a frame: the page is not told that it has the keyboard, only that the window lost it.
+block(() => {
+  const at = { left: 700, top: 400, width: 100, height: 80 };
+  for (const [tagName, key, wanted] of [['IFRAME', 'Tab', EDGE], ['A', 'Tab', 635], ['IFRAME', 'x', 635]]) {
+    const p = open();
+    p.document.activeElement = Object.assign(new Target(), { tagName, getClientRects: () => [at], getBoundingClientRect: () => at });
+    p.document.send('keydown', { key });
+    p.window.send('blur');
+    while (p.timers.length) p.timers.shift()();
+    assert.equal(p.box(), `${wanted} 295 360 500`, `${tagName} ${key}`);
+  }
+});
+
+// It looks when the page has come to rest.
+block(() => {
+  const p = open(), way = [900, 700, 500, 500], el = new Target();
+  const at = () => ({ left: 700, top: way.length > 1 ? way.shift() : way[0], width: 100, height: 20 });
+  Object.assign(el, { getBoundingClientRect: at, getClientRects: () => [{ left: 700, top: way[0], width: 100, height: 20 }] });
+  p.document.activeElement = el;
+  p.document.send('keydown', { key: 'Tab' }); p.document.send('focusin', { target: el });
+  p.timers.shift()(); p.timers.shift()();
+  assert.equal(p.box(), '635 295 360 500', 'on its way');
+  while (p.timers.length) p.timers.shift()();
+  assert.equal(p.box(), `${EDGE} 295 360 500`);
+  p.back(); way.splice(0, 9, ...Array.from({ length: 90 }, (_, i) => 400 + i % 2));
+  p.document.activeElement = el;
+  p.document.send('keydown', { key: 'Tab' }); p.document.send('focusin', { target: el });
+  let looks = 0;
+  while (p.timers.length) { p.timers.shift()(); looks += 1; }
+  assert.ok(looks < 30, 'something that never rests is looked at all the same');
+  p.back(); p.document.send('keydown', { key: 'Tab' }); p.document.send('focusin', { target: el });
+  p.document.activeElement = p.question;
+  while (p.timers.length) p.timers.shift()();
+  assert.equal(p.box(), '635 295 360 500', 'the keyboard is somewhere else by now');
+});
+
+// Where it is wider and higher than half the window no side is free: the keyboard stays with it.
+block(() => {
+  for (const [how, none] of [[{ width: 600, height: 600 }, true], [{ phone: true }, true], [{}, false], [{ width: 600, height: 300 }, false], [{ width: 300, height: 700 }, false]]) {
+    assert.equal(open(how).panel._leavesNoRoom(), none, JSON.stringify(how));
+  }
+  const p = open({ width: 600, height: 600 });
+  const before = p.box();
+  assert.equal(p.stop(700, 400), before);
+  assert.equal(p.document.activeElement, p.panel, 'taken back from what is covered');
+  assert.equal(p.stop(350, 400, 200), before);
+  assert.notEqual(p.document.activeElement, p.panel, 'a part of it is seen');
+  const large = open();
+  large.panel.setAttribute('data-maximized', 'true');
+  assert.ok(large.panel._leavesNoRoom());
+  const low = open({ width: 600, height: 300 });
+  assert.equal(low.stop(450, 600), `395 ${TOP} 600 300`, 'low and wide: it goes up');
+  assert.equal(low.back(), '395 495 600 300');
 });
 
 // The stylesheet keeps the panel inside the window by itself.

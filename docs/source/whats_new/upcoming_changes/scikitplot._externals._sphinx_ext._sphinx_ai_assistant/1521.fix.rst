@@ -1,0 +1,2 @@
+- The proxy's ``POST /v1/document`` returns ``finish_reason``: ``length`` when the length limit cut the end of the document off,
+  ``stop`` when it is whole. A model that used the whole limit for thinking is named as that. Deploy the proxy again to get it.

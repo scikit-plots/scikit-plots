@@ -101,14 +101,14 @@
   {
    "label": "a status in a list that was not stored is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "{select.value=getState(record).reading;say(NOT_KEPT,true);}",
-   "new": "{say(NOT_KEPT,true);}"
+   "old": "select.value=getState(record).reading;say(NOT_KEPT,true);",
+   "new": "say(NOT_KEPT,true);"
   },
   {
    "label": "a refused bookmark in a list is not explained",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if(!marks.keep('bookmark',record.id,String(!getState(record).bookmark)))say(NOT_KEPT,true);",
-   "new": "marks.keep('bookmark',record.id,String(!getState(record).bookmark));"
+   "old": "value==='true')))say(NOT_KEPT,true);",
+   "new": "value==='true')))return;"
   },
   {
    "label": "a list that cannot be read is counted",

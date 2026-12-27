@@ -183,6 +183,25 @@
    "why": "The message named no reason, and the help was in options that nobody opens then (until 23 December 2026)."
   },
   {
+   "id": "voice.help-can-be-pressed",
+   "title": "The help for a blocked microphone can be pressed",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "microphone | blocked",
+    "click | button: Open AI Assistant",
+    "click | button: Speak your question…",
+    "see | css: #ai-assistant-mic-popup[data-pinned=true]",
+    "wait | 0.4",
+    "pressable | css: .ai-assistant-mic-perm-settings-copy | 23x23",
+    "pressable | css: .ai-assistant-mic-perm-settings-legacy-toggle | 60x23",
+    "pressable | css: .ai-assistant-mic-popup-toggle | 23x23"
+   ]
+  },
+  {
    "id": "voice.minimised",
    "title": "Minimise the assistant while the microphone listens",
    "kind": "edge",

@@ -37,6 +37,10 @@ this way and never stands in it.
   drawn first and keeps the keyboard. Not below 768 px of width or 481 px of height: there it would cover the page.
 - **The reader chooses its place.** The head moves it, and so do the handle, the menu and the arrow keys. It never leaves the
   window, and a reload keeps its place.
+- **It steps aside for the keyboard.** When Tab comes to something that the panel covers, the panel goes to the other side, and
+  back with the keyboard. Scrolling does not help: side bars and the end of a page stay where they are. On a phone, in a window
+  that it fills, and where it is wider and higher than half the window, no side is free: Tab goes round in the panel, and
+  Escape closes it. **Chosen by the maintainer from a picture on 2026-12-27.**
 - **An answer can be checked.** A link to a page of the site opens that page in the same tab. A short address is completed from
   the page of the question; everything that would leave the site by a trick stays text.
 - **The question starts at the text.** *Ask about this* stands beside marked text, and the text goes with one question. It is
@@ -65,6 +69,14 @@ this way and never stands in it.
 - Where the reader has nothing to decide, there is nothing to press. Without a connection, and while a
   service starts, the question waits and goes by itself (`_waitForService`, a minute). It is sent again
   without asking only when it did not arrive: an answer is never paid twice.
+- A studio of AI Learn says the same five reasons in the same words (`NO_ANSWER` in `generation-ui.js`; a test
+  compares them), below its button, and never a sentence of the browser. It does not wait by itself: the form
+  stays, and the reader presses again. The keyboard is then still at the button, and after a refused
+  publication at **Save as file**.
+- A refusal says first what the reader can do, and its button does that. One short sentence for the owner of the
+  site comes last.
+- A rating, a contribution and a withdrawal say the reason in the words of the service (`_refusalText`). "Not known"
+  is only for a request without one. A button never takes a refusal for a yes.
 
 ### Code and files
 
