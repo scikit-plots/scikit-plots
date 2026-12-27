@@ -169,6 +169,8 @@ asks for something else.
 - A switch, a reading status and a bookmark show what the next page will find. What the browser did not store goes back,
   and the line right below the control says so, with the red edge of a problem. A choice of a switch that was stored is
   confirmed there with the name of the prompt or the skill, never with its identifier.
+- Another tab can change them, and so can the page that the reader comes back from. Every place that shows one follows at once, and a line
+  that is no longer true goes. A press changes what the reader pressed, and nothing that was chosen elsewhere.
 - "off" is grey and "on" has the color of the theme. It is no red: most prompts are off for a new reader, and nothing is wrong.
 - A count, or that a list is empty, is said only when it was read. Without storage or without scripts the page says that instead.
 
