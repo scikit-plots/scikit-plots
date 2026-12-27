@@ -1,0 +1,2 @@
+- **Share** below an answer gives the question, the answer and the address of the page. It
+  also gave your private rating with its comment, and the name of the model.

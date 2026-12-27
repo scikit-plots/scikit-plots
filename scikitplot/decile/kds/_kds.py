@@ -310,7 +310,11 @@ def decile_table(
     tmp = df[["y_true"]].sort_values("y_true", ascending=False)
     tmp["decile"] = np.linspace(1, change_deciles + 1, len(tmp), False, dtype=int)
 
-    dt["cnt_resp_rndm"] = np.sum(df["y_true"]) / change_deciles
+    # A random choice finds the share of all responders, in a group of any size.
+    # Multiply first: equal groups then give exactly responders / deciles.
+    dt["cnt_resp_rndm"] = (
+        dt["cnt_cust"] * np.sum(dt["cnt_resp"]) / np.sum(dt["cnt_cust"])
+    )
     dt["cnt_resp_wiz"] = (
         tmp.groupby(
             "decile",

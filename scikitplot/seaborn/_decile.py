@@ -206,12 +206,12 @@ def get_feature_infos() -> dict[str, str]:
         "cnt_resp_rndm_true": (
             "Meaning: Expected positives in the decile under a random model. "
             "Critical: Baseline for lift/gain comparison; fatal if model barely exceeds random. "
-            "Formula: total_positives / n_deciles."
+            "Formula: cnt_resp_total * sum(cnt_resp_true) / sum(cnt_resp_total)."
         ),
         "cnt_resp_wiz_true": (
             "Meaning: Ideal/maximum possible positives if the model were perfect. "
             "Critical: Must always be ≥ cnt_resp_true; NaN or extremely low values indicate data issues. "
-            "Formula: allocate top positives directly to highest scoring deciles."
+            "Formula: fill the deciles with positives from the top; cumulative = min(cum_resp_total, sum(cnt_resp_true))."
         ),
         "rate_resp": (
             "Meaning: Decile-level response rate (alias: decile_wise_response, decile_wise_gain). "
@@ -697,17 +697,6 @@ class _DecilePlotter(VectorPlotter):
         )
         if weighted:
             dt["resp_w"] = dt["w"] * dt["y_true"]
-        resp = "resp_w" if weighted else "y_true"
-        # Random baseline: positives (weighted) spread evenly over the deciles
-        rndm = dt[resp].sum() / n_deciles
-        # Wizard (perfect model): all positives first, same decile rule
-        cols = ["y_true", "w", "resp_w"] if weighted else ["y_true"]
-        tmp = dt[cols].sort_values("y_true", ascending=False)
-        tmp["decile"] = _assign_deciles(
-            n_deciles, len(tmp), tmp["w"].to_numpy() if weighted else None
-        )
-        wiz = tmp.groupby("decile", group_keys=False, as_index=True)[resp].sum()
-        wiz = wiz.reset_index(drop=True)
 
         def _decile_row(x):
             # One table row per decile: score range, mean score and the
@@ -757,8 +746,21 @@ class _DecilePlotter(VectorPlotter):
         # agg["cnt_nonresp"] = agg["cnt_total"] - agg["cnt_resp_true"]
 
         # Add random/wizard responders for benchmarking
-        agg["cnt_resp_rndm_true"] = rndm  # Baseline scaler constant
-        agg["cnt_resp_wiz_true"] = wiz  # Perfect by y_true
+        # Random: the overall share of positives, in a group of any size (or
+        # weight). Multiply first: equal groups give exactly positives / n_deciles.
+        agg["cnt_resp_rndm_true"] = (
+            agg["cnt_resp_total"]
+            * agg["cnt_resp_true"].sum()
+            / agg["cnt_resp_total"].sum()
+        )
+        # Wizard (perfect model): fills the same groups with positives from the
+        # top, until none are left. So no model can be above it.
+        filled = np.minimum(
+            np.cumsum(agg["cnt_resp_total"]), agg["cnt_resp_true"].sum()
+        )
+        agg["cnt_resp_wiz_true"] = np.diff(filled, prepend=0)
+        if not weighted:  # whole rows
+            agg["cnt_resp_wiz_true"] = agg["cnt_resp_wiz_true"].astype(np.int64)
 
         # Direct decile quality metric
         # decile-wise response (per decile rate)

@@ -95,6 +95,25 @@ SAMPLES["sample:lines"] = "Code.\n\n" + "\n\n".join((
     "```python file=src/open.py\n" + "".join(f"n = {n}\n" for n in range(1, 24)) + "```",
     "```\nno language\n```", "```bash\nfirst\n\n\n```", "```python\n```",
 ))
+#: An answer in Arabic with every kind of block. The second step begins with a Latin word, the last paragraph is English.
+SAMPLES["sample:arabic"] = "\n\n".join((
+    "## \u0631\u0633\u0645 \u0627\u0644\u0645\u0646\u062d\u0646\u0649",
+    "\u0627\u0633\u062a\u062e\u062f\u0645 \u0627\u0644\u062f\u0627\u0644\u0629 `plot_roc(y_true, "
+    "y_score)` \u0644\u0631\u0633\u0645 \u0627\u0644\u0645\u0646\u062d\u0646\u0649 (ROC). "
+    "\u0631\u0627\u062c\u0639 https://docs.example/dev/plots/ "
+    "\u0644\u0644\u062a\u0641\u0627\u0635\u064a\u0644.",
+    "1. \u062b\u0628\u0651\u062a \u0627\u0644\u0645\u0643\u062a\u0628\u0629:\n   ```bash\n   pip "
+    "install scikit-plots\n   ```\n2. ROC \u0647\u0648 \u0645\u0646\u062d\u0646\u0649 "
+    "\u0627\u0644\u0623\u062f\u0627\u0621 (\u0643\u0644\u0645\u0627 \u0627\u0631\u062a\u0641\u0639 "
+    "\u0643\u0627\u0646 \u0623\u0641\u0636\u0644).\n   - \u0627\u0644\u0645\u062d\u0648\u0631 "
+    "\u0627\u0644\u0623\u0641\u0642\u064a: `fpr`.",
+    "- [x] \u062a\u0645 \u062a\u062b\u0628\u064a\u062a \u0627\u0644\u0645\u0643\u062a\u0628\u0629.",
+    "> \u0645\u0644\u0627\u062d\u0638\u0629: \u0627\u0644\u0645\u0644\u0641 `src/app.py` "
+    "\u062c\u0627\u0647\u0632.",
+    "| \u0627\u0644\u062f\u0627\u0644\u0629 | \u0627\u0644\u0648\u0635\u0641 |\n|---|---|\n| "
+    "`plot_roc` | \u064a\u0631\u0633\u0645 \u0627\u0644\u0645\u0646\u062d\u0646\u0649. |",
+    "This sentence is English (really).",
+))
 SAMPLES["sample:many"] = "Files.\n\n" + "\n\n".join(
     f"```python file=src/part_{n}.py\nn = {n}\n```" for n in range(1, 25))
 SAMPLES["sample:script"] = '''Save this as a file:

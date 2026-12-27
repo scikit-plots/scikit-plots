@@ -1,0 +1,3 @@
+- **Inspect contents** on a ZIP that cannot be opened no longer adds the file to your question a second time. The panel
+  says so in words: "This ZIP cannot be opened here. It stays in your question as it is." It told a code before; that
+  one is now in the console of the browser.

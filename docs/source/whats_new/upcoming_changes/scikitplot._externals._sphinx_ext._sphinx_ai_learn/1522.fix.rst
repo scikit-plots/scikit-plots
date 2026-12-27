@@ -1,0 +1,3 @@
+- A topic, an answer and the switches of prompts and skills show what was changed in another tab, or before the reader went back. One press
+  does again what the button says: a bookmark that was removed in **Bookmarks** no longer looks set, and does not come back unasked. A
+  switch no longer undoes the choices that were made on other pages or in another tab.

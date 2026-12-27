@@ -1219,6 +1219,10 @@ class FakeApp:
         self.loaded = []
         self.config_values = {}
         self.directives = {}
+        self.events = []
+
+    def connect(self, event, callback, priority=500):
+        self.events.append(event)
 
     def setup_extension(self, name):
         self.loaded.append(name)
@@ -1236,6 +1240,7 @@ class TestSetup:
         metadata = directive_module.setup(app)
         assert metadata == {"parallel_read_safe": True, "parallel_write_safe": True}
         assert app.directives == {"youtube-gallery": YouTubeGalleryDirective}
+        assert app.events == ["config-inited"]
         assert app.config_values == {
             "youtube_catalog_path": ("", "env", [str]),
             "youtube_catalog_max_embeds": (DEFAULT_MAX_EMBEDS, "env", [int]),
@@ -1268,7 +1273,7 @@ class TestSetup:
         app = FakeApp(extensions=[other + "._sphinx_collection"])
         with pytest.raises(ExtensionError, match="Mixed"):
             directive_module.setup(app)
-        assert app.directives == {} and app.loaded == []
+        assert app.directives == {} and app.loaded == [] and app.events == []
 
     def test_the_renamed_legacy_extension_is_refused(self):
         app = FakeApp(extensions=["_sphinx_ext.youtube_catalog"])

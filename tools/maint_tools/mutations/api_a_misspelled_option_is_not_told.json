@@ -1,0 +1,104 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/_utils/tests/test_validation.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "no option is checked",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        _warn_unknown_options(func, kwargs)\n",
+   "new": ""
+  },
+  {
+   "label": "a figure is made before the check",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        _warn_unknown_options(func, kwargs)\n",
+   "new": "        plt.figure()\n        _warn_unknown_options(func, kwargs)\n"
+  },
+  {
+   "label": "args and kwargs count as options",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    return {p.name for p in parameters if p.kind not in several}\n",
+   "new": "    return {p.name for p in parameters}\n"
+  },
+  {
+   "label": "the options of the plot itself are unknown",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    known = _option_names(func) | _SHARED_OPTIONS\n",
+   "new": "    known = _SHARED_OPTIONS\n"
+  },
+  {
+   "label": "the options of the decorators are unknown",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    known = _option_names(func) | _SHARED_OPTIONS\n",
+   "new": "    known = _option_names(func)\n"
+  },
+  {
+   "label": "an option for the figure is forgotten",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "\"ncols\", \"plot_style\"),",
+   "new": "\"ncols\"),"
+  },
+  {
+   "label": "an option for saving is forgotten",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "\"save_fig\", \"save_fig_filename\"),",
+   "new": "\"save_fig\"),"
+  },
+  {
+   "label": "the options of get_path are forgotten",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    *_option_names(get_path),\n",
+   "new": ""
+  },
+  {
+   "label": "only the first unknown option is told",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    for name in unknown:\n",
+   "new": "    for name in unknown[:1]:\n"
+  },
+  {
+   "label": "no hint",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "if close else \"\"",
+   "new": "if False else \"\""
+  },
+  {
+   "label": "a hint that is far away",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "n=3, cutoff=0.8)",
+   "new": "n=3, cutoff=0.5)"
+  },
+  {
+   "label": "only one of two close names",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "n=3, cutoff=0.8)",
+   "new": "n=1, cutoff=0.8)"
+  },
+  {
+   "label": "the warning names a line of the package",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "            stacklevel=stacklevel,\n",
+   "new": "            stacklevel=3,\n"
+  },
+  {
+   "label": "a test does not count as a user",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": " or \".tests.\" in module",
+   "new": ""
+  },
+  {
+   "label": "a category that Python hides",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "            UserWarning,\n            stacklevel",
+   "new": "            DeprecationWarning,\n            stacklevel"
+  }
+ ]
+}

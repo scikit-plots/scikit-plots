@@ -4452,6 +4452,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     min-width: 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+    unicode-bidi: plaintext;    /* each line for itself, as in the field where it was written */
 }
 .ai-assistant-panel-user-turn-question[data-collapsed="true"] {
     display: -webkit-box;
@@ -4845,7 +4846,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 /* Lists */
 .ai-assistant-panel-bubble--assistant .ai-md-ul,
 .ai-assistant-panel-bubble--assistant .ai-md-ol {
-    margin: 0.35em 0 0.55em 1.2em;
+    margin: 0.35em 0 0.55em;
+    margin-inline-start: 1.2em;
     padding: 0;
 }
 .ai-assistant-panel-bubble--assistant .ai-md-ul li,
@@ -4864,7 +4866,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     list-style: none;
 }
 .ai-assistant-panel-bubble--assistant .ai-md-task > input {
-    margin: 0 0.4em 0 -1.2em;
+    margin: 0;
+    margin-inline: -1.2em 0.4em;
     vertical-align: -0.1em;
 }
 .ai-assistant-panel-bubble--assistant .ai-md-task > input + .ai-md-p {
@@ -4909,7 +4912,8 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 /* Quotes */
 .ai-assistant-panel-bubble--assistant .ai-md-quote {
     margin: 0.4em 0 0.65em;
-    padding: 0.1rem 0 0.1rem 0.75rem;
+    padding: 0.1rem 0;
+    padding-inline-start: 0.75rem;
     border: 0;
     border-inline-start: 3px solid var(--pst-color-border, var(--color-foreground-border, #c9ccd1));
     background: transparent;
