@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_zip_that_cannot_be_opened"
+  ],
+  "mutations": [
+    {
+      "label": "a ZIP that is in the question is added again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!isInQuestion()) await _stageComposerFiles([{",
+      "new": "await _stageComposerFiles([{"
+    },
+    {
+      "label": "a ZIP of an earlier question is not added",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!isInQuestion()) await _stageComposerFiles([{",
+      "new": "if (false) await _stageComposerFiles([{"
+    },
+    {
+      "label": "another file with the same name counts as this one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return item.file === file; }); };",
+      "new": "return item.name === file.name; }); };"
+    },
+    {
+      "label": "a full question says that it holds the ZIP",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (isInQuestion()) showProblem('This ZIP cannot",
+      "new": "showProblem('This ZIP cannot"
+    },
+    {
+      "label": "the reader gets the code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "showProblem('This ZIP cannot be opened here. It stays",
+      "new": "showProblem('This ZIP cannot be opened here (' + err.message + '). It stays"
+    },
+    {
+      "label": "nobody can find the code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "console.warn('[ai-assistant] ZIP not opened: ' + String(err && err.message || err));",
+      "new": "console.warn('[ai-assistant] ZIP not opened');"
+    }
+  ]
+}
