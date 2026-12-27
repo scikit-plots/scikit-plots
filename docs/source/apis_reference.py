@@ -792,6 +792,9 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "metrics.plot_calibration",
                     # Clustering metrics
                     "metrics.plot_silhouette",
+                    # Retrieval metrics
+                    "metrics.plot_retrieval_at_k",
+                    "metrics.plot_retrieval_difference",
                 ],
             },
             {
@@ -2121,6 +2124,8 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     # custom
                     "CustomReader",
                     "normalize_extractor_output",
+                    # email
+                    "EmailReader",
                     # image
                     "ImageReader",
                     # lean
@@ -3189,6 +3194,9 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 "autosummary": [
                     "ReferenceProfile",
                     "FeatureReference",
+                    "plot_drift",
+                    "plot_drift_over_time",
+                    "plot_feature_drift",
                 ],
             },
             {
@@ -3895,6 +3903,19 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
         "short_summary": "Statistical tools for data visualization and interpretation.",
         "description": _get_guide("stats-index"),
         "sections": [
+            {
+                "title": "Model Comparison",
+                "description": (
+                    _get_submodule("scikitplot.stats", "_model_comparison")
+                    + "\n\n" +
+                    _get_guide("stats-model-comparison")
+                ),
+                "autosummary": [
+                    "cochran_q_test",
+                    "delong_test",
+                    "mcnemar_test",
+                ],
+            },
             {
                 "title": "Astrostatistics: Bayesian Blocks for Time Series Analysis",
                 "description": (

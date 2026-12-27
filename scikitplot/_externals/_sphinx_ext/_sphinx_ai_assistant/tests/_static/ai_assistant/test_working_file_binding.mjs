@@ -344,9 +344,9 @@ const cramped = withFooter({ left: 1200, top: 400, right: 1580, bottom: 700 }, 5
                            { left: 1300, right: 1360, top: 430, bottom: 450 });
 ok(cramped > 520 - 400,'on a short panel the floor is dropped rather than cutting rows off');
 
-// The bubble menu is bounded by the panel, not the transcript.
-ok(src.includes("boundarySelector: '.ai-assistant-panel',"),'the bubble menu is bounded by the panel');
-ok(src.includes("document.getElementById('ai-assistant-panel-body');"),'and still defaults to the transcript for callers that want it');
+// The menus in the conversation are bounded by it: it cuts off what leaves it.
+ok(!src.includes('boundarySelector'),'no menu in the conversation asks for a wider limit');
+ok(src.includes("var body = document.getElementById('ai-assistant-panel-body');\n        var wrapperSelector"),'their limit is the conversation');
 ok(place.includes('bounds.bottom = Math.min(bounds.bottom, fr.top);'),'the floor narrows the bounds rather than replacing them');
 
 function placeWithFooter(btnRect) {

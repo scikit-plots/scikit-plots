@@ -1,0 +1,145 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_library_messages_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_long_lists_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "the message goes into the line of the count again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "said=sayIn(one(library,'[data-library-said]'))",
+   "new": "said=sayIn(one(library,'[data-library-status]'))"
+  },
+  {
+   "label": "a change says nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "said(words(value));undo.hidden=false;",
+   "new": "undo.hidden=false;"
+  },
+  {
+   "label": "Undo is not offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "said(words(value));undo.hidden=false;",
+   "new": "said(words(value));"
+  },
+  {
+   "label": "Undo is offered before anything changed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "data-library-undo hidden>",
+   "new": "data-library-undo>"
+  },
+  {
+   "label": "Undo stores the new value again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "takeBack:()=>change(name,before,words)",
+   "new": "takeBack:()=>change(name,value,words)"
+  },
+  {
+   "label": "what was there is read after it was replaced",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "const older=last;let before;try {before=localStorage.getItem(name);} catch {return false;}\n      last={name,value,takeBack:()=>change(name,before,words)};\n      if(!keep(name,value)){last=older;return false;}",
+   "new": "const older=last;let before;\n      last={name,value,takeBack:()=>change(name,before,words)};\n      if(!keep(name,value)){last=older;return false;}\n      before=localStorage.getItem(name);"
+  },
+  {
+   "label": "a refused change can be undone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!keep(name,value)){last=older;return false;}",
+   "new": "if(!keep(name,value))return false;"
+  },
+  {
+   "label": "a refusal counts as a change",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!keep(name,value)){last=older;return false;}",
+   "new": "keep(name,value);"
+  },
+  {
+   "label": "null is stored as a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (value===null) localStorage.removeItem(name); else localStorage.setItem(name,value);",
+   "new": "localStorage.setItem(name,value);"
+  },
+  {
+   "label": "a double click undoes and does it again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!(event.detail>1)&&!last.takeBack())",
+   "new": "if(!last.takeBack())"
+  },
+  {
+   "label": "a refused Undo says nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!(event.detail>1)&&!last.takeBack())said(NOT_KEPT,true);",
+   "new": "if(!(event.detail>1))last.takeBack();"
+  },
+  {
+   "label": "the words stay when another tab changed the mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(last&&localStorage.getItem(last.name)!==last.value){",
+   "new": "if(false){"
+  },
+  {
+   "label": "the words go whatever another tab changed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(last&&localStorage.getItem(last.name)!==last.value){",
+   "new": "if(last){"
+  },
+  {
+   "label": "the words go, but Undo stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "last=null;said('');undo.hidden=true;",
+   "new": "last=null;said('');"
+  },
+  {
+   "label": "Unread is called a collection",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "readingValues.indexOf(value)>0?",
+   "new": "readingValues.indexOf(value)>=0?"
+  },
+  {
+   "label": "the bookmark says the contrary",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "bookmarked(named(record.title),value==='true')",
+   "new": "bookmarked(named(record.title),value!=='true')"
+  },
+  {
+   "label": "the answer says the contrary",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "named(row.title,true),value!==null)",
+   "new": "named(row.title,true),value===null)"
+  },
+  {
+   "label": "the refusal of an answer is not said",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "value!==null)))say(NOT_KEPT,true);",
+   "new": "value!==null)));"
+  },
+  {
+   "label": "the page of all collections has a place for a message",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/user-library.html",
+   "old": "{% if mode != 'collections' %}\n<div class=\"learn-library-told\">",
+   "new": "{% if true %}\n<div class=\"learn-library-told\">"
+  },
+  {
+   "label": "a question runs into the sentence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "quoted=/[.!?]$/.test(title)",
+   "new": "quoted=false"
+  },
+  {
+   "label": "every title is quoted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "quoted=/[.!?]$/.test(title)",
+   "new": "quoted=true"
+  }
+ ]
+}

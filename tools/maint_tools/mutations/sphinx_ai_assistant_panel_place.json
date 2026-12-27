@@ -124,7 +124,7 @@
     {
       "label": "the place is forgotten",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "if (keep) _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));",
+      "old": "        _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));\n",
       "new": ""
     },
     {

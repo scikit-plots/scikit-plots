@@ -177,6 +177,8 @@ class _AucPlotter(VectorPlotter):
         # self.variables
         variables = {} if variables is None else variables
         super().__init__(data=data, variables=variables)
+        # For each axes the legend entries of all groups: (artist, label)
+        self._legend_entries = {}
 
     @property
     def univariate(self) -> bool:
@@ -309,6 +311,23 @@ class _AucPlotter(VectorPlotter):
         # filter out None labels
         labels = [lbl if lbl is not None else "" for lbl in labels]
         return handles, labels
+
+    def _draw_legends(self):
+        """
+        Draw one legend for each axes, with the entries of all groups.
+
+        Notes
+        -----
+        **User notes**: every group that is drawn has its own entry.
+
+        **Developer notes**: call it once, after the last group. ``Axes.legend``
+        replaces the legend that is there, so a call for each group leaves only the
+        last one.
+        """
+        for ax, entries in self._legend_entries.items():
+            handles, labels = self._make_legend_proxies(*zip(*entries))
+            ax.legend(handles, labels, title=self.variables.get("hue", None))
+        self._legend_entries.clear()
 
     # def _quantile_to_level(self, data, quantile):
     #     """Return data levels corresponding to quantile cuts of mass."""
@@ -802,13 +821,8 @@ class _AucPlotter(VectorPlotter):
         #         pos_rate, color="gray", linestyle="--", linewidth=0.9, zorder=-1
         #     )
         # Save artist and label (include AUC if legend requested)
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._legend_entries.setdefault(ax, []).extend(zip(artists, labels))
 
     def _plot_roc(  # ruff: ignore[too-many-positional-arguments]
         self,
@@ -867,13 +881,8 @@ class _AucPlotter(VectorPlotter):
             zorder=-1,
         )
         # Save artist and label (include AUC if legend requested)
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._legend_entries.setdefault(ax, []).extend(zip(artists, labels))
 
     # -------------------------
     # AUC plotting
@@ -1016,6 +1025,7 @@ class _AucPlotter(VectorPlotter):
                         baseline,
                         **artist_kws,
                     )
+        self._draw_legends()
 
 
 # --------------------------------------------------------------------

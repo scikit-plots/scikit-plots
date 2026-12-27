@@ -2,7 +2,7 @@
 {% from "learn/version.html" import version %}
 <section class="learn-versions">
 <h1>{{ title|e }}</h1>
-<p><a href="{{ home|e }}">{{ record.title|e }}</a> · {{ '{:,}'.format(versions) }} versions, the newest first{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+<p><a dir="auto" href="{{ home|e }}">{{ record.title|e }}</a> · {{ '{:,}'.format(versions) }} versions, the newest first{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
 <ol class="learn-generations" data-digits="{{ versions|string|length }}">
 {% for row in rows %}{{ version(row) }}
 {% endfor %}

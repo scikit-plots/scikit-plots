@@ -147,6 +147,7 @@ VERBS = {
     "new-tab": (1, 1, "→ a new tab opened at `{0}`"),
     "address": (1, 1, "→ the address contains `{0}`"),
     "focus-in": (1, 1, "→ the keyboard is in {0}"),
+    "stops-seen": (2, 2, "→ `{0}`, pressed until the keyboard has been everywhere, stops at {1} places or more, and each can be seen"),
     "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
     "whole": (1, 1, "→ the text of {0} is not cut off"),
     "beside": (2, 2, "→ {0} stands beside {1}, at the same height"),
@@ -196,6 +197,24 @@ _PRESS_AREA = """(button, [width, height]) => {
   if (![[0.1, 0.5], [0.9, 0.5], [0.5, 0.1], [0.5, 0.9]].every(([a, b]) => hits(box.x + a * box.width, box.y + b * box.height)))
     wrong.push(`${name.slice(0, 40)}: partly covered`);
   return wrong;
+}"""
+#: What has the keyboard now: ``null`` where it has been before, else its name, or
+#: nothing where a part of it can be seen. The page may still scroll to it, or
+#: something may step aside, so it has two seconds.
+_STOP = """async () => {
+  const stop = document.activeElement, been = (window.__uiStops ??= new Set()), start = performance.now();
+  if (been.has(stop)) return null;
+  been.add(stop);
+  if (stop === document.body) return '';
+  const seen = () => [...stop.getClientRects()].some(box => [.1, .3, .5, .7, .9].some(a => [.2, .5, .8].some(b => {
+    const top = document.elementFromPoint(box.x + a * box.width, box.y + b * box.height);
+    return top && (stop.contains(top) || top.contains(stop));
+  })));
+  while (!seen()) {
+    if (performance.now() - start > 2000) return (stop.getAttribute('aria-label') || stop.innerText || stop.outerHTML).trim().slice(0, 40);
+    await new Promise(done => setTimeout(done, 50));
+  }
+  return '';
 }"""
 #: Texts of some elements with less contrast than WCAG 2.2, 1.4.3 asks for. The
 #: grounds are painted over each other as the browser does it, opacity included;
@@ -1363,6 +1382,21 @@ class Reader:
         self._until(lambda: found.evaluate("e => e === document.activeElement || e.contains(document.activeElement)"),
                     lambda: "the keyboard is in " + self.page.evaluate(
                         "() => document.activeElement.outerHTML.slice(0, 120)"))
+
+    def do_stops_seen(self, key, least):
+        self.page.evaluate("() => { delete window.__uiStops; }")
+        hidden, stops = [], 0
+        while stops < 1000:  # a page that makes new stops for ever ends as well
+            self.page.keyboard.press(key)
+            name = self.page.evaluate(_STOP)
+            if name is None:
+                break
+            stops += 1
+            hidden += [name] if name else []
+        if hidden:
+            raise Failed(f"{len(hidden)} of {stops} stops cannot be seen: " + "; ".join(hidden[:8]))
+        if stops < int(least):
+            raise Failed(f"there are only {stops} stops")
 
     def do_reachable(self, target):
         found = self._find(target).first

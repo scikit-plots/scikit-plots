@@ -1678,44 +1678,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/corpus/email-and-mailbox-reader.md",
-   "title": "corpus: no reader for e-mail messages and mailboxes (EML, MBOX)",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "`.eml` files are refused by `DocumentReader.create`. Correspondence archives are a primary research and compliance source.",
-   "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A reader on the standard library `email` package yielding one record per message: headers as metadata, plain and HTML bodies as text, attachments through `DocumentReader.create` under the expansion limits, MBOX streamed.",
-   "affected": [
-    "`scikitplot/corpus/_readers/`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Encoded headers (RFC 2047)",
-    "Nested multipart and forwarded messages",
-    "Huge mailboxes (streaming)",
-    "Malformed dates"
-   ],
-   "direction": "Implement as an optional reader with the shared limits and a hostile-sample case.",
-   "accept": [
-    "A synthetic file of the format yields its text and structure; a malformed one raises a clear error"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "ext-unregistered",
-     "ext": ".eml"
-    },
-    {
-     "kind": "absent",
-     "pattern": "mailbox\\.|message_from_bytes"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/corpus/subtitle-files-reader.md",
    "title": "corpus: a malformed subtitle file gives warnings, not a clear error",
    "kind": "other",
@@ -3083,42 +3045,47 @@
   },
   {
    "path": "scikitplot/stats/paired-model-comparison-tests.md",
-   "title": "stats: no paired tests for comparing classifiers (McNemar, Cochran's Q, DeLong)",
+   "title": "stats: the paired model tests are not on the plots, and Cochran's Q has no exact p-value",
    "kind": "other",
    "area": "scikitplot/stats",
-   "summary": "`scikitplot.stats` has bootstrap, Kuiper and robust statistics, but no test for whether two classifiers differ on the same samples: McNemar (two models), Cochran's Q (several), DeLong (two ROC AUCs).",
-   "why": "Model comparison plots without a significance test invite over-reading small differences; these are the standard tests for paired predictions.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "Functions returning statistic, p-value and the contingency or covariance used, exact and asymptotic variants where they exist, and a plot that annotates compared curves with the result.",
+   "summary": "PR 1526 added `mcnemar_test`, `cochran_q_test` and `delong_test` to `scikitplot.stats`. Three parts of the first request are open: a plot that shows the result beside the compared curves, an exact p-value for Cochran's Q, and a usage skill.",
+   "why": "Two ROC curves in one figure invite over-reading a small gap. The test exists now, but a reader of the figure sees it only if the author writes it there.",
+   "evidence": [
+    "`cochran_q_test` has only the chi-square p-value. Its docstring says not to rely on it when the number of samples on which the models disagree, times the number of models, is below about 24.",
+    "`pyproject.toml`, `usage_excluded`, gives as the reason for no usage skill that `scikitplot.stats` declares no `__all__`. It declares one since PR 1134."
+   ],
+   "cause": "Left out on purpose (maintainer, 2026-12-27): several open notes under `upcoming_changes/scikitplot/api/` report wrong numbers in the same plots, and a p-value beside a wrong curve would mislead.",
+   "expected": "A plot of two or more ROC curves that writes the areas and the p-value of `delong_test`. `cochran_q_test` with `method=\"exact\"`: the permutation distribution of Q for few samples, with a limit on size and a clear error above it. A usage skill for `scikitplot.stats`, or a true reason in `usage_excluded`.",
    "affected": [
-    "`scikitplot/stats`",
-    "`scikitplot/api` (annotations on ROC and calibration plots)"
+    "`scikitplot/api/metrics/_classification/_roc_curve.py`",
+    "`scikitplot/stats/_model_comparison.py`",
+    "`pyproject.toml` (`usage_excluded`)"
    ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
+   "constraints": "No new base dependency; deterministic output for the same input; without the new option every plot stays as it is. Not before the open notes about `plot_roc` are solved.",
    "edges": [
-    "Zero discordant pairs",
-    "Small samples (exact test)",
-    "Ties in scores (DeLong)"
+    "Curves of different samples: they are not paired, so there is no test",
+    "More than two curves: how the p-values are corrected",
+    "`delong_test` gives NaN when the areas differ without a variance: the plot says so"
    ],
-   "direction": "Implement with SciPy distributions; validate against published examples.",
+   "direction": "One pull request for the exact p-value, which needs no plot, and a later one for the plot.",
    "accept": [
-    "Results match reference values from the literature to 1e-10"
+    "The number in the plot is the one that `delong_test` returns",
+    "The exact p-value of Cochran's Q equals a full enumeration with fractions, and for two models the exact p-value of `mcnemar_test`"
    ],
    "discovered": "@review",
    "probes": [
     {
-     "kind": "api-absent",
-     "module": "stats",
-     "pattern": "mcnemar|cochran|delong"
+     "kind": "absent",
+     "pattern": "delong|mcnemar|cochran",
+     "path": "scikitplot/api"
     },
     {
-     "kind": "api-present",
-     "module": "stats",
-     "pattern": "bootstrap"
+     "kind": "present",
+     "pattern": "def cochran_q_test",
+     "path": "scikitplot/stats"
     }
    ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
+   "docs": "User guide and API reference of `scikitplot.stats` and `scikitplot.api`.",
    "ttype": "feature"
   },
   {
@@ -3190,86 +3157,6 @@
      "kind": "api-present",
      "module": "stats",
      "pattern": "bootstrap"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
-   "path": "scikitplot/api/retrieval-evaluation-plots.md",
-   "title": "api: no plots for retrieval evaluation",
-   "kind": "other",
-   "area": "scikitplot/api",
-   "summary": "`scikitplot.corpus` computes `recall_at_k` and `ndcg_at_k`, but there is no plot of these metrics over k or across systems.",
-   "why": "scikit-plots is a plotting library; retrieval systems need the same quality plots classifiers get.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "Plots of recall@k, precision@k, nDCG@k and MRR over k for several systems, with optional confidence bands over queries, and a per-query difference plot.",
-   "affected": [
-    "`scikitplot/api`",
-    "`scikitplot/corpus` (metrics)"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Queries with no relevant document",
-    "Large k ranges",
-    "Graded relevance"
-   ],
-   "direction": "Use the corpus metrics; same style options as the classifier plots.",
-   "accept": [
-    "Plots of a synthetic evaluation match the metric values"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "api-absent",
-     "module": "api",
-     "pattern": "retrieval|recall_at|ndcg"
-    },
-    {
-     "kind": "api-present",
-     "module": "corpus",
-     "pattern": "recall_at_k|ndcg_at_k"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
-   "path": "scikitplot/feature_selection/drift-plots.md",
-   "title": "feature_selection: drift is measured but not plotted",
-   "kind": "other",
-   "area": "scikitplot/feature_selection",
-   "summary": "`DriftPolicy` and `ReferenceProfile` compute population stability (PSI) against a training profile; no plot shows drift per feature or over time.",
-   "why": "Drift monitoring is read as a chart (which features moved, when); numbers alone hide the trend.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "Plots: per-feature PSI bars with the warn and alert thresholds, distribution comparison for one feature, and PSI over time windows.",
-   "affected": [
-    "`scikitplot/feature_selection`",
-    "`scikitplot/api`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Categorical features with many levels",
-    "Empty bins",
-    "Time windows with few samples"
-   ],
-   "direction": "Draw from the existing profile objects.",
-   "accept": [
-    "The plots of a synthetic drift show the thresholds and the drifted feature first"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "api-absent",
-     "module": "feature_selection",
-     "pattern": "plot_"
-    },
-    {
-     "kind": "api-present",
-     "module": "feature_selection",
-     "pattern": "DriftPolicy"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",

@@ -110,7 +110,10 @@
       target.textContent = info ? [info.detail, file ? 'Save the file: the owner of the site can check and add it.' : ''].filter(Boolean).join(' ') : '';
       save?.classList.toggle('learn-primary', file);
       send?.classList.toggle('learn-primary', !file);
+      const here = Boolean(send) && document.activeElement === send;
       changed();
+      // The way that is closed now had the keyboard: it goes to the one that is open.
+      if (here && blocked()) save?.focus({preventScroll: true});
     }
     const blocked = () => info?.canPublish === false;
     /** Answer at once where the reader pressed. On a phone that line can stand below the window. */

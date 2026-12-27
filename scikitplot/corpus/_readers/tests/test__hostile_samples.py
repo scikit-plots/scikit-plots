@@ -33,6 +33,7 @@ finding (a strict ``xfail``), so the fix must remove it.
 
 from __future__ import annotations
 
+import base64
 import bz2
 import gzip
 import hashlib
@@ -356,6 +357,64 @@ def _lean_many_small_commands(path: Path) -> Path:
     return path
 
 
+_MAILBOX_LINE = b"From a@example.org Mon May 14 16:39:00 2001\n"
+
+
+def _mail_with_files(*files: bytes) -> bytes:
+    """One message with a gzip file of each of *files* attached."""
+    parts = b"".join(
+        b"--b\nContent-Type: application/gzip; name=a.txt.gz\n"
+        b"Content-Transfer-Encoding: base64\n\n" + base64.encodebytes(data)
+        for data in files
+    )
+    head = b"Subject: s\nContent-Type: multipart/mixed; boundary=b\n\n"
+    return head + parts + b"--b--\n"
+
+
+def _eml_deep_parts(path: Path) -> Path:
+    """A thousand multiparts, one in the other, over many short lines."""
+    levels = b"".join(
+        b"Content-Type: multipart/mixed; boundary=b%d\n\n--b%d\n" % (i, i)
+        for i in range(1000)
+    )
+    path.write_bytes(b"Subject: s\n" + levels[:50_000] + b"\n" * 10_000)
+    return path
+
+
+def _eml_many_parts(path: Path) -> Path:
+    """
+    About 6,000 one-letter parts, all within the limits, so it must be read.
+
+    Measures the cost of a part.
+    """
+    head = b"Subject: s\nContent-Type: multipart/mixed; boundary=b\n\n"
+    path.write_bytes(head + b"--b\n\nx\n" * 6_000 + b"--b--\n")
+    return path
+
+
+def _eml_compressed_attachments(path: Path) -> Path:
+    """One message with an attached file that inflates about 1000x."""
+    path.write_bytes(_mail_with_files(gzip.compress(_INFLATED_TEXT[: 12 << 20], 9)))
+    return path
+
+
+def _mbox_compressed_attachments(path: Path) -> Path:
+    """Ten messages, each with a small file that inflates to 1 MiB."""
+    mail = _mail_with_files(gzip.compress(_INFLATED_TEXT[: 1 << 20], 9))
+    path.write_bytes((_MAILBOX_LINE + mail + b"\n") * 10)
+    return path
+
+
+def _mbox_many_messages(path: Path) -> Path:
+    """
+    About 1,000 messages of one header, so the cost of a message dominates.
+
+    All within the limits, so it must be read.
+    """
+    path.write_bytes((_MAILBOX_LINE + b"Subject: s\n\n") * 1_000)
+    return path
+
+
 _SAMPLES: list[tuple[str, str, Callable[[Path], Path]]] = [
     ("xlsx-far-column", "a.xlsx", _xlsx_far_column),
     ("ods-repeat-both-axes", "a.ods", _ods_repeat_both_axes),
@@ -386,6 +445,11 @@ _SAMPLES: list[tuple[str, str, Callable[[Path], Path]]] = [
     ("lean-unclosed-openers", "a.lean", _lean_unclosed_openers),
     ("lean-deep-scopes", "b.lean", _lean_deep_scopes),
     ("lean-many-small-commands", "c.lean", _lean_many_small_commands),
+    ("eml-deep-parts", "a.eml", _eml_deep_parts),
+    ("eml-many-parts", "b.eml", _eml_many_parts),
+    ("eml-compressed-attachments", "c.eml", _eml_compressed_attachments),
+    ("mbox-compressed-attachments", "a.mbox", _mbox_compressed_attachments),
+    ("mbox-many-messages", "b.mbox", _mbox_many_messages),
 ]
 
 
@@ -414,10 +478,12 @@ _MUST_READ = {
     "chm-repetitive-page",
     "tgz-member-at-the-text-floor",
     "lean-many-small-commands",
+    "eml-many-parts",
+    "mbox-many-messages",
 }
 
 #: Every format the gate must cover (one sample each at least).
-_REQUIRED_SUFFIXES = {".xlsx", ".ods", ".docx", ".pptx", ".pdf", ".zip", ".xml", ".html", ".chm", ".mhtml", ".csv", ".yaml", ".json", ".js", ".ipynb", ".srt", ".vtt", ".tar", ".gz", ".xz", ".bz2", ".lean"}
+_REQUIRED_SUFFIXES = {".xlsx", ".ods", ".docx", ".pptx", ".pdf", ".zip", ".xml", ".html", ".chm", ".mhtml", ".csv", ".yaml", ".json", ".js", ".ipynb", ".srt", ".vtt", ".tar", ".gz", ".xz", ".bz2", ".lean", ".eml", ".mbox"}
 
 
 _CHILD = """

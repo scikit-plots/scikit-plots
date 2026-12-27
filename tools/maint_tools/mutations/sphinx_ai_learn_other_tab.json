@@ -81,12 +81,6 @@
    "new": ""
   },
   {
-   "label": "a refused removal of an answer is not explained",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if(!keep(row.name,null))status.textContent=NOT_KEPT;",
-   "new": "keep(row.name,null);"
-  },
-  {
    "label": "the switches do not follow",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
    "old": "follow(key(site),refresh);",

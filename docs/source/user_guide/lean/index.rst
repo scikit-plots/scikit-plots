@@ -326,7 +326,7 @@ they hold the same pairs in another order.
 
 The search is exact: every pair at or above ``threshold`` is found and none
 below, by prefix filtering (pairs ordered rarest first, so only statements
-sharing a rare pair are compared). It reads the statements again from the
+sharing three rare pairs are compared; fewer for tiny ones). It reads the statements again from the
 files, exactly as the index read them, with the index's ``workers``; files
 without a known path are listed as not read. From the shell,
 ``--near-duplicates`` with ``--threshold``, ``--layer`` and ``--against``.
@@ -338,17 +338,28 @@ report. Layers added over a kept index keep theirs; a saved index keeps
 the option. On mathlib4 that keeps 6.1 million token numbers (29 MB),
 makes the saved index 85 MB instead of 57 MB and reading 5% longer.
 
-On mathlib4 with PFR (196,029 statements, two workers):
+A low threshold finds loose restatements (a lemma generalized, hypotheses
+reordered), and takes longer: more statements share a few pairs. With NumPy
+and SciPy installed, ``graph="scipy"`` (``--graph scipy``) counts them as
+sparse matrix products and gives the same report::
 
-==========  =====================  ============  ========
-threshold   statements read again  shapes kept   pairs
-==========  =====================  ============  ========
-0.8         33 s                   11 s          29,062
-0.9         28 s                   6 s           3,491
-==========  =====================  ============  ========
+    index = LeanIndex.load("project.leanidx", root="path/to/project", graph="scipy")
+    index.near_duplicates(threshold=0.5)
 
-The number of pairs grows fast below 0.7: at 0.5 the search alone takes
-about 4 minutes (515,934 pairs).
+On mathlib4 with PFR (196,029 statements), shapes kept, one process:
+
+==========  ==============  =================  ========
+threshold   default         ``graph="scipy"``  pairs
+==========  ==============  =================  ========
+0.9         6 s             5 s                3,491
+0.8         7 s             5 s                29,062
+0.7         13 s            6 s                76,787
+0.6         33 s            11 s               174,427
+0.5         100 s           24 s               512,082
+==========  ==============  =================  ========
+
+Reading the statements again adds about 25 s with two workers. The search
+at 0.5 takes about 1 GB of memory with SciPy and 0.9 GB without.
 
 Scale
 -----
@@ -373,8 +384,9 @@ Two options change how the work is done, never what is reported:
 - ``graph=`` (``--graph``) chooses the graph backend: ``"python"`` (the
   default, standard library only), ``"numpy"`` (edges packed into
   arrays, use counts and searches vectorised) or ``"scipy"`` (packed as
-  for ``"numpy"``, searches in :mod:`scipy.sparse.csgraph`). A missing
-  optional dependency raises :class:`ImportError` when the index is made.
+  for ``"numpy"``, searches in :mod:`scipy.sparse.csgraph`; near-duplicates
+  as sparse matrix products, see above). A missing optional dependency
+  raises :class:`ImportError` when the index is made.
 
 Each file keeps the set of project files it sees, one bit per file, so
 these sets grow with the square of the file count. Past 20,000 files they

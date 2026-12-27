@@ -529,13 +529,62 @@
     return text + decoder.decode();
   }
 
+  // Why no answer came. The words of the AI Assistant (_requestFailureDisplayText), which speaks of a question;
+  // a test compares them, because a page can have the studios without it.
+  var NO_ANSWER = {
+    AI_NETWORK_ERROR: 'The connection broke before an answer came. Your request may have arrived.',
+    AI_OFFLINE: 'You are offline. The connection broke before an answer came.',
+    AI_SERVICE_OFF: 'The AI service does not answer. It may still be starting.',
+    AI_SITE_REFUSED: 'The AI service does not answer this site. It may still be starting, or its owner has to add {site}.',
+    AI_PAGE_ON_DISK: 'This page is opened from disk. The AI service answers web sites only.'
+  };
+
+  /** A service on this computer: it needs no connection, and no HTTPS. */
+  function isLoopback(host) {
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  }
+
+  /** Whether a service answers a small request. 'cors': it answers this site. 'no-cors': it is there. */
+  async function serviceAnswers(address, mode, ended) {
+    var stop = new AbortController(), end = function () { stop.abort(); }, timer = window.setTimeout(end, 4000);
+    if (ended) { if (ended.aborted) end(); ended.addEventListener('abort', end); }
+    try {
+      await fetch(address, {mode:mode, credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:stop.signal});
+      return true;
+    } catch (_) { return false; } finally {
+      window.clearTimeout(timer);
+      if (ended) ended.removeEventListener('abort', end);
+    }
+  }
+
+  /**
+   * The error of a request that got no answer, with its reason in `code` and in words.
+   *
+   * A browser has the same bare error for no connection, for a service that is off
+   * and for one that does not allow this site. So the service is asked, without what
+   * the reader sent. The status line of a studio hears of it.
+   */
+  async function noAnswer(error, url, ended) {
+    var address = url.href, base = address.replace(/\/v1\/.*$/, ''), look = base === address ? address : base + '/', code;
+    // What was known of the service is not sure any more.
+    capabilityCache.delete(base);
+    if (await serviceAnswers(look, 'cors', ended)) code = 'AI_NETWORK_ERROR';
+    else if (navigator.onLine === false && !isLoopback(url.hostname)) code = 'AI_OFFLINE';
+    else if (!await serviceAnswers(look, 'no-cors', ended)) code = 'AI_SERVICE_OFF';
+    else code = window.location.protocol === 'file:' ? 'AI_PAGE_ON_DISK' : 'AI_SITE_REFUSED';
+    if (ended && ended.aborted) return new DOMException('Stopped', 'AbortError');
+    window.dispatchEvent(new CustomEvent('ai-learn-no-answer'));
+    // It stays a TypeError: whoever may try again looks for one.
+    return Object.assign(new TypeError(NO_ANSWER[code].replace('{site}', window.location.host)), {code:code, cause:error});
+  }
+
+  /** `options.explain: false` is for a question whose error nobody reads. */
   async function runtimeFetch(url, init, options, reader) {
     var requestUrl;
     try {
       requestUrl = new URL(String(url || '').trim(), window.location.href);
       if (!/^https?:$/.test(requestUrl.protocol) || requestUrl.username || requestUrl.password || requestUrl.hash) throw new Error();
-      var host = String(requestUrl.hostname || '').toLowerCase();
-      var loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+      var loopback = isLoopback(requestUrl.hostname);
       if (requestUrl.protocol === 'http:' && !loopback) throw new Error();
     } catch (_) { throw new Error('Runtime request URL must use HTTPS (or loopback HTTP for local development) without credentials or fragments.'); }
     init = init && typeof init === 'object' ? init : {};
@@ -559,6 +608,8 @@
       return {response:response, body:body};
     } catch (error) {
       if (timedOut) throw new Error(label + ' timed out after ' + Math.round(timeoutMs / 1000) + ' seconds.');
+      // The browser's word for a request without an answer, also when it broke in the middle of one.
+      if (error && error.name === 'TypeError' && options.explain !== false) throw await noAnswer(error, requestUrl, externalSignal);
       throw error;
     } finally {
       if (timer) window.clearTimeout(timer);
@@ -630,6 +681,15 @@
     }
   }
 
+  /**
+   * A button that is switched off while it works loses the keyboard, and *Cancel* takes it along when it goes.
+   * Give it back, unless the reader is elsewhere by now.
+   */
+  function keepKeyboard(button) {
+    var here = document.activeElement;
+    if (button && here && (here === document.body || (here.closest && here.closest('[hidden]')))) button.focus({preventScroll:true});
+  }
+
   function normalizedMime(value) {
     return String(value || '').split(';', 1)[0].trim().toLowerCase();
   }
@@ -676,7 +736,7 @@
     var hit = capabilityCache.get(base);
     if (hit && options.fresh !== true && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;
     var promise = fetchJson(base + '/', {headers:{'Accept':'application/json'}}, {
-      label:String(options.label || 'Capability discovery'), timeoutMs:12000, maxBytes:512 * 1024
+      label:String(options.label || 'Capability discovery'), timeoutMs:12000, maxBytes:512 * 1024, explain:false
     }).then(function (packet) {
       if (!packet || !packet.response || !packet.response.ok) {
         throw new Error('HTTP ' + (packet && packet.response ? packet.response.status : 'error'));
@@ -791,6 +851,7 @@
     fetchJson: fetchJson,
     runtimeError: runtimeError,
     askModel: askModel,
+    keepKeyboard: keepKeyboard,
     discoverCapabilities: discoverCapabilities,
     catalogEntry: catalogEntry,
     fetchBlob: fetchBlob,

@@ -8,3 +8,6 @@ Python 3.15.0b4, numpy 2.5.2, scikit-learn 1.9.1, pandas 3.1.2, matplotlib 3.11.
 2026-12-26, aucplot takes any finite score (SBN-AUC-001):
 Python 3.10.20, numpy 1.24.4, scikit-learn 1.3.2, pandas 2.0.3, matplotlib 3.8.4, seaborn 0.13.2: 201 passed
 Python 3.13.18, numpy 2.5.3, scikit-learn 1.9.1, pandas 3.0.5, matplotlib 3.11.2, seaborn 0.13.2: 201 passed
+2026-12-27, the legend names every group (SBN-LEGEND-001):
+Python 3.10.20, numpy 1.24.4, scikit-learn 1.3.2, pandas 2.0.3, matplotlib 3.8.4, seaborn 0.13.2: 220 passed
+Python 3.13.18, numpy 2.5.3, scikit-learn 1.9.1, pandas 3.0.5, matplotlib 3.11.2, seaborn 0.13.2: 220 passed

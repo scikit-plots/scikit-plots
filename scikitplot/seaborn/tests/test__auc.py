@@ -15,6 +15,7 @@ Coverage
 - _compute_roc : AUC in [0,1], fpr starts at 0, error message says "ROC" (Bug #2).
 - _plot_pr : drawstyle default and override (Bug #3).
 - aucplot public API : kind normalisation, returns Axes, hue, legend, labels.
+- aucplot legend with hue : every group is named once, beside its own color.
 - aucplot scores : any finite number gives the curve of scikit-learn; text and
   dates are refused.
 """
@@ -557,6 +558,99 @@ class TestScores(_Base):
         proba = self.proba / self.proba.max()
         for x in (self.score, proba):
             self._assert_refused(x, self.y, "x must hold two classes")
+
+
+# ===========================================================================
+# 8. Legend with groups, read from what is drawn
+# ===========================================================================
+
+class TestGroupLegend(_Base):
+    CITIES = ("Ankara", "Berlin", "Cairo")
+
+    def _df(self, groups=CITIES, n=80):
+        rng = np.random.default_rng(1)
+        score = rng.random(n * len(groups))
+        return pd.DataFrame({
+            "x": (rng.random(len(score)) < score).astype(int),
+            "y": score,
+            "g": np.repeat(np.asarray(groups), n),
+        })
+
+    def _entries(self, ax):
+        legend = ax.get_legend()
+        handles = getattr(legend, "legend_handles", None) or legend.legendHandles
+        return [
+            (text.get_text(), matplotlib.colors.to_hex(handle.get_color()))
+            for text, handle in zip(legend.get_texts(), handles)
+        ]
+
+    def _expected(self, df, groups, kind, colors):
+        metric = {"roc": roc_auc_score, "pr": average_precision_score}[kind]
+        expected = []
+        for group, color in zip(groups, colors):
+            sub = df[df["g"] == group]
+            area = metric(sub["x"], sub["y"])
+            expected.append((f"{group}  {kind.upper()} (AUC={area:.4g})", color))
+        return expected
+
+    def test_every_group_is_named_beside_its_color(self):
+        df = self._df()
+        for kind in ("roc", "pr"):
+            with self.subTest(kind=kind):
+                _, ax = plt.subplots()
+                aucplot(df, x="x", y="y", hue="g", kind=kind, ax=ax)
+                # Each group draws its curve, then the line of comparison.
+                colors = [
+                    matplotlib.colors.to_hex(line.get_color())
+                    for line in ax.get_lines()[::2]
+                ]
+                self.assertEqual(len(set(colors)), 3)
+                self.assertEqual(
+                    self._entries(ax), self._expected(df, self.CITIES, kind, colors)
+                )
+                self.assertEqual(ax.get_legend().get_title().get_text(), "g")
+
+    def test_filled_curves(self):
+        df = self._df()
+        colors = ["#ff0000", "#008000", "#0000ff"]
+        ax = aucplot(
+            df, x="x", y="y", hue="g", kind="pr", fill=True,
+            palette=dict(zip(self.CITIES, colors)),
+        )
+        self.assertEqual(
+            self._entries(ax), self._expected(df, self.CITIES, "pr", colors)
+        )
+
+    def test_hue_order_and_numbers_as_groups(self):
+        df = self._df(groups=(1, 2, 3))
+        colors = ["#ff0000", "#008000", "#0000ff"]
+        ax = aucplot(
+            df, x="x", y="y", hue="g", kind="roc",
+            hue_order=[3, 1, 2], palette=dict(zip((3, 1, 2), colors)),
+        )
+        self.assertEqual(
+            self._entries(ax), self._expected(df, (3, 1, 2), "roc", colors)
+        )
+
+    def test_a_group_that_is_not_drawn_is_not_named(self):
+        df = self._df()
+        df.loc[df["g"] == "Berlin", "x"] = 1
+        with self.assertWarnsRegex(UserWarning, "Berlin"):
+            ax = aucplot(df, x="x", y="y", hue="g", kind="roc")
+        texts = [text for text, _ in self._entries(ax)]
+        self.assertEqual([text.split()[0] for text in texts], ["Ankara", "Cairo"])
+
+    def test_no_legend_when_it_is_not_wanted(self):
+        ax = aucplot(self._df(), x="x", y="y", hue="g", kind="roc", legend=False)
+        self.assertIsNone(ax.get_legend())
+
+    def test_without_groups_there_is_one_entry(self):
+        df = self._df()
+        ax = aucplot(df, x="x", y="y", kind="roc")
+        area = roc_auc_score(df["x"], df["y"])
+        self.assertEqual(
+            [text for text, _ in self._entries(ax)], [f"ROC (AUC={area:.4g})"]
+        )
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ from __future__ import annotations
 import hashlib
 import json
 
+import pytest
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 from ....._hf_spaces_proxy._space import _server as app
@@ -17,6 +19,7 @@ from ....._hf_spaces_proxy._space._utils._document_generation import (
     build_document_prompt,
     build_document_response,
     extract_text_completion,
+    finish_reason_of,
     parse_document_generation_request,
 )
 
@@ -101,6 +104,66 @@ def test_proxy_document_generation_uses_chat_authority_and_canonical_route(monke
         assert body["sha256"] == hashlib.sha256(body["content"].encode()).hexdigest()
         assert response.headers["cache-control"] == "no-store"
         assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def _completion(text: str, reason: object) -> dict:
+    return {"choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": reason}]}
+
+
+def _answer_of_the_route(monkeypatch, completion: dict):
+    """Post one document request; the model answers with ``completion``."""
+
+    async def model(*_args):
+        return JSONResponse(completion)
+
+    app._document_generation_rl.clear()
+    monkeypatch.setattr(app, "_SHARED_RATE_LIMITER", None)
+    monkeypatch.setattr(app, "STUB_ENABLED", True)
+    monkeypatch.setattr(app, "_stub_intercept", model)
+    with TestClient(app.app) as client:
+        return client.post("/v1/document", json=_request())
+
+
+@pytest.mark.parametrize(
+    ("said", "told"),
+    [
+        ("length", "length"),
+        ("max_tokens", "length"),
+        ("MAX_TOKENS", "length"),
+        ("max_output_tokens", "length"),
+        ("model_length", "length"),
+        ("stop", "stop"),
+        # Not one of ours: nothing is made up, and no foreign text is passed on.
+        ("content_filter", None),
+        ("<script>", None),
+        ("", None),
+        (None, None),
+        (7, None),
+        (["length"], None),
+    ],
+)
+def test_the_page_hears_whether_a_document_was_cut(monkeypatch, said, told) -> None:
+    response = _answer_of_the_route(monkeypatch, _completion("Half a sen", said))
+    assert response.status_code == 200, response.text
+    assert response.json()["content"] == "Half a sen"
+    assert response.json()["finish_reason"] == told
+
+
+@pytest.mark.parametrize("payload", [None, [], {}, {"choices": []}, {"choices": ["x"]}, {"choices": {}}, {"output_text": "x"}])
+def test_an_answer_without_a_reason_has_none(payload) -> None:
+    assert finish_reason_of(payload) is None
+
+
+def test_a_model_that_only_thought_is_named_as_that(monkeypatch) -> None:
+    """Asking the same model again costs the same and gives nothing again."""
+    response = _answer_of_the_route(monkeypatch, _completion("", "length"))
+    error = response.json()["error"]
+    assert (response.status_code, error["code"]) == (502, "UPSTREAM_RESPONSE_INVALID")
+    assert error["message"] == (
+        "The model used the whole length limit for thinking and wrote no text. Choose another model."
+    )
+    response = _answer_of_the_route(monkeypatch, _completion("", "stop"))
+    assert response.json()["error"]["message"] == "model returned no document text"
 
 
 class _Leaky(DocumentGenerationError):

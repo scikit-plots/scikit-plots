@@ -1,5 +1,18 @@
 # Corpus maintenance history
 
+## 2026-12-27 - e-mail messages and mailboxes, PR 1527
+
+- `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.
+- Decided by the maintainer: the subject is the first line of the text, because the default filter drops a reply of one word ("Approved."); attachments are read by default, with a switch.
+- HTML bodies are not read through `_html_chunks`: it takes `p`, `li`, `td` and the like, and a mail whose lines are bare `<div>` elements gives nothing there.
+- A new message in a mailbox needs a time and a year in its `From ` line and a header line after it, not a blank line before it. Mailboxes that do not mark such lines in a body are the reason.
+- Limits: a message whose attachments exceed one keeps its text and the mailbox goes on. All messages together may unpack and yield only what the size of the file allows, else many tiny messages with a small bomb each would cost gigabytes.
+- A charset that mail names while it is written in a larger one of its family (`gb2312` for GBK, `iso-8859-9` for `windows-1254`) is read as the larger one, as the Encoding Standard of the web does; a raw header is read in the charset of the body. Found with messages shaped like those of common programs.
+- Found by the review of another chat (claude-anchor): messages that Thunderbird or another program marked as deleted were read, since they stay in the file until it is compacted; one broken byte garbled a whole text; a sentence with a time could begin a message. A text is now taken for damaged when more letters outside ASCII are whole than broken, in the charset named and then in UTF-8. `format=flowed` lines (RFC 3676) are joined.
+- Found by random damage on Python 3.9: the standard library raises on damaged uuencoded text and on parameters numbered in part. Both are contained.
+- Evidence: 179 new tests and five hostile samples; mutation spec `corpus_email_and_mailbox_reader.json` 95/95. No mail of real people was at hand.
+- Found, not changed: nine tenths of the time to read a mailbox goes to the word count of the default filter (`_count_words`, about 1 ms for 1,700 characters), as for every reader; `HTMLReader` gives nothing for a page of bare `<div>` elements.
+
 ## 2026-12-27 - names of charsets that pages and servers state, PR 1545
 
 - `_is_charset` (`_readers/_text.py`) decides whether a name that a page, a saved page or a web server states is a charset. Before, every codec of Python counted (`_is_codec`), and `WebReader` used the name as it came. A page that named `hex` or `undefined` raised, and so did a web page whose server sent `utf8mb4`. Such a name now counts as none.
@@ -7,6 +20,15 @@
 - `MHTMLReader` refuses a `Content-Type` header over 16 KiB: the standard library reads that header before the reader sees it.
 - Evidence: mutation spec `corpus_page_charset_names.json` 16/16; a test goes through all codecs of the running Python.
 - Found, not changed: a UTF-8 web page whose server names no charset is read as ISO-8859-1 (the default of `requests`), so `café` comes out wrong; an RFC 2231 `start*` parameter raises `AttributeError` in `MHTMLReader`.
+
+## 2026-12-26 - a warning when a model does not read a whole text, PR 1514
+
+- A sentence-transformers model reads only the first `max_seq_length` tokens of a text (256 for the default of `BuilderConfig`, 128 for the default of `EmbeddingEngine`) and drops the rest without a message. `EmbeddingEngine` now counts what it sends and logs one warning for each engine (`_UnreadTextNotice` in `_embeddings/_embedding.py`): how many texts of that call are too long, the limit, the model and the longest. Vectors, chunks, defaults, disk cache and requirements stay.
+- Decided: the count uses a copy of the tokenizer, because a fast tokenizer keeps "cut or do not cut" as state and the shared one gave wrong vectors when other threads encoded. A failing count is one INFO line, and the vectors still come. No warning for vectors from the disk cache or for the `openai` and `custom` backends.
+- Repaired in the first check: the texts are counted in slices (all at once, 40,000 short texts needed 1,133 MB); the message, the guide and the release note say that the numbers are of one call, because `CorpusPipeline` sends each file on its own; the copy is let go when nothing is counted any more.
+- Repaired in the second check: a slice has at most 1,000 texts and 200,000 characters, and a longer text is counted alone. Slices of 1,000 texts of any length needed 2,553 MB for 1,000 documents of 50,000 characters, now 27 MB, in the same time; with 1,000 MB allowed, such a run finished on `main` and not with those slices. The limit is not 1,000,000 characters, because the tokens cost the memory: such a slice needed 160 MB for English and 490 MB for emoji (four tokens each), and was not faster. A model that names no limit has `int(1e30)` as `max_seq_length`; a number above `10**20` is no limit, as in transformers, so nothing is counted.
+- Evidence: 23 new tests, 16 of them fail on the code of `main`; corpus suite in a stand-in (CPython 3.13, NumPy 2.5.5) 7136 passed, 152 skipped; with sentence-transformers 6.3.0 and small models of random weights, no false and no missed warning on 1,200 texts around the limit, and the same bytes as `main` for 5,000 texts; mutation spec `corpus_texts_a_model_reads_in_part.json` 30/30.
+- Known limit: a fixed prompt that a model puts in front of every text (`default_prompt_name`) is not counted.
 
 ## 2026-12-26 - text that stays on screen is one chunk, PR 1502
 

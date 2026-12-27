@@ -66,6 +66,8 @@ Declared in `scikitplot.api.__all__`, in that order.
 | `plot_precision_recall` | function | Generates the Precision-Recall AUC Curves from labels and predicted scores/probabilities. |
 | `plot_precision_recall_curve` | function | Generates the Precision Recall Curve from labels and probabilities |
 | `plot_residuals_distribution` | function | Plot residuals and fit various distributions to assess their goodness of fit. |
+| `plot_retrieval_at_k` | function | Plot a retrieval metric over the number of results, one line for each system. |
+| `plot_retrieval_difference` | function | Plot how much better or worse a system is than another, query by query. |
 | `plot_roc` | function | Generates the ROC AUC curves from labels and predicted scores/probabilities. |
 | `plot_roc_curve` | function | Generates the ROC curves from labels and predicted scores/probabilities |
 | `plot_silhouette` | function | Plots silhouette analysis of clusters provided. |

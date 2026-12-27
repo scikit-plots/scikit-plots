@@ -62,7 +62,6 @@ from typing import ClassVar, Literal
 import matplotlib as mpl
 import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
-import matplotlib.typing as mpt  # Typing support  # noqa: F401
 import numpy as np
 import numpy.typing as npt  # Typing support  # noqa: F401
 import pandas as pd
@@ -464,6 +463,8 @@ class _DecilePlotter(VectorPlotter):
         # self.variables
         variables = {} if variables is None else variables
         super().__init__(data=data, variables=variables)
+        # For each axes what every group has for the legend, see `_add_to_legend`
+        self._legend_groups = {}
 
     @property
     def univariate(self):
@@ -592,6 +593,97 @@ class _DecilePlotter(VectorPlotter):
         # filter out None labels
         labels = [lbl if lbl is not None else "" for lbl in labels]
         return handles, labels
+
+    def _add_to_legend(  # ruff: ignore[too-many-positional-arguments]
+        self,
+        ax,
+        label_base,
+        artists,
+        labels,
+        score=None,
+        score_line=None,
+    ):
+        """
+        Keep what one group has for the legend until all groups are drawn.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes.Axes
+            Axes that the group is drawn on.
+        label_base : str
+            Name of the group. Not used without ``hue``.
+        artists : list of matplotlib.artist.Artist
+            The artist of the score, the curve, then the lines of comparison.
+        labels : list of str
+            One text for each artist.
+        score : str or None, default=None
+            Text beside the name of the group. ``None`` takes the first label.
+        score_line : str or None, default=None
+            Text for the artist of the score where that is a line of the plot, as in
+            the KS plot. ``None`` means that it is only there to show the score.
+
+        Notes
+        -----
+        **User notes**: without ``hue`` the legend has one entry for each artist.
+        With ``hue`` the score stands beside the name of its group.
+
+        **Developer notes**: a group is kept as ``(name, own entries, lines of
+        comparison)``, and an entry is ``(artist, text)``.
+        """
+        own, lines, name = list(zip(artists, labels)), [], None
+        if "hue" in self.variables:
+            own, lines, name = [(artists[1], score or labels[0])], own[2:], label_base
+            if score_line is not None:
+                lines.insert(0, (artists[0], score_line))
+        self._legend_groups.setdefault(ax, []).append((name, own, lines))
+
+    @staticmethod
+    def _merge_groups(groups):
+        """
+        Return the legend entries of all groups on one axes.
+
+        Parameters
+        ----------
+        groups : list of tuple
+            The groups as `_add_to_legend` keeps them. All have the same lines of
+            comparison, in the same order.
+
+        Returns
+        -------
+        list of tuple (matplotlib.artist.Artist, str)
+            The own entries of each group. Then one entry for each line of
+            comparison that reads the same in all groups; a line that reads
+            differently has an entry for each group.
+        """
+
+        def named(name, entry):
+            artist, text = entry
+            return entry if name is None else (artist, f"{name}, {text}")
+
+        names = [name for name, _, _ in groups]
+        entries = [named(name, entry) for name, own, _ in groups for entry in own]
+        for same_line in zip(*(lines for _, _, lines in groups)):
+            if len({text for _, text in same_line}) == 1:
+                entries.append(same_line[0])
+            else:
+                entries.extend(map(named, names, same_line))
+        return entries
+
+    def _draw_legends(self):
+        """
+        Draw one legend for each axes, with the entries of all groups.
+
+        Notes
+        -----
+        **Developer notes**: call it once, after the last group. ``Axes.legend``
+        replaces the legend that is there, so a call for each group leaves only the
+        last one. A report calls it for each group, because its panels are new then.
+        """
+        for ax, groups in self._legend_groups.items():
+            entries = self._merge_groups(groups)
+            handles, labels = self._make_legend_proxies(*zip(*entries))
+            ax.legend(handles, labels, title=self.variables.get("hue", None))
+        self._legend_groups.clear()
 
     # ------------------------
     # Helpers - data extraction
@@ -850,7 +942,16 @@ class _DecilePlotter(VectorPlotter):
     # Plot helpers
     # ---------------------------
     def _plot_decile_wise_lift(  # ruff: ignore[too-many-positional-arguments]
-        self, dt: pd.DataFrame, digits, legend, ax, annot, fmt, annot_kws, **kws
+        self,
+        dt: pd.DataFrame,
+        label_base,
+        digits,
+        legend,
+        ax,
+        annot,
+        fmt,
+        annot_kws,
+        **kws,
     ):
         n_deciles = dt["decile"].max()
         # Save artist and label (include statement if legend requested)
@@ -932,17 +1033,13 @@ class _DecilePlotter(VectorPlotter):
         )
         ax.grid(True)
 
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._add_to_legend(ax, label_base, artists, labels)
 
     def _plot_cumulative_lift(  # ruff: ignore[too-many-positional-arguments]
         self,
         dt: pd.DataFrame,
+        label_base,
         digits,
         legend,
         ax,
@@ -1045,17 +1142,13 @@ class _DecilePlotter(VectorPlotter):
         # plt.ylabel("Lift")
         # plt.title("Lift Curve")
 
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._add_to_legend(ax, label_base, artists, labels)
 
     def _plot_decile_wise_gain(  # ruff: ignore[too-many-positional-arguments]
         self,
         dt: pd.DataFrame,
+        label_base,
         digits,
         legend,
         ax,
@@ -1149,17 +1242,13 @@ class _DecilePlotter(VectorPlotter):
         )
         ax.grid(True)
 
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._add_to_legend(ax, label_base, artists, labels)
 
     def _plot_cumulative_gain(  # ruff: ignore[too-many-positional-arguments]
         self,
         dt: pd.DataFrame,
+        label_base,
         digits,
         legend,
         ax,
@@ -1249,17 +1338,13 @@ class _DecilePlotter(VectorPlotter):
         )
         ax.grid(True)
 
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._add_to_legend(ax, label_base, artists, labels)
 
     def _plot_cumulative_response(  # ruff: ignore[too-many-positional-arguments]
         self,
         dt: pd.DataFrame,
+        label_base,
         digits,
         legend,
         ax,
@@ -1336,17 +1421,13 @@ class _DecilePlotter(VectorPlotter):
         )
         ax.grid(True)
 
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._add_to_legend(ax, label_base, artists, labels)
 
     def _plot_ks_statistic(  # ruff: ignore[too-many-positional-arguments]
         self,
         dt: pd.DataFrame,
+        label_base,
         digits,
         legend,
         ax,
@@ -1381,9 +1462,8 @@ class _DecilePlotter(VectorPlotter):
         # ("{:" + self.fmt + "}").format(val)
         # {val:fmt} If nested formatting in Python f-strings f"{val:{fmt}}"
         # Double braces {{ or }} → escape to literal { or }.
-        labels.append(
-            f"KS k-th = {ks_decile}, score = {ks_max:{fmt}} (Discriminative Power)"
-        )
+        score = f"KS k-th = {ks_decile}, score = {ks_max:{fmt}}"
+        labels.append(f"{score} (Discriminative Power)")
         (artist,) = ax.plot(
             # np.append(0, dt["decile"]),
             dt["decile"],
@@ -1425,17 +1505,20 @@ class _DecilePlotter(VectorPlotter):
         )
         ax.grid(True)
 
-        # Add legend (use axes of the first plotted subset)
         if legend and artists:
-            # Build simple legend entries: prefer Line2D proxies if fill used
-            # ax0 = self.ax if self.ax is not None else ax
-            # ax0.legend(artists, [lbl for lbl in labels], title=self.variables.get("hue", None))
-            handles, labels = self._make_legend_proxies(artists, labels)
-            ax.legend(handles, labels, title=self.variables.get("hue", None))
+            self._add_to_legend(
+                ax,
+                label_base,
+                artists,
+                labels,
+                score=score,
+                score_line="KS (Discriminative Power)",
+            )
 
     def _plot_report(  # ruff: ignore[too-many-positional-arguments]
         self,
         dt: pd.DataFrame,
+        label_base,
         digits,
         legend,
         ax,
@@ -1464,17 +1547,19 @@ class _DecilePlotter(VectorPlotter):
 
         # Draw plots
         self._plot_cumulative_lift(
-            dt, digits, legend, axes[0, 0], annot, fmt, annot_kws, **kws
+            dt, label_base, digits, legend, axes[0, 0], annot, fmt, annot_kws, **kws
         )
         self._plot_decile_wise_lift(
-            dt, digits, legend, axes[0, 1], annot, fmt, annot_kws, **kws
+            dt, label_base, digits, legend, axes[0, 1], annot, fmt, annot_kws, **kws
         )
         self._plot_cumulative_gain(
-            dt, digits, legend, axes[1, 0], annot, fmt, annot_kws, **kws
+            dt, label_base, digits, legend, axes[1, 0], annot, fmt, annot_kws, **kws
         )
         self._plot_ks_statistic(
-            dt, digits, legend, axes[1, 1], annot, fmt, annot_kws, **kws
+            dt, label_base, digits, legend, axes[1, 1], annot, fmt, annot_kws, **kws
         )
+        # Before the layout, which makes room for the legends.
+        self._draw_legends()
         fig.tight_layout()
 
     def assert_binary_compat(  # noqa: PLR0912
@@ -1764,6 +1849,7 @@ class _DecilePlotter(VectorPlotter):
                 if _plot:
                     _plot(
                         agg,
+                        label_base,
                         digits,
                         legend,
                         ax,
@@ -1772,6 +1858,7 @@ class _DecilePlotter(VectorPlotter):
                         annot_kws,
                         **artist_kws,
                     )
+        self._draw_legends()
         agg = pd.concat(dfs, ignore_index=True)
         return agg.round(digits) if digits else agg
 

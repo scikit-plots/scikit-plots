@@ -1,0 +1,10 @@
+- E-mail is read: the new ``EmailReader`` takes messages (``.eml``) and
+  mailboxes (``.mbox``), also inside archives, with the standard library
+  alone. Each message is one record: the subject and the body as text; the
+  sender, the date and the other headers as fields and metadata. A forwarded
+  message is a record of its own, and attachments go to the reader for their
+  file type (``attachments=False`` leaves them out). A mailbox is read one
+  message at a time. A message past a limit is refused, or skipped and
+  counted in a mailbox, and an archive bomb in an attachment costs only the
+  attachments of its own message. Blind copies are never kept, and messages
+  of a mailbox that a mail program marked as deleted are left out.

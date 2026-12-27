@@ -21,4 +21,14 @@ KILLED   aucplot: missing values not set aside
 KILLED   aucplot: classes counted after the cut to integers
 KILLED   aucplot: any number of classes
 KILLED   aucplot: infinite labels accepted
-22 killed, 0 survived
+KILLED   aucplot: only the last group in the legend (the reported defect)
+KILLED   aucplot: no legend at all
+KILLED   decileplot: only the last group in the legend (the reported defect)
+KILLED   decileplot: groups without their name
+KILLED   decileplot: a group beside the color of the score
+KILLED   decileplot: the text of the curve and not its score
+KILLED   decileplot: a common line named for each group
+KILLED   decileplot: a line that differs named once
+KILLED   decileplot: the KS line without an entry
+KILLED   decileplot: report laid out before its legends
+32 killed, 0 survived

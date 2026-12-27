@@ -15,6 +15,8 @@ Coverage
   cumulative columns, count identities, division-by-zero guards (Bug #7).
 - decileplot: all kind values, returns correct type, early-exit, n_deciles param;
   asking for the table touches no figure.
+- decileplot legend with hue: every group is named once, beside its own color and
+  with its own score; each line of comparison is named once.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import json
 import sys
 import unittest
 import warnings
+from unittest import mock
 
 import matplotlib
 matplotlib.use("Agg")
@@ -584,6 +587,180 @@ class TestHueOptionsForwarded(_Base):
         self.assertEqual(list(dict.fromkeys(default["hue"])), ["b", "a"])
         out = decileplot(df, x="x", y="y", hue="g", hue_order=["a", "b"], kind="df")
         self.assertEqual(list(dict.fromkeys(out["hue"])), ["a", "b"])
+
+
+class TestGroupLegend(_Base):
+    CITIES = ("Ankara", "Berlin", "Cairo")
+    RANDOM = "Random Baseline (Lift=1)"
+    DIAGONAL = "Random Baseline (Responders=diagonal)"
+    PERFECT = "Wizard Baseline (perfect model)"
+    # kind: (column with the score, text before the score, lines of comparison)
+    KINDS = {
+        "cumulative_lift": ("cumulative_lift", "lift @ k = 1", [RANDOM, PERFECT]),
+        "decile_wise_lift": ("decile_wise_lift", "lift k-th = 1", [RANDOM, PERFECT]),
+        "cumulative_gain": ("cum_resp_true_pct", "gain @ k = 1", [DIAGONAL, PERFECT]),
+        "cumulative_response": (
+            "cum_resp_true_pct",
+            "responders @ k = 10.0",
+            [DIAGONAL, "Wizard Baseline (Perfect Model)"],
+        ),
+    }
+
+    def _df(self, groups=CITIES, n=200):
+        rng = np.random.default_rng(1)
+        score = rng.random(n * len(groups))
+        return pd.DataFrame({
+            "x": (rng.random(len(score)) < score).astype(int),
+            "y": score,
+            "g": np.repeat(np.asarray(groups), n),
+        })
+
+    def _draw(self, df, kind, **kwargs):
+        _, ax = plt.subplots()
+        kwargs.setdefault("fmt", ".4g")
+        kwargs.setdefault("verbose", False)
+        return decileplot(df, x="x", y="y", kind=kind, ax=ax, **kwargs)
+
+    def _entries(self, ax):
+        legend = ax.get_legend()
+        handles = getattr(legend, "legend_handles", None) or legend.legendHandles
+        return [
+            (text.get_text(), matplotlib.colors.to_hex(handle.get_color()))
+            for text, handle in zip(legend.get_texts(), handles)
+        ]
+
+    def _texts(self, ax):
+        return [text for text, _ in self._entries(ax)]
+
+    def test_every_group_is_named_beside_its_color(self):
+        df = self._df()
+        table = decileplot(df, x="x", y="y", hue="g", kind="df", verbose=False)
+        first = table[table["decile"] == 1].set_index("hue")
+        colors = ["#ff0000", "#008000", "#0000ff"]
+        for kind, (column, score, lines) in self.KINDS.items():
+            with self.subTest(kind=kind):
+                ax = self._draw(
+                    df, kind, hue="g", palette=dict(zip(self.CITIES, colors))
+                )
+                entries = self._entries(ax)
+                self.assertEqual(
+                    entries[:3],
+                    [
+                        (f"{city}, {score}, score = {first[column][city]:.4g}", color)
+                        for city, color in zip(self.CITIES, colors)
+                    ],
+                )
+                self.assertEqual([text for text, _ in entries[3:]], lines)
+                self.assertEqual(ax.get_legend().get_title().get_text(), "g")
+
+    def test_ks_names_the_groups_and_each_other_line_once(self):
+        df = self._df()
+        table = decileplot(df, x="x", y="y", hue="g", kind="df", verbose=False)
+        expected = []
+        for city in self.CITIES:
+            sub = table[table["hue"] == city]
+            best = sub.loc[sub["KS"].idxmax()]
+            expected.append(
+                f"{city}, KS k-th = {int(best['decile'])}, score = {best['KS']:.4g}"
+            )
+        ax = self._draw(df, "ks_statistic", hue="g")
+        self.assertEqual(
+            self._texts(ax),
+            [*expected, "KS (Discriminative Power)", "Non-Responders"],
+        )
+
+    def test_a_line_that_differs_is_named_for_each_group(self):
+        df = self._df()
+        ax = self._draw(df, "decile_wise_gain", hue="g")
+        rates = 100 * df.groupby("g")["x"].mean()
+        self.assertEqual(rates.nunique(), 3)
+        self.assertEqual(
+            self._texts(ax)[3:],
+            [
+                *(
+                    f"{city}, Random Baseline "
+                    f"(Response={rates[city]:.4g}% (overall avg))"
+                    for city in self.CITIES
+                ),
+                self.PERFECT,
+            ],
+        )
+
+    def test_a_line_that_is_the_same_is_named_once(self):
+        one = self._df(groups=("Ankara",))
+        df = pd.concat([one, one.assign(g="Berlin")], ignore_index=True)
+        ax = self._draw(df, "decile_wise_gain", hue="g")
+        rate = 100 * one["x"].mean()
+        self.assertEqual(
+            self._texts(ax)[2:],
+            [f"Random Baseline (Response={rate:.4g}% (overall avg))", self.PERFECT],
+        )
+
+    def _names(self, ax, n=3):
+        return [text.split(",")[0] for text in self._texts(ax)[:n]]
+
+    def test_groups_are_named_in_the_order_of_hue_order(self):
+        order = ["Cairo", "Ankara", "Berlin"]
+        ax = self._draw(self._df(), "cumulative_lift", hue="g", hue_order=order)
+        self.assertEqual(self._names(ax), order)
+
+    def test_numbers_as_groups(self):
+        # seaborn sorts groups that are numbers.
+        ax = self._draw(self._df(groups=(3, 1, 2)), "cumulative_lift", hue="g")
+        self.assertEqual(self._names(ax), ["1", "2", "3"])
+
+    def test_a_group_with_fewer_rows_than_deciles_is_named(self):
+        small = pd.DataFrame({"x": [1, 0, 1], "y": [0.9, 0.5, 0.2], "g": "Berlin"})
+        df = pd.concat([self._df(groups=("Ankara",)), small], ignore_index=True)
+        texts = self._texts(self._draw(df, "cumulative_lift", hue="g"))
+        self.assertEqual(texts[1], "Berlin, lift @ k = 1, score = 1.5")
+        self.assertEqual(texts[2:], [self.RANDOM, self.PERFECT])
+
+    def test_no_legend_when_it_is_not_wanted(self):
+        for kind in (*self.KINDS, "decile_wise_gain", "ks_statistic"):
+            with self.subTest(kind=kind):
+                ax = self._draw(self._df(), kind, hue="g", legend=False)
+                self.assertIsNone(ax.get_legend())
+
+    def test_report_names_the_group_in_every_panel(self):
+        figure, ax = plt.subplots()
+        with mock.patch("sys.stdout", io.StringIO()):
+            decileplot(
+                self._df(), x="x", y="y", hue="g", kind="report", ax=ax, verbose=False
+            )
+        self.assertEqual(len(figure.axes), 4)
+        for panel in figure.axes:
+            with self.subTest(panel=panel.get_title()):
+                # The panels hold only the last group: each group clears the figure.
+                named = [t for t in self._texts(panel) if t.startswith(self.CITIES)]
+                self.assertEqual([t.split(",")[0] for t in named], ["Cairo"])
+
+    def test_report_has_its_legends_before_the_layout(self):
+        seen = []
+
+        def layout(figure):
+            seen.append([panel.get_legend() is not None for panel in figure.axes])
+
+        with mock.patch.object(
+            matplotlib.figure.Figure, "tight_layout", layout
+        ), mock.patch("sys.stdout", io.StringIO()):
+            decileplot(self._df(), x="x", y="y", kind="report", verbose=False)
+        self.assertEqual(seen, [[True] * 4])
+
+    def test_without_groups_the_legend_stays_as_it_was(self):
+        df = self._df()
+        table = decileplot(df, x="x", y="y", kind="df", verbose=False)
+        for kind, (column, score, lines) in self.KINDS.items():
+            with self.subTest(kind=kind):
+                model = (
+                    "Model (Improvement Factor)"
+                    if kind == "decile_wise_lift"
+                    else "Model (Empirical Discriminative Power)"
+                )
+                self.assertEqual(
+                    self._texts(self._draw(df, kind)),
+                    [f"{score}, score = {table[column][0]:.4g}", model, *lines],
+                )
 
 
 if __name__ == "__main__":

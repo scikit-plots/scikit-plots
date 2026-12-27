@@ -1,0 +1,113 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_shortcut_every_keyboard"
+  ],
+  "mutations": [
+    {
+      "label": "only the typed letter counts, as before",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return place !== '' && e.code === place;\n",
+      "new": "        return false;\n"
+    },
+    {
+      "label": "the place counts also for a key that types a Latin letter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (/^[a-z0-9]$/.test(typed)) return false;\n",
+      "new": ""
+    },
+    {
+      "label": "the typed letter does not count any more",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (typed === wanted) return true;\n",
+      "new": ""
+    },
+    {
+      "label": "AltGr opens the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_hasMacKeys() && typeof e.getModifierState === 'function' &&\n            e.getModifierState('AltGraph')) return false;\n",
+      "new": ""
+    },
+    {
+      "label": "Firefox on a Mac does not open the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_hasMacKeys() && typeof e.getModifierState",
+      "new": "        if (typeof e.getModifierState"
+    },
+    {
+      "label": "every computer counts as a Mac",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return _shortcutGlyph('Alt') !== 'Alt';\n",
+      "new": "        return true;\n"
+    },
+    {
+      "label": "an old event without getModifierState breaks",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "!_hasMacKeys() && typeof e.getModifierState === 'function' &&\n            e.getModifierState('AltGraph')",
+      "new": "!_hasMacKeys() && e.getModifierState('AltGraph')"
+    },
+    {
+      "label": "a digit has no place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ": /^[0-9]$/.test(wanted) ? 'Digit' + wanted\n",
+      "new": ": /^[0-9]$/.test(wanted) ? ''\n"
+    },
+    {
+      "label": "the space bar has no place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "wanted === 'space' ? 'Space' : ''",
+      "new": "''"
+    },
+    {
+      "label": "a setting without a place fits a key without a code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return place !== '' && e.code === place;\n",
+      "new": "        return (e.code || '') === place;\n"
+    },
+    {
+      "label": "a key of an input method opens the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_inComposition(e) || !pred(e)) return;\n",
+      "new": "            if (!pred(e)) return;\n"
+    },
+    {
+      "label": "a key held down opens and closes in turns",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!e.repeat) toggleAIPanel();\n",
+      "new": "            toggleAIPanel();\n"
+    },
+    {
+      "label": "a key held down writes into the question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            e.preventDefault();\n            if (!e.repeat) toggleAIPanel();\n",
+      "new": "            if (e.repeat) return;\n            e.preventDefault();\n            toggleAIPanel();\n"
+    },
+    {
+      "label": "a Mac reads Alt+Shift+A",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var mac = _hasMacKeys();\n",
+      "new": "        var mac = false;\n"
+    },
+    {
+      "label": "every computer shows the signs of a Mac",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var mac = _hasMacKeys();\n",
+      "new": "        var mac = true;\n"
+    },
+    {
+      "label": "a Mac shows a plus between the signs",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (i > 0 && !mac) parent.appendChild",
+      "new": "            if (i > 0) parent.appendChild"
+    }
+  ]
+}

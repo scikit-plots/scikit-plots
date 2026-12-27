@@ -1,0 +1,2 @@
+- A page loads only the scripts of AI Learn that it uses. A page without AI Learn loads none of them (before: 20 scripts, 360 KiB), a
+  list 93 KiB, a studio 127 to 160 KiB. Only pages on which AI can write, and the page of the AI models, ask the AI proxy when they open.

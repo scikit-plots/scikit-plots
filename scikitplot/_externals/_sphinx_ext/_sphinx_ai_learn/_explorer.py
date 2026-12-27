@@ -558,9 +558,6 @@ def fill_lists(app, doctree, docname):
 def setup_explorer(app):
     """Register the lists."""
     setup_show_more(app)
-    # The lists ask what explore.js knows.
-    app.add_js_file("explore.js", defer="defer", priority=610)
-    app.add_js_file("explorer.js", defer="defer", priority=611)
     app.add_directive("ai-topic-search", SearchDirective)
     app.add_directive("ai-topic-explorer", ExplorerDirective)
     app.connect("doctree-resolved", fill_lists)
