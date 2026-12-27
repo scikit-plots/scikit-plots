@@ -37,4 +37,5 @@
 
 - `_decile.py` imported `matplotlib.typing`, which is new in Matplotlib 3.8, and never used it. The line is gone (PR 1541). On Python 3.8, where Matplotlib 3.7.5 is the last version, no test of the module could run before.
 - New `tests/test___init__.py` imports the module in a child process where `matplotlib.typing` is blocked, so the fault is seen with every Matplotlib. A type from there that is wanted later goes under `if TYPE_CHECKING:`.
-- 204 tests pass with Matplotlib 3.5.3, 3.6.3, 3.7.5 and 3.8.4 (Python 3.8 and 3.9) and 3.11.2 (Python 3.13). With 3.4.3 `decileplot` draws only with pandas before 2, because that Matplotlib indexes a Series in a way pandas 2 removed. Mutations 3/3 (`seaborn_import_needs_no_matplotlib_typing.json`).
+- `scikitplot/_typing/_typing.py` had the same unused line, so `import scikitplot._typing` stopped too. It is repaired in the same pull request, with a test of its own.
+- 211 tests pass with Matplotlib 3.5.3, 3.6.3, 3.7.5 and 3.8.4 (Python 3.8 and 3.9) and 3.11.2 (Python 3.13). With 3.4.3 `decileplot` draws only with pandas before 2, because that Matplotlib indexes a Series in a way pandas 2 removed. Mutations 3/3 (`seaborn_import_needs_no_matplotlib_typing.json`).
