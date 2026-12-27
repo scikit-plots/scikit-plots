@@ -382,10 +382,6 @@
       "readme",
       "tests-init"
     ],
-    "scikitplot/stats": [
-      "readme",
-      "tests"
-    ],
     "scikitplot/utils": [
       "readme",
       "tests-file:_available_if.py",
