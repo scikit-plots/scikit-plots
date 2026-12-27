@@ -423,6 +423,50 @@
    ]
   },
   {
+   "id": "answer.too-long-is-edited",
+   "title": "A question that is too long for the service: the reader learns that, and can shorten it",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "answer | chat | 413",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-failure | This is too long for the AI service. Shorten it,",
+    "not-see | button: Try again",
+    "click | button: Edit question",
+    "wait | 0.5",
+    "focus-in | css: .ai-assistant-panel-question-edit"
+   ]
+  },
+  {
+   "id": "answer.refused-offers-another-model",
+   "title": "A service that refuses the question: the reader is told what helps, before the owner of the site is",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "answer | chat | 403",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-failure | Choose another model, or try again later. Site owner:",
+    "not-see | button: Try again",
+    "click | button: Change model",
+    "wait | 0.5",
+    "see | menuitem: demo/short…"
+   ]
+  },
+  {
    "id": "answer.continue-brings-nothing",
    "title": "A model that only repeats itself: the line says that nothing new came",
    "kind": "edge",

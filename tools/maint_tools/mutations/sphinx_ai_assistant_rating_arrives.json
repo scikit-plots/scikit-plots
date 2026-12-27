@@ -76,8 +76,8 @@
     {
       "label": "a closed review is told as a lost connection",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "res.status === 409 ? ",
-      "new": "false ? "
+      "old": "res.status === 409 ? 'The review of your earlier rating is closed.",
+      "new": "false ? 'The review of your earlier rating is closed."
     },
     {
       "label": "a rating of an older version is offered although it was sent",

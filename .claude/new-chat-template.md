@@ -351,6 +351,9 @@ facts and reach the same decision (Rule 179).
    `next_challenges.py`, and checks that its branch still merges; a
    conflict is resolved by rebasing your own branch, not by changing a
    merged one.
-8. **Somebody hands out the jobs?** With `.claude/many-chats.md` one chat
+8. **One role for each chat.** `.claude/roles/` has a file for each: a project chat gives out the tasks, an anchor chat
+   checks every open pull request, a pull request chat stays with its own until it is merged. Begin every answer to me
+   with the line that `.claude/roles/README.md` shows, so that I find you among many chats.
+9. **Somebody hands out the jobs?** With `.claude/many-chats.md` one chat
    gives each other chat, of any AI, one job as a text: a check, a second
    look, a decision or a task. Then steps 2 and 5 are done for you.

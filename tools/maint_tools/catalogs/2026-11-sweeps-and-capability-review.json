@@ -3241,46 +3241,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/feature_selection/drift-plots.md",
-   "title": "feature_selection: drift is measured but not plotted",
-   "kind": "other",
-   "area": "scikitplot/feature_selection",
-   "summary": "`DriftPolicy` and `ReferenceProfile` compute population stability (PSI) against a training profile; no plot shows drift per feature or over time.",
-   "why": "Drift monitoring is read as a chart (which features moved, when); numbers alone hide the trend.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "Plots: per-feature PSI bars with the warn and alert thresholds, distribution comparison for one feature, and PSI over time windows.",
-   "affected": [
-    "`scikitplot/feature_selection`",
-    "`scikitplot/api`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Categorical features with many levels",
-    "Empty bins",
-    "Time windows with few samples"
-   ],
-   "direction": "Draw from the existing profile objects.",
-   "accept": [
-    "The plots of a synthetic drift show the thresholds and the drifted feature first"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "api-absent",
-     "module": "feature_selection",
-     "pattern": "plot_"
-    },
-    {
-     "kind": "api-present",
-     "module": "feature_selection",
-     "pattern": "DriftPolicy"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/api/sampler-diagnostics-plots.md",
    "title": "api: no diagnostics plots for MCMC samplers",
    "kind": "other",
