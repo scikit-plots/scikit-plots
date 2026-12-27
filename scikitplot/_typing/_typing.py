@@ -108,7 +108,6 @@ from typing import TYPE_CHECKING
 # np.generic NumPy skaler (np.float64, np.int32 vb.)
 # sp.spmatrix sparse matrix (csr, csc, coup, vs.)
 import matplotlib as mpl
-import matplotlib.typing as mpt
 import numpy as np
 import numpy.typing as npt
 import pandas as pd

@@ -173,8 +173,7 @@
     ],
     "scikitplot/_typing": [
       "readme",
-      "tests-file:_typing.py",
-      "tests-init"
+      "tests-file:_typing.py"
     ],
     "scikitplot/_utils": [
       "readme",
@@ -379,8 +378,7 @@
       "tests-init"
     ],
     "scikitplot/seaborn": [
-      "readme",
-      "tests-init"
+      "readme"
     ],
     "scikitplot/utils": [
       "readme",
