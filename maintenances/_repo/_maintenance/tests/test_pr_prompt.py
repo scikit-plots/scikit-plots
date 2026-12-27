@@ -1092,7 +1092,7 @@ def test_a_chat_that_takes_over_has_a_name(town):
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     assert "Then ask me for a name such as `claude-2`, and go on. Never take the number of this one" in text
     assert "Ask the person\n   for one such as `claude-2`. Never take the number of this one" in skill
-    assert "Made by: <your AI>-<the number of your own first pull request>\n" in text
+    assert "Made by: <your AI>-#<the number of your own first pull request>\n" in text
 
 
 def test_take_another(town):
@@ -1311,7 +1311,7 @@ def test_two_names_have_a_comma_between_them(town):
     many = runpy.run_path(str(ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"), run_name="many")
     for said in (text, (SKILL / "SKILL.md").read_text(encoding="utf-8")):
         shown = re.findall(r"with a comma: `(Made by: [^`]*)`", " ".join(said.split()))
-        assert shown == ["Made by: Claude-1490, claude-2"]
+        assert shown == ["Made by: Claude-#1490, claude-2"]
         own, _, _, unread = many["_worked"](shown[0] + "\nClaims: none")
         assert own == {"claude-1490", "claude-2"} and unread == []
 
@@ -1687,7 +1687,7 @@ def test_the_other_programs_read_the_text_of_the_pull_request(real):
     blocks = [block for block in re.findall(r"(?:^    .*\n|^\n)+", text, re.MULTILINE) if real.policy["made_by"] in block]
     assert len(blocks) == 2
     for block in blocks:
-        body = re.sub(r"^    ", "", block, flags=re.MULTILINE).strip().replace("<your AI>-<the number of your own first pull request>", "Claude-1490, gemini-2")
+        body = re.sub(r"^    ", "", block, flags=re.MULTILINE).strip().replace("<your AI>-#<the number of your own first pull request>", "Claude-#1490, gemini-2")
         assert many["makers"]({"body": body}) == {"claude-1490", "gemini-2"}
         assert real.challenges.declared_claims(body) == {note["path"]}
 

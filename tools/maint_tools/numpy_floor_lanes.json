@@ -110,6 +110,7 @@
       "why": "imports scikitplot.utils, whose vendored array-api-compat needs Python 3.10 (typing.TypeAlias, dataclass slots); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
     },
     "rank_bm25": {},
+    "stats": {},
     "utils": {
       "python": "3.10",
       "deselect": {

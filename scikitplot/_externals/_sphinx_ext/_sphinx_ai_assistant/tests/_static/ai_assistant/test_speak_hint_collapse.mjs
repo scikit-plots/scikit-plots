@@ -47,6 +47,16 @@ ok(!/\[data-collapsed="true"\][^{]*\{[^}]*justify-content:\s*right/.test(css),'e
 // screen-reader reading order are the same in both states.
 ok(src.indexOf('speakRow.appendChild(speakBannerEl);') < src.indexOf('speakRow.appendChild(speakToggle);'),'the banner still precedes the toggle in the DOM in both states');
 
+// ── A key is named only where there is one ───────────────────────────────
+const spaceHint = (touch, on) => shipped(src, ['_spaceHint'], {
+  window: { matchMedia: (query) => ({ matches: touch && query === '(hover: none) and (pointer: coarse)' }) },
+  _cfg: () => ({ panelMicSpaceShortcut: on }),
+})._spaceHint();
+ok(spaceHint(false, undefined) === ' Hold Space to speak.','a computer');
+ok(spaceHint(true, undefined) === '','a phone or a tablet');
+ok(spaceHint(false, false) === '','a site that switched the key off');
+ok((src.match(/Hold Space to speak/g) || []).length === 1 && src.includes("if (_spaceHint()) {\n                var speakKbd"),'one place decides for every label and for the picture of the key');
+
 // ── One function for every way ───────────────────────────────────────────
 const attributes = () => { const all = {}; return { all, setAttribute: (name, value) => { all[name] = value; } }; };
 const kept = {}, toggle = attributes(), row = { ...attributes(), querySelector: () => toggle };

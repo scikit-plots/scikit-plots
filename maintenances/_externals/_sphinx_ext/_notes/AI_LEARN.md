@@ -21,6 +21,7 @@ The build-time materializer is intentionally local and deterministic. It perform
 - `_materialize.py` — loads canonical trees and deterministically emits RST.
 - `_pages.py` — Sphinx directives and page/generation presentation.
 - `_explorer.py` — the lists of records and the catalog behind them.
+- `_scripts.py` — which scripts a page loads, by the parts that stand on it. A new template or script needs a line there; its test says which.
 - `_generation.py` — generation identifiers, active-generation projection, feedback statistics, and scoped invalidation helpers.
 - `_publication.py` — validates publication operations and projects canonical JSON changes.
 - `_publication_cli.py` / `_publication_request_cli.py` — reviewed publication command boundaries.

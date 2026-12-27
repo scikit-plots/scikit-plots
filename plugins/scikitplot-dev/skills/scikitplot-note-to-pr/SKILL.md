@@ -81,7 +81,7 @@ Another chat has stopped, and this one takes over.
 2. Its description says `Claims: <path of the note>`. On the newest `main`, run the program with `--github --anyway`
    and this path. The prompt then has a part "Go on with the draft that is there" in place of a new claim.
 3. It says `Claims: none`? Then there is no note and no prompt: its description and the comments of members say
-   what is left. Add your name to its line `Made by:`, with a comma: `Made by: Claude-1490, claude-2`.
+   what is left. Add your name to its line `Made by:`, with a comma: `Made by: Claude-#1490, claude-2`.
    You have none, and no pull request of your own? Ask the person
    for one such as `claude-2`. Never take the number of this one: it is the name of the chat before you.
 4. Push to that branch: the person's sentence allows it for this one pull request. Never open a second one.

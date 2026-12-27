@@ -32,7 +32,9 @@ Three questions, three tools:
 *Has it drifted?*
     :class:`ReferenceProfile` freezes training buckets per feature and
     reports PSI, Jensen-Shannon distance, missingness change and unseen
-    categories for later data.
+    categories for later data, all at once or per time window.
+    :func:`plot_drift`, :func:`plot_drift_over_time` and
+    :func:`plot_feature_drift` show which features moved, when, and how.
 
 The scikit-learn pieces (:class:`FeatureColumnSelector` for
 ``ColumnTransformer``, :class:`FeatureFilter`, :class:`FeatureRenamer`) fit
@@ -70,7 +72,7 @@ never modify data.
 
 **Developer note.** The package is pure Python on top of pandas, NumPy,
 SciPy and scikit-learn; PyYAML and ``tomli-w`` are needed only to read YAML or
-write TOML. Every persisted artefact carries a ``schema_version`` and is
+write TOML, and Matplotlib only to draw. Every persisted artefact carries a ``schema_version`` and is
 checked field by field on load.
 """  # ruff: ignore[missing-blank-line-after-summary, missing-trailing-period]
 
@@ -81,6 +83,7 @@ from . import (
     _assessments,
     _binning,
     _drift,
+    _drift_plots,
     _errors,
     _estimators,
     _lineage,
@@ -95,6 +98,7 @@ from ._analysis import *  # noqa: F403
 from ._assessments import *  # noqa: F403
 from ._binning import *  # noqa: F403
 from ._drift import *  # noqa: F403
+from ._drift_plots import *  # noqa: F403
 from ._errors import *  # noqa: F403
 from ._estimators import *  # noqa: F403
 from ._lineage import *  # noqa: F403
@@ -110,6 +114,7 @@ __all__ += _analysis.__all__
 __all__ += _assessments.__all__
 __all__ += _binning.__all__
 __all__ += _drift.__all__
+__all__ += _drift_plots.__all__
 __all__ += _errors.__all__
 __all__ += _estimators.__all__
 __all__ += _lineage.__all__

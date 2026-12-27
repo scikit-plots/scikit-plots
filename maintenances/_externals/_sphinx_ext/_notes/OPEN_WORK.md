@@ -16,7 +16,6 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
-| 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
 | 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
 | 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | a reader cannot store what a studio made; nothing makes copies by itself |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |
@@ -60,11 +59,11 @@ in `_sphinx_collection/README.md`). Next, one pull request each, in this order:
 1. **Dropped: videos that load after a press.** #1396 did it and was taken back on 2026-12-24 (`UI_DESIGN.md`, *A video*). Do not propose it again.
 2. **One video after the other, with a swipe**: `_sphinx_youtube_gallery/one-video-after-the-other.md`. It must keep the players of step 1.
 3. **The reader's library** on `learn-catalog.js` instead of the catalog in five pages. Marks keep title and date, a record that is gone is
-   named, messages have a place of their own with **Undo**, the keyboard stays, the grid buttons and the move of old marks go. Done: one
-   function for marks, `marksOf` in `topic.js`, also listens to other tabs (#1522). Notes: `a-bookmark-keeps-neither-name-nor-date`,
-   `list-controls-lose-the-keyboard`, `messages-are-overwritten-by-the-count`, `grid-buttons-do-nothing`.
+   named, the keyboard stays, the grid buttons and the move of old marks go. Done: one function for marks, `marksOf` in `topic.js`, also
+   listens to other tabs (#1522); messages have a place of their own with **Undo** (#1536). Notes: `a-bookmark-keeps-neither-name-nor-date`,
+   `list-controls-lose-the-keyboard`, `grid-buttons-do-nothing`.
 4. **Remove the first interface** (directive `ai-learn`) and `tests/_browser`: `code-that-no-site-and-no-test-uses.md`.
-5. **Scripts only where a page needs them**: `pages-carry-what-they-do-not-use.md`, in `html-page-context`, by the parts of the page.
+5. **Done: scripts only where a page needs them** (#1524): by the parts of the page, from one table, `_scripts.py`.
 6. **Done: the three shared colors hold on the whole page** (`topic.css`, `test__topic_colors.py`).
 7. Audits `learn-record`, `learn-publication`, then `gallery-video`, `site-frame`, `proxy-answers`, `same-everywhere`.
 

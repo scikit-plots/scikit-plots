@@ -612,21 +612,24 @@
         }
         if (d.code === 'AI_HTTP_ERROR') {
             if (d.status === 401 || d.status === 403) {
-                return 'The AI proxy rejected the request (HTTP ' + d.status + '). Check server-side authentication and endpoint permissions.';
+                return 'The AI service does not take this from here. Choose another model, or try again later. Site owner: check the key and the access rules of the proxy (HTTP ' + d.status + ').';
             }
             if (d.status === 404) {
-                return 'The configured AI endpoint was not found (HTTP 404). Check the proxy route in Endpoint Configuration.';
+                return 'The AI service of this model was not found. Choose another model. Site owner: check the address in Endpoint Configuration (HTTP 404).';
+            }
+            if (d.status === 413) {
+                return 'This is too long for the AI service. Shorten it, or send less of the page and fewer files. Site owner: the proxy or its host limits the size (HTTP 413).';
+            }
+            if (d.status === 429 || (d.status >= 500 && err.retryAfter)) {
+                return 'The AI service takes no more requests for now (HTTP ' + d.status + '). Try again ' + (err.retryAfter ? _inAWhile(err.retryAfter) : 'later') + '.';
             }
             if (d.status === 408 || d.status === 504) {
                 return 'The AI request timed out (HTTP ' + d.status + '). Please retry.';
             }
-            if (d.status === 429) {
-                return 'The AI service is rate-limited (HTTP 429). Please retry later.';
-            }
             if (d.status >= 500) {
                 return 'The AI proxy or upstream service failed (HTTP ' + d.status + '). Please retry.';
             }
-            return 'The AI endpoint rejected the request (HTTP ' + d.status + '). Check model and proxy configuration.';
+            return 'The AI service could not use this. Say it differently, or choose another model. Site owner: check the model and the proxy (HTTP ' + d.status + ').';
         }
         if (d.code === 'AI_NETWORK_ERROR') {
             return 'The connection broke before an answer came. Your question may have arrived.';
@@ -8890,13 +8893,54 @@
         } catch (_) { return '[invalid endpoint]'; }
     }
 
+    /** After how many seconds a service wants to be asked again; 0 when it does not say so. */
+    function _retryAfter(response) {
+        var said = response && response.headers && response.headers.get ? response.headers.get('Retry-After') : '';
+        return /^[1-9]\d{0,4}$/.test(said || '') ? Number(said) : 0;
+    }
+
+    /** How long *seconds* are, for a reader: "in an hour". Never less than it is. */
+    function _inAWhile(seconds) {
+        var minutes = Math.ceil(seconds / 60), hours = Math.ceil(minutes / 60);
+        return minutes < 2 ? 'in a minute' : minutes < 50 ? 'in ' + minutes + ' minutes'
+            : hours < 2 ? 'in an hour' : 'in ' + hours + ' hours';
+    }
+
+    /**
+     * Tell a reader that a service did not do what was asked, and why.
+     *
+     * The service knows the reason, so its sentence is shown, and when to try again.
+     * A page of the host in its place has none, and neither has a request without an
+     * answer: then the page says *own*.
+     *
+     * @param {{reason: string=, retryAfter: number=}|null} err  From ``_remotePost``.
+     * @param {string} what  What did not happen, without a full stop.
+     * @param {string} own  All that is said when there is no reason.
+     * @param {string} [after]  What is true now, or what the reader can do.
+     * @returns {string}  Text, never markup.
+     */
+    function _refusalText(err, what, own, after) {
+        if (!err || !err.reason) return own;
+        return what + ': ' + err.reason + (/[.!?]$/.test(err.reason) ? '' : '.') +
+            (err.retryAfter ? ' Try again ' + _inAWhile(err.retryAfter) + '.' : '') + (after ? ' ' + after : '');
+    }
+
+    /**
+     * Send JSON to a service of the site.
+     *
+     * ``onError`` gets ``status`` (0: there was no answer), ``message``, and only when the
+     * service itself said why: ``reason``, and ``retryAfter`` in seconds. See ``_refusalText``.
+     */
     function _remotePost(url, token, body, opts) {
         opts = opts || {};
-        function fail(status, message) {
+        function fail(status, message, refusal) {
             if (typeof opts.onError !== 'function') return;
             var text = String(message || '').replace(/\s+/g, ' ').trim();
             if (text.length > 240) text = text.slice(0, 237) + '...';
-            opts.onError({ status: Number(status) || 0, message: text || 'Request failed' });
+            opts.onError({
+                status: Number(status) || 0, message: text || 'Request failed',
+                reason: refusal ? text : '', retryAfter: refusal ? _retryAfter(refusal) : 0
+            });
         }
         if (!url) { fail(0, 'Endpoint is not configured.'); return; }
         var keepalive = opts.keepalive !== false;
@@ -8948,7 +8992,7 @@
 
                 _log('warn', '[ai-assistant] _remotePost HTTP', r.status, _safeUrlForLog(url));
                 if (typeof opts.onError !== 'function') return;
-                var message = r.statusText || ('HTTP ' + r.status);
+                var message = r.statusText || ('HTTP ' + r.status), refusal = null;
                 try {
                     var errorText = await _readResponseTextBounded(r, 64 * 1024);
                     if (String(errorText || '').trim()) {
@@ -8956,14 +9000,14 @@
                             var errorData = JSON.parse(errorText);
                             if (errorData && typeof errorData === 'object') {
                                 var candidate = errorData.detail || errorData.message || errorData.error;
-                                if (typeof candidate === 'string' && candidate.trim()) message = candidate;
+                                if (typeof candidate === 'string' && candidate.trim()) { message = candidate; refusal = r; }
                             }
                         } catch (_errorJsonErr) {
                             // Do not reflect arbitrary HTML/proxy bodies into the UI.
                         }
                     }
                 } catch (_errorReadErr) {}
-                fail(r.status, message);
+                fail(r.status, message, refusal);
             }).catch(function (e) {
                 _log('warn', '[ai-assistant] _remotePost fetch error', _safeUrlForLog(url), e);
                 fail(0, 'Network/CORS request failed.');
@@ -9071,9 +9115,9 @@
         if (!_feedbackReviewEnabled && !grantedAt) return;
         _feedbackReviewRequest(detail, function (res) {
             if (res && res.error) {
-                showProblem(res.status === 422 ? 'Your rating is saved in this browser. It cannot be sent, because a part of it is missing.'
-                    : res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
-                        : 'Your rating could not be sent. It is saved in this browser, and you can send it later.');
+                showProblem(res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
+                    : _refusalText(res, res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent',
+                        'The service did not confirm your rating. It is saved in this browser, and you can send it later.', 'It is saved in this browser.'));
                 _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
                 return;
             }
@@ -9181,7 +9225,7 @@
                         }
                         reviewText.textContent = _feedbackReviewBadgeText(answerIndex);
                     } else if (res && res.error) {
-                        showProblem('Feedback review status could not be checked.');
+                        showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
                     }
                 });
             });
@@ -9191,18 +9235,7 @@
             withdraw.type = 'button';
             withdraw.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-ep-io-btn--danger ai-assistant-panel-feedback-withdraw';
             withdraw.textContent = 'Withdraw feedback';
-            withdraw.addEventListener('click', function () {
-                withdraw.disabled = true;
-                _withdrawFeedbackReview(answerIndex, function (res) {
-                    if (res && res.error) {
-                        withdraw.disabled = false;
-                        showProblem('Feedback withdrawal could not be completed.');
-                        return;
-                    }
-                    _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
-                    showNotification('Feedback withdrawn. Local rating controls were reset.');
-                });
-            });
+            withdraw.addEventListener('click', function () { _withdrawRating(withdraw, answerIndex, answerText, questionText); });
             reviewActions.appendChild(withdraw);
             reviewWrap.appendChild(reviewActions);
             container.appendChild(reviewWrap);
@@ -9901,7 +9934,7 @@
             if (err && (err.status === 404 || err.status === 409 || err.status === 410)) {
                 _forgetActiveFeedbackReview(answerIndex);
             }
-            if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message });
+            if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
         }
         // What was typed becomes public, so the reader is asked as for a contribution.
         var conversationId = _getConversationId();
@@ -9976,7 +10009,7 @@
             onError: function (err) {
                 var status = Number(err && err.status) || 0;
                 if (status === 404 || status === 410) _forgetActiveFeedbackReview(answerIndex);
-                if (typeof onResult === 'function') onResult({ error: true, status: status });
+                if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
             }
         });
         return true;
@@ -9996,9 +10029,33 @@
                 if (typeof onResult === 'function') onResult(res || { status: 'withdrawn' });
                 try { _dispatchAssistantEvent(new CustomEvent('ai-assistant-feedback-review-change', { detail: { answerIndex: answerIndex, status: 'withdrawn' } })); } catch (_) {}
             },
-            onError: function (err) { if (typeof onResult === 'function') onResult({ error: true, status: err && err.status, message: err && err.message }); }
+            onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }
         });
         return true;
+    }
+
+    /**
+     * Take a rating back, for a *button*: the only place that does.
+     *
+     * The rating leaves this page only when the service has withdrawn it. Otherwise
+     * others could still read what the reader believes to be gone.
+     *
+     * @param {Function} [done]  Called after it is withdrawn.
+     */
+    function _withdrawRating(button, answerIndex, answerText, questionText, done) {
+        button.disabled = true;
+        _withdrawFeedbackReview(answerIndex, function (res) {
+            if (res && res.error) {
+                button.disabled = false;
+                // The service may have removed the rating and failed after that (5xx). Then it does not start again (409).
+                showProblem(_refusalText(res, res.status >= 500 || res.status === 409 ? 'Withdrawing your rating is not finished' : 'Your rating was not withdrawn',
+                    'The service did not confirm that your rating is withdrawn. Try again later.'));
+                return;
+            }
+            _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
+            showNotification('Feedback withdrawn. Local rating controls were reset.');
+            if (done) done();
+        });
     }
 
     var _CONTRIBUTION_SCHEMA_VERSION = 4;
@@ -10110,6 +10167,9 @@
         if (item.known === 'not-open') {
             return { title: 'Not in review yet', text: 'The service has it, but had not opened its review when it was last asked.', next: '“Send again” opens it.' };
         }
+        if (item.known === 'unfinished') {
+            return { title: 'Not finished', text: 'The service answered, but could not finish it.', next: '“Send again” goes on with the same one.' };
+        }
         if (item.known === 'held') {
             return { title: 'Not confirmed', text: 'The service has it, but could not look for its review.', next: '“Check status” asks again.' };
         }
@@ -10172,9 +10232,9 @@
      * What is being sent for the same receipt is stopped first. Otherwise an older
      * text could arrive after a newer one, or after the reader has withdrawn it.
      *
-     * @returns {Promise<{change: boolean, res: Object=, status: number=}|{stopped: true}|null>}
-     *     The answer, or the status it failed with (0: there was none), and whether that
-     *     was to a change of a review. It comes whenever it comes; how long a reader waits
+     * @returns {Promise<{change: boolean, res: Object=, status: number=, reason: string=}|{stopped: true}|null>}
+     *     The answer, or the status it failed with (0: there was none) and why, and whether
+     *     that was to a change of a review. It comes whenever it comes; how long a reader waits
      *     is not decided here. `stopped`: a later request took over. null: this browser
      *     cannot make an identity, and nothing was sent.
      */
@@ -10200,7 +10260,7 @@
                     // A review that was closed or merged is told in the same way as an open one.
                     resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });
                 }
-                function failed(err) { resolve({ change: change, status: Number(err && err.status) || 0 }); }
+                function failed(err) { resolve(Object.assign({}, err, { change: change })); }
                 if (change) _putTrainingContribution(url, payload, receipt, done, failed, way.request.signal);
                 else _postTrainingContribution(url, payload, receipt.envelope, done, failed, way.request.signal);
             });
@@ -10233,7 +10293,8 @@
             // The review has ended, or the service did not take this one: nothing is left to go on with.
             _forgetActiveContributionReviewSlot(slot);
         } else {
-            _noteContribution(receipt.receiptId, absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
+            _noteContribution(receipt.receiptId, answer.status >= 500 && answer.reason ? 'unfinished'
+                : absent && answer.status >= 400 && answer.status < 500 ? 'absent' : '');
         }
         return answer;
     }
@@ -21256,7 +21317,9 @@
             if (box[side] === undefined) panel.style.removeProperty('--ai-panel-' + side);
             else panel.style.setProperty('--ai-panel-' + side, box[side] + 'px');
         });
-        if (keep) _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
+        if (!keep) return;
+        panel._home = null;  // the reader has chosen, so there is nothing to go back to
+        _ssSet(_PANEL_BOX_KEY, JSON.stringify(box));
     }
 
     /** The size and the place this tab remembers; anything else in there is left out. */
@@ -21346,6 +21409,14 @@
 
     function _between(least, value, most) { return Math.round(Math.max(least, Math.min(most, value))); }
 
+    /** *right* and *bottom* px from the corner, but never so that the panel leaves the window. */
+    function _panelPlace(room, right, bottom) {
+        return {
+            right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
+            bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
+        };
+    }
+
     /**
      * Edges that change the size of the panel. The opposite edge stays where it is.
      *
@@ -21399,12 +21470,18 @@
 
         /** Put the panel *right* and *bottom* px from the corner, never outside the window. */
         function put(right, bottom, keep) {
-            var room = _panelRoom(panel);
-            _setPanelBox(panel, {
-                right: _between(room.edge, right, Math.max(room.edge, room.width - room.box.width - room.edge)),
-                bottom: _between(room.edge, bottom, Math.max(room.edge, room.height - room.box.height - room.top))
-            }, keep);
+            _setPanelBox(panel, _panelPlace(_panelRoom(panel), right, bottom), keep);
         }
+        /**
+         * Whether the panel covers some of the window from every place it can have:
+         * where it has only one, and where it is wider and higher than half the
+         * window. Else a control is seen beside it, at the one side or at the other.
+         */
+        panel._leavesNoRoom = function () {
+            var room = _panelRoom(panel);
+            return fixed() || (2 * (room.box.width + room.edge) > room.width &&
+                2 * room.box.height + room.edge + room.top > room.height);
+        };
         panel._moveHome = function () { if (!fixed()) _setPanelBox(panel, { right: null, bottom: null }, true); };
         panel._moveAcross = function () {
             var room = _panelRoom(panel);
@@ -21450,6 +21527,98 @@
         }, function () { _setPanelBox(panel, {}, true); });
         panel.addEventListener('dblclick', function (event) {
             if (headOf(event) && !event.target.closest('button')) panel._moveHome();
+        });
+    }
+
+    /**
+     * Tab never stops at something that the panel covers (WCAG 2.2, 2.4.11).
+     *
+     * The page cannot scroll such a control clear: most of them stand in a side bar
+     * or at the end of the page. So the panel steps aside, and only then. It goes
+     * back to the place the reader chose when the keyboard comes back to it. That
+     * place stays the remembered one. A panel that leaves no room cannot step
+     * aside: it keeps Tab (`_keepTabIn`), and takes it back from what it covers.
+     *
+     * @param {HTMLElement} panel  With `_leavesNoRoom` of `_attachMover`.
+     */
+    function _attachStepAside(panel) {
+        var byTab = false, pressed = false;  // how the keyboard got where it is
+
+        /** Points all over *el*, as far as they are in the window. */
+        function pointsOf(el) {
+            var points = [];
+            Array.prototype.forEach.call(el.getClientRects(), function (box) {
+                [0.1, 0.3, 0.5, 0.7, 0.9].forEach(function (across) {
+                    [0.2, 0.5, 0.8].forEach(function (down) {
+                        var x = box.left + across * box.width, y = box.top + down * box.height;
+                        if (x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight) points.push([x, y]);
+                    });
+                });
+            });
+            return points;
+        }
+
+        function uncover(el) {
+            var points = pointsOf(el);
+            var hidden = points.filter(function (at) { return panel.contains(document.elementFromPoint(at[0], at[1])); });
+            if (!hidden.length) return;
+            var allHidden = hidden.length === points.length;
+            if (panel._leavesNoRoom()) {
+                if (allHidden) panel.focus({ preventScroll: true });
+                return;
+            }
+            var room = _panelRoom(panel), box = panel._box || {}, far = room.width + room.height;
+            var home = panel._home || {
+                right: box.right === undefined ? null : box.right, bottom: box.bottom === undefined ? null : box.bottom
+            };
+            /** How many of the points the panel covers from *place*. */
+            function covers(place) {
+                var right = room.width - place.right, bottom = room.height - place.bottom;
+                return points.filter(function (at) {
+                    return at[0] >= right - room.box.width && at[0] <= right && at[1] >= bottom - room.box.height && at[1] <= bottom;
+                }).length;
+            }
+            // The place the reader chose comes first, then the same height at each side.
+            var places = [_panelPlace(room, home.right || 0, home.bottom || 0)];
+            [home.bottom || 0, 0, far].forEach(function (bottom) {
+                [0, far].forEach(function (right) { places.push(_panelPlace(room, right, bottom)); });
+            });
+            var best = places.reduce(function (one, other) { return covers(other) < covers(one) ? other : one; });
+            // What is wider than the room beside the panel is seen in part from
+            // everywhere: no reason to move.
+            if (covers(best) && !allHidden) return;
+            if (best === places[0]) { goHome(); return; }
+            panel._home = home;
+            _setPanelBox(panel, best);
+        }
+
+        function goHome() {
+            if (panel._home) _setPanelBox(panel, panel._home);
+            panel._home = null;
+        }
+
+        /** Look at *el* when nothing moves any more: the page scrolls to it, or the panel is on its way. */
+        function whenAtRest(el, last, looks) {
+            if (document.activeElement !== el || !panel.classList.contains('ai-assistant-panel--open')) return;
+            var now = [el, panel].map(function (one) {
+                var box = one.getBoundingClientRect();
+                return [box.left, box.top, box.width].join(' ');
+            }).join();
+            if (now === last || looks > 20) uncover(el);
+            else setTimeout(function () { whenAtRest(el, now, looks + 1); }, 60);
+        }
+
+        document.addEventListener('keydown', function (event) { byTab = event.key === 'Tab'; pressed = false; }, true);
+        document.addEventListener('pointerdown', function (event) { byTab = false; pressed = panel.contains(event.target); }, true);
+        document.addEventListener('focusin', function (event) {
+            if (!panel.contains(event.target)) { if (byTab) whenAtRest(event.target, '', 0); }
+            // Never under a finger or the mouse.
+            else if (!pressed && !panel.contains(event.relatedTarget)) goHome();
+        });
+        // A frame, such as a video, takes the keyboard without a `focusin`: the window only loses it.
+        window.addEventListener('blur', function () {
+            var el = document.activeElement;
+            if (byTab && el && el.tagName === 'IFRAME') whenAtRest(el, '', 0);
         });
     }
 
@@ -26865,8 +27034,14 @@
         actions.appendChild(choose);
     }
 
+    /** Why a question failed, for ``_wayOut``. A status that says what helps is a part of it. */
+    function _failureCode(err) {
+        var found = _safeErrorDiagnostic(err) || {};
+        return found.code === 'AI_HTTP_ERROR' && [401, 403, 404, 413].indexOf(found.status) >= 0 ? 'AI_HTTP_' + found.status : found.code;
+    }
+
     /** Failures that another model may not have. */
-    var _MODEL_FAILURE_RE = /^(?:PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
+    var _MODEL_FAILURE_RE = /^(?:AI_HTTP_40[134]|PROXY_MODEL_NOT_ALLOWED|UPSTREAM_[A-Z_]+|AI_RESOURCE_[A-Z_]+|AI_LOCAL_FILES|AI_OWN_KEY_FILES|OWN_KEY_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_REQUEST))$/;
 
     /**
      * The one thing that helps after a failure.
@@ -26889,6 +27064,7 @@
         if (_MODEL_FAILURE_RE.test(code) && _quickModelCandidates(_cfg()).length > 1) {
             return { name: 'Change model', press: _openModelChoice };
         }
+        if (code === 'AI_HTTP_413' && asked) return { name: 'Edit question', press: function () { _editQuestion(asked); } };
         return asked ? { name: 'Try again', press: function () { _askAgain(asked); } } : null;
     }
 
@@ -36712,18 +36888,18 @@
                 var check = _feedbackWorkspaceButton('↻ Check status');
                 check.addEventListener('click', function () {
                     _feedbackReviewStatus(context.answerIndex, function (res) {
-                        if (res && res.status) review.status = res.status;
+                        if (res && res.error) showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
+                        else if (res && res.status) review.status = res.status;
                         if (res && res.reviewRevision) review.reviewRevision = res.reviewRevision;
                         _refreshFeedbackWorkspace();
-                    }, function () { showProblem('Feedback review status could not be refreshed.'); });
+                    });
                 });
                 var withdraw = _feedbackWorkspaceButton('Withdraw feedback', '', 'danger');
                 withdraw.addEventListener('click', function () {
-                    _withdrawFeedbackReview(context.answerIndex, function () {
-                        _clearFeedbackAfterWithdrawal(context.answerIndex, context.answerText || '', context.questionText || '');
+                    _withdrawRating(withdraw, context.answerIndex, context.answerText || '', context.questionText || '', function () {
                         _refreshFeedbackWorkspace();
                         _refreshActivityWorkspace();
-                    }, function () { showProblem('Feedback could not be withdrawn.'); });
+                    });
                 });
                 manageActions.appendChild(check); manageActions.appendChild(withdraw);
                 lifecycle.appendChild(manageActions);
@@ -37173,6 +37349,7 @@
                 text.textContent = (first ? first + ' ' : '') + where.text + (last ? ' ' + last : loaded ? '' : ' ' + where.next);
             }
             if (unconfirmed) sayWhere('');
+            if (res && res.refusal) text.textContent = res.refusal;
             if (loaded) {
                 if (!unconfirmed) { title.textContent = 'Contribution management'; text.textContent = ''; }
                 text.textContent = (text.textContent + ' This receipt is not for what is selected above. You can check it and withdraw it here. New content never goes into it.').trim();
@@ -37320,7 +37497,7 @@
                             text.textContent = 'This contribution receipt or provider review is no longer available. Local tracking was cleared; no remote deletion was attempted.';
                             return;
                         }
-                        text.textContent = 'Contribution status could not be checked.';
+                        text.textContent = _refusalText(err, 'It is not known how it stands', 'Contribution status could not be checked.');
                     }
                 });
             });
@@ -37377,8 +37554,9 @@
                             : status === 404
                                 ? 'No matching contribution receipt exists at this service.'
                                 : refused
-                                    ? 'Contribution deletion/withdrawal could not be completed.'
-                                    : 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.';
+                                    ? _refusalText(err, 'It was not withdrawn', 'Contribution deletion/withdrawal could not be completed.')
+                                    : _refusalText(err, 'The withdrawal is not finished', 'It is not known whether it was withdrawn. “Check status” asks the service, and you can withdraw it again.',
+                                        '“Check status” asks the service, and you can withdraw it again.');
                     }
                 });
             });
@@ -37428,21 +37606,22 @@
         function _failureText(answer, kept) {
             if (!answer) return 'Secure browser randomness is unavailable, so a recoverable contribution cannot be created.';
             var refused = answer.status >= 400 && answer.status < 500;
-            if (answer.status === 422) {
-                return (answer.change && !kept ? 'Update' : 'Contribution') + ' rejected: the reviewed payload does not match the current consent/schema limits.';
+            if (kept) {
+                return _refusalText(answer, refused ? 'The service did not take it this time' : 'The service answered',
+                    'The service did not take it this time. “Send again” goes on with the same one.', '“Send again” goes on with the same one.');
             }
-            if (kept) return 'The service did not take it this time. “Send again” goes on with the same one.';
             if (answer.change) {
                 return answer.status === 409
                     ? 'The previous review is no longer open. Review the payload again and submit to create a new follow-up review.'
                     : answer.status === 404 || answer.status === 410
                         ? 'The previous review receipt is no longer available. Review the payload again and submit to create a new review.'
                         : refused
-                            ? 'The service did not take the change, so the review is as it was. Try again later.'
-                            : 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.';
+                            ? _refusalText(answer, 'The change was not accepted', 'The service did not take the change, so the review is as it was. Try again later.', 'The review is as it was.')
+                            : _refusalText(answer, 'The change is not finished', 'It is not known whether the change has arrived. “Update existing review” sends it again, to the same review.',
+                                '“Update existing review” sends it again, to the same review.');
             }
             return answer.status === 409 ? 'Contribution operation conflict or recovery window expired. Review the content again before starting a new operation.'
-                : refused ? 'Contribution failed. No retry identity is being retained for this definite response.'
+                : refused ? _refusalText(answer, 'Your contribution was not accepted', 'The service did not accept your contribution. Try again later.')
                 : 'It is not known whether it has arrived, and you have removed its receipt.';
         }
 
@@ -37463,15 +37642,17 @@
             var receipt = _activeContributionReview(slot, endpoint), arrived = !!answer && !!answer.res;
             var unknown = !arrived && !!receipt && receipt.status === 'outcome_unknown';
             var refused = !answer || (answer.status >= 400 && answer.status < 500);
-            var failure = arrived || (unknown && !refused) ? '' : _failureText(answer, unknown);
+            // With a reason of the service it is not finished, and without one nobody knows. Both keep the receipt.
+            var unfinished = unknown && !refused;
+            var failure = arrived || (unfinished && !answer.reason) ? '' : _failureText(answer, unknown);
             if (!_looksAt(slot)) {
                 if (arrived) showNotification('Your contribution is in review.');
-                else wayBack = showProblem(failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
+                else wayBack = showProblem((failure && unfinished ? 'Your contribution is not finished. ' : '') + failure || 'It is not known whether your contribution has arrived. “Contribute” and then “Activity” leads back to it.');
             }
             if (shownSlot === slot) {
                 if (arrived) consentCheck.checked = false;
-                if (failure) result.textContent = failure;
-                else _renderReceipt(arrived ? answer.res : Object.assign({}, receipt), endpoint);
+                if (failure && !unfinished) result.textContent = failure;
+                else _renderReceipt(arrived ? answer.res : Object.assign({ refusal: failure }, receipt), endpoint);
             }
             _refresh(false);
             if (activeWorkspaceTab === 'activity') _refreshActivityWorkspace();
@@ -42594,14 +42775,14 @@
             speakBannerEl.className = 'ai-assistant-panel-speak-banner';
             speakBannerEl.id = 'ai-assistant-panel-speak-banner';
             speakBannerEl.type = 'button';
-            speakBannerEl.setAttribute('aria-label', 'Speak with your assistant. Hold Space to speak.');
+            speakBannerEl.setAttribute('aria-label', 'Speak with your assistant.' + _spaceHint());
             if (micSpaceShortcut) speakBannerEl.setAttribute('aria-keyshortcuts', 'Space');
             speakBannerEl.innerHTML = ICONS.mic;   // ICONS constant — safe.
 
             var speakText = document.createElement('span');
             speakText.textContent = 'Speak with your assistant';
             speakBannerEl.appendChild(speakText);
-            if (micSpaceShortcut) {
+            if (_spaceHint()) {
                 var speakKbd = document.createElement('kbd');
                 speakKbd.className = 'ai-assistant-mic-shortcut-kbd';
                 speakKbd.setAttribute('aria-hidden', 'true');
@@ -44178,7 +44359,7 @@
         });
         _syncSheets();
         panel.addEventListener('keydown', function (event) {
-            if (body.inert) _keepTabIn(event, panel);
+            if (body.inert || panel._leavesNoRoom()) _keepTabIn(event, panel);
         });
 
         /**
@@ -44547,6 +44728,7 @@
         _restorePanelBox(panel);
         _attachResizer(panel);
         _attachMover(panel, header);
+        _attachStepAside(panel);
 
         // ResizeObserver: toggle data-narrow on the panel root when the panel
         // is narrower than the breakpoint so CSS collapses the subbar clusters
@@ -48093,6 +48275,12 @@
         _disconnectWebAudio();
     }
 
+    /** What a label adds about the Space key: nothing where it does nothing, or where there is only a touch screen. */
+    function _spaceHint() {
+        var onlyTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+        return _cfg().panelMicSpaceShortcut === false || onlyTouch ? '' : ' Hold Space to speak.';
+    }
+
     /**
      * Update the mic button, speak-banner, voice-level bars, and footer
      * soundbar visual state.
@@ -48104,16 +48292,17 @@
         var bannerBtn = document.getElementById('ai-assistant-panel-speak-banner');
         if (micBtn) {
             micBtn.classList.toggle('recording', active);
-            var shortcutHint = (_cfg().panelMicSpaceShortcut !== false) ? ' Hold Space to speak.' : '';
             var activeLabel = active
                 ? 'Stop recording'
-                : ((_micHoldMode ? 'Press and hold to record.' : 'Speak your question.') + shortcutHint);
+                : ((_micHoldMode ? 'Press and hold to record.' : 'Speak your question.') + _spaceHint());
             micBtn.setAttribute('aria-label', activeLabel);
             micBtn.setAttribute('title',      activeLabel);
         }
         if (bannerBtn) {
             bannerBtn.classList.toggle('recording', active);
-            bannerBtn.setAttribute('aria-label', active ? 'Listening. Release Space or activate to stop.' : 'Speak with your assistant. Hold Space to speak.');
+            bannerBtn.setAttribute('aria-label', active
+                ? 'Listening. ' + (_spaceHint() ? 'Release Space or activate to stop.' : 'Activate to stop.')
+                : 'Speak with your assistant.' + _spaceHint());
             var bannerText = bannerBtn.querySelector('span');
             if (bannerText) bannerText.textContent = active ? 'Listening…' : 'Speak with your assistant';
         }
@@ -52242,7 +52431,7 @@
                 _log('error', '[ai-assistant][request] AI request failed.', err);
                 failure = _requestFailureDisplayText(err);
                 if (!continues) {
-                    _appendPanelMessage(failure, 'error', undefined, { failure: (_safeErrorDiagnostic(err) || {}).code });
+                    _appendPanelMessage(failure, 'error', undefined, { failure: _failureCode(err) });
                 }
             }
         } finally {
@@ -52355,6 +52544,7 @@
         var err = new Error('AI request failed (HTTP ' + status + ').');
         if (status >= 100 && status <= 599) err.status = status;
         if (code) err.code = code;
+        err.retryAfter = _retryAfter(response);
         return err;
     }
 

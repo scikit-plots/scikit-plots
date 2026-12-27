@@ -30,6 +30,28 @@
    ]
   },
   {
+   "id": "models.pressed-with-a-mouse",
+   "title": "No control of the model list is too small for the mouse",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "pressable | css: .ai-assistant-panel-model-remove-btn | 23x23",
+    "click | button: Use your own API key",
+    "pressable | css: .ai-assistant-panel-own-key-row > a | 60x23",
+    "pressable | css: .ai-assistant-panel-own-key-keep | 60x23",
+    "fill | searchbox: Search models | short",
+    "wait | 0.4",
+    "pressable | css: .ai-assistant-panel-filter-clear | 23x23"
+   ]
+  },
+  {
    "id": "models.provider",
    "title": "A provider shows only its models",
    "kind": "normal",

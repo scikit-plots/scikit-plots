@@ -11,7 +11,11 @@ Load this repository in one chat, tell it to follow this file, and say which cha
 | `look` | what can be merged, what is being checked, what waits for you |
 | `look 1471` | the merge rules of this pull request, and what is missing |
 | `file for 3-1` | a file to download, for a chat that cannot load the repository |
+| `chats` | one line for each chat: whose turn it is, and its title in your list of chats |
 | `gone 1-2` | that chat has stopped; its job can go to another one |
+
+**Who are you?** Every chat has a role with a file of its own in `.claude/roles/`: project chat, anchor chat, pull request
+chat, check chat. `.claude/roles/README.md` has the lines to paste, the names, and how chats talk on GitHub.
 
 The guide is `plugins/scikitplot-dev/skills/scikitplot-many-chats/SKILL.md`: part 1 is what you say, part 2 is
 what the asked chat does.

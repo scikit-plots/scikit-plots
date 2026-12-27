@@ -238,6 +238,25 @@ Most of the sheet below the list could not be used, and four lines said “Soon�
 
 </details>
 
+<details><summary><code>models.pressed-with-a-mouse</code> (edge) No control of the model list is too small for the mouse</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. → a finger hits each `.ai-assistant-panel-model-remove-btn` on an area of at least 23x23 px, and never the button beside it
+7. Press the button **Use your own API key**
+8. → a finger hits each `.ai-assistant-panel-own-key-row > a` on an area of at least 60x23 px, and never the button beside it
+9. → a finger hits each `.ai-assistant-panel-own-key-keep` on an area of at least 60x23 px, and never the button beside it
+10. Type into the searchbox **Search models**: `short`
+11. Wait 0.4 s
+12. → a finger hits each `.ai-assistant-panel-filter-clear` on an area of at least 23x23 px, and never the button beside it
+
+</details>
+
 <details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back with its place, by keyboard too</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none

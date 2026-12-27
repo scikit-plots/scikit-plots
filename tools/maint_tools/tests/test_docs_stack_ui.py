@@ -259,6 +259,30 @@ class Asked(unittest.TestCase):
             reader.do_fetched("/embed/", "0")
 
 
+class Stops(unittest.TestCase):
+    """Where the keyboard stops."""
+
+    @staticmethod
+    def reader(*names):
+        """Return a reader whose keyboard stops at *names*: hidden ones by name, the others empty."""
+        told = iter([*names, None])
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.page = type("Page", (), {
+            "keyboard": type("Keys", (), {"press": staticmethod(lambda _key: None)})(),
+            "evaluate": lambda self, script: next(told) if script == UI._STOP else None,
+        })()
+        return reader
+
+    def test_each_must_be_seen(self):
+        self.reader("", "", "").do_stops_seen("Tab", "3")
+        with self.assertRaisesRegex(UI.Failed, "1 of 3 stops cannot be seen: Search"):
+            self.reader("", "Search", "").do_stops_seen("Tab", "3")
+
+    def test_a_page_with_no_stops_proves_nothing(self):
+        with self.assertRaisesRegex(UI.Failed, "only 2 stops"):
+            self.reader("", "").do_stops_seen("Tab", "3")
+
+
 class Elsewhere(unittest.TestCase):
     """A change in another tab: a browser tells every tab of a site but the one that made it."""
 

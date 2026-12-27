@@ -73,6 +73,9 @@ Declared in `scikitplot.feature_selection.__all__`, in that order.
 | `make_kbins_discretizer` | function | Build a ``KBinsDiscretizer`` with the recommended per-feature bin counts. |
 | `FeatureReference` | class | Frozen reference buckets of one feature. |
 | `ReferenceProfile` | class | Frozen training distribution of every compared feature. |
+| `plot_drift` | function | Draw which features moved: one bar per feature, the largest PSI first. |
+| `plot_drift_over_time` | function | Draw when the features moved: one line per feature over the time windows. |
+| `plot_feature_drift` | function | Draw how one feature moved: its buckets, training beside current data. |
 | `FeatureSelectionError` | exception | Base class of every error raised by `scikitplot.feature_selection`. |
 | `IncompatibleSchemaError` | exception | A persisted artefact was written by another, unsupported schema generation. |
 | `LineageError` | exception | A pipeline's feature topology cannot be traced or does not reconcile with its output. |
@@ -93,11 +96,8 @@ Declared in `scikitplot.feature_selection.__all__`, in that order.
 | `ColumnRule` | class | Select columns by exact name and/or shell-style pattern. |
 | `DriftPolicy` | class | How a drift reference is frozen and judged. |
 | `FeaturePolicy` | class | Complete, declarative description of how to profile a table. |
-| `dump_policy` | function | Write ``policy`` to ``path`` atomically, verified by reading it back. |
-| `load_policy` | function | Load a `FeaturePolicy` from a file, a mapping or a policy. |
-| `RenamePlan` | class | A complete, frozen ``old -> new`` name mapping. |
 
-10 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.feature_selection`
+13 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.feature_selection`
 (or `print(m.__all__)` and `help()`, above).
 
 ## Example (from the docstring of `scikitplot.feature_selection`)
