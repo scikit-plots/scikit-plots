@@ -39,3 +39,9 @@
 - New `tests/test___init__.py` imports the module in a child process where `matplotlib.typing` is blocked, so the fault is seen with every Matplotlib. A type from there that is wanted later goes under `if TYPE_CHECKING:`.
 - `scikitplot/_typing/_typing.py` had the same unused line, so `import scikitplot._typing` stopped too. It is repaired in the same pull request, with a test of its own.
 - 211 tests pass with Matplotlib 3.5.3, 3.6.3, 3.7.5 and 3.8.4 (Python 3.8 and 3.9) and 3.11.2 (Python 3.13). With 3.4.3 `decileplot` draws only with pandas before 2, because that Matplotlib indexes a Series in a way pandas 2 removed. Mutations 3/3 (`seaborn_import_needs_no_matplotlib_typing.json`).
+
+## 2026-12-27 - the legend names every group (SBN-LEGEND-001)
+
+- `aucplot` and `decileplot` keep the entries of all `hue` groups and draw each legend once, after the last group; a legend for each group left only the last one. In `decileplot` the score stands beside the name of its group, and each line of comparison has one entry, or one for each group where it reads differently (`decile_wise_gain`).
+- A report draws its legends before `tight_layout`, which makes room for them. Its panels still hold only the last group: each group clears the figure (open note `reports-erase-the-other-plots.md`).
+- Unchanged: every plot without `hue`, and everything but the legend with it. Mutations 32/32.
