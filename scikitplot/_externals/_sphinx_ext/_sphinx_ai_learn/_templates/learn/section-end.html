@@ -5,7 +5,7 @@
 {% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
 {% if byline %}<p class="learn-meta learn-byline">{{ who(byline) }}</p>{% endif %}
 {{ how(published|default({})) }}
-<p class="learn-meta" data-review>{% if review %}Evidence reviewed by {{ review.by|e }} · {{ review.at[:10]|e }} · {{ references }}{% elif citations %}Evidence review pending · {{ references }}{% elif unsourced %}No references attached · check this text before you rely on it.{% else %}No references attached · evidence review not applicable.{% endif %}</p>
+<p class="learn-meta" data-review>{% if review %}<span>Evidence reviewed by <bdi>{{ review.by|e }}</bdi> · {{ review.at[:10]|e }} · {{ references }}</span>{% elif citations %}Evidence review pending · {{ references }}{% elif unsourced %}No references attached · check this text before you rely on it.{% else %}No references attached · evidence review not applicable.{% endif %}</p>
 {% set ratable = generation_id|default('') %}
 {% if ratable or versions|default(0) > 1 %}{% include "learn/rating.html" %}{% endif %}
 <div class="learn-actions learn-primary-actions">

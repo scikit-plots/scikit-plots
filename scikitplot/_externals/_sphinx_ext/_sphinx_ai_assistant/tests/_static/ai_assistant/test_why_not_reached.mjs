@@ -105,7 +105,7 @@ class El {
 }
 const did = [];
 const w = shipped(js, ['_wayOut', '_failureCard', '_renderFailure'], {
-  document: { createElement: (tag) => new El(tag) }, ICONS: { offline: 'off', info: 'i' }, _cfg: () => w.cfg, _askAgain: (q) => did.push('again ' + q.text), _answerCount: () => 3,
+  document: { createElement: (tag) => new El(tag) }, ICONS: { offline: 'off', info: 'i' }, _cfg: () => w.cfg, _askAgain: (q) => did.push('again ' + q.text), _editQuestion: (q) => did.push('edit ' + q.text), _answerCount: () => 3,
   _openOwnKeyForm: (m) => did.push('form ' + JSON.stringify(m)), _openModelChoice: () => did.push('models'), _getActiveModel: () => w.active, _ownKeyService: () => true,
   _quickModelCandidates: () => w.models, _MODEL_FAILURE_RE: new RegExp(/_MODEL_FAILURE_RE = \/(.*)\/;/.exec(js)[1]),
 });
@@ -116,6 +116,12 @@ is('a failure of an old conversation', way(undefined), ['Try again', 'again Hell
 is('no question, nothing to do', way('AI_SERVICE_OFF', {}, null), null);
 is('no credit', way('UPSTREAM_OUT_OF_CREDIT'), ['Change model', 'models']);
 is('no credit, and no other model', way('UPSTREAM_OUT_OF_CREDIT', { models: [1] }), ['Try again', 'again Hello?']);
+is('a service that does not let the question in', ['AI_HTTP_401', 'AI_HTTP_403', 'AI_HTTP_404'].map((code) => way(code)[0]), ['Change model', 'Change model', 'Change model']);
+is('a question that is too long', way('AI_HTTP_413'), ['Edit question', 'edit Hello?']);
+is('... of an old conversation', way('AI_HTTP_413', {}, null), null);
+const failed = (more) => shipped(js, ['_failureCode'], { _safeErrorDiagnostic: (one) => one })._failureCode(more);
+is('the status goes along where it says what helps', [401, 403, 404, 413, 422, 503].map((status) => failed({ code: 'AI_HTTP_ERROR', status })), ['AI_HTTP_401', 'AI_HTTP_403', 'AI_HTTP_404', 'AI_HTTP_413', 'AI_HTTP_ERROR', 'AI_HTTP_ERROR']);
+is('a code of the service stays', [failed({ code: 'UPSTREAM_OUT_OF_CREDIT', status: 402 }), failed(null)], ['UPSTREAM_OUT_OF_CREDIT', undefined]);
 is('from a disk', way('AI_PAGE_ON_DISK'), ['Use a model on this computer', 'form {"local":""}']);
 is('from a disk, without own servers', way('AI_PAGE_ON_DISK', { cfg: { panelLocalModels: false } }), ['Try again', 'again Hello?']);
 is('a server that is off', way('AI_LOCAL_UNREACHABLE', { active: { local: 'x' } }), ['Check the server', 'form {"local":"x"}']);

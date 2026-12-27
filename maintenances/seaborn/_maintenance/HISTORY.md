@@ -32,3 +32,10 @@
 - `cnt_resp_rndm_true` was the (weighted) number of positives divided by `n_deciles`. It is now `cnt_resp_total` times the overall share of positives, so `decile_wise_lift` equals `rate_resp / overall_rate`, also with weights. Groups of one size keep their exact values (PR 1534, same cause as in `scikitplot.decile`).
 - With weights, the perfect model (`cnt_resp_wiz_true` and what is built on it) had groups of its own, matched with the model's by position and divided by the model's weights: a rate above 100 %, and in some tables fewer positives than there are. It now fills the model's groups from the top: `min(cum_resp_total, all positives)`. Found by the review of PR 1534. Without weights the values are the same.
 - A group whose rows all have weight 0 has no `decile_wise_lift` any more (NaN, was 0), like its `rate_resp`.
+
+## 2026-12-27 - the module can be imported with Matplotlib before 3.8
+
+- `_decile.py` imported `matplotlib.typing`, which is new in Matplotlib 3.8, and never used it. The line is gone (PR 1541). On Python 3.8, where Matplotlib 3.7.5 is the last version, no test of the module could run before.
+- New `tests/test___init__.py` imports the module in a child process where `matplotlib.typing` is blocked, so the fault is seen with every Matplotlib. A type from there that is wanted later goes under `if TYPE_CHECKING:`.
+- `scikitplot/_typing/_typing.py` had the same unused line, so `import scikitplot._typing` stopped too. It is repaired in the same pull request, with a test of its own.
+- 211 tests pass with Matplotlib 3.5.3, 3.6.3, 3.7.5 and 3.8.4 (Python 3.8 and 3.9) and 3.11.2 (Python 3.13). With 3.4.3 `decileplot` draws only with pandas before 2, because that Matplotlib indexes a Series in a way pandas 2 removed. Mutations 3/3 (`seaborn_import_needs_no_matplotlib_typing.json`).

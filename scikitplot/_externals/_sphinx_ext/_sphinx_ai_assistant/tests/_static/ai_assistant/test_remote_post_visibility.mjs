@@ -17,6 +17,7 @@ globalThis._safeUrlForLog=(0,eval)('('+extract('_safeUrlForLog')+')');
 const boundedBegin=src.indexOf('    // B43: remote response ceilings');
 const boundedEnd=src.indexOf('    /**\n     * Stable radio-group name',boundedBegin);
 (0,eval)(src.slice(boundedBegin,boundedEnd));
+globalThis._retryAfter=(0,eval)('('+extract('_retryAfter')+')');
 const _remotePost=(0,eval)('('+extract('_remotePost')+')');
 let pass=0,fail=0; function t(name,got,want=true){if(got===want)pass++;else{fail++;console.log(`FAIL ${name}\n  got ${JSON.stringify(got)}\n want ${JSON.stringify(want)}`)}}
 async function run(fetchImpl, body={x:1}){

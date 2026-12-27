@@ -140,6 +140,7 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-25 | A question that did not arrive waits and goes by itself. A failure is one card with one thing to do, not an answer with buttons. | `UI_DESIGN.md`, "An answer that did not come" |
 | 2026-12-25 | The PDF button stays as it is, also on a site without a PDF, where it opens the home page. A real PDF makes a page too heavy, and it is rarely needed. | this row |
 | 2026-12-25 | The service does not take the text of a file out of a link that a page from before #1462 has made. The sites are kept up to date instead. | this row |
+| 2026-12-27 | The panel steps aside when the keyboard comes to something that it covers. The page does not scroll for it: that freed none of 22 (#1535). | `UI_DESIGN.md`, "The panel" |
 
 ## Not decided yet
 

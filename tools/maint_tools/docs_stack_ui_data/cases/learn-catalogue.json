@@ -301,14 +301,14 @@
    "title": "Change the reading status inside a collection",
    "kind": "normal",
    "sites": ["template"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md",
    "steps": [
     "open | completed",
     "store | learn-user:v1:learn-hub:reading:topic-bayesian-regression | Completed",
     "reload",
     "see | link: Bayesian Regression",
     "choose | label: Reading status for Bayesian Regression | Want to Read",
-    "says | css: [data-user-library] | Bayesian Regression is now in Want to Read."
+    "says | css: [data-user-library] | Bayesian Regression is now in Want to Read.",
+    "says | css: [data-library-status] | 0 records in Completed."
    ]
   },
   {
@@ -355,12 +355,28 @@
    "title": "A list loads no studio and asks no AI proxy",
    "kind": "normal",
    "sites": ["template"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/pages-carry-what-they-do-not-use.md",
    "steps": [
     "open | topics",
     "fetched | /_static/topic.js | 1",
     "fetched | -generation.js | 0",
     "fetched | :8901/ | 0"
+   ]
+  },
+  {
+   "id": "catalogue.light-start",
+   "title": "A page without a studio asks no AI proxy, and still offers Research",
+   "kind": "normal",
+   "sites": ["template"],
+   "steps": [
+    "open | home",
+    "fetched | -generation | 0",
+    "fetched | endpoint-runtime.js | 0",
+    "fetched | :8901/ | 0",
+    "open | learn home",
+    "fetched | -generation | 0",
+    "fetched | endpoint-runtime.js | 0",
+    "fetched | :8901/ | 0",
+    "see | label: Mode"
    ]
   },
   {
@@ -456,7 +472,6 @@
    "title": "The page of a record with a title from right to left",
    "kind": "edge",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md",
    "steps": [
     "open | topics",
     "click | link: شجرة الزيتون",

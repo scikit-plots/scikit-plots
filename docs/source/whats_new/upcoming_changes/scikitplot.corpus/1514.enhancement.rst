@@ -1,0 +1,7 @@
+- :class:`~scikitplot.corpus.EmbeddingEngine` warns when a
+  sentence-transformers model does not read a whole text. Such a model reads
+  only the first ``max_seq_length`` tokens (256 for the default model of
+  :class:`~scikitplot.corpus.BuilderConfig`, 128 for the default model of the
+  engine) and drops the rest without a message. The warning comes once for each
+  engine and says how many texts of that call are too long, the limit and the
+  longest. The vectors do not change.

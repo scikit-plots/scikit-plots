@@ -137,7 +137,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.reading-status-is-confirmed</code> (normal) Change the reading status inside a collection</summary>
 
-`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md`
+`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none
 
 1. Open the page *completed*
 2. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
@@ -145,6 +145,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 4. → the link **Bayesian Regression** is visible
 5. Choose `Want to Read` in the field **Reading status for Bayesian Regression**
 6. → `[data-user-library]` says `Bayesian Regression is now in Want to Read.`
+7. → `[data-library-status]` says `0 records in Completed.`
 
 </details>
 
@@ -174,12 +175,28 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.light-page</code> (normal) A list loads no studio and asks no AI proxy</summary>
 
-`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/pages-carry-what-they-do-not-use.md`
+`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. → the page fetched 1 address(es) with `/_static/topic.js` since it was opened
 3. → the page fetched 0 address(es) with `-generation.js` since it was opened
 4. → the page fetched 0 address(es) with `:8901/` since it was opened
+
+</details>
+
+<details><summary><code>catalogue.light-start</code> (normal) A page without a studio asks no AI proxy, and still offers Research</summary>
+
+`_sphinx_ai_learn` · sites: template · windows: desktop · effect: none
+
+1. Open the page *home*
+2. → the page fetched 0 address(es) with `-generation` since it was opened
+3. → the page fetched 0 address(es) with `endpoint-runtime.js` since it was opened
+4. → the page fetched 0 address(es) with `:8901/` since it was opened
+5. Open the page *learn home*
+6. → the page fetched 0 address(es) with `-generation` since it was opened
+7. → the page fetched 0 address(es) with `endpoint-runtime.js` since it was opened
+8. → the page fetched 0 address(es) with `:8901/` since it was opened
+9. → the field **Mode** is visible
 
 </details>
 
@@ -404,7 +421,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 <details><summary><code>catalogue.right-to-left-page</code> (edge) The page of a record with a title from right to left</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Press the link **شجرة الزيتون**

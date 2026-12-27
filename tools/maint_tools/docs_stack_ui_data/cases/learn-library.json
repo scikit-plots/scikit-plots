@@ -41,6 +41,63 @@
    ]
   },
   {
+   "id": "library.undo",
+   "title": "A bookmark that was removed by mistake is named, and one press brings it back",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | true",
+    "store | learn-user:v1:learn-hub:bookmark:topic-gaussian-processes | true",
+    "store | learn-user:v1:learn-hub:bookmark:source-sklearn-linear-models | true",
+    "reload",
+    "count | css: .learn-library-item | 3",
+    "click | css: .learn-library-item:has(a:text-is('Bayesian Regression')) button",
+    "says | css: [data-library-said] | Bayesian Regression is no longer in your bookmarks.",
+    "says | css: [data-library-status] | 2 bookmarks in this browser.",
+    "reachable | css: [data-library-said]",
+    "reachable | button: Undo",
+    "click | button: Undo",
+    "see | link: Bayesian Regression",
+    "says | css: [data-library-said] | Bayesian Regression is in your bookmarks.",
+    "focus-in | css: .learn-library-told",
+    "reload",
+    "see | link: Bayesian Regression",
+    "not-see | button: Undo"
+   ]
+  },
+  {
+   "id": "library.message-in-sight",
+   "title": "In a list that is longer than the window, the message and Undo stay in sight, and no button covers them",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark:problem-regression-uncertainty-choice | true",
+    "store | learn-user:v1:learn-hub:bookmark:skill-audit-evaluation | true",
+    "store | learn-user:v1:learn-hub:bookmark:skill-check-reference | true",
+    "store | learn-user:v1:learn-hub:bookmark:skill-compare-model-assumptions | true",
+    "store | learn-user:v1:learn-hub:bookmark:skill-trace-model-choice | true",
+    "store | learn-user:v1:learn-hub:bookmark:skill-validate-probabilities | true",
+    "store | learn-user:v1:learn-hub:bookmark:source-sklearn-gaussian-processes | true",
+    "store | learn-user:v1:learn-hub:bookmark:source-sklearn-linear-models | true",
+    "reload",
+    "count | css: .learn-library-item | 8",
+    "click | css: .learn-library-item:first-child button",
+    "says | css: [data-library-said] | is no longer in your bookmarks.",
+    "reachable | css: [data-library-said]",
+    "reachable | button: Undo",
+    "click | button: Undo",
+    "count | css: .learn-library-item | 8"
+   ]
+  },
+  {
    "id": "library.archive-and-back",
    "title": "A draft goes to the archive of a studio and comes back, also after a reload",
    "kind": "normal",
@@ -159,6 +216,20 @@
     "choose | css: [data-reading] | Completed",
     "holds | css: [data-reading] | Unread",
     "reachable | css: .learn-overview-actions .learn-said.learn-problem"
+   ]
+  },
+  {
+   "id": "library.right-to-left",
+   "title": "A bookmark with a title from right to left is set from right to left",
+   "kind": "edge",
+   "sites": ["many"],
+   "steps": [
+    "open | topics",
+    "click | link: شجرة الزيتون",
+    "click | button: Bookmark",
+    "open | bookmarks",
+    "says | css: .learn-library-title:dir(rtl) | شجرة الزيتون",
+    "says | css: .learn-library-summary:dir(rtl) | شجرة دائمة الخضرة"
    ]
   }
  ]

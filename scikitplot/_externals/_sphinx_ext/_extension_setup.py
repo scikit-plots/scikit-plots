@@ -244,7 +244,7 @@ def unknown_settings(written, registered, loaded):
 
     Notes
     -----
-    **User notes.** A helper of your own in ``conf.py`` is left alone when its
+    **User notes.** A value of your own in ``conf.py`` is left alone when its
     name begins with an underscore. So is a setting of an extension that this
     site does not load.
 
@@ -319,10 +319,13 @@ def watch_settings(app):
 
 def _written_names(config):
     """
-    Return the names that ``conf.py`` defines, modules it imports left out.
+    Return the names in ``conf.py`` that can be settings.
 
     Notes
     -----
+    **User notes.** A function, a class and an imported module are left out: no
+    setting of the stack takes one, so they are helpers of the site.
+
     **Developer notes.** Sphinx keeps them in an attribute that is not public,
     the same from 5.0 to 9.2. It is read here and nowhere else in this file. A
     Sphinx without it gives no name and no error, and the tests that build a
@@ -330,7 +333,9 @@ def _written_names(config):
     """
     written = getattr(config, "_raw_config", {})
     return [
-        name for name, value in written.items() if not isinstance(value, ModuleType)
+        name
+        for name, value in written.items()
+        if not (callable(value) or isinstance(value, ModuleType))
     ]
 
 

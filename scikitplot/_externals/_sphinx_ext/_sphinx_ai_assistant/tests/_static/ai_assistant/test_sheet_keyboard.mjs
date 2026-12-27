@@ -119,6 +119,8 @@ block(() => {
   const sheets = [part('privacy', [new El('close')], { text }), part('models', [new El('pick'), new El('close')], { text: list })];
   const menu = part('menu', [new El('entry')]);
   const panel = part('panel', [...Object.values(parts), ...sheets, menu]);
+  let room = true;
+  panel._leavesNoRoom = () => !room;
   Object.assign(context, parts, { speakBannerEl: null, panel, _allPanelSheets: () => sheets });
   vm.runInContext(`(function () {${sheetsPart}}());`, context);
   const inert = () => panel.children.filter((c) => c.inert).map((c) => c.label).join(' ');
@@ -141,6 +143,9 @@ block(() => {
   menu.children[0].hidden = true;
   document.activeElement = parts.footer.children[0];
   panel.listeners.keydown({ key: 'Tab', preventDefault() { assert.fail('without a sheet the page can be reached'); } });
+  room = false;
+  panel.listeners.keydown({ key: 'Tab', preventDefault() {} });
+  assert.equal(document.activeElement.label, 'header button', 'a panel that leaves no room beside it covers the page, so Tab goes round in it');
 });
 
 // Opening and closing do not wait for the observer: the keyboard moves at once.
@@ -152,6 +157,7 @@ block(() => {
   assert.equal(js.split('_keepTabIn(e, dialog);').length - 1, 5, 'every dialog of its own keeps the keyboard by the same rule');
   const css = fs.readFileSync(new URL('../../../_static/ai-assistant.css', import.meta.url), 'utf8');
   const rule = (selector) => css.slice(css.indexOf(`\n${selector} {`), css.indexOf('}', css.indexOf(`\n${selector} {`)));
+  assert.match(rule('.ai-assistant-panel-subbar-right > button[data-overflow-hidden]'), /visibility:\s+hidden/, 'a button that is folded away');
   assert.match(rule('.ai-assistant-mic-popup'), /visibility: hidden/);
   assert.match(rule('.ai-assistant-mic-popup[data-pinned="true"]'), /visibility: visible/);
 });

@@ -64,8 +64,9 @@
   /** A place for words below an element. It is there from the beginning, so that a screen reader reads out what comes into it. */
   const below=node=>{
     const said=text('p',''); said.className='learn-said'; said.setAttribute('role','status'); node.after(said);
-    return (words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); };
+    return sayIn(said);
   };
+  const sayIn=said=>(words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); };
 
   // Reusable Topic Prompts and Skills share one bounded preference mechanism.
   // Preferences are browser-local presentation state; they never mutate canonical JSON.
@@ -198,7 +199,8 @@
     const dataNode=one(library,'.learn-user-library-data');
     let data; try {data=JSON.parse(dataNode.textContent);} catch {return;}
     const marks=marksOf(data.site_id), {prefix,name:key}=marks;
-    const status=one(library,'[data-library-status]');
+    // The count is written after every change. So what a press changed has a place of its own, or nobody could read it.
+    const status=one(library,'[data-library-status]'), said=sayIn(one(library,'[data-library-said]')), undo=one(library,'[data-library-undo]');
     const readingValues=['Unread','Want to Read','Currently Reading','Completed'];
     const gridKey=prefix+'library-grid-columns';
     const grid=one(library,'.learn-library-grid');
@@ -244,18 +246,34 @@
       } catch {}
       return rows;
     }
+    /** The last change made here: the mark, its new value, and how to take it back. */
+    let last=null;
+    /** Keep a mark, say what became of it, and offer the way back. False, and nothing said, when the browser did not keep it. */
+    function change(name,value,words) {
+      const older=last;let before;try {before=localStorage.getItem(name);} catch {return false;}
+      last={name,value,takeBack:()=>change(name,before,words)};
+      if(!keep(name,value)){last=older;return false;}
+      said(words(value));undo.hidden=false;return true;
+    }
+    // Undo stays, so the keyboard stays on it, and takes itself back too. The second press of a double click is none.
+    undo?.addEventListener('click',event=>{if(!(event.detail>1)&&!last.takeBack())said(NOT_KEPT,true);});
+    /** A title as a part of a sentence. One that is a sentence itself, such as a question, stands in quotation marks. */
+    const named=(title,quoted=/[.!?]$/.test(title))=>quoted?'\u201c'+title+'\u201d':title;
+    const bookmarked=(title,on)=>title+(on?' is in your bookmarks.':' is no longer in your bookmarks.');
     function makeAnswer(row) {
       const article=document.createElement('article');article.className='learn-library-item';
       const title=safeLink(row.title,row.href);title.className='learn-library-title';
       const meta=text('p','Answer'+(row.about?' · '+row.about:''));meta.className='learn-meta';
       const actions=document.createElement('div'), remove=text('button','Remove bookmark');actions.className='learn-actions';remove.type='button';remove.setAttribute('aria-pressed','true');
-      remove.addEventListener('click',()=>{if(!keep(row.name,null))status.textContent=NOT_KEPT;});
-      actions.append(remove);article.append(title,meta,actions);return article;
+      actions.append(remove);article.append(title,meta,actions);
+      const say=below(actions);
+      remove.addEventListener('click',()=>{if(!change(row.name,null,value=>bookmarked(named(row.title,true),value!==null)))say(NOT_KEPT,true);});
+      return article;
     }
     function makeItem(record) {
       const state=getState(record), article=document.createElement('article');article.className='learn-library-item';
-      const title=safeLink(record.title,record.href);title.className='learn-library-title';article.append(title);
-      if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';article.append(summary);}
+      const title=safeLink(record.title,record.href);title.className='learn-library-title';title.dir='auto';article.append(title);
+      if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';summary.dir='auto';article.append(summary);}
       const meta=text('p',[record.kind,...record.domains.map(tag=>'#'+tag)].join(' · '));meta.className='learn-meta';article.append(meta);
       const actions=document.createElement('div');actions.className='learn-actions';
       const label=text('label','Reading '), select=document.createElement('select');select.setAttribute('aria-label','Reading status for '+record.title);
@@ -263,16 +281,19 @@
       const bookmark=text('button',state.bookmark?'Remove bookmark':'Bookmark');bookmark.type='button';bookmark.setAttribute('aria-pressed',String(state.bookmark));actions.append(bookmark);article.append(actions);
       const say=below(actions);
       select.addEventListener('change',()=>{
-        if(!marks.keep('reading',record.id,select.value)){select.value=getState(record).reading;say(NOT_KEPT,true);}
+        const words=value=>named(record.title)+' is now '+(readingValues.indexOf(value)>0?'in '+value:'Unread')+'.';
+        if(!change(key('reading',record.id),select.value,words)){select.value=getState(record).reading;say(NOT_KEPT,true);}
       });
       bookmark.addEventListener('click',()=>{
-        if(!marks.keep('bookmark',record.id,String(!getState(record).bookmark)))say(NOT_KEPT,true);
+        if(!change(key('bookmark',record.id),String(!getState(record).bookmark),value=>bookmarked(named(record.title),value==='true')))say(NOT_KEPT,true);
       });
       return article;
     }
     function render() {
       // The page begins without a count and without the words for an empty list: only what was read may say so.
       if(!readable()){status.textContent='This browser does not store settings, so nothing can be kept here.';return;}
+      // Another tab has changed the same mark: the words are no longer true, and Undo would take back what was done there.
+      if(last&&localStorage.getItem(last.name)!==last.value){last=null;said('');undo.hidden=true;}
       if(data.mode==='collections'){
         for(const counter of all(library,'[data-collection-count-for]')){
           const name=counter.dataset.collectionCountFor;

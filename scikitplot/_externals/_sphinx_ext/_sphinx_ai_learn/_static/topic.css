@@ -78,6 +78,12 @@
 .learn-edit textarea { resize:vertical; min-height:6rem; }
 .learn-message { position:sticky; bottom:.8rem; padding:.7rem; border-radius:8px; background:var(--learn-soft); font-size:.85rem; }
 .learn-message:empty { display:none; }
+/* Sphinx writes these headings and the scripts write these titles, summaries and questions. They have no `dir` of their own:
+   the letters of each text say where it starts. A template says it itself, with dir="auto" or <bdi>. */
+.learn-page :is(h1,h2,h3),h1:has(+.learn-prompt-detail-page),
+.learn-library-title,.learn-explore-title,.learn-explore-row>p,.learn-recent-question,.learn-recent-about,
+.learn-question,.learn-answer-title,.learn-answer-question,.learn-answer-sources li>*,
+.learn-generation-library-body h3,[data-media-title],[data-media-variant] a { unicode-bidi:plaintext; }
 .learn-page h2,.learn-page h3 { scroll-margin-top:6rem; }
 .learn-toc-title { font-size:.9rem; font-weight:700; margin:.7rem 0; }
 .learn-toc ul { padding:0; list-style:none; }
@@ -213,6 +219,12 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 .learn-library-item .learn-actions { padding-top:.65rem; border-top:1px solid var(--learn-line); }
 .learn-library-item .learn-actions label { display:flex; align-items:center; gap:.45rem; font-size:.82rem; min-width:0; }
 .learn-library-item select { max-width:100%; border:1px solid var(--learn-line); background:var(--pst-color-background,#fff); color:inherit; border-radius:7px; padding:.35rem .55rem; }
+/* What a press changed, and its way back. It stays in sight when the list is longer than the window, above the corner
+   where "Ask AI" and the versions of Read the Docs have their buttons. */
+.learn-library-told { position:sticky; bottom:4.5rem; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; background:var(--pst-color-background,#fff); }
+.learn-library-told>.learn-said { flex:1 1 14rem; margin:.4rem 0; }
+/* The PyData theme scrolls the article in a box of its own (overflow-x:auto), and nothing in such a box stays at the edge of the window. */
+.bd-main .bd-content .bd-article-container:has(.learn-library-told) { overflow-x:clip; }
 .learn-collection-home-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
 .learn-collection-home-card { position:relative; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title count" "summary arrow"; gap:.4rem .8rem; border:1px solid var(--learn-line); border-radius:12px; padding:1rem 1.05rem; color:inherit; text-decoration:none; background:var(--pst-color-background,#fff); transition:border-color .12s ease,box-shadow .12s ease,transform .12s ease; }
 .learn-collection-home-card:hover { border-color:var(--learn-accent); text-decoration:none; transform:translateY(-1px); box-shadow:0 5px 16px rgba(0,0,0,.06); }
