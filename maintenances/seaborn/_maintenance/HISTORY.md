@@ -26,3 +26,9 @@
 - `_keep_scores_as_given` puts the scores of the user into `comp_data`. Without it, text, dates and a log y axis would have given a wrong curve where there was none before.
 - Two classes are counted before the labels are cut to integers, so swapped `x` and `y` are noticed also when the highest probability is 1.
 - Unchanged: rows with a missing or infinite score are left out without a word. Mutations 22/22.
+
+## 2026-12-27 - the module can be imported with Matplotlib before 3.8
+
+- `_decile.py` imported `matplotlib.typing`, which is new in Matplotlib 3.8, and never used it. The line is gone (PR 1541). On Python 3.8, where Matplotlib 3.7.5 is the last version, no test of the module could run before.
+- New `tests/test___init__.py` imports the module in a child process where `matplotlib.typing` is blocked, so the fault is seen with every Matplotlib. A type from there that is wanted later goes under `if TYPE_CHECKING:`.
+- 204 tests pass with Matplotlib 3.5.3, 3.6.3, 3.7.5 and 3.8.4 (Python 3.8 and 3.9) and 3.11.2 (Python 3.13). With 3.4.3 `decileplot` draws only with pandas before 2, because that Matplotlib indexes a Series in a way pandas 2 removed. Mutations 3/3 (`seaborn_import_needs_no_matplotlib_typing.json`).

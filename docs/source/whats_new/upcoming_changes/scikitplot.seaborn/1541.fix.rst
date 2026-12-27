@@ -1,0 +1,3 @@
+- :mod:`scikitplot.seaborn` can be imported with Matplotlib before 3.8. It
+  stopped with ``No module named 'matplotlib.typing'``, because of one import that
+  nothing used, so on Python 3.8 it could never be imported.

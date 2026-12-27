@@ -379,8 +379,7 @@
       "tests-init"
     ],
     "scikitplot/seaborn": [
-      "readme",
-      "tests-init"
+      "readme"
     ],
     "scikitplot/stats": [
       "readme",
