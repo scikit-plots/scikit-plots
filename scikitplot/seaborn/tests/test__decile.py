@@ -526,6 +526,41 @@ class TestRandomColumnFollowsTheGroups(_Base):
         self.assertEqual(dt["decile_wise_lift"].isna().tolist(), [False, False, False, True])
         self.assertEqual(dt["rate_resp"].isna().tolist(), [False, False, False, True])
 
+    def test_no_line_is_above_the_best_possible_model(self):
+        # The perfect model had its own groups, with other weights than those of
+        # the model, and was divided by the weights of the model's groups.
+        rng = np.random.default_rng(0)
+        for case in range(60):
+            n = int(rng.integers(8, 200))
+            y = (rng.random(n) < 0.4).astype(int)
+            y[:2] = 0, 1
+            w = rng.lognormal(0, 1, n)
+            if case % 2:  # one heavy row leaves some deciles without a row
+                w[rng.integers(n)] = 5 * w.sum()
+            df = pd.DataFrame({"x": y, "y": rng.random(n), "w": w})
+            dt = decileplot(df, x="x", y="y", weights="w", kind="df")
+            best = 100 / dt["overall_rate"] * (1 + 1e-9)
+            with self.subTest(case=case):
+                for lift in (
+                    "decile_wise_lift", "decile_wise_lift_wiz",
+                    "cumulative_lift", "cumulative_lift_wiz",
+                ):
+                    self.assertTrue((dt[lift] <= best).all(), lift)
+                self.assertTrue((dt["rate_resp_wiz"] <= 100 * (1 + 1e-9)).all())
+                self.assertAlmostEqual(dt["cum_resp_wiz_true_pct"].iloc[-1], 100)
+                self.assertAlmostEqual(dt["cnt_resp_wiz_true"].sum(), (w * y).sum())
+                slack = 1e-9 * w.sum()
+                self.assertTrue((dt["cum_resp_true"] <= dt["cum_resp_wiz_true"] + slack).all())
+
+    def test_the_perfect_model_fills_the_groups_from_the_top(self):
+        dt = self._table(25)  # 12 positives, groups of 3 and 2 rows
+        self.assertEqual(dt["cnt_resp_wiz_true"].tolist(), [3, 2, 3, 2, 2, 0, 0, 0, 0, 0])
+        self.assertEqual(dt["cnt_resp_wiz_true"].dtype.kind, "i")
+        # the heavy row is negative, so the perfect model leaves it for later
+        dt = self._table(6, n_deciles=3, weights=[8, 1, 1, 1, 1, 1])
+        self.assertEqual(dt["cnt_resp_total"].tolist(), [8, 1, 4])
+        self.assertEqual(dt["cnt_resp_wiz_true"].tolist(), [3, 0, 0])
+
     def test_the_explanation_names_the_size_of_the_group(self):
         self.assertIn("cnt_resp_total", get_feature_infos()["cnt_resp_rndm_true"])
 

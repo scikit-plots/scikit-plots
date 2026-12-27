@@ -98,6 +98,30 @@
    "file": "scikitplot/decile/modelplotpy/_modelplotpy.py",
    "old": "ntiles_agg[\"gain_ref\"] = ntiles_agg.cumtot / ntiles_agg.tottot\n",
    "new": "ntiles_agg[\"gain_ref\"] = ntiles_agg.tot / ntiles_agg.tottot\n"
+  },
+  {
+   "label": "seaborn: the perfect model has groups of its own again",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        agg[\"cnt_resp_wiz_true\"] = np.diff(filled, prepend=0)\n",
+   "new": "        tmp = dt.sort_values(\"y_true\", ascending=False)\n        tmp[\"decile\"] = _assign_deciles(\n            n_deciles, len(tmp), tmp[\"w\"].to_numpy() if weighted else None\n        )\n        agg[\"cnt_resp_wiz_true\"] = (\n            tmp.groupby(\"decile\")[\"resp_w\" if weighted else \"y_true\"]\n            .sum()\n            .reset_index(drop=True)\n        )\n"
+  },
+  {
+   "label": "seaborn: the perfect model never runs out of positives",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        filled = np.minimum(\n            np.cumsum(agg[\"cnt_resp_total\"]), agg[\"cnt_resp_true\"].sum()\n        )\n",
+   "new": "        filled = np.cumsum(agg[\"cnt_resp_total\"])\n"
+  },
+  {
+   "label": "seaborn: the perfect model fills groups of rows, not of weight",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        filled = np.minimum(\n            np.cumsum(agg[\"cnt_resp_total\"]), agg[\"cnt_resp_true\"].sum()\n        )\n",
+   "new": "        filled = np.minimum(\n            np.cumsum(dt.groupby(\"decile\").size().to_numpy()),\n            agg[\"cnt_resp_true\"].sum(),\n        )\n"
+  },
+  {
+   "label": "seaborn: the counts of the perfect model are no whole rows",
+   "file": "scikitplot/seaborn/_decile.py",
+   "old": "        if not weighted:  # whole rows\n",
+   "new": "        if False:\n"
   }
  ]
 }

@@ -51,6 +51,6 @@ multiplied first, so groups of one size keep their exact values. `gain_ref` of
 both `ModelPlotPy` classes had the same cause (`ntile / ntiles`) and is now
 `cumtot / tottot`; no plot reads it. With fewer rows than deciles the groups
 keep their names (1, 3, 5, 7, 9 for 5 rows): the values are right either way,
-and the maintainer agreed to that plan. Mutations 14/14
+and the maintainer agreed to that plan. Mutations 18/18
 (`decile_random_column_ignores_the_size_of_the_group.json`). The saved output of
 three gallery notebooks shows the old values until they are run again.

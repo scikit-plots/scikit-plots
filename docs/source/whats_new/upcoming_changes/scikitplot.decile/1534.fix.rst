@@ -6,3 +6,5 @@
   deciles: twice too high with 5 rows, and more with unequal ``weights``.
   The cumulative lift was right. ``gain_ref`` in the table of ``ModelPlotPy``
   follows the size of the groups too. With groups of one size nothing changes.
+  With ``weights``, the perfect model that ``decileplot`` draws no longer lies
+  above what is possible or misses positives.
