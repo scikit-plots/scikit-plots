@@ -1,0 +1,104 @@
+{
+  "package": "lean",
+  "with": [],
+  "test_paths": [
+    "tests/test__similar.py",
+    "tests/test__similar_scipy.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "standard library: one shared token is enough to compare",
+      "file": "_similar.py",
+      "old": "        common = min(SHARED, least)\n",
+      "new": "        common = 1\n"
+    },
+    {
+      "label": "standard library: small sets must share as many as large ones",
+      "file": "_similar.py",
+      "old": "        common = min(SHARED, least)\n",
+      "new": "        common = SHARED\n"
+    },
+    {
+      "label": "standard library: the looked-up prefix is one token short",
+      "file": "_similar.py",
+      "old": "x[: size - least + common]",
+      "new": "x[: size - least + common - 1]"
+    },
+    {
+      "label": "standard library: the indexed prefix is one token short",
+      "file": "_similar.py",
+      "old": "(num + den)) + SHARED]",
+      "new": "(num + den)) + SHARED - 1]"
+    },
+    {
+      "label": "standard library: one set too many counts as too small",
+      "file": "_similar.py",
+      "old": "bisect_left(sizes, least)",
+      "new": "bisect_left(sizes, least + 1)"
+    },
+    {
+      "label": "standard library: a pair at the threshold is left out",
+      "file": "_similar.py",
+      "old": "if shared * den >= num * union:",
+      "new": "if shared * den > num * union:"
+    },
+    {
+      "label": "graph=\"scipy\" does not choose the product",
+      "file": "_similar.py",
+      "old": "    if index._graph == \"scipy\":",
+      "new": "    if index._graph == \"none\":"
+    },
+    {
+      "label": "SciPy: the looked-up prefix is one token short",
+      "file": "_similar_scipy.py",
+      "old": "prefixes(sizes - least[sizes] + common)",
+      "new": "prefixes(sizes - least[sizes] + common - 1)"
+    },
+    {
+      "label": "SciPy: the indexed prefix is one token short",
+      "file": "_similar_scipy.py",
+      "old": "prefixes(sizes - fewest[sizes] + SHARED)",
+      "new": "prefixes(sizes - fewest[sizes] + SHARED - 1)"
+    },
+    {
+      "label": "SciPy: a set meets itself",
+      "file": "_similar_scipy.py",
+      "old": "kept = (b < a)",
+      "new": "kept = (b <= a)"
+    },
+    {
+      "label": "SciPy: a pair at the threshold is left out",
+      "file": "_similar_scipy.py",
+      "old": "near = shared >= least[union]",
+      "new": "near = shared > least[union]"
+    },
+    {
+      "label": "SciPy: the table keeps the tokens of the rows before",
+      "file": "_similar_scipy.py",
+      "old": "            holds[cells] = False\n",
+      "new": ""
+    },
+    {
+      "label": "SciPy: the threshold is compared in floating point",
+      "file": "_similar_scipy.py",
+      "old": "[-(-num * u // den) for u in range(2 * largest + 1)]",
+      "new": "[int(np.ceil(np.float32(num / den) * u)) for u in range(2 * largest + 1)]"
+    },
+    {
+      "label": "SciPy: no sets at all",
+      "file": "_similar_scipy.py",
+      "old": "    if not sizes.any():\n        return []\n",
+      "new": ""
+    },
+    {
+      "label": "SciPy: the last item of a piece is left out",
+      "file": "_similar_scipy.py",
+      "old": "        first, before = last, int(totals[last - 1])",
+      "new": "        first, before = last + 1, int(totals[last - 1])"
+    }
+  ]
+}
