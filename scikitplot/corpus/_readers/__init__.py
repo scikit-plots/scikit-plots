@@ -106,6 +106,11 @@ Available readers:
     Saved web pages (``.mhtml``, ``.mht``): every HTML part of the MIME
     message, page first, parsed as :class:`HTMLReader` parses a file.
 
+:class:`EmailReader`
+    E-mail messages (``.eml``) and mailboxes (``.mbox``): one record per
+    message, forwarded messages included; attachments are read by their own
+    readers.
+
 **URL-based (via** ``DocumentReader.from_url(url)`` **)**
 
 :class:`WebReader`
@@ -182,6 +187,7 @@ from . import (
     _chm,
     _code,
     _custom,
+    _email,
     _html,
     _image,
     _lean,
@@ -205,6 +211,7 @@ from ._audio import *  # noqa: F403
 from ._chm import *  # noqa: F403
 from ._code import *  # noqa: F403
 from ._custom import *  # noqa: F403  # CustomReader + normalize_extractor_output
+from ._email import *  # noqa: F403
 from ._html import *  # noqa: F403  # HTMLReader and the HTML page family
 from ._image import *  # noqa: F403
 from ._lean import *  # noqa: F403
@@ -229,6 +236,7 @@ __all__ += _audio.__all__
 __all__ += _chm.__all__
 __all__ += _code.__all__
 __all__ += _custom.__all__
+__all__ += _email.__all__
 __all__ += _html.__all__
 __all__ += _image.__all__
 __all__ += _lean.__all__
