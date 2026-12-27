@@ -1,0 +1,4 @@
+- The legend of :func:`~scikitplot.seaborn.aucplot` and
+  :func:`~scikitplot.seaborn.decileplot` names every group of ``hue``, beside its own
+  color and with its own score. It showed only the last group before, and
+  ``decileplot`` did not name it. Each line of comparison has one entry.

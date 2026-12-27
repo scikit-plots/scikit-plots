@@ -26,3 +26,9 @@
 - `_keep_scores_as_given` puts the scores of the user into `comp_data`. Without it, text, dates and a log y axis would have given a wrong curve where there was none before.
 - Two classes are counted before the labels are cut to integers, so swapped `x` and `y` are noticed also when the highest probability is 1.
 - Unchanged: rows with a missing or infinite score are left out without a word. Mutations 22/22.
+
+## 2026-12-27 - the legend names every group (SBN-LEGEND-001)
+
+- `aucplot` and `decileplot` keep the entries of all `hue` groups and draw each legend once, after the last group; a legend for each group left only the last one. In `decileplot` the score stands beside the name of its group, and each line of comparison has one entry, or one for each group where it reads differently (`decile_wise_gain`).
+- A report draws its legends before `tight_layout`, which makes room for them. Its panels still hold only the last group: each group clears the figure (open note `reports-erase-the-other-plots.md`).
+- Unchanged: every plot without `hue`, and everything but the legend with it. Mutations 32/32.

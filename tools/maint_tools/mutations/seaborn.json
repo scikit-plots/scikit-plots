@@ -155,6 +155,66 @@
       "file": "_auc.py",
       "old": "        if not np.isfinite(labels).all():\n",
       "new": "        if False:\n"
+    },
+    {
+      "label": "aucplot: only the last group in the legend (the reported defect)",
+      "file": "_auc.py",
+      "old": "self._make_legend_proxies(*zip(*entries))",
+      "new": "self._make_legend_proxies(*zip(*entries[-1:]))"
+    },
+    {
+      "label": "aucplot: no legend at all",
+      "file": "_auc.py",
+      "old": "        self._draw_legends()\n",
+      "new": ""
+    },
+    {
+      "label": "decileplot: only the last group in the legend (the reported defect)",
+      "file": "_decile.py",
+      "old": "entries = self._merge_groups(groups)",
+      "new": "entries = self._merge_groups(groups[-1:])"
+    },
+    {
+      "label": "decileplot: groups without their name",
+      "file": "_decile.py",
+      "old": "own[2:], label_base\n",
+      "new": "own[2:], None\n"
+    },
+    {
+      "label": "decileplot: a group beside the color of the score",
+      "file": "_decile.py",
+      "old": "[(artists[1], score or labels[0])]",
+      "new": "[(artists[0], score or labels[0])]"
+    },
+    {
+      "label": "decileplot: the text of the curve and not its score",
+      "file": "_decile.py",
+      "old": "(artists[1], score or labels[0])",
+      "new": "(artists[1], score or labels[1])"
+    },
+    {
+      "label": "decileplot: a common line named for each group",
+      "file": "_decile.py",
+      "old": "            if len({text for _, text in same_line}) == 1:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "decileplot: a line that differs named once",
+      "file": "_decile.py",
+      "old": "            if len({text for _, text in same_line}) == 1:\n",
+      "new": "            if True:\n"
+    },
+    {
+      "label": "decileplot: the KS line without an entry",
+      "file": "_decile.py",
+      "old": "            if score_line is not None:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "decileplot: report laid out before its legends",
+      "file": "_decile.py",
+      "old": "        self._draw_legends()\n        fig.tight_layout()\n",
+      "new": "        fig.tight_layout()\n"
     }
   ]
 }

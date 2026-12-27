@@ -102,6 +102,13 @@
       "summary": "aucplot carried a copy of evalplot's check, which needs scores from 0 to 1 for its threshold. Decision scores gave an empty plot and a warning about allow_probs, an option aucplot does not have.",
       "status": "resolved",
       "resolution": "Fixed 2026-12-26: aucplot asks for finite scores and two classes, nothing more. Scores are taken as given, not as seaborn converts them for the axis: text became positions and a log scale dropped negative scores, and both would have drawn a wrong curve once the range check was gone. evalplot keeps its check. Tests: TestScores in tests/test__auc.py."
+    },
+    {
+      "id": "SBN-LEGEND-001",
+      "severity": "medium",
+      "summary": "aucplot and decileplot made one legend for each hue group. Axes.legend replaces the legend that is there, so only the last group was named, and decileplot did not pass the name of the group to the functions that draw. It also showed the score of the last group in the color of the first.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-27: the entries of all groups are kept and each legend is drawn once, after the last group. decileplot has one entry for each group (name and score, beside its color) and one for each line of comparison; a line that reads differently in the groups is named for each. Without hue every plot is the same to the pixel. Tests: TestGroupLegend in tests/test__auc.py and tests/test__decile.py."
     }
   ]
 }
