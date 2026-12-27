@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import codecs
+import encodings
+import pkgutil
 import sys
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -9,7 +12,7 @@ from unittest.mock import patch
 import pytest
 
 from .. import _text as _text_module
-from .._text import TextReader, _detect_statistical
+from .._text import TextReader, _detect_statistical, _is_charset, _is_codec
 
 #: One sentence per encoding, long enough for detection (over 64 bytes).
 SAMPLES = {
@@ -145,3 +148,54 @@ def test_decodes_refuses_an_unknown_codec():
     from .._text import _decodes
 
     assert _decodes(b"x", "no-such-codec") is False
+
+
+# -- names of charsets that a file or a server states ---------------------------
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["utf-8", "UTF8", "utf-16", "utf-7", "us-ascii", "ISO-8859-9", "windows-1254",
+     "gb18030", "Shift_JIS", "iso-2022-jp", "euc-kr", "koi8-r", "cp437"],
+)  # fmt: skip
+def test_charsets_of_documents(name):
+    assert _is_charset(name)
+
+
+@pytest.mark.parametrize("name", sorted(_text_module._PYTHON_CODECS))
+def test_codecs_of_python_alone_are_no_charsets(name):
+    assert not _is_charset(name)
+    assert not _is_charset(name.replace("-", "_").upper())
+
+
+@pytest.mark.parametrize(
+    "name", ["hex", "base64", "zlib", "rot13", "utf8mb4", "utf-8, text/html", "", "a\0b", None, 8]
+)
+def test_other_names_are_no_charsets(name):
+    assert not _is_charset(name)
+
+
+def test_a_charset_fails_in_one_way_only():
+    """Whatever the bytes, a charset gives text or a ``UnicodeDecodeError``.
+
+    The readers catch that error alone, so a codec that a later Python adds
+    and that behaves otherwise is noticed here.
+    """
+    names = [m.name for m in pkgutil.iter_modules(encodings.__path__)]
+    charsets = [name for name in names if _is_charset(name)]
+    assert len(charsets) > 80
+    for name in charsets:
+        for raw in (bytes(range(256)), b"a-b\xe9", b"xn--a", b"\\x4", b"+AG", b"\x1b$B"):
+            try:
+                assert isinstance(raw.decode(name), str)
+            except UnicodeDecodeError:
+                pass
+
+
+def test_an_encoding_option_may_be_any_codec(tmp_path):
+    """The option is the user's own choice, not a name that a file states."""
+    path = tmp_path / "a.txt"
+    path.write_bytes(b"caf\\xe9 au lait")
+    assert _is_codec("unicode_escape")
+    assert codecs.lookup("unicode_escape").name in _text_module._PYTHON_CODECS
+    assert _read(path, encoding="unicode_escape")["text"] == "caf\u00e9 au lait"
