@@ -32,6 +32,7 @@ Modules
 - ``_syntax``: the Lean language core (lexer, command splitter,
   :data:`LEAN_FLAGS`), shared with :class:`scikitplot.corpus.LeanReader`.
 - ``_index``: :class:`LeanIndex` and the command line.
+- ``_archive``: the files of a zip or tar archive, read into memory.
 - ``_discovery``: discovery and the helper documents, loaded on first use.
 
 Notes
