@@ -38,7 +38,7 @@ for (const [url, want] of [
 ]) is('a link: ' + url, link(url), want);
 
 for (const url of ['javascript:alert(1)', 'JaVaScRiPt:x.html', 'data:text/html,x.html', 'vbscript:x.html', '//evil.example/a.html', '/\\evil.example/a.html', 'http:evil.html', 'mailto:a@b.example', 'app.py', 'src/app.py', 'sandbox:/mnt/a.html', '#step-2', '#%E0%A4%A', 'file:///etc/a.html']) is('text: ' + url, link(url), undefined);
-is('the words stay without the link', c._mdToHtml('See [the **file**](app.py).'), '<p class="ai-md-p">See the <strong>file</strong>.</p>');
+is('the words stay without the link', c._mdToHtml('See [the **file**](app.py).'), '<p class="ai-md-p" dir="auto">See the <strong>file</strong>.</p>');
 
 // ── From where a short address starts ───────────────────────────────────────
 

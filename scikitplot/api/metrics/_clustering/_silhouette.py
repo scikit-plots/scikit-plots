@@ -77,9 +77,6 @@ def plot_silhouette(
         `sklearn.metrics.pairwise.pairwise_distances`. If `X` is the distance array itself,
         use "precomputed" as the metric.
 
-    copy : bool, optional, default=True
-        Determines whether `fit` is used on `clf` or on a copy of `clf`.
-
     title : str, optional, default='Silhouette Analysis'
         Title of the generated plot.
 

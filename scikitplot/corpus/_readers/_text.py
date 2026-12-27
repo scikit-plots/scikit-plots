@@ -309,6 +309,44 @@ def _is_codec(name: Any) -> bool:
     return True
 
 
+#: Codecs that Python's documentation lists as specific to Python: their
+#: names mean nothing outside it, or depend on the machine.
+_PYTHON_CODECS = frozenset(
+    {
+        "idna",
+        "mbcs",
+        "oem",
+        "palmos",
+        "punycode",
+        "raw-unicode-escape",
+        "undefined",
+        "unicode-escape",
+    }
+)
+
+
+def _is_charset(name: Any) -> bool:
+    """
+    Return whether *name* names a charset that a document can be written in.
+
+    For a name that a file or a server states. An ``encoding`` option is the
+    user's own choice and is checked by :func:`_is_codec`, which knows every
+    codec of Python, those that are not for text included.
+
+    Examples
+    --------
+    >>> _is_charset("windows-1254"), _is_charset("hex"), _is_charset("utf8mb4")
+    (True, False, False)
+    """
+    try:
+        if not _is_codec(name):
+            return False
+    except ValueError:  # a NUL in the name
+        return False
+    info = codecs.lookup(name)
+    return info.name not in _PYTHON_CODECS and getattr(info, "_is_text_encoding", True)
+
+
 #: Bytes checked at a time by :func:`_decodes`.
 _DECODE_CHECK_BYTES = 1 << 20
 

@@ -85,7 +85,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>share.preview-of-yaml-stays</code> (normal) The preview of a YAML copy stays open</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-preview-of-yaml-closes-at-once.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -98,6 +98,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=local]`
 11. Press `#ai-assistant-panel-conv-share-sheet button:has-text('YAML')`
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+13. Wait 1.5 s
+14. → a new tab opened at `blob:`
+
+</details>
+
+<details><summary><code>share.preview-of-toml-stays</code> (normal) The preview of a TOML copy stays open</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Share a link…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=local]`
+11. Press `#ai-assistant-panel-conv-share-sheet button:has-text('TOML')`
 12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
 13. Wait 1.5 s
 14. → a new tab opened at `blob:`

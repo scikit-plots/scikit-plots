@@ -8143,6 +8143,16 @@ def setup(app: Sphinx) -> dict[str, Any]:
     )  # recommended **{"defer": "defer"}
 
     # ---- Event hooks -------------------------------------------------------
+    try:
+        from .._extension_setup import (  # ruff: ignore[import-outside-top-level]
+            watch_settings,
+        )
+    except ImportError:
+        # This folder was copied into a site without the file beside it (README,
+        # "Vendored into a documentation project"): a wrong setting stays untold.
+        pass
+    else:
+        watch_settings(app)
     app.connect("config-inited", _check_chat_settings)
     app.connect("html-page-context", add_ai_assistant_context)
     app.connect("build-finished", generate_isolation_policy)

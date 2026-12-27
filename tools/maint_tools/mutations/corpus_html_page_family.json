@@ -63,8 +63,8 @@
   {
    "label": "container charset tried after UTF-8",
    "file": "_readers/_html.py",
-   "old": "    if declared and _is_codec(declared) and _decodes(raw, declared):\n        return declared\n    if _decodes(raw, \"utf-8\"):\n        return \"utf-8\"\n",
-   "new": "    if _decodes(raw, \"utf-8\"):\n        return \"utf-8\"\n    if declared and _is_codec(declared) and _decodes(raw, declared):\n        return declared\n"
+   "old": "    if _is_charset(declared) and _decodes(raw, declared):\n        return declared\n    if _decodes(raw, \"utf-8\"):\n        return \"utf-8\"\n",
+   "new": "    if _decodes(raw, \"utf-8\"):\n        return \"utf-8\"\n    if _is_charset(declared) and _decodes(raw, declared):\n        return declared\n"
   },
   {
    "label": "container default tried before <meta>",
