@@ -1276,11 +1276,11 @@ MUTANTS: list[dict[str, str]] = [
         "harness": "_static/ai_assistant/test_working_file_binding.mjs",
     },
     {
-        "id": "bubble-menu-clamped-to-a-short-transcript",
-        "why": "This menu carries the model list, the longest in the panel. Bounded by the transcript it was clamped to whatever height the body happened to have and its last entries fell off the bottom.",
-        "find": "            boundarySelector: '.ai-assistant-panel',",
+        "id": "answer-menu-is-not-capped",
+        "why": "This menu carries the model list, the longest in the panel. Without a height it cannot scroll in itself, and its last entries fall off the bottom.",
+        "find": "        popup.style.maxHeight = boundaryHeight + 'px';",
         "replace": "",
-        "harness": "_static/ai_assistant/test_working_file_binding.mjs",
+        "harness": "_static/ai_assistant/test_stop_and_menu_boundary.mjs",
     },
     {
         "id": "stop-fails-before-it-ends-the-request",
@@ -1290,10 +1290,10 @@ MUTANTS: list[dict[str, str]] = [
         "harness": "_static/ai_assistant/test_stop_and_menu_boundary.mjs",
     },
     {
-        "id": "menu-ignores-its-boundary",
-        "why": "The answer menu asks for the whole panel; clamped to a short conversation its last rows cannot be reached.",
-        "find": "        var body = (options && options.boundarySelector)",
-        "replace": "        var body = (false)",
+        "id": "menu-reaches-behind-the-composer",
+        "why": "The menu stands in the conversation, which cuts off what leaves it. Bounded by the whole panel, its last entries lay behind the composer and no scrolling brought them back.",
+        "find": "        var body = document.getElementById('ai-assistant-panel-body');\n        var wrapperSelector",
+        "replace": "        var body = document.querySelector('.ai-assistant-panel');\n        var wrapperSelector",
         "harness": "_static/ai_assistant/test_stop_and_menu_boundary.mjs",
     },
     {

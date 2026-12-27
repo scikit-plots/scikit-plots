@@ -62,7 +62,6 @@ from typing import ClassVar, Literal
 import matplotlib as mpl
 import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
-import matplotlib.typing as mpt  # Typing support  # noqa: F401
 import numpy as np
 import numpy.typing as npt  # Typing support  # noqa: F401
 import pandas as pd

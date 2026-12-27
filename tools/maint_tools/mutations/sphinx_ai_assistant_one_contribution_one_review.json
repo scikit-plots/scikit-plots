@@ -280,14 +280,14 @@
     {
       "label": "a refusal speaks of a review that is not there",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (kept) return 'The service did not take it this time.",
-      "new": "            if (false) return 'The service did not take it this time."
+      "old": "            if (kept) {\n",
+      "new": "            if (false) {\n"
     },
     {
       "label": "a lost answer to a change is told as refused",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                        : refused\n                            ? 'The service did not take the change",
-      "new": "                        : true\n                            ? 'The service did not take the change"
+      "old": "                        : refused\n                            ? _refusalText(answer, 'The change was not accepted'",
+      "new": "                        : true\n                            ? _refusalText(answer, 'The change was not accepted'"
     },
     {
       "label": "a lost answer to a withdrawal is told as in review",
@@ -298,8 +298,8 @@
     {
       "label": "a lost answer to a withdrawal is told as not done",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                                : refused\n                                    ? 'Contribution deletion",
-      "new": "                                : true\n                                    ? 'Contribution deletion"
+      "old": "                                : refused\n                                    ? _refusalText(err, 'It was not withdrawn'",
+      "new": "                                : true\n                                    ? _refusalText(err, 'It was not withdrawn'"
     },
     {
       "label": "a refused withdrawal is told as not known",

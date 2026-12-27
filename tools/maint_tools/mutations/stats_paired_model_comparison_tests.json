@@ -1,0 +1,317 @@
+{
+  "package": "stats",
+  "with": [
+    "cexternals",
+    "exceptions",
+    "externals"
+  ],
+  "test_paths": [
+    "tests"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "a missing label is not refused",
+      "file": "_model_comparison.py",
+      "old": "    if n_missing:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "an empty input is not refused",
+      "file": "_model_comparison.py",
+      "old": "    if column.size == 0:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a table is not refused",
+      "file": "_model_comparison.py",
+      "old": "    if column.ndim != 1:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "another length is not refused",
+      "file": "_model_comparison.py",
+      "old": "    if column.size != y_true.size:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "text and numbers may be mixed",
+      "file": "_model_comparison.py",
+      "old": "        if kind != truth_kind:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "dates and mixes are taken as labels",
+      "file": "_model_comparison.py",
+      "old": "    if kind is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "complex numbers are taken as numbers",
+      "file": "_model_comparison.py",
+      "old": "    if column.dtype.kind in \"biuf\":\n        return \"number\"\n",
+      "new": "    if column.dtype.kind in \"biufc\":\n        return \"number\"\n"
+    },
+    {
+      "label": "a column of type object has no kind",
+      "file": "_model_comparison.py",
+      "old": "        for kind, types in ((\"text\", str), (\"bytes\", bytes), (\"number\", number)):\n",
+      "new": "        for kind, types in ():\n"
+    },
+    {
+      "label": "one number makes the column numbers",
+      "file": "_model_comparison.py",
+      "old": "            if all(isinstance(value, types) for value in column):\n",
+      "new": "            if any(isinstance(value, types) for value in column):\n"
+    },
+    {
+      "label": "decimals are no numbers",
+      "file": "_model_comparison.py",
+      "old": "        number = (Real, Decimal, np.bool_)\n",
+      "new": "        number = (Real, np.bool_)\n"
+    },
+    {
+      "label": "scores of type object are taken for labels",
+      "file": "_model_comparison.py",
+      "old": "    if column.dtype.kind == \"O\":\n        # A table",
+      "new": "    if False:\n        # A table"
+    },
+    {
+      "label": "infinite scores are taken for labels",
+      "file": "_model_comparison.py",
+      "old": "    if column.dtype.kind == \"f\":\n        return bool(np.all(np.isfinite(column) & (column == np.floor(column))))\n",
+      "new": "    if column.dtype.kind == \"f\":\n        return bool(np.all(column == np.floor(column)))\n"
+    },
+    {
+      "label": "an infinite score of type object is not checked",
+      "file": "_model_comparison.py",
+      "old": "(isfinite(value) and value % 1 == 0)",
+      "new": "(value % 1 == 0 or not isfinite(value))"
+    },
+    {
+      "label": "scores are taken for labels",
+      "file": "_model_comparison.py",
+      "old": "        if not _is_whole(column) and _is_whole(truth):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "labels that are not whole are refused in y_true too",
+      "file": "_model_comparison.py",
+      "old": "        if not _is_whole(column) and _is_whole(truth):\n",
+      "new": "        if not _is_whole(column):\n"
+    },
+    {
+      "label": "an unknown method is not refused",
+      "file": "_model_comparison.py",
+      "old": "    if method not in _MCNEMAR_METHODS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the table is turned",
+      "file": "_model_comparison.py",
+      "old": "        [[both, only_a], [only_b, right_a.size - both - only_a - only_b]],\n",
+      "new": "        [[both, only_b], [only_a, right_a.size - both - only_a - only_b]],\n"
+    },
+    {
+      "label": "the exact test uses the larger count",
+      "file": "_model_comparison.py",
+      "old": "        statistic = float(min(only_a, only_b))\n",
+      "new": "        statistic = float(max(only_a, only_b))\n"
+    },
+    {
+      "label": "the exact test has one side",
+      "file": "_model_comparison.py",
+      "old": "min(1.0, 2.0 * float(_stats.binom.cdf(statistic, n_discordant, 0.5)))",
+      "new": "min(1.0, 1.0 * float(_stats.binom.cdf(statistic, n_discordant, 0.5)))"
+    },
+    {
+      "label": "the exact p-value may pass 1",
+      "file": "_model_comparison.py",
+      "old": "min(1.0, 2.0 * float(_stats.binom.cdf(statistic, n_discordant, 0.5)))",
+      "new": "2.0 * float(_stats.binom.cdf(statistic, n_discordant, 0.5))"
+    },
+    {
+      "label": "the chi-square value has a continuity correction",
+      "file": "_model_comparison.py",
+      "old": "(only_a - only_b) ** 2 / n_discordant if",
+      "new": "(abs(only_a - only_b) - 1) ** 2 / n_discordant if"
+    },
+    {
+      "label": "asymptotic without disagreement divides by 0",
+      "file": "_model_comparison.py",
+      "old": " if n_discordant else 0.0\n",
+      "new": "\n"
+    },
+    {
+      "label": "the default method is asymptotic",
+      "file": "_model_comparison.py",
+      "old": "    method: str = \"exact\",\n",
+      "new": "    method: str = \"asymptotic\",\n"
+    },
+    {
+      "label": "one model is enough for Q",
+      "file": "_model_comparison.py",
+      "old": "    if n_models < 2:  # noqa: PLR2004\n",
+      "new": "    if n_models < 1:  # noqa: PLR2004\n"
+    },
+    {
+      "label": "Q loses its factor",
+      "file": "_model_comparison.py",
+      "old": "    statistic = (n_models - 1) * numerator / denominator if denominator else 0.0\n",
+      "new": "    statistic = numerator / denominator if denominator else 0.0\n"
+    },
+    {
+      "label": "Q without disagreement divides by 0",
+      "file": "_model_comparison.py",
+      "old": "    statistic = (n_models - 1) * numerator / denominator if denominator else 0.0\n",
+      "new": "    statistic = (n_models - 1) * numerator / denominator\n"
+    },
+    {
+      "label": "Q has one degree of freedom too many",
+      "file": "_model_comparison.py",
+      "old": "_stats.chi2.sf(statistic, n_models - 1)",
+      "new": "_stats.chi2.sf(statistic, n_models)"
+    },
+    {
+      "label": "samples that all models get right count as disagreement",
+      "file": "_model_comparison.py",
+      "old": "(per_sample > 0) & (per_sample < n_models)",
+      "new": "per_sample > 0"
+    },
+    {
+      "label": "a third class is ignored",
+      "file": "_model_comparison.py",
+      "old": "    if len(classes) != 2:  # noqa: PLR2004\n",
+      "new": "    if len(classes) < 2:  # noqa: PLR2004\n"
+    },
+    {
+      "label": "the positive class is guessed",
+      "file": "_model_comparison.py",
+      "old": "        if not (set(classes) <= {0, 1} or set(classes) <= {-1, 1}):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "-1 and 1 need pos_label",
+      "file": "_model_comparison.py",
+      "old": " or set(classes) <= {-1, 1}):\n",
+      "new": "):\n"
+    },
+    {
+      "label": "an unknown pos_label is not refused",
+      "file": "_model_comparison.py",
+      "old": "    elif pos_label not in classes:\n",
+      "new": "    elif False:\n"
+    },
+    {
+      "label": "one sample of a class is enough",
+      "file": "_model_comparison.py",
+      "old": "    if min(n_positive, positive.size - n_positive) < 2:  # noqa: PLR2004\n",
+      "new": "    if min(n_positive, positive.size - n_positive) < 1:  # noqa: PLR2004\n"
+    },
+    {
+      "label": "text is taken for scores",
+      "file": "_model_comparison.py",
+      "old": "    if _value_kind(column) != \"number\":\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "large whole numbers become floats",
+      "file": "_model_comparison.py",
+      "old": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column\n",
+      "new": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column.astype(float) if column.dtype.kind in \"iu\" else column\n"
+    },
+    {
+      "label": "scores of type object become floats",
+      "file": "_model_comparison.py",
+      "old": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column\n",
+      "new": "        raise TypeError(f\"{name} must be real numbers, got dtype {column.dtype}.\")\n    return column.astype(float) if column.dtype.kind == \"O\" else column\n"
+    },
+    {
+      "label": "a tie counts as a loss",
+      "file": "_model_comparison.py",
+      "old": "    lower_or_equal = np.searchsorted(ordered, scores, side=\"right\")\n",
+      "new": "    lower_or_equal = lower\n"
+    },
+    {
+      "label": "a tie counts as a win",
+      "file": "_model_comparison.py",
+      "old": "    lower = np.searchsorted(ordered, scores, side=\"left\")\n",
+      "new": "    lower = np.searchsorted(ordered, scores, side=\"right\")\n"
+    },
+    {
+      "label": "the variance comes from the covariance matrix",
+      "file": "_model_comparison.py",
+      "old": "    if totals[0] == totals[1]:\n",
+      "new": "    variance = covariance[0, 0] + covariance[1, 1] - 2 * covariance[0, 1]\n    if totals[0] == totals[1]:\n"
+    },
+    {
+      "label": "the variance forgets the negatives",
+      "file": "_model_comparison.py",
+      "old": "    variance += np.var(wins_negative[0] - wins_negative[1], ddof=1) / scale_negative\n",
+      "new": ""
+    },
+    {
+      "label": "the covariance forgets the negatives",
+      "file": "_model_comparison.py",
+      "old": "    covariance += np.cov(wins_negative) / scale_negative\n",
+      "new": ""
+    },
+    {
+      "label": "the variance divides by n, not n - 1",
+      "file": "_model_comparison.py",
+      "old": "    variance = np.var(wins_positive[0] - wins_positive[1], ddof=1) / scale_positive\n",
+      "new": "    variance = np.var(wins_positive[0] - wins_positive[1]) / scale_positive\n"
+    },
+    {
+      "label": "the same order divides by 0",
+      "file": "_model_comparison.py",
+      "old": "    if totals[0] == totals[1]:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "no variance gives p = 0",
+      "file": "_model_comparison.py",
+      "old": "        statistic = float(\"nan\")\n",
+      "new": "        statistic = float(\"inf\")\n"
+    },
+    {
+      "label": "no variance is not told",
+      "file": "_model_comparison.py",
+      "old": "        warnings.warn(\n",
+      "new": "        str(\n"
+    },
+    {
+      "label": "the sign of z is lost",
+      "file": "_model_comparison.py",
+      "old": "        statistic = difference / sqrt(variance)\n",
+      "new": "        statistic = abs(difference) / sqrt(variance)\n"
+    },
+    {
+      "label": "the normal test has one side",
+      "file": "_model_comparison.py",
+      "old": "        pvalue=2.0 * float(_stats.norm.sf(abs(statistic))),\n",
+      "new": "        pvalue=float(_stats.norm.sf(abs(statistic))),\n"
+    },
+    {
+      "label": "a result can be changed",
+      "file": "_model_comparison.py",
+      "old": "@dataclass(frozen=True, eq=False)\nclass DeLongResult:\n",
+      "new": "@dataclass(eq=False)\nclass DeLongResult:\n"
+    },
+    {
+      "label": "results are compared by their arrays",
+      "file": "_model_comparison.py",
+      "old": "@dataclass(frozen=True, eq=False)\nclass McNemarResult:\n",
+      "new": "@dataclass(frozen=True)\nclass McNemarResult:\n"
+    },
+    {
+      "label": "the functions are not public",
+      "file": "__init__.py",
+      "old": "__all__ += _model_comparison.__all__\n",
+      "new": ""
+    }
+  ]
+}

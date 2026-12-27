@@ -65,6 +65,7 @@
     },
     "_decorates": {},
     "_docstrings": {},
+    "_typing": {},
     "_utils": {
       "python": "3.9",
       "why": "uri.py and string_utils.py subscript built-in types at run time (Python 3.9); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
@@ -109,6 +110,7 @@
       "why": "imports scikitplot.utils, whose vendored array-api-compat needs Python 3.10 (typing.TypeAlias, dataclass slots); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
     },
     "rank_bm25": {},
+    "stats": {},
     "utils": {
       "python": "3.10",
       "deselect": {
@@ -132,7 +134,6 @@
     "_ipymagic": "uses fixtures of scikitplot/conftest.py, which a stand-in does not copy",
     "_lib": "needs the compiled extension _ccallback_c",
     "_testing": "runs pytest on the whole scikitplot conftest",
-    "_typing": "has no tests",
     "annoy": "needs the compiled Annoy extension",
     "api": "imports scikitplot._lib, which needs its compiled extension",
     "cexperimental": "imports scikitplot._lib, which needs its compiled extension",

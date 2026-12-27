@@ -1,0 +1,310 @@
+{
+ "package": "feature_selection",
+ "with": [],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "test_paths": [
+  "tests/test__drift_plots.py",
+  "tests/test_fs_drift.py"
+ ],
+ "mutations": [
+  {
+   "label": "the windows come unsorted",
+   "file": "_drift.py",
+   "old": "np.argsort(position, kind=\"stable\")",
+   "new": "np.arange(len(position))"
+  },
+  {
+   "label": "a window without rows is left out",
+   "file": "_drift.py",
+   "old": "names: pd.Index = pd.period_range(first, last, freq=windows.freq)\n            return names, np.asarray(windows.asi8) - first.ordinal",
+   "new": "codes, names = pd.factorize(windows, sort=True)\n            return names, codes"
+  },
+  {
+   "label": "windows that overlap are accepted",
+   "file": "_drift.py",
+   "old": "if windows.freq.n != 1:",
+   "new": "if False:"
+  },
+  {
+   "label": "the number of dates has no limit",
+   "file": "_drift.py",
+   "old": "        if count <= _MAX_WINDOWS:  # the empty windows between are part of the answer\n",
+   "new": "        if True:\n"
+  },
+  {
+   "label": "the number of labels has no limit",
+   "file": "_drift.py",
+   "old": "        if count <= _MAX_WINDOWS:\n            return names, codes",
+   "new": "        if True:\n            return names, codes"
+  },
+  {
+   "label": "the calendar is that of UTC",
+   "file": "_drift.py",
+   "old": "pd.DatetimeIndex(windows).tz_localize(None)",
+   "new": "pd.DatetimeIndex(windows).tz_convert(None)"
+  },
+  {
+   "label": "a series is matched by its place",
+   "file": "_drift.py",
+   "old": "not time.index.equals(X.index)",
+   "new": "False"
+  },
+  {
+   "label": "rows without a time are accepted",
+   "file": "_drift.py",
+   "old": "    if missing:\n        raise ValueError(\n            f\"{missing} of",
+   "new": "    if False:\n        raise ValueError(\n            f\"{missing} of"
+  },
+  {
+   "label": "the alert threshold itself is no drift",
+   "file": "_drift.py",
+   "old": "if psi >= policy.psi_alert:",
+   "new": "if psi > policy.psi_alert + 1:"
+  },
+  {
+   "label": "broken columns are not on top",
+   "file": "_drift_plots.py",
+   "old": "        [0, 2],\n",
+   "new": "        [1, 2],\n"
+  },
+  {
+   "label": "few values are not below",
+   "file": "_drift_plots.py",
+   "old": "        [0, 2],\n",
+   "new": "        [0, 1],\n"
+  },
+  {
+   "label": "the smallest PSI is first",
+   "file": "_drift_plots.py",
+   "old": "np.lexsort((-frame[\"psi\"].fillna(0.0), group))",
+   "new": "np.lexsort((frame[\"psi\"].fillna(0.0), group))"
+  },
+  {
+   "label": "the first name is at the bottom",
+   "file": "_drift_plots.py",
+   "old": "ax.set_ylim(len(names) - 0.4, -0.6)",
+   "new": "ax.set_ylim(-0.6, len(names) - 0.4)"
+  },
+  {
+   "label": "the warn line stands at the alert threshold",
+   "file": "_drift_plots.py",
+   "old": "(\"warn\", policy.psi_warn, warn)",
+   "new": "(\"warn\", policy.psi_alert, warn)"
+  },
+  {
+   "label": "the thresholds have no tick",
+   "file": "_drift_plots.py",
+   "old": "ticks = {0.0, policy.psi_warn, policy.psi_alert}",
+   "new": "ticks = {0.0}"
+  },
+  {
+   "label": "the axis is even everywhere",
+   "file": "_drift_plots.py",
+   "old": "getattr(ax, f\"set_{axis}scale\")(\"symlog\", linthresh=even)",
+   "new": "pass"
+  },
+  {
+   "label": "the axis ends below the largest PSI",
+   "file": "_drift_plots.py",
+   "old": "end = max(1.25 * largest, 4 * even)",
+   "new": "end = 4 * even"
+  },
+  {
+   "label": "a stable feature is red",
+   "file": "_drift_plots.py",
+   "old": "\"stable\": \"#8a94a0\"",
+   "new": "\"stable\": \"#dc3c3d\""
+  },
+  {
+   "label": "a pair of dollar signs is a formula",
+   "file": "_drift_plots.py",
+   "old": "text.replace(\"$\", r\"\\$\")",
+   "new": "text"
+  },
+  {
+   "label": "other thresholds are accepted",
+   "file": "_drift_plots.py",
+   "old": "    if status not in near:",
+   "new": "    if False:"
+  },
+  {
+   "label": "a rounded report is refused",
+   "file": "_drift_plots.py",
+   "old": "_ROUNDED = 0.0051",
+   "new": "_ROUNDED = 0.0"
+  },
+  {
+   "label": "a feature twice is accepted",
+   "file": "_drift_plots.py",
+   "old": "    if frame.duplicated(list(keys)).any():",
+   "new": "    if False:"
+  },
+  {
+   "label": "a gap has no mark",
+   "file": "_drift_plots.py",
+   "old": "        if not gaps.any():\n            continue\n",
+   "new": "        continue\n"
+  },
+  {
+   "label": "the mark stands in the first window",
+   "file": "_drift_plots.py",
+   "old": "        handles += ax.plot(\n            marked,",
+   "new": "        handles += ax.plot(\n            marked * 0,"
+  },
+  {
+   "label": "a reason that does not occur is told",
+   "file": "_drift_plots.py",
+   "old": "for key, text in _NO_PSI.items() if key in kinds]",
+   "new": "for key, text in _NO_PSI.items()]"
+  },
+  {
+   "label": "the largest line is not chosen first",
+   "file": "_drift_plots.py",
+   "old": "np.lexsort((-largest, ~broken))",
+   "new": "np.lexsort((largest, ~broken))"
+  },
+  {
+   "label": "broken lines are not chosen first",
+   "file": "_drift_plots.py",
+   "old": "np.lexsort((-largest, ~broken))",
+   "new": "np.lexsort((-largest, broken * 0))"
+  },
+  {
+   "label": "every window has a label",
+   "file": "_drift_plots.py",
+   "old": "step = -(-len(windows) // _TIME_LABELS)",
+   "new": "step = 1"
+  },
+  {
+   "label": "the seventh line looks like the first",
+   "file": "_drift_plots.py",
+   "old": "(i + i // colors) % markers",
+   "new": "i % markers"
+  },
+  {
+   "label": "windows with a slash are cut",
+   "file": "_drift_plots.py",
+   "old": "    if isinstance(window, pd.Period):\n",
+   "new": "    if True:\n"
+  },
+  {
+   "label": "the rest is not summed",
+   "file": "_drift_plots.py",
+   "old": "np.append(s, side[rest].sum())",
+   "new": "np.append(s, 0.0)"
+  },
+  {
+   "label": "the levels that changed least are drawn",
+   "file": "_drift_plots.py",
+   "old": "np.argsort(-share, kind=\"stable\")",
+   "new": "np.argsort(share, kind=\"stable\")"
+  },
+  {
+   "label": "one level too many",
+   "file": "_drift_plots.py",
+   "old": "order[: max_buckets - 1]), order[max_buckets - 1 :]",
+   "new": "order[:max_buckets]), order[max_buckets:]"
+  },
+  {
+   "label": "training and current are swapped",
+   "file": "_drift_plots.py",
+   "old": "sides = [side[kept] for side in (before, now)]",
+   "new": "sides = [side[kept] for side in (now, before)]"
+  },
+  {
+   "label": "empty buckets are drawn",
+   "file": "_drift_plots.py",
+   "old": "np.flatnonzero((before > 0) | (now > 0))",
+   "new": "np.arange(len(before))"
+  },
+  {
+   "label": "missing values do not count as rows",
+   "file": "_drift_plots.py",
+   "old": "ref.bucket_counts(X[feature]) / len(X)",
+   "new": "ref.bucket_counts(X[feature]) / max(X[feature].notna().sum(), 1)"
+  },
+  {
+   "label": "near borders get the same text",
+   "file": "_drift_plots.py",
+   "old": "for digits in range(4, 18):",
+   "new": "for digits in range(4, 5):"
+  },
+  {
+   "label": "huge borders are written out",
+   "file": "_drift_plots.py",
+   "old": "size.max() < 1e15",
+   "new": "size.max() < 1e300"
+  },
+  {
+   "label": "the given axes are not used",
+   "file": "_drift_plots.py",
+   "old": "    if ax is not None:\n        return ax\n",
+   "new": ""
+  },
+  {
+   "label": "the current axes are used",
+   "file": "_drift_plots.py",
+   "old": "return plt.subplots(figsize=(width, height), constrained_layout=True)[1]",
+   "new": "return plt.gca()"
+  },
+  {
+   "label": "a column that lost its values is a small sample",
+   "file": "_drift_plots.py",
+   "old": "    frame.loc[_lost_values(report, reference.policy), \"status\"] = _LOST\n",
+   "new": ""
+  },
+  {
+   "label": "the title does not tell lost values",
+   "file": "_drift_plots.py",
+   "old": "    if _lost_values(report, reference.policy)[0]:\n        status = _LOST\n",
+   "new": ""
+  },
+  {
+   "label": "only a column without a single value has lost them",
+   "file": "_drift_plots.py",
+   "old": "(psi >= policy.psi_alert)\n",
+   "new": "(now == 1.0)\n"
+  },
+  {
+   "label": "few rows are lost values",
+   "file": "_drift_plots.py",
+   "old": "few & (rows >= policy.min_count) & (psi >= policy.psi_alert)",
+   "new": "few & (psi >= policy.psi_alert)"
+  },
+  {
+   "label": "a column that was nearly empty before has lost its values",
+   "file": "_drift_plots.py",
+   "old": "few & (rows >= policy.min_count) & (psi >= policy.psi_alert)",
+   "new": "few & (rows >= policy.min_count)"
+  },
+  {
+   "label": "a report must have the missing shares",
+   "file": "_drift_plots.py",
+   "old": "    if not set(columns) <= set(report.columns):\n        return np.zeros(len(report), dtype=bool)\n",
+   "new": ""
+  },
+  {
+   "label": "hidden features without a PSI are not told",
+   "file": "_drift_plots.py",
+   "old": "return f\"{text}, {unknown} without a PSI\" if unknown else text",
+   "new": "return text"
+  },
+  {
+   "label": "a broken week looks like a small one",
+   "file": "_drift_plots.py",
+   "old": "(broken, \"X\", _STATUS_COLOR[\"drift\"])",
+   "new": "(broken, \"x\", _QUIET)"
+  },
+  {
+   "label": "a broken week is marked as a small one too",
+   "file": "_drift_plots.py",
+   "old": "np.isnan(values) & ~broken",
+   "new": "np.isnan(values)"
+  }
+ ]
+}

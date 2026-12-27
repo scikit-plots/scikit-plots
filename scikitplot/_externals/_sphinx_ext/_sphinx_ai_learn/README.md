@@ -70,6 +70,11 @@ base URL with credentials, a query or a fragment, a `/v1/...` route, a
 credential-named key, an endpoint with another runtime, and the endpoint
 runtime together with the AI Assistant extension (one authority per page).
 
+It asks the proxy when a page opens, so it is only on pages where AI can write
+and on the page of the models. A page loads the scripts of what stands on it
+and no other (`_scripts.py`). A list and the start page only name the service:
+with that they offer *Research*, and the page of the record asks.
+
 ### What a studio says about itself
 
 `_static/studio-status.js` fills the status chips in every studio's header from
@@ -548,6 +553,10 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
   The kinds are those of `KINDS`, and `prompt`, `skill` and `library` (bookmarks and collections).
 - **A row** is written by `explorer-row.html` or `explorer-card.html`. The same template, empty, is what the browser
   fills for the other records; `test_the_browser_makes_the_rows_of_the_build` compares the two for every kind.
+- **A title, a summary, an author or a publisher** may be in another language than the site. A template that prints one gives it
+  an element of its own with `dir="auto"`, or `<bdi>` inside a line, so that its letters say where it starts; a test reads every
+  template for it. Where Sphinx writes a heading or a script writes a text, one rule of `topic.css` (`unicode-bidi:plaintext`)
+  names the element.
 - **The box** above the list is *Explore a topic* with the name of the list. What is found stands in the list: first
   the records that have what was typed, also a part of a word, in any order and place (title, summary, category,
   publisher, format, status, address of the source), then those whose texts are about it. Capital letters and accents

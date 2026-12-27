@@ -1,0 +1,197 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_panel_place or test_sheet_keyboard or test_speak_hint_collapse or test_room_for_a_finger"
+  ],
+  "mutations": [
+    {
+      "label": "the panel stays over what has the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _setPanelBox(panel, best);\n",
+      "new": ""
+    },
+    {
+      "label": "it moves for the mouse, too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (byTab) whenAtRest(",
+      "new": "whenAtRest("
+    },
+    {
+      "label": "it does not come back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            else if (!pressed && !panel.contains(event.relatedTarget)) goHome();\n",
+      "new": ""
+    },
+    {
+      "label": "it comes back under a finger",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "else if (!pressed && !panel.contains(event.relatedTarget)) goHome();",
+      "new": "else if (!panel.contains(event.relatedTarget)) goHome();"
+    },
+    {
+      "label": "it comes back while the reader goes on in it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "else if (!pressed && !panel.contains(event.relatedTarget)) goHome();",
+      "new": "else if (!pressed) goHome();"
+    },
+    {
+      "label": "the reader's new place is given up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        panel._home = null;  // the reader has chosen, so there is nothing to go back to\n",
+      "new": ""
+    },
+    {
+      "label": "the place aside is remembered for the tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _setPanelBox(panel, best);\n",
+      "new": "            _setPanelBox(panel, best, true);\n"
+    },
+    {
+      "label": "it goes back to a place of its own, not to the reader's",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var home = panel._home || {",
+      "new": "var home = {"
+    },
+    {
+      "label": "it moves for a control that is seen in part from everywhere",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (covers(best) && !allHidden) return;\n",
+      "new": ""
+    },
+    {
+      "label": "the reader's place is not tried first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            var places = [_panelPlace(room, home.right || 0, home.bottom || 0)];\n",
+      "new": "            var places = [_panelPlace(room, far, far)];\n"
+    },
+    {
+      "label": "a low and wide panel does not go up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            [home.bottom || 0, 0, far].forEach(",
+      "new": "            [home.bottom || 0].forEach("
+    },
+    {
+      "label": "it looks while the page still scrolls",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (now === last || looks > 20) uncover(el);",
+      "new": "if (now) uncover(el);"
+    },
+    {
+      "label": "it waits for ever for something that never rests",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "now === last || looks > 20",
+      "new": "now === last"
+    },
+    {
+      "label": "it looks although the keyboard went on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (document.activeElement !== el || !panel",
+      "new": "if (!panel"
+    },
+    {
+      "label": "a closed panel moves",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (document.activeElement !== el || !panel.classList.contains('ai-assistant-panel--open')) return;",
+      "new": "if (document.activeElement !== el) return;"
+    },
+    {
+      "label": "a panel that fills the window lets the keyboard go behind it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (allHidden) panel.focus({ preventScroll: true });\n",
+      "new": ""
+    },
+    {
+      "label": "it takes the keyboard from what is seen in part",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (allHidden) panel.focus(",
+      "new": "panel.focus("
+    },
+    {
+      "label": "a phone counts as a window with room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return fixed() || (2 *",
+      "new": "return (2 *"
+    },
+    {
+      "label": "a large panel counts as one with room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return fixed() || (2 * (room.box.width + room.edge) > room.width &&\n                2 * room.box.height + room.edge + room.top > room.height);",
+      "new": "return fixed();"
+    },
+    {
+      "label": "a wide but low panel counts as one without room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " &&\n                2 * room.box.height + room.edge + room.top > room.height);",
+      "new": ");"
+    },
+    {
+      "label": "Tab leaves a panel without room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (body.inert || panel._leavesNoRoom()) _keepTabIn(event, panel);",
+      "new": "if (body.inert) _keepTabIn(event, panel);"
+    },
+    {
+      "label": "a button that is folded away has the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    visibility:    hidden;                                   /* nor the keyboard, once it is gone */\n",
+      "new": ""
+    },
+    {
+      "label": "a phone is told about the Space key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_cfg().panelMicSpaceShortcut === false || onlyTouch ?",
+      "new": "_cfg().panelMicSpaceShortcut === false ?"
+    },
+    {
+      "label": "the Space key is named where it does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_cfg().panelMicSpaceShortcut === false || onlyTouch ?",
+      "new": "onlyTouch ?"
+    },
+    {
+      "label": "the picture of the key is always there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_spaceHint()) {\n                var speakKbd",
+      "new": "            if (micSpaceShortcut) {\n                var speakKbd"
+    },
+    {
+      "label": "a control is lower than 24 px",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "inset: min(0px, (100% - 24px) / 2);",
+      "new": "inset: 0;"
+    },
+    {
+      "label": "the handle takes the button beside it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-mover::after { inset-inline: -7px -3px; }\n",
+      "new": ""
+    },
+    {
+      "label": "the area lies over the check box in it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "        z-index: -1;                      /* behind a check box or a link in it */\n",
+      "new": ""
+    },
+    {
+      "label": "it stays over a video",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (byTab && el && el.tagName === 'IFRAME') whenAtRest(el, '', 0);\n",
+      "new": ""
+    },
+    {
+      "label": "another window takes the keyboard, and the panel moves",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (byTab && el && el.tagName === 'IFRAME') whenAtRest(",
+      "new": "if (byTab && el) whenAtRest("
+    }
+  ]
+}

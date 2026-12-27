@@ -1,0 +1,5 @@
+- With the panel of the assistant open, the keyboard is always where you can see it. When
+  Tab comes to something that the panel covers, the panel steps aside, and it goes back to
+  its place with the keyboard. On a phone, and when the panel fills the window, Tab goes
+  round in the panel. No control of it is smaller than 24 x 24 px any more, and a touch
+  screen does not name the Space key.

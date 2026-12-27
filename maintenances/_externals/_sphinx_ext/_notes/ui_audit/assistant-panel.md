@@ -34,4 +34,4 @@
 | Reload or another page during an answer | `_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md` |
 | New chat during an answer stops it | ok |
 | Escape in a menu, during an answer, in the panel | `_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md` |
-| Tab through the panel | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` |
+| Tab through the panel | ok |

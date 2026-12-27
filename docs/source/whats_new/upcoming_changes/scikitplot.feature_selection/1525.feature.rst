@@ -1,0 +1,8 @@
+- Drift can be seen as a chart. :func:`~scikitplot.feature_selection.plot_drift` shows
+  which features moved, the largest PSI first, with the ``warn`` and ``alert``
+  thresholds of the policy; a column that is missing, has another type or has lost its
+  values stands on top.
+  :func:`~scikitplot.feature_selection.plot_drift_over_time` shows when they moved, and
+  :func:`~scikitplot.feature_selection.plot_feature_drift` how one feature moved. The new
+  ``ReferenceProfile.drift_over_time`` compares each day, week, month or batch on its
+  own. Matplotlib is imported only when a chart is drawn.

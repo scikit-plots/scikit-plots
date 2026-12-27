@@ -77,6 +77,8 @@ __all__ = ["FeatureReference", "ReferenceProfile"]
 
 DRIFT_VERSION = 1
 
+_MAX_WINDOWS = 1000  # a wrong date such as 1970 would make many thousands
+
 _NUMERIC = (FeatureKind.NUMERIC_CONTINUOUS.value,)
 _CATEGORICAL = (
     FeatureKind.BINARY.value,
@@ -390,10 +392,23 @@ def _fit_reference(series: pd.Series, name: str, kind: str, policy: DriftPolicy)
     )
 
 
-def _psi(reference: np.ndarray, current: np.ndarray, epsilon: float) -> float:
+def _psi_terms(
+    reference: np.ndarray, current: np.ndarray, epsilon: float
+) -> np.ndarray:
+    """Share of each bucket in the PSI; none is negative."""
     r = np.maximum(reference, epsilon)
     c = np.maximum(current, epsilon)
-    return float(np.sum((c - r) * np.log(c / r)))
+    return (c - r) * np.log(c / r)
+
+
+def _psi(reference: np.ndarray, current: np.ndarray, epsilon: float) -> float:
+    return float(np.sum(_psi_terms(reference, current, epsilon)))
+
+
+def _psi_status(psi: float, policy: DriftPolicy) -> str:
+    if psi >= policy.psi_alert:
+        return "drift"
+    return "warn" if psi >= policy.psi_warn else "stable"
 
 
 def _js_distance(reference: np.ndarray, current: np.ndarray) -> float:
@@ -405,6 +420,65 @@ def _js_distance(reference: np.ndarray, current: np.ndarray) -> float:
 
     value = 0.5 * kl(reference) + 0.5 * kl(current)
     return math.sqrt(max(value, 0.0))
+
+
+def _row_windows(X: pd.DataFrame, time: Any, freq: str | None) -> pd.Index:
+    """Return the window of every row of ``X``."""
+    if isinstance(time, str):
+        if time not in X.columns:
+            raise KeyError(f"column {time!r} is not in X")
+        time = X[time]
+    elif isinstance(time, pd.Series) and not time.index.equals(X.index):
+        raise ValueError("time and X have different indexes, so rows cannot be matched")
+    windows = pd.Index(time)
+    if len(windows) != len(X):
+        raise ValueError(f"time has {len(windows)} values for {len(X)} rows of X")
+    if not len(windows):
+        raise ValueError("X has no rows, so there is no window")
+    missing = int(windows.isna().sum())
+    if missing:
+        raise ValueError(
+            f"{missing} of {len(windows)} rows have no time; drop them or fill them in"
+        )
+    if pd.api.types.is_datetime64_any_dtype(windows.dtype):
+        if freq is None:
+            raise ValueError(
+                "time holds dates; name the length of a window with freq, for example"
+                " freq='D', 'W' or 'M'"
+            )
+        # a period has no time zone: the calendar of the zone of the data counts
+        return pd.DatetimeIndex(windows).tz_localize(None).to_period(freq)
+    if freq is not None:
+        raise ValueError(
+            f"freq needs dates, but time holds {windows.dtype}; convert it with"
+            " pd.to_datetime, or leave freq out to use the values as windows"
+        )
+    return windows
+
+
+def _split_windows(windows: pd.Index) -> tuple[pd.Index, np.ndarray]:
+    """Return the windows in order, and the position in them of every row."""
+    if isinstance(windows, pd.PeriodIndex):
+        if windows.freq.n != 1:  # pandas starts such a period at every single date
+            raise ValueError(
+                f"windows of {windows.freqstr!r} overlap; use one calendar unit, such"
+                " as 'D', 'W', 'M' or 'Q'"
+            )
+        first, last = windows.min(), windows.max()
+        count = last.ordinal - first.ordinal + 1
+        if count <= _MAX_WINDOWS:  # the empty windows between are part of the answer
+            names: pd.Index = pd.period_range(first, last, freq=windows.freq)
+            return names, np.asarray(windows.asi8) - first.ordinal
+        span = f"from {first} to {last} "
+    else:
+        codes, names = pd.factorize(windows, sort=True)
+        count, span = len(names), ""
+        if count <= _MAX_WINDOWS:
+            return names, codes
+    raise ValueError(
+        f"time {span}makes {count} windows, more than {_MAX_WINDOWS}; use longer"
+        " windows or fewer rows, and look for wrong dates"
+    )
 
 
 @dataclasses.dataclass(frozen=True)
@@ -422,6 +496,7 @@ class ReferenceProfile:
     See Also
     --------
     FeatureSchema.audit : Structural (column/dtype) comparison.
+    plot_drift : Draw which features moved.
 
     Examples
     --------
@@ -585,15 +660,86 @@ class ReferenceProfile:
                 js_distance=_js_distance(reference, current),
                 unseen_ratio=ref.unseen_ratio(series),
             )
-
-            def get_status(psi, p):
-                if psi >= p.psi_alert:
-                    return "drift"
-                return "warn" if psi >= p.psi_warn else "stable"
-
-            row["status"] = get_status(psi, p)
+            row["status"] = _psi_status(psi, p)
             rows.append(row)
         return pd.DataFrame(rows, columns=_REPORT_COLUMNS)
+
+    def drift_over_time(
+        self, X: pd.DataFrame, time: Any, *, freq: str | None = None
+    ) -> pd.DataFrame:
+        """
+        Compare every time window of ``X`` with the reference.
+
+        Parameters
+        ----------
+        X : pandas.DataFrame
+            Current data of all windows.
+        time : str or array-like
+            Column of ``X``, or one value per row: a date (with ``freq``), or the
+            window itself, such as a period, a batch number or a model version.
+        freq : str or None, default=None
+            Length of a window when ``time`` holds dates: a pandas period such as
+            ``"D"``, ``"W"`` (Monday to Sunday), ``"M"`` or ``"Q"``.
+
+        Returns
+        -------
+        pandas.DataFrame
+            The report of :meth:`drift` for each window, one below the other, with
+            the column ``window`` in front. Windows are in order. Between the first
+            and the last date also a window without rows is there; its features are
+            ``insufficient``.
+
+        Raises
+        ------
+        KeyError
+            If ``time`` names a column that ``X`` does not have.
+        ValueError
+            If a row has no time, ``freq`` does not fit ``time``, or there are more
+            than 1000 windows.
+
+        See Also
+        --------
+        ReferenceProfile.drift : One comparison of all rows.
+        plot_drift_over_time : Draw this table.
+
+        Notes
+        -----
+        **User note.** Choose windows with some hundred rows. With few rows the PSI
+        is large by chance alone: about ``(buckets - 1) / rows``, so 10 buckets and
+        50 rows give 0.18 without any drift. ``drift.min_count`` of the policy is
+        the fewest values that are judged.
+
+        **Developer note.** Dates become periods, whose arithmetic finds the empty
+        windows. Dates with a time zone are cut by the calendar of that zone.
+
+        Examples
+        --------
+        >>> import numpy as np, pandas as pd
+        >>> from scikitplot.feature_selection import ReferenceProfile
+        >>> rng = np.random.default_rng(0)
+        >>> reference = ReferenceProfile.fit(pd.DataFrame({"x": rng.normal(size=900)}))
+        >>> later = pd.DataFrame(
+        ...     {
+        ...         "x": np.append(rng.normal(size=300), rng.normal(1, 1, 300)),
+        ...         "day": pd.date_range("2026-01-05", periods=600, freq="28min"),
+        ...     }
+        ... )
+        >>> report = reference.drift_over_time(later, "day", freq="W")
+        >>> report[["window", "feature", "status"]]
+                          window feature  status
+        0  2026-01-05/2026-01-11       x  stable
+        1  2026-01-12/2026-01-18       x   drift
+        """
+        X = check_frame(X)
+        names, position = _split_windows(_row_windows(X, time, freq))
+        X = X[[name for name in self.names if name in X.columns]]
+        order = np.argsort(position, kind="stable")
+        ends = np.searchsorted(position[order], np.arange(len(names) + 1))
+        rows = []
+        for window, start, end in zip(names, ends, ends[1:]):
+            report = self.drift(X.iloc[order[start:end]])
+            rows += [{"window": window, **row} for row in report.to_dict("records")]
+        return pd.DataFrame(rows, columns=["window", *_REPORT_COLUMNS])
 
     # -- serialisation --------------------------------------------------------
 

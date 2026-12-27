@@ -51,6 +51,12 @@
     <p>Change a learning page's Reading status to add it here.</p>
   </div>
 {% endif %}
+{% if mode != 'collections' %}
+<div class="learn-library-told">
+  <p class="learn-said" data-library-said role="status"></p>
+  <button type="button" data-library-undo hidden>Undo</button>
+</div>
+{% endif %}
 <p class="learn-meta" data-library-status role="status"></p>
 <noscript><p class="learn-meta">Without scripts this page cannot show what this browser keeps.</p></noscript>
 </div>
