@@ -220,6 +220,7 @@ from . import _diagnostics  # noqa: F401
 from . import _capabilities  # noqa: F401
 from . import _embedding_manifest  # noqa: F401
 from . import _execution  # noqa: F401
+from . import _rerankers  # noqa: F401
 from . import _correction  # noqa: F401
 from . import _catalog  # noqa: F401
 from . import _agentic  # noqa: F401
@@ -241,6 +242,7 @@ from ._diagnostics import *  # noqa: F403
 from ._capabilities import *  # noqa: F403
 from ._embedding_manifest import *  # noqa: F403
 from ._execution import *  # noqa: F403
+from ._rerankers import *  # noqa: F403
 from ._correction import *  # noqa: F403
 from ._catalog import *  # noqa: F403
 from ._agentic import *  # noqa: F403
@@ -287,6 +289,7 @@ __all__ += _diagnostics.__all__
 __all__ += _capabilities.__all__
 __all__ += _embedding_manifest.__all__
 __all__ += _execution.__all__
+__all__ += _rerankers.__all__
 __all__ += _correction.__all__
 __all__ += _catalog.__all__
 __all__ += _agentic.__all__

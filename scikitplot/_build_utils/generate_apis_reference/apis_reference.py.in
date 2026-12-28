@@ -2259,6 +2259,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 "autosummary": [
                     "CharBudgetCompressor",
                     "ContextPassage",
+                    "CrossEncoderReranker",
                     "ExecutionResult",
                     "PlannedHit",
                     "RetrievalExecutionPlan",

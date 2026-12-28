@@ -1969,45 +1969,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/corpus/cross-encoder-reranking.md",
-   "title": "corpus: the rerank stage ships no reranker (no local cross-encoder)",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "The execution plan has a rerank stage (`StageKind.RERANK`, `PlannedHit.rerank_score`) that calls a user-supplied function; the only example (`_custom_hooks.py`) calls a hosted service. No local reranker ships.",
-   "why": "Reranking the top candidates is the most effective single step for answer quality in retrieval pipelines.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "An optional reranking stage after fusion (local cross-encoder or endpoint), with a candidate count, a time budget and the original scores kept for evaluation.",
-   "affected": [
-    "`scikitplot/corpus/` (retrieval)"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Model unavailable (stage skipped with a warning)",
-    "Long passages (truncation rule)",
-    "Ties"
-   ],
-   "direction": "A component for the existing stage; evaluation through the existing metrics.",
-   "accept": [
-    "nDCG@k with and without the stage is reported on a labelled set"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "absent",
-     "pattern": "class .*CrossEncoder|CrossEncoder\\(",
-     "public": true
-    },
-    {
-     "kind": "present",
-     "pattern": "_rerank",
-     "path": "scikitplot/corpus"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/corpus/entity-graph-retrieval.md",
    "title": "corpus: no entity graph for multi-hop retrieval",
    "kind": "other",

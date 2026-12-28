@@ -387,6 +387,48 @@ context held the sentence for 0.94 of the queries, against 0.95 whose ten hits
 held it: a budget drops the evidence that ranks too low to fit. No stage is a
 default.
 
+A local reranker
+----------------
+
+A search compares a question with texts that became words or vectors before the
+question was known. A cross-encoder reads the question and one text *together*
+and gives one number for the pair. That is slower and usually more exact, so it
+reads only the first hits. :class:`CrossEncoderReranker` does this in the
+``rerank`` stage, on your own machine:
+
+.. code-block:: python
+
+   from scikitplot.corpus import CrossEncoderReranker, resolve_hub_revision
+
+   name = "cross-encoder/ms-marco-MiniLM-L6-v2"  # licence: Apache-2.0
+   plan = RetrievalExecutionPlan(
+       retrieval=RetrievalConfig(match_mode="hybrid", top_k=50),
+       rerank=CrossEncoderReranker(name, revision=resolve_hub_revision(name)),
+       rerank_depth=50,
+       top_k=10,
+   )
+   for hit in plan.run(index, question, embed_query=embedder.embed_query):
+       hit.hit.score, hit.rerank_score, hit.doc.text  # both numbers stay
+
+You name the model; there is no default. It needs ``sentence-transformers``,
+which is loaded with the model at the first question. An object with
+``predict(pairs)`` works too, such as a model that you have loaded yourself.
+
+* It only sorts what the search has found. Look at the recall of the search
+  first (``recall@50``), then at the order (``ndcg@10``).
+* The numbers are no probabilities, also when they lie between 0 and 1. Those
+  of two models or two questions cannot be compared, so there is no threshold.
+* The model reads ``doc.text``, not ``doc.normalized_text``. Most models read
+  about 512 tokens, question and text together. Once for each reranker, a
+  :ref:`warning <corpus-texts-longer-than-the-model-reads>` says how many pairs
+  were longer.
+* The time grows with ``rerank_depth``. ``max_seconds`` is looked at between
+  batches; when it is over, the stage is ``failed`` and the order of the search
+  stays, as with a model that cannot be loaded.
+
+The example :ref:`sphx_glr_auto_examples_corpus_plot_corpus_reranker_script.py`
+asks the same questions with and without this stage and at four depths.
+
 Routing by query shape
 ----------------------
 

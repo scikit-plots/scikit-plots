@@ -53,14 +53,14 @@
     {
       "label": "the texts are cut before they are counted",
       "file": "_embeddings/_embedding.py",
-      "old": "                    part, truncation=False, padding=False, verbose=False\n",
-      "new": "                    part, truncation=True, padding=False, verbose=False\n"
+      "old": "                    *inputs, truncation=False, padding=False, verbose=False\n",
+      "new": "                    *inputs, truncation=True, padding=False, verbose=False\n"
     },
     {
       "label": "the tokenizer adds a warning of its own",
       "file": "_embeddings/_embedding.py",
-      "old": "                    part, truncation=False, padding=False, verbose=False\n",
-      "new": "                    part, truncation=False, padding=False\n"
+      "old": "                    *inputs, truncation=False, padding=False, verbose=False\n",
+      "new": "                    *inputs, truncation=False, padding=False\n"
     },
     {
       "label": "a failing count stops the embedding",
@@ -77,8 +77,8 @@
     {
       "label": "a failing count is a warning",
       "file": "_embeddings/_embedding.py",
-      "old": "                logger.info(\n                    \"EmbeddingEngine: the tokens of model",
-      "new": "                logger.warning(\n                    \"EmbeddingEngine: the tokens of model"
+      "old": "                logger.info(\n                    \"%s: the tokens of model",
+      "new": "                logger.warning(\n                    \"%s: the tokens of model"
     },
     {
       "label": "a limit that is not a whole number is used",
@@ -125,8 +125,8 @@
     {
       "label": "the message does not say that its numbers are of one call",
       "file": "_embeddings/_embedding.py",
-      "old": "                    \" once for each engine and counts only the texts of this\"\n                    \" call, so there can be more.\",\n",
-      "new": "                    \" once for each engine.\",\n"
+      "old": "                    \" once for each %s and counts only the %s of this\"\n                    \" call, so there can be more.\",\n",
+      "new": "                    \" once for each %s (%s).\",\n"
     },
     {
       "label": "the length of the texts does not end a slice",

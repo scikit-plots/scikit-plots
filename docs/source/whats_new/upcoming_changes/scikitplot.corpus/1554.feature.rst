@@ -1,0 +1,8 @@
+- New :class:`~scikitplot.corpus.CrossEncoderReranker`: a second, more careful
+  look at the search results, on your own machine. A model that you name, or an
+  object with ``predict``, reads the question and each of the first hits
+  together, and :class:`~scikitplot.corpus.RetrievalExecutionPlan` sorts them by
+  its numbers (``rerank=``). A model that is missing, or slower than
+  ``max_seconds``, leaves the order of the search as it was. A warning says when
+  a pair is longer than the model reads. The model library is loaded at the
+  first question only.
