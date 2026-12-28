@@ -19,6 +19,7 @@ import unittest
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "reader_benchmark.py"
 SPEC = importlib.util.spec_from_file_location("reader_benchmark", TOOL)
@@ -194,6 +195,25 @@ class ReferenceTests(unittest.TestCase):
             archive.writestr("a.txt", "no book")
         with self.assertRaises(bench.NoReference):
             bench._epub(path)
+
+    def test_rtf_is_read_with_libreoffice(self) -> None:
+        asked = []
+
+        def run(command, **_):
+            asked.append(command)
+            folder = Path(command[command.index("--outdir") + 1])
+            if command[-1].endswith("good.rtf"):
+                (folder / "good.txt").write_text("\ufeffDear reader", encoding="utf-8")
+
+        with mock.patch.object(bench.shutil, "which", lambda name: name if name == "libreoffice" else None):
+            with mock.patch.object(bench.subprocess, "run", run):
+                self.assertEqual(bench._rtf(Path("good.rtf")), "Dear reader")
+                with self.assertRaisesRegex(bench.NoReference, "no text"):
+                    bench._rtf(Path("bad.rtf"))
+        self.assertEqual([command[0] for command in asked], ["libreoffice"] * 2)
+        with mock.patch.object(bench.shutil, "which", lambda name: None):
+            with self.assertRaisesRegex(bench.NoReference, "needs LibreOffice"):
+                bench._rtf(Path("good.rtf"))
 
     def test_an_oversized_archive_has_no_reference(self) -> None:
         path = self.dir / "big.zip"

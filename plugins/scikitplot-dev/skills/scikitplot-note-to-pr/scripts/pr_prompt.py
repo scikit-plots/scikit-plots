@@ -9,7 +9,7 @@ Usage (from the root of a scikit-plots checkout)::
     P=plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py
     python -B $P --github                  # the next free note
     python -B $P --github --slot 3 corpus  # the third free one of a submodule
-    python -B $P rtf-reader                # exactly this note
+    python -B $P NOTE                      # exactly this note
     python -B $P --review corpus           # no note: look for new faults
     python -B $P --github --decisions      # what the maintainer has to decide
     python -B $P --questions FILE...       # the questions for code just written

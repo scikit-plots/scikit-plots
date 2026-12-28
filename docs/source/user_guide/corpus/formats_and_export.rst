@@ -138,6 +138,29 @@ written that way and lose most of their text, so look at it after a read;
 refused. Pictures are not read, so a book of pictures gives no records and a
 warning.
 
+Rich Text Format
+----------------
+
+:class:`OfficeReader` reads ``.rtf`` files as it reads Word files, with the
+standard library alone: paragraphs, tables, footnotes, and headings that the
+pieces below them carry.
+
+.. code-block:: python
+
+    from pathlib import Path
+    from scikitplot.corpus import DocumentReader
+
+    reader = DocumentReader.create(Path("contract.rtf"), hidden=False)
+    for doc in reader.get_documents():
+        doc.metadata.get("heading_path")  # ["1. Terms", "1.2 Payment"]
+
+Every code page of Windows and of old Macs is decoded, one for each font if the
+file has several. The numbers of lists and headings are read as the file shows
+them. A letter in the fonts Symbol or Wingdings gives the sign on the page, so
+10 μg does not become 10 mg. Text that a tracked change removed is left out, and
+with ``hidden=False`` hidden text too. A file that is cut off is refused. Headers
+and footers, comments, pictures and formulas are not read.
+
 Export and adapters
 -------------------
 

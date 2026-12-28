@@ -437,6 +437,27 @@ def _epub_markup_at_the_limit(path: Path) -> Path:
     return _epub(path, "<i>" * 43_000 + "<p>x</p>")
 
 
+def _rtf_open_groups(path: Path) -> Path:
+    """Thirty thousand groups in each other: one more function call for each?"""
+    path.write_bytes(b"{\\rtf1 " + b"{" * 30_000 + b"text" + b"}" * 30_001)
+    return path
+
+
+def _rtf_chain_of_styles(path: Path) -> Path:
+    """Each style is based on the next one, and each paragraph has another."""
+    styles = "".join(f"{{\\s{n}\\sbasedon{n + 1} x;}}" for n in range(1_500))
+    body = "".join(f"\\s{n} a\\par" for n in range(1_500))
+    path.write_text(f"{{\\rtf1{{\\stylesheet{styles}}}{body}}}", encoding="ascii")
+    return path
+
+
+def _rtf_boxes_in_boxes(path: Path) -> Path:
+    """A text box in a text box, a thousand times: each holds all the inner text."""
+    box = b"{\\shp{\\*\\shpinst{\\shptxt text "
+    path.write_bytes(b"{\\rtf1 " + box * 1_500 + b"}}}" * 1_500 + b"\\par}")
+    return path
+
+
 _SAMPLES: list[tuple[str, str, Callable[[Path], Path]]] = [
     ("xlsx-far-column", "a.xlsx", _xlsx_far_column),
     ("ods-repeat-both-axes", "a.ods", _ods_repeat_both_axes),
@@ -474,6 +495,9 @@ _SAMPLES: list[tuple[str, str, Callable[[Path], Path]]] = [
     ("mbox-many-messages", "b.mbox", _mbox_many_messages),
     ("epub-page-of-tags", "a.epub", _epub_page_of_tags),
     ("epub-markup-at-the-limit", "b.epub", _epub_markup_at_the_limit),
+    ("rtf-open-groups", "a.rtf", _rtf_open_groups),
+    ("rtf-chain-of-styles", "b.rtf", _rtf_chain_of_styles),
+    ("rtf-boxes-in-boxes", "c.rtf", _rtf_boxes_in_boxes),
 ]
 
 
@@ -508,7 +532,7 @@ _MUST_READ = {
 }
 
 #: Every format the gate must cover (one sample each at least).
-_REQUIRED_SUFFIXES = {".xlsx", ".ods", ".docx", ".pptx", ".pdf", ".zip", ".xml", ".html", ".chm", ".mhtml", ".csv", ".yaml", ".json", ".js", ".ipynb", ".srt", ".vtt", ".tar", ".gz", ".xz", ".bz2", ".lean", ".eml", ".mbox", ".epub"}
+_REQUIRED_SUFFIXES = {".xlsx", ".ods", ".docx", ".pptx", ".pdf", ".zip", ".xml", ".html", ".chm", ".mhtml", ".csv", ".yaml", ".json", ".js", ".ipynb", ".srt", ".vtt", ".tar", ".gz", ".xz", ".bz2", ".lean", ".eml", ".mbox", ".epub", ".rtf"}
 
 
 _CHILD = """

@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Office documents: Office Open XML (``.docx``, ``.pptx``, ``.xlsx``) and OpenDocument (``.odt``, ``.ods``, ``.odp``).
+Office documents: Office Open XML (``.docx``, ``.pptx``, ``.xlsx``), OpenDocument (``.odt``, ``.ods``, ``.odp``) and Rich Text Format (``.rtf``).
 
-Both families are ZIP packages of XML parts (OpenDocument also has a flat,
+The first two families are ZIP packages of XML parts (OpenDocument also has a flat,
 single-XML form). This reader opens the package in memory, finds the parts
 that hold text (Office Open XML: by relationships; OpenDocument:
 ``content.xml``) and parses each with the hardened XML parser. Nothing is
@@ -88,9 +88,14 @@ _MAX_HEADING_LEVEL = 10
 #: Start of an OLE2 compound file: a legacy binary or an encrypted package.
 _OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 
+#: Start of an RTF document, and how many bytes tell what a file is.
+_RTF_MAGIC = b"{\\rtf"
+_HEAD_BYTES = 64
+
 _WORD_EXTENSIONS = [".docx", ".docm", ".dotx", ".dotm"]
 _POWERPOINT_EXTENSIONS = [".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm"]
 _EXCEL_EXTENSIONS = [".xlsx", ".xlsm", ".xltx", ".xltm"]
+_RICH_TEXT_EXTENSIONS = [".rtf"]
 #: Legacy binary formats (OLE2 compound files). Registered so that a file
 #: under one of these names is identified: a real legacy file is refused
 #: with the reason, and a modern package under a legacy name is read.
@@ -1089,7 +1094,7 @@ def _odf_rows(
 @dataclass
 class OfficeReader(DocumentReader):
     r"""
-    Read office documents: Office Open XML and OpenDocument.
+    Read office documents: Office Open XML, OpenDocument and Rich Text Format.
 
     Word documents (``.docx``, ``.docm``, ``.dotx``, ``.dotm``) give their
     body in document order, a chunk per run of paragraphs between tables and
@@ -1104,20 +1109,21 @@ class OfficeReader(DocumentReader):
     ``.ots``) as sheets of rows; presentations and drawings (``.odp``,
     ``.otp``, ``.odg``, ``.otg``) as a chunk per page, then its notes; a
     formula (``.odf``) as its annotation text; and the flat single-XML
-    forms (``.fodt``, ``.fods``, ``.fodp``, ``.fodg``).
+    forms (``.fodt``, ``.fods``, ``.fodp``, ``.fodg``). Rich Text Format
+    files (``.rtf``) read as Word documents do.
 
     Parameters
     ----------
     input_path : pathlib.Path
         Path to the file.
     notes : bool, optional
-        Read speaker notes (PowerPoint) and footnotes and endnotes (Word).
-        Default: ``True``.
+        Read speaker notes (PowerPoint) and footnotes and endnotes (Word,
+        Rich Text Format). Default: ``True``.
     hidden : bool, optional
-        Read slides and sheets marked hidden, and Word text formatted as
-        hidden (``w:vanish``). Their chunks carry ``hidden=True`` (slides,
-        sheets) or ``has_hidden_text=True`` (Word). ``False`` leaves all of
-        them out. Default: ``True``.
+        Read slides and sheets marked hidden, and text formatted as hidden
+        in Word and Rich Text Format (``w:vanish``, ``\v``). Their chunks
+        carry ``hidden=True`` (slides, sheets) or ``has_hidden_text=True``
+        (text). ``False`` leaves all of them out. Default: ``True``.
     rows_per_chunk : int, optional
         Most spreadsheet rows in one chunk; a longer sheet gives several
         chunks. Default: ``500``.
@@ -1162,14 +1168,15 @@ class OfficeReader(DocumentReader):
     Attributes
     ----------
     file_types : list of str
-        The Office Open XML and OpenDocument extensions above.
+        The extensions above.
 
     Raises
     ------
     ValueError
         If a limit is not a positive int; at read time, if the file is too
-        large, is not a package or a flat OpenDocument file (a legacy
-        ``.doc``/``.ppt`` or an encrypted file is named as such), has no
+        large, is not a package, a flat OpenDocument file or an RTF document
+        (a legacy ``.doc``/``.ppt`` or an encrypted file is named as such),
+        is an RTF document of which not every group is closed, has no
         main part the reader knows, is damaged so that its list of parts is
         not complete, holds a part twice, over a limit or not
         well-formed XML, or has a spreadsheet cell past a sheet's size
@@ -1227,8 +1234,8 @@ class OfficeReader(DocumentReader):
     conformance classes of Office Open XML read alike. The legacy names
     (``.doc``, ``.dot``, ``.wbk``, ``.xls``, ``.xlt``, ``.ppt``, ``.pot``,
     ``.pps``) are registered too: a legacy binary file under them is
-    refused with the reason, and a modern package saved under such a name
-    is read. Add-ins, macro sheets and workspaces (``.wll``, ``.wwl``,
+    refused with the reason, and a modern package or an RTF document under
+    such a name is read. Add-ins, macro sheets and workspaces (``.wll``, ``.wwl``,
     ``.xll``, ``.xla``, ``.xlam``, ``.xlm``, ``.xlw``, ``.ppa``,
     ``.ppam`` and the Mac variants) are code or settings, not documents,
     and are refused by name.
@@ -1254,7 +1261,25 @@ class OfficeReader(DocumentReader):
     a style), so their chunks carry no ``hidden`` key. A package whose
     manifest lists encrypted parts is refused.
 
-    **Not read (yet):** headers and footers, comments, charts, SmartArt,
+    **Rich Text Format specifics.** Each program writes RTF in its own way;
+    files of Word, LibreOffice and pandoc were compared with the same
+    documents as ``.docx``.
+
+    * Bytes are decoded by the code page of their font, else by that of the
+      document, and ``\u`` characters are taken as they are. A letter in the
+      fonts Symbol or Wingdings gives the sign that a person sees: else a dose
+      of 10 μg, written with the letter ``m``, would read as 10 mg.
+    * The numbers and bullets of a list are read as the file shows them. A
+      text box comes after the paragraph that holds it, and a table in a cell
+      is text of the cell.
+    * A heading is known by the outline level of its paragraph or its style.
+    * Text that a tracked change removed is left out. Of an embedded object
+      only what it shows is read; its data is passed over.
+    * A file that is cut off is refused before anything of it is given. What
+      follows the end of the document is not read, and a warning says so.
+    * The file is read in blocks, so pictures in it take no memory.
+
+    **Not read (yet):** headers and footers, comments, formulas, charts, SmartArt,
     embedded images (no OCR), slide masters and layouts; number formats in
     Excel (dates read as numbers); chartsheets; legacy binary files
     (``.doc``, ``.xls``, ``.ppt``).
@@ -1269,6 +1294,7 @@ class OfficeReader(DocumentReader):
 
     file_types: ClassVar[list[str] | None] = (
         _WORD_EXTENSIONS
+        + _RICH_TEXT_EXTENSIONS
         + _POWERPOINT_EXTENSIONS
         + _EXCEL_EXTENSIONS
         + _OPENDOCUMENT_EXTENSIONS
@@ -1408,8 +1434,8 @@ class OfficeReader(DocumentReader):
                 f" exceeds max_file_bytes={self.max_file_bytes:,}."
             )
         with open(self.input_path, "rb") as fh:  # noqa: PTH123
-            head = fh.read(len(_OLE2_MAGIC))
-        if head == _OLE2_MAGIC:
+            head = fh.read(_HEAD_BYTES)
+        if head.startswith(_OLE2_MAGIC):
             raise ValueError(
                 f"OfficeReader: {self.file_name} is an OLE2 compound file, not"
                 " an Office Open XML or OpenDocument package: a legacy binary"
@@ -1417,8 +1443,13 @@ class OfficeReader(DocumentReader):
                 " password. Save it as .docx/.xlsx/.pptx or .odt/.ods/.odp"
                 " without a password."
             )
-        if head.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<"):
-            chunks: Iterator[dict[str, Any]] = self._flat_opendocument(size)
+        begin = head.lstrip(b"\xef\xbb\xbf \t\r\n")
+        if begin.startswith((b"<", _RTF_MAGIC)):
+            chunks: Iterator[dict[str, Any]] = (
+                self._flat_opendocument(size)
+                if begin.startswith(b"<")
+                else self._rich_text(len(head) - len(begin))
+            )
             for chunk in chunks:
                 chunk["raw_text"] = chunk["text"]
                 yield chunk
@@ -1427,8 +1458,8 @@ class OfficeReader(DocumentReader):
             zf = zipfile.ZipFile(self.input_path)
         except zipfile.BadZipFile as exc:
             raise ValueError(
-                f"OfficeReader: {self.file_name} is not an office document"
-                f" package (not a ZIP file: {exc})."
+                f"OfficeReader: {self.file_name} is not an office document: neither"
+                f" a package (not a ZIP file: {exc}) nor an RTF document."
             ) from exc
         with zf:
             zip_members(zf, self.input_path, "OfficeReader")
@@ -1503,6 +1534,33 @@ class OfficeReader(DocumentReader):
         has_macros = scripts is not None and len(scripts) > 0
         for chunk in self._opendocument(root, "flat"):
             chunk["has_macros"] = has_macros
+            yield chunk
+
+    def _rich_text(self, start: int) -> Iterator[dict[str, Any]]:
+        """Read an RTF file whose document begins at *start*."""
+        from ._rtf import RichText  # noqa: PLC0415
+
+        with open(self.input_path, "rb") as stream:  # noqa: PTH123
+            stream.seek(start)
+            document = RichText(
+                stream,
+                self.file_name,
+                keep_hidden=self.hidden,
+                keep_notes=self.notes,
+            )
+            document.check()
+            for chunk in self._sections(document.blocks(), "rtf"):
+                chunk["has_macros"] = False
+                yield chunk
+        for note in document.notes:
+            chunk = {
+                "text": note.strip(),
+                "section_type": SectionType.FOOTNOTE.value,
+                "part": "rtf",
+                "has_macros": False,
+            }
+            if note.hidden:
+                chunk["has_hidden_text"] = True
             yield chunk
 
     def _opendocument(

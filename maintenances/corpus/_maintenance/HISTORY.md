@@ -1,5 +1,19 @@
 # Corpus maintenance history
 
+## 2026-12-28 - Rich Text Format files, PR 1571
+
+- `OfficeReader` reads `.rtf` (`_readers/_rtf.py`), by its first bytes, so under `.doc` too. `RichText` reads the file in blocks and gives the paragraphs, headings and tables from which `_sections` makes the pieces of a Word file, so both formats read one way. Nothing calls itself, and the settings of a group are a tuple. A paragraph stays bytes with their font until it ends, because a character of two bytes can be written as two words, or as a word and a letter.
+- Decided: a file of which not every group is closed is refused (LibreOffice and pandoc refuse it too). `check` finds nearly all of them by their last bytes, before anything is given.
+- Decided: the meaning of a letter comes from its font. The fonts Symbol and Wingdings have a table (`_symbol_fonts.py`); a sign without one keeps its private code U+F020 to U+F0FF. Medical texts write 10 μg with the letter `m`, and a reader that takes the letter gives 10 mg.
+- Decided: any control word counts as one stand-in for a `\u` character, as the specification says, but a word that is no character keeps its meaning. LibreOffice loses the letter after a `\par` here.
+- Compared: 26 Word files and 132 texts of this repository as `.docx` and as the RTF that LibreOffice made of them give the same text, tables and headings; only the numbers of lists are new, which `.docx` does not hold as text. The 132 texts as pandoc writes RTF: the same, but for its own signs for a line and a picture. `reader_benchmark.py` has LibreOffice as the standard for `.rtf` now: 42 of 48 files score 1.0, and the other six hold notes or text boxes, which that export leaves out.
+- 11,000 files with random damage gave text or a clear refusal, the same in large and in small blocks.
+- Speed: 9 MB per second of Word's own words, 390 of picture data. Memory grows with the longest paragraph or table, not with the pictures.
+- Evidence: 203 new tests, three hostile samples; mutation spec `corpus_rtf_reader.json` 130/130; Python 3.9 and 3.13.
+- Known limits: headers and footers, comments, formulas, pictures and the title and author of the document are not read, as in a Word file.
+- Other office files: 265 give the same pieces as on main.
+- Found, not changed, in the reader of Word files: a sign put in as `w:sym` is lost, so 10 μg reads as 10 g, and the letter of a run in the font Symbol is read, so it reads as 10 mg. The tab stops of a paragraph read as tabs, the lines of a text box are glued together, and formulas are lost.
+
 ## 2026-12-28 - retrievers honour the security filter, PR 1574
 
 - `LexicalRetriever` and `DenseRetriever` called `_search_keyword` and `_search_semantic` without `allowed`, and `None` meant every row. `None` means the rows of the security filter now, in `_search_strict` too, so a direct caller cannot forget it. The statistics of BM25 follow the same rows.
