@@ -1,3 +1,6 @@
+# Authors: The scikit-plots developers
+# SPDX-License-Identifier: BSD-3-Clause
+
 """The retriever legs honour the index's security filter."""
 
 from __future__ import annotations
@@ -51,6 +54,20 @@ def _legs(index):
 def test_legs_return_only_the_scope(allow, expected):
     for leg in _legs(_index(allow)):
         assert {hit.doc.doc_id for hit in leg} == expected
+
+
+@pytest.mark.parametrize("allow", ["public", "nothing", None])
+def test_legs_return_what_search_returns(allow):
+    index = _index(allow)
+    semantic = RetrievalConfig(top_k=5, match_mode="semantic")
+    searched = (
+        index.search("quantum", config=KEYWORD),
+        index.search("quantum", config=semantic, query_embedding=[1.0, 0.0]),
+    )
+    for leg, found in zip(_legs(index), searched):
+        assert [(h.doc.doc_id, h.score) for h in leg] == [
+            (h.doc.doc_id, h.score) for h in found
+        ]
 
 
 def test_hidden_documents_do_not_change_bm25_scores():

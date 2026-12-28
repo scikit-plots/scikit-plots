@@ -1201,7 +1201,10 @@ class RetrievalIndex:
         *,
         allowed: frozenset[int] | None = None,
     ) -> list[RetrievalHit]:
-        """Exact substring search over the ``allowed`` rows (all when ``None``)."""
+        """Exact substring search over the ``allowed`` rows.
+
+        ``None`` means the rows that the security filter admits.
+        """
         if allowed is None:
             allowed = self._scope_rows()
         results: list[RetrievalHit] = []
@@ -1243,10 +1246,11 @@ class RetrievalIndex:
         allowed: frozenset[int] | None = None,
         scope: frozenset[int] | None = None,
     ) -> list[RetrievalHit]:
-        """BM25-based keyword search over the ``allowed`` rows (all when ``None``).
+        """BM25-based keyword search over the ``allowed`` rows.
 
-        ``scope`` is the collection the BM25 statistics are computed over (the
-        security filter's rows), so nothing outside it changes a score.
+        ``scope`` is the collection the BM25 statistics are computed over, so
+        nothing outside it changes a score. For both, ``None`` means the rows
+        that the security filter admits.
         """
         if self._bm25 is None:
             return []
@@ -1369,6 +1373,7 @@ class RetrievalIndex:
         owned by the selected :class:`~._backends.VectorIndexBackend`, so this method
         only applies the semantic threshold and wraps hits in
         :class:`RetrievalHit`.  Scores are cosine similarity in ``[-1, 1]``.
+        ``allowed=None`` means the rows that the security filter admits.
         """
         if self._embeddings is None or self._backend is None:
             logger.warning(

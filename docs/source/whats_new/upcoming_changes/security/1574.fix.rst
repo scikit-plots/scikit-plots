@@ -1,0 +1,6 @@
+- ``scikitplot.corpus``: :class:`~scikitplot.corpus.LexicalRetriever` and
+  :class:`~scikitplot.corpus.DenseRetriever` apply the ``security_filter`` of
+  the index, as ``RetrievalIndex.search()`` does. Before, they returned
+  documents that the filter excludes, and such documents changed the scores of
+  the others. An index without a security filter gives the same results as
+  before.
