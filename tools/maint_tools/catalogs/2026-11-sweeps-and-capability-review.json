@@ -3089,40 +3089,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/api/critical-difference-diagram.md",
-   "title": "api: no critical-difference diagram for comparing many models over many datasets",
-   "kind": "other",
-   "area": "scikitplot/api",
-   "summary": "Comparing several models across datasets is usually shown with average ranks and a critical-difference diagram (Friedman test with a post-hoc test); there is no such plot.",
-   "why": "Benchmark tables of many models are hard to read and invite unsupported claims.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "`plot_critical_difference(scores, ...)` computing ranks, the Friedman test, a post-hoc test (Nemenyi or a Holm-corrected Wilcoxon) and drawing the diagram with cliques of non-significant differences.",
-   "affected": [
-    "`scikitplot/api`",
-    "`scikitplot/stats`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Ties in ranks",
-    "Two models only (test not applicable)",
-    "Missing results for a dataset"
-   ],
-   "direction": "Statistics in `stats`, drawing in `api`.",
-   "accept": [
-    "The diagram for a published example matches its ranks and cliques"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "absent",
-     "pattern": "nemenyi|critical_difference|friedman"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/api/metric-confidence-bands.md",
    "title": "api: metric plots show no confidence bands",
    "kind": "other",

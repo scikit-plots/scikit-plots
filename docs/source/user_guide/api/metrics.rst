@@ -234,3 +234,39 @@ most.
    skplt.metrics.plot_retrieval_difference(
        relevant, found, system="vectors", baseline="keywords", k=3
    )
+
+
+.. _comparison_metrics:
+
+Comparison of models
+----------------------------------------------------------------------
+
+This module contains functions that compare many models over many data sets.
+
+.. _plot_critical_difference:
+
+plot critical difference
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:py:func:`~scikitplot.api.metrics.plot_critical_difference`
+
+The mean rank of each model, best on the left. A bar joins models that are not
+shown to be different: a ring marks each model that belongs to the bar, and a gap
+one that does not. :ref:`stats-many-datasets` tells which test to take.
+
+.. plot::
+   :include-source:
+   :align: center
+   :context: close-figs
+   :alt: Mean ranks of six models over 20 data sets, with bars that join models
+      that are not shown to be different
+
+   import numpy as np
+   import scikitplot as skplt
+
+   rng = np.random.default_rng(0)
+   names = ["boosting", "forest", "network", "linear", "neighbours", "bayes"]
+   skill = np.array([0.90, 0.89, 0.885, 0.86, 0.85, 0.80])
+   difficulty = rng.normal(scale=0.05, size=(20, 1))
+   auc = skill + difficulty + rng.normal(scale=0.02, size=(20, 6))
+   skplt.metrics.plot_critical_difference(auc, names=names)
