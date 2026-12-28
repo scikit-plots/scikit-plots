@@ -10,8 +10,8 @@
 | Reading status on the page of a record | `_sphinx_ai_learn/a-record-page-does-not-see-another-tab.md`, `_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md` |
 | Collections: four cards, their counts and links | ok |
 | Collections in a browser that refuses to store, or runs no scripts | `_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md` |
-| Bookmarks: which records, in which order | repaired in #1556; the search is left in `_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md` |
-| A collection: which records | repaired in #1556; the search is left in `_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md` |
+| Bookmarks: which records, in which order | `_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md` |
+| A collection: which records | `_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md` |
 | Title of a card | ok |
 | Reading status on a card | `_sphinx_ai_learn/list-controls-lose-the-keyboard.md`, `_sphinx_ai_learn/messages-are-overwritten-by-the-count.md` |
 | Remove bookmark and Bookmark on a card | `_sphinx_ai_learn/list-controls-lose-the-keyboard.md`, `_sphinx_ai_learn/messages-are-overwritten-by-the-count.md` |
