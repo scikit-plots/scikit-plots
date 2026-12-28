@@ -123,6 +123,10 @@ whole. There is no warning for vectors that come from the disk cache, because
 the model is not loaded for them, or for the ``"openai"`` and ``"custom"``
 backends, whose limit is not known here.
 
+:class:`CrossEncoderReranker` logs the same warning for *pairs*: such a model
+reads the question and a text as one input, so a long question leaves less room
+for the text.
+
 ``ResourceWarning: unclosed database``
 --------------------------------------
 

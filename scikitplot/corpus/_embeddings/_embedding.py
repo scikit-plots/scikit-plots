@@ -443,6 +443,12 @@ class _UnreadTextNotice:
     ----------
     model_name : str
         The model, as the message names it.
+    owner : str, default="EmbeddingEngine"
+        The class that asks, as the message names it.
+    unit : str, default="texts"
+        What the message counts, in the plural.
+    each : str, default="engine"
+        What the message is said once for.
 
     Notes
     -----
@@ -461,13 +467,30 @@ class _UnreadTextNotice:
     270 MB.
     """
 
-    def __init__(self, model_name: str) -> None:
+    def __init__(
+        self,
+        model_name: str,
+        *,
+        owner: str = "EmbeddingEngine",
+        unit: str = "texts",
+        each: str = "engine",
+    ) -> None:
         self._model_name = model_name
+        self._owner = owner
+        self._unit = unit
+        self._each = each
         self._tokenizer: Any = None
         self._done = False
         self._lock = threading.Lock()
 
-    def check(self, model: Any, texts: list[str]) -> None:
+    def check(
+        self,
+        model: Any,
+        texts: list[str],
+        *,
+        query: str | None = None,
+        limit: int | None = None,
+    ) -> None:
         """Warn if ``model`` does not read all of ``texts`` to their end.
 
         Parameters
@@ -478,8 +501,15 @@ class _UnreadTextNotice:
             ``_NO_LIMIT_ABOVE``.
         texts : list of str
             The texts as they are sent to the model.
+        query : str or None, default=None
+            What the model reads in front of every text, as one input with
+            it; ``None`` when it reads each text alone.
+        limit : int or None, default=None
+            How many tokens the model reads; ``None`` takes its
+            ``max_seq_length``.
         """
-        limit = getattr(model, "max_seq_length", None)
+        if limit is None:
+            limit = getattr(model, "max_seq_length", None)
         if self._done or not isinstance(limit, int) or limit > _NO_LIMIT_ABOVE:
             return
         if not logger.isEnabledFor(logging.WARNING):
@@ -490,43 +520,51 @@ class _UnreadTextNotice:
             try:
                 if self._tokenizer is None:
                     self._tokenizer = copy.deepcopy(model.tokenizer)
-                sizes = self._count(texts)
+                sizes = self._count(texts, query)
             except Exception as exc:  # noqa: BLE001 - any tokenizer, any failure
                 # The vectors do not depend on the count, so they still come.
                 self._finish()
                 logger.info(
-                    "EmbeddingEngine: the tokens of model %r cannot be counted"
-                    " (%s: %s); texts that it reads only in part are not"
+                    "%s: the tokens of model %r cannot be counted"
+                    " (%s: %s); %s that it reads only in part are not"
                     " reported.",
+                    self._owner,
                     self._model_name,
                     type(exc).__name__,
                     exc,
+                    self._unit,
                 )
                 return
             unread = [size for size in sizes if size > limit]
             if unread:
                 self._finish()
                 logger.warning(
-                    "EmbeddingEngine: %d of %d texts are longer than the %d"
+                    "%s: %d of %d %s are longer than the %d"
                     " tokens that model %r reads (the longest has %d). The"
                     " model does not see the rest of them. Make the chunks"
                     " smaller, or use a model that reads more. This is said"
-                    " once for each engine and counts only the texts of this"
+                    " once for each %s and counts only the %s of this"
                     " call, so there can be more.",
+                    self._owner,
                     len(unread),
                     len(sizes),
+                    self._unit,
                     limit,
                     self._model_name,
                     max(unread),
+                    self._each,
+                    self._unit,
                 )
 
-    def _count(self, texts: list[str]) -> list[int]:
+    def _count(self, texts: list[str], query: str | None) -> list[int]:
         """Return the number of tokens of each text.
 
         Parameters
         ----------
         texts : list of str
             The texts to count.
+        query : str or None
+            Counted together with every text, unless it is ``None``.
 
         Returns
         -------
@@ -535,10 +573,11 @@ class _UnreadTextNotice:
         """
         sizes: list[int] = []
         for part in _slices(texts):
+            inputs = (part,) if query is None else ([query] * len(part), part)
             sizes.extend(
                 len(tokens)
                 for tokens in self._tokenizer(
-                    part, truncation=False, padding=False, verbose=False
+                    *inputs, truncation=False, padding=False, verbose=False
                 )["input_ids"]
             )
         return sizes

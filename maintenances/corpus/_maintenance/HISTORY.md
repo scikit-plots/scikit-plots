@@ -1,5 +1,15 @@
 # Corpus maintenance history
 
+## 2026-12-28 - a local reranker for the rerank stage, PR 1554
+
+- `CrossEncoderReranker` (`_rerankers.py`) fills `RetrievalExecutionPlan(rerank=)`: a named sentence-transformers cross-encoder, or an object with `predict(pairs)`. No model is a default, and the library is loaded at the first call. The plan is not changed: it already keeps the order for a failure, a NaN and equal numbers.
+- Decided: a failure is `failed`, as for every reranker, not `skipped`; the text is `doc.text`, not `normalized_text`; each text is scored once, the longest first, so equal texts get equal numbers and a batch holds texts of like length; `max_seconds` is looked at before each batch and does not count the loading, else the first question would always fail.
+- The model and its revision stand in `StageOutcome.component`: the plan reads `__name__` of a component, and here it is the `repr`.
+- `_UnreadTextNotice` (PR 1514) now counts pairs too. The message of `EmbeddingEngine` is the same, letter by letter. The limit is `max_seq_length`, before sentence-transformers 5.4 `max_length`, and before 4.0 that of the tokenizer.
+- Evidence: 66 new tests; with small models of random weights and sentence-transformers 2.7.0, 5.0.0 and 6.3.0, the numbers are those of the library's own call, and the count of cut pairs is exact (178 of 320); mutation spec `corpus_cross_encoder_reranking.json` 47/47.
+- Not measured: a trained model, because huggingface.co was closed. `plot_corpus_reranker_script.py` measures one with `SCIKITPLOT_GALLERY_RERANKER=<name>`.
+- Known limit: an instruction that a model puts in front of every pair is not counted.
+
 ## 2026-12-27 - e-mail messages and mailboxes, PR 1527
 
 - `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.
