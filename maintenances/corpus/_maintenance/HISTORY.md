@@ -6,6 +6,16 @@
 - `SectionRetriever` walks down the sections by rule. A section counts as one text; its best piece as the measure found fewer of 20 trial questions. The outline holds only the rows that the security filter admits.
 - Measured with `tools/section_walk_benchmark.py` on 30 other questions, the same amount of text: about as good as the search by words for 1,000 characters, less good for 2,000 and 4,000. So it is an extra and never a default.
 
+## 2026-12-28 - a damaged tar or zip is refused, PR 1562
+
+- `tarfile` ends its list without an error where a tar stops at or in a header, or where a header cannot be read; `zipfile` never compares how many members it found with the number at the end of the file. `TarReader`, `ZipReader`, `ALTOReader`, `OfficeReader` and `extract_archive` took such a list as the whole one. Two helpers in `_archive_handler.py` now refuse it: `CompleteTarInfo` and `zip_members`.
+- Decided by the maintainer: a tar with whole members but no closing block of zeros is refused, because nothing shows that no member is missing. None of 566 real tar files (PyPI, npm, GitHub) lacked it.
+- Decided: `CompleteTarInfo` takes the reason from `TarInfo.fromtarfile`, the documented way in which `tarfile` reads a header, and not from the last block of a stream. So it works for every compression and for `tarfile.open` with a path, and reads no byte more.
+- Decided: nothing is imported from `scikitplot.lean`, which has checks of its own: for `scikit-plots-corpus` it is optional.
+- A list of members is compared modulo 65,536, and the number of a ZIP64 archive is read from its own record.
+- Evidence: 164 new tests; mutation spec `corpus_a_damaged_archive_loses_files_unnoticed.json`; 300 random cuts of a real plain tar, 15 read in part before and none after, in both ways into the corpus; 592 real archives and 142 real Office files are listed as before.
+- Found, not changed: one wrong bit in a `.tar.gz` can give a wrong text without an error, because nobody reads up to the checksum at its end (note `a-wrong-bit-in-a-tar-gz-goes-unnoticed`). A plain tar has no checksum of its content.
+
 ## 2026-12-27 - e-mail messages and mailboxes, PR 1527
 
 - `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.

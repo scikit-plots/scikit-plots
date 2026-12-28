@@ -8707,7 +8707,13 @@ def _canonicalize_contribution_payload(payload: dict[str, Any]) -> dict[str, Any
     records = clean.get("records")
     if isinstance(records, list):
         for rec in records:
-            if not isinstance(rec, dict) or rec.get("recordType") != "conversation":
+            if not isinstance(rec, dict):
+                continue
+            if rec.get("recordType") != "conversation":
+                # A page from before 2027 sends no such field, and its text
+                # keeps the digest that it has.
+                if "model" in rec:
+                    rec["model"] = _contribution_model_attribution(rec["model"])
                 continue
             messages = rec.get("messages")
             if not isinstance(messages, list):

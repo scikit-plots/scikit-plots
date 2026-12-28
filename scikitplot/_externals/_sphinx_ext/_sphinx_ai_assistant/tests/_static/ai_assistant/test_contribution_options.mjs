@@ -21,10 +21,11 @@ function fresh() {
 }
 const ctx = fresh();
 const model = { id: 'm', provider: 'p', model: 'MODEL' };
-const qa = (n) => ({ recordType: 'qa', query: 'Q', answer: 'A', ts: 777, ratingValue: 1, ratingLabel: 'yes', feedbackId: 'ID' + n, prevFeedbackIds: [], message: 'COMMENT' });
+const qa = (n) => ({ recordType: 'qa', query: 'Q', answer: 'A', model, ts: 777, ratingValue: 1, ratingLabel: 'yes', feedbackId: 'ID' + n, prevFeedbackIds: [], message: 'COMMENT' });
 const payloads = {
   qa: () => ({ page: 'PAGE', model, records: [qa(1)] }),
-  rated: () => ({ page: 'PAGE', model, records: [qa(1), qa(2)] }),
+  // Answers of several models: the envelope names none, each record its own.
+  rated: () => ({ page: 'PAGE', model: null, records: [qa(1), qa(2)] }),
   conversation: () => ({ page: 'PAGE', model: null, records: [{ recordType: 'conversation', ts: 777, message: 'NOTE', messages: [
     { role: 'user', content: 'Q', ts: 777 }, { role: 'assistant', content: 'A', ts: 777, model, feedback: { ratingValue: 1, note: 'COMMENT' } }] }] }),
 };

@@ -1,0 +1,4 @@
+- **Check review** no longer ends the right to take a rating back. A rating or a contribution that was merged or
+  declined can be withdrawn after you looked at it, also after a reload. Did you change it after its review had ended?
+  Then the new one gets a review of its own, and *Activity* in the feedback center can withdraw both. A button that can
+  only fail is not shown any more, and after a withdrawal the page says whether the text is out of the current data.
