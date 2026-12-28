@@ -194,7 +194,7 @@ class LexicalRetriever(Retriever):
         self._index = index
 
     def retrieve(self, query: str, config: Any, **kwargs: Any) -> LegResult:
-        """Run keyword retrieval against the index."""
+        """Run keyword retrieval against the index, within its security filter."""
         hits = self._index._search_keyword(query, config)
         return self._ok(hits, generation=self._index.index_generation)
 
@@ -210,7 +210,10 @@ class DenseRetriever(Retriever):
     def retrieve(
         self, query: str, config: Any, *, query_embedding: Any = None, **kwargs: Any
     ) -> LegResult:
-        """Run dense retrieval, reporting why it could not run when it cannot."""
+        """Run dense retrieval within the index's security filter.
+
+        A leg that cannot run says why.
+        """
         reason = self._index._dense_unavailable_reason(query_embedding)
         if reason is not None:
             return self._failed(reason, generation=self._index.index_generation)
