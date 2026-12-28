@@ -81,3 +81,5 @@ for every second number that is not 2.0.
 - 4,000 against 4,000 points take 0.08 seconds, 10,000 against 10,000 take 0.35
   and less than 1 MB. A table of 140 rows with 100 points takes 9 seconds: many
   short diagonals. That, and lower bounds, stay in the ledger note.
+- A check by another chat found that differences below about 1e-162 count as 0.
+  `numpy.linalg.norm` does the same; the docs and a test say it now.

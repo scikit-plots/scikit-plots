@@ -136,7 +136,9 @@ from runtime code.
 `dtw_distance`, `dtw_path` and `dtw_pairwise` come from one kernel (`_warp`) and
 are equal to the recursion in `tests/test__dtw.py`. A window that is too small,
 NaN, infinity, an empty row, an overflow and a table that is too large are
-errors. NumPy is imported at the first call, not by the import of the facade.
+errors. One thing stays silent, and the docs say so: a difference below about
+1e-162 counts as 0. NumPy is imported at the first call, not by the import of the
+facade.
 
 ## Known open work
 

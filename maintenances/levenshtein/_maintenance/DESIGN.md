@@ -121,6 +121,10 @@ the text functions: the elements, the options and the errors are other ones.
 - **Equal costs** go back in both rows first, then in `a`, then in `b`.
 - **Empty rows are an error**, also two of them: a missing curve is not equal to
   another missing curve.
+- **Too large is an error, too small is not.** The square of a difference below
+  about 1e-162 is 0 in `float64`, and nothing tells it from a true 0. An error
+  for it would also stop rows in which such a value does not matter. The docs
+  say it, as `numpy.linalg.norm` has the same limit.
 - **No scaling to mean 0 and spread 1**, only a page of the guide that says why
   one usually does it.
 - NumPy is imported inside the functions, so the import stays as fast as it was.

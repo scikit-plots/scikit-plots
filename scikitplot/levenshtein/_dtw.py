@@ -277,6 +277,9 @@ def dtw_distance(
       a third row, and different rows can have distance 0, such as ``[1, 2]``
       and ``[1, 1, 2]``. Do not use it with a search tree that needs a metric,
       such as a ball tree.
+    - Differences below about 1e-154 lose digits, and below about 1e-162 they
+      count as 0, because their squares are too small for ``float64``. Multiply
+      such rows by a common number first.
 
     **Developer note.** Time grows with the number of cells, memory only with
     the length of ``a``.

@@ -198,3 +198,7 @@ What is refused
 NaN, infinity, masked values and empty rows raise an error that names the row
 and the position. Fill or drop missing values first: how to fill them depends on
 what was measured, so nothing here guesses it.
+
+Values that are too large to be squared are an error too. Values that are too
+small are not: differences below about 1e-162 count as 0. Multiply such rows by
+a common number first.

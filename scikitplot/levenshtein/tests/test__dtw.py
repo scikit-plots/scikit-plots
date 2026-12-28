@@ -290,6 +290,14 @@ def test_a_sum_that_is_too_large_is_an_error_and_no_infinity() -> None:
     assert dtw_distance([1e150], [0.0]) == pytest.approx(1e150)
 
 
+def test_very_small_differences_count_as_zero_as_the_docs_say() -> None:
+    assert dtw_distance([1e-154], [3e-154]) == pytest.approx(2e-154, rel=1e-12, abs=0.0)
+    small = np.array([1e-170, 2e-170])
+    assert dtw_distance(small[:1], small[1:]) == 0.0
+    assert dtw_distance(small[:1] * 1e170, small[1:] * 1e170) == pytest.approx(1.0)
+    assert "1e-162" in dtw_distance.__doc__
+
+
 # -- the limit ---------------------------------------------------------------
 
 
