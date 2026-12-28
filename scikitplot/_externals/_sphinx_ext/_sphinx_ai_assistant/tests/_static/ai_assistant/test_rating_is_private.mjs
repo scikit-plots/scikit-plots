@@ -23,7 +23,7 @@ const context = vm.createContext({
   _newOperationEnvelope: () => ({ then(f) { f(null); return { catch() {} }; } }), _operationHeaders: () => ({}),
   // The service answers when the test calls `answered`.
   _remotePost: (url, token, payload, how) => { asked.push(payload); methods.push(how.method || 'POST'); context.request = how; },
-  _saveFeedbackState: () => { context.saved += 1; }, saved: 0, _rememberActiveFeedbackReview: () => null, _forgetActiveFeedbackReview() {},
+  _saveFeedbackState: () => { context.saved += 1; }, saved: 0, _rememberActiveFeedbackReview: () => null, _forgetActiveFeedbackReview() {}, _readActiveFeedbackReviews: () => ({}), _writeActiveFeedbackReviews() {},
   _dispatchAssistantEvent() {}, CustomEvent: class {},
   _refreshFeedbackThanksIfVisible: () => { context.drawn += 1; }, showNotification() {}, showProblem: (text) => { context.problems.push(text); }, drawn: 0, problems: [], Set,
   _getConversationId: () => context.chat, chat: 'one',
@@ -32,7 +32,7 @@ const context = vm.createContext({
   answer: (value) => ({ action: 'continue', value }),
 });
 vm.runInContext("var _feedbackReviewEnabled = false, _feedbackReviewGrantedAt = null, _feedbackStore = { 0: { feedbackId: 'first', ratingValue: -1, ts: 5, message: '', sent: false } }, endpoint = 'https://proxy/review', active = null, _ratingsOnTheirWay = new Set();\n" +
-  ['_queueFeedbackReview', '_appendFeedbackSendOffer', '_feedbackReviewPayload', '_feedbackReviewPayloadIssue', '_feedbackReviewFingerprint', '_feedbackReviewRequest', '_sendFeedbackReview', '_inAWhile', '_refusalText'].map(take).join('\n'), context);
+  ['_queueFeedbackReview', '_appendFeedbackSendOffer', '_feedbackReviewPayload', '_feedbackReviewPayloadIssue', '_feedbackReviewFingerprint', '_feedbackReviewRequest', '_sendFeedbackReview', '_noteFeedbackReviewEnded', '_reviewEnd', '_inAWhile', '_refusalText'].map(take).join('\n'), context);
 const offer = (cfg = {}) => { const box = new Node('div'); context._appendFeedbackSendOffer(box, 0, '', '', cfg); return box.kids[0]; };
 const detail = { answerIndex: 0, feedbackId: 'first', ratingValue: -1, ts: 5, message: '', sent: false };
 const said = () => (offer() ? offer().kids.map((kid) => kid.textContent).join('|') : 'nothing');

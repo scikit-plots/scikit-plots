@@ -90,6 +90,7 @@ def _legacy_v3_payload() -> dict:
 def _reset_state() -> None:
     proxy_app._contrib_quarantine.clear()
     proxy_app._contrib_rl.clear()
+    proxy_app._contrib_update_rl.clear()
 
 
 def test_schema_v5_conversation_is_one_ordered_record_with_per_message_evidence():
@@ -337,3 +338,98 @@ def test_conversation_withdrawal_tombstone_uses_same_receipt_scoped_dedup_key():
     assert row["trainingStatus"] == "withdrawn"
     assert row["answerIndex"] is None
     assert row["messages"] is None
+
+
+WRITER = {"id": "writer", "provider": "demo", "model": "demo/writer"}
+SHORT = {"id": "short", "provider": "demo", "model": "demo/short"}
+PRIVATE = {"label": "private", "endpoint": "https://user:pass@internal.example/?token=SECRET"}
+
+
+def _answers(*models: dict, envelope: object = None) -> dict:
+    """One Q&A record for each of *models*, which holds its field ``model`` or nothing."""
+    return {
+        "schemaVersion": 4,
+        "consentFlag": True,
+        "consentVersion": "2.0.0",
+        "page": "https://example.test/docs",
+        "model": envelope,
+        "records": [
+            {"recordType": "qa", "answerIndex": i, "query": f"q{i}", "answer": f"a{i}", **fields}
+            for i, fields in enumerate(models)
+        ],
+    }
+
+
+def _stored(payload: dict) -> list[tuple]:
+    """Send *payload*, and send it again as a change: the names that the dataset gets."""
+    seen = []
+    _reset_state()
+    with TestClient(proxy_app.app) as client:
+        created = client.post("/v1/contribute", json=payload)
+        assert created.status_code == 200, created.text
+        receipt = created.json()
+        entry = proxy_app._contrib_quarantine[receipt["receiptId"]]
+        seen.append(entry["records"])
+        changed = {**payload, "page": "https://example.test/other"}
+        updated = client.put(
+            f"/v1/contribute/{receipt['receiptId']}",
+            json=changed,
+            headers={"X-Contribution-Delete-Token": receipt["deleteToken"]},
+        )
+        assert updated.status_code == 200, updated.text
+        seen.append(proxy_app._contrib_quarantine[receipt["receiptId"]]["records"])
+    _reset_state()
+    rows = [[(r["model"], r["modelEvidence"]) for r in records] for records in seen]
+    assert rows[0] == rows[1]
+    return [(m and m["model"], evidence) for m, evidence in rows[0]]
+
+
+PER_RECORD = "client_reported_per_record"
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        # A page of today. The envelope has a name only when it holds for all.
+        (_answers({"model": WRITER}, {"model": SHORT}), [("demo/writer", PER_RECORD), ("demo/short", PER_RECORD)]),
+        (_answers({"model": WRITER}, {"model": WRITER}, envelope=WRITER), [("demo/writer", PER_RECORD)] * 2),
+        # The record comes first, also when it says that nobody knows.
+        (_answers({"model": WRITER}, envelope=SHORT), [("demo/writer", PER_RECORD)]),
+        (_answers({"model": None}, envelope=SHORT), [(None, None)]),
+        # A page from before 2027: one name for all, and the row says so.
+        (_answers({}, {}, envelope=SHORT), [("demo/short", "client_reported")] * 2),
+        (_answers({}), [(None, None)]),
+        # What is no name is not stored and does not stop the contribution.
+        (_answers({"model": {**WRITER, "model": "x" * 513}}, envelope=SHORT), [(None, None)]),
+        (_answers({"model": {**WRITER, "provider": "x" * 129}}, envelope=SHORT), [(None, None)]),
+        (_answers({"model": {**WRITER, "model": ["demo/writer"]}}, envelope=SHORT), [(None, None)]),
+        (_answers({"model": {**WRITER, "model": "demo/\nwriter"}}, envelope=SHORT), [(None, None)]),
+        (_answers({"model": "demo/writer"}, envelope=SHORT), [(None, None)]),
+        (_answers({"model": 7}, envelope=SHORT), [(None, None)]),
+    ],
+)
+def test_a_record_names_the_model_of_its_own_answer(payload, expected):
+    assert _stored(payload) == expected
+
+
+def test_the_model_of_a_record_is_cleaned_as_the_one_of_a_message():
+    payload = _answers({"model": {**WRITER, **PRIVATE}}, {}, envelope={**SHORT, **PRIVATE})
+    clean = proxy_app._canonicalize_contribution_payload(payload)
+    assert clean["records"][0]["model"] == WRITER
+    assert clean["model"] == SHORT
+    # The text of an older page stays as it is: the same request again is the same.
+    assert clean["records"][1] == payload["records"][1]
+    row = schema.normalize_contribution_record(payload["records"][0], envelope=payload, server_ts_ms=1)
+    assert row["model"]["model"] == "demo/writer"
+    assert "SECRET" not in str(clean) + str(row)
+    assert "private" not in str(clean) + str(row)
+
+
+def test_a_key_in_the_name_of_a_model_is_refused():
+    key = "hf_" + "a1B2c3D4e5" * 4
+    _reset_state()
+    with TestClient(proxy_app.app) as client:
+        refused = client.post("/v1/contribute", json=_answers({"model": {**WRITER, "model": key}}))
+    assert refused.status_code == 422
+    assert key not in refused.text
+    assert not proxy_app._contrib_quarantine

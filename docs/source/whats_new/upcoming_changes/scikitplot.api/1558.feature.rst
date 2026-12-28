@@ -1,0 +1,4 @@
+- :func:`~scikitplot.api.metrics.plot_roc` shows how sure a curve is. ``ci=0.95``
+  draws a pale band around each curve and adds the interval of its area to the
+  legend, such as ``0.84 (0.71 to 0.95)``. ``groups`` keeps rows that belong
+  together, such as the photos of a patient. Without ``ci`` the plot is as before.
