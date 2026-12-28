@@ -24,6 +24,7 @@ __all__ = [
     "plot_calibration",
     "plot_classifier_eval",
     "plot_confusion_matrix",
+    "plot_critical_difference",
     "plot_elbow",
     "plot_feature_importances",
     "plot_learning_curve",

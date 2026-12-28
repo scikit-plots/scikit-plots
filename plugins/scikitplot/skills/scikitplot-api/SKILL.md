@@ -1,6 +1,6 @@
 ---
 name: scikitplot-api
-description: "Use scikitplot.api (scikit-plots) in any Python project. Scikit-plots Functional API module. Use when code imports scikitplot.api or needs plot_calibration, plot_classifier_eval, plot_confusion_matrix, plot_elbow, plot_feature_importances, plot_learning_curve, plot_pca_2d_projection, plot_pca_component_variance."
+description: "Use scikitplot.api (scikit-plots) in any Python project. Scikit-plots Functional API module. Use when code imports scikitplot.api or needs plot_calibration, plot_classifier_eval, plot_confusion_matrix, plot_critical_difference, plot_elbow, plot_feature_importances, plot_learning_curve, plot_pca_2d_projection."
 license: BSD-3-Clause
 metadata:
   scikitplot-module: "scikitplot.api"
@@ -58,6 +58,7 @@ Declared in `scikitplot.api.__all__`, in that order.
 | `plot_calibration` | function | Plot calibration curves for a set of classifier probability estimates. |
 | `plot_classifier_eval` | function | Generates various evaluation plots for a classifier, including confusion matrix, precision-recall curve, and ROC curve. |
 | `plot_confusion_matrix` | function | Generates a confusion matrix plot from predictions and true labels. |
+| `plot_critical_difference` | function | Plot the mean ranks of models over many data sets, and which ones differ. |
 | `plot_elbow` | function | Plot the elbow curve for different values of K in KMeans clustering. |
 | `plot_feature_importances` | function | Generate a plot of a sklearn model's feature importances. |
 | `plot_learning_curve` | function | Generates a plot of the train and test learning curves for a classifier. |

@@ -1,0 +1,304 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/stats/tests/test___init__.py",
+  "scikitplot/stats/tests/test__many_datasets.py",
+  "scikitplot/api/metrics/tests/test__critical_difference.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "a missing score is kept",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "incomplete = absent.any(axis=1)",
+   "new": "incomplete = absent.all(axis=1)"
+  },
+  {
+   "label": "a missing score is dropped without being asked",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "if n_dropped and missing == \"raise\":",
+   "new": "if n_dropped and missing == \"never\":"
+  },
+  {
+   "label": "two models are accepted",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "if n_models < 3:",
+   "new": "if n_models < 2:"
+  },
+  {
+   "label": "an infinite score is accepted",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "if not np.isfinite(numbers).all():",
+   "new": "if np.isnan(numbers).any():"
+  },
+  {
+   "label": "text is read as numbers",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "if table.dtype.kind not in \"biuf\" and",
+   "new": "if table.dtype.kind not in \"biufUO\" and"
+  },
+  {
+   "label": "the Friedman statistic is not corrected for ties",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "variation = int((doubled**2).sum()) - centre * k * (k + 1)",
+   "new": "variation = n * k * (k * k - 1) // 3"
+  },
+  {
+   "label": "equal models are a difference",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "if variation else 0.0",
+   "new": "if variation else float(\"inf\")"
+  },
+  {
+   "label": "equal data sets count in the pair test",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "    unequal = first != second\n",
+   "new": "    unequal = np.ones(first.shape, dtype=bool)\n"
+  },
+  {
+   "label": "rounding splits equal differences",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "slack = 2 * np.finfo(np.float64).eps *",
+   "new": "slack = 0 * np.finfo(np.float64).eps *"
+  },
+  {
+   "label": "one large score blurs all differences",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "np.maximum(np.abs(first), np.abs(second))",
+   "new": "np.abs(first).max()"
+  },
+  {
+   "label": "few data sets take the normal distribution",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "if n <= _LARGEST_EXACT:",
+   "new": "if n <= 0:"
+  },
+  {
+   "label": "the pair test has one side",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "return min(1.0, 2 * float(counts[: smaller + 1].sum()) / 2.0**n)",
+   "new": "return min(1.0, float(counts[: smaller + 1].sum()) / 2.0**n)"
+  },
+  {
+   "label": "the smallest sum itself is left out",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "counts[: smaller + 1].sum()",
+   "new": "counts[:smaller].sum()"
+  },
+  {
+   "label": "the normal distribution is too wide",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "deviation = np.sqrt(float((doubled**2).sum()))",
+   "new": "deviation = np.sqrt(float((doubled**2).sum() + total))"
+  },
+  {
+   "label": "Holm's method is Bonferroni's",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "factors = np.arange(pvalues.size, 0, -1)",
+   "new": "factors = np.full(pvalues.size, pvalues.size)"
+  },
+  {
+   "label": "a corrected p-value can be below the one before",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "np.maximum.accumulate(factors * pvalues[order])",
+   "new": "factors * pvalues[order]"
+  },
+  {
+   "label": "nothing is corrected",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "        corrected = _holm(raw)\n",
+   "new": "        corrected = raw\n"
+  },
+  {
+   "label": "the Nemenyi p-value has the wrong scale",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "np.sqrt(12 * n / (k * (k + 1)))",
+   "new": "np.sqrt(6 * n / (k * (k + 1)))"
+  },
+  {
+   "label": "the critical difference has the wrong scale",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "np.sqrt(k * (k + 1) / (12 * n))",
+   "new": "np.sqrt(k * (k + 1) / (6 * n))"
+  },
+  {
+   "label": "too few data sets are accepted",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "    if smallest <= alpha:\n",
+   "new": "    if smallest <= 1:\n"
+  },
+  {
+   "label": "the number of pairs does not count for the needed data sets",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "pair = k * (k - 1) / 2 * 2.0 ** (1 - n)",
+   "new": "pair = 2.0 ** (1 - n)"
+  },
+  {
+   "label": "a pair differs although Friedman finds nothing",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "different = (pvalues <= alpha) & (pvalue <= alpha)",
+   "new": "different = pvalues <= alpha"
+  },
+  {
+   "label": "errors are ranked as scores",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "signed = -table if higher_is_better else table",
+   "new": "signed = -table"
+  },
+  {
+   "label": "scores are ranked as errors",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "signed = -table if higher_is_better else table",
+   "new": "signed = table"
+  },
+  {
+   "label": "a group inside of a larger one is listed",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "        if not candidates and not done:\n",
+   "new": "        if not candidates:\n"
+  },
+  {
+   "label": "a model alone is a group",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "            if len(group) > 1:\n",
+   "new": "            if group:\n"
+  },
+  {
+   "label": "the groups name places and not models",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "tuple(int(order[i]) for i in group)",
+   "new": "tuple(int(i) for i in group)"
+  },
+  {
+   "label": "the left out data sets are not counted",
+   "file": "scikitplot/stats/_many_datasets.py",
+   "old": "        n_dropped=n_dropped,\n",
+   "new": "        n_dropped=0,\n"
+  },
+  {
+   "label": "the names of the columns are ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "names = getattr(scores, \"columns\", None)",
+   "new": "names = None"
+  },
+  {
+   "label": "a wrong number of names is accepted",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "if len(names) != n_models:",
+   "new": "if len(names) > n_models:"
+  },
+  {
+   "label": "close lines are not moved apart",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "places = _apart(ranks, gap, 1, n_models)",
+   "new": "places = np.asarray(ranks)"
+  },
+  {
+   "label": "a line leaves the axis",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "return np.clip(moved, low, high - steps[-1]) + steps",
+   "new": "return moved + steps"
+  },
+  {
+   "label": "the bar has no gap for a model that is different",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "        if index not in group:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "bars lie on each other",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "        row = free[0] if free else len(ends)\n",
+   "new": "        row = 0\n"
+  },
+  {
+   "label": "bars touch in one row",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "if end + gap <= start]",
+   "new": "if end <= start]"
+  },
+  {
+   "label": "nothing says that no difference was found",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "friedman += \", no difference found\"",
+   "new": "friedman += \"\""
+  },
+  {
+   "label": "nothing says that no pair was found",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "elif not result.different.any():",
+   "new": "elif False:"
+  },
+  {
+   "label": "the left out data sets are not named",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "    if result.n_dropped:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "alpha of the plot is ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "        alpha=alpha,\n",
+   "new": "        alpha=0.05,\n"
+  },
+  {
+   "label": "the test of the plot is ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "        posthoc=posthoc,\n",
+   "new": "        posthoc=\"wilcoxon\",\n"
+  },
+  {
+   "label": "the direction of the plot is ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "        higher_is_better=higher_is_better,\n",
+   "new": "        higher_is_better=True,\n"
+  },
+  {
+   "label": "the width of the names is ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "left = max(widths[:n_left]) + _STUB * size",
+   "new": "left = _STUB * size"
+  },
+  {
+   "label": "the figure does not grow with the names",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "room = max(left + axis + right, *lines)",
+   "new": "room = axis"
+  },
+  {
+   "label": "the size of the caller is ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "for option in (\"ax\", \"fig\", \"figsize\"))",
+   "new": "for option in (\"ax\", \"fig\"))"
+  },
+  {
+   "label": "a misspelled option is not told",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "    _shared.check_options(kwargs)\n",
+   "new": ""
+  },
+  {
+   "label": "a figure stays when the names are wrong",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "    _shared.check_options(kwargs)\n",
+   "new": "    _shared.check_options(kwargs)\n    mpl.pyplot.figure()\n"
+  },
+  {
+   "label": "the scale of the critical difference is wrong",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "end = 1 + result.critical_difference",
+   "new": "end = result.critical_difference"
+  },
+  {
+   "label": "the colour is ignored",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "        color=color,\n        linewidth=4,\n",
+   "new": "        color=\"C0\",\n        linewidth=4,\n"
+  }
+ ]
+}
