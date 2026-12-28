@@ -73,8 +73,7 @@ def _view(result) -> tuple:
 def _build(folder, store=None, *, factories=None, **settings):
     """Build *folder* with a new builder, as the next run of a program would."""
     config = BuilderConfig(reuse_dir=store, **settings)
-    with CorpusBuilder(config, factories=factories) as builder:
-        return builder.build(str(folder))
+    return CorpusBuilder(config, factories=factories).build(str(folder))
 
 
 def _same(folder, store, **settings) -> ReuseReport:
@@ -92,6 +91,28 @@ def _counts(report: ReuseReport) -> dict[str, int]:
 
 def _pieces(store: Path) -> list[Path]:
     return sorted((store / "pieces").rglob("*.json"))
+
+
+@pytest.fixture(autouse=True)
+def _close_builders(monkeypatch):
+    """Close each builder of a test, so that no temporary folder is left."""
+    builders = []
+    original = CorpusBuilder.__init__
+
+    def opened(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        builders.append(self)
+
+    monkeypatch.setattr(CorpusBuilder, "__init__", opened)
+    yield
+    for builder in builders:
+        builder.close()
+
+
+@pytest.fixture
+def quiet(monkeypatch) -> None:
+    """Keep hundreds of expected messages, or broken names, out of the output."""
+    monkeypatch.setattr(logging.root.manager, "disable", logging.CRITICAL)
 
 
 @pytest.fixture(autouse=True)
@@ -178,6 +199,7 @@ class TestEqualToAFullBuild:
         elif action == "tool":
             state["tools"]["lxml"] = str(state["n"])
 
+    @pytest.mark.usefixtures("quiet")
     def test_after_each_of_many_random_changes(self, tmp_path, monkeypatch) -> None:
         state: dict = {"n": 0, "tools": {}}
         monkeypatch.setattr(_reuse, "environment", lambda: dict(state["tools"]))
@@ -332,6 +354,8 @@ class TestWhatIsReadAgain:
         root = Path(_reuse.__file__).parent
         # Web only, or types only: no part of what a local file gives.
         other = {"requests", "youtube_transcript_api", "typing_extensions", "scikitplot"}
+        # A part of Python since 3.11; before that a reader takes tomli.
+        other.add("tomllib")
         # sys.stdlib_module_names is new in Python 3.10.
         known = getattr(sys, "stdlib_module_names", None)
         if known is None:
@@ -424,9 +448,8 @@ class TestPaths:
             _build(folder, " ")
 
     @pytest.mark.skipif(sys.platform != "linux", reason="names of bytes are for Linux")
-    def test_a_name_that_is_not_text(self, folder, store, monkeypatch) -> None:
-        # A message with that name would put broken bytes into the test output.
-        monkeypatch.setattr(logging.root.manager, "disable", logging.CRITICAL)
+    @pytest.mark.usefixtures("quiet")
+    def test_a_name_that_is_not_text(self, folder, store) -> None:
         name = os.fsdecode(b"caf\xe9.txt")
         try:
             (folder / name).write_text(_text(random.Random(4)), encoding="utf-8")
