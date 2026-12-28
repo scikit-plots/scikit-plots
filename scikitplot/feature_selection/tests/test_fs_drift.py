@@ -468,6 +468,8 @@ def test_a_reference_from_before_is_read_and_compared_as_before():
 
 @pytest.mark.parametrize("fmt", ["json", "yaml", "toml"])
 def test_a_frequent_value_survives_storage(fmt):
+    pytest.importorskip("yaml") if fmt == "yaml" else None
+    pytest.importorskip("tomli_w") if fmt == "toml" else None
     own = ReferenceProfile.fit(_claims(0.92))
     assert ReferenceProfile.loads(own.dumps(fmt), fmt) == own
 
