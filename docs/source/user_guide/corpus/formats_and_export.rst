@@ -138,6 +138,50 @@ written that way and lose most of their text, so look at it after a read;
 refused. Pictures are not read, so a book of pictures gives no records and a
 warning.
 
+Tables in PDF files
+-------------------
+
+A PDF file holds no tables, only letters and lines at positions.
+:class:`PDFReader` reads a page in the order of its layout, so the cells of a
+table come out as loose lines. With ``tables="lines"`` a table with drawn lines
+is a record of its own: a line for each row, tabs between the cells, and the
+header on it.
+
+.. code-block:: python
+
+    from pathlib import Path
+    from scikitplot.corpus import BuilderConfig, DocumentReader
+
+    reader = DocumentReader.create(Path("report.pdf"), tables="lines")
+    for doc in reader.get_documents():
+        if "table_index" in doc.metadata:
+            rows = [line.split("\t") for line in doc.text.split("\n")]
+            doc.page_number, doc.metadata["row_start"], doc.metadata["row_end"]
+
+    config = BuilderConfig(reader_kwargs={".pdf": {"tables": "auto"}})
+
+The table is taken out of the text of its page, so a search finds each number
+once. A table that goes on over the next page keeps its number
+(``table_index``) and its header there, a title or a second row of names
+included. ``bbox``, ``row_bounds`` and ``column_bounds`` say where it stands on
+the page.
+
+===========  ================================================================
+``tables``   What it does
+===========  ================================================================
+``"off"``    The default: a table is part of the text of its page.
+``"lines"``  Tables with drawn lines are records of their own. Without
+             ``pdfminer.six`` this is an error.
+``"auto"``   The same where ``pdfminer.six`` reads the page; else as
+             ``"off"``.
+===========  ================================================================
+
+Lines or shaded cells must part the columns in at least one row; lines between
+the rows and around the table may be missing. All other tables stay in the text
+of the page, and so do scanned ones and a grid that may be something else, such
+as a chart or a page of a form. Set the log level to ``DEBUG`` to see why a grid
+was not read.
+
 Rich Text Format
 ----------------
 
