@@ -847,3 +847,11 @@ the source that the stale tests had stopped reaching.
   sends (empty port, numeric last label) are refused; the `v1` feature table
   is pinned by a test. Dedicated feedback repositories are a route change,
   recorded in the note for its own pull request.
+
+## 2026-12-28 — a contributed answer names the model that wrote it (PR 1565)
+
+- Each Q&A record has a field `model` of its own, and the page sets the one of the
+  envelope only when it holds for all records. `modelEvidence` is
+  `client_reported_per_record` for it; `client_reported` stays for pages that do not send
+  the field. The page files an answer under the model that was asked, not under the one
+  that is chosen when it ends; an answer that two models wrote names none.

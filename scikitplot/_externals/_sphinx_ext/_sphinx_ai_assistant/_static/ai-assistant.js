@@ -9810,6 +9810,12 @@
         return _feedbackReviewModelAttribution(raw);
     }
 
+    /** Whether both are the same model, and one that is known. */
+    function _sameModel(a, b) {
+        var known = _contributionModelAttribution(a);
+        return !!known && JSON.stringify(known) === JSON.stringify(_contributionModelAttribution(b));
+    }
+
     function _contributionArtifactScopeSlug(scope) {
         if (scope === 'qa') return 'single-pair';
         if (scope === 'rated') return 'rated-answers';
@@ -10449,6 +10455,8 @@
             answerIndex: answerIndex,
             query: qa.query || '',
             answer: qa.answer || '',
+            // Of the answer, never the one that is chosen now. null: nobody knows.
+            model: _contributionModelAttribution(qa.model),
             feedbackId: fb ? (fb.feedbackId || null) : null,
             feedbackChainId: fb ? (fb.feedbackChainId || null) : null,
             prevFeedbackId: fb ? (fb.prevFeedbackId || null) : null,
@@ -10601,7 +10609,7 @@
         var given = messages.map(function (msg) { return msg.feedback || {}; }).concat(all);
         var timed = messages.concat(all);
         var also = [
-            [payload.model || messages.some(function (msg) { return msg.model; }), 'the name of the model'],
+            [timed.some(function (one) { return one.model; }), 'the name of the model'],
             [given.some(function (one) { return one.ratingValue != null; }), 'ratings'],
             [given.some(function (one) { return one.note || (one.recordType === 'qa' && one.message); }), 'the comments of ratings'],
             [all.some(function (rec) { return rec.recordType === 'conversation' && rec.message; }), 'your note'],
@@ -10635,6 +10643,7 @@
                 });
                 return;
             }
+            rec.model = opt.includeModel ? _contributionModelAttribution(rec.model) : null;
             if (!opt.includeRatings) {
                 rec.feedbackId = null;
                 rec.feedbackChainId = null;
@@ -10675,7 +10684,6 @@
 
     /** Build the exact schema-v4 payload previewed, privacy-reviewed, and submitted. */
     function _buildDatasetContributionPayload(scope, context, note, contentOptions) {
-        var cfg = _cfg();
         var normalizedScope = scope === 'qa' ? 'qa'
             : scope === 'rated' ? 'rated' : 'conversation';
         var records = [];
@@ -10696,9 +10704,9 @@
             consentFlag: true,
             consentVersion: _CONTRIBUTION_CONSENT_VERSION,
             page: _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
-            // Q&A records retain the existing envelope-level model contract.
-            // Conversation records carry model evidence per assistant message.
-            model: normalizedScope === 'conversation' ? null : _contributionModelAttribution(_buildModelInfo(cfg)),
+            // Each Q&A record names its own model, a conversation has one for each message.
+            // A service from before 2027 reads only this one, so it holds for all or is not there.
+            model: records.every(function (rec) { return _sameModel(rec.model, records[0].model); }) ? records[0].model : null,
             records: records,
         }, contentOptions);
     }
@@ -18097,15 +18105,15 @@
      * text : string
      *     Message body (plain markdown for assistant, plain text for user/error).
      * modelInfo : Object|null, optional
-     *     Active model descriptor from _getActiveModel().  Only meaningful for
-     *     assistant messages; ignored for user/error.
+     *     The model that wrote the answer, as _getActiveModel() gave it when the
+     *     question went out.  Only meaningful for assistant messages; ignored for
+     *     user/error.
      *
      * Notes
      * -----
-     * Developer: Pass modelInfo from _appendPanelMessage (non-streaming path) or
-     *   from _panelApiCallStreaming (streaming path) so every transcript entry
-     *   carries the model that generated it.  Callers that cannot resolve the model
-     *   (stub mode, error path) pass null or omit the argument.
+     * Developer: _appendPanelMessage passes the model of the turn, so every
+     *   transcript entry carries the model that generated it.  Callers that cannot
+     *   resolve the model (stub mode, error path) pass null or omit the argument.
      */
     function _recordMessage(role, text, modelInfo, displayText, turnMeta) {
         var cfg = _cfg();
@@ -18135,8 +18143,12 @@
         if (role === 'error' && turnMeta && turnMeta.failure) entry.failure = turnMeta.failure;
         var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
         if (continued && _transcript.indexOf(continued) >= 0) {
-            // The same answer, longer. It stays where and when it was.
-            Object.assign(continued, entry, { ts: continued.ts });
+            // The same answer, longer. It stays where and when it was. One that two
+            // models wrote is by neither of them, so it names none.
+            Object.assign(continued, entry, {
+                ts: continued.ts,
+                model: text === continued.text || _sameModel(continued.model, entry.model) ? continued.model : null
+            });
             _saveTranscript();
             return;
         }
@@ -29357,21 +29369,10 @@
     }
 
     /**
-     * Build the canonical 8-key model-attribution object stored in
-     * ``detail.model`` in explicit review/contribution envelopes and the contribute envelope's
-     * ``model`` (POST /v1/contribute).
+     * Build the canonical 8-key model-attribution object of the model that is
+     * chosen now. Who wrote an answer stands in the transcript, not here.
      *
-     * Single source of truth: previously, quick feedback, panel feedback (x2
-     * call sites), and the contribution envelope each built their OWN model
-     * object — with DIFFERENT shapes (3-key slim vs full cfg.panelApiModels
-     * entry vs nothing for quick).  That meant `feedback/*.jsonl` rows often
-     * had `model: {..., label: null, endpoint: null, info_url: null,
-     * description: null, default: null}` even though the SAME activeModel
-     * config had all of those fields populated (visible in `contributions/`
-     * rows for the identical conversation).  This function is now the ONLY
-     * place that builds a model object, called from all four sites, so every
-     * rated record — quick or panel, feedback or contribution — carries the
-     * SAME 8 keys with the SAME values.
+     * The only place that builds one, so all callers get the same 8 keys.
      *
      * Resolution order (mirrors the original per-call-site logic):
      *   1. cfg.panelApiModels (multi-model contract) via _getActiveModel —
@@ -35883,10 +35884,10 @@
                 query: isConversation ? '' : (rec.query || ''),
                 answer: isConversation ? '' : (rec.answer || ''),
                 messages: messages,
-                model: isConversation ? null : _storagePreviewModel(payload.model),
+                model: isConversation ? null : _storagePreviewModel(rec.model),
                 modelEvidence: isConversation
                     ? (messages && messages.some(function (m) { return m.role === 'assistant' && m.model; }) ? 'client_reported_per_message' : null)
-                    : (payload.model ? 'client_reported' : null),
+                    : (rec.model ? 'client_reported_per_record' : null),
                 page: payload.page || '',
                 consentVersion: payload.consentVersion || null,
                 trainingConsentVersion: null,
@@ -51802,12 +51803,10 @@
         if (keepAsk) keepAsk.remove();
         if (firstRealMessage) _ensureFirstMessagePrivacyBanner(body);
 
-        // Capture active model for assistant messages.
         // Each transcript entry carries the model that generated it — enables
         // per-model analytics in JSON exports and DataFrame groupby operations.
-        var modelInfo = (role === 'assistant')
-            ? _getActiveModel(_cfg())
-            : null;
+        // It is the one that was asked: the reader may have chosen another since.
+        var modelInfo = (role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.model) || null;
         var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
 
         _recordMessage(
@@ -52691,6 +52690,7 @@
             modelName = cfg.panelApiModel || 'claude-sonnet-4-20250514';
             provider  = 'anthropic';
         }
+        if (activity) activity.model = activeModel || _buildModelInfo(cfg);
 
         // ── 2. Guard: endpoint is required for real models ───────────────
         // Built-in stubs remain usable in a standalone/static deployment. If
@@ -53610,6 +53610,7 @@
     }
 
     async function _panelLocalStubReply(question, cfg, preparedPageContext, activeModel, activity, controller, requestToken) {
+        if (activity) activity.model = activeModel;
         var mode = _stubModeName(activeModel);
         var arg = _stubModeArg(activeModel);
         var delay = 120;
