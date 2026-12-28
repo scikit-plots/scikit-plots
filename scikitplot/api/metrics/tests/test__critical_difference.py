@@ -221,7 +221,7 @@ def test_the_plot_says_when_no_pair_was_found():
 
 
 @pytest.mark.parametrize("posthoc", ["wilcoxon", "nemenyi"])
-@pytest.mark.parametrize("n_models", [3, 8, 15, 30])
+@pytest.mark.parametrize("n_models", [3, 8, 15, 30, cd._MOST_MODELS])
 @pytest.mark.parametrize("length", [1, 45])
 def test_each_name_can_be_read(n_models, posthoc, length):
     names = [f"{index} {'model' * length}"[: max(length, 2)] for index in range(n_models)]
@@ -314,6 +314,18 @@ def test_bars_share_a_row_only_with_room_between():
 def test_a_mistake_makes_no_figure(scores, options, error, message):
     with pytest.raises(error, match=message):
         plot_critical_difference(scores, **options)
+    assert plt.get_fignums() == []
+
+
+def test_too_many_models_are_refused_before_anything_is_calculated(monkeypatch):
+    def never(*args, **kwargs):
+        raise AssertionError("the test was run")
+
+    monkeypatch.setattr(cd, "friedman_posthoc_test", never)
+    scores = table_of(cd._MOST_MODELS + 1)
+    for given in (scores, scores.tolist(), pd.DataFrame(scores)):
+        with pytest.raises(ValueError, match=r"^51 models .* at most 50\."):
+            plot_critical_difference(given)
     assert plt.get_fignums() == []
 
 

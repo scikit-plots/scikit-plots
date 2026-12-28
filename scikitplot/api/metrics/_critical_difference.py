@@ -47,6 +47,8 @@ _STUB = 1.5
 _GAP = 0.9
 #: The axis of a figure of our own, for a few models and for each of many.
 _SHORTEST_AXIS, _AXIS_PER_MODEL = 26, 2.4
+#: The figure grows with each model: 200 of them gave one of 70 x 578 inches.
+_MOST_MODELS = 50
 
 
 def _names_of(scores: Any, names: Sequence[Any] | None, n_models: int) -> list[str]:
@@ -267,7 +269,7 @@ def plot_critical_difference(
     Parameters
     ----------
     scores : array-like of shape (n_datasets, n_models)
-        One score for each data set (row) and model (column): at least three
+        One score for each data set (row) and model (column): from 3 to 50
         models. A :class:`pandas.DataFrame` also gives the names of the models.
 
     names : sequence, optional, default=None
@@ -322,8 +324,8 @@ def plot_critical_difference(
     Raises
     ------
     TypeError, ValueError
-        If an input is wrong, or if there are too few data sets for any pair to
-        be different. No figure is made then.
+        If an input is wrong, if there are too few data sets for any pair to be
+        different, or more models than one can read. No figure is made then.
 
     See Also
     --------
@@ -369,6 +371,14 @@ def plot_critical_difference(
     """
     _shared.check_options(kwargs)
     _shared.check_count(digits, "digits", least=0)
+    # Before the test: with hundreds of models that one takes long, too.
+    shape = np.shape(scores)
+    if len(shape) == 2 and shape[1] > _MOST_MODELS:  # noqa: PLR2004
+        raise ValueError(
+            f"{shape[1]} models (columns) are too many to be read in one diagram: it "
+            f"holds at most {_MOST_MODELS}. Draw fewer, or take the numbers from "
+            "scikitplot.stats.friedman_posthoc_test."
+        )
     result = friedman_posthoc_test(
         scores,
         posthoc=posthoc,

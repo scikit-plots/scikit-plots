@@ -299,6 +299,18 @@
    "file": "scikitplot/api/metrics/_critical_difference.py",
    "old": "        color=color,\n        linewidth=4,\n",
    "new": "        color=\"C0\",\n        linewidth=4,\n"
+  },
+  {
+   "label": "one model too many is drawn",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "shape[1] > _MOST_MODELS",
+   "new": "shape[1] > _MOST_MODELS + 1"
+  },
+  {
+   "label": "too many models are only noticed after the test",
+   "file": "scikitplot/api/metrics/_critical_difference.py",
+   "old": "    if len(shape) == 2 and shape[1] > _MOST_MODELS:  # noqa: PLR2004\n",
+   "new": "    friedman_posthoc_test(scores)\n    if len(shape) == 2 and shape[1] > _MOST_MODELS:  # noqa: PLR2004\n"
   }
  ]
 }

@@ -440,6 +440,10 @@ def friedman_posthoc_test(
     different". At the level 0.05, ``"wilcoxon"`` needs 7 data sets for 3 models, 8
     for 4, 9 for 5, 11 for 10 and 13 for 15.
 
+    There is no limit for the number of models, but with hundreds of them the
+    groups can become very many: 300 models on 40 data sets had half a million,
+    which took half a minute and 2 GB.
+
     With the ranks :math:`r_{ij}` of :math:`k` models on :math:`n` data sets and
     their sums :math:`R_j`, the statistic is
 

@@ -3,4 +3,4 @@
   model and joins those that are not shown to be different.
   :func:`~scikitplot.stats.friedman_posthoc_test` gives the numbers: Friedman's test,
   then each pair with Wilcoxon's signed-rank test and Holm's correction, or with
-  Nemenyi's test (``posthoc="nemenyi"``).
+  Nemenyi's test (``posthoc="nemenyi"``). The diagram holds up to 50 models.
