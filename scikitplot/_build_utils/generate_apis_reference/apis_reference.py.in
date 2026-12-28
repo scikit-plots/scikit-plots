@@ -3272,6 +3272,12 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 ],
             },
             {
+                "title": "Tools for an agent",
+                "autosummary": [
+                    "lean_toolset",
+                ],
+            },
+            {
                 "title": "Reading files one at a time",
                 "autosummary": [
                     "defined_commands",
