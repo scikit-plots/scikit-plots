@@ -33,6 +33,18 @@ The tool needs the record schema, the share-page sanitizer and the log
 redactor from `_space/_utils`. If one of them is missing it stops with an
 import error rather than writing unnormalized rows or logging credentials.
 
+## Which model wrote an answer
+
+The field `modelEvidence` says how far you can trust the name of the model in a
+contribution. `client_reported` on a question and its answer: do not trust it, it is the
+model that was chosen when the contribution was made, and another one may have written the
+answer. `client_reported_per_record`: the model that this answer was asked from, as the
+browser says it. No name: nobody knows it, or two models wrote the answer.
+
+In a whole conversation (`client_reported_per_message`) from a site that was built before
+2027 the name can be wrong too, where the reader changed the model while an answer was
+written or before **Continue**. Nothing in the data shows it.
+
 ## What ships where
 
 - The Space image copies `_dataset/` beside `app.py` and `_space/`; the

@@ -35,14 +35,14 @@
   {
    "label": "a press is not told to the rest of the page",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if (kept) tell(name); return kept;",
-   "new": "return kept;"
+   "old": "write(note.name,null); tell(name); } return kept;",
+   "new": "write(note.name,null); } return kept;"
   },
   {
    "label": "a refusal is told as a change",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if (kept) tell(name); return kept;",
-   "new": "tell(name); return kept;"
+   "old": "write(note.name,null); tell(name); } return kept;",
+   "new": "write(note.name,null); } tell(name); return kept;"
   },
   {
    "label": "null is stored as a word",
@@ -71,8 +71,8 @@
   {
    "label": "a press goes by the button and not by what is stored",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "String(!saved())",
-   "new": "String(bookmark.getAttribute('aria-pressed')==='true')"
+   "old": "{const on=!saved();",
+   "new": "{const on=bookmark.getAttribute('aria-pressed')==='true';"
   },
   {
    "label": "the lists do not follow",

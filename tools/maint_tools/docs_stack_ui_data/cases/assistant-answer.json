@@ -905,7 +905,7 @@
     "click | button: Feedback options",
     "click | button: Open feedback center…",
     "wait | 0.6",
-    "click | button: Edit detailed feedback",
+    "click | button: Edit rating or note",
     "wait | 0.6",
     "count | css: .ai-assistant-panel-feedback-text | 1",
     "holds | textbox: Feedback details | It misses the units."

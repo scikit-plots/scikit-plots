@@ -1,0 +1,169 @@
+{
+  "package": "levenshtein",
+  "with": [],
+  "test_paths": [
+    "tests/test__dtw.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "absolute differences in place of squares",
+      "file": "_dtw.py",
+      "old": "(gap * gap).sum(axis=0)",
+      "new": "abs(gap).sum(axis=0)"
+    },
+    {
+      "label": "only the first channel counts",
+      "file": "_dtw.py",
+      "old": "(gap * gap).sum(axis=0)",
+      "new": "(gap * gap)[0]"
+    },
+    {
+      "label": "no root at the end",
+      "file": "_dtw.py",
+      "old": "    return math.sqrt(squares)\n",
+      "new": "    return squares\n"
+    },
+    {
+      "label": "a step in both rows at once is not allowed",
+      "file": "_dtw.py",
+      "old": "best = np.minimum(np.minimum(both, only_a), only_b)",
+      "new": "best = np.minimum(only_a, only_b) if total > 2 else both"
+    },
+    {
+      "label": "a step in b alone is not allowed",
+      "file": "_dtw.py",
+      "old": "best = np.minimum(np.minimum(both, only_a), only_b)",
+      "new": "best = np.minimum(both, only_a)"
+    },
+    {
+      "label": "the window is one too wide",
+      "file": "_dtw.py",
+      "old": "        window = max(n, m)\n",
+      "new": "        window = max(n, m)\n    window += 1\n"
+    },
+    {
+      "label": "the window bounds only one side",
+      "file": "_dtw.py",
+      "old": "high = min(n, total - 1, (total + window) // 2)",
+      "new": "high = min(n, total - 1)"
+    },
+    {
+      "label": "a cell outside of the window keeps an old value",
+      "file": "_dtw.py",
+      "old": "            now[low - 1] = now[high + 1] = np.inf\n",
+      "new": ""
+    },
+    {
+      "label": "a comes last when costs are equal",
+      "file": "_dtw.py",
+      "old": "step = np.where(only_a == best, _ONLY_A, _ONLY_B)",
+      "new": "step = np.where(only_b == best, _ONLY_B, _ONLY_A)"
+    },
+    {
+      "label": "both together comes last when costs are equal",
+      "file": "_dtw.py",
+      "old": "step[both == best] = _BOTH",
+      "new": "step[(both == best) & (both < only_a) & (both < only_b)] = _BOTH"
+    },
+    {
+      "label": "the path comes out backwards",
+      "file": "_dtw.py",
+      "old": "np.array(path[::-1], dtype=np.intp)",
+      "new": "np.array(path, dtype=np.intp)"
+    },
+    {
+      "label": "an overflow gives infinity",
+      "file": "_dtw.py",
+      "old": "    if math.isinf(squares):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "NaN and infinity are let in",
+      "file": "_dtw.py",
+      "old": "    if not finite.all():\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "masked values are let in",
+      "file": "_dtw.py",
+      "old": "    if np.ma.is_masked(value):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "small number types wrap around",
+      "file": "_dtw.py",
+      "old": "        row = row.astype(np.float64)\n",
+      "new": "        row = row if row.dtype.kind in \"iu\" else row.astype(np.float64)\n"
+    },
+    {
+      "label": "complex numbers are let in",
+      "file": "_dtw.py",
+      "old": "not in \"biuf\"",
+      "new": "not in \"biufc\""
+    },
+    {
+      "label": "different channels are let in",
+      "file": "_dtw.py",
+      "old": "    if len(left) != len(right):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a window that is too small is let in",
+      "file": "_dtw.py",
+      "old": "window < difference",
+      "new": "window < 0"
+    },
+    {
+      "label": "True counts as a window of 1",
+      "file": "_dtw.py",
+      "old": "        if isinstance(value, bool):\n            raise TypeError\n",
+      "new": ""
+    },
+    {
+      "label": "the limit ignores the window",
+      "file": "_dtw.py",
+      "old": "    if window is None:\n        return n * m\n    #",
+      "new": "    return n * m\n    #"
+    },
+    {
+      "label": "the limit is one too strict",
+      "file": "_dtw.py",
+      "old": "cells > limit",
+      "new": "cells >= limit"
+    },
+    {
+      "label": "the limit counts each pair of the table twice",
+      "file": "_dtw.py",
+      "old": "        cells //= 2\n",
+      "new": ""
+    },
+    {
+      "label": "the table is filled on one side only",
+      "file": "_dtw.py",
+      "old": "                table[j, i] = table[i, j]\n",
+      "new": "                pass\n"
+    },
+    {
+      "label": "the table forgets the window",
+      "file": "_dtw.py",
+      "old": "table[i, j] = _warp(row, columns[j], window)",
+      "new": "table[i, j] = _warp(row, columns[j], None)"
+    },
+    {
+      "label": "the table asks for a window from one side only",
+      "file": "_dtw.py",
+      "old": "max(max(down) - min(across), max(across) - min(down))",
+      "new": "max(down) - min(across)"
+    },
+    {
+      "label": "NumPy is loaded by the import",
+      "file": "_dtw.py",
+      "old": "import collections\n",
+      "new": "import collections\nimport numpy\n"
+    }
+  ]
+}

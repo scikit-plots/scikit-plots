@@ -170,6 +170,7 @@ from . import (
     _policies,
     _readers,  # Readers -- import triggers registry population for all 24 extensions
     _registry,
+    _reuse,
     _runtime,
     _samples,
     _schema,
@@ -197,6 +198,7 @@ from ._pipeline import *  # noqa: F403
 from ._policies import *  # noqa: F403  # Composable policy bundles
 from ._readers import *  # noqa: F403
 from ._registry import *  # noqa: F403  # Registry
+from ._reuse import *  # noqa: F403  # What a build took from its store
 from ._runtime import *  # noqa: F403  # Plan -> operational runtime materialization
 from ._samples import *  # noqa: F403  # Small deterministic public-domain samples
 
@@ -218,6 +220,7 @@ from . import _diagnostics  # noqa: F401
 from . import _capabilities  # noqa: F401
 from . import _embedding_manifest  # noqa: F401
 from . import _execution  # noqa: F401
+from . import _rerankers  # noqa: F401
 from . import _correction  # noqa: F401
 from . import _catalog  # noqa: F401
 from . import _agentic  # noqa: F401
@@ -233,12 +236,14 @@ from . import _identity  # noqa: F401
 from . import _graph  # noqa: F401
 from . import _plan  # noqa: F401
 from . import _hierarchy  # noqa: F401
+from . import _sections  # noqa: F401
 from . import _retrieval  # noqa: F401
 from . import _retrievers  # noqa: F401
 from ._diagnostics import *  # noqa: F403
 from ._capabilities import *  # noqa: F403
 from ._embedding_manifest import *  # noqa: F403
 from ._execution import *  # noqa: F403
+from ._rerankers import *  # noqa: F403
 from ._correction import *  # noqa: F403
 from ._catalog import *  # noqa: F403
 from ._agentic import *  # noqa: F403
@@ -254,6 +259,7 @@ from ._identity import *  # noqa: F403
 from ._graph import *  # noqa: F403
 from ._plan import *  # noqa: F403
 from ._hierarchy import *  # noqa: F403
+from ._sections import *  # noqa: F403
 from ._retrieval import *  # noqa: F403
 from ._retrievers import *  # noqa: F403
 from ._types import *  # noqa: F403  # CRITICAL-01: Chunk, ChunkResult, ChunkerProtocol, etc.
@@ -278,12 +284,14 @@ __all__ += _pipeline.__all__
 __all__ += _policies.__all__
 __all__ += _readers.__all__
 __all__ += _registry.__all__
+__all__ += _reuse.__all__
 __all__ += _runtime.__all__
 __all__ += _samples.__all__
 __all__ += _diagnostics.__all__
 __all__ += _capabilities.__all__
 __all__ += _embedding_manifest.__all__
 __all__ += _execution.__all__
+__all__ += _rerankers.__all__
 __all__ += _correction.__all__
 __all__ += _catalog.__all__
 __all__ += _agentic.__all__
@@ -299,6 +307,7 @@ __all__ += _identity.__all__
 __all__ += _graph.__all__
 __all__ += _plan.__all__
 __all__ += _hierarchy.__all__
+__all__ += _sections.__all__
 __all__ += _retrieval.__all__
 __all__ += _retrievers.__all__
 __all__ += _schema.__all__

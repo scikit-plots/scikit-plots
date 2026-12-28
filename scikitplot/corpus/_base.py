@@ -1771,9 +1771,14 @@ class DocumentReader(abc.ABC):
         chunk_index: int = 0
         omitted: int = 0
         included: int = 0
+        # Characters in the earlier texts of this source: a chunker counts
+        # from the start of the one text that it was given.
+        text_offset: int = 0
+        raw_text: str = ""
 
         for raw_chunk in self._iter_raw_chunks():
-            raw_text: str = raw_chunk.get("text", "")
+            text_offset += len(raw_text)
+            raw_text = raw_chunk.get("text", "")
 
             # Determine chunking strategy label
             chunking_strategy = (
@@ -1919,6 +1924,11 @@ class DocumentReader(abc.ABC):
                         doc_metadata[key] = (
                             list(value) if isinstance(value, tuple) else value
                         )
+                if "heading_starts" in per_chunk_meta:
+                    doc_metadata["heading_starts"] = [
+                        text_offset + start
+                        for start in per_chunk_meta["heading_starts"]
+                    ]
 
                 # Coerce source_type from string to enum if needed
                 raw_st = provenance.get("source_type", SourceType.UNKNOWN)

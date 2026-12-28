@@ -538,6 +538,9 @@
         if (d.code === 'AI_LOCAL_UNREACHABLE') {
             return 'No answer from the server on this computer. It may not be running, or it does not allow this site: “Use a model on this computer” in the model settings shows how to allow it. Safari does not let web pages reach it at all; Chrome, Edge and Firefox do.';
         }
+        if (d.code === 'AI_LOCAL_DISK') {
+            return 'No answer from the server on this computer. It may not be running, or it does not answer a page that was opened from the disk or stands in a closed frame. Open the page by itself from a web server, for example with python -m http.server --bind 127.0.0.1 in its folder, and try again.';
+        }
         if (d.code === 'AI_LOCAL_DENIED') {
             return 'Your browser does not let this site reach programs on this computer. Allow it in the site settings, next to the address of this page, and try again.';
         }
@@ -2292,7 +2295,6 @@
     // Integration points (where _hapticFeedback / _attachLongPress are wired):
     //   • All header icon buttons  (close / minimize / maximize / new-chat / export)
     //   • Keyboard-shortcut hint   (subbar left cluster)
-    //   • Hamburger kbdRow         (hamburger menu minimize row)
     //   • Hamburger button + right-overflow button
     //   • Speak-with-assistant banner
     //   • Attach button
@@ -9069,12 +9071,14 @@
         });
     }
 
-    function _feedbackReviewBadgeText(answerIndex) {
-        var active = _getActiveFeedbackReview(answerIndex);
-        if (!active) return '';
-        var rev = Math.max(1, Number(active.reviewRevision) || 1);
-        var provider = active.reviewProvider ? (' · ' + active.reviewProvider) : '';
-        return 'IN REVIEW · revision ' + rev + provider + ' · merge required for training eligibility';
+    /** How the review of a rating stands: the same words below the answer, in the center and in "Activity". */
+    function _feedbackReviewBadgeText(receipt) {
+        var end = _reviewEnd(receipt.status, receipt.reviewStatus);
+        var which = receipt.reviewProvider ? ' · ' + receipt.reviewProvider + (receipt.reviewId ? ' #' + receipt.reviewId : '') : '';
+        return end === 'merged' ? 'REVIEWED · merged · training-eligible Q&A + quality signal' + which
+            : end === 'rejected' ? 'NOT ACCEPTED · repository review closed without merge' + which
+            : end ? 'REVIEW ENDED · it cannot be changed any more' + which
+            : 'IN REVIEW · revision ' + Math.max(1, Number(receipt.reviewRevision) || 1) + which + ' · merge required for training eligibility';
     }
 
     function _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg) {
@@ -9090,7 +9094,7 @@
 
     /** Take the rating of an answer away here, too. Its comment stays in the form, not sent. */
     function _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText) {
-        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';
+        var comment = _commentOf(answerIndex);
         delete _feedbackStore[answerIndex];
         _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted
         _feedbackGivenSet.delete(answerIndex);
@@ -9115,7 +9119,7 @@
         if (!_feedbackReviewEnabled && !grantedAt) return;
         _feedbackReviewRequest(detail, function (res) {
             if (res && res.error) {
-                showProblem(res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one.'
+                showProblem(res.status === 409 ? 'The review of your earlier rating is closed. This rating is saved in this browser, and you can send it as a new one. You can still withdraw the earlier one.'
                     : _refusalText(res, res.status >= 500 ? 'Sending your rating is not finished' : 'Your rating was not sent',
                         'The service did not confirm your rating. It is saved in this browser, and you can send it later.', 'It is saved in this browser.'));
                 _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
@@ -9151,14 +9155,16 @@
         if (_feedbackReviewPayloadIssue(payload)) return;
         if (active && active.fingerprint === _feedbackReviewFingerprint(payload)) return;
 
+        var ended = !!active && !!_reviewEnd(active.status, active.reviewStatus);
         text.textContent = active
-            ? 'You changed ' + (stored.sent ? 'what goes along with a rating' : 'this rating') + '. The change is only in this browser.'
+            ? 'You changed ' + (stored.sent ? 'what goes along with a rating' : 'this rating') + '. The change is only in this browser.' +
+                (ended ? ' The review of the earlier one has ended, so this goes into a new one. “Activity” in the feedback center can then withdraw both.' : '')
             : 'Saved in this browser only. You can send it with this question and answer. They become public, and may be used to improve a model.';
         offer.appendChild(text);
         var send = document.createElement('button');
         send.type = 'button';
         send.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-feedback-send';
-        send.textContent = active ? 'Send the change' : 'Send to the maintainers';
+        send.textContent = ended ? 'Send as a new one' : active ? 'Send the change' : 'Send to the maintainers';
         send.addEventListener('click', function () {
             send.disabled = true;
             send.textContent = 'Sending\u2026';
@@ -9197,37 +9203,17 @@
             reviewWrap.className = 'ai-assistant-panel-feedback-review-status';
             var reviewText = document.createElement('span');
             reviewText.className = 'ai-assistant-panel-feedback-review-status-text';
-            reviewText.textContent = _feedbackReviewBadgeText(answerIndex);
+            reviewText.textContent = _feedbackReviewBadgeText(activeReview);
             reviewWrap.appendChild(reviewText);
 
             var reviewActions = document.createElement('div');
             reviewActions.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-feedback-review-actions';
             var check = document.createElement('button');
             check.type = 'button';
-            check.className = 'ai-assistant-panel-ep-io-btn';
+            check.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-feedback-check';
             check.textContent = '↻ Check review';
             check.addEventListener('click', function () {
-                check.disabled = true;
-                _feedbackReviewStatus(answerIndex, function (res) {
-                    check.disabled = false;
-                    if (res && res.status === 'reviewed') {
-                        reviewText.textContent = 'REVIEWED · merged · training-eligible Q&A + quality signal';
-                    } else if (res && res.status === 'rejected') {
-                        reviewText.textContent = 'NOT ACCEPTED · repository review closed without merge';
-                    } else if (res && res.status === 'in_review') {
-                        var current = _getActiveFeedbackReview(answerIndex);
-                        if (current) {
-                            current.reviewRevision = Math.max(1, Number(res.reviewRevision) || current.reviewRevision || 1);
-                            current.reviewProvider = res.reviewProvider || current.reviewProvider || '';
-                            current.reviewId = res.reviewId || current.reviewId || '';
-                            current.reviewPath = res.reviewPath || current.reviewPath || '';
-                            _rememberActiveFeedbackReview(current, current.endpoint, answerIndex, current.fingerprint);
-                        }
-                        reviewText.textContent = _feedbackReviewBadgeText(answerIndex);
-                    } else if (res && res.error) {
-                        showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
-                    }
-                });
+                _checkRating(check, answerIndex, container, function () { _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg); });
             });
             reviewActions.appendChild(check);
 
@@ -9320,6 +9306,12 @@
         _commentWasTyped = true;
     }
 
+    /** The comment to an answer as its form shows it: what was typed since, else the saved one. */
+    function _commentOf(answerIndex) {
+        if (answerIndex in _unsavedComments) return _unsavedComments[answerIndex];
+        return (_feedbackStore[answerIndex] || {}).message || '';
+    }
+
     /** Show the thanks for a rated answer, or the form: for one without a rating or with an unsaved comment. */
     function _drawFeedbackBlock(container, answerIndex, answerText, questionText) {
         if (!_feedbackGivenSet.has(answerIndex) || answerIndex in _unsavedComments) {
@@ -9365,22 +9357,13 @@
 
         var prevEntry   = _feedbackStore[answerIndex] || null;
         var prevValue   = prevEntry ? prevEntry.ratingValue : null;
-        var prevMessage = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (prevEntry && prevEntry.message) || '';
 
-        // chosen tracks the currently selected option across button clicks.
-        // Pre-seed from prevEntry so the user can submit immediately if only
-        // changing the message text without re-selecting an emoji.
-        var chosen = { label: null, value: null, title: null };
-        if (prevEntry && prevValue !== null) {
-            // Reverse-lookup the label for the previously submitted value.
-            opts.forEach(function (o, idx) {
-                if (scale[idx] === prevValue) {
-                    chosen.label = o.value || o.title || o.emoji;
-                    chosen.title = o.title || o.value || o.emoji;
-                    chosen.value = prevValue;
-                }
-            });
-        }
+        // What is saved: the face that is pressed here, else the rating as it is. A thumb is no
+        // face with the same number: its +1 is the best there is, that of a face is one of five.
+        var chosen = prevEntry && prevValue !== null ? {
+            value: prevValue, label: prevEntry.ratingLabel, title: prevEntry.ratingTitle, mode: prevEntry.ratingMode,
+            min: prevEntry.ratingScaleMin, max: prevEntry.ratingScaleMax
+        } : null;
 
         var q = document.createElement('p');
         q.className = 'ai-assistant-panel-feedback-q';
@@ -9430,9 +9413,10 @@
                 (prevValue !== null && num === prevValue) ? 'true' : 'false');
 
             b.addEventListener('click', function () {
-                chosen.label = o.value || o.title || o.emoji;
-                chosen.title = o.title || o.value || o.emoji;
-                chosen.value = num;
+                chosen = {
+                    value: num, label: o.value || o.title || o.emoji, title: o.title || o.value || o.emoji, mode: 'panel',
+                    min: Math.min.apply(null, scale), max: Math.max.apply(null, scale)
+                };
                 optRow.querySelectorAll('button').forEach(function (x) {
                     x.setAttribute('aria-pressed', 'false');
                 });
@@ -9450,7 +9434,7 @@
             'Optional: tell us more (what worked, what didn\u2019t)\u2026';
         ta.setAttribute('aria-label', 'Feedback details');
         ta.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;    // more is not kept with a rating
-        ta.value = prevMessage;
+        ta.value = _commentOf(answerIndex);
         ta.addEventListener('input', function () { _noteComment(answerIndex, ta.value); });
         ta.addEventListener('change', _saveFeedbackState);
         container.appendChild(ta);
@@ -9462,14 +9446,14 @@
             cfg.panelFeedbackSubmit) || 'Send feedback';
 
         submit.addEventListener('click', function () {
-            if (chosen.value === null || chosen.value === undefined) {
+            if (!chosen) {
                 showProblem('Choose a rating before saving feedback.');
                 return;
             }
             delete _unsavedComments[answerIndex];
             _saveRating(answerIndex, answerText, questionText, {
-                value: chosen.value, label: chosen.label, title: chosen.title, mode: 'panel',
-                min: Math.min.apply(null, scale), max: Math.max.apply(null, scale), message: ta.value.trim()
+                value: chosen.value, label: chosen.label, title: chosen.title, mode: chosen.mode,
+                min: chosen.min, max: chosen.max, message: ta.value.trim()
             });
             _drawFeedbackBlock(container, answerIndex, answerText, questionText);
         });
@@ -9691,7 +9675,10 @@
     function _rememberActiveFeedbackReview(receipt, endpoint, answerIndex, fingerprint) {
         if (!(receipt && receipt.receiptId && receipt.deleteToken)) return null;
         var map = _readActiveFeedbackReviews();
-        var slot = _feedbackReviewSlot(answerIndex);
+        var slot = _feedbackReviewSlot(answerIndex), before = map[slot];
+        // An answer that is rated again after its review has ended has two reviews. The
+        // earlier receipt gets a place of its own: only with it that one can be withdrawn.
+        if (before && before.receiptId !== String(receipt.receiptId)) map[slot + '|' + before.receiptId] = before;
         map[slot] = {
             receiptId: String(receipt.receiptId),
             deleteToken: String(receipt.deleteToken),
@@ -9748,11 +9735,32 @@
         return count;
     }
 
-    function _reviewTrackingTerminal(status, reviewStatus) {
-        var state = String(status || '').toLowerCase();
-        var review = String(reviewStatus || '').toLowerCase();
-        return ['eligible', 'reviewed', 'merged', 'withdrawn', 'rejected', 'deleted', 'expired', 'closed'].indexOf(state) >= 0 ||
-            ['merged', 'closed', 'rejected', 'deleted', 'expired'].indexOf(review) >= 0;
+    /** Note that the service takes no change of a rating any more. It did not say how the review has ended. */
+    function _noteFeedbackReviewEnded(receiptId) {
+        var map = _readActiveFeedbackReviews();
+        Object.keys(map).forEach(function (slot) {
+            if (map[slot].receiptId === receiptId) Object.assign(map[slot], { status: 'ended', reviewStatus: '' });
+        });
+        _writeActiveFeedbackReviews(map);
+    }
+
+    /**
+     * How the review of a rating or a contribution has ended. It answers two questions.
+     *
+     * Can it still be changed? Only while this is ''. Can anything still be done with it?
+     * Until this is 'over', and only then its receipt is forgotten: a merged one can be
+     * withdrawn, and of a rejected one the service has the text until it expires.
+     *
+     * @returns {''|'merged'|'rejected'|'ended'|'over'}  'ended': it takes no change, and
+     *     the service has not said why.
+     */
+    function _reviewEnd(status, reviewStatus) {
+        var state = String(status || '').toLowerCase(), said = [state, String(reviewStatus || '').toLowerCase()];
+        function is(names) { return said.some(function (one) { return names.indexOf(one) >= 0; }); }
+        return is(['withdrawn', 'deleted', 'expired']) ? 'over'
+            : is(['eligible', 'reviewed', 'merged']) ? 'merged'
+            : is(['rejected', 'closed']) ? 'rejected'
+            : state === 'ended' ? 'ended' : '';
     }
 
     function _resolveFeedbackReviewEndpoint() {
@@ -9798,6 +9806,12 @@
 
     function _contributionModelAttribution(raw) {
         return _feedbackReviewModelAttribution(raw);
+    }
+
+    /** Whether both are the same model, and one that is known. */
+    function _sameModel(a, b) {
+        var known = _contributionModelAttribution(a);
+        return !!known && JSON.stringify(known) === JSON.stringify(_contributionModelAttribution(b));
     }
 
     function _contributionArtifactScopeSlug(scope) {
@@ -9897,10 +9911,7 @@
         var fingerprint = _feedbackReviewFingerprint(payload);
         var answerIndex = typeof detail.answerIndex === 'number' ? detail.answerIndex : null;
         var active = _getActiveFeedbackReview(answerIndex);
-        if (active && active.endpoint && active.endpoint !== endpoint) {
-            _forgetActiveFeedbackReview(answerIndex);
-            active = null;
-        }
+        if (active && active.endpoint && active.endpoint !== endpoint) active = null;
         if (active && active.fingerprint === fingerprint) {
             if (typeof onResult === 'function') onResult({
                 skipped: true, reason: 'unchanged', reviewUpdate: 'unchanged',
@@ -9909,6 +9920,8 @@
             });
             return true;
         }
+        // What has ended takes no change, so this one gets a review of its own.
+        if (active && _reviewEnd(active.status, active.reviewStatus)) active = null;
         function _success(res) {
             _ratingsOnTheirWay.delete(detail.feedbackId);
             var stored = _feedbackStore[answerIndex];
@@ -9931,9 +9944,8 @@
         }
         function _error(err) {
             _ratingsOnTheirWay.delete(detail.feedbackId);
-            if (err && (err.status === 404 || err.status === 409 || err.status === 410)) {
-                _forgetActiveFeedbackReview(answerIndex);
-            }
+            if (active && err && (err.status === 404 || err.status === 410)) _forgetActiveFeedbackReview(answerIndex);
+            else if (active && err && err.status === 409) _noteFeedbackReviewEnded(active.receiptId);
             if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));
         }
         // What was typed becomes public, so the reader is asked as for a contribution.
@@ -9998,7 +10010,7 @@
             method: 'GET', keepalive: false, headers: { 'X-Feedback-Review-Token': active.deleteToken },
             onSuccess: function (res) {
                 res = res && typeof res === 'object' ? res : {};
-                if (_reviewTrackingTerminal(res.status, res.reviewStatus)) {
+                if (_reviewEnd(res.status, res.reviewStatus) === 'over') {
                     _forgetActiveFeedbackReview(answerIndex);
                 } else {
                     res.deleteToken = active.deleteToken; res.receiptId = active.receiptId;
@@ -10015,8 +10027,9 @@
         return true;
     }
 
-    function _withdrawFeedbackReview(answerIndex, onResult) {
-        var active = _getActiveFeedbackReview(answerIndex);
+    /** @param {string} [slot]  Of an earlier rating, or of one of another chat. Without it, the rating below the answer. */
+    function _withdrawFeedbackReview(answerIndex, onResult, slot) {
+        var active = slot ? _readActiveFeedbackReviews()[slot] : _getActiveFeedbackReview(answerIndex);
         var endpoint = _resolveFeedbackReviewEndpoint();
         if (!(active && endpoint && active.receiptId && active.deleteToken)) {
             if (typeof onResult === 'function') onResult({ error: true, status: 0, message: 'No active feedback review.' });
@@ -10025,13 +10038,57 @@
         _remotePost(endpoint.replace(/\/$/, '') + '/' + encodeURIComponent(active.receiptId), '', {}, {
             method: 'DELETE', keepalive: false, headers: { 'X-Feedback-Review-Token': active.deleteToken },
             onSuccess: function (res) {
-                _forgetActiveFeedbackReview(answerIndex);
+                if (slot) _forgetActiveFeedbackReviewSlot(slot);
+                else _forgetActiveFeedbackReview(answerIndex);
                 if (typeof onResult === 'function') onResult(res || { status: 'withdrawn' });
+                if (slot) return;       // The event is about the rating below the answer.
                 try { _dispatchAssistantEvent(new CustomEvent('ai-assistant-feedback-review-change', { detail: { answerIndex: answerIndex, status: 'withdrawn' } })); } catch (_) {}
             },
             onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }
         });
         return true;
+    }
+
+    var _RATING_WITHOUT_RECEIPT = 'There is no receipt for this rating any more, so it cannot be withdrawn here. Ask the maintainers if it should go.';
+
+    /** Ask for a *button* how the review of a rating stands. *draw* fills *root* anew with what is known then. */
+    function _checkRating(button, answerIndex, root, draw) {
+        // Not `disabled`: the keyboard would go on to the next button, and that one withdraws.
+        if (button.getAttribute('aria-disabled') === 'true') return;
+        button.setAttribute('aria-disabled', 'true');
+        _feedbackReviewStatus(answerIndex, function (res) {
+            button.setAttribute('aria-disabled', 'false');
+            if (_getActiveFeedbackReview(answerIndex)) {
+                if (res && res.error) showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
+            } else if (res && (res.status === 'withdrawn' || res.status === 'deleted')) {
+                if (_feedbackStore[answerIndex]) { _feedbackStore[answerIndex].sent = false; _saveFeedbackState(); }
+                showNotification('This rating was withdrawn before. Now it is only in this browser.');
+            } else {
+                showProblem(_RATING_WITHOUT_RECEIPT);
+            }
+            var here = document.activeElement === button;
+            draw();
+            if (here) (root.querySelector('.ai-assistant-panel-feedback-check') || root.querySelector('button')).focus();
+        });
+    }
+
+    /**
+     * Tell what a withdrawal has done, and only what the service says of it.
+     *
+     * `currentViewRemoval` comes for a merged one: what became of its text in each
+     * repository. One that never had it says `unknown-path`.
+     */
+    function _sayWithdrawn(res, receipt, also) {
+        var removal = res && res.currentViewRemoval;
+        var said = Object.keys(removal || {}).map(function (one) { return removal[one]; });
+        if (!removal) {
+            showNotification('Feedback withdrawn.' + also);
+        } else if (said.indexOf('degraded') < 0 && (said.indexOf('removed-current-view') >= 0 || said.indexOf('already-absent') >= 0)) {
+            showNotification('Feedback withdrawn. It is no longer in the current data. Earlier versions may still have it.' + also);
+        } else {
+            showProblem('Feedback withdrawn, but the service could not take its text out of the data. Ask the maintainers to remove it' +
+                (receipt.reviewId ? ': ' + receipt.reviewProvider + ' #' + receipt.reviewId : '') + '.' + also);
+        }
     }
 
     /**
@@ -10041,8 +10098,15 @@
      * others could still read what the reader believes to be gone.
      *
      * @param {Function} [done]  Called after it is withdrawn.
+     * @param {string} [slot]  Of a rating that is not the one below the answer, which stays then.
      */
-    function _withdrawRating(button, answerIndex, answerText, questionText, done) {
+    function _withdrawRating(button, answerIndex, answerText, questionText, done, slot) {
+        var receipt = slot ? _readActiveFeedbackReviews()[slot] : _getActiveFeedbackReview(answerIndex);
+        if (!receipt) {
+            showProblem(_RATING_WITHOUT_RECEIPT);
+            if (!slot) _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText);
+            return;
+        }
         button.disabled = true;
         _withdrawFeedbackReview(answerIndex, function (res) {
             if (res && res.error) {
@@ -10052,10 +10116,13 @@
                     'The service did not confirm that your rating is withdrawn. Try again later.'));
                 return;
             }
-            _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
-            showNotification('Feedback withdrawn. Local rating controls were reset.');
+            var own = _feedbackReviewSlot(answerIndex) + '|';
+            if (!slot) _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText);
+            _sayWithdrawn(res, receipt, slot ? '' : ' Local rating controls were reset.' +
+                (Object.keys(_readActiveFeedbackReviews()).some(function (one) { return one.indexOf(own) === 0; })
+                    ? ' Your earlier rating of this answer is still there. “Activity” in the feedback center can withdraw it.' : ''));
             if (done) done();
-        });
+        }, slot);
     }
 
     var _CONTRIBUTION_SCHEMA_VERSION = 4;
@@ -10125,6 +10192,11 @@
         };
         // Its identity, to hand it in again, and what the service said of it last.
         if (item.status === 'outcome_unknown') { item.envelope = res.envelope; item.known = String(res.known || ''); }
+        // As for a rating: the receipt of an earlier review, which has ended, gets a place of its own.
+        var before = _readActiveContributionReviews()[slot];
+        if (before && before.receiptId !== item.receiptId && before.status !== 'outcome_unknown') {
+            _rememberActiveContributionReview(slot + '|' + before.receiptId, before, before.endpoint);
+        }
         _activeContributionReviewMemory[slot] = item;
         if (!_persistEnabled()) { item.onlyHere = true; return; }
         var all = _readActiveContributionReviews();
@@ -10240,6 +10312,8 @@
      */
     async function _deliverContribution(slot, endpoint, payload) {
         var url = endpoint.replace(/\/$/, ''), receipt = _activeContributionReview(slot, endpoint);
+        // What has ended takes no change, so this gets a review of its own.
+        if (receipt && _reviewEnd(receipt.status, receipt.reviewStatus)) receipt = null;
         var unknown = !!receipt && receipt.status === 'outcome_unknown', isNew = false, absent = false, answer = null;
         var way = { request: null, stopped: false, stop: function () {
             way.stopped = true;
@@ -10258,7 +10332,7 @@
             return new Promise(function (resolve) {
                 function done(res) {
                     // A review that was closed or merged is told in the same way as an open one.
-                    resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });
+                    resolve(_reviewEnd(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });
                 }
                 function failed(err) { resolve(Object.assign({}, err, { change: change })); }
                 if (change) _putTrainingContribution(url, payload, receipt, done, failed, way.request.signal);
@@ -10288,7 +10362,12 @@
         if (answer.res && answer.res.status === 'quarantined') {
             if (!answer.res.receiptId) answer.res.receiptId = receipt.receiptId;
             _rememberActiveContributionReview(slot, answer.res, endpoint);
-        } else if (answer.res || (answer.change ? [404, 409, 410].indexOf(answer.status) >= 0
+        } else if (answer.change && answer.status === 409) {
+            // It takes no change any more. “Check status” finds out why, and it can still be withdrawn.
+            _contributionSlotsOf(receipt.receiptId).forEach(function (kept) {
+                _rememberActiveContributionReview(kept, Object.assign({}, receipt, { status: 'ended', reviewStatus: '' }), endpoint);
+            });
+        } else if (answer.res || (answer.change ? answer.status === 404 || answer.status === 410
                 : isNew && answer.status >= 400 && answer.status < 500)) {
             // The review has ended, or the service did not take this one: nothing is left to go on with.
             _forgetActiveContributionReviewSlot(slot);
@@ -10374,6 +10453,8 @@
             answerIndex: answerIndex,
             query: qa.query || '',
             answer: qa.answer || '',
+            // Of the answer, never the one that is chosen now. null: nobody knows.
+            model: _contributionModelAttribution(qa.model),
             feedbackId: fb ? (fb.feedbackId || null) : null,
             feedbackChainId: fb ? (fb.feedbackChainId || null) : null,
             prevFeedbackId: fb ? (fb.prevFeedbackId || null) : null,
@@ -10526,7 +10607,7 @@
         var given = messages.map(function (msg) { return msg.feedback || {}; }).concat(all);
         var timed = messages.concat(all);
         var also = [
-            [payload.model || messages.some(function (msg) { return msg.model; }), 'the name of the model'],
+            [timed.some(function (one) { return one.model; }), 'the name of the model'],
             [given.some(function (one) { return one.ratingValue != null; }), 'ratings'],
             [given.some(function (one) { return one.note || (one.recordType === 'qa' && one.message); }), 'the comments of ratings'],
             [all.some(function (rec) { return rec.recordType === 'conversation' && rec.message; }), 'your note'],
@@ -10560,6 +10641,7 @@
                 });
                 return;
             }
+            rec.model = opt.includeModel ? _contributionModelAttribution(rec.model) : null;
             if (!opt.includeRatings) {
                 rec.feedbackId = null;
                 rec.feedbackChainId = null;
@@ -10600,7 +10682,6 @@
 
     /** Build the exact schema-v4 payload previewed, privacy-reviewed, and submitted. */
     function _buildDatasetContributionPayload(scope, context, note, contentOptions) {
-        var cfg = _cfg();
         var normalizedScope = scope === 'qa' ? 'qa'
             : scope === 'rated' ? 'rated' : 'conversation';
         var records = [];
@@ -10621,9 +10702,9 @@
             consentFlag: true,
             consentVersion: _CONTRIBUTION_CONSENT_VERSION,
             page: _sanitizePage(((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''))),
-            // Q&A records retain the existing envelope-level model contract.
-            // Conversation records carry model evidence per assistant message.
-            model: normalizedScope === 'conversation' ? null : _contributionModelAttribution(_buildModelInfo(cfg)),
+            // Each Q&A record names its own model, a conversation has one for each message.
+            // A service from before 2027 reads only this one, so it holds for all or is not there.
+            model: records.every(function (rec) { return _sameModel(rec.model, records[0].model); }) ? records[0].model : null,
             records: records,
         }, contentOptions);
     }
@@ -18022,15 +18103,15 @@
      * text : string
      *     Message body (plain markdown for assistant, plain text for user/error).
      * modelInfo : Object|null, optional
-     *     Active model descriptor from _getActiveModel().  Only meaningful for
-     *     assistant messages; ignored for user/error.
+     *     The model that wrote the answer, as _getActiveModel() gave it when the
+     *     question went out.  Only meaningful for assistant messages; ignored for
+     *     user/error.
      *
      * Notes
      * -----
-     * Developer: Pass modelInfo from _appendPanelMessage (non-streaming path) or
-     *   from _panelApiCallStreaming (streaming path) so every transcript entry
-     *   carries the model that generated it.  Callers that cannot resolve the model
-     *   (stub mode, error path) pass null or omit the argument.
+     * Developer: _appendPanelMessage passes the model of the turn, so every
+     *   transcript entry carries the model that generated it.  Callers that cannot
+     *   resolve the model (stub mode, error path) pass null or omit the argument.
      */
     function _recordMessage(role, text, modelInfo, displayText, turnMeta) {
         var cfg = _cfg();
@@ -18060,8 +18141,12 @@
         if (role === 'error' && turnMeta && turnMeta.failure) entry.failure = turnMeta.failure;
         var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
         if (continued && _transcript.indexOf(continued) >= 0) {
-            // The same answer, longer. It stays where and when it was.
-            Object.assign(continued, entry, { ts: continued.ts });
+            // The same answer, longer. It stays where and when it was. One that two
+            // models wrote is by neither of them, so it names none.
+            Object.assign(continued, entry, {
+                ts: continued.ts,
+                model: text === continued.text || _sameModel(continued.model, entry.model) ? continued.model : null
+            });
             _saveTranscript();
             return;
         }
@@ -28059,11 +28144,21 @@
     //   * the server has to allow this site (CORS), and its owner decides that.
 
     var _LOCAL_KEY_RE = /^[!-~]{1,512}$/;
-    /** What the form offers. `{site}` in a command is the address of this site. */
+    /**
+     * What the form offers. `{site}` is the address of this site; between backticks
+     * is something to type. ``open``: pages that the program allows by itself.
+     */
     var _LOCAL_SERVERS = [
         { id: 'ollama', name: 'Ollama', port: 11434, keyless: true, help: 'https://docs.ollama.com/faq',
-            allow: 'Ollama has to allow this site. Quit it and start it with this command, or set the variable for the app:',
-            command: 'OLLAMA_ORIGINS={site} ollama serve' },
+            allow: 'Ollama has to allow this site; every page of it can then use your models. Quit Ollama, and start it in a terminal of macOS or Linux:',
+            command: 'OLLAMA_ORIGINS={site} ollama serve',
+            open: /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?$/,
+            steps: [
+                'Windows: quit Ollama. Look for \u201cenvironment variables\u201d in the settings of Windows, and add `OLLAMA_ORIGINS` with the value `{site}` for your account. Start Ollama again.',
+                'macOS, the app: `launchctl setenv OLLAMA_ORIGINS "{site}"`, then quit Ollama and start it again. A restart of the Mac forgets it.',
+                'Linux, the service: `sudo systemctl edit ollama.service`, and add the two lines `[Service]` and `Environment="OLLAMA_ORIGINS={site}"`. Then `sudo systemctl daemon-reload` and `sudo systemctl restart ollama`.'
+            ],
+            length: 'With less than 24 GB of graphics memory, Ollama has room for about 4,000 tokens. It reads only a part of a longer page, and does not say so. \u201cContext length\u201d in the settings of its app, or the variable `OLLAMA_CONTEXT_LENGTH`, gives it more room.' },
         { id: 'lmstudio', name: 'LM Studio', port: 1234, help: 'https://lmstudio.ai/docs/developer/core/server/settings',
             allow: 'Switch on \u201cEnable CORS\u201d in the server settings, or start the server with:',
             command: 'lms server start --cors' },
@@ -28075,6 +28170,28 @@
         { id: 'other', name: 'Another server', port: 8000,
             allow: 'It has to offer /v1/chat/completions, as vLLM and most others do, and to allow this site (CORS).' }
     ];
+
+    /**
+     * What the form says about letting this page in.
+     *
+     * @param {Object} one  Of ``_LOCAL_SERVERS``.
+     * @param {string} origin  What the browser tells the server, ``window.origin``.
+     *     A page from the disk, or in a frame with ``sandbox`` and no
+     *     ``allow-same-origin``, sends 'null', and ``location.origin`` hides that. No
+     *     command helps there: a server that allows 'null' allows every such page.
+     * @returns {{allow: string, command: string, steps: Array<string>, length: string}}
+     */
+    function _localSetup(one, origin) {
+        var disk = origin === 'null' && /\{site\}/.test(one.command), open = !!one.open && one.open.test(origin);
+        function here(text) { return text.split('{site}').join(origin); }
+        return {
+            allow: disk ? 'This page was opened from the disk or stands in a closed frame, so it has no address that ' + one.name + ' could allow. Open it by itself from a web server, for example with `python -m http.server --bind 127.0.0.1` in its folder, at http://127.0.0.1:8000.'
+                : open ? one.name + ' allows pages of this computer. There is nothing to set.' : one.allow,
+            command: disk || open ? '' : here(one.command || ''),
+            steps: disk || open ? [] : (one.steps || []).map(here),
+            length: disk ? '' : one.length || ''
+        };
+    }
 
     /**
      * The origin of a server on this computer.
@@ -28130,7 +28247,7 @@
                 if ((await navigator.permissions.query({ name: names[i] })).state === 'denied') return new Error('AI_LOCAL_DENIED');
             } catch (_) { /* this browser has no such permission */ }
         }
-        return new Error('AI_LOCAL_UNREACHABLE');
+        return new Error(window.origin === 'null' ? 'AI_LOCAL_DISK' : 'AI_LOCAL_UNREACHABLE');
     }
 
     /**
@@ -28317,7 +28434,7 @@
         var address = textInput('text', 200);
         address.inputMode = 'url';
         var note = el('div', 'ai-assistant-panel-own-key-note');
-        var allow = el('span'), command = el('code', 'ai-assistant-panel-local-command');
+        var allow = el('p'), command = el('code', 'ai-assistant-panel-local-command');
         var commandRow = el('div', 'ai-assistant-panel-own-key-row');
         var copy = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Copy');
         copy.type = 'button';
@@ -28326,7 +28443,8 @@
         var help = el('a', '', '');
         help.target = '_blank';
         help.rel = 'noopener noreferrer';
-        note.append(allow, commandRow, help);
+        var steps = el('details'), length = el('p');
+        note.append(allow, commandRow, steps, length, help);
         var key = textInput('password', 512);
         key.placeholder = 'Only if your server wants one';
         var keep = el('input');
@@ -28366,11 +28484,22 @@
             list.disabled = false;
             known.textContent = '';
         }
+        /** Put *text* into *node*; what stands between backticks is something to type. */
+        function write(node, text) {
+            node.textContent = '';
+            node.hidden = !text;
+            text.split('`').forEach(function (part, i) { node.append(i % 2 ? el('code', '', part) : part); });
+            return node;
+        }
         function show() {
-            var one = chosen();
-            allow.textContent = one.allow;
-            command.textContent = (one.command || '').replace('{site}', location.origin);
-            commandRow.hidden = !one.command;
+            var one = chosen(), setup = _localSetup(one, window.origin);
+            write(allow, setup.allow);
+            command.textContent = setup.command;
+            commandRow.hidden = !setup.command;
+            steps.replaceChildren(el('summary', '', 'On Windows, or when ' + one.name + ' starts by itself'));
+            setup.steps.forEach(function (step) { steps.append(write(el('p'), step)); });
+            steps.hidden = !setup.steps.length;
+            write(length, setup.length);
             help.hidden = !one.help;
             keyRow.hidden = keepRow.hidden = !!one.keyless;
             help.href = one.help || '#';
@@ -29238,21 +29367,10 @@
     }
 
     /**
-     * Build the canonical 8-key model-attribution object stored in
-     * ``detail.model`` in explicit review/contribution envelopes and the contribute envelope's
-     * ``model`` (POST /v1/contribute).
+     * Build the canonical 8-key model-attribution object of the model that is
+     * chosen now. Who wrote an answer stands in the transcript, not here.
      *
-     * Single source of truth: previously, quick feedback, panel feedback (x2
-     * call sites), and the contribution envelope each built their OWN model
-     * object — with DIFFERENT shapes (3-key slim vs full cfg.panelApiModels
-     * entry vs nothing for quick).  That meant `feedback/*.jsonl` rows often
-     * had `model: {..., label: null, endpoint: null, info_url: null,
-     * description: null, default: null}` even though the SAME activeModel
-     * config had all of those fields populated (visible in `contributions/`
-     * rows for the identical conversation).  This function is now the ONLY
-     * place that builds a model object, called from all four sites, so every
-     * rated record — quick or panel, feedback or contribution — carries the
-     * SAME 8 keys with the SAME values.
+     * The only place that builds one, so all callers get the same 8 keys.
      *
      * Resolution order (mirrors the original per-call-site logic):
      *   1. cfg.panelApiModels (multi-model contract) via _getActiveModel —
@@ -35764,10 +35882,10 @@
                 query: isConversation ? '' : (rec.query || ''),
                 answer: isConversation ? '' : (rec.answer || ''),
                 messages: messages,
-                model: isConversation ? null : _storagePreviewModel(payload.model),
+                model: isConversation ? null : _storagePreviewModel(rec.model),
                 modelEvidence: isConversation
                     ? (messages && messages.some(function (m) { return m.role === 'assistant' && m.model; }) ? 'client_reported_per_message' : null)
-                    : (payload.model ? 'client_reported' : null),
+                    : (rec.model ? 'client_reported_per_record' : null),
                 page: payload.page || '',
                 consentVersion: payload.consentVersion || null,
                 trainingConsentVersion: null,
@@ -36514,13 +36632,15 @@
                 var mode = document.createElement('span');
                 mode.textContent = entry ? (' · ' + (entry.ratingMode === 'quick' ? 'Quick rating' : 'Detailed feedback')) : '';
                 var noteSummary = document.createElement('small');
-                noteSummary.textContent = entry && entry.message ? ('Note: ' + entry.message) : 'No written note.';
+                var note = _commentOf(context.answerIndex).trim(), unsaved = context.answerIndex in _unsavedComments;
+                noteSummary.textContent = note ? (unsaved ? 'Note, not saved yet: ' : 'Note: ') + note
+                    : unsaved ? 'The note was emptied. Not saved yet.' : 'No written note.';
                 summaryCard.appendChild(rating); summaryCard.appendChild(mode); summaryCard.appendChild(noteSummary);
                 qaGroup.appendChild(summaryCard);
 
                 var qaActions = document.createElement('div');
                 qaActions.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-feedback-workspace-actions';
-                var edit = _feedbackWorkspaceButton('Edit detailed feedback');
+                var edit = _feedbackWorkspaceButton('Edit rating or note');
                 edit.addEventListener('click', function () {
                     var currentEntry = _feedbackStore[context.answerIndex] || null;
                     var block = document.querySelector('.ai-assistant-panel-feedback[data-answer-index="' + context.answerIndex + '"]');
@@ -36533,6 +36653,8 @@
                         );
                         block.classList.add('ai-assistant-panel-feedback--revealed');
                         sheet.setAttribute('data-open', 'false');
+                        // What the sheet covered takes the keyboard only when it is closed.
+                        requestAnimationFrame(function () { _giveKeyboard([block.querySelector('.ai-assistant-panel-feedback-text')]); });
                         try { block.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
                     } else {
                         showProblem('Detailed feedback is available beside the original answer.');
@@ -36593,41 +36715,6 @@
             reviewCard.appendChild(reviewReady);
             channelGroup.appendChild(reviewCard);
 
-            // Optional reviewer context mirrors Contribution's note treatment.
-            var feedbackNoteWrap = document.createElement('label');
-            feedbackNoteWrap.className = 'ai-assistant-panel-contribution-note ai-assistant-panel-feedback-note';
-            var feedbackNoteHead = document.createElement('span');
-            feedbackNoteHead.className = 'ai-assistant-panel-contribution-note-head';
-            var feedbackNoteLabel = document.createElement('span');
-            feedbackNoteLabel.textContent = 'Why is this feedback useful?';
-            var feedbackNoteOptional = document.createElement('span');
-            feedbackNoteOptional.className = 'ai-assistant-panel-contribution-optional';
-            feedbackNoteOptional.textContent = 'Optional';
-            var feedbackNoteCounter = document.createElement('span');
-            feedbackNoteCounter.className = 'ai-assistant-panel-contribution-note-count';
-            var feedbackNoteInput = document.createElement('textarea');
-            feedbackNoteInput.dir = 'auto';
-            feedbackNoteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;
-            feedbackNoteInput.rows = 2;
-            feedbackNoteInput.placeholder = entry
-                ? 'Optional context for maintainers reviewing this Q&A…'
-                : 'Choose a rating first to add an optional note.';
-            feedbackNoteInput.value = entry && entry.message ? entry.message : '';
-            feedbackNoteInput.disabled = !entry;
-            feedbackNoteInput.setAttribute('aria-describedby', 'ai-assistant-feedback-note-help');
-            feedbackNoteCounter.textContent = feedbackNoteInput.value.length + ' / ' + _CONTRIBUTION_NOTE_MAX_CHARS;
-            feedbackNoteHead.appendChild(feedbackNoteLabel);
-            feedbackNoteHead.appendChild(feedbackNoteOptional);
-            feedbackNoteHead.appendChild(feedbackNoteCounter);
-            var feedbackNoteHelp = document.createElement('small');
-            feedbackNoteHelp.id = 'ai-assistant-feedback-note-help';
-            feedbackNoteHelp.className = 'ai-assistant-panel-contribution-note-help';
-            feedbackNoteHelp.textContent = 'This is the same optional note used by detailed feedback. Editing it here changes local feedback immediately; the next quick/detailed save updates the maintainer review when sharing is enabled. Keep it concise and avoid secrets or personal information.';
-            feedbackNoteWrap.appendChild(feedbackNoteHead);
-            feedbackNoteWrap.appendChild(feedbackNoteInput);
-            feedbackNoteWrap.appendChild(feedbackNoteHelp);
-            channelGroup.appendChild(feedbackNoteWrap);
-
             function _feedbackWorkspacePayloadState() {
                 var current = Number.isInteger(context.answerIndex)
                     ? (_feedbackStore[context.answerIndex] || null)
@@ -36640,28 +36727,6 @@
                 }));
                 return { payload: payload, issue: payload ? _feedbackReviewPayloadIssue(payload) : 'Select a rating first.' };
             }
-
-            feedbackNoteInput.addEventListener('input', function () {
-                var current = Number.isInteger(context.answerIndex)
-                    ? (_feedbackStore[context.answerIndex] || null)
-                    : null;
-                if (!current) return;
-                current.message = feedbackNoteInput.value.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS);
-                feedbackNoteCounter.textContent = current.message.length + ' / ' + _CONTRIBUTION_NOTE_MAX_CHARS;
-                if (typeof noteSummary !== 'undefined' && noteSummary) {
-                    noteSummary.textContent = current.message ? ('Note: ' + current.message) : 'No written note.';
-                }
-                var state = _feedbackWorkspacePayloadState();
-                _syncFeedbackInspectorSize(state.payload, state.issue);
-                if (!feedbackPreview.hidden) {
-                    _renderPayloadCode(feedbackPreview, state.payload && !state.issue ? _readableJsonl(_feedbackSavedJsonStructure(state.payload)) : '');
-                    _syncFeedbackPreviewDensity();
-                }
-                if (typeof feedbackSavedStructurePreview !== 'undefined' && feedbackSavedStructurePreview && !feedbackSavedStructurePreview.hidden) {
-                    _renderPayloadCode(feedbackSavedStructurePreview, state.payload && !state.issue
-                        ? JSON.stringify(state.payload, null, 2) : '');
-                }
-            });
 
             // 3) Content/privacy parity. These options are session-local and
             // affect both inspection and the actual maintainer-review request.
@@ -36921,21 +36986,12 @@
                 lifecycle.appendChild(lifecycleHead);
                 var reviewLine = document.createElement('p');
                 reviewLine.className = 'ai-assistant-panel-feedback-review-line';
-                reviewLine.textContent = 'IN REVIEW · revision ' + Math.max(1, Number(review.reviewRevision) || 1) +
-                    (review.reviewProvider ? ' · ' + review.reviewProvider : '') +
-                    (review.reviewId ? ' #' + review.reviewId : '');
+                reviewLine.textContent = _feedbackReviewBadgeText(review);
                 lifecycle.appendChild(reviewLine);
                 var manageActions = document.createElement('div');
                 manageActions.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-contribution-action-row';
-                var check = _feedbackWorkspaceButton('↻ Check status');
-                check.addEventListener('click', function () {
-                    _feedbackReviewStatus(context.answerIndex, function (res) {
-                        if (res && res.error) showProblem(_refusalText(res, 'It is not known how the review stands', 'Feedback review status could not be checked.'));
-                        else if (res && res.status) review.status = res.status;
-                        if (res && res.reviewRevision) review.reviewRevision = res.reviewRevision;
-                        _refreshFeedbackWorkspace();
-                    });
-                });
+                var check = _feedbackWorkspaceButton('↻ Check status', 'ai-assistant-panel-feedback-check');
+                check.addEventListener('click', function () { _checkRating(check, context.answerIndex, feedbackPane, _refreshFeedbackWorkspace); });
                 var withdraw = _feedbackWorkspaceButton('Withdraw feedback', '', 'danger');
                 withdraw.addEventListener('click', function () {
                     _withdrawRating(withdraw, context.answerIndex, context.answerText || '', context.questionText || '', function () {
@@ -36976,35 +37032,31 @@
         function _activityCard(kind, item, slot) {
             var card = document.createElement('div');
             card.className = 'ai-assistant-panel-feedback-activity-card';
+            var rating = kind === 'Feedback', prefix = _getConversationId() + '|';
+            var ofThisChat = String(slot).indexOf(prefix) === 0, suffix = String(slot).slice(prefix.length);
+            // The rating that is below an answer of this chat. Every other one is managed from here alone.
+            var shown = rating && ofThisChat && suffix.split('|').length === 2;
             var title = document.createElement('strong');
-            title.textContent = kind;
+            title.textContent = kind + (!rating || shown ? '' : ofThisChat ? ' · earlier rating' : ' · another chat');
             var meta = document.createElement('span');
-            var where = kind !== 'Feedback' && (item.status === 'outcome_unknown' || _contributionsOnTheirWay[item.receiptId])
+            var where = !rating && (item.status === 'outcome_unknown' || _contributionsOnTheirWay[item.receiptId])
                 ? _contributionWhereabouts(item) : null;
-            meta.textContent = where ? where.title + ' · ' + where.text
-                : (item.reviewProvider || 'provider') + (item.reviewId ? ' #' + item.reviewId : '') + ' · revision ' + Math.max(1, Number(item.reviewRevision) || 1);
+            var end = rating ? null : _contributionEnd(item);
+            meta.textContent = rating ? _feedbackReviewBadgeText(item) : where ? where.title + ' · ' + where.text
+                : (end ? end.title + ' · ' : '') + (item.reviewProvider || 'provider') + (item.reviewId ? ' #' + item.reviewId : '') + ' · revision ' + Math.max(1, Number(item.reviewRevision) || 1);
             var path = document.createElement('small');
             path.textContent = item.reviewPath || (item.onlyHere ? 'Private management receipt remembered on this page only' : 'Private management receipt remembered in this tab');
             card.appendChild(title); card.appendChild(meta); card.appendChild(path);
             var actions = document.createElement('div');
             actions.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-feedback-activity-actions';
-            var manage = _feedbackWorkspaceButton('Manage');
+            var manage = _feedbackWorkspaceButton('Manage'), ai = Number(suffix.split('|')[1]);
+            var qa = shown && _contributionQaAtIndex(ai) || {}, answerText = qa.answer || '', questionText = qa.query || '';
             manage.addEventListener('click', function () {
-                var prefix = _getConversationId() + '|';
-                var ofThisChat = String(slot).indexOf(prefix) === 0;
-                var suffix = String(slot).slice(prefix.length);
-                if (kind === 'Feedback') {
-                    if (!ofThisChat) {
-                        showProblem('This receipt belongs to an earlier conversation in this tab. Forget it here if you no longer need the private management capability, or use its separately saved receipt if management is still required.');
-                        return;
-                    }
-                    var parts = suffix.split('|');
-                    var ai = Number(parts[1]);
-                    if (parts[0] !== 'feedback' || !Number.isInteger(ai)) return;
+                if (rating) {
+                    if (!Number.isInteger(ai)) return;
                     context.answerIndex = ai;
-                    var current = _feedbackStore[ai] || null;
-                    context.answerText = current && current.answer ? current.answer : '';
-                    context.questionText = current && current.query ? current.query : '';
+                    context.answerText = answerText;
+                    context.questionText = questionText;
                     _setWorkspaceTab('feedback');
                     return;
                 }
@@ -37025,7 +37077,19 @@
                 }
                 result.scrollIntoView({ block: 'nearest' });
             });
-            actions.appendChild(manage);
+            if (!rating || shown) actions.appendChild(manage);
+            if (rating && item.endpoint === _resolveFeedbackReviewEndpoint()) {
+                var withdraw = _feedbackWorkspaceButton('Withdraw', '', 'danger');
+                withdraw.setAttribute('aria-label', 'Withdraw ' + title.textContent.toLowerCase());
+                withdraw.addEventListener('click', function () {
+                    _withdrawRating(withdraw, ai, answerText, questionText, function () {
+                        _refreshActivityWorkspace();
+                        // The button is gone. Who works with the keyboard goes on in the same place.
+                        if (activeWorkspaceTab === 'activity') workspaceButtons.activity.focus();
+                    }, shown ? '' : slot);
+                });
+                actions.appendChild(withdraw);
+            }
 
             var forget = _feedbackWorkspaceButton('Forget', '', 'danger');
             forget.classList.add('ai-assistant-panel-feedback-activity-forget');
@@ -37078,7 +37142,7 @@
             activityPane.appendChild(wrap);
             var intro = document.createElement('p');
             intro.className = 'ai-assistant-panel-contribution-intro';
-            intro.textContent = 'Tab-local activity remembers private management receipts only while they may still be useful. Forget removes local tracking only. Merged, closed, rejected, deleted, expired, withdrawn, or missing reviews are dropped automatically when their status is checked; no background status requests are made.';
+            intro.textContent = 'This tab remembers the private receipt of what you sent for as long as something can be done with it. Merged and rejected ones stay, because you can still withdraw them. Withdrawn, deleted, expired, or missing ones are dropped when their status is checked; no background status requests are made. Forget removes only the receipt: what was sent stays, and you can no longer withdraw it from here.';
             wrap.appendChild(intro);
             var fbSec = _contributionSection('Feedback reviews', 'One Q&A per active feedback lifecycle. Forgetting a receipt does not withdraw feedback or change the provider review.');
             wrap.appendChild(fbSec);
@@ -37181,13 +37245,15 @@
             var onItsWay = slotsOnTheirWay.has(slot);
             var activeReview = slot ? _activeContributionReview(slot, endpoint) : null;
             var unknown = !!activeReview && activeReview.status === 'outcome_unknown';
-            submit.textContent = unknown || !activeReview
+            var ended = !!activeReview && !!_contributionEnd(activeReview);
+            submit.textContent = unknown || ended || !activeReview
                 ? (onItsWay ? 'Submitting…' : unknown ? 'Send again' : 'Submit for review')
                 : (onItsWay ? 'Updating review…' : 'Update existing review');
-            continuity.dataset.active = activeReview ? 'true' : 'false';
+            continuity.dataset.active = activeReview && !ended ? 'true' : 'false';
             // Where nothing can be kept, a reload ends the right to withdraw.
             var keeper = activeReview && activeReview.onlyHere ? 'Only this page' : 'This tab';
             continuityText.textContent = !activeReview ? ' What you send again from here goes to the same review.'
+                : ended ? ' The review of what you sent before has ended, so what you send now gets a new one. “Activity” can then withdraw both.'
                 : (unknown ? ' ' + _contributionWhereabouts(activeReview).text + ' Sending it again makes no second review.'
                     : ' ' + keeper + ' remembers revision ' + Math.max(1, Number(activeReview.reviewRevision) || 1) +
                         '. A changed text goes to the same review; the same text changes nothing.') +
@@ -37359,6 +37425,16 @@
                 !held || held !== _selectedSlot());
         }
 
+        /** What the reader is told of a contribution whose review has ended, and which can still be withdrawn. */
+        function _contributionEnd(item) {
+            var end = _reviewEnd(item.status, item.reviewStatus), revision = Math.max(1, Number(item.reviewRevision) || 1);
+            return end === 'merged'
+                ? { title: 'Accepted', text: 'Status: APPROVED · revision ' + revision + ' merged into the canonical training-eligible branch. You can still withdraw it.' }
+                : end === 'rejected'
+                    ? { title: 'No longer in review', text: 'Status: NOT ACCEPTED · the repository review was closed without merge. The service has your text until the receipt expires. You can withdraw it now.' }
+                    : end ? { title: 'No longer in review', text: 'It cannot be changed any more. “Check status” says how its review has ended, and you can still withdraw it.' } : null;
+        }
+
         /** The card of a receipt. *loaded*: it is not the one of what is selected. */
         function _renderReceipt(res, endpoint, loaded) {
             result.textContent = '';
@@ -37390,11 +37466,28 @@
                 title.textContent = where.title;
                 text.textContent = (first ? first + ' ' : '') + where.text + (last ? ' ' + last : loaded ? '' : ' ' + where.next);
             }
+            var end = res ? _contributionEnd(res) : null;
+            /** Say how its review has ended. */
+            function sayEnd() { end = _contributionEnd(res); title.textContent = end.title; text.textContent = end.text; }
+            if (end) sayEnd();
             if (unconfirmed) sayWhere('');
             if (res && res.refusal) text.textContent = res.refusal;
             if (loaded) {
-                if (!unconfirmed) { title.textContent = 'Contribution management'; text.textContent = ''; }
+                if (!unconfirmed && !end) { title.textContent = 'Contribution management'; text.textContent = ''; }
                 text.textContent = (text.textContent + ' This receipt is not for what is selected above. You can check it and withdraw it here. New content never goes into it.').trim();
+            }
+            /** Keep what the service said of it last. */
+            function keep(state, reviewState) {
+                res.status = state;
+                res.reviewStatus = reviewState;
+                _contributionSlotsOf(res.receiptId).forEach(function (slot) { _rememberActiveContributionReview(slot, res, endpoint); });
+            }
+            /** Nothing can be done with the receipt any more: take away what would only fail. A maintainer can still help. */
+            function endCard() {
+                var at = document.activeElement, here = !at || at === document.body || result.contains(at);
+                _forgetActiveContributionReview(res.receiptId);
+                [supportRef, privateActions.root, lifecycleActions.root].forEach(function (one) { one.remove(); });
+                if (here) copyRequest.focus();
             }
             /** The service has said something about one that is not confirmed. */
             function learn(known, first, last) {
@@ -37474,12 +37567,14 @@
             var check = _contributionActionButton('↻ Check status', 'ai-assistant-panel-contribution-check-status');
             check.setAttribute('aria-label', 'Check contribution status');
             check.addEventListener('click', function () {
-                check.disabled = true;
+                // Not `disabled`: the keyboard would go on to the next button, and that one withdraws.
+                if (check.getAttribute('aria-disabled') === 'true') return;
+                check.setAttribute('aria-disabled', 'true');
                 _remotePost(endpoint.replace(/\/$/, '') + '/' + encodeURIComponent(res.receiptId), '', {}, {
                     method: 'GET', keepalive: false,
                     headers: { 'X-Contribution-Delete-Token': res.deleteToken },
                     onSuccess: function (lifecycle) {
-                        check.disabled = false;
+                        check.setAttribute('aria-disabled', 'false');
                         var state = String(lifecycle && lifecycle.status || 'unknown').toLowerCase();
                         var reviewState = String(lifecycle && lifecycle.reviewStatus || '').toLowerCase();
                         var liveRevision = Math.max(1, Number(lifecycle && lifecycle.reviewRevision) || revision);
@@ -37487,20 +37582,15 @@
                         if (lifecycle && lifecycle.reviewId) res.reviewId = String(lifecycle.reviewId);
                         if (lifecycle && lifecycle.reviewPath) res.reviewPath = String(lifecycle.reviewPath);
                         res.reviewRevision = liveRevision;
-                        if (state === 'eligible' || reviewState === 'merged') {
-                            _forgetActiveContributionReview(res.receiptId);
-                            title.textContent = 'Accepted';
-                            text.textContent = 'Status: APPROVED · revision ' + liveRevision + ' merged into the canonical training-eligible branch. Local tracking was cleared because this review is no longer pending.';
-                        } else if (_reviewTrackingTerminal(state, reviewState)) {
-                            _forgetActiveContributionReview(res.receiptId);
+                        if (_reviewEnd(state, reviewState) === 'over') {
+                            endCard();
                             title.textContent = 'No longer in review';
-                            if (state === 'rejected' || state === 'closed' || reviewState === 'closed' || reviewState === 'rejected') {
-                                text.textContent = 'Status: NOT ACCEPTED · the repository review was closed without merge. Local tracking was cleared because no active review remains.';
-                            } else if (state === 'deleted' || state === 'withdrawn') {
-                                text.textContent = 'Status: ' + state.toUpperCase() + ' · local tracking cleared because no active review remains.';
-                            } else {
-                                text.textContent = 'Status: NOT ACTIVE · the repository review is expired, deleted, or otherwise no longer manageable. Local tracking was cleared.';
-                            }
+                            text.textContent = state === 'deleted' || state === 'withdrawn'
+                                ? 'Status: ' + state.toUpperCase() + ' · it was withdrawn before. Nothing is left to do.'
+                                : 'Status: NOT ACTIVE · the receipt has expired, so it cannot be withdrawn here. If the text should go, send the removal request below to a maintainer.';
+                        } else if (_reviewEnd(state, reviewState)) {
+                            keep(state, reviewState);
+                            sayEnd();
                         } else if (state === 'withdrawal_uncertain') {
                             // It was merged and then withdrawn, and the service could not remove its text everywhere.
                             title.textContent = 'Not confirmed';
@@ -37513,11 +37603,7 @@
                         } else {
                             if (state === 'quarantined') {
                                 if (res.status === 'outcome_unknown' || title.textContent === 'Not confirmed') title.textContent = 'Submitted for review';
-                                res.status = state;
-                                res.reviewStatus = reviewState;
-                                _contributionSlotsOf(res.receiptId).forEach(function (slot) {
-                                    _rememberActiveContributionReview(slot, res, endpoint);
-                                });
+                                keep(state, reviewState);
                             }
                             text.textContent = state === 'quarantined' && lifecycle.reviewMode === 'provider-pr'
                                 ? 'Status: IN REVIEW · revision ' + liveRevision + ' awaiting maintainer merge or close in the repository review UI.'
@@ -37526,7 +37612,7 @@
                         _refresh(false);
                     },
                     onError: function (err) {
-                        check.disabled = false;
+                        check.setAttribute('aria-disabled', 'false');
                         var status = Number(err && err.status) || 0;
                         if (status === 404 && res.status === 'outcome_unknown') {
                             var coming = !!_contributionsOnTheirWay[res.receiptId];
@@ -37534,9 +37620,10 @@
                             return;
                         }
                         if (status === 404 || status === 410) {
-                            _forgetActiveContributionReview(res.receiptId);
+                            endCard();
                             _refresh(false);
-                            text.textContent = 'This contribution receipt or provider review is no longer available. Local tracking was cleared; no remote deletion was attempted.';
+                            title.textContent = 'No longer available';
+                            text.textContent = 'This contribution receipt or provider review is no longer available. Local tracking was cleared; no remote deletion was attempted. If the text should go, send the removal request below to a maintainer.';
                             return;
                         }
                         text.textContent = _refusalText(err, 'It is not known how it stands', 'Contribution status could not be checked.');
@@ -41748,10 +41835,8 @@
         };
         pop._resetMore = function () { setMoreOpen(false, false); };
 
-        // Keyboard shortcut hint row — shown at the bottom of the menu when a
-        // shortcut is configured.  Now interactive: left-click = minimize,
-        // right-click = close · Shift+right-click = browser native menu
-        // (same contract as the subbar kbd-hint and header minimize button).
+        // The keys of the panel, at the end of the menu when a shortcut is set. A
+        // press does what "Keyboard shortcuts" under More does: it tells what they do.
         var kbdHintLabel = _shortcutLabel();
         if (kbdHintLabel) {
             var sep = document.createElement('hr');
@@ -41759,12 +41844,14 @@
             sep.setAttribute('aria-hidden', 'true');
             pop.appendChild(sep);
 
-            var kbdRow = document.createElement('div');
+            var shortcutsSpec = _menuItemByHook('onKeyboardShortcuts');
+            var kbdRow = document.createElement('button');
+            kbdRow.type = 'button';
             kbdRow.className = 'ai-assistant-panel-hamburger-kbd-row';
             kbdRow.setAttribute('role', 'menuitem');
-            kbdRow.setAttribute('tabindex', '0');
-            kbdRow.setAttribute('aria-label', 'Minimize panel \u00b7 Escape: exit current menu or sheet; while generating, stop the model response first \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-            kbdRow.title = 'Left-click: minimize  \u00b7  Esc: exit current menu or sheet; stops a live response first  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
+            kbdRow.setAttribute('aria-label', shortcutsSpec.label);
+            kbdRow.title = shortcutsSpec.label;
+            kbdRow.addEventListener('click', accelerators[shortcutsSpec.key.toUpperCase()]);
 
             var kbdIcon = document.createElement('span');
             kbdIcon.setAttribute('aria-hidden', 'true');
@@ -41783,31 +41870,6 @@
             kbdExit.setAttribute('aria-hidden', 'true');
             kbdExit.appendChild(_createShortcutCaps(['Escape']));
             kbdRow.appendChild(kbdExit);
-            kbdRow.setAttribute('aria-keyshortcuts', kbdHintLabel + ' Escape');
-
-            // Left-click: close hamburger menu then minimize panel.
-            kbdRow.addEventListener('click', function () {
-                _hapticFeedback([8]);
-                pop.setAttribute('data-open', 'false');
-                minimizeAIPanel();
-            });
-            // Right-click: close hamburger menu then fully close panel.
-            // Shift+Right-click: pass through to the browser's native context menu
-            // (unlocks browser/OS quick actions without triggering a panel close).
-            kbdRow.addEventListener('contextmenu', function (e) {
-                if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-                e.preventDefault();
-                pop.setAttribute('data-open', 'false');
-                closeAIPanel();
-            });
-            // Keyboard: Enter / Space mirrors the left-click action.
-            kbdRow.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    pop.setAttribute('data-open', 'false');
-                    minimizeAIPanel();
-                }
-            });
 
             pop.appendChild(kbdRow);
         }
@@ -42463,58 +42525,24 @@
 
         var kbdLabel = _shortcutLabel();
         if (kbdLabel) {
-            var hint = document.createElement('span');
+            var hint = document.createElement('button');
+            hint.type = 'button';
             hint.className = 'ai-assistant-panel-kbd-hint';
-            hint.setAttribute('role', 'button');
-            hint.setAttribute('tabindex', '0');
-            hint.setAttribute('aria-label', 'Minimize panel \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-            hint.title = 'Left-click: minimize  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
+            hint.title = _menuItemByHook('onKeyboardShortcuts').label;
+            hint.setAttribute('aria-label', hint.title);
             var hIcon = document.createElement('span');
             hIcon.setAttribute('aria-hidden', 'true');
             hIcon.innerHTML = ICONS.keyboard;        // ICONS constant — safe.
             hint.appendChild(hIcon);
             // Chord tokens live in their own wrapper (not appended straight to
             // `hint`) so CSS can collapse/expand them as a single unit — see
-            // .ai-assistant-panel-kbd-hint-keys. Icon-only by default on every
-            // device; hover-capable devices (mouse/trackpad) reveal this on
-            // :hover/:focus-visible. Touch devices never get a hover event, so
-            // they stay icon-only permanently — see the long-press fallback
-            // below for how they still learn the shortcut.
+            // .ai-assistant-panel-kbd-hint-keys. A mouse on the icon, or the
+            // keyboard, shows them; without a keyboard there is no icon.
             var keysWrap = document.createElement('span');
             keysWrap.className = 'ai-assistant-panel-kbd-hint-keys';
             _appendShortcutKeys(keysWrap, kbdLabel);
             hint.appendChild(keysWrap);
-            // Left-click: minimize panel.
-            hint.addEventListener('click', function () { _hapticFeedback([8]); minimizeAIPanel(); });
-            // Right-click: fully close panel.
-            // Shift+Right-click: pass through to the browser's native context menu
-            // (unlocks browser/OS quick actions without triggering a panel close).
-            hint.addEventListener('contextmenu', function (e) {
-                if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-                e.preventDefault();
-                closeAIPanel();
-            });
-            // Keyboard: Enter / Space mirrors the left-click action.
-            hint.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    minimizeAIPanel();
-                }
-            });
-            // Touch devices have no hover gesture to reveal the collapsed
-            // .ai-assistant-panel-kbd-hint-keys, and permanently showing the
-            // full "icon + Alt+Shift+A" row would eat into already-limited
-            // small-screen width. Long-press surfaces the same shortcut text
-            // via the existing toast/notification channel instead — mirrors
-            // the trigger-pill's tap-vs-long-press convention documented on
-            // _attachLongPress. onShortTap is null because the `click`
-            // listener above already owns the short-tap action (minimize);
-            // passing a second handler here would double-fire it.
-            if (_isTouchDevice()) {
-                _attachLongPress(hint, null, function () {
-                    showNotification('Shortcut: ' + keysWrap.textContent);
-                }, { hapticTap: null });
-            }
+            hint.addEventListener('click', function () { _hapticFeedback([8]); _openSheet(shortcutsSheet, hint); });
             leftCluster.appendChild(hint);
         }
 
@@ -44858,16 +44886,8 @@
         closeBtn.addEventListener('click', closeAIPanel);
 
         minimizeBtn.addEventListener('click', function () { _hapticFeedback([8]); minimizeAIPanel(); });
-        // Right-click: fully close panel (mirrors kbd-hint / kbd-row contract).
-        // Shift+Right-click: pass through to the browser's native context menu
-        // (unlocks browser/OS quick actions without triggering a panel close).
-        minimizeBtn.setAttribute('aria-label', 'Minimize panel \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-        minimizeBtn.title = 'Left-click: minimize  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
-        minimizeBtn.addEventListener('contextmenu', function (e) {
-            if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-            e.preventDefault();
-            closeAIPanel();
-        });
+        minimizeBtn.title = 'Minimize panel';
+        if (kbdLabel) minimizeBtn.setAttribute('aria-keyshortcuts', kbdLabel);
 
         /**
          * Registry of maximize/collapse button pairs beyond the main header's
@@ -45234,15 +45254,7 @@
                 _hapticFeedback([8]);
                 minimizeAIPanel();
             });
-            minimizeBtn2.setAttribute('aria-label',
-                'Minimize panel \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-            minimizeBtn2.title =
-                'Left-click: minimize  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
-            minimizeBtn2.addEventListener('contextmenu', function (e) {
-                if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-                e.preventDefault();
-                closeAIPanel();
-            });
+            minimizeBtn2.title = 'Minimize panel';
             wrap.appendChild(minimizeBtn2);
 
             var maximizeBtn2 = _createIconBtn(
@@ -47325,7 +47337,7 @@
                 + '<br><br>'
                 + 'Recommended options:'
                 + '<ul>'
-                + '<li><code>python -m http.server 8000</code></li>'
+                + '<li><code>python -m http.server --bind 127.0.0.1</code></li>'
                 + '<li>VS Code Live Server (<code>ritwickdey.LiveServer</code>)</li>'
                 + '<li>VS Code Simple Browser + local web server</li>'
                 + '<li>Any HTTPS-hosted deployment</li>'
@@ -48934,8 +48946,7 @@
             });
             // Touch devices have no hover gesture to reveal the collapsed
             // "Copy" label (see CSS), so a long-press surfaces it via the
-            // same toast/notification channel used elsewhere — mirrors the
-            // kbd-hint's tap-vs-long-press convention. onShortTap is null
+            // same toast/notification channel used elsewhere. onShortTap is null
             // because the `click` listener above already owns the short-tap
             // action (perform the copy); this only adds an informational
             // long-press, it never performs the copy itself.
@@ -51737,12 +51748,10 @@
         if (keepAsk) keepAsk.remove();
         if (firstRealMessage) _ensureFirstMessagePrivacyBanner(body);
 
-        // Capture active model for assistant messages.
         // Each transcript entry carries the model that generated it — enables
         // per-model analytics in JSON exports and DataFrame groupby operations.
-        var modelInfo = (role === 'assistant')
-            ? _getActiveModel(_cfg())
-            : null;
+        // It is the one that was asked: the reader may have chosen another since.
+        var modelInfo = (role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.model) || null;
         var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
 
         _recordMessage(
@@ -52626,6 +52635,7 @@
             modelName = cfg.panelApiModel || 'claude-sonnet-4-20250514';
             provider  = 'anthropic';
         }
+        if (activity) activity.model = activeModel || _buildModelInfo(cfg);
 
         // ── 2. Guard: endpoint is required for real models ───────────────
         // Built-in stubs remain usable in a standalone/static deployment. If
@@ -53545,6 +53555,7 @@
     }
 
     async function _panelLocalStubReply(question, cfg, preparedPageContext, activeModel, activity, controller, requestToken) {
+        if (activity) activity.model = activeModel;
         var mode = _stubModeName(activeModel);
         var arg = _stubModeArg(activeModel);
         var delay = 120;

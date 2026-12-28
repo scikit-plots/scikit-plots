@@ -1531,39 +1531,41 @@
   },
   {
    "path": "scikitplot/corpus/incremental-corpus-builds.md",
-   "title": "corpus: a rebuild reads every file again",
+   "title": "corpus: a rebuild reads web addresses again, and add() keeps the old text of a changed file",
    "kind": "other",
    "area": "scikitplot/corpus",
-   "summary": "`CorpusBuilder.add()` appends sources the caller names, and embeddings have a disk cache (`CachePolicy`), but nothing records which files of a folder changed, were added or were removed since the last build, and the index is rebuilt from scratch on every `add()` (its docstring says incremental index updates are not supported).",
-   "why": "Rebuilding a large archive after adding one file costs the full time (61 s for 692 documents here, hours for media with OCR).",
+   "summary": "Since pull request 1561, `CorpusBuilder.build` with `BuilderConfig(reuse_dir=...)` reads only new and changed local files. Open are: a web address is downloaded and read on every build; `CorpusBuilder.add()` of a folder leaves the old text of a changed file in the corpus, because the new text has another `doc_id`; the index is rebuilt from scratch on every `build` and `add`.",
+   "why": "A corpus with many web pages still costs the full download each time. After `add()`, a search finds a sentence that the file no longer has. `build` with the store does not have this fault, because it returns only what the folder holds now.",
    "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "An optional build manifest (path, size, modification time, content hash, reader and settings fingerprint) so unchanged sources are reused, removed ones dropped and changed ones re-read; the result equals a full rebuild.",
+   "cause": "The store knows a source by the hash of its content, and an address has none before the download. `add()` compares nothing with what is there: it appends.",
+   "expected": "An address that the server says is unchanged is taken from the store. `add()` replaces what an earlier version of the same source gave. A small change does not rebuild a large index. The result equals a full rebuild.",
    "affected": [
-    "`scikitplot/corpus/_corpus_builder.py`"
+    "`scikitplot/corpus/_corpus_builder.py`",
+    "`scikitplot/corpus/_reuse.py`"
    ],
    "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
    "edges": [
-    "A file changed but same size and time (hash decides)",
-    "Reader version or settings changed (all affected files re-read)",
-    "Interrupted build (resume)",
-    "Moved file (same hash, new path)"
+    "A server without `ETag` and `Last-Modified`: download, and let the hash decide",
+    "An address that is gone or refused for a while: its text is not dropped silently",
+    "A very large file whose hash alone takes minutes: size and time may stand for the hash only when the user allows it",
+    "Two sources with one name in two folders: `add()` replaces only the one that changed"
    ],
-   "direction": "Content-addressed manifest beside the output; equality test against a full build.",
+   "direction": "Addresses first: keep `ETag` and `Last-Modified` in the book of `_reuse.py`. Then `add()`, after `adding-a-folder-again-stores-it-twice.md`: a document knows only its file name, so the book must say which pieces came from which path.",
    "accept": [
-    "Adding one file to a built folder re-reads one file; the output equals a full rebuild"
+    "The second build of an unchanged address downloads nothing and gives the same documents",
+    "After a file changed, `add()` of its folder leaves no sentence of the old version"
    ],
    "discovered": "@review",
    "probes": [
     {
      "kind": "absent",
-     "pattern": "st_mtime|mtime",
-     "path": "scikitplot/corpus/_corpus_builder.py"
+     "pattern": "etag|if-none-match|if-modified-since",
+     "path": "scikitplot/corpus"
     },
     {
-     "kind": "api-present",
-     "module": "corpus",
-     "pattern": "CachePolicy"
+     "kind": "present",
+     "pattern": "an address on the web is always read",
+     "path": "scikitplot/corpus"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",
@@ -1597,44 +1599,6 @@
     {
      "kind": "absent",
      "pattern": "minhash|simhash"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
-   "path": "scikitplot/corpus/ebook-epub-reader.md",
-   "title": "corpus: no reader for EPUB ebooks",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "`.epub` files are refused by `DocumentReader.create`. Books, manuals and course material are distributed as EPUB.",
-   "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A reader that follows the spine order, reads XHTML chapters through the HTML path, keeps chapter titles as sections and refuses DRM-protected content clearly.",
-   "affected": [
-    "`scikitplot/corpus/_readers/`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "DRM-protected files",
-    "Fixed-layout EPUB",
-    "Embedded fonts and images (skipped)"
-   ],
-   "direction": "Implement as an optional reader with the shared limits and a hostile-sample case.",
-   "accept": [
-    "A synthetic file of the format yields its text and structure; a malformed one raises a clear error"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "ext-unregistered",
-     "ext": ".epub"
-    },
-    {
-     "kind": "absent",
-     "pattern": "ebooklib|\\bepub\\b",
-     "public": true
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",
@@ -1972,72 +1936,41 @@
   },
   {
    "path": "scikitplot/corpus/structure-navigation-retrieval.md",
-   "title": "corpus: no retrieval by document structure (vectorless navigation)",
+   "title": "corpus: only Markdown, reST and Office files know the chapters of their text",
    "kind": "other",
    "area": "scikitplot/corpus",
-   "summary": "Long structured documents (reports, standards, books) are retrieved chunk by chunk. A structure-first method navigates the table of contents (a tree of sections) with a model choosing branches, without embeddings.",
-   "why": "Answers that depend on a section's context, or on documents whose terms embeddings miss, fail with chunk retrieval; structure navigation also explains why a passage was chosen.",
+   "summary": "Since pull request 1553, `SectionRetriever` walks through the sections of documents whose pieces have a `heading_path`, by rule, and each hit names its way. Open are: `HTMLReader` gives a heading as a piece of its own and the text below it does not know it; the PDF and ALTO readers give no headings; no model that chooses the sections is included, only the place for one (`choose`).",
+   "why": "Web pages, PDF reports and scanned books can be long, and for them the walk has no way and falls back to the search by words. By rule, the walk finds the right section about as often as the search by words when the answer is short and less often when it is longer (30 questions, the same amount of text, the table is in the user guide), so a model has to show that it is worth its cost.",
    "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A section tree built from headings (ALTO, PDF outlines, HTML headings, Markdown), a navigation policy (rule-based or model-driven with a budget), and the path through the tree as the citation.",
+   "cause": "The readers yield one piece for each element or page and keep no open headings. For `choose`, no model was tried.",
+   "expected": "HTML, PDF outlines and ALTO record `heading_path`, `heading_starts` and `section_level` as `StructureChunker` does, so the walk works without a change. A chooser that asks a model, with a limit for its calls, is measured with `section_walk_benchmark.py` against the rule and against the search by words.",
    "affected": [
-    "`scikitplot/corpus/_chunkers/`",
-    "`scikitplot/corpus/` (retrieval)"
+    "`scikitplot/corpus/_readers/_html.py`",
+    "`scikitplot/corpus/_readers/_pdf.py`",
+    "`scikitplot/corpus/_readers/_alto.py`"
    ],
    "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
    "edges": [
-    "Documents without headings (fallback to chunks)",
-    "Very deep trees (budget)",
-    "Cycles in cross-references"
+    "A page whose headings stand in menus and footers",
+    "A PDF whose outline points to pages, not to places in the text",
+    "`OfficeReader` records no `heading_starts`, so two neighbouring sections with the same title are one"
    ],
-   "direction": "Build the tree from existing section metadata; navigation as an alternative retriever behind the same interface.",
+   "direction": "HTML first: keep the open headings while the page is read, as `OfficeReader._sections` does. Each format is a pull request of its own.",
    "accept": [
-    "On structured documents, answers cite a section path; budget limits are honoured"
+    "The text below an `h2` of a web page has the titles of its `h1` and `h2` as `heading_path`",
+    "A chooser with a model finds more of the 30 questions than the rule with the same amount of text, or it is not added"
    ],
    "discovered": "@review",
    "probes": [
     {
      "kind": "absent",
-     "pattern": "toc_tree|section_tree|tree_index"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
-   "path": "scikitplot/corpus/cross-encoder-reranking.md",
-   "title": "corpus: the rerank stage ships no reranker (no local cross-encoder)",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "The execution plan has a rerank stage (`StageKind.RERANK`, `PlannedHit.rerank_score`) that calls a user-supplied function; the only example (`_custom_hooks.py`) calls a hosted service. No local reranker ships.",
-   "why": "Reranking the top candidates is the most effective single step for answer quality in retrieval pipelines.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "An optional reranking stage after fusion (local cross-encoder or endpoint), with a candidate count, a time budget and the original scores kept for evaluation.",
-   "affected": [
-    "`scikitplot/corpus/` (retrieval)"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Model unavailable (stage skipped with a warning)",
-    "Long passages (truncation rule)",
-    "Ties"
-   ],
-   "direction": "A component for the existing stage; evaluation through the existing metrics.",
-   "accept": [
-    "nDCG@k with and without the stage is reported on a labelled set"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "absent",
-     "pattern": "class .*CrossEncoder|CrossEncoder\\(",
-     "public": true
+     "pattern": "heading_path",
+     "path": "scikitplot/corpus/_readers/_html.py"
     },
     {
-     "kind": "present",
-     "pattern": "_rerank",
-     "path": "scikitplot/corpus"
+     "kind": "absent",
+     "pattern": "heading_path",
+     "path": "scikitplot/corpus/_readers/_pdf.py"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",
@@ -3089,40 +3022,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/api/critical-difference-diagram.md",
-   "title": "api: no critical-difference diagram for comparing many models over many datasets",
-   "kind": "other",
-   "area": "scikitplot/api",
-   "summary": "Comparing several models across datasets is usually shown with average ranks and a critical-difference diagram (Friedman test with a post-hoc test); there is no such plot.",
-   "why": "Benchmark tables of many models are hard to read and invite unsupported claims.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "`plot_critical_difference(scores, ...)` computing ranks, the Friedman test, a post-hoc test (Nemenyi or a Holm-corrected Wilcoxon) and drawing the diagram with cliques of non-significant differences.",
-   "affected": [
-    "`scikitplot/api`",
-    "`scikitplot/stats`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Ties in ranks",
-    "Two models only (test not applicable)",
-    "Missing results for a dataset"
-   ],
-   "direction": "Statistics in `stats`, drawing in `api`.",
-   "accept": [
-    "The diagram for a published example matches its ranks and cliques"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "absent",
-     "pattern": "nemenyi|critical_difference|friedman"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/api/metric-confidence-bands.md",
    "title": "api: metric plots show no confidence bands",
    "kind": "other",
@@ -3198,32 +3097,35 @@
   },
   {
    "path": "scikitplot/levenshtein/sequence-distances-for-numbers.md",
-   "title": "levenshtein: no distances for numeric sequences (dynamic time warping)",
+   "title": "levenshtein: time warping is slow for many short rows and has no lower bound for a search",
    "kind": "other",
    "area": "scikitplot/levenshtein",
-   "summary": "The distance facade compares strings. Time series and other numeric sequences need dynamic time warping and related elastic distances.",
-   "why": "Sequence similarity search, clustering and nearest-neighbour classification of time series need these distances with the same backend choice and limits.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "`dtw_distance(a, b, window=...)` and a pairwise matrix function with the facade's backend selection and exact Python reference, plus lower bounds for pruning.",
+   "summary": "`dtw_distance`, `dtw_path` and `dtw_pairwise` are there (`scikitplot/levenshtein/_dtw.py`). A table of many short rows is still slow, and a search has to compute every distance, also of rows that cannot be the nearest one.",
+   "why": "Nearest-neighbour search, clustering and classification of time series compute very many distances of short rows.",
+   "evidence": [
+    "`dtw_pairwise` of 140 rows with 100 points (9,730 pairs, 97 million table cells) takes 9 seconds; one pair with 100 million cells takes 0.35 seconds (CPython 3.13, NumPy 2.5.5, one core)."
+   ],
+   "cause": "`_warp` computes one pair at a time, diagonal by diagonal: with short rows the time goes into the NumPy calls, not into the numbers.",
+   "expected": "A faster table with exactly the same numbers, and a function that finds the nearest rows and leaves out those whose lower bound is already too large.",
    "affected": [
-    "`scikitplot/levenshtein` (or a sibling module)"
+    "`scikitplot/levenshtein/_dtw.py`"
    ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
+   "constraints": "No new base dependency; the same definition, errors and limit (`max_cells`); the same numbers as `dtw_distance`, whichever way computes them. A lower bound is right only with the same window and equal lengths.",
    "edges": [
-    "Sequences of different length",
-    "Multivariate series",
-    "Very long series (window required)"
+    "Rows of different length in one table",
+    "Several channels",
+    "Two candidates with the same distance"
    ],
-   "direction": "Pure-Python reference first, compiled backend optional, backends checked equal.",
+   "direction": "First compute all pairs of rows with equal lengths together in NumPy, which needs no build. Only if that is not enough, a compiled way, with a `backend=` like that of `distance`. The lower bound is a pull request of its own.",
    "accept": [
-    "Results equal the reference on random series; the window bounds the cost"
+    "Equal to `dtw_distance` on random rows, to the last bit",
+    "The search with lower bounds finds the same rows as the search without"
    ],
    "discovered": "@review",
    "probes": [
     {
      "kind": "absent",
-     "pattern": "\\bdtw\\b|dynamic_time_warping"
+     "pattern": "dtw_nearest|dtw_lower_bound|\\blb_[a-z]+"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",

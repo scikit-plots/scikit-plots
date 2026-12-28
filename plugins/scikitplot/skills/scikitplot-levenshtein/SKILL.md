@@ -65,6 +65,9 @@ Declared in `scikitplot.levenshtein.__all__`, in that order.
 | `normalized_similarity` | function | Return normalised Levenshtein similarity in ``[0, 1]``. |
 | `rank` | function | Rank choices from most to least similar to *query*. |
 | `similarity` | function | Return ``max(len(a), len(b)) - distance(a, b)``. |
+| `dtw_distance` | function | Return the dynamic time warping distance of two rows of numbers. |
+| `dtw_pairwise` | function | Return the table of all time warping distances between rows of numbers. |
+| `dtw_path` | function | Return the time warping distance and which point was compared with which. |
 
 All names with their signatures, from the installed version: `python -m scikitplot api scikitplot.levenshtein`
 (or `print(m.__all__)` and `help()`, above).

@@ -1,0 +1,6 @@
+- ``ReferenceProfile`` now sees the drift of a number that is mostly one value, such as
+  the 0 of a claim or a late fee. With more than nine tenths of 0 the PSI was 0 and the
+  status ``stable``, whatever came later. A value with more rows than one quantile bin
+  has a bucket of its own now, and ``plot_feature_drift`` names it by its value. Other
+  numbers keep their buckets. A stored reference is read as before, and gets the new
+  buckets when it is fitted again.

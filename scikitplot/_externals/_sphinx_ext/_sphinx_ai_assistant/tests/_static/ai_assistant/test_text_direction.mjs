@@ -71,7 +71,7 @@ const given = (name, variable) => { const at = js.indexOf('function ' + name + '
 for (const [name, variable, what] of [
   ['createAIPanel', 'input', 'the question field'], ['_renderBubble', 'questionText', 'the question'], ['_editQuestion', 'field', 'the question while it is changed'],
   ['_makeSectionsCollapsible', 'titleSpan', 'the head of a section'], ['_rebuildFeedbackFormIn', 'ta', 'the comment of a rating'],
-  ['_buildDatasetContributionSheet', 'noteInput', 'the note to a contribution'], ['_buildDatasetContributionSheet', 'feedbackNoteInput', 'the note to a rating'],
+  ['_buildDatasetContributionSheet', 'noteInput', 'the note to a contribution'],
   ['_offerEarlierChats', 'chip', 'the name of an earlier chat'], ['_buildChatsSheet', 'field', 'the name of a chat while it is changed'],
 ]) is('asks for its direction: ' + what, given(name, variable), 'auto');
 for (const [name, variable, what] of [

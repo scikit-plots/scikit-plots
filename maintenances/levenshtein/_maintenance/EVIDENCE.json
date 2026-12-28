@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.levenshtein",
-  "updated_at": "2026-12-26",
-  "runtime_tree_fingerprint": "d50a2636ed724f81b9fefb2146f95e0bde6ebbaad2ff433d4bc777c135a9d191",
+  "updated_at": "2026-12-28",
+  "runtime_tree_fingerprint": "c9e172693d97b23aced2b5d8a453db1bb8bf012ef614253495ce0632e928c6ed",
   "lanes": {
     "focused_runtime": {
       "status": "PASS",
-      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -c /dev/null scikitplot/levenshtein/tests/test_levenshtein.py -q -p no:cacheprovider --confcutdir=scikitplot/levenshtein",
-      "result": "77 passed (CPython 3.13, rapidfuzz 4.0.1, Levenshtein 0.28.0, regex 2026.12.23)"
+      "command": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -c /dev/null scikitplot/levenshtein/tests -q -p no:cacheprovider --confcutdir=scikitplot/levenshtein",
+      "result": "135 passed (CPython 3.13, NumPy 2.5.5, rapidfuzz 4.0.1, Levenshtein 0.28.0, regex 2026.12.28)"
     },
     "maintenance": {
       "status": "PASS",
@@ -41,6 +41,11 @@
       "status": "PASS",
       "command": "python -B tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/levenshtein_text_options.json",
       "result": "21 killed, 0 survived"
+    },
+    "time_warping": {
+      "status": "PASS",
+      "command": "python -B tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/levenshtein_sequence_distances_for_numbers.json",
+      "result": "26 killed, 0 survived"
     }
   }
 }

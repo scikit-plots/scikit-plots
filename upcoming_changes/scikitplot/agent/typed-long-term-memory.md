@@ -1,5 +1,5 @@
 ---
-title: "agent: no long-term memory beyond run state"
+title: "agent: the long-term memory makes no summaries and finds only equal words"
 status: open
 kind: "other"
 area: "scikitplot/agent"
@@ -10,32 +10,35 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# agent: no long-term memory beyond run state
+# agent: the long-term memory makes no summaries and finds only equal words
 
 ## Summary
 
-`MemoryStore` and `FileStateStore` persist one run's state. There is no long-term memory across runs: episodic (what happened), semantic (facts learned), procedural (how-to steps), with consolidation and forgetting.
+`LongTermMemory` and `FileLongTermMemory` keep typed records with source, times, confidence and expiry, and really forget them. Three things are missing: many records about one thing are never made into one (consolidation), `recall` compares whole words only, and a record cannot say what it is about, so the newer of two facts that disagree is first only when both fit the question equally well.
 
 ## Why it matters
 
-Assistants that learn from earlier sessions need memory with provenance and expiry; storing everything in run state does not scale or protect privacy.
+A memory that only grows answers with ten old notes in place of one good one. "answer" does not find "answers", and a language that writes no spaces has no words to compare. An old address can come before the new one, because its sentence has one more word of the question.
 
 ## Current evidence
 
-- `grep -rEil 'episodic|procedural_memory' scikitplot/agent --include=*.py` (tests and vendored code excluded) finds nothing.
-- Already public in `scikitplot.agent`: `MemoryStore` (the base to build on).
+- `python -c "from scikitplot.agent import LongTermMemory as M; print([n for n in vars(M) if not n.startswith('_')])"` prints `remember`, `recall`, `items` and `forget`: nothing that makes a summary.
+- `_words` in `scikitplot/agent/_long_term.py` is the whole comparison.
+- Two records "lives in Rome since she was born" (older) and "lives in Oslo" (newer): `recall("where does she live since when, lives in")` returns the older one first.
 
 ## Root cause / current understanding
 
-Not implemented: the capability was outside the submodule's scope so far.
+Left out of the first part on purpose, to keep it small. The field `made_from` is there already: a summary names its sources, and is forgotten and expires together with any of them.
 
 ## Expected behavior
 
-A memory store with typed entries (kind, content, source, time, confidence, expiry), retrieval by relevance and recency, consolidation (merge duplicates, summarise), forgetting by policy and on request, and cleanprompt applied before storage.
+- A summary made by a function that the caller gives (a model or a rule), stored with `made_from`. When one source is forgotten, the summary goes; it can be made again from those that stay.
+- `recall` by relevance through the corpus index, given by the caller: `scikitplot.agent` imports no other submodule (invariant I9).
+- An optional field that says what a record is about (for example `address`), so that the newer record always wins and the older one stays, with its times. It changes the format of the file and what the id is made from: decide both together.
 
 ## Affected paths and ownership
 
-- `scikitplot/agent`
+- `scikitplot/agent/_long_term.py`
 - `scikitplot/corpus` (retrieval for recall)
 
 ## Constraints and non-goals
@@ -44,21 +47,22 @@ Optional extra, imported lazily; no new base dependency; the same size, time and
 
 ## Edge cases to cover
 
-- Contradicting memories (newer wins, both kept with times)
-- Requests to forget (hard delete)
-- Personal data (redacted or refused)
+- A file of the first format is still read, or refused with its name
+- A summary of a summary, when the first source is forgotten
+- An index that still holds a text after `forget`
 
 ## Proposed direction
 
-Build on the store protocols; retrieval through the corpus index.
+One pull request for each of the three. The field first, since the other two can use it.
 
 ## Verification / acceptance criteria
 
-- Memories written in one run are recalled in the next with their source; a forget request removes them
+- After `forget`, neither the file, a summary nor the index holds the text
+- The newer of two records about the same thing is first, whatever the question is
 
 ## Documentation impact
 
-User guide and API reference of the submodule; its usage skill.
+User guide (the part "Long-term memory") and API reference of the submodule; its usage skill.
 
 ## Release-note promotion
 

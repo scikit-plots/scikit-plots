@@ -1,0 +1,8 @@
+- :class:`~scikitplot.corpus.SectionRetriever` finds an answer by the chapters
+  of a document: it walks down the table of contents, without a model, and each
+  hit names its way (``"Guide > Install > Windows"``).
+  :func:`~scikitplot.corpus.derive_sections` returns the table of contents of
+  documents with headings. Two sections with the same title in one chapter are
+  now two ``heading`` nodes in ``derive_graph``, and no longer one; for this,
+  :class:`~scikitplot.corpus.StructureChunker` also records where each heading
+  begins (``heading_starts``).

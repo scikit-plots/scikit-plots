@@ -74,9 +74,9 @@
       "new": "                : false)) {"
     },
     {
-      "label": "a review that has ended stays",
+      "label": "one that the service does not know any more stays",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "(answer.change ? [404, 409, 410].indexOf(answer.status) >= 0\n",
+      "old": "(answer.change ? answer.status === 404 || answer.status === 410\n",
       "new": "(answer.change ? false\n"
     },
     {
@@ -136,8 +136,8 @@
     {
       "label": "checking files a loaded receipt under what is open",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                                _contributionSlotsOf(res.receiptId).forEach(function (slot) {",
-      "new": "                                [_selectedSlot()].forEach(function (slot) {"
+      "old": "                _contributionSlotsOf(res.receiptId).forEach(function (slot) {",
+      "new": "                [_selectedSlot()].forEach(function (slot) {"
     },
     {
       "label": "withdrawing forgets what is open",
@@ -220,7 +220,7 @@
     {
       "label": "a review that has ended is told as open",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "resolve(_reviewTrackingTerminal(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });",
+      "old": "resolve(_reviewEnd(res.status, res.reviewStatus) ? { change: change, status: 409 } : { change: change, res: res });",
       "new": "resolve({ change: change, res: res });"
     },
     {

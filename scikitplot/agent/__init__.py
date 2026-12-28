@@ -65,6 +65,7 @@ from . import (
     _delegate,
     _errors,
     _evaluate,
+    _long_term,
     _loop,
     _plan,
     _policy,
@@ -80,6 +81,7 @@ from ._canonical import *  # noqa: F403
 from ._delegate import *  # noqa: F403
 from ._errors import *  # noqa: F403
 from ._evaluate import *  # noqa: F403
+from ._long_term import *  # noqa: F403
 from ._loop import *  # noqa: F403
 from ._plan import *  # noqa: F403
 from ._policy import *  # noqa: F403
@@ -96,6 +98,7 @@ __all__ += _canonical.__all__
 __all__ += _delegate.__all__
 __all__ += _errors.__all__
 __all__ += _evaluate.__all__
+__all__ += _long_term.__all__
 __all__ += _loop.__all__
 __all__ += _plan.__all__
 __all__ += _policy.__all__

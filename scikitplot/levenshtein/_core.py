@@ -578,6 +578,7 @@ def distance(
     --------
     normalized_similarity : The same comparison on a scale from 0 to 1.
     rank : Order many choices by their similarity to one query.
+    dtw_distance : Compare rows of numbers by how far they are apart.
 
     Notes
     -----
@@ -585,6 +586,9 @@ def distance(
     a joined accent from a separate one. ``"casefold"`` follows the general
     Unicode rules, not those of one language, so the Turkish dotless i and
     ``I`` stay different.
+
+    Numbers are compared as symbols: 2.0 and 2.1 are as different as 2 and 9.
+    For measurements, use :func:`dtw_distance`.
 
     **Developer note.** The options are applied before a backend is chosen, so
     every backend gives the same result.
