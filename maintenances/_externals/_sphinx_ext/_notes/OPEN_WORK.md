@@ -55,10 +55,10 @@ in `_sphinx_collection/README.md`). Next, one pull request each, in this order:
 
 1. **Dropped: videos that load after a press.** #1396 did it and was taken back on 2026-12-24 (`UI_DESIGN.md`, *A video*). Do not propose it again.
 2. **One video after the other, with a swipe**: `_sphinx_youtube_gallery/one-video-after-the-other.md`. It must keep the players of step 1.
-3. **The reader's library** on `learn-catalog.js` instead of the catalog in five pages. Marks keep title and date, a record that is gone is
-   named, the keyboard stays, the move of old marks goes. Done: one function for marks, `marksOf` in `topic.js`, also listens to other
-   tabs (#1522); messages have a place of their own with **Undo** (#1536); a collection has as many columns as fit, and no buttons for
-   them (#1543). Notes: `a-bookmark-keeps-neither-name-nor-date`, `list-controls-lose-the-keyboard`.
+3. **The reader's library** on `learn-catalog.js` instead of the catalog in five pages, with the search and the filters of a list. The
+   keyboard stays, the move of old marks goes. Done: one function for marks, `marksOf` in `topic.js`, also listens to other tabs (#1522);
+   messages have a place of their own with **Undo** (#1536); a collection has as many columns as fit, and no buttons for them (#1543);
+   marks keep title and day, and a record that is gone is named (#1556). Notes: `a-bookmark-keeps-neither-name-nor-date`, `list-controls-lose-the-keyboard`.
 4. **Remove the first interface** (directive `ai-learn`) and `tests/_browser`: `code-that-no-site-and-no-test-uses.md`.
 5. **Done: scripts only where a page needs them** (#1524): by the parts of the page, from one table, `_scripts.py`.
 6. **Done: the three shared colors hold on the whole page** (`topic.css`, `test__topic_colors.py`).
