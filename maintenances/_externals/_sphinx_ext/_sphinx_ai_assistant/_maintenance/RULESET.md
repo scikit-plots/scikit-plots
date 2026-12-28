@@ -151,7 +151,7 @@
 57. Explicit contribution requires the exact current consent version. `consentFlag=true` is evidence of a client assertion, not verified identity.
 58. Raw contribution content lands in a bounded mutable receipt ledger before any versioned/mirrored training storage. Receipt identity, delete/withdraw authority, and independent review authority are separate capabilities.
 59. Only independent review authority may set `trainingStatus=eligible`; callers and browsers cannot self-promote lifecycle state.
-60. Client-supplied model/provider identity is labeled `client_reported` (historical unknown evidence is `legacy_unverified`) unless a separate server-observed provenance mechanism proves stronger evidence.
+60. Client-supplied model/provider identity is labeled `client_reported`, with `_per_record` or `_per_message` when it is the model of that very answer (historical unknown evidence is `legacy_unverified`) unless a separate server-observed provenance mechanism proves stronger evidence.
 61. Normal training dataset construction fails closed to `_source=contribution` + `trainingStatus=eligible`. Telemetry/quarantined/unreviewed rows require explicit audit/recovery handling and never enter training implicitly.
 62. Active-ledger content removal, post-promotion training withdrawal, provider current-view deletion, and forensic/global erasure are different guarantees. Never collapse them into one "delete everywhere" claim without provider-complete evidence.
 63. The bundled memory ledger is bounded/process-local. The SQLite ledger is local transactional/restart-durable only; horizontally scaled production collection requires a shared transactional authority with deletion/retention evidence.

@@ -1,0 +1,194 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/decomposition/tests/test__embedding.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the length of the vectors counts with cosine too",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)",
+   "new": "pass"
+  },
+  {
+   "label": "very small numbers have no length",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "vectors /= peaks[rows, None]",
+   "new": "pass"
+  },
+  {
+   "label": "the vectors are compared by distance",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "    metric: str = \"cosine\",\n    max_points: int | None = 5000,\n    seed: int = 0,\n    method_options: dict[str, Any] | None = None,\n    trustworthiness: bool = False,\n) -> EmbeddingProjection:",
+   "new": "    metric: str = \"euclidean\",\n    max_points: int | None = 5000,\n    seed: int = 0,\n    method_options: dict[str, Any] | None = None,\n    trustworthiness: bool = False,\n) -> EmbeddingProjection:"
+  },
+  {
+   "label": "NaN is not found",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if not np.isfinite(peaks).all():",
+   "new": "if False:"
+  },
+  {
+   "label": "a row of zeros is not found",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if metric == \"cosine\" and not peaks.all():",
+   "new": "if False:"
+  },
+  {
+   "label": "equal rows are drawn",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if np.ptp(vectors, axis=0).max() <= 1e-12 * np.abs(vectors).max():",
+   "new": "if False:"
+  },
+  {
+   "label": "small groups get no points of their own",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "min(_FEW, max_points // len(sizes))",
+   "new": "0"
+  },
+  {
+   "label": "what the rounding leaves is lost",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "[: max_points - take.sum()]] += 1",
+   "new": "[:0]] += 1"
+  },
+  {
+   "label": "the sample changes with each call",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "np.random.default_rng(seed)",
+   "new": "np.random.default_rng()"
+  },
+  {
+   "label": "the labels do not steer the sample",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "codes = None if known is None else known.codes",
+   "new": "codes = None"
+  },
+  {
+   "label": "the largest groups are not the ones that are named",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "np.argsort(-sizes, kind=\"stable\")",
+   "new": "np.argsort(sizes, kind=\"stable\")"
+  },
+  {
+   "label": "eleven groups get a colour",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "has_other = len(names) > _MOST_GROUPS",
+   "new": "has_other = len(names) > _MOST_GROUPS + 1"
+  },
+  {
+   "label": "whole numbers never are groups",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "series.nunique() <= _MOST_GROUPS)",
+   "new": "series.nunique() < 0)"
+  },
+  {
+   "label": "a row without a label gets the first one",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "codes = np.full(n_rows, len(names))",
+   "new": "codes = np.full(n_rows, 0)"
+  },
+  {
+   "label": "fifty columns are not made first",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if table.shape[1] > 50:",
+   "new": "if False:"
+  },
+  {
+   "label": "too few points reach t-SNE",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if size >= len(table):",
+   "new": "if False:"
+  },
+  {
+   "label": "UMAP does not get the metric",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "n_components=2, metric=metric, random_state=seed, **options",
+   "new": "n_components=2, metric=\"euclidean\", random_state=seed, **options"
+  },
+  {
+   "label": "UMAP runs with several jobs",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "{\"n_jobs\": 1, **options}",
+   "new": "{**options}"
+  },
+  {
+   "label": "the metric can be set behind the back of the plot",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if _OWN_OPTIONS & set(options):",
+   "new": "if False:"
+  },
+  {
+   "label": "settings that come too late are ignored",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "    if late:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the numbers stay on the axes of t-SNE",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "ax.set(xticks=[], yticks=[])",
+   "new": "pass"
+  },
+  {
+   "label": "the plot does not say that it shows a sample",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if count < projection.n_rows:",
+   "new": "if False:"
+  },
+  {
+   "label": "points on the wrong rows",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "shown = known.codes[projection.rows]",
+   "new": "shown = known.codes[: len(projection.rows)]"
+  },
+  {
+   "label": "numbers of the wrong rows",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "numbers = known.numbers[projection.rows]",
+   "new": "numbers = known.numbers[: len(projection.rows)]"
+  },
+  {
+   "label": "the points are opaque",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "style = {\"alpha\": alpha,",
+   "new": "style = {\"alpha\": 1,"
+  },
+  {
+   "label": "the axes have two scales",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "ax.set_aspect(\"equal\", adjustable=_adjustable(ax))",
+   "new": "pass"
+  },
+  {
+   "label": "shared axes cannot be drawn",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "return \"box\" if",
+   "new": "return \"datalim\" if"
+  },
+  {
+   "label": "the score compares with something else",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "manifold.trustworthiness(vectors, points, n_neighbors=5)",
+   "new": "manifold.trustworthiness(points, points, n_neighbors=5)"
+  },
+  {
+   "label": "a long name runs out of the picture",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "if len(text) > _LONGEST_NAME:",
+   "new": "if False:"
+  },
+  {
+   "label": "a dollar sign makes a formula",
+   "file": "scikitplot/api/decomposition/_embedding.py",
+   "old": "return _shared.text_of(text)",
+   "new": "return text"
+  }
+ ]
+}

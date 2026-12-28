@@ -17,7 +17,7 @@ const ctx = vm.createContext({
   _MARKED_NAME: 'Marked text - ',
   _sessionId: 's', _CONVERSATION_SCHEMA_VERSION: '2.1', _pageTitle: () => 'Page',
 });
-vm.runInContext('var _transcript = [], _feedbackStore = {};\n' + split + ['_markedWords', '_hasChip', '_questionWithoutFiles', '_hadAttachments', '_contributionHadAttachments',
+vm.runInContext('var _transcript = [], _feedbackStore = {};\n' + split + ['_markedWords', '_hasChip', '_questionWithoutFiles', '_hadAttachments', '_contributionHadAttachments', '_sameModel',
   '_contributionQaAtIndex', '_contributionQaRecord', '_buildRatedContributionRecords', '_buildWholeConversationContributionRecord',
   '_buildDatasetContributionPayload', '_normalizeConversationContentOptions', '_conversationContentPreset', '_buildExportRecords',
   '_buildTurnsFromExportRecords', '_buildConversationSnapshot'].map(take).join('\n'), ctx);
