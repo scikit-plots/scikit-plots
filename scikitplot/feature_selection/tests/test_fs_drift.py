@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import math
+import sys
 
 import numpy as np
 import pandas as pd
@@ -275,6 +276,202 @@ def test_thresholds_come_from_the_policy():
         _train(), policy={"drift": {"psi_warn": 0.0, "psi_alert": 0.001}}
     )
     assert _status(strict.drift(_train(seed=7)))["x"] == "drift"
+
+
+def _claims(zeros, scale=1, seed=0, n=5000):
+    """Amounts of money, most of them 0: a claim, a refund, a late fee."""
+    rng = np.random.default_rng([seed, int(zeros * 100), scale, n])
+    amount = rng.lognormal(6, 1, n) * scale
+    amount[rng.random(n) < zeros] = 0
+    return pd.DataFrame({"claim": amount})
+
+
+def _often(value, share, others, seed=0):
+    """``others``, where a share of the rows holds ``value``."""
+    values = np.array(others, dtype=float)
+    rng = np.random.default_rng(seed)
+    values[rng.random(len(values)) < share] = value
+    return pd.DataFrame({"x": values})
+
+
+def _as_number(column, **drift):
+    """A policy that compares ``column`` as a number, also in a small table."""
+    return {
+        "kinds": {column: "numeric_continuous"},
+        "overrides": {column: {"identifier_like": False}},
+        "drift": drift,
+    }
+
+
+def _normal(mean=0.0, n=5000, seed=0):
+    return np.random.default_rng(seed).normal(mean, 1.0, n)
+
+
+@pytest.mark.parametrize("seed", range(20))
+@pytest.mark.parametrize("zeros", [0.5, 0.8, 0.9, 0.92, 0.95])
+def test_a_number_that_is_mostly_zero_drifts(zeros, seed):
+    own = ReferenceProfile.fit(_claims(zeros, seed=seed))
+    again = own.drift(_claims(zeros, seed=seed + 100)).iloc[0]
+    fewer_zeros = own.drift(_claims(0.10, seed=seed)).iloc[0]
+    larger = own.drift(_claims(zeros, 20, seed=seed)).iloc[0]
+    assert again["status"] == "stable" and again["psi"] < 0.02
+    assert fewer_zeros["status"] == "drift" and fewer_zeros["psi"] > 0.7
+    # with 95% zeros only 5% of the rows have changed
+    assert larger["status"] == ("warn" if zeros == 0.95 else "drift")
+
+
+@pytest.mark.parametrize(("zeros", "borders"), [(0.5, 6), (0.8, 4), (0.95, 4)])
+def test_chance_does_not_choose_the_buckets(zeros, borders):
+    found = {
+        len(ReferenceProfile.fit(_claims(zeros, seed=seed)).features[0].cuts)
+        for seed in range(20)
+    }
+    assert found == {borders}
+
+
+@pytest.mark.parametrize("n", [5, 9, 77, 500, 5000])
+@pytest.mark.parametrize("n_bins", [1, 2, 10, 10_000])
+@pytest.mark.parametrize("draw", ["normal", "lognormal", "rounded", "whole"])
+def test_a_number_without_a_frequent_value_has_plain_quantiles(draw, n_bins, n):
+    rng = np.random.default_rng(n)
+    values = {
+        "normal": lambda: rng.normal(size=n),
+        "lognormal": lambda: rng.lognormal(3, 2, n),
+        # each value stands twice at most: never more rows than a bucket
+        "rounded": lambda: np.round(np.linspace(-3, 3, n), 3),
+        "whole": lambda: rng.permutation(n) * 1000,
+    }[draw]()
+    train = pd.DataFrame({"x": values})
+    ref = ReferenceProfile.fit(train, policy=_as_number("x", n_bins=n_bins)).features[0]
+    points = np.linspace(0.0, 1.0, n_bins + 1)[1:-1]
+    assert ref.cuts == tuple(np.unique(np.quantile(values, points)))
+
+
+@pytest.mark.parametrize(
+    ("value", "others"),
+    [
+        (0.0, np.random.default_rng(3).lognormal(6, 1, 5000)),
+        (-0.0, np.random.default_rng(3).lognormal(6, 1, 5000)),
+        (0.0, _normal()),
+        (0.1, _normal()),
+        (100.0, np.random.default_rng(3).uniform(0, 100, 5000)),
+        (sys.float_info.max, _normal()),
+        (-sys.float_info.max, _normal()),
+    ],
+    ids=["low", "minus-zero", "middle", "fraction", "high", "largest", "smallest"],
+)
+@pytest.mark.parametrize("share", [0.15, 0.5, 0.94, 0.99])
+def test_a_frequent_value_has_a_bucket_of_its_own(value, others, share):
+    train = _often(value, share, others)
+    # before NumPy 2, profiling stops at the largest number
+    schema = profile_features(_often(1.5, share, others))
+    ref = ReferenceProfile.fit(train, schema).features[0]
+    own = ref.bucket_counts(pd.Series([value]))
+    beside = ref.bucket_counts(train.loc[train["x"] != value, "x"])
+    assert not (own.astype(bool) & beside.astype(bool)).any()
+    assert np.dot(own, ref.proportions) == pytest.approx((train["x"] == value).mean())
+    assert np.isfinite(ref.cuts).all()
+
+
+def test_two_frequent_values_and_what_lies_between():
+    def table(middle, seed):
+        values = _often(0, 0.45, _normal(middle, seed=seed), seed)["x"]
+        return _often(99, 0.45, values, seed + 50)
+
+    own = ReferenceProfile.fit(table(50, 0))
+    assert {0.0, 99.0} < set(own.features[0].cuts)
+    assert _status(own.drift(table(50, 1))) == {"x": "stable"}
+    assert _status(own.drift(table(70, 2))) == {"x": "drift"}
+
+
+def test_values_around_a_frequent_one_in_the_middle_are_seen():
+    own = ReferenceProfile.fit(_often(0, 0.9, _normal()))
+    assert _status(own.drift(_often(0, 0.9, _normal(seed=1), 1))) == {"x": "stable"}
+    assert _status(own.drift(_often(0, 0.9, _normal(50), 1))) == {"x": "drift"}
+    assert _status(own.drift(_often(0, 0.9, _normal(-50), 1))) == {"x": "drift"}
+
+
+def test_a_limit_that_moves_is_seen():
+    amounts = np.random.default_rng(3).uniform(0, 100, 5000)
+    own = ReferenceProfile.fit(_often(100, 0.92, amounts))
+    assert _status(own.drift(_often(100, 0.92, amounts, 1))) == {"x": "stable"}
+    assert _status(own.drift(_often(200, 0.92, amounts, 1))) == {"x": "drift"}
+
+
+@pytest.mark.parametrize("n", [40, 100, 500, 5000])
+@pytest.mark.parametrize("zeros", [0.2, 0.5, 0.8, 0.95, 0.99])
+def test_the_other_buckets_are_few_and_hold_enough_values(zeros, n):
+    train = _claims(zeros, n=n)
+    ref = ReferenceProfile.fit(train, policy=_as_number("claim")).features[0]
+    counts = np.rint(np.asarray(ref.proportions) * n)[2:-1]  # above 0
+    assert len(ref.proportions) - 3 <= max(3, round(10 * (1 - zeros)) + 1)
+    assert len(counts) == 1 or counts.min() >= min(30, n // 10) - 1
+
+
+@pytest.mark.parametrize(
+    ("zeros", "policy", "borders"),
+    [
+        (2500, {"n_bins": 20}, 2 + 9),
+        (2500, {"n_bins": 4}, 2 + 2),
+        (2500, {"n_bins": 2}, 1),  # half of the rows are not more than a bucket
+        (4750, {"n_bins": 2}, 2),
+        (4750, {"n_bins": 3}, 2 + 1),
+        (4750, {"min_count": 83}, 2 + 2),
+        (4750, {"min_count": 84}, 2 + 1),
+        (4750, {"min_count": 126}, 2),
+        (2500, {"min_count": 5000}, 2 + 4),  # an even bucket has only 500
+    ],
+)
+def test_the_buckets_of_the_others_follow_the_policy(zeros, policy, borders):
+    amounts = np.arange(1.0, 5001.0 - zeros)
+    train = pd.DataFrame({"x": np.append(np.zeros(zeros), amounts)})
+    own = ReferenceProfile.fit(train, policy={"drift": policy})
+    assert len(own.features[0].cuts) == borders
+
+
+def test_missing_and_infinite_values_beside_a_frequent_one():
+    train = _claims(0.92)
+    train.loc[:199, "claim"] = np.nan
+    train.loc[200:209, "claim"] = np.inf
+    train.loc[210:219, "claim"] = -np.inf
+    own = ReferenceProfile.fit(train)
+    ref = own.features[0]
+    assert np.isfinite(ref.cuts).all() and ref.proportions[-1] == 0.04
+    assert ref.proportions[0] == 10 / 5000  # only minus infinity is below 0
+    assert own.drift(train).loc[0, "psi"] == 0
+
+
+def test_the_border_above_zero_is_a_normal_number():
+    # a library built with -ffast-math can make the processor read smaller ones as 0
+    cuts = ReferenceProfile.fit(_claims(0.92)).features[0].cuts
+    assert cuts[:2] == (0.0, sys.float_info.min)
+
+
+@pytest.mark.parametrize("dtype", ["int64", "float32", "Int64", "Float64"])
+def test_whole_numbers_that_are_mostly_zero_drift(dtype):
+    def table(scale, seed):
+        amounts = np.rint(_claims(0.92, scale, seed)["claim"])
+        return pd.DataFrame({"claim": amounts.astype(dtype)})
+
+    own = ReferenceProfile.fit(table(1, 0))
+    assert own.features[0].method == "numeric"
+    assert _status(own.drift(table(1, 1))) == {"claim": "stable"}
+    assert _status(own.drift(table(20, 2))) == {"claim": "drift"}
+
+
+def test_a_reference_from_before_is_read_and_compared_as_before():
+    old = ReferenceProfile.fit(_claims(0.92)).to_dict()
+    old["features"][0].update(cuts=[0.0], proportions=[0.0, 1.0, 0.0])
+    report = ReferenceProfile.from_dict(old).drift(_claims(0.92, 20))
+    assert report.loc[0, ["psi", "status"]].tolist() == [0.0, "stable"]
+
+
+@pytest.mark.parametrize("fmt", ["json", "yaml", "toml"])
+def test_a_frequent_value_survives_storage(fmt):
+    pytest.importorskip("yaml") if fmt == "yaml" else None
+    pytest.importorskip("tomli_w") if fmt == "toml" else None
+    own = ReferenceProfile.fit(_claims(0.92))
+    assert ReferenceProfile.loads(own.dumps(fmt), fmt) == own
 
 
 @pytest.mark.parametrize("fmt", ["json", "yaml", "toml"])

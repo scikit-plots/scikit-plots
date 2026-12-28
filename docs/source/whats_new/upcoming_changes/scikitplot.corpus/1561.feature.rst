@@ -1,0 +1,9 @@
+- A second build of a folder can read only what changed:
+  ``BuilderConfig(reuse_dir="my-store")`` names a folder in which
+  ``CorpusBuilder`` keeps what it read from local files. New and changed files
+  are read, unchanged ones are taken from there, and the result equals that of
+  a full build. The content of a file decides, not its time. Other settings,
+  another scikit-plots or another version of a package that reads files read
+  everything again. ``BuildResult.reuse``, a new ``ReuseReport``, says it: "299
+  files: 298 unchanged, 1 read again, 1 removed". Without ``reuse_dir`` nothing
+  is written and nothing changes. The folder holds the text of the files.

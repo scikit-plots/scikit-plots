@@ -1,0 +1,231 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_library_marks_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_library_messages_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_answer_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_url_sinks_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "only the records of the site are gone through",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!id||!name.startsWith(begins)||!wanted(marks.read(type,id)))continue;",
+   "new": "if(!places.has(id)||!name.startsWith(begins)||!wanted(marks.read(type,id)))continue;"
+  },
+  {
+   "label": "a mark without an identifier is a record",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!id||!name.startsWith(begins)",
+   "new": "if(!name.startsWith(begins)"
+  },
+  {
+   "label": "a removed bookmark is still one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "bookmark:value=>value==='true'",
+   "new": "bookmark:value=>value!==null"
+  },
+  {
+   "label": "a status that does not exist is a mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "reading:value=>readingValues.indexOf(value)>0",
+   "new": "reading:value=>value!=='Unread'"
+  },
+  {
+   "label": "the oldest stands first",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "timeOf(b.at)-timeOf(a.at)",
+   "new": "timeOf(a.at)-timeOf(b.at)"
+  },
+  {
+   "label": "the order of the site is lost for marks without a day",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "||(a.place<b.place?-1:a.place>b.place?1:0)",
+   "new": ""
+  },
+  {
+   "label": "records that are gone stand as the browser gives them",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "Object.keys(localStorage).sort()){\n        const id",
+   "new": "Object.keys(localStorage)){\n        const id"
+  },
+  {
+   "label": "the list is cut before it is sorted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "const saved=newest([...marked('bookmark'),...markedAnswers()]), visible=saved.slice(0,more.of(saved.length));",
+   "new": "const saved=[...marked('bookmark'),...markedAnswers()], visible=newest(saved.slice(0,more.of(saved.length)));"
+  },
+  {
+   "label": "a collection is not sorted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "newest(marked('reading',value=>value===data.collection_name))",
+   "new": "marked('reading',value=>value===data.collection_name)"
+  },
+  {
+   "label": "the day is the one in London",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "{day:'numeric',month:'long',year:'numeric'}",
+   "new": "{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}"
+  },
+  {
+   "label": "a day that nobody knows is 1970",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!timeOf(at))return '';",
+   "new": ""
+  },
+  {
+   "label": "a gone record has no name although one was noted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "title:typeof title==='string'&&title||id",
+   "new": "title:id"
+  },
+  {
+   "label": "a title that is no text is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "title:typeof title==='string'&&title||id",
+   "new": "title:title||id"
+  },
+  {
+   "label": "a gone record leads somewhere",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "title=text('span',row.title), remove=text('button','Remove')",
+   "new": "title=safeLink(row.title,'#'), remove=text('button','Remove')"
+  },
+  {
+   "label": "a title is written as HTML",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "line.append(title,(/",
+   "new": "title.innerHTML=row.title;line.append(title,(/"
+  },
+  {
+   "label": "a removed record that is gone leaves its note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "change(row.name,null,words,marks.note(row.type,row.id,''))",
+   "new": "change(row.name,null,words)"
+  },
+  {
+   "label": "a removed record that is gone leaves the word false",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "change(row.name,null,words,marks",
+   "new": "change(row.name,'false',words,marks"
+  },
+  {
+   "label": "Undo forgets the day",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "takeBack:()=>change(name,before,words,noted)",
+   "new": "takeBack:()=>change(name,before,words,note)"
+  },
+  {
+   "label": "a bookmark in a list notes nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "on?record.title:'');",
+   "new": "'');"
+  },
+  {
+   "label": "a status in a list notes nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "isMark.reading(select.value)?record.title:''",
+   "new": "''"
+  },
+  {
+   "label": "a bookmark on the page of a record notes nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": ",on?subject.title:'')",
+   "new": ",'')"
+  },
+  {
+   "label": "a status on the page of a record notes nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "reading.value===known[0]?'':subject.title",
+   "new": "''"
+  },
+  {
+   "label": "Unread notes a day",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "reading.value===known[0]?'':subject.title",
+   "new": "subject.title"
+  },
+  {
+   "label": "the mark is no longer one word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "marks.keep('bookmark',subject.id,String(on),",
+   "new": "marks.keep('bookmark',subject.id,on?JSON.stringify({title:subject.title}):'false',"
+  },
+  {
+   "label": "an older day stays beside a newer mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if (note&&!write(note.name,note.value)) write(note.name,null);",
+   "new": "if (note) write(note.name,note.value);"
+  },
+  {
+   "label": "the note is written although the mark was refused",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "const kept=write(name,value); if (kept) { if (note&&!write(note.name,note.value)) write(note.name,null);",
+   "new": "if (note) write(note.name,note.value); const kept=write(name,value); if (kept) {"
+  },
+  {
+   "label": "an old mark learns no title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(record&&!marks.about(type,id).title)",
+   "new": "if(false)"
+  },
+  {
+   "label": "an old mark gets the day of today",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "marks.note(type,id,record.title,null)",
+   "new": "marks.note(type,id,record.title)"
+  },
+  {
+   "label": "each visit writes the title again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(record&&!marks.about(type,id).title)",
+   "new": "if(record)"
+  },
+  {
+   "label": "the numbers say nothing of what is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "if(!count)return '.';",
+   "new": "return '.';"
+  },
+  {
+   "label": "a marked answer counts as gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "rows.filter(row=>row.type&&!row.record)",
+   "new": "rows.filter(row=>!row.record)"
+  },
+  {
+   "label": "one of one is said as of many",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "rows.length===1?', and it is no longer on this site.':",
+   "new": ""
+  },
+  {
+   "label": "two are said as one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "(count===1?'is':'are')",
+   "new": "'is'"
+  },
+  {
+   "label": "the collections do not count what is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+   "old": "marked('reading',value=>value===name).length",
+   "new": "marked('reading',value=>value===name).filter(row=>row.record).length"
+  },
+  {
+   "label": "the bookmark of an answer has no day",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": ", at: new Date()});",
+   "new": "});"
+  }
+ ]
+}

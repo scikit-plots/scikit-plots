@@ -96,7 +96,7 @@ def test_a_part_of_a_topic_that_cannot_stay_switched_off_stays(storage):
 def record():
     """The marks of a reader on the page of a record."""
     actions = render("overview-actions", subject={"id": "r1", "kind": "problem", "title": "R"}, collections_href="c.html", bookmarks_href="b.html")
-    data = json.dumps({"site_id": "s", "revision": "1", "subject": {"id": "r1"}, "sections": []})
+    data = json.dumps({"site_id": "s", "revision": "1", "subject": {"id": "r1", "title": "R"}, "sections": []})
     # The marks are the first part of the template. The rest is a studio with scripts of its own.
     marks = actions[: actions.index('<div class="learn-section-ai learn-overview-generation"')]
     return f'<div data-learn-page data-site="s">{marks}<script class="learn-page-data">{data}</script><p class="learn-message" role="status"></p></div>'
@@ -213,8 +213,8 @@ def test_a_record_is_unmarked_when_another_tab_cleared_everything():
 
 def test_the_first_press_does_what_the_button_says():
     """A bookmark that another tab removed is set again with one press, and not with two."""
-    story = LOOK + "elsewhere('learn-user:v1:s:bookmark:r1', 'false'); bookmark.click(); look(); return [...out, kept];"
-    assert tell(story, record(), {KEPT + "bookmark:r1": "true"}) == [["Unread", "Bookmarked", "true", ""], {KEPT + "bookmark:r1": "true"}]
+    story = LOOK + "elsewhere('learn-user:v1:s:bookmark:r1', 'false'); bookmark.click(); look(); return [...out, kept['learn-user:v1:s:bookmark:r1']];"
+    assert tell(story, record(), {KEPT + "bookmark:r1": "true"}) == [["Unread", "Bookmarked", "true", ""], "true"]
 
 
 def test_marks_of_another_record_or_site_change_nothing():

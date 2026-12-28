@@ -70,7 +70,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>library.newest-first</code> (normal) The bookmark of today stands above that of yesterday</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Press `[data-display-load-more]`
@@ -123,12 +123,61 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>library.gone</code> (edge) A saved record that the site no longer has is named</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *bookmarks*
 2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-gone` (`name…`: into every entry that begins so; there must be one)
 3. Reload the page
 4. → `[data-user-library]` says `No longer on this site`
+
+</details>
+
+<details><summary><code>library.gone-and-back</code> (edge) A saved record that is gone keeps its name and its day, and Undo brings both back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *bookmarks*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
+3. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-ash` (`name…`: into every entry that begins so; there must be one)
+4. Put `{"at":"2026-12-23T12:00:00.000Z","title":"Ash"}` into the browser storage entry `learn-user:v1:learn-hub:about-bookmark:topic-ash` (`name…`: into every entry that begins so; there must be one)
+5. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-ash` (`name…`: into every entry that begins so; there must be one)
+6. Put `{"at":"2026-12-24T12:00:00.000Z","title":"Ash"}` into the browser storage entry `learn-user:v1:learn-hub:about-reading:topic-ash` (`name…`: into every entry that begins so; there must be one)
+7. Reload the page
+8. → `.learn-library-item:first-child` says `Ash. No longer on this site`
+9. → `.learn-library-item:first-child time` says `December 23, 2026`
+10. → the text of `.learn-library-gone` is not cut off
+11. → `[data-library-status]` says `2 bookmarks in this browser, 1 of them is no longer on this site.`
+12. Press the button **Remove Ash**
+13. → `[data-library-said]` says `Ash is no longer in your bookmarks.`
+14. → `[data-library-status]` says `1 bookmark in this browser.`
+15. Press the button **Undo**
+16. → `.learn-library-gone time` says `December 23, 2026`
+17. Open the page *collections*
+18. → `[data-collection-link="Completed"]` says `1`
+19. Open the page *completed*
+20. → `.learn-library-gone` says `Since December 24, 2026`
+21. → `[data-library-status]` says `1 record in Completed, and it is no longer on this site.`
+
+</details>
+
+<details><summary><code>library.old-day-in-two-tabs</code> (edge) What is saved in one tab stands first in the other, and Undo there brings the old day back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *bookmarks*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-gaussian-processes` (`name…`: into every entry that begins so; there must be one)
+3. Put `{"at":"2026-12-01T12:00:00.000Z","title":"Gaussian Processes"}` into the browser storage entry `learn-user:v1:learn-hub:about-bookmark:topic-gaussian-processes` (`name…`: into every entry that begins so; there must be one)
+4. Reload the page
+5. Open a topic in another tab and go on there
+6. Press the button **Bookmark**
+7. Go to the tab that was in front before
+8. → there are 2 of `.learn-library-item`
+9. → `.learn-library-item:first-child` says `Bayesian Regression`
+10. → `.learn-library-item:first-child time` is visible
+11. Press `.learn-library-item:has(a:text-is('Gaussian Processes')) button`
+12. → there are 1 of `.learn-library-item`
+13. Press the button **Undo**
+14. → `.learn-library-item:has(a:text-is('Gaussian Processes')) time` says `December 1, 2026`
 
 </details>
 
@@ -210,5 +259,10 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 6. → `[data-user-library]` says `You do not have any bookmarks yet.`
 7. Open the page *completed*
 8. → `.learn-library-item` is not visible
+9. Open the page *bookmarks*
+10. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-gone` (`name…`: into every entry that begins so; there must be one)
+11. Put `{"at":"<b>","title":"<img src=x onerror=window.__canary=1>"}` into the browser storage entry `learn-user:v1:learn-hub:about-bookmark:topic-gone` (`name…`: into every entry that begins so; there must be one)
+12. Reload the page
+13. → `.learn-library-gone` says `<img src=x onerror=window.__canary=1>. No longer on this site`
 
 </details>

@@ -1531,39 +1531,41 @@
   },
   {
    "path": "scikitplot/corpus/incremental-corpus-builds.md",
-   "title": "corpus: a rebuild reads every file again",
+   "title": "corpus: a rebuild reads web addresses again, and add() keeps the old text of a changed file",
    "kind": "other",
    "area": "scikitplot/corpus",
-   "summary": "`CorpusBuilder.add()` appends sources the caller names, and embeddings have a disk cache (`CachePolicy`), but nothing records which files of a folder changed, were added or were removed since the last build, and the index is rebuilt from scratch on every `add()` (its docstring says incremental index updates are not supported).",
-   "why": "Rebuilding a large archive after adding one file costs the full time (61 s for 692 documents here, hours for media with OCR).",
+   "summary": "Since pull request 1561, `CorpusBuilder.build` with `BuilderConfig(reuse_dir=...)` reads only new and changed local files. Open are: a web address is downloaded and read on every build; `CorpusBuilder.add()` of a folder leaves the old text of a changed file in the corpus, because the new text has another `doc_id`; the index is rebuilt from scratch on every `build` and `add`.",
+   "why": "A corpus with many web pages still costs the full download each time. After `add()`, a search finds a sentence that the file no longer has. `build` with the store does not have this fault, because it returns only what the folder holds now.",
    "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "An optional build manifest (path, size, modification time, content hash, reader and settings fingerprint) so unchanged sources are reused, removed ones dropped and changed ones re-read; the result equals a full rebuild.",
+   "cause": "The store knows a source by the hash of its content, and an address has none before the download. `add()` compares nothing with what is there: it appends.",
+   "expected": "An address that the server says is unchanged is taken from the store. `add()` replaces what an earlier version of the same source gave. A small change does not rebuild a large index. The result equals a full rebuild.",
    "affected": [
-    "`scikitplot/corpus/_corpus_builder.py`"
+    "`scikitplot/corpus/_corpus_builder.py`",
+    "`scikitplot/corpus/_reuse.py`"
    ],
    "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
    "edges": [
-    "A file changed but same size and time (hash decides)",
-    "Reader version or settings changed (all affected files re-read)",
-    "Interrupted build (resume)",
-    "Moved file (same hash, new path)"
+    "A server without `ETag` and `Last-Modified`: download, and let the hash decide",
+    "An address that is gone or refused for a while: its text is not dropped silently",
+    "A very large file whose hash alone takes minutes: size and time may stand for the hash only when the user allows it",
+    "Two sources with one name in two folders: `add()` replaces only the one that changed"
    ],
-   "direction": "Content-addressed manifest beside the output; equality test against a full build.",
+   "direction": "Addresses first: keep `ETag` and `Last-Modified` in the book of `_reuse.py`. Then `add()`, after `adding-a-folder-again-stores-it-twice.md`: a document knows only its file name, so the book must say which pieces came from which path.",
    "accept": [
-    "Adding one file to a built folder re-reads one file; the output equals a full rebuild"
+    "The second build of an unchanged address downloads nothing and gives the same documents",
+    "After a file changed, `add()` of its folder leaves no sentence of the old version"
    ],
    "discovered": "@review",
    "probes": [
     {
      "kind": "absent",
-     "pattern": "st_mtime|mtime",
-     "path": "scikitplot/corpus/_corpus_builder.py"
+     "pattern": "etag|if-none-match|if-modified-since",
+     "path": "scikitplot/corpus"
     },
     {
-     "kind": "api-present",
-     "module": "corpus",
-     "pattern": "CachePolicy"
+     "kind": "present",
+     "pattern": "an address on the web is always read",
+     "path": "scikitplot/corpus"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",
@@ -1597,44 +1599,6 @@
     {
      "kind": "absent",
      "pattern": "minhash|simhash"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
-   "path": "scikitplot/corpus/ebook-epub-reader.md",
-   "title": "corpus: no reader for EPUB ebooks",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "`.epub` files are refused by `DocumentReader.create`. Books, manuals and course material are distributed as EPUB.",
-   "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A reader that follows the spine order, reads XHTML chapters through the HTML path, keeps chapter titles as sections and refuses DRM-protected content clearly.",
-   "affected": [
-    "`scikitplot/corpus/_readers/`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "DRM-protected files",
-    "Fixed-layout EPUB",
-    "Embedded fonts and images (skipped)"
-   ],
-   "direction": "Implement as an optional reader with the shared limits and a hostile-sample case.",
-   "accept": [
-    "A synthetic file of the format yields its text and structure; a malformed one raises a clear error"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "ext-unregistered",
-     "ext": ".epub"
-    },
-    {
-     "kind": "absent",
-     "pattern": "ebooklib|\\bepub\\b",
-     "public": true
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",
@@ -3047,40 +3011,6 @@
     }
    ],
    "docs": "User guide and API reference of `scikitplot.stats` and `scikitplot.api`.",
-   "ttype": "feature"
-  },
-  {
-   "path": "scikitplot/api/critical-difference-diagram.md",
-   "title": "api: no critical-difference diagram for comparing many models over many datasets",
-   "kind": "other",
-   "area": "scikitplot/api",
-   "summary": "Comparing several models across datasets is usually shown with average ranks and a critical-difference diagram (Friedman test with a post-hoc test); there is no such plot.",
-   "why": "Benchmark tables of many models are hard to read and invite unsupported claims.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "`plot_critical_difference(scores, ...)` computing ranks, the Friedman test, a post-hoc test (Nemenyi or a Holm-corrected Wilcoxon) and drawing the diagram with cliques of non-significant differences.",
-   "affected": [
-    "`scikitplot/api`",
-    "`scikitplot/stats`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Ties in ranks",
-    "Two models only (test not applicable)",
-    "Missing results for a dataset"
-   ],
-   "direction": "Statistics in `stats`, drawing in `api`.",
-   "accept": [
-    "The diagram for a published example matches its ranks and cliques"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "absent",
-     "pattern": "nemenyi|critical_difference|friedman"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
    "ttype": "feature"
   },
   {
