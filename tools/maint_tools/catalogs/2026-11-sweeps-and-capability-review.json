@@ -1936,33 +1936,41 @@
   },
   {
    "path": "scikitplot/corpus/structure-navigation-retrieval.md",
-   "title": "corpus: no retrieval by document structure (vectorless navigation)",
+   "title": "corpus: only Markdown, reST and Office files know the chapters of their text",
    "kind": "other",
    "area": "scikitplot/corpus",
-   "summary": "Long structured documents (reports, standards, books) are retrieved chunk by chunk. A structure-first method navigates the table of contents (a tree of sections) with a model choosing branches, without embeddings.",
-   "why": "Answers that depend on a section's context, or on documents whose terms embeddings miss, fail with chunk retrieval; structure navigation also explains why a passage was chosen.",
+   "summary": "Since pull request 1553, `SectionRetriever` walks through the sections of documents whose pieces have a `heading_path`, by rule, and each hit names its way. Open are: `HTMLReader` gives a heading as a piece of its own and the text below it does not know it; the PDF and ALTO readers give no headings; no model that chooses the sections is included, only the place for one (`choose`).",
+   "why": "Web pages, PDF reports and scanned books can be long, and for them the walk has no way and falls back to the search by words. By rule, the walk finds the right section about as often as the search by words when the answer is short and less often when it is longer (30 questions, the same amount of text, the table is in the user guide), so a model has to show that it is worth its cost.",
    "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A section tree built from headings (ALTO, PDF outlines, HTML headings, Markdown), a navigation policy (rule-based or model-driven with a budget), and the path through the tree as the citation.",
+   "cause": "The readers yield one piece for each element or page and keep no open headings. For `choose`, no model was tried.",
+   "expected": "HTML, PDF outlines and ALTO record `heading_path`, `heading_starts` and `section_level` as `StructureChunker` does, so the walk works without a change. A chooser that asks a model, with a limit for its calls, is measured with `section_walk_benchmark.py` against the rule and against the search by words.",
    "affected": [
-    "`scikitplot/corpus/_chunkers/`",
-    "`scikitplot/corpus/` (retrieval)"
+    "`scikitplot/corpus/_readers/_html.py`",
+    "`scikitplot/corpus/_readers/_pdf.py`",
+    "`scikitplot/corpus/_readers/_alto.py`"
    ],
    "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
    "edges": [
-    "Documents without headings (fallback to chunks)",
-    "Very deep trees (budget)",
-    "Cycles in cross-references"
+    "A page whose headings stand in menus and footers",
+    "A PDF whose outline points to pages, not to places in the text",
+    "`OfficeReader` records no `heading_starts`, so two neighbouring sections with the same title are one"
    ],
-   "direction": "Build the tree from existing section metadata; navigation as an alternative retriever behind the same interface.",
+   "direction": "HTML first: keep the open headings while the page is read, as `OfficeReader._sections` does. Each format is a pull request of its own.",
    "accept": [
-    "On structured documents, answers cite a section path; budget limits are honoured"
+    "The text below an `h2` of a web page has the titles of its `h1` and `h2` as `heading_path`",
+    "A chooser with a model finds more of the 30 questions than the rule with the same amount of text, or it is not added"
    ],
    "discovered": "@review",
    "probes": [
     {
      "kind": "absent",
-     "pattern": "toc_tree|section_tree|tree_index"
+     "pattern": "heading_path",
+     "path": "scikitplot/corpus/_readers/_html.py"
+    },
+    {
+     "kind": "absent",
+     "pattern": "heading_path",
+     "path": "scikitplot/corpus/_readers/_pdf.py"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",

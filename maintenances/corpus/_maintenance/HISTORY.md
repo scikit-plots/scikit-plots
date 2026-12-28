@@ -1,5 +1,12 @@
 # Corpus maintenance history
 
+## 2026-12-28 - an answer by the chapters of a document, PR 1553
+
+- `derive_sections` (`_sections.py`) is the one rule for where a section begins and ends; `derive_graph` takes its `heading` nodes from it, so two sections with one title are two nodes. `StructureChunker` records `heading_starts` for this.
+- `SectionRetriever` walks down the sections by rule. A section counts as one text; its best piece as the measure found fewer of 20 trial questions. The outline holds only the rows that the security filter admits.
+- Measured with `tools/section_walk_benchmark.py` on 30 other questions, the same amount of text: about as good as the search by words for 1,000 characters, less good for 2,000 and 4,000. So it is an extra and never a default.
+- Evidence: mutation spec `corpus_structure_navigation_retrieval.json` 51/51; `tests/test_section_walk_benchmark.py` tests the measuring tool. The counts of the guide's table move a little with every new page of the guide, so the table names its month.
+
 ## 2026-12-28 - a local reranker for the rerank stage, PR 1554
 
 - `CrossEncoderReranker` (`_rerankers.py`) fills `RetrievalExecutionPlan(rerank=)`: a named sentence-transformers cross-encoder, or an object with `predict(pairs)`. No model is a default, and the library is loaded at the first call. The plan is not changed: it already keeps the order for a failure, a NaN and equal numbers.

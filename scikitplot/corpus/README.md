@@ -397,6 +397,12 @@ retrieval = RetrievalConfig(
 )
 ```
 
+### By the chapters of a document
+
+`SectionRetriever(index).retrieve("how to install")` walks down the table of
+contents and names the way to each hit: `hit.way` is `"Guide > Install"`. It
+needs documents with headings (`StructureChunker`, `OfficeReader`) and no
+embeddings. Use it when the way matters. It does not find more than `keyword`.
 
 ### Lexical search on a SQLite store
 

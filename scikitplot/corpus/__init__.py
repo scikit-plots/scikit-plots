@@ -236,6 +236,7 @@ from . import _identity  # noqa: F401
 from . import _graph  # noqa: F401
 from . import _plan  # noqa: F401
 from . import _hierarchy  # noqa: F401
+from . import _sections  # noqa: F401
 from . import _retrieval  # noqa: F401
 from . import _retrievers  # noqa: F401
 from ._diagnostics import *  # noqa: F403
@@ -258,6 +259,7 @@ from ._identity import *  # noqa: F403
 from ._graph import *  # noqa: F403
 from ._plan import *  # noqa: F403
 from ._hierarchy import *  # noqa: F403
+from ._sections import *  # noqa: F403
 from ._retrieval import *  # noqa: F403
 from ._retrievers import *  # noqa: F403
 from ._types import *  # noqa: F403  # CRITICAL-01: Chunk, ChunkResult, ChunkerProtocol, etc.
@@ -305,6 +307,7 @@ __all__ += _identity.__all__
 __all__ += _graph.__all__
 __all__ += _plan.__all__
 __all__ += _hierarchy.__all__
+__all__ += _sections.__all__
 __all__ += _retrieval.__all__
 __all__ += _retrievers.__all__
 __all__ += _schema.__all__

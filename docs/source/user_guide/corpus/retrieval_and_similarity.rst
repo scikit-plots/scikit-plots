@@ -469,6 +469,70 @@ of it. A quoted phrase still routes lexical only. The labelled routing set
 ``scikitplot/corpus/tests/data/routing_set.json`` pins the default policy's
 behaviour, near misses (``notebook``, ``knot``, ``sectional``) included.
 
+.. _corpus-sections:
+
+Finding an answer by its chapter
+--------------------------------
+
+In a long manual a person opens the contents, takes a chapter and then a part
+of it. :class:`SectionRetriever` does the same with documents that know their
+headings: :class:`StructureChunker` and :class:`OfficeReader` record them. It
+gives each section points for the question, follows the best three parts of
+each section that it opens, and returns the smallest sections that hold the
+answer. No model and no embeddings are needed, and each hit names its way.
+
+.. code-block:: python
+
+   from scikitplot.corpus import RetrievalConfig, RetrievalIndex, SectionRetriever
+
+   index = RetrievalIndex(RetrievalConfig(match_mode="keyword"))
+   index.build(documents)
+   result = SectionRetriever(index).retrieve("use the launcher on windows")
+   result.hits[0].way       # 'Guide > Install > Windows'
+   result.hits[0].doc.text  # the text of that section
+
+:func:`derive_sections` returns the table of contents itself.
+
+* **Points.** The words of a section's own text and of the titles above it
+  count (BM25); ``title_weight`` says how much more a title counts. A section
+  is worth as much as the best section below it, so a title such as "General"
+  hides nothing.
+* **Limits.** ``max_sections`` (5), ``max_chars`` (8000) and the ``top_k`` of
+  the configuration. Each piece belongs to one section, so no text comes twice.
+* **Documents without headings** are searched by words, and the hit says so
+  (``match_mode="keyword"``). When no document has headings,
+  ``result.outcome.fallback_reason`` is ``"no_headings"``.
+* **A security filter** of the index holds here too: a title that may not be
+  seen is not counted and not shown.
+* **A model that reads the titles** can choose the way instead:
+  ``choose(query, sections)`` returns the positions of the sections to follow,
+  at most ``max_choose_calls`` times for a question. None is included.
+
+**When it does not help.** Use it when the way to the answer matters, not to
+find more. For 30 questions about this user guide, as it was in December 2026,
+whose right section is known, each search gave back the same amount of text.
+*Own part* searches only the guide that the question is about, and *whole* all of
+them:
+
+==================  =====  ========  ======
+Right section in    Words  Sections  Joined
+==================  =====  ========  ======
+own part, 1000      9      10        9
+own part, 2000      14     11        12
+own part, 4000      17     13        14
+whole, 1000         6      6         5
+whole, 2000         8      6         6
+whole, 4000         9      8         8
+==================  =====  ========  ======
+
+The numbers in the first column are characters of text, and *joined* is both
+searches by :func:`fuse_by_rank`. The search by words takes single pieces from
+many sections, so it finds more with more text; a section that is returned
+whole leaves less room for others. Short documents, headings that say nothing
+and questions whose answer is spread over many documents gain nothing either.
+HTML and PDF readers do not record the headings above a text yet, so those
+documents are searched by words.
+
 Corrective retrieval
 --------------------
 
