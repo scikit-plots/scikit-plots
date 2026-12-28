@@ -1337,7 +1337,7 @@ class _PageOcr:
 
 @dataclass
 class PDFReader(DocumentReader):
-    """
+    r"""
     PDF document reader with pdfminer.six → pypdf cascade.
 
     Yields one raw chunk per PDF page. Pages that produce no extractable
@@ -1557,7 +1557,7 @@ class PDFReader(DocumentReader):
 
     >>> reader = PDFReader(input_path=Path("report.pdf"), tables="auto")
     >>> tables = [d for d in reader.get_documents() if "header" in d.metadata]
-    >>> rows = [line.split("\\t") for line in tables[0].text.split("\\n")]
+    >>> rows = [line.split("\t") for line in tables[0].text.split("\n")]
 
     Research PDF with provenance:
 

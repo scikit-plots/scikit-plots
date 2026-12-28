@@ -409,7 +409,7 @@ class TestHowLinesAreDrawn:
 
     def test_a_line_elsewhere_on_the_page_makes_no_word_shorter(self, page):
         # "altogether" had no room beside "Some", but its first two letters had.
-        rows = [["Name", "Value"], ["Some\naltogether", "1"], ["Other", "2"]]
+        rows = [["Name", "Value"], ["Some\naltogether", "\n1"], ["Other", "2"]]
         far = _line(62, 500, 62, 400)
         found = _tables(page(_table(rows, width=60, height=30, draw=_column_lines) + "\n" + far))
         assert found == [[["Name", "Value"], ["Some altogether", "1"], ["Other", "2"]]]
@@ -457,7 +457,13 @@ class TestHowLinesAreDrawn:
 
     @pytest.mark.parametrize(
         ("labels", "width", "indent"),
-        [(["Region", "North", "South"], 100, 5), (["Region", "North", "South"], 60, 28), (["1000", "2000", "3000"], 24, 2)],
+        [
+            (["Region", "North", "South"], 100, 5),
+            (["Region", "North", "South"], 100, 2),
+            (["Region", "North", "South"], 60, 28),
+            (["1000", "2000", "3000"], 30, 7),
+            (["1000", "2000", "3000"], 24, 2),  # in higher rows
+        ],
     )
     def test_shaded_names_of_the_rows_part_the_first_column(self, page, labels, width, indent):
         """The names stand at the left or the right of their cell, or fill it."""

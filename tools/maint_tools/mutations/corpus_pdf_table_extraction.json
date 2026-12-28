@@ -876,8 +876,8 @@
   {
    "label": "a box in a note is a table",
    "file": "_readers/_pdf_tables.py",
-   "old": "        if _is_in(box, grid.box) and group.has_columns()\n",
-   "new": "        if _is_in(box, grid.box)\n"
+   "old": "        and group.has_columns()\n",
+   "new": ""
   },
   {
    "label": "the rows of a table are other tables in it",

@@ -1224,11 +1224,13 @@ def _held(grid: _Grid, view: _View) -> dict[_Cell, list[_Word]]:
             raise ValueError("a line ends inside a cell with text")
         held.setdefault(grid.cells[number], []).append(word)
     wide = {cell for cell in held if _is_wide(grid, cell)}
+    # The rows of a table can be groups of lines with the same columns; a group
+    # with other columns is another table.
     others = [
         box
         for group, box in ((g, g.box) for g in view.groups if wide)
-        if _is_in(box, grid.box) and group.has_columns()
-        # The rows of a table can be groups of lines with the same columns.
+        if _is_in(box, grid.box)
+        and group.has_columns()
         and any(
             min(abs(line.at - at) for at in grid.columns) > _TOLERANCE
             for line in group.upright

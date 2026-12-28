@@ -74,12 +74,15 @@ and `python -B maintenances/corpus/_maintenance/tests/test_reader_benchmark.py`.
 A change to `_readers/_pdf_tables.py` needs tables of which every cell is
 known. `pdf_table_check.py` makes them, at random and with the programs that
 are installed (a browser, LibreOffice, wkhtmltopdf, LaTeX), reads them and
-compares each cell; it exits 1 if one is wrong or a character is lost:
+compares each cell; it exits 1 if one is wrong or a character is lost. Made
+tables do not show everything: read real files too, and look at each table
+that pdfplumber reads in another way.
 
 ```sh
 P=maintenances/corpus/_maintenance/tools/pdf_table_check.py
 PYTHONPATH=<tree> python -B $P run --count 3000
 PYTHONPATH=<tree> python -B $P programs
+PYTHONPATH=<tree> python -B $P files FOLDER --compare
 ```
 
 ## Adding a reader: the checklist

@@ -103,9 +103,13 @@ class WritePdf(unittest.TestCase):
         self.assertIn(b"/Rotate %d " % _page(3).rotate, data)
 
 
+def _part(text, header=""):
+    """Return the chunk of a table, or of its part on one page."""
+    return {"text": text, "section_type": "table", "table_index": 0, "header": header}
+
+
 def _chunks(page, text="Around.", rows=None):
-    table = {"text": "\n".join(page.rows if rows is None else rows), "section_type": "table"}
-    return [{"text": text, "section_type": "text"}, table]
+    return [{"text": text, "section_type": "text"}, _part("\n".join(page.rows if rows is None else rows))]
 
 
 class Judge(unittest.TestCase):
@@ -136,7 +140,7 @@ class Run(unittest.TestCase):
             rows = change(list(page.rows))
             if tables == "off":
                 return [{"text": "\n".join(page.rows), "section_type": "text"}]
-            return [{"text": "\n".join(rows), "section_type": "table"}]
+            return [_part("\n".join(rows))]
 
         return read
 
@@ -160,6 +164,106 @@ class Run(unittest.TestCase):
     def test_a_lost_row(self):
         result = check.run(0, 5, read=self._read(lambda rows: rows[:-1]), width=_width)
         self.assertEqual(result["characters"] + result["no_table"], 5)
+
+
+class Characters(unittest.TestCase):
+    def test_what_is_lost_or_doubled(self):
+        plain = [{"text": "a b b", "section_type": "text"}]
+        self.assertEqual(check.changed_characters(plain, [_part("b\tb\na")]), {})
+        self.assertEqual(check.changed_characters(plain, [_part("b\ta")]), {"b": 1})
+        self.assertEqual(check.changed_characters(plain, [_part("b\tb\na\ta")]), {"a": 1})
+
+    def test_a_later_page_has_the_header_again(self):
+        plain = [{"text": "H 1", "section_type": "text"}, {"text": "2", "section_type": "text"}]
+        first, second = _part("H\n1", "H"), _part("H\n2", "H")
+        self.assertEqual(check.changed_characters(plain, [first, second]), {})
+        printed = [plain[0], {"text": "H 2", "section_type": "text"}]
+        self.assertEqual(check.changed_characters(printed, [first, second]), {})
+        other = {**second, "table_index": 1}  # a table of its own has no header from elsewhere
+        self.assertEqual(check.changed_characters(plain, [first, other]), {"H": 1})
+
+
+class Files(unittest.TestCase):
+    """Files that somebody has: real ones are not here, so the reader is a function of the test."""
+
+    def _folder(self, *names):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for name in names:
+            path = Path(folder.name) / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"")
+        return Path(folder.name)
+
+    def test_each_file_of_a_folder_once_and_in_order(self):
+        folder = self._folder("b.pdf", "sub/a.PDF", "c.txt")
+        files = [folder / "b.pdf", folder / "sub" / "a.PDF"]
+        self.assertEqual(check.pdf_files([folder, folder / "b.pdf"]), files)
+        self.assertEqual(check.pdf_files([Path("x.dat")]), [Path("x.dat")])
+
+    def test_a_table_against_that_of_another_reader(self):
+        part = {**_part("Long name\tB\n1\t\t2", "Long name\tB"), "bbox": (0, 0, 100, 50)}
+        rows = [["Long\nname", None, "B"], ["1", None, "2"]]
+        near, far = (2, 0, 100, 52), (0, 60, 100, 110)
+        cases = [
+            ([(near, rows)], False, "same"),
+            ([(far, [["x"]]), (near, rows)], False, "same"),
+            ([(near, [["Long name", "B"], ["2", "1"]])], False, "differs"),
+            ([(far, rows)], False, "not there"),
+            ([], False, "not there"),
+            ([(near, rows[1:])], False, "differs"),
+            ([(near, rows[1:])], True, "same"),  # its header is on an earlier page
+            ([(near, rows)], True, "same"),
+        ]
+        for others, is_later, answer in cases:
+            self.assertEqual(check.compare(part, is_later, others), answer, (others, is_later))
+
+    def test_what_a_run_tells(self):
+        text = [{"text": "A B 1 2", "section_type": "text", "page_number": 0}]
+        table = [{**_part("A\tB\n1\t2"), "page_number": 0, "bbox": (0, 0, 9, 9)}]
+        there = {
+            "good": (text, table),
+            "none": (text + [{**text[0], "page_number": 1}],) * 2,
+            "lost": (text, [{**table[0], "text": "A\tB"}]),
+            "broken": (OSError("cut off"), None),
+            "worse": (text, ValueError("no")),
+        }
+
+        def read(path, tables):
+            answer = there[path.name][tables == "lines"]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        asked = []
+
+        def others(path, pages):
+            asked.append((path.name, list(pages)))
+            return {0: [((0, 0, 9, 9), [["A", "B"], ["1", "2"]])]}
+
+        result = check.read_files(map(Path, there), others, read)
+        self.assertEqual([result[k] for k in ("files", "pages", "tables")], [3, 4, 2])
+        self.assertEqual(result["unreadable"], {"broken": "OSError: cut off"})
+        self.assertEqual(result["errors"], {"worse": "ValueError: no"})
+        self.assertEqual(result["characters"], {"lost": {"1": 1, "2": 1}})
+        self.assertEqual(asked, [("good", [0]), ("lost", [0])])
+        self.assertEqual([one["compared"] for one in result["found"]], ["same", "differs"])
+        self.assertEqual(result["found"][0]["text"], "A\tB\n1\t2")
+        self.assertNotIn("compared", check.read_files([Path("good")], None, read)["found"][0])
+
+    def test_a_table_over_two_pages_is_one(self):
+        chunks = [{**_part("H\n1", "H"), "page_number": 0}, {**_part("H\n2", "H"), "page_number": 1}]
+        result = check.read_files([Path("a")], None, lambda *_: chunks)
+        self.assertEqual((result["tables"], len(result["found"])), (1, 2))
+
+    def test_the_place_of_a_table_of_pdfplumber(self):
+        table = mock.Mock(bbox=(10, 20, 110, 70), extract=lambda: [["A"]])
+        page = mock.Mock(height=800, find_tables=lambda: [table])
+        opened = mock.MagicMock()
+        opened.__enter__.return_value.pages = {3: page}
+        with mock.patch.dict(sys.modules, pdfplumber=mock.Mock(open=lambda path: opened)):
+            found = check.pdfplumber_tables(Path("a.pdf"), [3])
+        self.assertEqual(found, {3: [((10, 730, 110, 780), [["A"]])]})
 
 
 class SourcePages(unittest.TestCase):
@@ -193,9 +297,9 @@ class SourcePages(unittest.TestCase):
         looks = {
             one.get(name % ("style", "name")): one[0].attrib for one in root.iter(name % ("style", "style"))
         }
-        fo = name % ("xsl-fo-compatible", "%s")
-        self.assertEqual(looks["td"], {fo % "border": "1pt solid #000000", fo % "padding": "4pt"})
-        self.assertEqual(looks["th"], {fo % "border": "2pt solid #ff0000", fo % "padding": "4pt"})
+        look = name % ("xsl-fo-compatible", "%s")
+        self.assertEqual(looks["td"], {look % "border": "1pt solid #000000", look % "padding": "4pt"})
+        self.assertEqual(looks["th"], {look % "border": "2pt solid #ff0000", look % "padding": "4pt"})
 
     def test_latex_page(self):
         rows = [["A", "B", None], ["1", "2", "3"], ["4", "5", "6"]]
@@ -230,7 +334,7 @@ class Programs(unittest.TestCase):
         def read(rows, tables):
             lines = ["\t".join(cell or "" for cell in row).rstrip("\t") for row in rows]
             kind = {"section_type": "text", "text": "\n".join(lines)}
-            return [kind if tables == "off" else {"section_type": "table", "text": "\n".join(found(lines))}]
+            return [kind if tables == "off" else _part("\n".join(found(lines)))]
 
         result = check.run_programs({name: f"/bin/{name}" for name in programs}, make, read)
         return pages, result
@@ -347,6 +451,44 @@ class CommandLine(unittest.TestCase):
         with redirect_stderr(io.StringIO()) as err:
             self.assertEqual(self._main("programs", installed=dict), (2, ""))
         self.assertIn("none of these programs is installed: browser, LibreOffice", err.getvalue())
+
+    def test_files(self):
+        good = check.read_files([], None)
+        table = {"file": "a.pdf", "page": 2, "text": "A\tB\n1\t2", "compared": "differs"}
+        same = {**table, "page": 3, "compared": "same"}
+        cases = [({}, 0), ({"unreadable": {"b.pdf": "cut"}}, 0), ({"errors": {"b.pdf": "cut"}}, 1)]
+        cases += [({"characters": {"b.pdf": {"x": 1}}}, 1), ({"found": [table, same]}, 0)]
+        for change, code in cases:
+            found = {**good, **change}
+            seen = []
+            replace = {"read_files": lambda files, others, f=found: seen.append((files, others)) or f}
+            got, out = self._main("files", "a.pdf", **replace)
+            self.assertEqual((got, seen), (code, [([Path("a.pdf")], None)]), change)
+            self.assertIn("0 files, 0 pages with text, 0 tables", out)
+            for name in ("unreadable", "errors", "characters"):
+                self.assertEqual(f"{name}: b.pdf: " in out, name in change)
+            got, out = self._main("files", "a.pdf", "--json", **replace)
+            self.assertEqual((got, json.loads(out)), (code, json.loads(json.dumps(found))))
+        _, out = self._main("files", "a.pdf", **replace)
+        self.assertIn("against pdfplumber: 1 differs, 1 same", out)
+        self.assertIn("differs: a.pdf, page 2: 'A\\tB'", out)
+        self.assertNotIn("page 3", out)
+
+    def test_files_that_cannot_be_compared_or_are_not_there(self):
+        empty = check.read_files([], None)
+        with tempfile.TemporaryDirectory() as folder, redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self._main("files", folder), (2, ""))
+            for there, code in ((None, 2), (True, 0)):
+                seen = []
+                with mock.patch.object(check.importlib.util, "find_spec", lambda name, t=there: t):
+                    got, _ = self._main(
+                        "files", "a.pdf", "--compare",
+                        read_files=lambda *a: seen.append(a) or {**empty},
+                    )
+                self.assertEqual(got, code)
+                self.assertEqual(seen, [([Path("a.pdf")], check.pdfplumber_tables)] if there else [])
+        self.assertIn("there is no PDF file", err.getvalue())
+        self.assertIn("needs pdfplumber", err.getvalue())
 
     def test_make_writes_the_page_of_a_seed(self):
         with tempfile.TemporaryDirectory() as folder:

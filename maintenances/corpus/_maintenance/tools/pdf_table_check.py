@@ -22,6 +22,7 @@ Usage
     python pdf_table_check.py run --count 200 --style shaded --show 5
     python pdf_table_check.py make 23 --out page.pdf
     python pdf_table_check.py programs
+    python pdf_table_check.py files my-documents/ --compare
 
 ``run`` prints how many tables are right, wrong or not found, and shows the
 first that are not right (``--show``). It exits 1 if a table with an outer
@@ -32,6 +33,13 @@ record. ``make`` writes the page of one seed, to look at it.
 them, because each draws in its own way: a browser, LibreOffice, wkhtmltopdf
 and LaTeX, those that are installed. It exits 1 if a table does not give the
 answer that is expected of its style, and 2 if there is no such program.
+
+``files`` reads files that you have, or all PDF files in a folder, without and
+with the option. It tells how many tables there are and the time of both, and
+names each file that lost or doubled a character or gave an error with the
+option alone; then it exits 1. ``--compare`` asks pdfplumber, if installed, for
+the table at the same place and names each table in which the two differ. That
+is a list of places to look at: either of the two can be right.
 
 Notes
 -----
@@ -53,6 +61,7 @@ from __future__ import annotations
 import argparse
 import collections
 import html
+import importlib.util
 import json
 import logging
 import random
@@ -60,9 +69,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zlib
 from pathlib import Path
-from typing import Any, Callable, Dict, List, NamedTuple, Tuple
+from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Sequence, Tuple
 
 #: How the lines of a table are drawn.
 STYLES = (
@@ -368,6 +378,41 @@ def read_chunks(path: Path, tables: str) -> List[Dict[str, Any]]:
     return list(PDFReader(input_path=path, tables=tables).get_raw_chunks())
 
 
+def changed_characters(plain: List[Dict[str, Any]], chunks: List[Dict[str, Any]]) -> Dict[str, int]:
+    """
+    Return the characters that the option lost or doubled, and how often.
+
+    Parameters
+    ----------
+    plain, chunks : list of dict
+        The raw chunks of a file without and with ``tables="lines"``.
+
+    Notes
+    -----
+    A table that goes on over a page has its header again in the chunk of
+    each later page, whether that page prints it or not. That is not doubled.
+    """
+    once, now = (
+        collections.Counter("".join("".join(chunk["text"].split()) for chunk in some)) for some in (plain, chunks)
+    )
+    again: collections.Counter = collections.Counter()
+    for chunk, is_later in _table_parts(chunks):
+        if is_later:
+            again.update("".join(chunk["header"].split()))
+    return dict((once - now) + (now - once - again))
+
+
+def _table_parts(chunks: List[Dict[str, Any]]) -> List[Tuple[Dict[str, Any], bool]]:
+    """Return the chunks of tables, each with whether its table began on an earlier page."""
+    begun: set = set()
+    out = []
+    for chunk in chunks:
+        if chunk["section_type"] == "table":
+            out.append((chunk, chunk["table_index"] in begun))
+            begun.add(chunk["table_index"])
+    return out
+
+
 def judge(page: Page, plain: List[Dict[str, Any]], chunks: List[Dict[str, Any]]) -> str:
     """
     Compare what was read with what is on the page.
@@ -385,11 +430,7 @@ def judge(page: Page, plain: List[Dict[str, Any]], chunks: List[Dict[str, Any]])
         ``"right"``, ``"wrong"``, ``"none"`` (no table was found) or
         ``"characters"`` (the option lost or doubled some).
     """
-    counts = [
-        collections.Counter("".join("".join(chunk["text"].split()) for chunk in some))
-        for some in (plain, chunks)
-    ]
-    if counts[0] != counts[1]:
+    if changed_characters(plain, chunks):
         return "characters"
     found = [chunk["text"].split("\n") for chunk in chunks if chunk["section_type"] == "table"]
     return "right" if found == [page.rows] else "wrong" if found else "none"
@@ -586,7 +627,8 @@ def web_page(rows: List[List[str | None]], style: CellStyle) -> str:
 
 def office_page(rows: List[List[str | None]], style: CellStyle) -> str:
     """Return the same as an OpenDocument text in one XML file."""
-    names = {"office": "", "style": "", "text": "", "table": "", "fo": "xsl-fo-compatible"}
+    names = {"office": "", "style": "", "text": "", "table": ""}
+    names["fo"] = "xsl-fo-compatible"  # codespell:ignore fo
     spaces = " ".join(
         f'xmlns:{name}="urn:oasis:names:tc:opendocument:xmlns:{part or name}:1.0"' for name, part in names.items()
     )
@@ -735,6 +777,171 @@ def _tell_programs(found: List[Dict[str, Any]]) -> None:
                 print(f"  {one['style']} / {one['table']}: {one['answer']}")
 
 
+# ---------------------------------------------------------------------------
+# Files that somebody has
+# ---------------------------------------------------------------------------
+
+
+def pdf_files(paths: Iterable[Path]) -> List[Path]:
+    """Return the files among *paths* and the PDF files in the folders, each once."""
+    found = set()
+    for path in paths:
+        if path.is_dir():
+            found.update(one for one in sorted(path.rglob("*")) if one.suffix.lower() == ".pdf")
+        else:
+            found.add(path)
+    return sorted(found)
+
+
+def pdfplumber_tables(path: Path, pages: Iterable[int]) -> Dict[int, List[Tuple[Sequence[float], List[Any]]]]:
+    """
+    Return the tables that pdfplumber finds, with its default settings.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The file.
+    pages : iterable of int
+        The numbers of the pages to look at, from 0.
+
+    Returns
+    -------
+    dict of int to list of tuple
+        For each page the place of each table, as in the ``bbox`` of our
+        chunks, and its rows.
+    """
+    import pdfplumber  # noqa: PLC0415
+
+    out = {}
+    with pdfplumber.open(path) as pdf:
+        for number in pages:
+            page = pdf.pages[number]
+            out[number] = [
+                ((x0, page.height - bottom, x1, page.height - top), table.extract())
+                for table in page.find_tables()
+                for x0, top, x1, bottom in [table.bbox]
+            ]
+    return out
+
+
+def compare(chunk: Dict[str, Any], is_later: bool, others: List[Tuple[Sequence[float], List[Any]]]) -> str:
+    """
+    Compare a table with those that another reader found on the page.
+
+    Parameters
+    ----------
+    chunk : dict
+        A raw chunk of a table.
+    is_later : bool
+        Whether the table began on an earlier page: its header need not be on
+        this one.
+    others : list of tuple
+        See :func:`pdfplumber_tables`.
+
+    Returns
+    -------
+    str
+        ``"same"`` if the rows have the same cells in the same order, empty
+        cells and white space aside, ``"differs"``, or ``"not there"`` if the
+        other reader has no table at that place.
+    """
+
+    def filled(rows: Iterable[Iterable[Any]]) -> List[List[str]]:
+        cells = (["".join((cell or "").split()) for cell in row] for row in rows)
+        return [row for row in ([cell for cell in row if cell] for row in cells) if row]
+
+    def shared(box: Sequence[float]) -> float:
+        (a0, b0, a1, b1), (c0, d0, c1, d1) = chunk["bbox"], box
+        both = max(min(a1, c1) - max(a0, c0), 0) * max(min(b1, d1) - max(b0, d0), 0)
+        return both / ((a1 - a0) * (b1 - b0) + (c1 - c0) * (d1 - d0) - both)
+
+    rows = [line.split("\t") for line in chunk["text"].split("\n")]
+    ours = [filled(rows)]
+    if is_later:
+        ours.append(filled(rows[chunk["header"].count("\n") + 1 :]))
+    near = [(shared(box), its) for box, its in others]
+    share, its = max(near, key=lambda both: both[0], default=(0, []))
+    return "not there" if share < 0.3 else "same" if filled(its) in ours else "differs"
+
+
+def read_files(
+    files: Iterable[Path],
+    others: Callable[[Path, Iterable[int]], Dict[int, List[Any]]] | None = None,
+    read: Callable[[Path, str], List[Dict[str, Any]]] = read_chunks,
+) -> Dict[str, Any]:
+    """
+    Read files without and with the option.
+
+    Parameters
+    ----------
+    files : iterable of pathlib.Path
+        The files.
+    others : callable or None, optional
+        ``others(path, pages)`` gives the tables of another reader, see
+        :func:`pdfplumber_tables`. Default: ``None``, compare with none.
+    read : callable, optional
+        ``read(path, tables)``. Default: :func:`read_chunks`.
+
+    Returns
+    -------
+    dict
+        ``files``, ``pages`` (with text), ``tables`` (one that goes on over a
+        page counts once), ``seconds`` without and with the option,
+        ``unreadable`` (files that give an error without it too), ``errors``
+        and ``characters`` (what is wrong, by file), and ``found``: ``file``,
+        ``page``, ``text`` and ``compared`` of each part of a table.
+    """
+    result: Dict[str, Any] = {"files": 0, "pages": 0, "tables": 0, "seconds": [0.0, 0.0]}
+    result.update(unreadable={}, errors={}, characters={}, found=[])
+    for path in files:
+        start = time.perf_counter()
+        try:
+            plain = read(path, "off")
+        except Exception as error:  # noqa: BLE001
+            result["unreadable"][str(path)] = f"{type(error).__name__}: {error}"
+            continue
+        middle = time.perf_counter()
+        try:
+            chunks = read(path, "lines")
+        except Exception as error:  # noqa: BLE001
+            result["errors"][str(path)] = f"{type(error).__name__}: {error}"
+            continue
+        result["seconds"][0] += middle - start
+        result["seconds"][1] += time.perf_counter() - middle
+        result["files"] += 1
+        result["pages"] += len({chunk["page_number"] for chunk in plain})
+        changed = changed_characters(plain, chunks)
+        if changed:
+            result["characters"][str(path)] = changed
+        parts = _table_parts(chunks)
+        result["tables"] += sum(not is_later for _, is_later in parts)
+        theirs = others(path, sorted({chunk["page_number"] for chunk, _ in parts})) if others and parts else {}
+        for chunk, is_later in parts:
+            number = chunk["page_number"]
+            one = {"file": str(path), "page": number, "text": chunk["text"]}
+            if others:
+                one["compared"] = compare(chunk, is_later, theirs[number])
+            result["found"].append(one)
+    return result
+
+
+def _tell_files(result: Dict[str, Any]) -> None:
+    """Print the counts, what is wrong, and the tables that another reader reads otherwise."""
+    without, with_it = result["seconds"]
+    print(f"{result['files']} files, {result['pages']} pages with text, {result['tables']} tables")
+    print(f"{without:.1f} s without the option, {with_it:.1f} s with it")
+    compared = collections.Counter(one["compared"] for one in result["found"] if "compared" in one)
+    if compared:
+        print("parts of tables against pdfplumber: " + ", ".join(f"{v} {k}" for k, v in sorted(compared.items())))
+    for name in ("unreadable", "errors", "characters"):
+        for path, what in result[name].items():
+            print(f"{name}: {path}: {what}")
+    for one in result["found"]:
+        if one.get("compared", "same") != "same":
+            first = one["text"].split("\n")[0][:80]
+            print(f"{one['compared']}: {one['file']}, page {one['page']}: {first!r}")
+
+
 def main(argv: List[str] | None = None) -> int:
     """Run the command line; return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
@@ -751,7 +958,27 @@ def main(argv: List[str] | None = None) -> int:
         one.add_argument("--style", choices=STYLES, help="how the lines are drawn (default: at random)")
     drawn = commands.add_parser("programs", help="read known tables that installed programs draw")
     drawn.add_argument("--json", action="store_true", help="print the result as JSON")
+    yours = commands.add_parser("files", help="read files without and with the option")
+    yours.add_argument("paths", nargs="+", type=Path, help="PDF files, or folders with some")
+    yours.add_argument("--compare", action="store_true", help="compare each table with that of pdfplumber")
+    yours.add_argument("--json", action="store_true", help="print the result, with the text of each table, as JSON")
     options = parser.parse_args(argv)
+    logging.getLogger("scikitplot").setLevel(logging.ERROR)
+    if options.command == "files":
+        logging.getLogger("pdfminer").setLevel(logging.CRITICAL)
+        files = pdf_files(options.paths)
+        if options.compare and importlib.util.find_spec("pdfplumber") is None:
+            print("--compare needs pdfplumber, which is not installed", file=sys.stderr)
+            return 2
+        if not files:
+            print("there is no PDF file", file=sys.stderr)
+            return 2
+        result = read_files(files, pdfplumber_tables if options.compare else None)
+        if options.json:
+            print(json.dumps(result, indent=1, ensure_ascii=False))
+        else:
+            _tell_files(result)
+        return int(bool(result["errors"] or result["characters"]))
     if options.command == "programs":
         logging.getLogger("pdfminer").setLevel(logging.ERROR)
         programs = installed()
@@ -772,7 +999,6 @@ def main(argv: List[str] | None = None) -> int:
         write_pdf(options.out, page)
         print(f"{options.out}: {json.dumps(page.settings)}")
         return 0
-    logging.getLogger("scikitplot").setLevel(logging.ERROR)
     result = run(options.first, options.count, options.style, options.show)
     if options.json:
         print(json.dumps(result, indent=1, ensure_ascii=False))
