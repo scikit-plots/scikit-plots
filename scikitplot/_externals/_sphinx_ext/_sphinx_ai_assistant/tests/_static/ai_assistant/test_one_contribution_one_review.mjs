@@ -79,7 +79,9 @@ class Service {
     if (hash(headers['X-Contribution-Delete-Token']) !== row.owner) return this.reply(403, { detail: 'not yours' });
     if (method === 'GET') return this.says(row, this.down ? { reviewStatus: 'unknown' } : this.repository.has(id) ? {} : { reviewStatus: 'not-open' });
     if (method === 'DELETE') {
-      row.state = 'deleted';
+      if (row.state === 'expired') return this.reply(410, { detail: 'expired' });
+      // A merged one is withdrawn from the training data, and a pending or a declined one is deleted.
+      row.state = ['eligible', 'withdrawn'].includes(row.state) ? 'withdrawn' : 'deleted';
       if (this.repository.has(id)) this.repository.get(id).status = 'closed';
       return this.says(row);
     }
@@ -111,12 +113,14 @@ class El {
   setAttribute(name, value) { this.attrs[name] = String(value); if (name === 'id') this.id = String(value); }
   getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; }
   removeAttribute(name) { delete this.attrs[name]; }
-  appendChild(one) { this.childNodes.push(one); return one; }
+  appendChild(one) { this.childNodes.push(one); if (one instanceof El) one.parent = this; return one; }
   append(...some) { this.childNodes.push(...some); }
   addEventListener(name, act) { (this.on[name] ||= []).push(act); }
   dispatch(name) { return Promise.all((this.on[name] || []).map((act) => act({ type: name, target: this, preventDefault() {}, stopPropagation() {} }))); }
   click() { return this.disabled ? Promise.resolve() : this.dispatch('click'); }
-  focus() {} scrollIntoView() {}
+  focus() { El.focused = this; } scrollIntoView() {}
+  remove() { this.parent.childNodes = this.parent.childNodes.filter((one) => one !== this); }
+  contains(one) { return this === one || this.all((each) => each === one).length > 0; }
   all(test) { return this.children.flatMap((one) => [...(test(one) ? [one] : []), ...one.all(test)]); }
   querySelectorAll(rule) { return this.all((one) => (rule[0] === '.' ? one.classList.contains(rule.slice(1)) : one.tag === rule)); }
   querySelector(rule) { return this.querySelectorAll(rule)[0] || null; }
@@ -132,7 +136,7 @@ const crypto = {
 const REAL = ['_buildDatasetContributionSheet', '_contributionReviewSlot', '_readActiveContributionReviews', '_activeContributionReview',
   '_rememberActiveContributionReview', '_forgetActiveContributionReviewSlot', '_contributionSlotsOf', '_forgetActiveContributionReview',
   '_forgetAllActiveContributionReviews', '_deliverContribution', '_postTrainingContribution', '_putTrainingContribution', '_operationHeaders',
-  '_deriveOperationManagement', '_noteContribution', '_contributionWhereabouts', '_stopContribution', '_newOperationEnvelope', '_base64UrlBytes', '_hexBytes', '_remotePost', '_retryAfter', '_inAWhile', '_refusalText', '_reviewTrackingTerminal', '_safeUrlForLog', '_ssGet', '_ssSet']
+  '_deriveOperationManagement', '_noteContribution', '_contributionWhereabouts', '_stopContribution', '_newOperationEnvelope', '_base64UrlBytes', '_hexBytes', '_remotePost', '_retryAfter', '_inAWhile', '_refusalText', '_reviewEnd', '_reviewTrackingTerminal', '_safeUrlForLog', '_ssGet', '_ssSet']
   .filter((name) => js.includes('function ' + name + '('));      // the ones of an older script, to see these tests fail
 
 /** A page of a site, with a chat of its own. *before*: the page that is reloaded. */
@@ -509,7 +513,57 @@ for (const [what, status] of [['declined', 'closed'], ['accepted', 'merged']]) {
   }
   const [service, page] = begin();
   await page.start(); [...service.repository.values()][0].status = status; await page.start();
-  t(`the same text for a review that was ${what} is not told as in review`, /no longer open/.test(page.card()) && page.receipts().length === 0, page.card());
+  t(`the same text for a review that was ${what} is not told as in review`, /no longer open/.test(page.card()) && page.state() === 'Submit for review (can be pressed)', page.card());
+  t(`... and its receipt stays, so that one that was ${what} can be withdrawn`, page.receipts().length === 1 && page.receipts()[0].status === 'ended', page.receipts());
+}
+
+// -- A review that has ended can still be withdrawn ------------------------------
+const MANAGE = 'Delete pending / withdraw training use', LOOK = '↻ Check status';
+for (const [what, status, state, words, gone] of [['accepted', 'merged', 'eligible', /^Accepted.*APPROVED.*still withdraw it/, 'withdrawn'], ['declined', 'closed', 'quarantined', /^No longer in review.*NOT ACCEPTED.*withdraw it now/, 'deleted']]) {
+  const ended = async () => { const [service, page] = begin(); await page.start(); const row = [...service.receipts.values()][0]; row.state = state; [...service.repository.values()][0].status = status; await page.press(LOOK); return [service, page, row]; };
+  {
+    let [service, page, row] = await ended();
+    page.button(LOOK).focus(); page.button(LOOK).click();
+    t(`${what}: while it asks, the keyboard is not sent on to the button that withdraws`, !page.button(LOOK).disabled && page.button(LOOK).getAttribute('aria-disabled') === 'true'); await settled();
+    t(`${what}: a look says so and keeps the receipt`, words.test(page.card()) && page.receipts().length === 1, [page.card(), page.receipts().length]);
+    t(`${what}: the button does not offer to change it`, page.state() === 'Submit for review' || page.state() === 'Submit for review (can be pressed)', page.state());
+    t(`${what}: "Activity" says how it has ended`, /Accepted|No longer in review/.test(page.list()[0]), page.list());
+    page = open(service, page); page.show();
+    t(`${what}: also after a reload`, words.test(page.card()) && !/IN REVIEW|Submitted for review/.test(page.card()), page.card());
+    service.requests.length = 0; await page.press(MANAGE);
+    t(`${what}: the withdrawal is one DELETE, and it works`, same(service.requests, ['DELETE']) && row.state === gone && page.receipts().length === 0 && /^Withdrawn/.test(page.card()), [service.requests, row.state, page.card()]);
+  }
+  {
+    const [service, page, first] = await ended();
+    page.say('legends', 2); page.show();
+    t(`${what}: the page says that a new text gets a new review`, /gets a new one/.test(page.beside()), page.beside());
+    service.requests.length = 0; await page.start();
+    t(`${what}: a new text goes into a new review, without a try to change the old one`, same(service.requests, ['POST']) && same(service.told(), [['axes'], ['axes + legends']]) && page.state() === 'Update existing review', [service.requests, service.told()]);
+    t(`${what}: both receipts are kept`, page.receipts().length === 2 && page.list().length === 2, page.receipts().length);
+    // The newest stands first, so the last "Manage" is that of the earlier one.
+    page.sheet._setWorkspaceTab('activity'); page.sheet.all((el) => el.tag === 'button' && el.textContent === 'Manage').at(-1).click(); await settled();
+    t(`${what}: "Activity" leads to the earlier one`, /not for what is selected/.test(page.card()) && words.test(page.card()), page.card());
+    await page.press(MANAGE);
+    t(`${what}: and it can be withdrawn there, alone`, first.state === gone && [...service.receipts.values()][1].state === 'quarantined' && page.receipts().length === 1 && page.state() === 'Update existing review', [first.state, page.receipts().length]);
+    page.show(); await page.press(MANAGE);
+    t(`${what}: and then the new one`, [...service.receipts.values()][1].state === 'deleted' && page.receipts().length === 0, page.receipts().length);
+  }
+}
+for (const [state, words] of [['deleted', /^No longer in review.*withdrawn before/], ['withdrawn', /^No longer in review.*withdrawn before/], ['expired', /^No longer in review.*cannot be withdrawn here.*removal request/]]) {
+  const [service, page] = begin();
+  await page.start(); [...service.receipts.values()][0].state = state; page.button(LOOK).focus(); await page.press(LOOK);
+  t(`${state}: the receipt is gone, and so is every button that would fail`, page.receipts().length === 0 && !page.button(MANAGE) && !page.button(LOOK) && !page.button('↓ Save private receipt') && words.test(page.card()), page.card());
+  t(`${state}: a maintainer can still be asked`, !!page.button('⎘ Copy removal request') && El.focused === page.button('⎘ Copy removal request'));
+}
+{
+  const [service, page] = begin();
+  await page.start(); service.restart(); await page.press(LOOK);
+  t('a receipt that the service does not know ends the same way', /^No longer available.*removal request/.test(page.card()) && page.receipts().length === 0 && !page.button(MANAGE), page.card());
+}
+{
+  const [service, page] = begin();
+  await page.start(); service.restart(); page.say('legends', 2); page.show(); await page.start();
+  t('and so it does when a new text was sent to it', page.receipts().length === 0 && page.state() === 'Submit for review (can be pressed)', [page.state(), page.card()]);
 }
 
 // -- After a minute -------------------------------------------------------------
