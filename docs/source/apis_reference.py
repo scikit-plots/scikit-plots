@@ -627,6 +627,14 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 ],
             },
             {
+                "title": "Long-term memory",
+                "autosummary": [
+                    "LongTermRecord",
+                    "LongTermMemory",
+                    "FileLongTermMemory",
+                ],
+            },
+            {
                 "title": "Plans",
                 "autosummary": [
                     "PlanItem",
