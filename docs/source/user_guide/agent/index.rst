@@ -293,7 +293,8 @@ run, so that this run can go on.)
 * **The same thing twice is one record**, with the newest time of writing.
 * **Whole words are compared**, without case and accents. The record with the
   most words of the question comes first, then the one that happened last.
-  There is no model in it: "answer" does not find "answers".
+  There is no model in it: "answer" does not find "answers". A language that
+  writes no spaces has no words here.
 * **Two facts that disagree** both stay, and both come back with their times.
   The newer one is first when both fit the question equally well. Newer means
   when it *happened*: an old letter that is read today is not news.
@@ -303,7 +304,9 @@ run, so that this run can go on.)
 * **Several processes** may write into one file. They take turns, and one that
   waits too long gets a :class:`TimeoutError` and has stored nothing.
 * **A broken file** is a :class:`StateError` that names the file, never an
-  empty memory.
+  empty memory. The file is readable text: a change by hand is noticed in the
+  content of a record, but not in its confidence, its expiry or the time of
+  writing.
 
 Each change writes the whole file again. On one machine, storing a fact took
 14 ms with 1,000 records and 130 ms with 10,000, and asking 5 ms and 60 ms.

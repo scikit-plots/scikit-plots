@@ -61,6 +61,8 @@ MAX_FILE_BYTES = 64 * 2**20
 SCHEMA_VERSION = 1
 
 _WORD = re.compile(r"\w+")
+#: Signs that say how a character is drawn, not which one it is.
+_DRAWING = re.compile("[\u20dd-\u20e4\ufe00-\ufe0f\U000e0100-\U000e01ef]")
 _NEWEST = datetime.max.replace(tzinfo=timezone.utc)
 
 
@@ -118,12 +120,29 @@ def _id(value: Any) -> str:
     return value
 
 
+def _is_accent(mark: str) -> bool:
+    """Say whether a word is the same one without ``mark``."""
+    # Unicode numbers the marks by their place: 10 to 36 are the points of
+    # Hebrew, Arabic and Syriac, 200 and more the accents. The others make
+    # another word: vowel signs of India, tones of Thai, the marks of kana.
+    place = unicodedata.combining(mark)
+    return 10 <= place <= 36 or place >= 200  # noqa: PLR2004
+
+
 def _words(text: str) -> frozenset[str]:
     """Return the words of ``text`` without case, accents and width."""
-    if not text.isascii():
-        text = unicodedata.normalize("NFKD", text).casefold()
-        text = "".join(c for c in text if unicodedata.category(c)[0] != "M")
-    return frozenset(_WORD.findall(text.lower()))
+    if text.isascii():
+        return frozenset(_WORD.findall(text.lower()))
+    text = _DRAWING.sub("", unicodedata.normalize("NFKD", text)).casefold()
+    letters = []
+    for char in text:
+        if char.isalnum() or char == "_":
+            letters.append(char)
+        elif unicodedata.category(char)[0] != "M":
+            letters.append(" ")
+        elif not _is_accent(char):
+            letters.append(char)
+    return frozenset("".join(letters).split())
 
 
 @dataclasses.dataclass(frozen=True)
@@ -364,8 +383,9 @@ class LongTermMemory:
         Parameters
         ----------
         query : str
-            Whole words are compared, without case and accents. A language
-            that writes no spaces has no words here.
+            Whole words are compared, without case and accents. A sign that
+            makes another word counts, such as a vowel of Hindi or a tone of
+            Thai. A language that writes no spaces has no words here.
         kinds : str, iterable of str or None, default=None
             Only these kinds; ``None`` is all of them.
         limit : int, default=10
@@ -512,8 +532,9 @@ class FileLongTermMemory(LongTermMemory):
     Raises
     ------
     StateError
-        By every method, if the file is cut, changed, of another namespace or
-        larger than 64 MiB. The message names it, and it stays as it is.
+        By every method, if the file is cut, of another namespace or larger
+        than 64 MiB, or if the content of a record does not fit its id. The
+        message names the file, and it stays as it is.
 
     Notes
     -----
@@ -522,6 +543,10 @@ class FileLongTermMemory(LongTermMemory):
     turns, by a lock on a second, empty file that the system gives back when a
     process ends. The lock is not reliable on every network drive. A new
     process sees what the last one wrote.
+
+    The file is readable text, and it is no protection against somebody who may
+    write to it. The id covers the content of a record, so a change by hand is
+    noticed there, but not in ``written``, ``confidence`` or ``expires``.
 
     :meth:`forget` deletes from this file. It does not reach a backup, the
     saved state or the audit trail of a run that used the record, or what the

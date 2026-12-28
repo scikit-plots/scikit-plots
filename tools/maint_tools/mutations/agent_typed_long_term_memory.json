@@ -22,8 +22,32 @@
     {
       "label": "accents make another word",
       "file": "_long_term.py",
-      "old": " if unicodedata.category(c)[0] != \"M\")",
-      "new": ")"
+      "old": "    return 10 <= place <= 36 or place >= 200",
+      "new": "    return 10 <= place <= 36"
+    },
+    {
+      "label": "the points of Hebrew and Arabic make another word",
+      "file": "_long_term.py",
+      "old": "    return 10 <= place <= 36 or place >= 200",
+      "new": "    return place >= 200"
+    },
+    {
+      "label": "the vowel signs of India are taken out",
+      "file": "_long_term.py",
+      "old": "    return 10 <= place <= 36 or place >= 200",
+      "new": "    return True"
+    },
+    {
+      "label": "a sign that makes another word splits it",
+      "file": "_long_term.py",
+      "old": "        elif not _is_accent(char):\n            letters.append(char)\n",
+      "new": "        elif not _is_accent(char):\n            letters.append(\" \")\n"
+    },
+    {
+      "label": "how a character is drawn makes another word",
+      "file": "_long_term.py",
+      "old": "    text = _DRAWING.sub(\"\", unicodedata.normalize(\"NFKD\", text)).casefold()\n",
+      "new": "    text = unicodedata.normalize(\"NFKD\", text).casefold()\n"
     },
     {
       "label": "the id forgets what a record was made from",

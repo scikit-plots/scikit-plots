@@ -404,6 +404,11 @@ def test_recall_needs_text(make):
         ("a caf\u00e9", "cafe\u0301"),  # one letter, and a letter with its accent
         ("Stra\u00dfe 5", "STRASSE"),
         ("room \uff15", "5"),  # a full-width digit
+        ("\u05e9\u05b8\u05c1\u05dc\u05d5\u05b9\u05dd", "\u05e9\u05dc\u05d5\u05dd"),  # Hebrew points
+        ("\u0643\u064e\u062a\u064e\u0628\u064e", "\u0643\u062a\u0628"),  # Arabic points
+        ("\uff76\uff9e\uff77", "\u30ac\u30ad"),  # half-width and full-width kana
+        ("\u845b\U000e0100", "\u845b"),  # another drawing of the same character
+        ("room 5\ufe0f\u20e3", "5"),  # a digit drawn as a key
     ],
 )
 def test_words_are_compared_without_case_and_accents(make, text, query):
@@ -411,6 +416,26 @@ def test_words_are_compared_without_case_and_accents(make, text, query):
     made = put(memory, text)
     assert memory.recall(query) == (made,)
     assert made.text == text
+
+
+@pytest.mark.parametrize(
+    ("text", "query"),
+    [
+        ("\u0915\u093e", "\u0915\u0940"),  # Hindi: ka, ki
+        ("\u0915\u094d\u092f\u093e", "\u0915"),  # Hindi: kya, and only its first letter
+        ("\u0995\u09be", "\u0995\u09bf"),  # Bengali: ka, ki
+        ("\u0b95\u0bbe", "\u0b95\u0bbf"),  # Tamil: ka, ki
+        ("\u0e1b\u0e48\u0e32", "\u0e1b\u0e49\u0e32"),  # Thai: forest, aunt (the tone)
+        ("\u0e01\u0e34\u0e19", "\u0e01\u0e31\u0e19"),  # Thai: eat, each other (the vowel)
+        ("\u304c\u304d", "\u304b\u304d"),  # Japanese: gaki, kaki
+        ("tea \u2615\ufe0f", "\u2600\ufe0f"),  # two pictures are no words
+    ],
+)
+def test_a_sign_that_makes_another_word_is_compared(make, text, query):
+    memory = make()
+    made = put(memory, text)
+    assert memory.recall(query) == ()
+    assert memory.recall(text) == (made,)
 
 
 def test_a_part_of_a_word_or_no_word_finds_nothing(make):
@@ -681,6 +706,16 @@ def test_a_broken_file_is_an_error_with_its_name_and_stays_as_it_is(folder):
                 call()
             assert str(memory.path) in str(caught.value), label
         assert memory.path.read_bytes() == raw, label
+
+
+def test_the_id_does_not_protect_what_is_said_about_the_content(folder):
+    # The docstring and the guide say so.
+    memory = FileLongTermMemory(folder, namespace="ada")
+    put(memory, "likes tea", confidence=0.2)
+    data = json.loads(memory.path.read_text(encoding="utf-8"))
+    data["records"][0]["confidence"] = 0.9
+    memory.path.write_text(json.dumps(data), encoding="utf-8")
+    assert memory.items()[0].confidence == 0.9
 
 
 def test_a_file_over_the_limit_is_not_written_and_not_read(folder, monkeypatch):
