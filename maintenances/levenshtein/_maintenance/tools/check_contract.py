@@ -19,7 +19,9 @@ SKILL = ROOT / "plugins/scikitplot-dev/skills" / "scikitplot-levenshtein-dev" / 
 REQUIRED_RUNTIME = {
     "__init__.py",
     "_core.py",
+    "_dtw.py",
     "meson.build",
+    "tests/test__dtw.py",
     "tests/test_levenshtein.py",
 }
 REQUIRED_DOCS = {
@@ -28,6 +30,7 @@ REQUIRED_DOCS = {
     "how_it_works.rst",
     "backends_and_fallbacks.rst",
     "ranking_and_matching.rst",
+    "dynamic_time_warping.rst",
     "corpus_integration.rst",
     "python_api.rst",
     "performance_and_limits.rst",
@@ -55,13 +58,17 @@ def tree_fingerprint(path: Path) -> str:
 
 
 def _public_names() -> list[str]:
-    tree = ast.parse((RUNTIME / "_core.py").read_text(encoding="utf-8"))
+    return _names_of("_core.py") + _names_of("_dtw.py")
+
+
+def _names_of(name: str) -> list[str]:
+    tree = ast.parse((RUNTIME / name).read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if isinstance(target, ast.Name) and target.id == "__all__":
                     return [ast.literal_eval(item) for item in node.value.elts]
-    raise AssertionError("_core.__all__ not found")
+    raise AssertionError(f"{name}: __all__ not found")
 
 
 def _corpus_boundary_errors() -> list[str]:

@@ -1,0 +1,315 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/stats/tests/test__bootstrap_interval.py",
+  "scikitplot/api/metrics/_classification/tests/test__roc_interval.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "a bool is taken as a number of draws",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "if isinstance(value, bool) or not isinstance(value, Integral):",
+   "new": "if not isinstance(value, Integral):"
+  },
+  {
+   "label": "zero draws are allowed",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    if value < least:\n",
+   "new": "    if value < least - 1:\n"
+  },
+  {
+   "label": "too few groups are not told",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    if column.size != n_rows:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the seed is not used",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "np.random.default_rng(seed)",
+   "new": "np.random.default_rng()"
+  },
+  {
+   "label": "the draws ignore the strata",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "            stratum = found\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "groups with two classes are taken as groups of one",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "        if len(pairs) == unit.max() + 1:\n",
+   "new": "        if True:\n"
+  },
+  {
+   "label": "the start of a stratum is forgotten",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "order[start + generator.integers(size)]",
+   "new": "order[generator.integers(size)]"
+  },
+  {
+   "label": "the order of the rows is taken for the strata",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "drawn = order[start + generator.integers(size)]",
+   "new": "drawn = start + generator.integers(size)"
+  },
+  {
+   "label": "the last row of a stratum is never drawn",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "generator.integers(size)]",
+   "new": "generator.integers(np.maximum(size - 1, 1))]"
+  },
+  {
+   "label": "groups are not drawn together",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    unit = _codes(groups, \"groups\", n_rows)\n",
+   "new": "    _codes(groups, \"groups\", n_rows)\n    unit = np.arange(n_rows)\n"
+  },
+  {
+   "label": "a level of 1 is allowed",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    if not 0 < ci < 1:\n",
+   "new": "    if not 0 < ci <= 1:\n"
+  },
+  {
+   "label": "a bool is taken as a level",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    if isinstance(ci, bool) or not isinstance(ci, Real):\n",
+   "new": "    if not isinstance(ci, Real):\n"
+  },
+  {
+   "label": "draws without a value become 0",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    without = np.isnan(",
+   "new": "    values = np.nan_to_num(values)\n    without = np.isnan("
+  },
+  {
+   "label": "only draws without any value are left out",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": ".any(axis=1)",
+   "new": ".all(axis=1)"
+  },
+  {
+   "label": "no value at all is not told",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    if n_left_out == n_boot:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "the interval is one-sided",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "[(1 - ci) / 2, (1 + ci) / 2]",
+   "new": "[1 - ci, ci]"
+  },
+  {
+   "label": "a number comes back as an array",
+   "file": "scikitplot/stats/_bootstrap_interval.py",
+   "old": "    if values.ndim == 1:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "equal scores are single steps",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "np.flatnonzero(np.diff(score.ravel()[order]))",
+   "new": "np.arange(order.size - 1)"
+  },
+  {
+   "label": "the lowest score comes first",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "kind=\"stable\")[::-1]",
+   "new": "kind=\"stable\")"
+  },
+  {
+   "label": "the micro-average mixes the rows",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "order // columns, is_it",
+   "new": "order % len(score), is_it"
+  },
+  {
+   "label": "a draw without the class has a value",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        if not true[-1] or not false[-1]:\n",
+   "new": "        if not false[-1]:\n"
+  },
+  {
+   "label": "a draw without the others has a value",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        if not true[-1] or not false[-1]:\n",
+   "new": "        if not true[-1]:\n"
+  },
+  {
+   "label": "the area counts the upper steps only",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "(true[1:] + true[:-1])",
+   "new": "(true[1:] + true[1:])"
+  },
+  {
+   "label": "the band has few places",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "np.arange(1001) / 1000",
+   "new": "np.arange(501) / 500"
+  },
+  {
+   "label": "rows are drawn from all classes",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "strata=np.argmax(y_true, axis=1) if one_each else None",
+   "new": "strata=None"
+  },
+  {
+   "label": "rows with several classes are drawn inside of one",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "one_each = bool(np.all(np.count_nonzero(y_true, axis=1) == 1))",
+   "new": "one_each = True"
+  },
+  {
+   "label": "the groups are not passed on",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        groups=groups,\n        ci=ci,",
+   "new": "        groups=None,\n        ci=ci,"
+  },
+  {
+   "label": "the level is not passed on",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        ci=ci,\n        n_boot=n_boot,\n        seed=seed,\n    )\n    names",
+   "new": "        ci=0.95,\n        n_boot=n_boot,\n        seed=seed,\n    )\n    names"
+  },
+  {
+   "label": "the seed is not passed on",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        seed=seed,\n    )\n    names",
+   "new": "        seed=0,\n    )\n    names"
+  },
+  {
+   "label": "rows are counted and not groups",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "rows.size if groups is None else len(set(groups[rows]))",
+   "new": "rows.size"
+  },
+  {
+   "label": "only the rows of the class are counted",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "for side in (1, 0))",
+   "new": "for side in (1,))"
+  },
+  {
+   "label": "the ends in the legend change places",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "({low:.{digits}f} to {high:.{digits}f})",
+   "new": "({high:.{digits}f} to {low:.{digits}f})"
+  },
+  {
+   "label": "the band starts with the area",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "            interval.low[1:],\n            interval.high[1:],",
+   "new": "            interval.low[:-1],\n            interval.high[:-1],"
+  },
+  {
+   "label": "the band is dark",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "alpha=0.15",
+   "new": "alpha=0.5"
+  },
+  {
+   "label": "nine rows are enough",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "interval.smallest < FEW",
+   "new": "interval.smallest < FEW - 1"
+  },
+  {
+   "label": "ten rows are few",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "interval.smallest < FEW",
+   "new": "interval.smallest <= FEW"
+  },
+  {
+   "label": "an interval without width is not told",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        if interval.low[0] == interval.high[0]:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "draws that are left out are not told",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "        if interval.n_left_out:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "all curves are named",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "curves[:NAMED]",
+   "new": "curves"
+  },
+  {
+   "label": "the warning names a line of ours",
+   "file": "scikitplot/api/metrics/_classification/_roc_interval.py",
+   "old": "stacklevel = _line_of_the_user()",
+   "new": "stacklevel = 1"
+  },
+  {
+   "label": "groups are ignored without ci",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "    if groups is not None and ci is None:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a curve that is upside down gets a band",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "    if ci is not None and class_index == 0 and",
+   "new": "    if False and"
+  },
+  {
+   "label": "the first of three classes gets no band",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": " and not class_names[0].startswith(\"Not \"):",
+   "new": ":"
+  },
+  {
+   "label": "class_index=0 is refused without ci too",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "    if ci is not None and class_index == 0 and",
+   "new": "    if class_index == 0 and"
+  },
+  {
+   "label": "no curve of a class has a band",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "            draw_band(ax, interval, color)\n",
+   "new": ""
+  },
+  {
+   "label": "the micro-average has no band",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "        draw_band(ax, interval, \"deeppink\")\n",
+   "new": ""
+  },
+  {
+   "label": "the macro-average has no band",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "        draw_band(ax, interval, \"navy\")\n",
+   "new": ""
+  },
+  {
+   "label": "the title of the legend hides the level",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "f\", {100 * ci:g}% interval\"",
+   "new": "\"\""
+  },
+  {
+   "label": "nothing is warned about",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "    warn_about(intervals, ",
+   "new": "    warn_about([], "
+  },
+  {
+   "label": "the draws are always rows for the warning",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "grouped=groups is not None",
+   "new": "grouped=False"
+  }
+ ]
+}

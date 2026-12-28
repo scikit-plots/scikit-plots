@@ -113,20 +113,20 @@
     {
       "label": "the feedback center is not drawn again",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            if (done) done();\n        });\n    }\n",
-      "new": "        });\n    }\n"
+      "old": "            if (done) done();\n        }, slot);\n    }\n",
+      "new": "        }, slot);\n    }\n"
     },
     {
       "label": "the reason of a refused withdrawal is lost on the way",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }\n        });\n        return true;\n    }\n\n    /**\n     * Take a rating back",
-      "new": "            onError: function (err) { if (typeof onResult === 'function') onResult({ error: true, status: err.status }); }\n        });\n        return true;\n    }\n\n    /**\n     * Take a rating back"
+      "old": "            onError: function (err) { if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true })); }\n        });\n        return true;\n    }\n\n    var _RATING_WITHOUT_RECEIPT",
+      "new": "            onError: function (err) { if (typeof onResult === 'function') onResult({ error: true, status: err.status }); }\n        });\n        return true;\n    }\n\n    var _RATING_WITHOUT_RECEIPT"
     },
     {
       "label": "the reason of a refused look is lost on the way",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));\n            }\n        });\n        return true;\n    }\n\n    function _withdrawFeedbackReview(",
-      "new": "                if (typeof onResult === 'function') onResult({ error: true, status: status });\n            }\n        });\n        return true;\n    }\n\n    function _withdrawFeedbackReview("
+      "old": "                if (typeof onResult === 'function') onResult(Object.assign({}, err, { error: true }));\n            }\n        });\n        return true;\n    }\n\n    /** @param {string} [slot]  Of an earlier rating",
+      "new": "                if (typeof onResult === 'function') onResult({ error: true, status: status });\n            }\n        });\n        return true;\n    }\n\n    /** @param {string} [slot]  Of an earlier rating"
     },
     {
       "label": "the reason of a refused contribution is lost on the way",

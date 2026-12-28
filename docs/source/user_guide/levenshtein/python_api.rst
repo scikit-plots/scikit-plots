@@ -25,6 +25,20 @@ Metrics
 ``similarity(a, b, ...) -> int``
     ``max(len(a), len(b)) - distance(a, b)``.
 
+Rows of numbers
+---------------
+
+These compare by how far numbers are apart, and may stretch time; see
+:ref:`levenshtein-dtw`.
+
+``dtw_distance(a, b, *, window=None, max_cells=100_000_000) -> float``
+    The dynamic time warping distance of two rows of numbers.
+``dtw_path(a, b, *, window=None, max_cells=100_000_000) -> (float, ndarray)``
+    The same distance, and which point was compared with which.
+``dtw_pairwise(series, other=None, *, window=None, max_cells=100_000_000) -> ndarray``
+    The table of all distances of a list of rows, or of two lists against each
+    other.
+
 Ranking
 -------
 

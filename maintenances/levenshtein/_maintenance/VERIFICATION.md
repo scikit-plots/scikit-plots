@@ -4,7 +4,7 @@
 
 ```sh
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -c /dev/null \
-  scikitplot/levenshtein/tests/test_levenshtein.py \
+  scikitplot/levenshtein/tests \
   -q -p no:cacheprovider --confcutdir=scikitplot/levenshtein
 ```
 
@@ -16,6 +16,13 @@ The text options, with deliberate mistakes:
 ```sh
 python -B tools/maint_tools/submodule_check.py mutate \
   tools/maint_tools/mutations/levenshtein_text_options.json
+```
+
+The time warping distances, with deliberate mistakes:
+
+```sh
+python -B tools/maint_tools/submodule_check.py mutate \
+  tools/maint_tools/mutations/levenshtein_sequence_distances_for_numbers.json
 ```
 
 ## Maintenance

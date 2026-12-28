@@ -37,6 +37,7 @@ from ..._utils.validation import (
 from ....utils._matplotlib import save_plot_decorator
 from ...._docstrings import _docstring
 from ._curve_names import curve_names_decorator
+from ._roc_interval import area_text, draw_band, roc_interval, warn_about
 
 ## Define __all__ to specify the public interface of the module,
 # not required default all above func
@@ -241,6 +242,11 @@ def plot_roc(
     digits=4,
     plot_micro=True,
     plot_macro=False,
+    ## uncertainty params
+    ci=None,
+    n_boot=1000,
+    seed=0,
+    groups=None,
     ## additional params
     **kwargs,
 ):
@@ -313,6 +319,30 @@ def plot_roc(
     plot_macro : bool, optional, default=False
         Whether to plot the macro-average ROC AUC curve.
 
+    ci : float, optional, default=None
+        Level of the confidence interval, such as 0.95. Each curve gets a pale
+        band, and the legend shows the interval of its area:
+        ``0.84 (0.71 to 0.95)``. If None, there is neither.
+
+        .. versionadded:: 0.5.0
+
+    n_boot : int, optional, default=1000
+        How often the rows are drawn again for the interval.
+
+        .. versionadded:: 0.5.0
+
+    seed : int, optional, default=0
+        Seed of these draws. The same seed gives the same interval.
+
+        .. versionadded:: 0.5.0
+
+    groups : array-like, shape (n_samples,), optional, default=None
+        What each row belongs to, such as the patient of a photo or the document
+        of a question. Whole groups are drawn then. Without it the interval is
+        too narrow when rows belong together. Needs `ci`.
+
+        .. versionadded:: 0.5.0
+
     **kwargs: dict
         Generic keyword arguments.
 
@@ -327,8 +357,43 @@ def plot_roc(
     matplotlib.axes.Axes
         The axes with the plotted ROC AUC curves.
 
+    Raises
+    ------
+    TypeError, ValueError
+        If an input is wrong, if `groups` is given without `ci`, or if `ci` is
+        given with ``class_index=0`` and there are two classes.
+
+    Warns
+    -----
+    UserWarning
+        With `ci`: if a class has fewer than 10 rows or groups, if an interval has
+        no width, or if a class was missing in some draws.
+
+    See Also
+    --------
+    scikitplot.stats.delong_test : Whether two models differ in ROC AUC.
+    scikitplot.stats.bootstrap_interval : The interval of any other metric.
+
     Notes
     -----
+    **User notes.** With `ci` the rows are drawn again `n_boot` times, inside of
+    each class, so that no class is ever missing. The size of each class is taken
+    as it is. Whole `groups` are drawn inside of each class too, if no group has
+    rows of two classes. Else a class can be missing in a draw. Such draws are
+    left out, and a warning says how many.
+
+    The band says for each point where the curve may lie there. It does not say
+    that the whole curve lies inside of it.
+
+    Two bands that overlap do not say that two models are equally good: both
+    models have the same rows. Use :func:`~scikitplot.stats.delong_test` for that.
+
+    The band knows chance only. Test data that do not look like the real world
+    give a narrow band around a wrong curve.
+
+    For a clear picture of several classes, choose some of them with
+    ``to_plot_class_index`` and set ``plot_micro=False``.
+
     The implementation is specific to binary classification. For multiclass problems,
     the 'ovr' or 'multinomial' strategies can be used. When ``multi_class='ovr'``,
     the plot focuses on the specified class (``class_index``).
@@ -362,7 +427,37 @@ def plot_roc(
       >>>     y_val, y_probas,
       >>> );
 
+    How sure are the curves of two of the classes?
+
+    .. plot::
+      :include-source:
+      :align: center
+      :context: close-figs
+      :alt: ROC AUC Curves of two classes, each with a pale band
+
+      >>> ax = skplt.metrics.plot_roc(
+      ...     y_val,
+      ...     y_probas,
+      ...     ci=0.95,
+      ...     to_plot_class_index=[1, 8],
+      ...     plot_micro=False,
+      ...     digits=3,
+      ... )
+
     """
+    if groups is not None and ci is None:
+        raise ValueError(
+            "groups says which rows are drawn together for the interval, so it needs "
+            "ci too, such as ci=0.95."
+        )
+    # Goes with upcoming_changes/scikitplot/api/
+    # first-class-of-two-is-drawn-upside-down.md: repair that, remove this.
+    if ci is not None and class_index == 0 and not class_names[0].startswith("Not "):
+        raise ValueError(
+            "with two classes, class_index=0 can draw the curves upside down, and an "
+            "interval would make a wrong curve look sure. Leave class_index out: both "
+            "classes are drawn then. to_plot_class_index=[0] chooses the first."
+        )
     ##################################################################
     ## Preprocessing
     ##################################################################
@@ -413,6 +508,17 @@ def plot_roc(
     fpr_dict, tpr_dict = {}, {}
     roc_auc_dict = {}
     line_kwargs = {}
+    intervals = []
+
+    def interval_of(name, columns):
+        """Return the interval of a curve, and remember it for the warnings."""
+        if ci is None:
+            return None
+        interval = roc_interval(
+            y_true, y_probas, columns, ci=ci, n_boot=n_boot, seed=seed, groups=groups
+        )
+        intervals.append((name, interval))
+        return interval
 
     # Loop for all classes to get different class
     for i, to_plot in enumerate(indices_to_plot):
@@ -425,6 +531,8 @@ def plot_roc(
         # to plot
         if to_plot:
             color = plt.get_cmap(cmap)(float(i) / len(classes))
+            interval = interval_of(class_names[i], [i])
+            draw_band(ax, interval, color)
             # to plot
             ax.plot(
                 fpr_dict[i],
@@ -434,16 +542,15 @@ def plot_roc(
                 ls="-",
                 color=color,
                 lw=2,
-                label=(
-                    f"{class_names[i]} "
-                    f"(area = {roc_auc_dict[i]:0>{digits}.{digits}f})"
-                ),
+                label=class_names[i] + area_text(roc_auc_dict[i], digits, interval),
             )
 
     # Whether or to plot macro or micro
     if plot_micro:
         fpr, tpr, _ = roc_curve(y_true.ravel(), y_probas.ravel())
         roc_auc = auc(fpr, tpr)
+        interval = interval_of("micro-average", [slice(None)])
+        draw_band(ax, interval, "deeppink")
         # to plot
         ax.plot(
             fpr,
@@ -453,7 +560,7 @@ def plot_roc(
             ls=":",
             color="deeppink",
             lw=3,
-            label=(f"micro-average (area = {roc_auc:0>{digits}.{digits}f})"),
+            label="micro-average" + area_text(roc_auc, digits, interval),
         )
 
     if plot_macro:
@@ -468,6 +575,8 @@ def plot_roc(
         # Finally average it and compute AUC
         mean_tpr /= len(classes)
         roc_auc = auc(all_fpr, mean_tpr)
+        interval = interval_of("macro-average", list(range(len(classes))))
+        draw_band(ax, interval, "navy")
         # to plot
         ax.plot(
             all_fpr,
@@ -477,7 +586,7 @@ def plot_roc(
             ls=":",
             color="navy",
             lw=3,
-            label=(f"macro-average (area = {roc_auc:0>{digits}.{digits}f})"),
+            label="macro-average" + area_text(roc_auc, digits, interval),
         )
 
     # Plot the baseline, label='Baseline'
@@ -511,9 +620,12 @@ def plot_roc(
                 loc="lower right",
                 fontsize=text_fontsize,
                 title="ROC AUC"
-                + (" One-vs-Rest (OVR)" if multi_class == "ovr" else ""),
+                + (" One-vs-Rest (OVR)" if multi_class == "ovr" else "")
+                + ("" if ci is None else f", {100 * ci:g}% interval"),
                 alignment="left",
             )
+
+    warn_about(intervals, n_boot=n_boot, grouped=groups is not None)
 
     # equalize the scales
     # plt.axis('equal')

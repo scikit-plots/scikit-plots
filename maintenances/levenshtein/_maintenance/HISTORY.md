@@ -66,3 +66,20 @@ every backend.
   match. With `str.casefold` alone, 13,197 would not.
 - `regex` before 2024.7.24 splits some joined letters of five Indian scripts
   (tried: 2022.10.31 to 2026.12.23). The user guide says so.
+
+## 2026-12-28 — rows of numbers, PR 1570
+
+`dtw_distance`, `dtw_path` and `dtw_pairwise` in `_dtw.py` (LV-004). Before,
+`distance([1.0, 2.0], [1.0, 2.1])` was the only answer for numbers, and it is 1
+for every second number that is not 2.0.
+
+- 600 random pairs are equal to a recursion that is the definition written down,
+  and 500 longer ones to two independent libraries, with a difference of 0.
+- A ball tree with this distance gave a wrong nearest row for 1 of 60 searches,
+  without a warning; the table with a brute force search was right for all. The
+  guide and the docstring say so.
+- 4,000 against 4,000 points take 0.08 seconds, 10,000 against 10,000 take 0.35
+  and less than 1 MB. A table of 140 rows with 100 points takes 9 seconds: many
+  short diagonals. That, and lower bounds, stay in the ledger note.
+- A check by another chat found that differences below about 1e-162 count as 0.
+  `numpy.linalg.norm` does the same; the docs and a test say it now.

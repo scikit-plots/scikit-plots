@@ -245,6 +245,7 @@ _API_EXPORTS: frozenset[str] = frozenset(
         "plot_confusion_matrix",
         "plot_critical_difference",
         "plot_elbow",
+        "plot_embedding_projection",
         "plot_feature_importances",
         "plot_learning_curve",
         "plot_pca_2d_projection",
@@ -258,6 +259,7 @@ _API_EXPORTS: frozenset[str] = frozenset(
         "plot_roc_curve",
         "plot_silhouette",
         "plotters",
+        "project_embeddings",
         "stack",
         "test",
     }

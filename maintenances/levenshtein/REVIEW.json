@@ -57,6 +57,26 @@
       "closed_at": "2026-12-26",
       "resolution": "_text_preparer in _core.py checks the options once per call and prepares every input. Tests: from test_without_the_text_options_every_result_stays to test_normalize_reaches_the_query_and_key_runs_first; mutation spec levenshtein_text_options.json.",
       "honest_limit": "regex before 2024.7.24 follows older Unicode rules and splits some joined letters of five Indian scripts; the user guide says so. casefold has no rules of one language (Turkish dotless i)."
+    },
+    {
+      "id": "LV-004",
+      "status": "closed",
+      "severity": "low",
+      "class": "missing-capability",
+      "summary": "No distance for rows of numbers.",
+      "evidence": "distance([1.0, 2.0], [1.0, 2.1]) and distance([1.0, 2.0], [1.0, 9.0]) are both 1; nothing compared by how far numbers are apart, or let a row run late.",
+      "impact": "Time series could not be searched, grouped or classified, and distance() gave a number that looks like an answer.",
+      "root_cause": "The submodule was made for text; numbers were compared as symbols.",
+      "acceptance": [
+        "equal to a slow recursion on random pairs, with and without a window, with one and three channels",
+        "window=0 with equal lengths is the Euclidean distance, and a window as long as the row changes nothing",
+        "the path begins at the first points, ends at the last, never goes back, and its costs add up to the distance",
+        "NaN, infinity, empty rows and a window that is too small are errors that name the place",
+        "the import does not load NumPy"
+      ],
+      "closed_at": "2026-12-28",
+      "resolution": "dtw_distance, dtw_path and dtw_pairwise in _dtw.py, one kernel by diagonals with NumPy. Tests: tests/test__dtw.py; mutation spec levenshtein_sequence_distances_for_numbers.json.",
+      "honest_limit": "A table of many short rows is slow (140 rows with 100 points: 9 seconds), and there are no lower bounds for a search; both are in the ledger note. The distance is not a metric."
     }
   ]
 }
