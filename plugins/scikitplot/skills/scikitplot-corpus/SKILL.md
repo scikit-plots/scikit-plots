@@ -96,7 +96,7 @@ Declared in `scikitplot.corpus.__all__`, in that order.
 | `SentenceChunkerBridge` | class | Bridge for ``SentenceChunker`` → ``ChunkerBase`` contract. |
 | `WordChunkerBridge` | class | Bridge for ``WordChunker`` → ``ChunkerBase`` contract. |
 
-437 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.corpus`
+438 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.corpus`
 (or `print(m.__all__)` and `help()`, above).
 
 ## Example (from the docstring of `scikitplot.corpus`)

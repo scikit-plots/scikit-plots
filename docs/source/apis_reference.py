@@ -1747,6 +1747,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "BuildResult",
                     "BuilderConfig",
                     "CorpusBuilder",
+                    "ReuseReport",
                 ],
                 # for inheritance-diagram
                 "classes": [
