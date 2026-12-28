@@ -285,3 +285,24 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
 - **Checked.** 3,063 features with 30 values or more, in 1,296 tables: identical to
   the last digit before and after.
   `tools/maint_tools/mutations/feature_selection_lost_values_are_not_called_drift.json`.
+
+## Task: a number that is mostly zero (2026-12-28, pull request 1568)
+
+- **Repaired.** Quantiles alone put a frequent value and all larger ones into one
+  bucket. With more than nine tenths of 0, the PSI was 0 whatever came later.
+- **Decided by the maintainer.** (1) With 95% zeros, amounts times 20 are `warn`, not
+  `drift`: only 5% of the rows have changed. (2) The names in the chart are part of the
+  change; without it a bucket was called `0 to 2.225e-308`.
+- **Different from the note.** (1) After 0 the border is the smallest normal number, not
+  `nextafter(0)`: in the mode that `-ffast-math` switches on, the processor reads
+  `5e-324` as 0, and every 0 fell among the amounts. (2) A value counts as frequent by
+  its rows, not by two equal quantiles, so its place among the others does not matter.
+  (3) The others do not get as many buckets as `min_count` allows. With nine of them, 80%
+  zeros and 100 later rows, 26% of the unchanged tables were `drift`; with three, none.
+- **Known limits.** 500 training rows with 95% zeros have one bucket for all amounts. A
+  frequent fraction in `float64` leaves its bucket when the later data is `float32`.
+- **Found, not repaired here.** Before NumPy 2, `profile_features` stops with an
+  `OverflowError` when a column holds the largest float (`_binning._rule_count`).
+- **Checked.** 1,500 numbers without a frequent value: the same borders and PSI to the
+  last digit. 100 references stored before the change: 400 identical reports.
+  `tools/maint_tools/mutations/feature_selection_mostly_zero_numbers_hide_drift.json`.

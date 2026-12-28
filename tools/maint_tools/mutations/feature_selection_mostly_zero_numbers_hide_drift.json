@@ -1,0 +1,178 @@
+{
+ "package": "feature_selection",
+ "with": [],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "test_paths": [
+  "tests/test_fs_drift.py",
+  "tests/test__drift_plots.py"
+ ],
+ "mutations": [
+  {
+   "label": "a frequent value shares a bucket with the others",
+   "file": "_drift.py",
+   "old": "    if not frequent.size:\n",
+   "new": "    if True:\n"
+  },
+  {
+   "label": "a value that fills one bucket exactly is frequent",
+   "file": "_drift.py",
+   "old": "(counts * n_bins > n)",
+   "new": "(counts * n_bins >= n)"
+  },
+  {
+   "label": "a value that stands once is frequent",
+   "file": "_drift.py",
+   "old": "(counts > 1) & (counts * n_bins > n)",
+   "new": "(counts * n_bins > n)"
+  },
+  {
+   "label": "only more than half of the rows are frequent",
+   "file": "_drift.py",
+   "old": "(counts * n_bins > n)",
+   "new": "(counts * 2 > n)"
+  },
+  {
+   "label": "the bucket of a frequent value has no upper border",
+   "file": "_drift.py",
+   "old": "    cuts = [frequent, _next_number(frequent[frequent < sys.float_info.max])]\n",
+   "new": "    cuts = [frequent]\n"
+  },
+  {
+   "label": "the bucket of a frequent value has no lower border",
+   "file": "_drift.py",
+   "old": "    cuts = [frequent, _next_number(",
+   "new": "    cuts = [_next_number("
+  },
+  {
+   "label": "the largest number gets an infinite border",
+   "file": "_drift.py",
+   "old": "_next_number(frequent[frequent < sys.float_info.max])",
+   "new": "_next_number(frequent)"
+  },
+  {
+   "label": "the border after 0 is a number that some processors read as 0",
+   "file": "_drift.py",
+   "old": "    return np.where(np.equal(values, 0), sys.float_info.min, after)\n",
+   "new": "    return after\n"
+  },
+  {
+   "label": "every border is the smallest normal number",
+   "file": "_drift.py",
+   "old": "np.where(np.equal(values, 0), sys.float_info.min, after)",
+   "new": "np.where(np.less_equal(np.abs(values), 1), sys.float_info.min, after)"
+  },
+  {
+   "label": "the others are split by the quantiles of all values",
+   "file": "_drift.py",
+   "old": "    others = finite[~np.isin(finite, frequent)]\n",
+   "new": "    others = finite\n"
+  },
+  {
+   "label": "the others are one bucket",
+   "file": "_drift.py",
+   "old": "    wanted = max(fewest, round(n_bins * others.size / n))\n",
+   "new": "    wanted = 1\n"
+  },
+  {
+   "label": "the others have no fewest number of buckets",
+   "file": "_drift.py",
+   "old": "    wanted = max(fewest, round(n_bins * others.size / n))\n",
+   "new": "    wanted = round(n_bins * others.size / n)\n"
+  },
+  {
+   "label": "the others always have three buckets",
+   "file": "_drift.py",
+   "old": "    wanted = max(fewest, round(n_bins * others.size / n))\n",
+   "new": "    wanted = fewest\n"
+  },
+  {
+   "label": "the others have as many buckets as a plain number",
+   "file": "_drift.py",
+   "old": "    wanted = max(fewest, round(n_bins * others.size / n))\n",
+   "new": "    wanted = n_bins - frequent.size\n"
+  },
+  {
+   "label": "more buckets than the policy names",
+   "file": "_drift.py",
+   "old": "min(_FEWEST_OTHER_BUCKETS, n_bins - frequent.size)",
+   "new": "_FEWEST_OTHER_BUCKETS"
+  },
+  {
+   "label": "two buckets are enough for the others",
+   "file": "_drift.py",
+   "old": "_FEWEST_OTHER_BUCKETS = 3 ",
+   "new": "_FEWEST_OTHER_BUCKETS = 2 "
+  },
+  {
+   "label": "a bucket of the others may hold any number of values",
+   "file": "_drift.py",
+   "old": "min(share, part.size // enough)",
+   "new": "min(share, part.size)"
+  },
+  {
+   "label": "min_count is ignored",
+   "file": "_drift.py",
+   "old": "    enough = max(1, min(policy.min_count, n // n_bins))\n",
+   "new": "    enough = max(1, n // n_bins)\n"
+  },
+  {
+   "label": "a small table must have min_count values in a bucket",
+   "file": "_drift.py",
+   "old": "min(policy.min_count, n // n_bins)",
+   "new": "policy.min_count"
+  },
+  {
+   "label": "each side of a frequent value has all buckets",
+   "file": "_drift.py",
+   "old": "math.ceil(wanted * part.size / others.size)",
+   "new": "wanted"
+  },
+  {
+   "label": "a side with few values is not split",
+   "file": "_drift.py",
+   "old": "math.ceil(wanted * part.size / others.size)",
+   "new": "math.floor(wanted * part.size / others.size)"
+  },
+  {
+   "label": "the values below and above are split together",
+   "file": "_drift.py",
+   "old": "    side = np.searchsorted(frequent, others)\n",
+   "new": "    side = np.zeros(others.size, dtype=int)\n"
+  },
+  {
+   "label": "a bucket of one value is not known to the chart",
+   "file": "_drift_plots.py",
+   "old": "if b == _next_number(a)}",
+   "new": "if b == a}"
+  },
+  {
+   "label": "the chart says 'above' for no bucket",
+   "file": "_drift_plots.py",
+   "old": "            low = f\"above {low}\"\n",
+   "new": ""
+  },
+  {
+   "label": "the last bucket is named twice",
+   "file": "_drift_plots.py",
+   "old": "low if ref.cuts[-1] in closing else f\"{low} and more\"",
+   "new": "f\"{low} and more\""
+  },
+  {
+   "label": "a normal last bucket has a bare name",
+   "file": "_drift_plots.py",
+   "old": "low if ref.cuts[-1] in closing else f\"{low} and more\"",
+   "new": "low"
+  },
+  {
+   "label": "the closing borders are written with all their digits",
+   "file": "_drift_plots.py",
+   "old": "_cut_texts(borders)))",
+   "new": "_cut_texts(ref.cuts)))"
+  }
+ ]
+}

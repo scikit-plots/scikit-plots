@@ -456,7 +456,33 @@ def test_borders_that_are_near_or_huge_stay_apart(low, step, first):
 def test_empty_buckets_are_left_out():
     train = pd.DataFrame({"x": np.append(np.zeros(950), np.linspace(1, 2, 50))})
     own = ReferenceProfile.fit(train)
-    assert list(_pairs(plot_feature_drift(own, train, "x"))) == ["0 and more"]
+    assert list(_pairs(plot_feature_drift(own, train, "x"))) == ["0", "above 0"]
+
+
+@pytest.mark.parametrize(
+    ("often", "low", "high", "names"),
+    [
+        (0, 1, 4, ["0", "above 0 to 2", "2 to 3", "3 and more"]),
+        (5, 1, 4, ["below 2", "2 to 3", "3 to 5", "5"]),
+        (0, -3, 3, ["below -1.505", "-1.505 to 0", "0", "above 0 to 1.505"]),
+        (0.1, 1, 4, ["0.1", "above 0.1 to 2", "2 to 3", "3 and more"]),
+        (-1e-9, 1, 4, ["-1e-09", "above -1e-09 to 2", "2 to 3", "3 and more"]),
+    ],
+)
+def test_a_frequent_value_is_named_alone(often, low, high, names):
+    others = np.linspace(low, high, 601)
+    train = pd.DataFrame({"x": np.append(np.full(5400, float(often)), others)})
+    own = ReferenceProfile.fit(train)
+    pairs = _pairs(plot_feature_drift(own, train, "x"))
+    assert list(pairs)[: len(names)] == names
+    assert pairs[f"{often:g}"][0] == pytest.approx(0.9, abs=0.001)
+
+
+def test_two_frequent_values_side_by_side_are_named():
+    train = pd.DataFrame({"x": np.repeat([0.0, 5.0, 7.5], [2000, 2000, 1])})
+    own = ReferenceProfile.fit(train, policy={"kinds": {"x": "numeric_continuous"}})
+    pairs = _pairs(plot_feature_drift(own, train, "x"))
+    assert list(pairs) == ["0", "5", "above 5"]
 
 
 def test_many_levels_show_what_changed_and_sum_the_rest():
