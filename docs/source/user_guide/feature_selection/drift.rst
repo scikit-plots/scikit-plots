@@ -23,8 +23,39 @@ Later data is put into the *same* buckets.
 
 Statuses are ``stable``, ``warn``, ``drift`` (population stability index at
 ``drift.psi_warn`` / ``drift.psi_alert`` of the policy), ``insufficient``
-(fewer than ``drift.min_count`` values), ``missing_column``, ``type_changed`` and
-``not_applicable`` (datetime, text, other kinds).
+(fewer than ``drift.min_count`` values, and no more were to be expected),
+``missing_column``, ``type_changed`` and ``not_applicable`` (datetime, text, other
+kinds).
+
+An alert is a reason to look, not a proof that a model has become worse.
+
+Values that are gone, or values that are different
+--------------------------------------------------
+
+Both are ``drift``, and each needs something else. ``missing_delta``, the missing
+share of now minus that of the training, tells them apart:
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``missing_delta``
+     - What has happened
+     - Where to look
+   * - far above 0
+     - The values are gone, for example after a broken import.
+     - The source of the column. A new training would learn the fault.
+   * - near 0
+     - The values are different: the world has changed.
+     - :func:`plot_feature_drift`, then the model.
+
+A column that has lost its values is ``drift`` also when fewer than
+``drift.min_count`` values are left, or none. The rows of now must be enough to
+expect that many values: a column that was 60% empty in the training is judged from
+75 rows on (75 x 40% = 30), one that was never empty from 30 rows on. With fewer rows
+it is ``insufficient``, because an empty small table can be chance.
+
+A column that was empty in the training has nothing to compare with. It stays
+``not_applicable``, also when it is full now: look at it, and fit a new reference.
 
 See the drift
 -------------
@@ -42,10 +73,9 @@ how one of them moved:
    plot_feature_drift(reference, later, "income")
 
 The largest PSI is on top, with both thresholds of the policy as lines. Above
-them stands what has no PSI and is worse than drift: a column that is missing,
-has another type or has lost its values. The axis is even up to the alert
-threshold and in powers of ten above it, so a very large PSI does not hide the
-thresholds.
+them stands a column that is missing, has another type or has lost its values, with
+this reason in place of a PSI. The axis is even up to the alert threshold and in
+powers of ten above it, so a very large PSI does not hide the thresholds.
 
 :meth:`ReferenceProfile.drift_over_time` compares each day, week or month on its
 own, and :func:`plot_drift_over_time` shows when the features moved:
@@ -59,9 +89,9 @@ own, and :func:`plot_drift_over_time` shows when the features moved:
    weekly = reference.drift_over_time(later, "day", freq="W")
    plot_drift_over_time(reference, weekly)
 
-A line has a gap where there is no PSI. A thin gray "x" below it says that too few
-values came, a thick red one that the column or its values are missing, or that
-its type has changed.
+A line has a gap where values cannot be compared. A thin gray "x" below it says that
+too few values came, a thick red one that the column or its values are missing, or
+that its type has changed.
 
 A window can also be a batch number or a model version: name its column and leave
 ``freq`` out. Reports that a job has stored need no data to be drawn: put them
