@@ -16908,15 +16908,6 @@ a:is(.ai-assistant-panel-ep-route-url, .ai-assistant-panel-ep-service-url):focus
     text-wrap: pretty;
 }
 
-.ai-assistant-panel-feedback-note {
-    margin-top: 0.65rem;
-}
-
-.ai-assistant-panel-feedback-note textarea:disabled {
-    cursor: not-allowed;
-    opacity: 0.58;
-}
-
 .ai-assistant-panel-feedback-consent-actions {
     align-items: stretch;
     margin-top: 0.55rem;

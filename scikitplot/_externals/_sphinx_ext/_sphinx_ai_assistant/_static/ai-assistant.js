@@ -9094,7 +9094,7 @@
 
     /** Take the rating of an answer away here, too. Its comment stays in the form, not sent. */
     function _clearFeedbackAfterWithdrawal(answerIndex, answerText, questionText) {
-        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';
+        var comment = _commentOf(answerIndex);
         delete _feedbackStore[answerIndex];
         _noteComment(answerIndex, comment);     // not before: a text that a rating holds is not noted
         _feedbackGivenSet.delete(answerIndex);
@@ -9306,6 +9306,12 @@
         _commentWasTyped = true;
     }
 
+    /** The comment to an answer as its form shows it: what was typed since, else the saved one. */
+    function _commentOf(answerIndex) {
+        if (answerIndex in _unsavedComments) return _unsavedComments[answerIndex];
+        return (_feedbackStore[answerIndex] || {}).message || '';
+    }
+
     /** Show the thanks for a rated answer, or the form: for one without a rating or with an unsaved comment. */
     function _drawFeedbackBlock(container, answerIndex, answerText, questionText) {
         if (!_feedbackGivenSet.has(answerIndex) || answerIndex in _unsavedComments) {
@@ -9351,22 +9357,13 @@
 
         var prevEntry   = _feedbackStore[answerIndex] || null;
         var prevValue   = prevEntry ? prevEntry.ratingValue : null;
-        var prevMessage = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (prevEntry && prevEntry.message) || '';
 
-        // chosen tracks the currently selected option across button clicks.
-        // Pre-seed from prevEntry so the user can submit immediately if only
-        // changing the message text without re-selecting an emoji.
-        var chosen = { label: null, value: null, title: null };
-        if (prevEntry && prevValue !== null) {
-            // Reverse-lookup the label for the previously submitted value.
-            opts.forEach(function (o, idx) {
-                if (scale[idx] === prevValue) {
-                    chosen.label = o.value || o.title || o.emoji;
-                    chosen.title = o.title || o.value || o.emoji;
-                    chosen.value = prevValue;
-                }
-            });
-        }
+        // What is saved: the face that is pressed here, else the rating as it is. A thumb is no
+        // face with the same number: its +1 is the best there is, that of a face is one of five.
+        var chosen = prevEntry && prevValue !== null ? {
+            value: prevValue, label: prevEntry.ratingLabel, title: prevEntry.ratingTitle, mode: prevEntry.ratingMode,
+            min: prevEntry.ratingScaleMin, max: prevEntry.ratingScaleMax
+        } : null;
 
         var q = document.createElement('p');
         q.className = 'ai-assistant-panel-feedback-q';
@@ -9416,9 +9413,10 @@
                 (prevValue !== null && num === prevValue) ? 'true' : 'false');
 
             b.addEventListener('click', function () {
-                chosen.label = o.value || o.title || o.emoji;
-                chosen.title = o.title || o.value || o.emoji;
-                chosen.value = num;
+                chosen = {
+                    value: num, label: o.value || o.title || o.emoji, title: o.title || o.value || o.emoji, mode: 'panel',
+                    min: Math.min.apply(null, scale), max: Math.max.apply(null, scale)
+                };
                 optRow.querySelectorAll('button').forEach(function (x) {
                     x.setAttribute('aria-pressed', 'false');
                 });
@@ -9436,7 +9434,7 @@
             'Optional: tell us more (what worked, what didn\u2019t)\u2026';
         ta.setAttribute('aria-label', 'Feedback details');
         ta.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;    // more is not kept with a rating
-        ta.value = prevMessage;
+        ta.value = _commentOf(answerIndex);
         ta.addEventListener('input', function () { _noteComment(answerIndex, ta.value); });
         ta.addEventListener('change', _saveFeedbackState);
         container.appendChild(ta);
@@ -9448,14 +9446,14 @@
             cfg.panelFeedbackSubmit) || 'Send feedback';
 
         submit.addEventListener('click', function () {
-            if (chosen.value === null || chosen.value === undefined) {
+            if (!chosen) {
                 showProblem('Choose a rating before saving feedback.');
                 return;
             }
             delete _unsavedComments[answerIndex];
             _saveRating(answerIndex, answerText, questionText, {
-                value: chosen.value, label: chosen.label, title: chosen.title, mode: 'panel',
-                min: Math.min.apply(null, scale), max: Math.max.apply(null, scale), message: ta.value.trim()
+                value: chosen.value, label: chosen.label, title: chosen.title, mode: chosen.mode,
+                min: chosen.min, max: chosen.max, message: ta.value.trim()
             });
             _drawFeedbackBlock(container, answerIndex, answerText, questionText);
         });
@@ -36634,13 +36632,15 @@
                 var mode = document.createElement('span');
                 mode.textContent = entry ? (' · ' + (entry.ratingMode === 'quick' ? 'Quick rating' : 'Detailed feedback')) : '';
                 var noteSummary = document.createElement('small');
-                noteSummary.textContent = entry && entry.message ? ('Note: ' + entry.message) : 'No written note.';
+                var note = _commentOf(context.answerIndex).trim(), unsaved = context.answerIndex in _unsavedComments;
+                noteSummary.textContent = note ? (unsaved ? 'Note, not saved yet: ' : 'Note: ') + note
+                    : unsaved ? 'The note was emptied. Not saved yet.' : 'No written note.';
                 summaryCard.appendChild(rating); summaryCard.appendChild(mode); summaryCard.appendChild(noteSummary);
                 qaGroup.appendChild(summaryCard);
 
                 var qaActions = document.createElement('div');
                 qaActions.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-feedback-workspace-actions';
-                var edit = _feedbackWorkspaceButton('Edit detailed feedback');
+                var edit = _feedbackWorkspaceButton('Edit rating or note');
                 edit.addEventListener('click', function () {
                     var currentEntry = _feedbackStore[context.answerIndex] || null;
                     var block = document.querySelector('.ai-assistant-panel-feedback[data-answer-index="' + context.answerIndex + '"]');
@@ -36653,6 +36653,8 @@
                         );
                         block.classList.add('ai-assistant-panel-feedback--revealed');
                         sheet.setAttribute('data-open', 'false');
+                        // What the sheet covered takes the keyboard only when it is closed.
+                        requestAnimationFrame(function () { _giveKeyboard([block.querySelector('.ai-assistant-panel-feedback-text')]); });
                         try { block.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
                     } else {
                         showProblem('Detailed feedback is available beside the original answer.');
@@ -36713,41 +36715,6 @@
             reviewCard.appendChild(reviewReady);
             channelGroup.appendChild(reviewCard);
 
-            // Optional reviewer context mirrors Contribution's note treatment.
-            var feedbackNoteWrap = document.createElement('label');
-            feedbackNoteWrap.className = 'ai-assistant-panel-contribution-note ai-assistant-panel-feedback-note';
-            var feedbackNoteHead = document.createElement('span');
-            feedbackNoteHead.className = 'ai-assistant-panel-contribution-note-head';
-            var feedbackNoteLabel = document.createElement('span');
-            feedbackNoteLabel.textContent = 'Why is this feedback useful?';
-            var feedbackNoteOptional = document.createElement('span');
-            feedbackNoteOptional.className = 'ai-assistant-panel-contribution-optional';
-            feedbackNoteOptional.textContent = 'Optional';
-            var feedbackNoteCounter = document.createElement('span');
-            feedbackNoteCounter.className = 'ai-assistant-panel-contribution-note-count';
-            var feedbackNoteInput = document.createElement('textarea');
-            feedbackNoteInput.dir = 'auto';
-            feedbackNoteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS;
-            feedbackNoteInput.rows = 2;
-            feedbackNoteInput.placeholder = entry
-                ? 'Optional context for maintainers reviewing this Q&A…'
-                : 'Choose a rating first to add an optional note.';
-            feedbackNoteInput.value = entry && entry.message ? entry.message : '';
-            feedbackNoteInput.disabled = !entry;
-            feedbackNoteInput.setAttribute('aria-describedby', 'ai-assistant-feedback-note-help');
-            feedbackNoteCounter.textContent = feedbackNoteInput.value.length + ' / ' + _CONTRIBUTION_NOTE_MAX_CHARS;
-            feedbackNoteHead.appendChild(feedbackNoteLabel);
-            feedbackNoteHead.appendChild(feedbackNoteOptional);
-            feedbackNoteHead.appendChild(feedbackNoteCounter);
-            var feedbackNoteHelp = document.createElement('small');
-            feedbackNoteHelp.id = 'ai-assistant-feedback-note-help';
-            feedbackNoteHelp.className = 'ai-assistant-panel-contribution-note-help';
-            feedbackNoteHelp.textContent = 'This is the same optional note used by detailed feedback. Editing it here changes local feedback immediately; the next quick/detailed save updates the maintainer review when sharing is enabled. Keep it concise and avoid secrets or personal information.';
-            feedbackNoteWrap.appendChild(feedbackNoteHead);
-            feedbackNoteWrap.appendChild(feedbackNoteInput);
-            feedbackNoteWrap.appendChild(feedbackNoteHelp);
-            channelGroup.appendChild(feedbackNoteWrap);
-
             function _feedbackWorkspacePayloadState() {
                 var current = Number.isInteger(context.answerIndex)
                     ? (_feedbackStore[context.answerIndex] || null)
@@ -36760,28 +36727,6 @@
                 }));
                 return { payload: payload, issue: payload ? _feedbackReviewPayloadIssue(payload) : 'Select a rating first.' };
             }
-
-            feedbackNoteInput.addEventListener('input', function () {
-                var current = Number.isInteger(context.answerIndex)
-                    ? (_feedbackStore[context.answerIndex] || null)
-                    : null;
-                if (!current) return;
-                current.message = feedbackNoteInput.value.slice(0, _CONTRIBUTION_NOTE_MAX_CHARS);
-                feedbackNoteCounter.textContent = current.message.length + ' / ' + _CONTRIBUTION_NOTE_MAX_CHARS;
-                if (typeof noteSummary !== 'undefined' && noteSummary) {
-                    noteSummary.textContent = current.message ? ('Note: ' + current.message) : 'No written note.';
-                }
-                var state = _feedbackWorkspacePayloadState();
-                _syncFeedbackInspectorSize(state.payload, state.issue);
-                if (!feedbackPreview.hidden) {
-                    _renderPayloadCode(feedbackPreview, state.payload && !state.issue ? _readableJsonl(_feedbackSavedJsonStructure(state.payload)) : '');
-                    _syncFeedbackPreviewDensity();
-                }
-                if (typeof feedbackSavedStructurePreview !== 'undefined' && feedbackSavedStructurePreview && !feedbackSavedStructurePreview.hidden) {
-                    _renderPayloadCode(feedbackSavedStructurePreview, state.payload && !state.issue
-                        ? JSON.stringify(state.payload, null, 2) : '');
-                }
-            });
 
             // 3) Content/privacy parity. These options are session-local and
             // affect both inspection and the actual maintainer-review request.

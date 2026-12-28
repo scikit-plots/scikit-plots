@@ -182,12 +182,6 @@
       "new": ""
     },
     {
-      "label": "a note does not ask",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            feedbackNoteInput.dir = 'auto';\n",
-      "new": ""
-    },
-    {
       "label": "the name of a chat does not ask",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "            chip.dir = 'auto';\n",
