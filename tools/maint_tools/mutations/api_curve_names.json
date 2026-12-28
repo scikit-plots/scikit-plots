@@ -213,8 +213,8 @@
   {
    "label": "_roc_curve: the number of the column is shown",
    "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
-   "old": "f\"{class_names[i]} \"\n",
-   "new": "f\"Class {classes[i]} \"\n"
+   "old": "label=class_names[i] + area_text(",
+   "new": "label=f\"Class {classes[i]}\" + area_text("
   },
   {
    "label": "_roc_curve: the names are made after the labels are gone",

@@ -320,6 +320,31 @@ _SHARED_OPTIONS = {
 }
 
 
+def _line_of_the_user():
+    """
+    Return the ``stacklevel`` with which a warning names the line of the user.
+
+    Returns
+    -------
+    int
+        For a ``warnings.warn`` in the function that calls this one.
+
+    Notes
+    -----
+    **Developer notes.** That is the first line outside the package. Python
+    shows a warning once for each line, so a line of ours would hide the second
+    mistake of the user. The tests are inside the package and count as a user.
+    """
+    package = __name__.partition(".")[0] + "."
+    frame, stacklevel = sys._getframe(1), 1
+    while frame.f_back is not None:
+        module = frame.f_globals.get("__name__", "")
+        if not module.startswith(package) or ".tests." in module:
+            break
+        frame, stacklevel = frame.f_back, stacklevel + 1
+    return stacklevel
+
+
 def _warn_unknown_options(func, given):
     """
     Warn about each keyword that neither a plot nor its decorators read.
@@ -335,25 +360,12 @@ def _warn_unknown_options(func, given):
     -----
     UserWarning
         Once for each unknown keyword, with the names that are close to it.
-
-    Notes
-    -----
-    **Developer notes.** The warning names the first line outside the package.
-    Python shows a warning once for each line, so a line of ours would hide the
-    second mistake of the user. The tests are inside the package and count as
-    a user.
     """
     known = _option_names(func) | _SHARED_OPTIONS
     unknown = [name for name in given if name not in known]
     if not unknown:
         return
-    package = __name__.partition(".")[0] + "."
-    frame, stacklevel = sys._getframe(), 1
-    while frame.f_back is not None:
-        module = frame.f_globals.get("__name__", "")
-        if not module.startswith(package) or ".tests." in module:
-            break
-        frame, stacklevel = frame.f_back, stacklevel + 1
+    stacklevel = _line_of_the_user()
     for name in unknown:
         close = difflib.get_close_matches(name, sorted(known), n=3, cutoff=0.8)
         hint = f" Did you mean {' or '.join(map(repr, close))}?" if close else ""
