@@ -1,0 +1,62 @@
+{
+ "package": "corpus",
+ "with": [
+  "_distributions",
+  "lean",
+  "logging"
+ ],
+ "test_paths": [
+  "tests/test__filter_search.py",
+  "tests/test__retrievers_scope.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "strict: a direct call sees every row",
+   "file": "_similarity/_similarity.py",
+   "old": "        if allowed is None:\n            allowed = self._scope_rows()\n        results: list[RetrievalHit] = []\n        use_norm",
+   "new": "        results: list[RetrievalHit] = []\n        use_norm"
+  },
+  {
+   "label": "keyword: a direct call sees every row",
+   "file": "_similarity/_similarity.py",
+   "old": "        if allowed is None:\n            allowed = scope\n",
+   "new": ""
+  },
+  {
+   "label": "keyword: hidden documents count in the statistics",
+   "file": "_similarity/_similarity.py",
+   "old": "        if scope is None:\n            scope = self._scope_rows()\n        if allowed is None:\n            allowed = scope\n",
+   "new": "        if allowed is None:\n            allowed = self._scope_rows()\n"
+  },
+  {
+   "label": "keyword: the rows of a query are widened to the scope",
+   "file": "_similarity/_similarity.py",
+   "old": "        if allowed is None:\n            allowed = scope\n",
+   "new": "        allowed = scope\n"
+  },
+  {
+   "label": "semantic: a direct call sees every row",
+   "file": "_similarity/_similarity.py",
+   "old": "        if allowed is None:\n            allowed = self._scope_rows()\n\n        results: list[RetrievalHit] = []\n        for idx, score in self._ranked_rows",
+   "new": "        results: list[RetrievalHit] = []\n        for idx, score in self._ranked_rows"
+  },
+  {
+   "label": "semantic: the rows of a query are widened to the scope",
+   "file": "_similarity/_similarity.py",
+   "old": "        if allowed is None:\n            allowed = self._scope_rows()\n\n        results: list[RetrievalHit] = []\n        for idx",
+   "new": "        allowed = self._scope_rows()\n\n        results: list[RetrievalHit] = []\n        for idx"
+  },
+  {
+   "label": "the scope is empty when there is no security filter",
+   "file": "_similarity/_similarity.py",
+   "old": "        if self._security_filter is None:\n            return None\n        return self._rows(self._security_filter.expression)\n",
+   "new": "        if self._security_filter is None:\n            return frozenset()\n        return self._rows(self._security_filter.expression)\n"
+  }
+ ]
+}
