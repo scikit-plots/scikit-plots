@@ -86,6 +86,7 @@ if TYPE_CHECKING:
     #: extension, handle)``; the handle is what the format opens it by.
     _Selected = tuple[str, int, Path, str, Any]
 
+from .._archive_handler import zip_members
 from .._base import (
     _TEXT_RATIO_FLOOR,
     COVERAGE_WARN_SHARE,
@@ -370,6 +371,14 @@ class ZipReader(DocumentReader):
         registered in :class:`DocumentReader` are silently skipped.
         When ``False``, an unregistered extension raises
         :exc:`ValueError`.
+
+    Raises
+    ------
+    ValueError
+        On any limit above; or, before any text comes out, if the archive is
+        damaged so that its list of members is not complete.
+    zipfile.BadZipFile
+        If the file is no zip, or is damaged elsewhere.
 
     Notes
     -----
@@ -679,7 +688,8 @@ class ZipReader(DocumentReader):
         ValueError
             If the archive contains more than ``max_files`` members, or
             if cumulative extracted size exceeds ``max_total_bytes``, or
-            if a member has a path-traversal component (ZipSlip).
+            if a member has a path-traversal component (ZipSlip), or if the
+            list of members is not complete.
         OSError
             If the archive cannot be opened or a member cannot be read.
 
@@ -718,7 +728,8 @@ class ZipReader(DocumentReader):
         self.coverage = coverage
         try:
             with zipfile.ZipFile(archive_path, "r") as zf:
-                files = [m for m in zf.infolist() if not m.is_dir()]
+                members = zip_members(zf, archive_path, "ZipReader")
+                files = [m for m in members if not m.is_dir()]
                 members_count = len(files)
 
                 # ── File count guard ──────────────────────────────────

@@ -61,6 +61,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, ClassVar, Dict, Generator, List, Optional, Tuple  # noqa: F401
 
+from .._archive_handler import zip_members
 from .._backends import BackendCandidate, run_backend_chain
 from .._base import DocumentReader
 from .._schema import SectionType
@@ -852,6 +853,8 @@ class ALTOReader(DocumentReader):
         If the file exceeds ``max_file_bytes``.
     ValueError
         If a ZIP entry contains a ZipSlip ``..`` path traversal sequence.
+    ValueError
+        If the archive is damaged so that its list of pages is not complete.
 
     See Also
     --------
@@ -991,6 +994,9 @@ class ALTOReader(DocumentReader):
             If the file exceeds ``max_file_bytes``.
         ValueError
             If a ZIP entry triggers the ZipSlip guard.
+        ValueError
+            If the archive is damaged so that its list of pages is not
+            complete.
         zipfile.BadZipFile
             If the file is not a valid ZIP archive.
         """
@@ -1008,6 +1014,7 @@ class ALTOReader(DocumentReader):
             )
 
         with zipfile.ZipFile(self.input_path, "r") as zf:
+            zip_members(zf, self.input_path, "ALTOReader")
             xml_entries = _sorted_xml_members(zf)
             if not xml_entries:
                 logger.warning(

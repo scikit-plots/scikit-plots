@@ -1,0 +1,5 @@
+- *Use a model on this computer* gives steps for Ollama that work. A page that was
+  opened from the disk got a command with which Ollama did not even start; now it says
+  that it needs a web server. There are steps for Windows and for an Ollama that starts
+  by itself, nothing to set for a page on ``localhost``, and a word about long pages, of
+  which Ollama may read only a part.

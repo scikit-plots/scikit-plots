@@ -1,0 +1,7 @@
+- :func:`~scikitplot.lean.lean_toolset` lets an agent of
+  :mod:`scikitplot.agent` review a Lean proof: it can ask a
+  :class:`~scikitplot.lean.LeanIndex` for its summary, a dossier, a name, what
+  to read first and near-duplicates. Wrong arguments are refused with what is
+  allowed, an answer has at most 20,000 bytes and says how to get the rest,
+  and text from the files of the project is marked as quoted. The agent only
+  reads, unless you allow it to refresh the index.

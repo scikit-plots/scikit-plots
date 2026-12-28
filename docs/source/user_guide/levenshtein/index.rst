@@ -8,7 +8,8 @@ Levenshtein distance and fuzzy matching
 
 :mod:`scikitplot.levenshtein` provides one small, stable facade for exact
 unit-cost Levenshtein edit distance, normalized similarity, deterministic
-ranking. Corpus ranks documents with it through its own adapter.
+ranking. Corpus ranks documents with it through its own adapter. Rows of
+numbers have distances of their own: see :ref:`levenshtein-dtw`.
 
 The base behavior never depends on a third-party package. Optional
 accelerators are discovered lazily.
@@ -21,6 +22,7 @@ accelerators are discovered lazily.
    how_it_works
    backends_and_fallbacks
    ranking_and_matching
+   dynamic_time_warping
    corpus_integration
    python_api
    performance_and_limits
@@ -52,6 +54,12 @@ accelerators are discovered lazily.
       :link-type: ref
 
       Stable ties, ``limit``, ``key`` and ``score_cutoff``.
+
+   .. grid-item-card:: Rows of numbers
+      :link: levenshtein-dtw
+      :link-type: ref
+
+      Time warping: compare curves that run late, slower or faster.
 
    .. grid-item-card:: Corpus integration
       :link: levenshtein-corpus

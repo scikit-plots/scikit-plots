@@ -38,7 +38,7 @@ Never put the GPL backend into the automatic chain.
 
 ## Public metric contract
 
-This facade implements unit-cost Levenshtein distance only:
+For text and symbols, this facade implements unit-cost Levenshtein distance only:
 
 ```text
 insert = 1
@@ -59,6 +59,20 @@ Empty/empty normalized distance is `0.0`; normalized similarity is `1.0`.
 
 Do not silently introduce Unicode normalization, case folding, tokenization,
 transpositions or weighted costs into these functions.
+
+## Rows of numbers
+
+`_dtw.py` holds the time warping distances `dtw_distance`, `dtw_path` and
+`dtw_pairwise`. It is apart from the text functions on purpose: other elements,
+other options, no backends.
+
+- Squared differences, root at the end. `window=0` with equal lengths is the
+  Euclidean distance. Never change this without a new name.
+- One kernel, `_warp`, computes all three. The tests compare it with a
+  recursion that is the definition written down.
+- It is not a metric. Say so wherever somebody could hand it to a search tree.
+- Nothing is silent: no scaling, no wider window, no filled NaN.
+- NumPy is imported inside the functions, so the import stays as it was.
 
 ## Import contract
 

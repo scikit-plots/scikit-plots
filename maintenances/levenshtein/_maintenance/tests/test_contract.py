@@ -30,7 +30,7 @@ def test_recorded_open_findings_are_explicit() -> None:
     )
     assert {f["id"] for f in data["findings"] if f["status"] == "open"} == set()
     closed = {f["id"]: f for f in data["findings"] if f["status"] == "closed"}
-    assert set(closed) == {"LV-001", "LV-002", "LV-003"}
+    assert set(closed) == {"LV-001", "LV-002", "LV-003", "LV-004"}
     assert all(f.get("resolution") and f.get("closed_at") for f in closed.values())
 
 

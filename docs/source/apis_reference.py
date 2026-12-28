@@ -627,6 +627,14 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 ],
             },
             {
+                "title": "Long-term memory",
+                "autosummary": [
+                    "LongTermRecord",
+                    "LongTermMemory",
+                    "FileLongTermMemory",
+                ],
+            },
+            {
                 "title": "Plans",
                 "autosummary": [
                     "PlanItem",
@@ -752,8 +760,10 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     _get_guide("decomposition-index")
                 ),
                 "autosummary": [
+                    "decomposition.plot_embedding_projection",
                     "decomposition.plot_pca_2d_projection",
                     "decomposition.plot_pca_component_variance",
+                    "decomposition.project_embeddings",
                 ],
             },
             {
@@ -3271,6 +3281,12 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 ],
             },
             {
+                "title": "Tools for an agent",
+                "autosummary": [
+                    "lean_toolset",
+                ],
+            },
+            {
                 "title": "Reading files one at a time",
                 "autosummary": [
                     "defined_commands",
@@ -3307,6 +3323,17 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "normalized_similarity",
                     "rank",
                     "similarity",
+                ],
+                # for inheritance-diagram
+                "classes": [],
+            },
+            {
+                "title": "Distances for rows of numbers (dynamic time warping).",
+                "description": _get_guide("levenshtein-dtw"),
+                "autosummary": [
+                    "dtw_distance",
+                    "dtw_pairwise",
+                    "dtw_path",
                 ],
                 # for inheritance-diagram
                 "classes": [],
@@ -3915,6 +3942,17 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "cochran_q_test",
                     "delong_test",
                     "mcnemar_test",
+                ],
+            },
+            {
+                "title": "Uncertainty of a Score",
+                "description": (
+                    _get_submodule("scikitplot.stats", "_bootstrap_interval")
+                    + "\n\n" +
+                    _get_guide("stats-bootstrap-interval")
+                ),
+                "autosummary": [
+                    "bootstrap_interval",
                 ],
             },
             {
