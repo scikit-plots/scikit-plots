@@ -1,5 +1,10 @@
 # Corpus maintenance history
 
+## 2026-12-28 - retrievers honour the security filter, PR 1574
+
+- `LexicalRetriever` and `DenseRetriever` called `_search_keyword` and `_search_semantic` without `allowed`, and `None` meant every row. `None` means the rows of the security filter now, in `_search_strict` too, so a direct caller cannot forget it. The statistics of BM25 follow the same rows.
+- Evidence: the two retrievers give the hits and scores of `RetrievalIndex.search()` with a filter, with one that admits nothing, and without one; mutation spec `corpus_retriever_security_scope.json` 7/7.
+
 ## 2026-12-28 - an answer by the chapters of a document, PR 1553
 
 - `derive_sections` (`_sections.py`) is the one rule for where a section begins and ends; `derive_graph` takes its `heading` nodes from it, so two sections with one title are two nodes. `StructureChunker` records `heading_starts` for this.

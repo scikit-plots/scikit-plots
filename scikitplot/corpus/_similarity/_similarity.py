@@ -1201,7 +1201,12 @@ class RetrievalIndex:
         *,
         allowed: frozenset[int] | None = None,
     ) -> list[RetrievalHit]:
-        """Exact substring search over the ``allowed`` rows (all when ``None``)."""
+        """Exact substring search over the ``allowed`` rows.
+
+        ``None`` means the rows that the security filter admits.
+        """
+        if allowed is None:
+            allowed = self._scope_rows()
         results: list[RetrievalHit] = []
         use_norm = cfg.use_normalized_text
         q = query if cfg.case_sensitive else query.lower()
@@ -1241,10 +1246,11 @@ class RetrievalIndex:
         allowed: frozenset[int] | None = None,
         scope: frozenset[int] | None = None,
     ) -> list[RetrievalHit]:
-        """BM25-based keyword search over the ``allowed`` rows (all when ``None``).
+        """BM25-based keyword search over the ``allowed`` rows.
 
-        ``scope`` is the collection the BM25 statistics are computed over (the
-        security filter's rows), so nothing outside it changes a score.
+        ``scope`` is the collection the BM25 statistics are computed over, so
+        nothing outside it changes a score. For both, ``None`` means the rows
+        that the security filter admits.
         """
         if self._bm25 is None:
             return []
@@ -1252,6 +1258,12 @@ class RetrievalIndex:
         query_tokens = _tokenize_simple(query)
         if not query_tokens:
             return []
+
+        # Fail closed: a direct caller gets the security scope, not every row.
+        if scope is None:
+            scope = self._scope_rows()
+        if allowed is None:
+            allowed = scope
 
         bm25_results = self._bm25.query(
             query_tokens, top_k=cfg.top_k, allowed=allowed, scope=scope
@@ -1361,6 +1373,7 @@ class RetrievalIndex:
         owned by the selected :class:`~._backends.VectorIndexBackend`, so this method
         only applies the semantic threshold and wraps hits in
         :class:`RetrievalHit`.  Scores are cosine similarity in ``[-1, 1]``.
+        ``allowed=None`` means the rows that the security filter admits.
         """
         if self._embeddings is None or self._backend is None:
             logger.warning(
@@ -1375,6 +1388,9 @@ class RetrievalIndex:
                 "Pass it directly or use CorpusBuilder.search() "
                 "which auto-embeds the query."
             )
+
+        if allowed is None:
+            allowed = self._scope_rows()
 
         results: list[RetrievalHit] = []
         for idx, score in self._ranked_rows(query_embedding, cfg.top_k, allowed):
