@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -117,6 +119,155 @@ def test_infinities_fall_in_the_end_buckets(reference):
     later.loc[later.index[:5], "x"] = np.inf
     report = reference.drift(later).set_index("feature")
     assert report.loc["x", "status"] in ("stable", "warn")
+
+
+# --------------------------------------------------------------------------- #
+# A column that has lost its values
+# --------------------------------------------------------------------------- #
+
+
+def _kinds(n, seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        {
+            "number": rng.gamma(2, 9, n),
+            "count": rng.integers(0, 6, n),
+            "text": rng.choice(list("abc"), n),
+            "yes_no": rng.random(n) < 0.4,
+        }
+    )
+
+
+def _share_filled(rows, filled):
+    """``rows`` rows of a number, the first ``filled`` of them with a value."""
+    values = np.arange(float(rows))
+    return pd.DataFrame({"x": np.where(values < filled, values, np.nan)})
+
+
+def _psi_by_hand(before, now, epsilon=1e-4):
+    pairs = [(max(b, epsilon), max(n, epsilon)) for b, n in zip(before, now)]
+    return sum((n - b) * math.log(n / b) for b, n in pairs)
+
+
+@pytest.fixture(scope="module")
+def full():
+    return ReferenceProfile.fit(_kinds(5000))
+
+
+@pytest.mark.parametrize("empty", [np.nan, None, pd.NA], ids=["NaN", "None", "NA"])
+@pytest.mark.parametrize("left", [40, 29, 1, 0])
+@pytest.mark.parametrize("feature", ["number", "count", "text", "yes_no"])
+def test_a_column_that_lost_its_values_is_drift(full, feature, left, empty):
+    later = _kinds(4000, seed=1)
+    later[feature] = later[feature].astype(object)
+    later.loc[later.index >= left, feature] = empty
+    report = full.drift(later).set_index("feature")
+    row = report.loc[feature]
+    assert row["status"] == "drift"
+    assert row["missing_current"] == (4000 - left) / 4000
+    buckets = next(f for f in full.features if f.name == feature)
+    now = buckets.bucket_counts(later[feature]) / 4000
+    psi = _psi_by_hand(buckets.proportions, now)
+    if left < 30:
+        psi = max(psi, _psi_by_hand([1, 0], [left / 4000, 1 - left / 4000]))
+    assert row["psi"] == pytest.approx(psi, rel=1e-12) and psi > 13
+    assert 0.9 < row["js_distance"] < 1 + 1e-9
+    assert set(report["status"].drop(feature)) == {"stable"}
+
+
+@pytest.mark.parametrize("dtype", ["Float64", "Int64", "string", "category", "boolean"])
+def test_a_column_with_a_type_of_pandas_lost_its_values(full, dtype):
+    kinds = {"Float64": "number", "Int64": "count", "boolean": "yes_no"}
+    feature = kinds.get(dtype, "text")
+    later = _kinds(4000, seed=1)
+    column = later[feature].astype(dtype)
+    for left in (29, 0):
+        later[feature] = column.where(later.index < left)
+        report = full.drift(later).set_index("feature")
+        assert report.loc[feature, "status"] == "drift"
+
+
+@pytest.mark.parametrize(
+    ("before", "rows", "filled", "status"),
+    [
+        (5000, 20, 0, "insufficient"),  # few rows, not a loss
+        (5000, 29, 0, "insufficient"),
+        (5000, 30, 0, "drift"),
+        (5000, 31, 29, "drift"),  # two of 31 are missing, none of 5,000 was
+        (5000, 30, 29, "insufficient"),  # one of 30: a PSI of 0.19
+        (50, 40, 0, "insufficient"),  # 99% empty in the training too
+        (50, 4000, 29, "insufficient"),
+        (50, 45, 29, "insufficient"),  # values came, none was lost
+        (50, 45, 40, "drift"),
+        (250, 30, 0, "insufficient"),  # 95% empty: such a table is common
+        (250, 599, 0, "insufficient"),
+        (250, 600, 0, "drift"),  # 30 values were to be expected
+    ],
+)
+def test_few_values_are_a_loss_only_where_enough_were_expected(
+    before, rows, filled, status
+):
+    own = ReferenceProfile.fit(_share_filled(5000, before))
+    row = own.drift(_share_filled(rows, filled)).loc[0]
+    assert row["status"] == status
+    assert pd.isna(row["psi"]) == (status == "insufficient")
+    assert row["missing_current"] == (rows - filled) / rows
+
+
+def test_the_same_data_does_not_lose_its_values_by_chance():
+    rng = np.random.default_rng(0)
+    for missing in (0.0, 0.1, 0.6, 0.95):
+        own = ReferenceProfile.fit(_share_filled(5000, round(5000 * (1 - missing))))
+        for rows in (30, 34, 40, 75, 600):
+            for _ in range(200):
+                filled = int(rng.binomial(rows, 1 - missing))
+                if filled < 30:
+                    status = own.drift(_share_filled(rows, filled)).loc[0, "status"]
+                    assert status == "insufficient", (missing, rows, filled)
+
+
+def test_the_number_agrees_with_the_status():
+    """The floor ``epsilon`` can hide a loss in many small buckets."""
+    train = pd.DataFrame({"c": [f"v{i}" for i in range(10)] * 30 + [None] * 700})
+    policy = {"drift": {"epsilon": 0.05}, "kinds": {"c": "categorical_nominal"}}
+    own = ReferenceProfile.fit(train, policy=policy)
+    later = pd.DataFrame({"c": pd.Series([None] * 200, dtype=object)})
+    row = own.drift(later).loc[0]
+    all_buckets = _psi_by_hand([0.03] * 10 + [0.7], [0] * 10 + [1], epsilon=0.05)
+    two_buckets = _psi_by_hand([0.3, 0.7], [0, 1], epsilon=0.05)
+    assert all_buckets < 0.25 < two_buckets
+    assert row["status"] == "drift"
+    assert row["psi"] == pytest.approx(two_buckets, rel=1e-12)
+
+
+def test_enough_values_are_judged_by_all_buckets_alone():
+    """30 values are enough: the PSI of two buckets, which is larger, stays out."""
+    train = pd.DataFrame({"c": [f"v{i}" for i in range(10)] * 30 + [None] * 700})
+    policy = {"drift": {"epsilon": 0.05}, "kinds": {"c": "categorical_nominal"}}
+    own = ReferenceProfile.fit(train, policy=policy)
+    later = pd.DataFrame({"c": [f"v{i}" for i in range(10)] * 3 + [None] * 970})
+    row = own.drift(later).loc[0]
+    all_buckets = _psi_by_hand([0.03] * 10 + [0.7], [0.003] * 10 + [0.97], 0.05)
+    assert all_buckets < _psi_by_hand([0.3, 0.7], [0.03, 0.97], 0.05)
+    assert row["psi"] == pytest.approx(all_buckets, rel=1e-12)
+    assert row["status"] == "stable"
+
+
+def test_a_column_that_was_empty_in_the_training_is_not_compared():
+    own = ReferenceProfile.fit(_share_filled(5000, 0))
+    assert own.drift(_share_filled(4000, 4000)).loc[0, "status"] == "not_applicable"
+
+
+def test_a_week_that_lost_its_values_is_drift(full):
+    later = _kinds(5 * 168, seed=2)
+    later["day"] = pd.date_range("2026-01-05", periods=len(later), freq="h")
+    third = later["day"].dt.isocalendar().week.to_numpy() == 4
+    assert third.sum() == 168
+    later["number"] = later["number"].mask(third)
+    report = full.drift_over_time(later, "day", freq="W")
+    status = report[report["feature"] == "number"]["status"].tolist()
+    assert status == ["stable", "stable", "drift", "stable", "stable"]
+    assert set(report[report["feature"] != "number"]["status"]) == {"stable"}
 
 
 def test_thresholds_come_from_the_policy():

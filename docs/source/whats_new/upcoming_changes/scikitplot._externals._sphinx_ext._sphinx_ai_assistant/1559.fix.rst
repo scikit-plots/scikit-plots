@@ -1,0 +1,4 @@
+- The small keyboard at the top left of the panel opens the list *Keyboard shortcuts*. It hid the whole panel before.
+  The row with the keys at the end of the menu opens the same list. A right click no longer closes the panel, there or
+  on the button *Minimize*: the menu of the browser opens, as on every other page. To close the panel, press *Close* or
+  Escape. A device with only a touch screen no longer shows the icon; the list is still in the menu under *More*.

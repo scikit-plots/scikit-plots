@@ -1,0 +1,93 @@
+{
+ "package": "feature_selection",
+ "with": [],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "test_paths": [
+  "tests/test_fs_drift.py"
+ ],
+ "mutations": [
+  {
+   "label": "a column that lost its values is insufficient",
+   "file": "_drift.py",
+   "old": "if expected < p.min_count or lost < p.psi_alert:",
+   "new": "if True:"
+  },
+  {
+   "label": "rows are counted, not the values to be expected",
+   "file": "_drift.py",
+   "old": "expected = n * (1.0 - reference[-1])",
+   "new": "expected = n"
+  },
+  {
+   "label": "a small table is judged",
+   "file": "_drift.py",
+   "old": "if expected < p.min_count or lost < p.psi_alert:",
+   "new": "if lost < p.psi_alert:"
+  },
+  {
+   "label": "every small loss is drift",
+   "file": "_drift.py",
+   "old": "if expected < p.min_count or lost < p.psi_alert:",
+   "new": "if expected < p.min_count:"
+  },
+  {
+   "label": "the warn threshold is enough",
+   "file": "_drift.py",
+   "old": "lost < p.psi_alert:",
+   "new": "lost < p.psi_warn:"
+  },
+  {
+   "label": "exactly as many expected values as needed are too few",
+   "file": "_drift.py",
+   "old": "if expected < p.min_count",
+   "new": "if expected <= p.min_count"
+  },
+  {
+   "label": "exactly as many values as needed are too few",
+   "file": "_drift.py",
+   "old": "if n - int(counts[-1]) < p.min_count:",
+   "new": "if n - int(counts[-1]) <= p.min_count:"
+  },
+  {
+   "label": "the PSI of all buckets decides",
+   "file": "_drift.py",
+   "old": "lost < p.psi_alert:",
+   "new": "psi < p.psi_alert:"
+  },
+  {
+   "label": "the status has a small number beside it",
+   "file": "_drift.py",
+   "old": "                psi = max(psi, lost)\n",
+   "new": ""
+  },
+  {
+   "label": "the other buckets are left out",
+   "file": "_drift.py",
+   "old": "psi = max(psi, lost)",
+   "new": "psi = lost"
+  },
+  {
+   "label": "the floor of the policy is ignored",
+   "file": "_drift.py",
+   "old": "lost = _missing_psi(reference[-1], current[-1], p.epsilon)",
+   "new": "lost = _missing_psi(reference[-1], current[-1], 1e-4)"
+  },
+  {
+   "label": "two buckets count for every feature",
+   "file": "_drift.py",
+   "old": "            psi = _psi(reference, current, p.epsilon)\n",
+   "new": "            psi = max(_psi(reference, current, p.epsilon), _missing_psi(reference[-1], current[-1], p.epsilon))\n"
+  },
+  {
+   "label": "only the bucket of the missing values counts",
+   "file": "_drift.py",
+   "old": "        np.array([1.0 - reference, reference]),\n        np.array([1.0 - current, current]),\n",
+   "new": "        np.array([reference]),\n        np.array([current]),\n"
+  }
+ ]
+}
