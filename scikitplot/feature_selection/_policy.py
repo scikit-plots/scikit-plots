@@ -604,7 +604,8 @@ class DriftPolicy:
         statuses (the conventional 0.1 / 0.25 bands).
     min_count : int, default=30
         Fewest current non-missing values to judge a feature; below it the
-        status is ``insufficient``.
+        status is ``insufficient``, or ``drift`` when the values are lost (see
+        :meth:`ReferenceProfile.drift`).
     """
 
     n_bins: int = 10

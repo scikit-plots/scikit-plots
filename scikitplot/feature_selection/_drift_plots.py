@@ -27,9 +27,8 @@ thresholds would vanish.
 
 **Developer note.** Matplotlib is imported inside the functions, so importing
 the package stays free of it. Statuses come from the report, thresholds from the
-policy of the reference. One thing is added: "too few values" has two reasons,
-few rows or values that are missing, and the second is no small sample
-(:func:`_lost_values`).
+policy of the reference. One thing is added: a feature can be ``drift`` because its
+values are missing, and that is the reason a reader needs (:func:`_lost_values`).
 """
 
 from __future__ import annotations
@@ -185,26 +184,20 @@ def _check_row(feature: Any, psi: float, status: Any, policy: DriftPolicy) -> No
 
 def _lost_values(report: pd.DataFrame, policy: DriftPolicy) -> np.ndarray:
     """
-    Tell which rows of ``report`` have few values because values are missing.
+    Tell which rows of ``report`` are drift because their values are missing.
 
-    A report calls a feature ``insufficient`` when few values are left, whether
-    few rows came or many rows without a value. In the second case the share of
-    missing values is known well. When it alone is drift by the thresholds of the
-    policy, the column has lost its values. A column that was nearly empty in the
-    training stays a small sample. A stored report without these columns cannot
-    tell, so nothing is found.
+    With fewer than ``min_count`` values left, a report says ``drift`` for this
+    reason only (:meth:`ReferenceProfile.drift`). A stored report without these
+    columns cannot tell, so nothing is found.
     """
-    columns = ["n_current", "missing_reference", "missing_current"]
+    columns = ["n_current", "missing_current"]
     if not set(columns) <= set(report.columns):
         return np.zeros(len(report), dtype=bool)
-    rows, before, now = (
+    rows, missing = (
         pd.to_numeric(report[name]).astype(float).to_numpy() for name in columns
     )
-    psi = _psi_terms(
-        np.stack([1 - before, before]), np.stack([1 - now, now]), policy.epsilon
-    ).sum(axis=0)
-    few = (report["status"] == "insufficient").to_numpy()
-    return few & (rows >= policy.min_count) & (psi >= policy.psi_alert)
+    left = np.rint(rows * (1.0 - missing))
+    return (report["status"] == "drift").to_numpy() & (left < policy.min_count)
 
 
 def _check_report(reference: Any, report: Any, keys: Sequence[str]) -> pd.DataFrame:
@@ -377,10 +370,10 @@ def plot_drift(
     Notes
     -----
     **User note.** A feature whose column is missing, whose type has changed or
-    whose values are missing stands on top: it has no PSI, and it is worse than
-    drift. A feature with too few values, because few rows came, stands below the
-    others. Identifiers, dates and text are never compared; the line below the
-    chart counts them.
+    whose values are missing stands on top, with the reason in place of a PSI: its
+    values cannot be compared any more. A feature with too few values, because few
+    were to be expected, stands below the others. Identifiers, dates and text are
+    never compared; the line below the chart counts them.
 
     **Developer note.** Features with the same PSI keep the order of the report.
 
