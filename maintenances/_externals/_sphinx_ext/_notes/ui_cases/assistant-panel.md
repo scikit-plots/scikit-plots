@@ -214,25 +214,24 @@ It was cut although the row had room (until 23 December 2026).
 2. Press the button **Open AI Assistant**
 3. Wait 0.8 s
 4. → a finger hits each `#ai-assistant-panel > .ai-assistant-panel-header .ai-assistant-panel-icon-btn` on an area of at least 29x43 px, and never the button beside it
-5. → a finger hits each `.ai-assistant-panel-kbd-hint` on an area of at least 40x43 px, and never the button beside it
-6. → a finger hits each `.ai-assistant-panel-contribute-link` on an area of at least 73x43 px, and never the button beside it
-7. → a finger hits each `.ai-assistant-panel-site-btn` on an area of at least 32x43 px, and never the button beside it
-8. → a finger hits each `.ai-assistant-panel-speak-banner` on an area of at least 40x43 px, and never the button beside it
-9. Type into the field **Your question**: `What draws a ROC curve?`
-10. Press the key `Enter`
-11. → `.ai-assistant-panel-bubble-action--more-toggle` is visible
-12. Wait 0.6 s
-13. → a finger hits each `.ai-assistant-panel-bubble-actions--user button` on an area of at least 29x41 px, and never the button beside it
-14. → a finger hits each `.ai-assistant-panel-activity-toggle` on an area of at least 200x43 px, and never the button beside it
-15. → a finger hits each `.ai-assistant-panel-bubble-action--more-toggle` on an area of at least 44x43 px, and never the button beside it
-16. → a finger hits each `.ai-assistant-fbk-quick-btn` on an area of at least 29x43 px, and never the button beside it
-17. Press the button **Open menu**
-18. Wait 0.4 s
-19. Press the menuitem **More, shortcut O**
-20. Wait 0.4 s
-21. Press the menuitem **Privacy…**
-22. Wait 0.6 s
-23. → a finger hits each `#ai-assistant-panel .ai-assistant-panel-privacy[data-open=true] .ai-assistant-panel-icon-btn` on an area of at least 28x43 px, and never the button beside it
+5. → a finger hits each `.ai-assistant-panel-contribute-link` on an area of at least 73x43 px, and never the button beside it
+6. → a finger hits each `.ai-assistant-panel-site-btn` on an area of at least 32x43 px, and never the button beside it
+7. → a finger hits each `.ai-assistant-panel-speak-banner` on an area of at least 40x43 px, and never the button beside it
+8. Type into the field **Your question**: `What draws a ROC curve?`
+9. Press the key `Enter`
+10. → `.ai-assistant-panel-bubble-action--more-toggle` is visible
+11. Wait 0.6 s
+12. → a finger hits each `.ai-assistant-panel-bubble-actions--user button` on an area of at least 29x41 px, and never the button beside it
+13. → a finger hits each `.ai-assistant-panel-activity-toggle` on an area of at least 200x43 px, and never the button beside it
+14. → a finger hits each `.ai-assistant-panel-bubble-action--more-toggle` on an area of at least 44x43 px, and never the button beside it
+15. → a finger hits each `.ai-assistant-fbk-quick-btn` on an area of at least 29x43 px, and never the button beside it
+16. Press the button **Open menu**
+17. Wait 0.4 s
+18. Press the menuitem **More, shortcut O**
+19. Wait 0.4 s
+20. Press the menuitem **Privacy…**
+21. Wait 0.6 s
+22. → a finger hits each `#ai-assistant-panel .ai-assistant-panel-privacy[data-open=true] .ai-assistant-panel-icon-btn` on an area of at least 28x43 px, and never the button beside it
 
 </details>
 
@@ -761,15 +760,63 @@ The bars pushed the name of the model under the microphone (until 23 December 20
 
 </details>
 
-<details><summary><code>panel.keyboard-icon</code> (edge) The keyboard icon explains the shortcut and does not hide the panel</summary>
+<details><summary><code>panel.keyboard-icon</code> (edge) The keyboard icon opens the list of the shortcuts, with the mouse and with the keyboard</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
-3. Press `.ai-assistant-panel-kbd-hint`
-4. Wait 1 s
-5. → the field **Your question** is visible
+3. Wait 0.8 s
+4. Press the button **Keyboard shortcuts**
+5. Wait 0.6 s
+6. → `#ai-assistant-panel-shortcuts-sheet` says `Minimize panel`
+7. Press the key `Escape`
+8. → `#ai-assistant-panel-shortcuts-sheet` is not visible
+9. → the keyboard is in the button **Keyboard shortcuts**
+10. Press the key `Enter`
+11. Wait 0.6 s
+12. Press the button **Close Keyboard shortcuts**
+13. → `#ai-assistant-panel-shortcuts-sheet` is not visible
+14. → the keyboard is in the button **Keyboard shortcuts**
+15. → the field **Your question** is visible
+
+</details>
+
+<details><summary><code>panel.keyboard-icon-only-with-a-keyboard</code> (edge) A phone has no keyboard icon; the list is still in the menu</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → `.ai-assistant-panel-contribute-link` is visible
+5. → `.ai-assistant-panel-kbd-hint` is not visible
+6. Press the button **Open menu**
+7. Wait 0.4 s
+8. Press the menuitem **More, shortcut O**
+9. Wait 0.4 s
+10. Press the menuitem **Keyboard shortcuts…**
+11. Wait 0.6 s
+12. → `#ai-assistant-panel-shortcuts-sheet` is visible
+
+</details>
+
+<details><summary><code>panel.keys-in-the-menu</code> (edge) The row with the keys at the end of the menu opens the list of the shortcuts</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Open menu**
+5. Wait 0.4 s
+6. Press the menuitem **Keyboard shortcuts**
+7. Wait 0.6 s
+8. → `#ai-assistant-panel-shortcuts-sheet` is visible
+9. Press the key `Escape`
+10. → `#ai-assistant-panel-shortcuts-sheet` is not visible
+11. → the keyboard is in the button **Open menu**
+12. → the field **Your question** is visible
 
 </details>
 

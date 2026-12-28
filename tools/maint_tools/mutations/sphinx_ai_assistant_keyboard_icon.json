@@ -1,0 +1,119 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_keyboard_icon"
+  ],
+  "mutations": [
+    {
+      "label": "a press on the icon hides the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_openSheet(shortcutsSheet, hint);",
+      "new": "minimizeAIPanel();"
+    },
+    {
+      "label": "the list does not know where the keyboard goes back to",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_openSheet(shortcutsSheet, hint);",
+      "new": "_openSheet(shortcutsSheet);"
+    },
+    {
+      "label": "the icon only plays a button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var hint = document.createElement('button');\n            hint.type = 'button';",
+      "new": "var hint = document.createElement('span');\n            hint.type = 'button';"
+    },
+    {
+      "label": "the icon could send a form",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            hint.type = 'button';\n",
+      "new": ""
+    },
+    {
+      "label": "the icon has no name for a screen reader",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            hint.setAttribute('aria-label', hint.title);\n",
+      "new": ""
+    },
+    {
+      "label": "the icon has no name for the eye",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            hint.title = _menuItemByHook('onKeyboardShortcuts').label;\n            hint.setAttribute('aria-label', hint.title);",
+      "new": "            hint.setAttribute('aria-label', _menuItemByHook('onKeyboardShortcuts').label);"
+    },
+    {
+      "label": "the icon shows a message after a long press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            leftCluster.appendChild(hint);",
+      "new": "            _attachLongPress(hint, null, function () {});\n            leftCluster.appendChild(hint);"
+    },
+    {
+      "label": "the row in the menu does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            kbdRow.addEventListener('click', accelerators[shortcutsSpec.key.toUpperCase()]);\n",
+      "new": ""
+    },
+    {
+      "label": "the row in the menu hides the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "kbdRow.addEventListener('click', accelerators[shortcutsSpec.key.toUpperCase()]);",
+      "new": "kbdRow.addEventListener('click', function () { minimizeAIPanel(); });"
+    },
+    {
+      "label": "the row in the menu has another name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "kbdRow.setAttribute('aria-label', shortcutsSpec.label);",
+      "new": "kbdRow.setAttribute('aria-label', 'Minimize panel');"
+    },
+    {
+      "label": "Minimize does not tell its shortcut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (kbdLabel) minimizeBtn.setAttribute('aria-keyshortcuts', kbdLabel);\n",
+      "new": ""
+    },
+    {
+      "label": "Minimize tells a shortcut that the site switched off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (kbdLabel) minimizeBtn.setAttribute(",
+      "new": "        minimizeBtn.setAttribute("
+    },
+    {
+      "label": "a right click on Minimize is taken",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        minimizeBtn.title = 'Minimize panel';",
+      "new": "        minimizeBtn.title = 'Minimize panel';\n        minimizeBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });"
+    },
+    {
+      "label": "a right click on Minimize in a sheet closes the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            minimizeBtn2.title = 'Minimize panel';",
+      "new": "            minimizeBtn2.title = 'Minimize panel';\n            minimizeBtn2.addEventListener('contextmenu', function () { closeAIPanel(); });"
+    },
+    {
+      "label": "a laptop with a touch screen loses the icon",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "@media (hover: none) and (pointer: coarse) {\n    .ai-assistant-panel-kbd-hint",
+      "new": "@media (any-pointer: coarse) {\n    .ai-assistant-panel-kbd-hint"
+    },
+    {
+      "label": "a phone shows the icon",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "@media (hover: none) and (pointer: coarse) {\n    .ai-assistant-panel-kbd-hint { display: none; }\n}\n",
+      "new": ""
+    },
+    {
+      "label": "the icon gets the frame of a button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    border: 0;\n    background: none;\n    cursor: pointer;\n    touch-action: manipulation;",
+      "new": "    cursor: pointer;\n    touch-action: manipulation;"
+    }
+  ]
+}
