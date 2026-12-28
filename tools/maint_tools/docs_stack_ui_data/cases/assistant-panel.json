@@ -794,7 +794,6 @@
     "click | button: Open AI Assistant",
     "wait | 0.8",
     "pressable | css: #ai-assistant-panel > .ai-assistant-panel-header .ai-assistant-panel-icon-btn | 29x43",
-    "pressable | css: .ai-assistant-panel-kbd-hint | 40x43",
     "pressable | css: .ai-assistant-panel-contribute-link | 73x43",
     "pressable | css: .ai-assistant-panel-site-btn | 32x43",
     "pressable | css: .ai-assistant-panel-speak-banner | 40x43",
@@ -932,14 +931,67 @@
   },
   {
    "id": "panel.keyboard-icon",
-   "title": "The keyboard icon explains the shortcut and does not hide the panel",
+   "title": "The keyboard icon opens the list of the shortcuts, with the mouse and with the keyboard",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
-    "click | css: .ai-assistant-panel-kbd-hint",
-    "wait | 1",
+    "wait | 0.8",
+    "click | button: Keyboard shortcuts",
+    "wait | 0.6",
+    "says | css: #ai-assistant-panel-shortcuts-sheet | Minimize panel",
+    "press | Escape",
+    "not-see | css: #ai-assistant-panel-shortcuts-sheet",
+    "focus-in | button: Keyboard shortcuts",
+    "press | Enter",
+    "wait | 0.6",
+    "click | button: Close Keyboard shortcuts",
+    "not-see | css: #ai-assistant-panel-shortcuts-sheet",
+    "focus-in | button: Keyboard shortcuts",
+    "see | label: Your question"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.keyboard-icon-only-with-a-keyboard",
+   "title": "A phone has no keyboard icon; the list is still in the menu",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "see | css: .ai-assistant-panel-contribute-link",
+    "not-see | css: .ai-assistant-panel-kbd-hint",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Keyboard shortcuts…",
+    "wait | 0.6",
+    "see | css: #ai-assistant-panel-shortcuts-sheet"
+   ],
+   "windows": [
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.keys-in-the-menu",
+   "title": "The row with the keys at the end of the menu opens the list of the shortcuts",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: Keyboard shortcuts",
+    "wait | 0.6",
+    "see | css: #ai-assistant-panel-shortcuts-sheet",
+    "press | Escape",
+    "not-see | css: #ai-assistant-panel-shortcuts-sheet",
+    "focus-in | button: Open menu",
     "see | label: Your question"
    ],
    "windows": [
