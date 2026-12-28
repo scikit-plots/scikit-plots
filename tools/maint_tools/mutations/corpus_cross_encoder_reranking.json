@@ -1,0 +1,300 @@
+{
+  "package": "corpus",
+  "with": [
+    "levenshtein",
+    "_distributions",
+    "lean",
+    "logging"
+  ],
+  "test_paths": [
+    "tests/test__rerankers.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "the numbers come in the order of the batches",
+      "file": "_rerankers.py",
+      "old": "        return [scores[text] for text in texts]\n",
+      "new": "        return list(scores.values())\n"
+    },
+    {
+      "label": "the same text is scored again",
+      "file": "_rerankers.py",
+      "old": "sorted(dict.fromkeys(texts), key=len, reverse=True)",
+      "new": "sorted(texts, key=len, reverse=True)"
+    },
+    {
+      "label": "the shortest text goes first",
+      "file": "_rerankers.py",
+      "old": "key=len, reverse=True)",
+      "new": "key=len)"
+    },
+    {
+      "label": "one pair at a time",
+      "file": "_rerankers.py",
+      "old": "            batch = distinct[start : start + self.batch_size]\n",
+      "new": "            batch = distinct[start : start + 1]\n"
+    },
+    {
+      "label": "all pairs at once",
+      "file": "_rerankers.py",
+      "old": "range(0, len(distinct), self.batch_size)",
+      "new": "range(0, len(distinct), len(distinct))"
+    },
+    {
+      "label": "the normalised text is read",
+      "file": "_rerankers.py",
+      "old": "getattr(hit.doc, \"text\", None)",
+      "new": "getattr(hit.doc, \"normalized_text\", None) or getattr(hit.doc, \"text\", None)"
+    },
+    {
+      "label": "a hit without text is read as empty",
+      "file": "_rerankers.py",
+      "old": "        if not isinstance(text, str):\n            raise TypeError(\n                f\"hit",
+      "new": "        if text is None:\n            return \"\"\n        if not isinstance(text, str):\n            raise TypeError(\n                f\"hit"
+    },
+    {
+      "label": "question and text change places",
+      "file": "_rerankers.py",
+      "old": "[(query, text) for text in batch]",
+      "new": "[(text, query) for text in batch]"
+    },
+    {
+      "label": "no hits load the model",
+      "file": "_rerankers.py",
+      "old": "        if not texts:\n            return []\n        model = self._load()\n",
+      "new": "        model = self._load()\n        if not texts:\n            return []\n"
+    },
+    {
+      "label": "the model is loaded when the reranker is made",
+      "file": "_rerankers.py",
+      "old": "        self._lock = threading.Lock()\n",
+      "new": "        self._lock = threading.Lock()\n        if named:\n            self._load()\n"
+    },
+    {
+      "label": "the model is loaded for every call",
+      "file": "_rerankers.py",
+      "old": "                self._loaded = CrossEncoder(self.model, **self._load_kwargs)\n        return self._loaded\n",
+      "new": "                return CrossEncoder(self.model, **self._load_kwargs)\n        return self._loaded\n"
+    },
+    {
+      "label": "threads load the model more than once",
+      "file": "_rerankers.py",
+      "old": "        with self._lock:\n            if self._loaded is None:\n",
+      "new": "        with self._lock:\n            if True:\n"
+    },
+    {
+      "label": "the settings do not reach the library",
+      "file": "_rerankers.py",
+      "old": "CrossEncoder(self.model, **self._load_kwargs)",
+      "new": "CrossEncoder(self.model)"
+    },
+    {
+      "label": "settings that were not given reach the library",
+      "file": "_rerankers.py",
+      "old": "if v is not None}",
+      "new": "if True}"
+    },
+    {
+      "label": "the batch size does not reach the library",
+      "file": "_rerankers.py",
+      "old": "pairs, batch_size=self.batch_size, show_progress_bar=False",
+      "new": "pairs, show_progress_bar=False"
+    },
+    {
+      "label": "a progress bar for every question",
+      "file": "_rerankers.py",
+      "old": "show_progress_bar=False",
+      "new": "show_progress_bar=True"
+    },
+    {
+      "label": "an own object gets the library's options",
+      "file": "_rerankers.py",
+      "old": "            produced = model.predict(pairs)\n",
+      "new": "            produced = model.predict(pairs, batch_size=self.batch_size)\n"
+    },
+    {
+      "label": "a broken library is called a missing one",
+      "file": "_rerankers.py",
+      "old": "                    if exc.name != \"sentence_transformers\":\n                        raise  # it is there, and something it needs is not\n",
+      "new": ""
+    },
+    {
+      "label": "a missing library does not say what to install",
+      "file": "_rerankers.py",
+      "old": "                    if exc.name != \"sentence_transformers\":\n",
+      "new": "                    if True:\n"
+    },
+    {
+      "label": "several numbers for a pair are taken",
+      "file": "_rerankers.py",
+      "old": "numbers.shape != (len(batch),) or",
+      "new": "len(numbers) != len(batch) or"
+    },
+    {
+      "label": "a wrong count is taken",
+      "file": "_rerankers.py",
+      "old": "numbers.shape != (len(batch),) or",
+      "new": "numbers.ndim != 1 or"
+    },
+    {
+      "label": "words and booleans are taken for numbers",
+      "file": "_rerankers.py",
+      "old": " or numbers.dtype.kind not in \"fiu\"",
+      "new": ""
+    },
+    {
+      "label": "NumPy numbers come out",
+      "file": "_rerankers.py",
+      "old": "[float(number) for number in numbers]",
+      "new": "list(numbers)"
+    },
+    {
+      "label": "the time limit is not looked at",
+      "file": "_rerankers.py",
+      "old": "if self.max_seconds is not None and spent >= self.max_seconds:",
+      "new": "if False:"
+    },
+    {
+      "label": "the time limit begins with the loading",
+      "file": "_rerankers.py",
+      "old": "        model = self._load()\n        started = perf_counter()\n",
+      "new": "        started = perf_counter()\n        model = self._load()\n"
+    },
+    {
+      "label": "the time limit is passed by one batch",
+      "file": "_rerankers.py",
+      "old": "spent >= self.max_seconds",
+      "new": "spent > self.max_seconds"
+    },
+    {
+      "label": "a late answer is thrown away",
+      "file": "_rerankers.py",
+      "old": "        return [scores[text] for text in texts]\n",
+      "new": "        if self.max_seconds is not None and perf_counter() - started >= self.max_seconds:\n            raise TimeoutError\n        return [scores[text] for text in texts]\n"
+    },
+    {
+      "label": "pairs that are cut are not counted",
+      "file": "_rerankers.py",
+      "old": "        self._unread.check(model, texts, query=query, limit=_tokens_read(model))\n",
+      "new": ""
+    },
+    {
+      "label": "the question is not counted",
+      "file": "_rerankers.py",
+      "old": "query=query, limit=",
+      "new": "limit="
+    },
+    {
+      "label": "the old name of the limit is read first",
+      "file": "_rerankers.py",
+      "old": "    if hasattr(model, \"max_seq_length\"):\n        limit = model.max_seq_length\n    else:\n        limit = getattr(model, \"max_length\", None)\n",
+      "new": "    limit = getattr(model, \"max_length\", None)\n    if limit is None:\n        limit = getattr(model, \"max_seq_length\", None)\n"
+    },
+    {
+      "label": "the old name of the limit is not known",
+      "file": "_rerankers.py",
+      "old": "        limit = getattr(model, \"max_length\", None)\n",
+      "new": "        limit = None\n"
+    },
+    {
+      "label": "the limit of the tokenizer is not known",
+      "file": "_rerankers.py",
+      "old": "\"model_max_length\", None)",
+      "new": "\"no_such_name\", None)"
+    },
+    {
+      "label": "the warning speaks of the engine",
+      "file": "_rerankers.py",
+      "old": "            owner=owner,\n",
+      "new": ""
+    },
+    {
+      "label": "the warning speaks of texts",
+      "file": "_rerankers.py",
+      "old": "            unit=\"pairs\",\n",
+      "new": ""
+    },
+    {
+      "label": "the warning says once for each engine",
+      "file": "_rerankers.py",
+      "old": "            each=\"reranker\",\n",
+      "new": ""
+    },
+    {
+      "label": "the failing count speaks of the engine",
+      "file": "_embeddings/_embedding.py",
+      "old": "                    \" reported.\",\n                    self._owner,\n",
+      "new": "                    \" reported.\",\n                    \"EmbeddingEngine\",\n"
+    },
+    {
+      "label": "the report does not name the model",
+      "file": "_rerankers.py",
+      "old": "        \"\"\"What a plan writes down as the ``component`` of its rerank stage.\"\"\"\n        return repr(self)\n",
+      "new": "        \"\"\"What a plan writes down as the ``component`` of its rerank stage.\"\"\"\n        return type(self).__name__\n"
+    },
+    {
+      "label": "an empty name is taken",
+      "file": "_rerankers.py",
+      "old": "if named and not model.strip():",
+      "new": "if False:"
+    },
+    {
+      "label": "a class is taken for a model",
+      "file": "_rerankers.py",
+      "old": "isinstance(model, type) or not callable",
+      "new": "not callable"
+    },
+    {
+      "label": "an object without predict is taken",
+      "file": "_rerankers.py",
+      "old": " or not callable(getattr(model, \"predict\", None))",
+      "new": ""
+    },
+    {
+      "label": "settings for a loaded model are dropped in silence",
+      "file": "_rerankers.py",
+      "old": "if self._load_kwargs and not named:",
+      "new": "if False:"
+    },
+    {
+      "label": "an empty revision is taken",
+      "file": "_rerankers.py",
+      "old": "            if not value.strip():\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "a number is taken for a device",
+      "file": "_rerankers.py",
+      "old": "            if not isinstance(value, str):\n                raise TypeError(\n                    f\"{owner}",
+      "new": "            if False:\n                raise TypeError(\n                    f\"{owner}"
+    },
+    {
+      "label": "a batch size of zero is taken",
+      "file": "_rerankers.py",
+      "old": "_positive_int(batch_size, f\"{owner}.batch_size\")",
+      "new": "batch_size"
+    },
+    {
+      "label": "a length of zero is taken",
+      "file": "_rerankers.py",
+      "old": "            _positive_int(max_length, f\"{owner}.max_length\")\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "no time at all is taken",
+      "file": "_rerankers.py",
+      "old": "_positive_seconds(max_seconds, f\"{owner}.max_seconds\")",
+      "new": "float(max_seconds)"
+    },
+    {
+      "label": "the model library is loaded with the package",
+      "file": "_rerankers.py",
+      "old": "import numpy as np\n",
+      "new": "import numpy as np\n\ntry:\n    import sentence_transformers\nexcept ImportError:\n    pass\n"
+    }
+  ]
+}

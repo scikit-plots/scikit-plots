@@ -5,8 +5,8 @@ Measure how much of each file's text the corpus readers recover, against standar
 ``reader_snapshot.py`` shows whether a reader's output *changed*; this tool
 shows how *good* it is. For every file whose type has a reference extractor
 (poppler's ``pdftotext`` or pypdfium2 for PDF, python-pptx, python-docx,
-openpyxl, and the standard library for text, HTML, XML, OpenDocument and
-ZIP members), it compares the words the reader returns with the words the
+openpyxl, and the standard library for text, HTML, XML, OpenDocument, EPUB
+and ZIP members), it compares the words the reader returns with the words the
 reference returns:
 
 * ``recall``: the share of the reference's words that the reader also
@@ -69,6 +69,7 @@ import html.parser
 import importlib.util
 import json
 import platform
+import posixpath
 import re
 import shutil
 import statistics
@@ -80,6 +81,7 @@ import unicodedata
 import zipfile
 from pathlib import Path
 from typing import Any, Callable, Dict, Sequence
+from urllib.parse import unquote
 
 #: Version of the benchmark format; ``report`` and ``compare`` refuse another.
 FORMAT = 1
@@ -330,15 +332,57 @@ def _xlsx(path: Path) -> str:
         book.close()
 
 
+def _members(archive: zipfile.ZipFile) -> list:
+    """Return an archive's files; ``NoReference`` when they are too large."""
+    infos = [i for i in archive.infolist() if not i.is_dir()]
+    if any(i.file_size > MAX_MEMBER_BYTES for i in infos) or (
+        sum(i.file_size for i in infos) > MAX_ARCHIVE_BYTES
+    ):
+        raise NoReference("archive over the benchmark's size limits")
+    return infos
+
+
+class _BookText(_HTMLText):
+    """As :class:`_HTMLText`, without the page's title, which no reader shows."""
+
+    _SKIP = _HTMLText._SKIP | {"title"}
+
+
+def _epub(path: Path) -> str:
+    """EPUB: the text of each page of the spine, once, in the reading order."""
+
+    def named(root: Any, name: str) -> list:
+        return [e for e in root.iter() if _local(e.tag) == name]
+
+    parts = []
+    with zipfile.ZipFile(path) as archive:
+        names = {info.filename for info in _members(archive)}
+        try:
+            container = _xml_root(archive.read("META-INF/container.xml"))
+            package = named(container, "rootfile")[0].get("full-path", "")
+            root = _xml_root(archive.read(package))
+        except Exception as exc:  # noqa: BLE001 - any parser's error
+            raise NoReference(f"no package file ({type(exc).__name__})") from None
+        hrefs = {item.get("id"): item.get("href", "") for item in named(root, "item")}
+        folder = posixpath.dirname(package)
+        pages = [
+            posixpath.normpath(posixpath.join(folder, unquote(hrefs.get(ref, ""))))
+            for ref in (itemref.get("idref") for itemref in named(root, "itemref"))
+        ]
+        for name in dict.fromkeys(pages):
+            if name in names and name.lower().endswith((".xhtml", ".html", ".htm")):
+                parser = _BookText()
+                parser.feed(archive.read(name).decode("utf-8", errors="replace"))
+                parser.close()
+                parts += parser.parts
+    return " ".join(parts)
+
+
 def _zip(path: Path, depth: int = 0) -> str:
     """ZIP: the reference text of every member that has a reference."""
     parts = []
     with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as tmp:
-        infos = [i for i in archive.infolist() if not i.is_dir()]
-        if any(i.file_size > MAX_MEMBER_BYTES for i in infos) or (
-            sum(i.file_size for i in infos) > MAX_ARCHIVE_BYTES
-        ):
-            raise NoReference("archive over the benchmark's size limits")
+        infos = _members(archive)
         for number, info in enumerate(infos):
             suffix = Path(info.filename).suffix.lower()
             reference = REFERENCES.get(suffix)
@@ -371,6 +415,7 @@ REFERENCES: Dict[str, tuple] = {
     ".pptx": ("python-pptx", _pptx),
     ".docx": ("python-docx", _docx),
     **{s: ("openpyxl", _xlsx) for s in (".xlsx", ".xlsm")},
+    ".epub": ("html.parser over the spine", _epub),
     ".zip": ("zip members", _zip),
 }
 

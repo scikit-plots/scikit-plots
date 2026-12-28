@@ -15,8 +15,10 @@ training proportions; :meth:`ReferenceProfile.drift` puts later data into the
 Buckets by kind
 ---------------
 ``numeric_continuous``
-    Quantile cut points of the finite training values (ties merged); values
-    equal to a cut point go to the upper bucket, infinities to the end buckets.
+    Quantile cut points of the finite training values; values equal to a cut point
+    go to the upper bucket, infinities to the end buckets. A value with more rows
+    than such a bucket, often 0, has a bucket of its own, and the others are split
+    by their own quantiles.
 ``binary``, ``numeric_discrete``, ``categorical_nominal``, ``categorical_ordinal``
     The ``max_categories`` most frequent training values by name, plus one
     ``other`` bucket.
@@ -58,6 +60,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import sys
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
@@ -78,6 +81,8 @@ __all__ = ["FeatureReference", "ReferenceProfile"]
 DRIFT_VERSION = 1
 
 _MAX_WINDOWS = 1000  # a wrong date such as 1970 would make many thousands
+
+_FEWEST_OTHER_BUCKETS = 3  # low, middle and high, beside a frequent value
 
 _NUMERIC = (FeatureKind.NUMERIC_CONTINUOUS.value,)
 _CATEGORICAL = (
@@ -349,6 +354,52 @@ class FeatureReference:
         )
 
 
+def _next_number(values: Any) -> np.ndarray:
+    """
+    Return the next larger number of each value, and after 0 the smallest normal one.
+
+    A library that was built with ``-ffast-math`` can make the processor read the
+    numbers between them as 0. With such a border, 0 would leave its bucket.
+    """
+    after = np.nextafter(values, np.inf)
+    return np.where(np.equal(values, 0), sys.float_info.min, after)
+
+
+def _quantile_cuts(values: np.ndarray, n_buckets: int) -> np.ndarray:
+    return np.quantile(values, np.linspace(0.0, 1.0, n_buckets + 1)[1:-1])
+
+
+def _numeric_cuts(finite: np.ndarray, policy: DriftPolicy) -> np.ndarray:
+    """
+    Return the borders between the buckets of a number, in order.
+
+    Quantiles alone put a frequent value and all larger ones into one bucket: with
+    more than nine tenths of 0, nothing that comes later is seen. So a value with
+    more rows than an even bucket lies between two borders, itself and the next
+    larger number.
+
+    The others keep the number of buckets that their share fills, but at least
+    three. More would find little more, and make false alarms in small later tables.
+    A bucket needs ``min_count`` training values, or as many as an even bucket has.
+    """
+    n, n_bins = finite.size, policy.n_bins
+    values, counts = np.unique(finite, return_counts=True)
+    frequent = values[(counts > 1) & (counts * n_bins > n)]
+    if not frequent.size:
+        return np.unique(_quantile_cuts(finite, n_bins))
+    cuts = [frequent, _next_number(frequent[frequent < sys.float_info.max])]
+    others = finite[~np.isin(finite, frequent)]
+    fewest = min(_FEWEST_OTHER_BUCKETS, n_bins - frequent.size)
+    wanted = max(fewest, round(n_bins * others.size / n))
+    enough = max(1, min(policy.min_count, n // n_bins))
+    side = np.searchsorted(frequent, others)
+    for i in np.unique(side):
+        part = others[side == i]
+        share = math.ceil(wanted * part.size / others.size)
+        cuts.append(_quantile_cuts(part, max(1, min(share, part.size // enough))))
+    return np.unique(np.concatenate(cuts))
+
+
 def _fit_reference(series: pd.Series, name: str, kind: str, policy: DriftPolicy):
     n = len(series)
     if n == 0:
@@ -363,8 +414,7 @@ def _fit_reference(series: pd.Series, name: str, kind: str, policy: DriftPolicy)
             return FeatureReference(
                 name, kind, "skipped", n_reference=n, note="no_finite_values"
             )
-        quantiles = np.quantile(finite, np.linspace(0.0, 1.0, policy.n_bins + 1)[1:-1])
-        cuts = tuple(float(c) for c in np.unique(quantiles))
+        cuts = tuple(float(c) for c in _numeric_cuts(finite, policy))
         ref = FeatureReference(name, kind, "numeric", cuts=cuts, n_reference=n)
     elif kind in _CATEGORICAL:
         counts = _key_counts(series, refuse_collisions=True)

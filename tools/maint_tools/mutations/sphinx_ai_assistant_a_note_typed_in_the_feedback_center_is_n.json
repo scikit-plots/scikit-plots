@@ -1,0 +1,83 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_comment_is_kept or test_feedback_workspace_ux_parity"
+  ],
+  "mutations": [
+    {
+      "label": "a comment makes a face of a thumb",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "title: prevEntry.ratingTitle, mode: prevEntry.ratingMode,",
+      "new": "title: prevEntry.ratingTitle, mode: 'panel',"
+    },
+    {
+      "label": "a comment changes the name of the rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "label: prevEntry.ratingLabel, title: prevEntry.ratingTitle,",
+      "new": "label: prevEntry.ratingLabel, title: null,"
+    },
+    {
+      "label": "a comment makes one of five of the best rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            min: prevEntry.ratingScaleMin, max: prevEntry.ratingScaleMax\n",
+      "new": "            min: Math.min.apply(null, scale), max: Math.max.apply(null, scale)\n"
+    },
+    {
+      "label": "a pressed face is not saved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                chosen = {\n                    value: num,",
+      "new": "                var other = {\n                    value: num,"
+    },
+    {
+      "label": "a pressed face is measured like a thumb",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    min: Math.min.apply(null, scale), max: Math.max.apply(null, scale)\n",
+      "new": "                    min: -1, max: 1\n"
+    },
+    {
+      "label": "a comment without a rating is saved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!chosen) {",
+      "new": "            if (false) {"
+    },
+    {
+      "label": "an emptied comment comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (answerIndex in _unsavedComments) return _unsavedComments[answerIndex];",
+      "new": "        if (_unsavedComments[answerIndex]) return _unsavedComments[answerIndex];"
+    },
+    {
+      "label": "what was typed is not shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (answerIndex in _unsavedComments) return _unsavedComments[answerIndex];\n",
+      "new": ""
+    },
+    {
+      "label": "the center does not know what was typed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_commentOf(context.answerIndex).trim()",
+      "new": "((entry && entry.message) || '')"
+    },
+    {
+      "label": "the center has a second field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            channelGroup.appendChild(reviewCard);\n",
+      "new": "            channelGroup.appendChild(reviewCard);\n            channelGroup.appendChild(document.createElement('textarea'));\n"
+    },
+    {
+      "label": "the button does not lead into the field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        requestAnimationFrame(function () { _giveKeyboard([block.querySelector('.ai-assistant-panel-feedback-text')]); });\n",
+      "new": ""
+    }
+  ]
+}

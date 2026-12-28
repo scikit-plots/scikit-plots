@@ -78,6 +78,11 @@ Available readers:
     are decompressed in pure Python and parsed as :class:`HTMLReader`
     parses a file, in table-of-contents order.
 
+:class:`EPUBReader`
+    Books (``.epub``): the chapters in the book's own reading order, each
+    piece with the title of its chapter; pages are parsed as
+    :class:`HTMLReader` parses a file.
+
 :class:`CodeReader`
     Source code and plain configuration (``.py``, ``.sh``, ``.js``,
     ``.c``, ``.sql``, ``.ini`` and about 70 more, see ``LANGUAGES``):
@@ -188,6 +193,7 @@ from . import (
     _code,
     _custom,
     _email,
+    _epub,
     _html,
     _image,
     _lean,
@@ -212,6 +218,7 @@ from ._chm import *  # noqa: F403
 from ._code import *  # noqa: F403
 from ._custom import *  # noqa: F403  # CustomReader + normalize_extractor_output
 from ._email import *  # noqa: F403
+from ._epub import *  # noqa: F403
 from ._html import *  # noqa: F403  # HTMLReader and the HTML page family
 from ._image import *  # noqa: F403
 from ._lean import *  # noqa: F403
@@ -237,6 +244,7 @@ __all__ += _chm.__all__
 __all__ += _code.__all__
 __all__ += _custom.__all__
 __all__ += _email.__all__
+__all__ += _epub.__all__
 __all__ += _html.__all__
 __all__ += _image.__all__
 __all__ += _lean.__all__

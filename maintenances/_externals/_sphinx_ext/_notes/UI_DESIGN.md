@@ -188,6 +188,9 @@ asks for something else.
   that is no longer true goes. A press changes what the reader pressed, and nothing that was chosen elsewhere.
 - "off" is grey and "on" has the color of the theme. It is no red: most prompts are off for a new reader, and nothing is wrong.
 - A count, or that a list is empty, is said only when it was read. Without storage or without scripts the page says that instead.
+- What the reader marked last stands first, with its day. A mark from before #1556 has no day, and none is made up; it stands last.
+- A marked record that the site no longer has is named, without a link, and counted: "2 bookmarks in this browser, 1 of them is no longer
+  on this site." Only the reader removes it, and **Undo** brings its day back too.
 
 ### A question of Continue Learning
 

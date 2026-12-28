@@ -369,6 +369,20 @@ def test_sections_section_holds() -> None:
     assert "``max_sections`` (5), ``max_chars`` (8000)" in text
 
 
+def test_local_reranker_section_holds() -> None:
+    """The local-reranker section names public objects and real arguments."""
+    text = _text("retrieval_and_similarity.rst")
+    section = text[text.index("A local reranker\n") : text.index("Routing by query")]
+    assert ":class:`CrossEncoderReranker`" in section
+    for name in ("CrossEncoderReranker", "resolve_hub_revision"):
+        assert hasattr(corpus, name), name
+    reranker = corpus.CrossEncoderReranker("some/model", revision="a", max_seconds=1)
+    assert "``max_seconds``" in section
+    assert corpus.RetrievalExecutionPlan(
+        rerank=reranker, rerank_depth=50, top_k=10
+    ).rerank is reranker
+
+
 def test_corrective_retrieval_section_holds() -> None:
     """The corrective-retrieval section names real objects, grades and verdicts."""
     text = _text("retrieval_and_similarity.rst")

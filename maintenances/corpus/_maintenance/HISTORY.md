@@ -7,6 +7,40 @@
 - Measured with `tools/section_walk_benchmark.py` on 30 other questions, the same amount of text: about as good as the search by words for 1,000 characters, less good for 2,000 and 4,000. So it is an extra and never a default.
 - Evidence: mutation spec `corpus_structure_navigation_retrieval.json` 51/51; `tests/test_section_walk_benchmark.py` tests the measuring tool. The counts of the guide's table move a little with every new page of the guide, so the table names its month.
 
+## 2026-12-28 - a local reranker for the rerank stage, PR 1554
+
+- `CrossEncoderReranker` (`_rerankers.py`) fills `RetrievalExecutionPlan(rerank=)`: a named sentence-transformers cross-encoder, or an object with `predict(pairs)`. No model is a default, and the library is loaded at the first call. The plan is not changed: it already keeps the order for a failure, a NaN and equal numbers.
+- Decided: a failure is `failed`, as for every reranker, not `skipped`; the text is `doc.text`, not `normalized_text`; each text is scored once, the longest first, so equal texts get equal numbers and a batch holds texts of like length; `max_seconds` is looked at before each batch and does not count the loading, else the first question would always fail.
+- The model and its revision stand in `StageOutcome.component`: the plan reads `__name__` of a component, and here it is the `repr`.
+- `_UnreadTextNotice` (PR 1514) now counts pairs too. The message of `EmbeddingEngine` is the same, letter by letter. The limit is `max_seq_length`, before sentence-transformers 5.4 `max_length`, and before 4.0 that of the tokenizer.
+- Evidence: 66 new tests; with small models of random weights and sentence-transformers 2.7.0, 5.0.0 and 6.3.0, the numbers are those of the library's own call, and the count of cut pairs is exact (178 of 320); mutation spec `corpus_cross_encoder_reranking.json` 47/47.
+- Not measured: a trained model, because huggingface.co was closed. `plot_corpus_reranker_script.py` measures one with `SCIKITPLOT_GALLERY_RERANKER=<name>`.
+- Known limit: an instruction that a model puts in front of every pair is not counted.
+
+## 2026-12-28 - a rebuild reads only the files that changed, PR 1561
+
+- `BuilderConfig(reuse_dir=...)` (`_reuse.py`) keeps what one local file gave, before the later stages, which run on every build. The name of a stored file is the hash of all that decides about it: content, file name, subtitle files beside a sound or film, settings, our own source code, the versions of the packages that read. A book (`corpus-reuse.json`) serves the report and the removal of old pieces; it never decides that a file is unchanged.
+- Decided by the maintainer: the user names the folder, and without it nothing is written; after an update of scikit-plots or of a reading package everything is read again, not by a number for each reader, because a number that somebody forgets to raise leaves old text without a warning. The source code is hashed, because `__version__` stays `0.5.dev0` between commits.
+- A source is not stored, and the report says why, when something in it could not be read, a tool failed, it changed while it was read, JSON cannot keep its pieces, or a class or function of the user works on it and has no `fingerprint`. One own reader without a `fingerprint` keeps every archive out, since a member could go to it.
+- `test_every_setting_has_its_place` fails for a new `BuilderConfig` field until somebody says whether it changes what a file gives. `test_every_package_that_reads_or_cuts_is_watched` does the same for a new import in `_readers` or `_chunkers`.
+- A folder that is missing as a whole keeps its pieces: it can be a drive that is not there.
+- Evidence: 113 new tests, among them 100 random rows of changes with a full build after each step; mutation spec `corpus_incremental_corpus_builds.json` 79/79. Real folders of this repository: 1,284 files 27.4 s without the store, 29.5 s for the first build, 2.1 s for the second. Four processes at once and 25 builds that were killed: no result differed from a full build.
+- Known limits: packages that a reading package itself needs, and a model exchanged under the same name, are not noticed. A build that is killed can leave a temporary file in the folder.
+- Found, not changed: with `max_workers` above 1 the documents come in the order in which the files are finished (`as_completed` in `CorpusBuilder.build`), so the order differs from run to run. Two files with the same name and text in two folders get the same `doc_id`.
+
+## 2026-12-28 - EPUB books in their reading order, PR 1567
+
+- `EPUBReader` (`_readers/_epub.py`) reads `.epub` by the book's own map: container, package file, spine. It is a `ZipReader` for the limits of archives, but reads the parts in memory, so no path of a book reaches the disk. A page goes through `_html_chunks`, which takes one new optional argument, `describe`: a container that knows more about an element than its tag adds keys to the chunk. 264 files of HTML, MHTML and e-mail gave the same chunks on main and on the branch.
+- A chapter title is the last entry of the table of contents at or before the piece, not one title for each file: a file can hold several chapters, and a chapter can go on in the next file. `heading_source` says where a title comes from, because a title that goes on from the part before is a rule, not a statement of the book.
+- A missing chapter is told three ways: a warning with its name, `coverage` and `part_problems`. Text outside the elements that are read is told too (`"text-left-out"`). The loss itself is that of every HTML page reader and has a note of its own (`html-text-outside-the-listed-elements-is-lost.md`).
+- A book whose list of files is not complete is refused by `zip_members` of PR 1562, right after it is opened. Without that call the chapters behind the wrong length were told as `missing`.
+- A locked book is one of which a part of the spine is encrypted. `META-INF/encryption.xml` alone is no sign: it is also there when only fonts are changed.
+- `<title>` of a page is not read: no reading program shows it, and in many books it is the title of the book, once for each part.
+- The number of tags is limited by `max_text_chars_per_byte` too: a parsed tag takes several hundred bytes of memory. The value (one sign of markup for 24 characters) lets a book of number tables pass, which was measured, and keeps a small book of nested tags under the ceiling of the hostile gate on Python 3.9.
+- Found by crafted books, before the first push: a chain of fallbacks was followed once for each entry of the spine; a heading `<span>Contents</span>` became the parent of every chapter; an old Python raises `OSError` for a damaged list of files.
+- Measured on the 45 public sample books of IDPF/epub3-samples (commit `7651e200`, packed, not in this repository) with `reader_benchmark.py`, which now scores `.epub` too: no error, median recall 0.989, and the text is in the order of a second parse. Eight books lose more than half of their words, all because the text stands in `div` elements (Mahabharata: all of it; The Waste Land: 65 percent). Each such part is named; the note above is the repair. Japanese books score 0.77 because the readings above the characters are left out.
+- Evidence: 90 new tests, two hostile samples, mutation spec `corpus_ebook_epub_reader.json` 81/81, 20,000 books damaged at random without another error than `ValueError`, and the new tests with beautifulsoup4 4.9.3, the oldest allowed. Not done: a comparison with a reading program by eye.
+
 ## 2026-12-28 - a damaged tar or zip is refused, PR 1562
 
 - `tarfile` ends its list without an error where a tar stops at or in a header, or where a header cannot be read; `zipfile` never compares how many members it found with the number at the end of the file. `TarReader`, `ZipReader`, `ALTOReader`, `OfficeReader` and `extract_archive` took such a list as the whole one. Two helpers in `_archive_handler.py` now refuse it: `CompleteTarInfo` and `zip_members`.

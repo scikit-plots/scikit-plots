@@ -59,6 +59,12 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
     of missing against not missing reaches the alert (lost, `drift`), or not
     (`insufficient`). The number of rows alone is no rule: a column that is 95%
     empty is empty in 21% of the tables with 30 rows.
+11. A value with more rows than an even bucket of a number lies between two borders,
+    itself and `_next_number` of it; a number without such a value has plain quantiles
+    of all values, to the last digit. The others get as many buckets as their share
+    fills, but at least three: with more, small later tables of unchanged data are
+    called `drift` (`_numeric_cuts`). The charts name such a bucket by its value, and
+    find it by the same `_next_number`. The form of a stored reference is as before.
 
 ## Verification
 

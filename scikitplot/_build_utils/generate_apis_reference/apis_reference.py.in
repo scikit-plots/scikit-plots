@@ -805,6 +805,8 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     # Retrieval metrics
                     "metrics.plot_retrieval_at_k",
                     "metrics.plot_retrieval_difference",
+                    # Comparison of models
+                    "metrics.plot_critical_difference",
                 ],
             },
             {
@@ -1745,6 +1747,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "BuildResult",
                     "BuilderConfig",
                     "CorpusBuilder",
+                    "ReuseReport",
                 ],
                 # for inheritance-diagram
                 "classes": [
@@ -2138,6 +2141,8 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "normalize_extractor_output",
                     # email
                     "EmailReader",
+                    # epub
+                    "EPUBReader",
                     # image
                     "ImageReader",
                     # lean
@@ -2258,6 +2263,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 "autosummary": [
                     "CharBudgetCompressor",
                     "ContextPassage",
+                    "CrossEncoderReranker",
                     "ExecutionResult",
                     "PlannedHit",
                     "RetrievalExecutionPlan",
@@ -3945,6 +3951,17 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "cochran_q_test",
                     "delong_test",
                     "mcnemar_test",
+                ],
+            },
+            {
+                "title": "Model Comparison over Many Data Sets",
+                "description": (
+                    _get_submodule("scikitplot.stats", "_many_datasets")
+                    + "\n\n" +
+                    _get_guide("stats-many-datasets")
+                ),
+                "autosummary": [
+                    "friedman_posthoc_test",
                 ],
             },
             {

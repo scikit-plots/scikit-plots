@@ -41,6 +41,7 @@ import pandas as pd
 from ._drift import (
     FeatureReference,
     ReferenceProfile,
+    _next_number,
     _psi_status,
     _psi_terms,
 )
@@ -141,9 +142,20 @@ def _bucket_texts(ref: FeatureReference) -> list[str]:
         return [*map(_text, ref.categories), "(any other value)", "(missing)"]
     if not ref.cuts:
         return ["(any number)", "(missing)"]
-    cuts = _cut_texts(ref.cuts)
-    between = [f"{a} to {b}" for a, b in zip(cuts, cuts[1:])]
-    return [f"below {cuts[0]}", *between, f"{cuts[-1]} and more", "(missing)"]
+    # two borders without a number between them hold one frequent value
+    closing = {b for a, b in zip(ref.cuts, ref.cuts[1:]) if b == _next_number(a)}
+    borders = [c for c in ref.cuts if c not in closing]
+    texts = dict(zip(borders, _cut_texts(borders)))
+    names, low = [f"below {texts[borders[0]]}"], texts[borders[0]]
+    for cut in ref.cuts[1:]:
+        if cut in closing:
+            names.append(low)
+            low = f"above {low}"
+        else:
+            names.append(f"{low} to {texts[cut]}")
+            low = texts[cut]
+    names.append(low if ref.cuts[-1] in closing else f"{low} and more")
+    return [*names, "(missing)"]
 
 
 # --------------------------------------------------------------------------- #

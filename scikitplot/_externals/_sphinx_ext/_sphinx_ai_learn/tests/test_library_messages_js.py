@@ -18,6 +18,9 @@ from test_long_lists_js import library, pytestmark, render, tell  # noqa: E402, 
 from test_topic_js import KEPT, NOT_KEPT  # noqa: E402
 
 READING, MARK = KEPT + "reading:r1", KEPT + "bookmark:r1"
+#: The notes beside these marks: when they were set, and what the record was called.
+NOTE = '{"at":"2026-12-01T12:00:00.000Z","title":"Record 01"}'
+READ, MARKED = {READING: "Completed", KEPT + "about-reading:r1": NOTE}, {MARK: "true", KEPT + "about-bookmark:r1": NOTE}
 ANSWER, WHY = KEPT + "answer:r1:Why?", json.dumps({"title": "Why?", "about": "R", "href": "https://learn.example/r.html#ask=Why%3F"})
 NOTHING_SAID = [None, False]
 
@@ -60,13 +63,13 @@ def test_an_answer_is_said_by_name_beside_the_count():
 
 
 @pytest.mark.parametrize(("mode", "name", "stored", "act", "again"), [
-    ("completed", "Completed", {READING: "Completed"}, "choose('Want to Read')", "Record 01 is now in Completed."),
-    ("bookmarks", "", {MARK: "true"}, "mark()", "Record 01 is in your bookmarks."),
-    ("bookmarks", "", {MARK: "true"}, "choose('Completed')", "Record 01 is now Unread."),
+    ("completed", "Completed", READ, "choose('Want to Read')", "Record 01 is now in Completed."),
+    ("bookmarks", "", MARKED, "mark()", "Record 01 is in your bookmarks."),
+    ("bookmarks", "", MARKED, "choose('Completed')", "Record 01 is now Unread."),
     ("bookmarks", "", {ANSWER: WHY}, "mark()", "\u201cWhy?\u201d is in your bookmarks."),
 ])
 def test_undo_puts_back_exactly_what_was_there(mode, name, stored, act, again):
-    """The storage is as before, letter for letter: a mark that was never set is not set to "Unread"."""
+    """The storage is as before, letter for letter: a mark that was never set is not set to "Unread", and one that was keeps its day."""
     said, there, _, count, kept = run(f"{act}; undo.click(); look(); return [...out[0], kept];", mode, name, stored)
     assert (said, there, count, kept) == (again, True, 1, stored)
 
@@ -76,12 +79,12 @@ def test_undo_takes_only_the_last_change_back_and_can_be_taken_back():
     story = """
       choose('Want to Read'); choose('Unread'); undo.click(); look(); undo.click(); look();
       const twice = new page.Event('click'); twice.detail = 2; undo.dispatchEvent(twice); look();
-      return [out.map(row => row[0]), kept];
+      return [out.map(row => row[0]), ['r1', 'r2'].map(id => kept[`learn-user:v1:s:reading:${id}`]), Object.keys(kept).filter(name => name.includes(':about-'))];
     """
     stored = {READING: "Completed", KEPT + "reading:r2": "Completed"}
     assert run(story, "completed", "Completed", stored) == [
         ["Record 02 is now in Completed.", "Record 02 is now Unread.", "Record 02 is now Unread."],
-        {READING: "Want to Read", KEPT + "reading:r2": "Unread"},
+        ["Want to Read", "Unread"], [KEPT + "about-reading:r1"],
     ]
 
 
