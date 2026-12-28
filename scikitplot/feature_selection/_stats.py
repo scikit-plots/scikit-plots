@@ -314,7 +314,8 @@ def numeric_values(series: pd.Series) -> np.ndarray:
     numpy.ndarray
         One-dimensional ``float64`` array, infinities kept, missing removed.
     """
-    values = series.to_numpy(dtype="float64", na_value=np.nan)
+    # missing first: before pandas 2.0 an object column with pandas.NA is refused
+    values = series.dropna().to_numpy(dtype="float64", na_value=np.nan)
     return values[~np.isnan(values)]
 
 

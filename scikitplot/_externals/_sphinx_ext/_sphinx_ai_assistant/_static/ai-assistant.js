@@ -2292,7 +2292,6 @@
     // Integration points (where _hapticFeedback / _attachLongPress are wired):
     //   • All header icon buttons  (close / minimize / maximize / new-chat / export)
     //   • Keyboard-shortcut hint   (subbar left cluster)
-    //   • Hamburger kbdRow         (hamburger menu minimize row)
     //   • Hamburger button + right-overflow button
     //   • Speak-with-assistant banner
     //   • Attach button
@@ -41749,10 +41748,8 @@
         };
         pop._resetMore = function () { setMoreOpen(false, false); };
 
-        // Keyboard shortcut hint row — shown at the bottom of the menu when a
-        // shortcut is configured.  Now interactive: left-click = minimize,
-        // right-click = close · Shift+right-click = browser native menu
-        // (same contract as the subbar kbd-hint and header minimize button).
+        // The keys of the panel, at the end of the menu when a shortcut is set. A
+        // press does what "Keyboard shortcuts" under More does: it tells what they do.
         var kbdHintLabel = _shortcutLabel();
         if (kbdHintLabel) {
             var sep = document.createElement('hr');
@@ -41760,12 +41757,14 @@
             sep.setAttribute('aria-hidden', 'true');
             pop.appendChild(sep);
 
-            var kbdRow = document.createElement('div');
+            var shortcutsSpec = _menuItemByHook('onKeyboardShortcuts');
+            var kbdRow = document.createElement('button');
+            kbdRow.type = 'button';
             kbdRow.className = 'ai-assistant-panel-hamburger-kbd-row';
             kbdRow.setAttribute('role', 'menuitem');
-            kbdRow.setAttribute('tabindex', '0');
-            kbdRow.setAttribute('aria-label', 'Minimize panel \u00b7 Escape: exit current menu or sheet; while generating, stop the model response first \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-            kbdRow.title = 'Left-click: minimize  \u00b7  Esc: exit current menu or sheet; stops a live response first  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
+            kbdRow.setAttribute('aria-label', shortcutsSpec.label);
+            kbdRow.title = shortcutsSpec.label;
+            kbdRow.addEventListener('click', accelerators[shortcutsSpec.key.toUpperCase()]);
 
             var kbdIcon = document.createElement('span');
             kbdIcon.setAttribute('aria-hidden', 'true');
@@ -41784,31 +41783,6 @@
             kbdExit.setAttribute('aria-hidden', 'true');
             kbdExit.appendChild(_createShortcutCaps(['Escape']));
             kbdRow.appendChild(kbdExit);
-            kbdRow.setAttribute('aria-keyshortcuts', kbdHintLabel + ' Escape');
-
-            // Left-click: close hamburger menu then minimize panel.
-            kbdRow.addEventListener('click', function () {
-                _hapticFeedback([8]);
-                pop.setAttribute('data-open', 'false');
-                minimizeAIPanel();
-            });
-            // Right-click: close hamburger menu then fully close panel.
-            // Shift+Right-click: pass through to the browser's native context menu
-            // (unlocks browser/OS quick actions without triggering a panel close).
-            kbdRow.addEventListener('contextmenu', function (e) {
-                if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-                e.preventDefault();
-                pop.setAttribute('data-open', 'false');
-                closeAIPanel();
-            });
-            // Keyboard: Enter / Space mirrors the left-click action.
-            kbdRow.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    pop.setAttribute('data-open', 'false');
-                    minimizeAIPanel();
-                }
-            });
 
             pop.appendChild(kbdRow);
         }
@@ -42464,58 +42438,24 @@
 
         var kbdLabel = _shortcutLabel();
         if (kbdLabel) {
-            var hint = document.createElement('span');
+            var hint = document.createElement('button');
+            hint.type = 'button';
             hint.className = 'ai-assistant-panel-kbd-hint';
-            hint.setAttribute('role', 'button');
-            hint.setAttribute('tabindex', '0');
-            hint.setAttribute('aria-label', 'Minimize panel \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-            hint.title = 'Left-click: minimize  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
+            hint.title = _menuItemByHook('onKeyboardShortcuts').label;
+            hint.setAttribute('aria-label', hint.title);
             var hIcon = document.createElement('span');
             hIcon.setAttribute('aria-hidden', 'true');
             hIcon.innerHTML = ICONS.keyboard;        // ICONS constant — safe.
             hint.appendChild(hIcon);
             // Chord tokens live in their own wrapper (not appended straight to
             // `hint`) so CSS can collapse/expand them as a single unit — see
-            // .ai-assistant-panel-kbd-hint-keys. Icon-only by default on every
-            // device; hover-capable devices (mouse/trackpad) reveal this on
-            // :hover/:focus-visible. Touch devices never get a hover event, so
-            // they stay icon-only permanently — see the long-press fallback
-            // below for how they still learn the shortcut.
+            // .ai-assistant-panel-kbd-hint-keys. A mouse on the icon, or the
+            // keyboard, shows them; without a keyboard there is no icon.
             var keysWrap = document.createElement('span');
             keysWrap.className = 'ai-assistant-panel-kbd-hint-keys';
             _appendShortcutKeys(keysWrap, kbdLabel);
             hint.appendChild(keysWrap);
-            // Left-click: minimize panel.
-            hint.addEventListener('click', function () { _hapticFeedback([8]); minimizeAIPanel(); });
-            // Right-click: fully close panel.
-            // Shift+Right-click: pass through to the browser's native context menu
-            // (unlocks browser/OS quick actions without triggering a panel close).
-            hint.addEventListener('contextmenu', function (e) {
-                if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-                e.preventDefault();
-                closeAIPanel();
-            });
-            // Keyboard: Enter / Space mirrors the left-click action.
-            hint.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    minimizeAIPanel();
-                }
-            });
-            // Touch devices have no hover gesture to reveal the collapsed
-            // .ai-assistant-panel-kbd-hint-keys, and permanently showing the
-            // full "icon + Alt+Shift+A" row would eat into already-limited
-            // small-screen width. Long-press surfaces the same shortcut text
-            // via the existing toast/notification channel instead — mirrors
-            // the trigger-pill's tap-vs-long-press convention documented on
-            // _attachLongPress. onShortTap is null because the `click`
-            // listener above already owns the short-tap action (minimize);
-            // passing a second handler here would double-fire it.
-            if (_isTouchDevice()) {
-                _attachLongPress(hint, null, function () {
-                    showNotification('Shortcut: ' + keysWrap.textContent);
-                }, { hapticTap: null });
-            }
+            hint.addEventListener('click', function () { _hapticFeedback([8]); _openSheet(shortcutsSheet, hint); });
             leftCluster.appendChild(hint);
         }
 
@@ -44859,16 +44799,8 @@
         closeBtn.addEventListener('click', closeAIPanel);
 
         minimizeBtn.addEventListener('click', function () { _hapticFeedback([8]); minimizeAIPanel(); });
-        // Right-click: fully close panel (mirrors kbd-hint / kbd-row contract).
-        // Shift+Right-click: pass through to the browser's native context menu
-        // (unlocks browser/OS quick actions without triggering a panel close).
-        minimizeBtn.setAttribute('aria-label', 'Minimize panel \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-        minimizeBtn.title = 'Left-click: minimize  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
-        minimizeBtn.addEventListener('contextmenu', function (e) {
-            if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-            e.preventDefault();
-            closeAIPanel();
-        });
+        minimizeBtn.title = 'Minimize panel';
+        if (kbdLabel) minimizeBtn.setAttribute('aria-keyshortcuts', kbdLabel);
 
         /**
          * Registry of maximize/collapse button pairs beyond the main header's
@@ -45235,15 +45167,7 @@
                 _hapticFeedback([8]);
                 minimizeAIPanel();
             });
-            minimizeBtn2.setAttribute('aria-label',
-                'Minimize panel \u00b7 Right-click: close \u00b7 Shift+Right-click: browser menu');
-            minimizeBtn2.title =
-                'Left-click: minimize  \u00b7  Right-click: close  \u00b7  Shift+Right-click: browser menu';
-            minimizeBtn2.addEventListener('contextmenu', function (e) {
-                if (e.shiftKey) { return; }   // Shift held — let browser menu appear.
-                e.preventDefault();
-                closeAIPanel();
-            });
+            minimizeBtn2.title = 'Minimize panel';
             wrap.appendChild(minimizeBtn2);
 
             var maximizeBtn2 = _createIconBtn(
@@ -48935,8 +48859,7 @@
             });
             // Touch devices have no hover gesture to reveal the collapsed
             // "Copy" label (see CSS), so a long-press surfaces it via the
-            // same toast/notification channel used elsewhere — mirrors the
-            // kbd-hint's tap-vs-long-press convention. onShortTap is null
+            // same toast/notification channel used elsewhere. onShortTap is null
             // because the `click` listener above already owns the short-tap
             // action (perform the copy); this only adds an informational
             // long-press, it never performs the copy itself.

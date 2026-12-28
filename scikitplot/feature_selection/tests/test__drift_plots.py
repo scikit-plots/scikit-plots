@@ -162,12 +162,26 @@ def test_a_column_that_lost_its_values_stands_on_top(reference, feature, left):
     if feature == "calm":
         later[feature] = later[feature].astype(float)
     report = reference.drift(later)
-    assert report.set_index("feature")["status"][feature] == "insufficient"
+    assert report.set_index("feature")["status"][feature] == "drift"
     ax = plot_drift(reference, report, max_features=1)
     assert _names(ax.yaxis) == [feature]
     assert _written(ax)[-1] == "values are missing"
     ax = plot_feature_drift(reference, later, feature)
     assert ax.get_title(loc="left") == f"{feature}: values are missing"
+
+
+@pytest.mark.parametrize("rows", [1200, 37])  # 37 * (1 - 7 / 37) is below 30
+def test_a_column_with_enough_values_left_keeps_its_bar(reference, rows):
+    later = _table(rows, seed=1)
+    later["calm"] = later["calm"].where(later.index < 30)
+    report = reference.drift(later)
+    psi = report.set_index("feature")["psi"]["calm"]
+    ax = plot_drift(reference, report, max_features=1)
+    assert _names(ax.yaxis) == ["calm"]
+    assert ax.patches[0].get_width() == psi > 1
+    assert _written(ax)[-1] == f"{psi:.2f}"
+    ax = plot_feature_drift(reference, later, "calm")
+    assert ax.get_title(loc="left") == f"calm: PSI {psi:.2f}, drift"
 
 
 @pytest.mark.parametrize("rows", [40, 25])
@@ -182,6 +196,19 @@ def test_few_values_as_in_the_training_are_no_loss(rows):
     assert _written(ax)[-1] == "too few values"
 
 
+def test_values_that_came_are_not_called_missing():
+    """``rare`` was 99% empty in the training, and has 29 values in 45 rows now."""
+    train = pd.DataFrame({"calm": np.arange(5000.0), "rare": np.arange(5000.0)})
+    train.loc[50:, "rare"] = np.nan
+    own = ReferenceProfile.fit(train)
+    later = train.head(45)
+    later = later.assign(rare=later["rare"].where(later.index < 29))
+    ax = plot_drift(own, own.drift(later))
+    assert _written(ax)[-1] == "too few values"
+    ax = plot_feature_drift(own, later, "rare")
+    assert ax.get_title(loc="left") == "rare: too few values"
+
+
 def test_a_missing_value_in_a_few_rows_is_no_loss(reference):
     later = _table(25)
     later["calm"] = later["calm"].where(later.index >= 5)  # 5 of 25 are missing
@@ -192,7 +219,8 @@ def test_a_missing_value_in_a_few_rows_is_no_loss(reference):
 def test_a_stored_report_without_the_missing_shares_is_drawn(reference):
     report = reference.drift(_moved().assign(calm=np.nan))
     ax = plot_drift(reference, report[["feature", "psi", "status"]])
-    assert _written(ax)[-1] == "too few values"
+    psi = report["psi"].astype(float).max()
+    assert _names(ax.yaxis)[0] == "calm" and _written(ax)[2] == f"{psi:.2f}"
     ax = plot_drift(reference, pd.read_csv(io.StringIO(report.to_csv())))
     assert _written(ax)[2] == "values are missing"
 
