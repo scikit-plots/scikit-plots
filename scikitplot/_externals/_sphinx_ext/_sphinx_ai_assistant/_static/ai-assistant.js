@@ -539,7 +539,7 @@
             return 'No answer from the server on this computer. It may not be running, or it does not allow this site: “Use a model on this computer” in the model settings shows how to allow it. Safari does not let web pages reach it at all; Chrome, Edge and Firefox do.';
         }
         if (d.code === 'AI_LOCAL_DISK') {
-            return 'No answer from the server on this computer. It may not be running, or it does not answer a page that was opened from the disk. Open the page from a web server, for example with python -m http.server, and try again.';
+            return 'No answer from the server on this computer. It may not be running, or it does not answer a page that was opened from the disk or stands in a closed frame. Open the page by itself from a web server, for example with python -m http.server --bind 127.0.0.1 in its folder, and try again.';
         }
         if (d.code === 'AI_LOCAL_DENIED') {
             return 'Your browser does not let this site reach programs on this computer. Allow it in the site settings, next to the address of this page, and try again.';
@@ -28093,7 +28093,8 @@
      *
      * @param {Object} one  Of ``_LOCAL_SERVERS``.
      * @param {string} origin  What the browser tells the server, ``window.origin``.
-     *     A page from the disk sends 'null', and ``location.origin`` hides that. No
+     *     A page from the disk, or in a frame with ``sandbox`` and no
+     *     ``allow-same-origin``, sends 'null', and ``location.origin`` hides that. No
      *     command helps there: a server that allows 'null' allows every such page.
      * @returns {{allow: string, command: string, steps: Array<string>, length: string}}
      */
@@ -28101,7 +28102,7 @@
         var disk = origin === 'null' && /\{site\}/.test(one.command), open = !!one.open && one.open.test(origin);
         function here(text) { return text.split('{site}').join(origin); }
         return {
-            allow: disk ? 'This page was opened from the disk, so it has no address that ' + one.name + ' could allow. Open it from a web server, for example with `python -m http.server --bind 127.0.0.1` in its folder, at http://127.0.0.1:8000.'
+            allow: disk ? 'This page was opened from the disk or stands in a closed frame, so it has no address that ' + one.name + ' could allow. Open it by itself from a web server, for example with `python -m http.server --bind 127.0.0.1` in its folder, at http://127.0.0.1:8000.'
                 : open ? one.name + ' allows pages of this computer. There is nothing to set.' : one.allow,
             command: disk || open ? '' : here(one.command || ''),
             steps: disk || open ? [] : (one.steps || []).map(here),
@@ -47295,7 +47296,7 @@
                 + '<br><br>'
                 + 'Recommended options:'
                 + '<ul>'
-                + '<li><code>python -m http.server 8000</code></li>'
+                + '<li><code>python -m http.server --bind 127.0.0.1</code></li>'
                 + '<li>VS Code Live Server (<code>ritwickdey.LiveServer</code>)</li>'
                 + '<li>VS Code Simple Browser + local web server</li>'
                 + '<li>Any HTTPS-hosted deployment</li>'

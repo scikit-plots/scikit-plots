@@ -82,8 +82,13 @@ for (const origin of ['http://localhost.example', 'http://127.0.0.1.example:80',
 for (const id of ['ollama', 'llamacpp']) {
   help = setup(id, 'null');
   t(id + ': no command for a page from the disk', help.command + help.steps.length, '0');
-  t(id + ': a web server instead', help.allow.includes('python -m http.server'), true);
+  t(id + ': a web server instead, for this computer only', help.allow.includes('`python -m http.server --bind 127.0.0.1`'), true);
+  t(id + ': a closed frame hides the address too', help.allow.includes('closed frame'), true);
 }
+// Without --bind it listens on every address, and the whole network can read the folder.
+t('no command opens the folder to the network', (js.match(/python -m http\.server(?! --bind 127\.0\.0\.1)/g) || []).length, 0);
+const disk = cut("d.code === 'AI_LOCAL_DISK'", ';');
+t('the message after the press says what the form says', ['closed frame', 'python -m http.server --bind 127.0.0.1'].every((part) => disk.includes(part)), true);
 t('LM Studio needs no address', setup('lmstudio', 'null').command, 'lms server start --cors');
 t('llama.cpp gets the address', setup('llamacpp', 'https://docs.example').command.endsWith('--cors-origins https://docs.example'), true);
 for (const one of c._LOCAL_SERVERS) for (const origin of ['null', 'https://docs.example', 'http://localhost:8000']) {

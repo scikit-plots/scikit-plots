@@ -213,7 +213,8 @@ that server itself; the question does not pass the proxy of the site and costs n
 
 - Allowing a site is not a password: every page of it can then use your models. Pages of `localhost`,
   `127.0.0.1` and `0.0.0.0` are allowed by Ollama itself.
-- **A page that was opened from the disk** has no address that Ollama or llama.cpp could allow: the
+- **A page that was opened from the disk**, or that stands in a frame with `sandbox` and without
+  `allow-same-origin`, has no address that Ollama or llama.cpp could allow: the
   browser sends `null`, and Ollama does not even start with `OLLAMA_ORIGINS=file://`. Open the page
   from a web server, for example with `python -m http.server --bind 127.0.0.1` in its folder. Do not
   allow `null` or `*`: then every site can use the models.
