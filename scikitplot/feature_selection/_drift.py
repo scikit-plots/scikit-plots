@@ -405,6 +405,15 @@ def _psi(reference: np.ndarray, current: np.ndarray, epsilon: float) -> float:
     return float(np.sum(_psi_terms(reference, current, epsilon)))
 
 
+def _missing_psi(reference: float, current: float, epsilon: float) -> float:
+    """PSI of two buckets, missing and not missing, from the two missing shares."""
+    return _psi(
+        np.array([1.0 - reference, reference]),
+        np.array([1.0 - current, current]),
+        epsilon,
+    )
+
+
 def _psi_status(psi: float, policy: DriftPolicy) -> str:
     if psi >= policy.psi_alert:
         return "drift"
@@ -603,6 +612,27 @@ class ReferenceProfile:
             ``missing_delta``, ``unseen_ratio`` and ``status`` (``stable``,
             ``warn``, ``drift``, ``insufficient``, ``missing_column``,
             ``type_changed``, ``not_applicable``).
+
+        See Also
+        --------
+        ReferenceProfile.drift_over_time : The same for each time window.
+        plot_drift : Draw this table.
+
+        Notes
+        -----
+        **User note.** Fewer than ``drift.min_count`` values can have two reasons.
+        Few were to be expected: the status is ``insufficient``. Or the values are
+        lost: the status is ``drift``, also when no value at all is left. A large
+        ``missing_delta`` shows a loss. A column that was empty in the training has
+        no buckets, so it stays ``not_applicable`` when it is full later.
+
+        **Developer note.** Values are lost when the rows of ``X`` would hold at
+        least ``min_count`` values with the missing share of the training, and the
+        PSI of two buckets, missing and not missing, reaches ``psi_alert``. Rows
+        alone are not enough as a rule: a column that was 95% empty in the training
+        is empty in 21% of the tables with 30 rows. The larger one of this PSI and
+        the PSI of all buckets is reported, because ``epsilon`` can hide a loss in
+        many small buckets, and number and status have to agree.
         """
         X = check_frame(X)
         p = self.policy
@@ -649,12 +679,16 @@ class ReferenceProfile:
             )
             if n:
                 row["missing_delta"] = row["missing_current"] - row["missing_reference"]
-            non_missing = n - int(counts[-1])
-            if non_missing < p.min_count:
-                row["status"] = "insufficient"
-                rows.append(row)
-                continue
             psi = _psi(reference, current, p.epsilon)
+            if n - int(counts[-1]) < p.min_count:
+                # few came, or many were lost: the training tells how many to expect
+                expected = n * (1.0 - reference[-1])
+                lost = _missing_psi(reference[-1], current[-1], p.epsilon)
+                if expected < p.min_count or lost < p.psi_alert:
+                    row["status"] = "insufficient"
+                    rows.append(row)
+                    continue
+                psi = max(psi, lost)
             row.update(
                 psi=psi,
                 js_distance=_js_distance(reference, current),
@@ -707,7 +741,8 @@ class ReferenceProfile:
         **User note.** Choose windows with some hundred rows. With few rows the PSI
         is large by chance alone: about ``(buckets - 1) / rows``, so 10 buckets and
         50 rows give 0.18 without any drift. ``drift.min_count`` of the policy is
-        the fewest values that are judged.
+        the fewest values that are judged; with fewer, only a loss of values is
+        found (see :meth:`drift`).
 
         **Developer note.** Dates become periods, whose arithmetic finds the empty
         windows. Dates with a time zone are cut by the calendar of that zone.

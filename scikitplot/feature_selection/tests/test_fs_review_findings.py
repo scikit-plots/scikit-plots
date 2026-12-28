@@ -395,6 +395,6 @@ def test_all_missing_and_object_numbers_are_not_type_changes():
     ref = ReferenceProfile.fit(train)
     empty = train.assign(f=pd.Series([None] * 300, dtype=object))
     row = ref.drift(empty).set_index("feature").loc["f"]
-    assert row["status"] == "insufficient" and row["missing_current"] == 1.0
+    assert row["status"] == "drift" and row["missing_current"] == 1.0
     objects = train.assign(i=pd.Series([int(v) for v in train["i"]], dtype=object))
     assert ref.drift(objects).set_index("feature").loc["i", "status"] == "stable"

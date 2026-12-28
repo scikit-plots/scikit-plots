@@ -27,3 +27,8 @@
 - **`to_numpy(dtype="float64")` parses numeric strings.** A drift reference
   records the training dtype family and reports another family as
   `type_changed` instead of comparing parsed values (finding 7).
+- **Before pandas 2.0, `to_numpy(dtype="float64", na_value=np.nan)` refuses
+  `pandas.NA` in an object column** (`TypeError`). Drop the missing values first, as
+  `numeric_values` does. Newer versions do not show it. Check:
+  `test_a_column_that_lost_its_values_is_drift[number-0-NA]` in the lane "Python 3.8,
+  NumPy 1.20.0".

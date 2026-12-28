@@ -51,9 +51,14 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
 8. Values that a format cannot hold are refused at write time (Rule 107).
 9. A chart shows what the report says: statuses come from the report, thresholds
    from the policy of its reference, and a report that does not fit is refused.
-   Only the reason of `insufficient` is worked out from the missing shares in the
-   report (`_lost_values`): few rows, or a column that has lost its values.
+   Only the reason of `drift` is worked out from the report (`_lost_values`): with
+   fewer than `min_count` values left, the values are missing.
    Matplotlib is imported inside the functions only.
+10. Few values have two reasons, and `drift` tells them apart by the training: the
+    rows would hold at least `min_count` values with its missing share, and the PSI
+    of missing against not missing reaches the alert (lost, `drift`), or not
+    (`insufficient`). The number of rows alone is no rule: a column that is 95%
+    empty is empty in 21% of the tables with 30 rows.
 
 ## Verification
 
