@@ -555,10 +555,11 @@ def derive_graph(
     # The outline: source <- heading -> sub-heading -> document, from the
     # sections of the documents (decision D12). Derived like every G0 edge,
     # never stored.
-    for section in derive_sections(docs):
+    known = [doc for doc in docs if getattr(doc, "doc_id", None)]
+    for section in derive_sections(known):
         if not section.path:
             continue
-        own = [docs[i].doc_id for i in section.positions if docs[i].doc_id]
+        own = [known[i].doc_id for i in section.positions]
         heading_id, parent_id = section.doc_id, section.parent_doc_id
         nodes[heading_id] = GraphNode(
             node_id=heading_id, kind=NodeKind.HEADING, label=section.title

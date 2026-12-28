@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -320,6 +321,16 @@ class TestOutline:
             [e.target for e in graph.neighbors(n) if e.relation is RelationType.CONTAINS]
             for n in notes
         ] == [[docs[0].doc_id], [docs[2].doc_id]]
+
+    def test_a_piece_without_an_id_adds_nothing(self) -> None:
+        """As in the rest of the graph; its heading stopped the whole call."""
+        docs = [_headed(0, ["Guide"]), _headed(1, ["Guide", "Use"])]
+        bare = SimpleNamespace(
+            input_path="guide.md", chunk_index=2, metadata={"heading_path": ["Guide", "Bare"]}
+        )
+        graph = derive_graph([*docs, bare, dataclasses.replace(docs[1], doc_id=None)])
+        assert _edges(graph) == _edges(derive_graph(docs))
+        assert set(graph._nodes) == set(derive_graph(docs)._nodes)
 
     def test_a_title_holding_separators_does_not_merge_paths(self) -> None:
         docs = [_headed(0, ["a, b"]), _headed(1, ['a", "b']), _headed(2, ["a", "b"])]
