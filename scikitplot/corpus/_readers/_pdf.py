@@ -1556,8 +1556,10 @@ class PDFReader(DocumentReader):
     Tables as chunks of their own, with the header on each:
 
     >>> reader = PDFReader(input_path=Path("report.pdf"), tables="auto")
-    >>> tables = [d for d in reader.get_documents() if "header" in d.metadata]
-    >>> rows = [line.split("\t") for line in tables[0].text.split("\n")]
+    >>> documents = list(reader.get_documents())  # doctest: +SKIP
+    >>> tables = [d for d in documents if "header" in d.metadata]  # doctest: +SKIP
+    >>> [line.split("\t") for line in tables[0].text.split("\n")]  # doctest: +SKIP
+    [['Region', 'Units'], ['North', '120']]
 
     Research PDF with provenance:
 
