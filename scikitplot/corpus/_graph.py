@@ -54,7 +54,6 @@ scikitplot.corpus._hierarchy : validation and traversal of the same relation.
 from __future__ import annotations
 
 import dataclasses
-import json
 import time
 from collections import defaultdict
 from enum import unique
@@ -62,6 +61,7 @@ from typing import Any, Iterable
 
 from ._diagnostics import ErrorCategory, ErrorRecord
 from ._schema import _StrEnumBase
+from ._sections import _order_key, _source_node_id, derive_sections
 
 __all__: list[str] = [
     "EdgeTrust",
@@ -95,8 +95,8 @@ class NodeKind(_StrEnumBase):
     HEADING = "heading"
     """A heading of a source's outline, from ``metadata["heading_path"]``.
 
-    One node per source and heading path, so two sections of one source with
-    the same titles all the way down share a node.
+    One node per section of :func:`~scikitplot.corpus.derive_sections`, so two
+    sections of one source with the same title are two nodes.
     """
 
     SOURCE = "source"
@@ -301,51 +301,6 @@ G0_PRODUCER = "corpus.g0/1"
 _OUTLINE = "metadata.heading_path"
 
 
-def _source_node_id(doc: Any) -> str:
-    """Return the node id for a document's physical origin."""
-    source_type = getattr(getattr(doc, "source_type", None), "value", "unknown")
-    return f"source:{source_type}:{getattr(doc, 'input_path', '')}"
-
-
-def _heading_path(doc: Any) -> tuple[str, ...]:
-    """Return a document's heading path, or ``()`` when it has none.
-
-    Parameters
-    ----------
-    doc : object
-        A document; ``metadata["heading_path"]`` is read when ``metadata`` is
-        a mapping.
-
-    Returns
-    -------
-    tuple of str
-        The titles from the outermost heading inwards, as ``StructureChunker``
-        records them. Anything but a list or tuple of non-empty strings is
-        not a heading path and gives ``()``.
-    """
-    metadata = getattr(doc, "metadata", None)
-    path = metadata.get("heading_path") if isinstance(metadata, dict) else None
-    if not isinstance(path, (list, tuple)) or not path:
-        return ()
-    if not all(isinstance(title, str) and title for title in path):
-        return ()
-    return tuple(path)
-
-
-def _heading_node_id(source_id: str, path: tuple[str, ...]) -> str:
-    """Return the node id of heading ``path`` in ``source_id`` (JSON: no clash)."""
-    return f"heading:{source_id}:{json.dumps(list(path), ensure_ascii=True)}"
-
-
-def _order_key(doc: Any) -> tuple[int, int, int]:
-    """Return a sequential ordering key from the index fields."""
-    return (
-        getattr(doc, "chunk_index", 0) or 0,
-        getattr(doc, "paragraph_index", 0) or 0,
-        getattr(doc, "frame_index", 0) or 0,
-    )
-
-
 class DerivedGraph:
     """An in-memory, read-only G0 view over a document collection.
 
@@ -543,7 +498,8 @@ def derive_graph(
 
     the outline
         from ``metadata["heading_path"]``, which ``StructureChunker`` records
-        on every chunk: one ``heading`` node per source and heading path,
+        on every chunk: one ``heading`` node per section
+        (:func:`~scikitplot.corpus.derive_sections`),
         ``contains`` / ``parent_of`` between a heading and its sub-headings
         and between the innermost heading and the document, and
         ``same_source`` from each top heading to its source. A document
@@ -597,29 +553,24 @@ def derive_graph(
             _edge(doc_id, parent_id, RelationType.PARENT_OF, "parent_doc_id")
 
     # The outline: source <- heading -> sub-heading -> document, from the
-    # heading path each structure chunk records (decision D12). Derived like
-    # every G0 edge, never stored.
-    for doc in docs:
-        doc_id = getattr(doc, "doc_id", None)
-        path = _heading_path(doc)
-        if not doc_id or not path:
+    # sections of the documents (decision D12). Derived like every G0 edge,
+    # never stored.
+    for section in derive_sections(docs):
+        if not section.path:
             continue
-        source_id = _source_node_id(doc)
-        parent_node: str | None = None
-        for depth in range(1, len(path) + 1):
-            heading_id = _heading_node_id(source_id, path[:depth])
-            if heading_id not in nodes:
-                nodes[heading_id] = GraphNode(
-                    node_id=heading_id, kind=NodeKind.HEADING, label=path[depth - 1]
-                )
-                if parent_node is None:
-                    _edge(heading_id, source_id, RelationType.SAME_SOURCE, _OUTLINE)
-                else:
-                    _edge(parent_node, heading_id, RelationType.CONTAINS, _OUTLINE)
-                    _edge(heading_id, parent_node, RelationType.PARENT_OF, _OUTLINE)
-            parent_node = heading_id
-        _edge(parent_node, doc_id, RelationType.CONTAINS, _OUTLINE)
-        _edge(doc_id, parent_node, RelationType.PARENT_OF, _OUTLINE)
+        own = [docs[i].doc_id for i in section.positions if docs[i].doc_id]
+        heading_id, parent_id = section.doc_id, section.parent_doc_id
+        nodes[heading_id] = GraphNode(
+            node_id=heading_id, kind=NodeKind.HEADING, label=section.title
+        )
+        if len(section.path) == 1:
+            _edge(heading_id, parent_id, RelationType.SAME_SOURCE, _OUTLINE)
+        else:
+            _edge(parent_id, heading_id, RelationType.CONTAINS, _OUTLINE)
+            _edge(heading_id, parent_id, RelationType.PARENT_OF, _OUTLINE)
+        for doc_id in own:
+            _edge(heading_id, doc_id, RelationType.CONTAINS, _OUTLINE)
+            _edge(doc_id, heading_id, RelationType.PARENT_OF, _OUTLINE)
 
     for group in by_parent.values():
         ordered = sorted(group, key=_order_key)

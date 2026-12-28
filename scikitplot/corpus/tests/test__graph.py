@@ -307,6 +307,20 @@ class TestOutline:
         assert [n.label for n in headings] == ["Intro", "Intro"]
         assert len({n.node_id for n in headings}) == len(headings)
 
+    def test_the_same_title_twice_in_one_source_is_two_headings(self) -> None:
+        """They shared one node, so a walk mixed their documents."""
+        docs = [_headed(i, ["Guide", t]) for i, t in enumerate(["Notes", "Use", "Notes"])]
+        graph = derive_graph(docs)
+        notes = [
+            n.node_id
+            for n in graph._nodes.values()
+            if n.kind is NodeKind.HEADING and n.label == "Notes"
+        ]
+        assert [
+            [e.target for e in graph.neighbors(n) if e.relation is RelationType.CONTAINS]
+            for n in notes
+        ] == [[docs[0].doc_id], [docs[2].doc_id]]
+
     def test_a_title_holding_separators_does_not_merge_paths(self) -> None:
         docs = [_headed(0, ["a, b"]), _headed(1, ['a", "b']), _headed(2, ["a", "b"])]
         graph = derive_graph(docs)

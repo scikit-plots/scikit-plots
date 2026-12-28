@@ -1,5 +1,11 @@
 # Corpus maintenance history
 
+## 2026-12-28 - an answer by the chapters of a document, PR 1553
+
+- `derive_sections` (`_sections.py`) is the one rule for where a section begins and ends; `derive_graph` takes its `heading` nodes from it, so two sections with one title are two nodes. `StructureChunker` records `heading_starts` for this.
+- `SectionRetriever` walks down the sections by rule. A section counts as one text; its best piece as the measure found fewer of 20 trial questions. The outline holds only the rows that the security filter admits.
+- Measured with `tools/section_walk_benchmark.py` on 30 other questions, the same amount of text: about as good as the search by words for 1,000 characters, less good for 2,000 and 4,000. So it is an extra and never a default.
+
 ## 2026-12-27 - e-mail messages and mailboxes, PR 1527
 
 - `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.

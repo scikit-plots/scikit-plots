@@ -1,5 +1,5 @@
 ---
-title: "corpus: no retrieval by document structure (vectorless navigation)"
+title: "corpus: only Markdown, reST and Office files know the chapters of their text"
 status: open
 kind: "other"
 area: "scikitplot/corpus"
@@ -10,32 +10,34 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# corpus: no retrieval by document structure (vectorless navigation)
+# corpus: only Markdown, reST and Office files know the chapters of their text
 
 ## Summary
 
-Long structured documents (reports, standards, books) are retrieved chunk by chunk. A structure-first method navigates the table of contents (a tree of sections) with a model choosing branches, without embeddings.
+Since pull request 1553, `SectionRetriever` walks through the sections of documents whose pieces have a `heading_path`, by rule, and each hit names its way. Open are: `HTMLReader` gives a heading as a piece of its own and the text below it does not know it; the PDF and ALTO readers give no headings; no model that chooses the sections is included, only the place for one (`choose`).
 
 ## Why it matters
 
-Answers that depend on a section's context, or on documents whose terms embeddings miss, fail with chunk retrieval; structure navigation also explains why a passage was chosen.
+Web pages, PDF reports and scanned books can be long, and for them the walk has no way and falls back to the search by words. By rule, the walk finds the right section about as often as the search by words when the answer is short and less often when it is longer (30 questions, the same amount of text, the table is in the user guide), so a model has to show that it is worth its cost.
 
 ## Current evidence
 
-- `grep -rEil 'toc_tree|section_tree|tree_index' scikitplot --include=*.py` (tests and vendored code excluded) finds nothing.
+- `grep -rEil 'heading_path' scikitplot/corpus/_readers/_html.py --include=*.py` (tests and vendored code excluded) finds nothing.
+- `grep -rEil 'heading_path' scikitplot/corpus/_readers/_pdf.py --include=*.py` (tests and vendored code excluded) finds nothing.
 
 ## Root cause / current understanding
 
-Not implemented: the capability was outside the submodule's scope so far.
+The readers yield one piece for each element or page and keep no open headings. For `choose`, no model was tried.
 
 ## Expected behavior
 
-A section tree built from headings (ALTO, PDF outlines, HTML headings, Markdown), a navigation policy (rule-based or model-driven with a budget), and the path through the tree as the citation.
+HTML, PDF outlines and ALTO record `heading_path`, `heading_starts` and `section_level` as `StructureChunker` does, so the walk works without a change. A chooser that asks a model, with a limit for its calls, is measured with `section_walk_benchmark.py` against the rule and against the search by words.
 
 ## Affected paths and ownership
 
-- `scikitplot/corpus/_chunkers/`
-- `scikitplot/corpus/` (retrieval)
+- `scikitplot/corpus/_readers/_html.py`
+- `scikitplot/corpus/_readers/_pdf.py`
+- `scikitplot/corpus/_readers/_alto.py`
 
 ## Constraints and non-goals
 
@@ -43,17 +45,18 @@ Optional extra, imported lazily; no new base dependency; the same size, time and
 
 ## Edge cases to cover
 
-- Documents without headings (fallback to chunks)
-- Very deep trees (budget)
-- Cycles in cross-references
+- A page whose headings stand in menus and footers
+- A PDF whose outline points to pages, not to places in the text
+- `OfficeReader` records no `heading_starts`, so two neighbouring sections with the same title are one
 
 ## Proposed direction
 
-Build the tree from existing section metadata; navigation as an alternative retriever behind the same interface.
+HTML first: keep the open headings while the page is read, as `OfficeReader._sections` does. Each format is a pull request of its own.
 
 ## Verification / acceptance criteria
 
-- On structured documents, answers cite a section path; budget limits are honoured
+- The text below an `h2` of a web page has the titles of its `h1` and `h2` as `heading_path`
+- A chooser with a model finds more of the 30 questions than the rule with the same amount of text, or it is not added
 
 ## Documentation impact
 

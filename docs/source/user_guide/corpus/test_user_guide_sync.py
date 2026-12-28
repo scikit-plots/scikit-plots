@@ -349,6 +349,26 @@ def test_execution_plan_section_holds() -> None:
     assert corpus.RetrievalExecutionPlan().on_error == "degrade"
 
 
+def test_sections_section_holds() -> None:
+    text = _text("retrieval_and_similarity.rst")
+    assert "Finding an answer by its chapter" in text
+    page = "# Guide\n\nHi.\n\n## Install\n\nUse pip.\n\n### Windows\n\nUse the launcher.\n"
+    chunks = corpus.StructureChunker().chunk(page).chunks
+    index = corpus.RetrievalIndex(corpus.RetrievalConfig(match_mode="keyword"))
+    index.build(
+        [
+            corpus.CorpusDocument.create("g.md", i, c.text, metadata=dict(c.metadata))
+            for i, c in enumerate(chunks)
+        ]
+    )
+    retriever = corpus.SectionRetriever(index)
+    hit = retriever.retrieve("use the launcher on windows").hits[0]
+    assert hit.way == "Guide > Install > Windows"
+    assert hit.doc.text.endswith("Use the launcher.")
+    assert (retriever._max_sections, retriever._max_chars) == (5, 8000)
+    assert "``max_sections`` (5), ``max_chars`` (8000)" in text
+
+
 def test_corrective_retrieval_section_holds() -> None:
     """The corrective-retrieval section names real objects, grades and verdicts."""
     text = _text("retrieval_and_similarity.rst")
