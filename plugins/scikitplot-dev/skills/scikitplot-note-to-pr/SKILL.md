@@ -19,12 +19,12 @@ P=plugins/scikitplot-dev/skills/scikitplot-note-to-pr/scripts/pr_prompt.py
 python -B $P --github                 # the next free note of everything, and its prompt
 python -B $P --github scikitplot --slot 3   # the third free one of the package, when several chats begin at once
 python -B $P --github corpus          # the next free one of this part
-python -B $P --github rtf-reader      # exactly this note (its name, or its path)
+python -B $P --github NOTE            # exactly this note (its name, or its path)
 python -B $P --review corpus          # no note: look for new faults in this part
-python -B $P --github --anyway rtf-reader   # also when it is not free: go on with its draft, or the decision is made
+python -B $P --github --anyway NOTE         # also when it is not free: go on with its draft, or the decision is made
 python -B $P --github --decisions     # which notes wait for the maintainer, and for what
 python -B $P --questions FILE...      # the questions that fit code just written
-python -B $P rtf-reader --with-code   # everything in one text, for a chat that can only read
+python -B $P NOTE --with-code         # everything in one text, for a chat that can only read
 python -B $P --all DIR --zip FILE     # every prompt as a file, and one table
 python -B $P --check                  # are template, questions and settings in order?
 ```
@@ -39,7 +39,7 @@ It needs Python 3.8 or newer and nothing else. Exit codes: 0 done, 1 nothing is 
 | "Choose one." | part 2, with `--github` |
 | "Choose one, number 3." | the same with `--slot 3`: several chats that begin at once do not take the same |
 | "Choose one of corpus." | part 2, with `--github corpus`: only notes of this part |
-| "Do rtf-reader." | part 2, with `--github rtf-reader`: exactly this note. Not free? Say why, with the number, and ask. The person wants it all the same, or has just decided what it waited for: add `--anyway` |
+| "Do NOTE." (the name of a note) | part 2, with `--github NOTE`: exactly this note. Not free? Say why, with the number, and ask. The person wants it all the same, or has just decided what it waited for: add `--anyway` |
 | "Look for new faults in corpus." | `--review corpus`: find, prove, show a list. One becomes the pull request, the others become notes |
 | "What waits for me?" | `--decisions --github`: show each question with its number, and your advice. A pull request holds the note? Look there first: the answer can be waiting for its merge |
 | "Yes." / "No, ..." | build it / change the picture and show it again |

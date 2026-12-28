@@ -1,0 +1,6 @@
+- ``OfficeReader`` reads Rich Text Format files (``.rtf``), also under the name
+  ``.doc`` and inside archives, with the standard library alone. Paragraphs,
+  tables, footnotes and headings come as from a Word file, and the numbers of
+  lists are read. The code page of each font is used, and a letter in the fonts
+  Symbol or Wingdings gives the sign that a person sees: 10 μg does not become
+  10 mg. A file that is cut off is refused.

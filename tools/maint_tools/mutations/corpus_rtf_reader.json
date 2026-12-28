@@ -1,0 +1,800 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__rtf.py",
+  "_readers/tests/test__symbol_fonts.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "a space after a word is text",
+   "file": "_readers/_rtf.py",
+   "old": "(-?\\d{1,10})? ?|'",
+   "new": "(-?\\d{1,10})?|'"
+  },
+  {
+   "label": "a word has no negative number",
+   "file": "_readers/_rtf.py",
+   "old": "([A-Za-z]{1,250})(-?\\d{1,10})?",
+   "new": "([A-Za-z]{1,250})(\\d{1,10})?"
+  },
+  {
+   "label": "line breaks are text",
+   "file": "_readers/_rtf.py",
+   "old": "            if what is None:  # line breaks between the words\n                continue\n",
+   "new": "            if what is None:\n                self._add(found.group(), state)\n                continue\n"
+  },
+  {
+   "label": "a tab as a byte is dropped",
+   "file": "_readers/_rtf.py",
+   "old": "rb\"|([^\\\\{}\\x00-\\x08\\x0a-\\x1f]+)\"",
+   "new": "rb\"|([^\\\\{}\\x00-\\x1f]+)\""
+  },
+  {
+   "label": "an escaped brace ends a group that is passed over",
+   "file": "_readers/_rtf.py",
+   "old": "rb\"[{}]|\\\\[{}\\\\]|\\\\bin(\\d{1,10}) ?\"",
+   "new": "rb\"[{}]|\\\\bin(\\d{1,10}) ?\""
+  },
+  {
+   "label": "binary data in a group that is passed over is read",
+   "file": "_readers/_rtf.py",
+   "old": "|\\\\bin(\\d{1,10}) ?\")",
+   "new": "|\\\\bix(\\d{1,10}) ?\")"
+  },
+  {
+   "label": "a word at the end of a block is cut",
+   "file": "_readers/_rtf.py",
+   "old": "            if not self._ended and len(data) - at < _AHEAD:\n                data, at = self._more(data, at)\n            found = _TOKEN",
+   "new": "            if not self._ended and len(data) - at < 1:\n                data, at = self._more(data, at)\n            found = _TOKEN"
+  },
+  {
+   "label": "a brace at the end of a block is cut",
+   "file": "_readers/_rtf.py",
+   "old": "                found is None or len(data) - found.start() < _AHEAD\n",
+   "new": "                found is None\n"
+  },
+  {
+   "label": "a group passed over is lost at the end of a block",
+   "file": "_readers/_rtf.py",
+   "old": "start = max(at, len(data) - _AHEAD) if found is None else found.start()",
+   "new": "start = len(data) if found is None else found.start()"
+  },
+  {
+   "label": "binary data over a block is not passed",
+   "file": "_readers/_rtf.py",
+   "old": "        self._stream.seek(count - left, 1)\n",
+   "new": ""
+  },
+  {
+   "label": "nested groups are not counted",
+   "file": "_readers/_rtf.py",
+   "old": "                depth += 1\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "a file that is cut off is found at its end only",
+   "file": "_readers/_rtf.py",
+   "old": "            if not self._pass_group(data, 1)[2]:\n                raise self._cut_off()\n",
+   "new": "            self._pass_group(data, 1)\n"
+  },
+  {
+   "label": "the file is not read again after the check",
+   "file": "_readers/_rtf.py",
+   "old": "            self._stream.seek(start)\n            self._ended = False\n",
+   "new": "            self._ended = False\n"
+  },
+  {
+   "label": "nothing tells that the file goes on",
+   "file": "_readers/_rtf.py",
+   "old": "        if rest.strip(_BLANK):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "blank bytes after the document are told",
+   "file": "_readers/_rtf.py",
+   "old": "        if rest.strip(_BLANK):\n",
+   "new": "        if rest:\n"
+  },
+  {
+   "label": "only the first block after the document is looked at",
+   "file": "_readers/_rtf.py",
+   "old": "        while not rest.strip(_BLANK) and not self._ended:\n            rest, _ = self._more(b\"\", 0)\n",
+   "new": ""
+  },
+  {
+   "label": "undecodable bytes are not told",
+   "file": "_readers/_rtf.py",
+   "old": "        if self._n_unknown:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "too many open groups are read",
+   "file": "_readers/_rtf.py",
+   "old": "                    if len(states) >= _MAX_DEPTH:\n",
+   "new": "                    if False:\n"
+  },
+  {
+   "label": "the stand-in of a character is read",
+   "file": "_readers/_rtf.py",
+   "old": "                    left_out = state.stand_in\n",
+   "new": "                    left_out = 0\n"
+  },
+  {
+   "label": "a stand-in as a byte is read",
+   "file": "_readers/_rtf.py",
+   "old": "                if left_out:\n                    left_out -= 1\n                else:\n                    self._add(bytes(",
+   "new": "                if False:\n                    left_out -= 1\n                else:\n                    self._add(bytes("
+  },
+  {
+   "label": "a stand-in in text is counted wrong",
+   "file": "_readers/_rtf.py",
+   "old": "max(left_out - len(raw), 0)",
+   "new": "0"
+  },
+  {
+   "label": "a brace does not end the stand-in",
+   "file": "_readers/_rtf.py",
+   "old": "                left_out, starred = 0, False\n",
+   "new": "                starred = False\n"
+  },
+  {
+   "label": "a stand-in as a sign is read",
+   "file": "_readers/_rtf.py",
+   "old": "                elif left_out:\n                    left_out -= 1\n                elif sign in",
+   "new": "                elif False:\n                    left_out -= 1\n                elif sign in"
+  },
+  {
+   "label": "a stand-in as a word is read",
+   "file": "_readers/_rtf.py",
+   "old": "                    if word in _CHARACTERS:\n                        continue\n",
+   "new": ""
+  },
+  {
+   "label": "a word after a character is taken for its stand-in",
+   "file": "_readers/_rtf.py",
+   "old": "                    if word in _CHARACTERS:\n                        continue\n",
+   "new": "                    continue\n"
+  },
+  {
+   "label": "a word does not count as a stand-in",
+   "file": "_readers/_rtf.py",
+   "old": "                    left_out -= 1\n                    if word in _CHARACTERS:",
+   "new": "                    left_out -= word in _CHARACTERS\n                    if word in _CHARACTERS:"
+  },
+  {
+   "label": "the number of stand-ins is always one",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"uc\": lambda n: {\"stand_in\": 1 if n is None else max(n, 0)},\n",
+   "new": ""
+  },
+  {
+   "label": "a closing brace keeps the settings",
+   "file": "_readers/_rtf.py",
+   "old": "                state = before\n            if self._body",
+   "new": "                state = before._replace(font=state.font)\n            if self._body"
+  },
+  {
+   "label": "a word with a star is always read",
+   "file": "_readers/_rtf.py",
+   "old": "        if starred and (word not in _KNOWN or state.kind in (_FONTS, _STYLES)):\n",
+   "new": "        if starred and state.kind in (_FONTS, _STYLES):\n"
+  },
+  {
+   "label": "a character style with a star is left out",
+   "file": "_readers/_rtf.py",
+   "old": "_KNOWN = frozenset({*_KINDS, *_INNER, *_STORIES, b\"cs\"})",
+   "new": "_KNOWN = frozenset({*_KINDS, *_INNER, *_STORIES})"
+  },
+  {
+   "label": "a star counts for later words",
+   "file": "_readers/_rtf.py",
+   "old": "                    state = self._word(word, number, state)\n                starred = False\n",
+   "new": "                    state = self._word(word, number, state)\n"
+  },
+  {
+   "label": "\\annotation is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"annotation\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\colortbl is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"colortbl\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\footerf is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"footerf\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\header is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"header\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\info is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"info\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\mmath is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"mmath\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\nonesttables is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"nonesttables\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\pict is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"pict\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\shprslt is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"shprslt\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\tc is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"tc\",\n",
+   "new": ""
+  },
+  {
+   "label": "\\xe is read",
+   "file": "_readers/_rtf.py",
+   "old": "        b\"xe\",\n",
+   "new": ""
+  },
+  {
+   "label": "the words of a field are read",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"fldinst\": _INSTRUCTION,\n",
+   "new": ""
+  },
+  {
+   "label": "the result of a field in the words of another is read",
+   "file": "_readers/_rtf.py",
+   "old": "            around = state.around if state.kind == _FRAME else state.kind\n            return state._replace(kind=kind, around=around)",
+   "new": "            around = _TEXT\n            return state._replace(kind=kind, around=around)"
+  },
+  {
+   "label": "the first of two forms is read too",
+   "file": "_readers/_rtf.py",
+   "old": "            b\"upr\",\n",
+   "new": ""
+  },
+  {
+   "label": "the second of two forms is not read",
+   "file": "_readers/_rtf.py",
+   "old": "_INNER = frozenset({b\"fldrslt\", b\"ud\", b\"result\"})",
+   "new": "_INNER = frozenset({b\"fldrslt\", b\"result\"})"
+  },
+  {
+   "label": "what stands for an object is not read",
+   "file": "_readers/_rtf.py",
+   "old": "_INNER = frozenset({b\"fldrslt\", b\"ud\", b\"result\"})",
+   "new": "_INNER = frozenset({b\"fldrslt\", b\"ud\"})"
+  },
+  {
+   "label": "the character set of a font does not count",
+   "file": "_readers/_rtf.py",
+   "old": "            codec = _codec(entry.page) if entry.page else None\n",
+   "new": "            codec = None\n"
+  },
+  {
+   "label": "the code page of a font does not count",
+   "file": "_readers/_rtf.py",
+   "old": "            elif word == b\"cpg\":\n                entry.page = number\n",
+   "new": ""
+  },
+  {
+   "label": "the font of the document does not count",
+   "file": "_readers/_rtf.py",
+   "old": "self._fonts.get(self._default_font if number is None else number)",
+   "new": "self._fonts.get(number)"
+  },
+  {
+   "label": "the code page of the document does not count",
+   "file": "_readers/_rtf.py",
+   "old": "            self._codec = _codec(_PAGES.get(word, number)) or self._codec\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "an unknown code page is an error",
+   "file": "_readers/_rtf.py",
+   "old": "    except LookupError:\n        return None\n",
+   "new": "    except LookupError:\n        raise\n"
+  },
+  {
+   "label": "bytes are decoded one font late",
+   "file": "_readers/_rtf.py",
+   "old": "            if story.font != state.font:\n                self._decode(story)\n                story.font = state.font\n",
+   "new": "            story.font = state.font\n"
+  },
+  {
+   "label": "an escaped brace is a character of its own",
+   "file": "_readers/_rtf.py",
+   "old": "                elif sign in b\"\\\\{}\":\n                    # As bytes: one can be the second half of a character.\n                    self._add(sign, state)\n",
+   "new": "                elif sign in b\"\\\\{}\":\n                    self._add_text(sign.decode(), state)\n"
+  },
+  {
+   "label": "a font ends at the semicolon only",
+   "file": "_readers/_rtf.py",
+   "old": "                self._end_entry(kind)  # nothing need stand between two\n",
+   "new": ""
+  },
+  {
+   "label": "a font ends with each group in it",
+   "file": "_readers/_rtf.py",
+   "old": "        if state.kind in (_FONTS, _STYLES) and state.kind != before.kind:\n",
+   "new": "        if state.kind in (_FONTS, _STYLES):\n"
+  },
+  {
+   "label": "the last font needs a semicolon",
+   "file": "_readers/_rtf.py",
+   "old": "        if state.kind in (_FONTS, _STYLES) and state.kind != before.kind:\n            self._end_entry(state.kind)\n        elif",
+   "new": "        if"
+  },
+  {
+   "label": "a negative number is no character",
+   "file": "_readers/_rtf.py",
+   "old": "code = number + 0x10000 if number < 0 else number",
+   "new": "code = number"
+  },
+  {
+   "label": "two halves stay two characters",
+   "file": "_readers/_rtf.py",
+   "old": "        if self._has_halves:",
+   "new": "        if False:"
+  },
+  {
+   "label": "a number too large for a character is an error",
+   "file": "_readers/_rtf.py",
+   "old": "        if not 0 <= code <= 0x10FFFF:  # noqa: PLR2004\n            code = 0xFFFD\n",
+   "new": ""
+  },
+  {
+   "label": "a zero is a character",
+   "file": "_readers/_rtf.py",
+   "old": "text = \"\" if code < 0x20 else chr(code)",
+   "new": "text = chr(code)"
+  },
+  {
+   "label": "bytes and characters change places",
+   "file": "_readers/_rtf.py",
+   "old": "            self._decode(state.story)\n            state.story.text.write(text)\n",
+   "new": "            state.story.text.write(text)\n"
+  },
+  {
+   "label": "the letter of a symbol font is read",
+   "file": "_readers/_rtf.py",
+   "old": "            symbols = symbol_table(entry.name.decode(\"latin_1\"))\n",
+   "new": "            symbols = None\n"
+  },
+  {
+   "label": "the letter of an unknown symbol font is read",
+   "file": "_readers/_rtf.py",
+   "old": "            if symbols is None and entry.page == _SIGNS_ONLY:\n                symbols = {}\n",
+   "new": ""
+  },
+  {
+   "label": "a space in a symbol font is a sign",
+   "file": "_readers/_rtf.py",
+   "old": "    return chr(code if code <= 0x20 else PRIVATE + code)  # noqa: PLR2004\n",
+   "new": "    return chr(PRIVATE + code)\n"
+  },
+  {
+   "label": "a private character of a symbol font stays",
+   "file": "_readers/_rtf.py",
+   "old": "            text = symbols.get(code - PRIVATE, text)\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a symbol field gives nothing",
+   "file": "_readers/_rtf.py",
+   "old": "        self._add_text(text, around._replace(kind=kind))\n",
+   "new": ""
+  },
+  {
+   "label": "a symbol field gives its letter too",
+   "file": "_readers/_rtf.py",
+   "old": "        self._is_symbol = True\n",
+   "new": ""
+  },
+  {
+   "label": "after a symbol field no field is read",
+   "file": "_readers/_rtf.py",
+   "old": "                self._is_symbol = False\n",
+   "new": ""
+  },
+  {
+   "label": "the number of a symbol field is always decimal",
+   "file": "_readers/_rtf.py",
+   "old": "code = int(digits, 16 if digits[:2] in (\"0x\", \"0X\") else 10)",
+   "new": "code = int(digits) if digits.isdigit() else 0"
+  },
+  {
+   "label": "the font of a symbol field does not count",
+   "file": "_readers/_rtf.py",
+   "old": "        symbols = symbol_table((font[1] or font[2] or \"\") if font else \"\")\n",
+   "new": "        symbols = None\n"
+  },
+  {
+   "label": "a private sign in a list number stays",
+   "file": "_readers/_rtf.py",
+   "old": "self._add_text(_ANY_BULLET.sub(\"\\u2022\", number) + \" \", before)",
+   "new": "self._add_text(number + \" \", before)"
+  },
+  {
+   "label": "the tab after a list number stays",
+   "file": "_readers/_rtf.py",
+   "old": "number = self._take(story).replace(\"\\t\", \" \").strip()",
+   "new": "number = self._take(story)"
+  },
+  {
+   "label": "an empty list number gives a space",
+   "file": "_readers/_rtf.py",
+   "old": "            if number:\n                self._add_text(_ANY",
+   "new": "            if True:\n                self._add_text(_ANY"
+  },
+  {
+   "label": "the outline level does not count",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"outlinelevel\": lambda n: {\"level\": _level(n) or 0},\n",
+   "new": ""
+  },
+  {
+   "label": "body text takes the level of its style",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"outlinelevel\": lambda n: {\"level\": _level(n) or 0},\n",
+   "new": "    b\"outlinelevel\": lambda n: {\"level\": _level(n)},\n"
+  },
+  {
+   "label": "the style does not count",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"s\": lambda n: {\"style\": n or 0},\n",
+   "new": ""
+  },
+  {
+   "label": "a style does not take the level of its parent",
+   "file": "_readers/_rtf.py",
+   "old": "            entry.parent = number\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "the name of a style does not count",
+   "file": "_readers/_rtf.py",
+   "old": "            if entry.level is None and named:\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "heading 10 is heading 1",
+   "file": "_readers/_rtf.py",
+   "old": "\\s*heading ([1-9])\\s*(?:,|$)\"",
+   "new": "\\s*heading ([1-9])\""
+  },
+  {
+   "label": "other names of a style hide its level",
+   "file": "_readers/_rtf.py",
+   "old": "(?:,|$)\"",
+   "new": "$\""
+  },
+  {
+   "label": "a style that says body text takes the level of its parent",
+   "file": "_readers/_rtf.py",
+   "old": "            entry.level = _level(number) or 0\n",
+   "new": "            entry.level = _level(number)\n"
+  },
+  {
+   "label": "a letter style is a paragraph style",
+   "file": "_readers/_rtf.py",
+   "old": "        elif not entry.is_other and (",
+   "new": "        elif ("
+  },
+  {
+   "label": "a paragraph keeps the style of the one before",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"pard\": {\"in_table\": False, \"style\": 0, \"level\": None},\n",
+   "new": "    b\"pard\": {\"in_table\": False},\n"
+  },
+  {
+   "label": "a paragraph stays in the table",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"pard\": {\"in_table\": False, \"style\": 0, \"level\": None},\n",
+   "new": "    b\"pard\": {\"style\": 0, \"level\": None},\n"
+  },
+  {
+   "label": "a paragraph in a cell ends the table",
+   "file": "_readers/_rtf.py",
+   "old": "        if state.in_table or story.cells:\n            self._end_line",
+   "new": "        if False:\n            self._end_line"
+  },
+  {
+   "label": "a cell without \\intbl is split",
+   "file": "_readers/_rtf.py",
+   "old": "        if state.in_table or story.cells:\n            self._end_line",
+   "new": "        if state.in_table:\n            self._end_line"
+  },
+  {
+   "label": "the last cell without its end is lost",
+   "file": "_readers/_rtf.py",
+   "old": "        if story.lines or story.has_text():\n            self._end_cell(story)  # the last cell has no ``\\cell``\n",
+   "new": ""
+  },
+  {
+   "label": "an empty row is kept",
+   "file": "_readers/_rtf.py",
+   "old": "        if any(story.cells):\n            story.rows",
+   "new": "        if story.cells:\n            story.rows"
+  },
+  {
+   "label": "a row that is not ended is lost",
+   "file": "_readers/_rtf.py",
+   "old": "        if story.lines or story.cells:\n            self._end_row(story)\n        if story.rows",
+   "new": "        if story.rows"
+  },
+  {
+   "label": "the cells of a row have no limit",
+   "file": "_readers/_rtf.py",
+   "old": "        if len(story.cells) > _MAX_COLUMNS:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "one cell fewer is allowed",
+   "file": "_readers/_rtf.py",
+   "old": "        if len(story.cells) > _MAX_COLUMNS:\n",
+   "new": "        if len(story.cells) >= _MAX_COLUMNS:\n"
+  },
+  {
+   "label": "\\itap0 stays in the table",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"itap\": lambda n: {\"in_table\": bool(n)},\n",
+   "new": "    b\"itap\": lambda n: {\"in_table\": True},\n"
+  },
+  {
+   "label": "the cells of a table in a cell are cells",
+   "file": "_readers/_rtf.py",
+   "old": "        if word == b\"cell\":\n            self._end_cell",
+   "new": "        if word in (b\"cell\", b\"nestcell\"):\n            self._end_cell"
+  },
+  {
+   "label": "a section does not end a paragraph",
+   "file": "_readers/_rtf.py",
+   "old": "_ENDS = frozenset({b\"par\", b\"sect\", ",
+   "new": "_ENDS = frozenset({b\"par\", "
+  },
+  {
+   "label": "words end a paragraph where no text is",
+   "file": "_readers/_rtf.py",
+   "old": "        if state.kind != _TEXT:\n            return\n        if word",
+   "new": "        if word"
+  },
+  {
+   "label": "notes are read although nobody asks",
+   "file": "_readers/_rtf.py",
+   "old": "            return around != _TEXT or not is_wanted or not self._is_read(state)\n",
+   "new": "            return around != _TEXT or not self._is_read(state)\n"
+  },
+  {
+   "label": "a box in the words of a field is read",
+   "file": "_readers/_rtf.py",
+   "old": "            return around != _TEXT or not is_wanted or not self._is_read(state)\n",
+   "new": "            return not is_wanted or not self._is_read(state)\n"
+  },
+  {
+   "label": "a note in removed text is read",
+   "file": "_readers/_rtf.py",
+   "old": "            return around != _TEXT or not is_wanted or not self._is_read(state)\n",
+   "new": "            return around != _TEXT or not is_wanted\n"
+  },
+  {
+   "label": "an empty note is a note",
+   "file": "_readers/_rtf.py",
+   "old": "            if note.strip():\n",
+   "new": "            if True:\n"
+  },
+  {
+   "label": "a box in a cell is lost",
+   "file": "_readers/_rtf.py",
+   "old": "        story.lines += [_text_of(block) for block in story.boxes]\n",
+   "new": ""
+  },
+  {
+   "label": "a box is lost",
+   "file": "_readers/_rtf.py",
+   "old": "        story.blocks += story.boxes\n",
+   "new": ""
+  },
+  {
+   "label": "a box comes again after the next paragraph",
+   "file": "_readers/_rtf.py",
+   "old": "        story.blocks += story.boxes\n        story.boxes = []\n",
+   "new": "        story.blocks += story.boxes\n"
+  },
+  {
+   "label": "a box alone in the last paragraph is lost",
+   "file": "_readers/_rtf.py",
+   "old": "return bool(self.raw or self.boxes or self.text.tell())",
+   "new": "return bool(self.raw or self.text.tell())"
+  },
+  {
+   "label": "the last paragraph needs its end",
+   "file": "_readers/_rtf.py",
+   "old": "        if story.has_text():\n            self._end_paragraph(state)\n        self._end_table(story)\n",
+   "new": "        self._end_table(story)\n"
+  },
+  {
+   "label": "a table at the end of a text is lost",
+   "file": "_readers/_rtf.py",
+   "old": "            self._end_paragraph(state)\n        self._end_table(story)\n        if is_last",
+   "new": "            self._end_paragraph(state)\n        if is_last"
+  },
+  {
+   "label": "hidden text is always left out",
+   "file": "_readers/_rtf.py",
+   "old": "        return not state.removed and (self._keep_hidden or not state.hidden)\n",
+   "new": "        return not state.removed and not state.hidden\n"
+  },
+  {
+   "label": "hidden text is always read",
+   "file": "_readers/_rtf.py",
+   "old": "        return not state.removed and (self._keep_hidden or not state.hidden)\n",
+   "new": "        return not state.removed\n"
+  },
+  {
+   "label": "removed text is read",
+   "file": "_readers/_rtf.py",
+   "old": "        return not state.removed and (self._keep_hidden or not state.hidden)\n",
+   "new": "        return self._keep_hidden or not state.hidden\n"
+  },
+  {
+   "label": "moved text is read twice",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"mvf\": lambda n: {\"removed\": n != 0},\n",
+   "new": ""
+  },
+  {
+   "label": "\\v0 hides",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"v\": lambda n: {\"hidden\": n != 0},\n",
+   "new": "    b\"v\": lambda n: {\"hidden\": True},\n"
+  },
+  {
+   "label": "\\plain keeps text hidden",
+   "file": "_readers/_rtf.py",
+   "old": "    b\"plain\": {\"font\": None, \"hidden\": False, \"removed\": False},\n",
+   "new": "    b\"plain\": {\"font\": None, \"removed\": False},\n"
+  },
+  {
+   "label": "hidden bytes are not told",
+   "file": "_readers/_rtf.py",
+   "old": "            story.raw += raw\n            story.is_hidden |= state.hidden\n",
+   "new": "            story.raw += raw\n"
+  },
+  {
+   "label": "hidden characters are not told",
+   "file": "_readers/_rtf.py",
+   "old": "            state.story.text.write(text)\n            state.story.is_hidden |= state.hidden\n",
+   "new": "            state.story.text.write(text)\n"
+  },
+  {
+   "label": "one hidden word marks all later text",
+   "file": "_readers/_rtf.py",
+   "old": "        story.is_hidden = False\n",
+   "new": ""
+  },
+  {
+   "label": "a text box in hidden text is shown",
+   "file": "_readers/_rtf.py",
+   "old": "story, font=state.font, stand_in=state.stand_in, hidden=state.hidden",
+   "new": "story, font=state.font, stand_in=state.stand_in"
+  },
+  {
+   "label": "a text box has the font of the document",
+   "file": "_readers/_rtf.py",
+   "old": "story, font=state.font, stand_in=state.stand_in, hidden=state.hidden",
+   "new": "story, stand_in=state.stand_in, hidden=state.hidden"
+  },
+  {
+   "label": "a text box has one stand-in",
+   "file": "_readers/_rtf.py",
+   "old": "story, font=state.font, stand_in=state.stand_in, hidden=state.hidden",
+   "new": "story, font=state.font, hidden=state.hidden"
+  },
+  {
+   "label": "mu is micro's neighbour",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "\"‾αβχδεφγηιϕκλμνοπθρστυϖωξψζ{|}∼\"",
+   "new": "\"‾αβχδεφγηιϕκλνμοπθρστυϖωξψζ{|}∼\""
+  },
+  {
+   "label": "a tick is a cross",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "    0xFC: \"✓\",\n",
+   "new": "    0xFC: \"✗\",\n"
+  },
+  {
+   "label": "the name of a symbol font has to have capitals",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "_TABLES.get(font.strip().lower())",
+   "new": "_TABLES.get(font.strip())"
+  },
+  {
+   "label": "Webdings is a font of letters",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "    \"webdings\": {},\n",
+   "new": ""
+  },
+  {
+   "label": "the ending decides",
+   "file": "_readers/_office.py",
+   "old": "        if begin.startswith((b\"<\", _RTF_MAGIC)):\n",
+   "new": "        if begin.startswith((b\"<\", _RTF_MAGIC) if self.input_path.suffix.lower() == \".rtf\" else b\"<\"):\n"
+  },
+  {
+   "label": "bytes before the document are read",
+   "file": "_readers/_office.py",
+   "old": "else self._rich_text(len(head) - len(begin))",
+   "new": "else self._rich_text(0)"
+  },
+  {
+   "label": "the check for a cut file is left out",
+   "file": "_readers/_office.py",
+   "old": "            document.check()\n",
+   "new": ""
+  },
+  {
+   "label": "the notes are lost",
+   "file": "_readers/_office.py",
+   "old": "        for note in document.notes:\n",
+   "new": "        for note in ():\n"
+  },
+  {
+   "label": "hidden text in a note is not told",
+   "file": "_readers/_office.py",
+   "old": "            if note.hidden:\n                chunk[\"has_hidden_text\"] = True\n            yield chunk\n\n    def _opendocument",
+   "new": "            yield chunk\n\n    def _opendocument"
+  },
+  {
+   "label": "hidden=False is not passed on",
+   "file": "_readers/_office.py",
+   "old": "                keep_hidden=self.hidden,\n                keep_notes=self.notes,\n",
+   "new": "                keep_notes=self.notes,\n"
+  },
+  {
+   "label": "notes=False is not passed on",
+   "file": "_readers/_office.py",
+   "old": "                keep_hidden=self.hidden,\n                keep_notes=self.notes,\n",
+   "new": "                keep_hidden=self.hidden,\n"
+  },
+  {
+   "label": ".rtf has no reader",
+   "file": "_readers/_office.py",
+   "old": "_RICH_TEXT_EXTENSIONS = [\".rtf\"]",
+   "new": "_RICH_TEXT_EXTENSIONS = [\".rtx\"]"
+  }
+ ]
+}

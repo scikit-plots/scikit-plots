@@ -5,8 +5,8 @@ Measure how much of each file's text the corpus readers recover, against standar
 ``reader_snapshot.py`` shows whether a reader's output *changed*; this tool
 shows how *good* it is. For every file whose type has a reference extractor
 (poppler's ``pdftotext`` or pypdfium2 for PDF, python-pptx, python-docx,
-openpyxl, and the standard library for text, HTML, XML, OpenDocument, EPUB
-and ZIP members), it compares the words the reader returns with the words the
+openpyxl, LibreOffice for RTF, and the standard library for text, HTML, XML,
+OpenDocument, EPUB and ZIP members), it compares the words the reader returns with the words the
 reference returns:
 
 * ``recall``: the share of the reference's words that the reader also
@@ -94,8 +94,9 @@ TOLERANCE = 0.001
 MAX_MEMBER_BYTES = 64 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
 
-#: Seconds a ``pdftotext`` call may take.
+#: Seconds a ``pdftotext`` or a LibreOffice call may take.
 PDFTOTEXT_TIMEOUT = 300
+LIBREOFFICE_TIMEOUT = 120
 
 _WORD = re.compile(r"\w+")
 
@@ -273,6 +274,25 @@ def _pdf(path: Path) -> str:
         document.close()
 
 
+def _rtf(path: Path) -> str:
+    """RTF: the text that LibreOffice exports, which has no notes and no text boxes."""
+    tool = shutil.which("soffice") or shutil.which("libreoffice")
+    if not tool:
+        raise NoReference("needs LibreOffice")
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(  # noqa: S603 - fixed tool, file as one argument
+            [tool, f"-env:UserInstallation={Path(folder).as_uri()}/profile", "--headless"]
+            + ["--convert-to", "txt:Text (encoded):UTF8", "--outdir", folder, str(path)],
+            capture_output=True,
+            timeout=LIBREOFFICE_TIMEOUT,
+            check=False,
+        )
+        out = Path(folder) / f"{path.stem}.txt"
+        if not out.is_file():
+            raise NoReference("LibreOffice gives no text")
+        return out.read_text(encoding="utf-8-sig")
+
+
 def _shape_text(shape: Any) -> list[str]:
     """Return the text of a slide shape, its table cells and grouped shapes."""
     out = []
@@ -414,6 +434,7 @@ REFERENCES: Dict[str, tuple] = {
     ".pdf": ("pdftotext/pypdfium2", _pdf),
     ".pptx": ("python-pptx", _pptx),
     ".docx": ("python-docx", _docx),
+    ".rtf": ("LibreOffice", _rtf),
     **{s: ("openpyxl", _xlsx) for s in (".xlsx", ".xlsm")},
     ".epub": ("html.parser over the spine", _epub),
     ".zip": ("zip members", _zip),
