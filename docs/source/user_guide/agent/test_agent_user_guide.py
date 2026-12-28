@@ -19,7 +19,7 @@ def _text() -> str:
 
 def test_every_example_runs_in_order() -> None:
     blocks = BLOCK.findall(_text())
-    assert len(blocks) == 7  # noqa: PLR2004
+    assert len(blocks) == 11  # noqa: PLR2004
     namespace: dict = {}
     for block in blocks:
         source = "\n".join(line[3:] for line in block.splitlines())
@@ -46,6 +46,7 @@ def test_named_codes_and_statuses_exist() -> None:
                 agent.Task,
                 agent.FanOut,
                 agent.Finish,
+                agent.LongTermRecord,
             )
         )
     )

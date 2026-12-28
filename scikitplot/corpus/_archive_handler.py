@@ -31,6 +31,9 @@ Security invariants:
   halts if ``max_total_bytes`` is exceeded (zip-bomb prevention).
 * **Hidden file / ``__pycache__`` exclusion:** Same rules as
   ``CorpusBuilder._expand_sources``.
+* **Complete list:** An archive whose list of members is not complete is
+  refused, never read in part (:class:`CompleteTarInfo`,
+  :func:`zip_members`; the archive readers use them too).
 
 Design invariants:
 
@@ -176,6 +179,152 @@ def _should_skip_path(member_path: str) -> bool:
 
 
 # ===========================================================================
+# Is the list of members complete?
+# ===========================================================================
+
+#: Signature and size of the records at the end of a zip: the end record (a
+#: comment of at most ``_UINT16_MAX`` bytes follows), and for ZIP64 the locator
+#: before it and the record that the locator points to.
+_ZIP_END, _ZIP_END_SIZE = b"PK\x05\x06", 22
+_ZIP64_LOCATOR, _ZIP64_LOCATOR_SIZE = b"PK\x06\x07", 20
+_ZIP64_END, _ZIP64_END_SIZE = b"PK\x06\x06", 56
+_UINT16_MAX: int = 0xFFFF
+
+#: What a refusal asks the user.
+_WHOLE_COPY: str = "Was it downloaded or copied completely?"
+
+
+class CompleteTarInfo(tarfile.TarInfo):
+    """
+    A tar member; a list of them that stops too early is an error.
+
+    ``tarfile`` ends its list without an error where the file stops at or in
+    a header, or where it cannot read one, so members are lost unseen. Only
+    a closing block of zeros says that the list is complete. Pass this class
+    to ``tarfile.open(..., tarinfo=CompleteTarInfo)``.
+
+    Notes
+    -----
+    **User note.** An archive that ends right after its last member, without
+    a closing block, is refused too: nothing shows that no member is missing.
+
+    **Developer note.** ``tarfile`` reads every header through
+    :meth:`fromtarfile`, so nothing is read twice and no byte more, whatever
+    the compression. The first header is left to ``tarfile``: it says itself
+    that a file is no tar.
+    """
+
+    __slots__ = ()
+
+    @classmethod
+    def fromtarfile(cls, tarfile_: tarfile.TarFile) -> tarfile.TarInfo:
+        """
+        Return the next member of *tarfile_*.
+
+        Raises
+        ------
+        tarfile.EOFHeaderError
+            At the closing block: ``tarfile`` ends the list there.
+        tarfile.HeaderError
+            At the first header, if the file is no tar.
+        tarfile.ReadError
+            If the list stops anywhere else.
+        """
+        try:
+            return super().fromtarfile(tarfile_)
+        except tarfile.EOFHeaderError:
+            raise
+        except tarfile.HeaderError as exc:
+            if tarfile_.offset == 0:
+                raise
+            raise tarfile.ReadError(
+                f"the list of its members stops without a closing block ({exc})."
+                f" {_WHOLE_COPY}"
+            ) from exc
+
+
+def _stated_members(archive_path: str | Path) -> int:
+    """
+    Return the number of members that the end of a zip states.
+
+    The end record is found as ``zipfile`` finds it: the last bytes of the
+    file, else the last signature that the longest comment leaves room for.
+    At most 64 KiB are read. Call it for a file that ``zipfile`` has opened.
+    """
+    with open(archive_path, "rb") as raw:
+        size = raw.seek(0, os.SEEK_END)
+        start = max(0, size - _ZIP_END_SIZE - _UINT16_MAX)
+        raw.seek(start)
+        tail = raw.read(size - start)
+        at = len(tail) - _ZIP_END_SIZE
+        if not (tail.startswith(_ZIP_END, at) and tail.endswith(b"\0\0")):
+            at = tail.rfind(_ZIP_END)
+        stated = int.from_bytes(tail[at + 10 : at + 12], "little")
+        locator_at = start + at - _ZIP64_LOCATOR_SIZE
+        if stated != _UINT16_MAX or locator_at < _ZIP64_END_SIZE:
+            return stated
+        raw.seek(locator_at)
+        locator = raw.read(_ZIP64_LOCATOR_SIZE)
+        if not locator.startswith(_ZIP64_LOCATOR):
+            return stated
+        # The record stands right before the locator, also when other data was
+        # put before the archive. Optional fields make it longer: then only
+        # the locator says where it begins (never behind the locator itself).
+        pointed_at = min(int.from_bytes(locator[8:16], "little"), locator_at)
+        for record_at in (locator_at - _ZIP64_END_SIZE, pointed_at):
+            raw.seek(record_at)
+            record = raw.read(_ZIP64_END_SIZE)
+            if record.startswith(_ZIP64_END):
+                return int.from_bytes(record[32:40], "little")
+        return stated
+
+
+def zip_members(
+    archive: zipfile.ZipFile, archive_path: str | Path, reader: str
+) -> list[zipfile.ZipInfo]:
+    """
+    Return the members of an open zip, or refuse a list that lost some.
+
+    ``zipfile`` walks through the list by the lengths in it. One wrong length
+    hides the members that follow, and it never compares how many it found
+    with the number that the end of the file states.
+
+    Parameters
+    ----------
+    archive : zipfile.ZipFile
+        The open archive.
+    archive_path : str or Path
+        Its file.
+    reader : str
+        Who reads it, for the message.
+
+    Returns
+    -------
+    list of zipfile.ZipInfo
+        ``archive.infolist()``.
+
+    Raises
+    ------
+    ValueError
+        If the two numbers differ.
+
+    Notes
+    -----
+    **Developer note.** The numbers are compared modulo 65,536: a program
+    that writes more members without ZIP64 lets the two-byte number begin
+    again at 0.
+    """
+    members = archive.infolist()
+    stated = _stated_members(archive_path)
+    if (len(members) - stated) % (_UINT16_MAX + 1):
+        raise ValueError(
+            f"{reader}: {Path(archive_path).name!r} is damaged: its end states"
+            f" {stated:,} members, its list has {len(members):,}. {_WHOLE_COPY}"
+        )
+    return members
+
+
+# ===========================================================================
 # is_archive
 # ===========================================================================
 
@@ -264,6 +413,9 @@ def extract_archive(
         If the archive contains more than *max_files* members.
     ValueError
         If cumulative extracted bytes exceed *max_total_bytes*.
+    ValueError
+        If the archive is damaged so that its list of members is not
+        complete. A tar without a closing block of zeros counts as such.
     OSError
         If the archive cannot be opened.
 
@@ -430,7 +582,7 @@ def _extract_zip(
     extracted: list[Path] = []
 
     with zipfile.ZipFile(archive_path, "r") as zf:
-        members = zf.infolist()
+        members = zip_members(zf, archive_path, "extract_archive")
 
         # File count guard
         file_members = [m for m in members if not m.is_dir()]
@@ -552,8 +704,14 @@ def _extract_tar(  # noqa: PLR0912
     else:
         mode = "r"
 
-    with tarfile.open(archive_path, mode) as tf:
-        file_members = [m for m in tf.getmembers() if m.isfile()]
+    with tarfile.open(archive_path, mode, tarinfo=CompleteTarInfo) as tf:
+        try:
+            members = tf.getmembers()
+        except tarfile.ReadError as exc:
+            raise ValueError(
+                f"extract_archive: {archive_path.name!r} is damaged: {exc}"
+            ) from exc
+        file_members = [m for m in members if m.isfile()]
 
         # File count guard
         if len(file_members) > max_files:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import re
 from types import SimpleNamespace
 
@@ -282,6 +283,55 @@ def test_withdrawing_works_when_nothing_more_can_be_changed(
     assert gone.status_code == 200, gone.text
     assert storage.closed == [sent[0].rsplit("/", 1)[1]]
     assert _change(client, kind, sent, "late").status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("ended", "looks", "withdrawal"),
+    [
+        ("merged", {"reviewed", "eligible"}, 202),
+        ("closed", {"rejected", "quarantined"}, 200),
+        ("expired", {"expired"}, 410),
+    ],
+)
+def test_what_can_be_withdrawn_after_a_review_has_ended(
+    client, kind, storage, monkeypatch, ended, looks, withdrawal
+):
+    """The page keeps or forgets a receipt by these answers: ``_reviewEnd`` in ai-assistant.js."""
+
+    async def removed(_paths, **_kwargs):
+        return {"hf-primary": "removed-current-view"}
+
+    async def stored(*_args, **_kwargs):
+        return SimpleNamespace(record_id="r", primary="hf-primary", mirrors={}, paths={})
+
+    async def branch_removed(_receipt_id):
+        return "deleted"
+
+    monkeypatch.setattr(storage, "remove_current_view", removed, raising=False)
+    monkeypatch.setattr(storage, "write", stored, raising=False)
+    monkeypatch.setattr(
+        storage, "remove_contribution_branch", branch_removed, raising=False
+    )
+    url, token = _send(client, kind)
+    if ended == "closed":
+        storage.closed.append(url.rsplit("/", 1)[1])
+    elif ended == "merged":
+        review = storage._review
+        monkeypatch.setattr(
+            storage,
+            "_review",
+            lambda *args: dataclasses.replace(review(*args), status="merged"),
+        )
+    else:
+        later = proxy._time.time() + 400 * 86_400
+        monkeypatch.setattr(proxy._time, "time", lambda: later)
+
+    look = client.get(url, headers=token).json()
+    assert look["status"] in looks
+    assert ended == "expired" or look["reviewStatus"] == ended
+    assert client.delete(url, headers=token).status_code == withdrawal
+    after = client.get(url, headers=token).json()["status"]
+    assert after in ({"expired"} if ended == "expired" else {"deleted", "withdrawn"})
 
 
 def test_changes_that_come_together_keep_the_numbers(kind, storage, monkeypatch):

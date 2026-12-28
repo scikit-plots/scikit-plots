@@ -41,7 +41,6 @@ above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_ch
 |---|---|
 | `the-privacy-question-comes-when-nothing-private-goes-out.md` | it asks about an address that the page prints, and about a file that stays here |
 | `a-fresh-installation-answers-with-test-words.md` | a new site answers "Stub echo", with a wrong warning |
-| `the-command-for-ollama-misses-two-things.md` | not for a page from the disk, and a long page is cut without a word |
 | `small-words-are-too-pale.md` | sixteen texts below 4.5 to 1, half of them in **Endpoint Configuration** |
 | `a-public-link-shows-raw-text.md` | no tables, no code. The maintainer has a picture of the new page and has not decided yet |
 | `a-saved-conversation-shows-what-was-written-for-the-ai.md` | words for the AI stand in the reader's question |

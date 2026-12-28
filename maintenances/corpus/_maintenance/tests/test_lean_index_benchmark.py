@@ -116,6 +116,48 @@ class LeanIndexBenchmarkTest(unittest.TestCase):
                         bench.main(argv, index_class=StandIn)
 
 
+class ToolStandIn:
+    """Answers like a tool of ``scikitplot.lean._tools``, and records its calls."""
+
+    description, parameters, max_bytes = "asks", {"type": "object"}, 1000
+
+    def __init__(self, name, headline, calls):
+        self.name, self.headline, self.calls = name, headline, calls
+
+    def __call__(self, **arguments):
+        self.calls.append((self.name, arguments))
+        items = [{"declaration": "A.main"}] if self.headline else []
+        return {
+            "page": {"skip": 0, "max_items": 10, "next_skip": None},
+            "headline_results": {"count": len(items), "items": items, "cut": False},
+        }
+
+
+class ToolsTest(unittest.TestCase):
+    NAMES = ("lean_summary", "lean_discover", "lean_find", "lean_dossier", "lean_near_duplicates")
+
+    def _measured(self, headline):
+        calls = []
+        tools = [ToolStandIn(name, headline, calls) for name in self.NAMES]
+        return bench.measure_tools(tools), calls
+
+    def test_every_tool_is_asked_and_measured(self):
+        result, calls = self._measured(headline=True)
+        self.assertEqual({name for name, _arguments in calls}, set(self.NAMES))
+        self.assertEqual(len(result["answers"]), len(calls))
+        self.assertIn(("lean_dossier", {"target": "A.main"}), calls)
+        self.assertIn(("lean_find", {"name": "main", "max_items": 100}), calls)
+        answer = result["answers"][0]
+        self.assertEqual(answer["limit"], 1000)
+        self.assertGreater(answer["bytes"], 50)
+        self.assertGreater(result["list_bytes"], 5 * len("lean_find"))
+        self.assertIn("lean_dossier(target='A.main')", bench._tools_text(result))
+
+    def test_a_project_without_a_headline_is_measured_too(self):
+        _result, calls = self._measured(headline=False)
+        self.assertIn(("lean_dossier", {"target": "no.such.name"}), calls)
+
+
 class CompareTest(unittest.TestCase):
     def test_options_reach_from_folder_and_the_result(self):
         with tempfile.TemporaryDirectory() as root:
