@@ -351,7 +351,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>contribute.model-of-each-answer</code> (edge) Each contributed answer names the model that wrote it</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/contributed-answers-get-the-wrong-model.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -373,6 +373,121 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 18. Press the radio **Rated answers…**
 19. Wait 0.3 s
 20. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/writer"`
+
+</details>
+
+<details><summary><code>contribute.two-models-two-names</code> (edge) Rated answers of two models are sent with two names</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
+8. Wait 0.5 s
+9. Press the button **Try a different model**
+10. Press the menuitem **demo/short…**
+11. Type into the textbox **Your question**: `And a tick?`
+12. Press the key `Enter`
+13. Wait 2 s
+14. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=-1`
+15. Wait 0.5 s
+16. Press the button **Contribute conversation…**
+17. Wait 0.5 s
+18. Press the radio **Rated answers…**
+19. Wait 0.3 s
+20. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/writer"`
+21. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/short"`
+22. → `.ai-assistant-panel-contribution-included` says `the name of the model`
+23. Press `.ai-assistant-panel-contribution-consent input`
+24. Press `.ai-assistant-panel-contribution-submit`
+25. Wait 1.5 s
+26. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+27. → what went to the contribution service contains `"model":"demo/writer"`
+28. → what went to the contribution service contains `"model":"demo/short"`
+
+</details>
+
+<details><summary><code>contribute.model-is-switched-while-it-writes</code> (edge) An answer keeps its model when the reader switches while it is written</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. Wait 1.5 s
+7. Press the button **Try a different model**
+8. Press the menuitem **demo/short…**
+9. Wait 12 s
+10. → `.ai-assistant-panel-bubble--streaming` is not visible
+11. Press the button **Contribute conversation…**
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/writer"`
+14. → `#ai-assistant-panel-contribution-preview-json` does not say `"model": "demo/short"`
+
+</details>
+
+<details><summary><code>contribute.two-models-one-answer</code> (edge) An answer that two models wrote names none, and can be contributed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press the button **Stop this answer**
+8. Wait 0.5 s
+9. Press the button **Try a different model**
+10. Press the menuitem **demo/short…**
+11. Press the button **Continue**
+12. Wait 5 s
+13. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+14. Press the button **Contribute conversation…**
+15. Wait 0.5 s
+16. → `#ai-assistant-panel-contribution-preview-json` says `The end of the long answer.`
+17. → `#ai-assistant-panel-contribution-preview-json` does not say `demo/`
+18. → `.ai-assistant-panel-contribution-included` does not say `the name of the model`
+19. Press `.ai-assistant-panel-contribution-consent input`
+20. Press `.ai-assistant-panel-contribution-submit`
+21. Wait 1.5 s
+22. → `.ai-assistant-panel-contribution-result` says `Submitted for review`
+23. → what went to the contribution service does not contain `demo/`
+
+</details>
+
+<details><summary><code>contribute.model-of-an-earlier-version</code> (edge) An earlier version of an answer has its own model</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Try a different model**
+8. Press the menuitem **demo/short…**
+9. Press the button **Ask this question again…**
+10. Wait 2 s
+11. Press the button **Contribute conversation…**
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/short"`
+14. → `#ai-assistant-panel-contribution-preview-json` does not say `"model": "demo/writer"`
+15. Press the key `Escape`
+16. Wait 0.5 s
+17. Press the button **Earlier version, now 2 of 2**
+18. Wait 0.5 s
+19. Press the button **Contribute conversation…**
+20. Wait 0.5 s
+21. → `#ai-assistant-panel-contribution-preview-json` says `"model": "demo/writer"`
+22. → `#ai-assistant-panel-contribution-preview-json` does not say `"model": "demo/short"`
 
 </details>
 

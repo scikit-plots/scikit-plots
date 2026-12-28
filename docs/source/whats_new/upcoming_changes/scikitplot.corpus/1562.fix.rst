@@ -1,0 +1,10 @@
+- An archive that lost some of its files is refused instead of being read in
+  part. :class:`~scikitplot.corpus.TarReader`,
+  :class:`~scikitplot.corpus.ZipReader`,
+  :class:`~scikitplot.corpus.ALTOReader`,
+  :class:`~scikitplot.corpus.OfficeReader` and
+  :func:`~scikitplot.corpus.extract_archive` raise a ``ValueError`` that names
+  the file and says "is damaged" when a tar stops early or a zip lists fewer
+  files than its end states. ``CorpusBuilder`` goes on and lists the archive in
+  ``errors``. A tar whose last file is whole but that has no closing block of
+  zeros is refused too, because nothing shows that no file is missing.

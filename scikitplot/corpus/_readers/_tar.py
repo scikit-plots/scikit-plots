@@ -59,6 +59,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Generator, Optional  # noqa: F401
 
+from .._archive_handler import CompleteTarInfo
 from .._base import DocumentReader, ReadCoverage
 from ._zip import (
     ArchiveBudgetError,
@@ -283,8 +284,10 @@ class TarReader(ZipReader):
     ValueError
         If a ``.tar``, ``.tgz``, ``.tbz``, ``.tbz2`` or ``.txz`` file holds
         no tar archive; if a ``.gz``, ``.bz2`` or ``.xz`` file is neither
-        compressed nor a tar archive; if the archive or stream is damaged;
-        or on any :class:`ZipReader` limit.
+        compressed nor a tar archive; if the archive or stream is damaged,
+        before any text comes out (a tar without a closing block of zeros
+        counts as damaged: members may be missing); or on any
+        :class:`ZipReader` limit.
     ArchiveBudgetError
         If the members, or the data decompressed to reach them, exceed the
         extraction limit.
@@ -434,7 +437,9 @@ class TarReader(ZipReader):
             limit = own_limit + _HEADER_BYTES_PER_FILE * (self.max_files + 1)
         stream = _BoundedStream(raw, path.name, limit)
         try:
-            tar = tarfile.open(fileobj=stream, mode="r:")  # noqa: SIM115  (returned)
+            tar = tarfile.open(  # noqa: SIM115  (returned)
+                fileobj=stream, mode="r:", tarinfo=CompleteTarInfo
+            )
         except tarfile.ReadError:
             stream.close()
             if compression is None or path.suffix.lower() in _TAR_ONLY:

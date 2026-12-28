@@ -1,70 +1,108 @@
 {
  "schema": 1,
  "discovered": {
-  "@review": "Design review of agent and MCP access to scikitplot.lean, gap probed on main {ref} ({date})"
+  "@review": "Design review of agent and MCP access to scikitplot.lean, gap probed on main {ref} ({date})",
+  "@tools": "Building the tools for an agent (PR 1555), tried on main {ref} ({date})"
  },
  "notes": [
   {
    "path": "scikitplot/lean/agent-and-mcp-tool-surface.md",
-   "title": "lean: no tool surface for agents and MCP clients",
+   "title": "lean: no MCP server and no review skill for the tools",
    "kind": "other",
    "area": "scikitplot/lean",
    "discovered": "@review",
-   "summary": "`LeanIndex` answers what a reviewer of a formal proof asks (summary, dossier, discovery, near-duplicates, refresh), but only as a Python API and a command line. An agent built on `scikitplot.agent` or a client of the Model Context Protocol (Claude Code, Cursor, VS Code and others) cannot call it as tools, and the MCP server in the package serves documentation search only.",
-   "why": "Proof review is a long, branching investigation: load the index, read the summary, open dossiers, follow red flags, compare near-duplicates, cite file and line. That is the work an agent does well and a person does slowly. Without tools, every client re-implements calls, size limits and safety rules, or shells out to the command line and parses Markdown.",
+   "summary": "An agent of `scikitplot.agent` can ask a `LeanIndex` through the tools of `scikitplot.lean.lean_toolset`. A client of the Model Context Protocol (Claude Code, Cursor, VS Code and others) cannot: the MCP server in the package serves documentation search only. No skill tells an agent how to run a proof review with these tools.",
+   "why": "Proof review is a long, branching investigation: load the index, read the summary, open dossiers, follow red flags, compare near-duplicates, cite file and line. Most people work with an MCP client, not with an agent of their own. Without a server, they shell out to the command line and parse Markdown, without the limits and the safety rules of the tools.",
    "evidence": [
-    "The public surface is the class and the command line: `scikitplot.lean.__all__` is `AUDIT_FLAGS`, `LEAN_FLAGS`, `LeanIndex` (and `defined_commands` with PR 1025); `python -m scikitplot.lean` prints Markdown or `--json`.",
-    "Every report is already JSON-ready, bounded by `max_items`/`top`, and names `file:line` for each item; a saved index loads in seconds (mathlib4: 1.4 s, 57 MB; 85 MB with `keep_shapes=True`, which lets near-duplicate search run without the files).",
-    "`scikitplot.agent` provides `Tool` (a JSON Schema for its arguments, an effect and scopes) and `Toolset`, and gates every call through validation, permissions, scope, budget and approval, with a hash-chained audit trail.",
+    "The catalog is `lean_tools` in `scikitplot/lean/_tools.py`, with the standard library only: each `LeanTool` has a name, a description, a closed JSON Schema, a limit in bytes, `writes`, and is called with the arguments. `lean_toolset` hands it to `scikitplot.agent`.",
+    "On mathlib4 the five read-only tools are 3,186 bytes as a list, and every answer stays under 20,000 bytes (`maintenances/corpus/_maintenance/tools/lean_index_benchmark.py FOLDER --tools`).",
     "`scikitplot.mcp` is built on the official MCP SDK v2 and exposes one read-only tool, `search_docs`, and one resource; its README lists an agent loop among its non-goals.",
     "The plugins hold a generated `scikitplot-lean` agent (`plugins/scikitplot/agents/scikitplot-lean.md`) that helps write code using the module, not review a proof; `plugins/scikitplot-mcp/.mcp.json` configures only the `scikitplot-docs` server."
    ],
-   "cause": "Not implemented: the index was built as a library and a command line first.",
-   "expected": "One tool catalog, defined once and free of any SDK, that describes each Lean operation (name, JSON Schema of its arguments, effect, output bounds) and runs it against a loaded index; thin adapters that expose that catalog to `scikitplot.agent` and to MCP clients; and a skill that tells an agent how to run a review with them.",
+   "cause": "Not implemented: the tools were built for `scikitplot.agent` first.",
+   "expected": "A thin adapter that serves the catalog to MCP clients, without a second set of names, schemas, limits or safety rules; and a skill that tells an agent how to run a review with the tools.",
    "affected": [
-    "`scikitplot/lean/` (catalog, adapters)",
-    "`scikitplot/agent/` (consumer, unchanged API)",
+    "`scikitplot/lean/` (server adapter; the catalog stays as it is)",
     "`scikitplot/mcp/` (route B only)",
     "`plugins/scikitplot-mcp/`, `plugins/_shared/skills/` (configuration, review skill)",
     "Maintenance owner: `maintenances/corpus/` (lean is maintained with the corpus reader)"
    ],
-   "constraints": "Optional extras imported lazily, no new base dependency; Python 3.8 floor for everything SDK-free (the MCP SDK v2 needs Python >= 3.10); read-only by default; deterministic output for the same index and arguments; bounded responses; no network access. The index never reads outside the roots it was loaded with (as `LeanIndex.load(root=)` does now); tool output quotes source text, which is untrusted content (a comment can say anything) and must be marked as data, never instructions. Do not widen the docs server's declared scope by accident (route B is an explicit decision).",
+   "constraints": "Optional extras imported lazily, no new base dependency (the MCP SDK v2 needs Python >= 3.10, `scikitplot.lean` runs on 3.8); read-only by default; no network access. The person who starts the server chooses the index: a path is never an argument of a tool. Answers are those of the catalog, with its limit, its notice and its marked quotes. Do not widen the docs server's declared scope by accident (route B is an explicit decision).",
    "edges": [
     "No index loaded, or a snapshot from an earlier development version: a tool error that says what to load, never a traceback",
-    "Index loaded without `root`: statements are not quoted; tools say so per item instead of failing",
-    "Target names no declaration, or several: the dossier's `matches` list, returned as a result, not an error",
-    "A huge project (175,187 files): every response capped in items and bytes, with `count` and `cut` kept",
-    "Near-duplicates at a low threshold: a time budget, refused or capped before it runs for minutes (0.5 takes about 4 minutes on mathlib4)",
-    "Concurrent calls on one index: reports are read-only, but `refresh` mutates; it needs a lock or a separate effect class",
-    "Layered indexes: every tool takes `layer` where the method does; an unknown layer is a validation error",
-    "Source text containing instructions or control characters: delivered as data, sanitized of terminal escapes"
+    "A client that sends compact JSON, spaced JSON or escaped non-ASCII text: the limit of the catalog counts compact JSON in UTF-8",
+    "`lean_refresh` is not listed unless it was allowed at the start; `refresh` forgets how a folder was read (see `refresh-forgets-how-a-folder-was-read.md`)",
+    "Several clients on one server: the catalog lets one call at a time on an index, so a slow near-duplicate search holds up the others (0.5 takes almost 2 minutes on mathlib4)"
    ],
-   "direction": "**Phase 1, a tool catalog** (`scikitplot/lean/_tools.py`, standard library only). One entry per operation, each with a closed JSON Schema for its arguments, an effect, a response byte cap and a handler that calls the existing method:\n\n| tool | method | effect |\n|---|---|---|\n| `lean_summary(layer, max_items)` | `summary` | read |\n| `lean_dossier(target, max_items)` | `dossier` | read |\n| `lean_find(name)` | `find` | read |\n| `lean_discover(layer, top, min_instances)` | `discover` | read |\n| `lean_near_duplicates(threshold, layer, against, min_pairs, top)` | `near_duplicates` | read, with a time budget |\n| `lean_refresh(layer)` | `refresh` | refresh (off unless enabled) |\n\nOne function validates arguments against the schema. Responses keep each report's `count` and `cut`, and source text is wrapped as untrusted data.\n\n**Phase 2, the agent adapter.** `lean_toolset(index, *, allow_refresh=False) -> scikitplot.agent.Toolset`, with scopes `lean:read` and `lean:refresh`, so the agent's five gates and audit trail apply unchanged.\n\n**Phase 3, MCP.** Three routes:\n\n- Route A (recommended): a separate server, `python -m scikitplot.lean.mcp --index FILE [--root DIR ...] [--allow-refresh]`, serving the catalog's tools, resources `lean://summary`, `lean://dossier/{name}` and `lean://layer/{name}/summary`, and an optional `lean-review` prompt. The docs server stays as it is. Its hardening (argument validation, result envelope, health endpoint) is reused, not copied.\n- Route B: register the catalog in `scikitplot.mcp` behind an opt-in flag. One server to configure, but its declared scope widens and its README must change.\n- Route C: no server. Agents call `python -m scikitplot.lean ... --json`. The least code, but every client parses output and sets its own limits.\n\n**Phase 4, the plugin.** A `scikitplot-lean` entry in `plugins/scikitplot-mcp/.mcp.json` (route A), and a proof-review skill in `plugins/_shared/skills/` with its agent, kept apart from the generated `scikitplot-lean` coding agent (which `check_records.py --write-index` owns). The skill's process:\n\n1. load the snapshot once (`root` for quotes);\n2. `lean_summary`: flags, missing modules, generators;\n3. `lean_discover`: headline results and unproven claims;\n4. `lean_dossier` for each headline and each flagged result, following the red-flag paths;\n5. `lean_near_duplicates(layer=<project>, against='')`: what the project restates;\n6. a report in which every claim cites `file:line` and names the kernel check that settles it (`lake build`, `#print axioms`).",
+   "direction": "**Phase 3, MCP.** Three routes:\n\n- Route A (recommended): a separate server, `python -m scikitplot.lean.mcp --index FILE [--root DIR ...] [--allow-refresh]`, serving the catalog's tools, resources `lean://summary`, `lean://dossier/{name}` and `lean://layer/{name}/summary`, and an optional `lean-review` prompt. The docs server stays as it is. Its hardening (argument validation, result envelope, health endpoint) is reused, not copied.\n- Route B: register the catalog in `scikitplot.mcp` behind an opt-in flag. One server to configure, but its declared scope widens and its README must change.\n- Route C: no server. Agents call `python -m scikitplot.lean ... --json`. The least code, but every client parses output and sets its own limits.\n\n**Phase 4, the plugin.** A `scikitplot-lean` entry in `plugins/scikitplot-mcp/.mcp.json` (route A), and a proof-review skill in `plugins/_shared/skills/` with its agent, kept apart from the generated `scikitplot-lean` coding agent (which `check_records.py --write-index` owns). The skill's process:\n\n1. load the snapshot once (`root` for quotes);\n2. `lean_summary`: flags, missing modules, generators;\n3. `lean_discover`: headline results and unproven claims;\n4. `lean_dossier` for each headline and each flagged result, following the red-flag paths;\n5. `lean_near_duplicates(layer=<project>, against='')`: what the project restates;\n6. a report in which every claim cites `file:line` and names the kernel check that settles it (`lake build`, `#print axioms`).",
    "accept": [
-    "The catalog's schemas validate the arguments each method accepts and refuse the rest; one test per tool calls it on a small project and checks the result equals the method's",
-    "Responses stay under the byte cap on mathlib4 with `count` and `cut` correct",
-    "`lean_toolset` runs a scripted planner through `scikitplot.agent` with the audit trail verifying",
     "Route A: the server lists its tools and resources over stdio with the SDK's client, answers a dossier, and refuses a path outside its roots",
-    "Python 3.8: the catalog and the agent adapter import and pass their tests without the MCP SDK"
+    "The tools it lists and the answers it gives are equal to those of `lean_tools`",
+    "`import scikitplot.lean` on Python 3.8 still needs the standard library only"
    ],
-   "docs": "Lean user guide (a section on agents and MCP), API reference, the lean usage skill, the MCP README (route B) or a new server README (route A), a gallery example driving the agent adapter with a rule-based planner.",
+   "docs": "Lean user guide (the section `Tools for an agent`), the lean usage skill, the MCP README (route B) or a new server README (route A), a gallery example driving `lean_toolset` with a rule-based planner.",
    "release": "required",
    "ttype": "feature",
    "probes": [
     {
-     "kind": "absent",
-     "pattern": "lean_toolset|lean_dossier|lean_summary",
-     "path": "scikitplot"
+     "kind": "present",
+     "pattern": "def lean_tools",
+     "path": "scikitplot/lean"
     },
     {
-     "kind": "present",
-     "pattern": "class Toolset",
-     "path": "scikitplot/agent"
+     "kind": "absent",
+     "pattern": "lean://|scikitplot\\.lean\\.mcp",
+     "path": "scikitplot"
     },
     {
      "kind": "present",
      "pattern": "def search_docs",
      "path": "scikitplot/mcp"
+    }
+   ]
+  },
+  {
+   "path": "scikitplot/lean/refresh-forgets-how-a-folder-was-read.md",
+   "title": "lean: refresh forgets how a folder was read, and drops its hidden files",
+   "kind": "bug",
+   "area": "scikitplot/lean",
+   "discovered": "@tools",
+   "summary": "`LeanIndex.refresh()` does not know that a layer was read with `include_hidden=True` or `learn_commands=False`. Called without them, it drops every hidden file from the index, or learns commands that were left out on purpose. It raises nothing; only its report lists the files as removed.",
+   "why": "The index is evidence. After such a refresh, `summary()` can say that there is no `sorry` although nothing on disk changed. Whoever calls `refresh()` is often not the one who read the folder: a script, a saved index that is loaded again, or an agent with `lean_toolset(index, allow_refresh=True)`, whose tool takes no such option.",
+   "evidence": [
+    "A project with `sorry` in `.lake/B.lean` only, read with `from_folder(root, include_hidden=True)`: `summary()` counts 1 `sorry`. Then `refresh()`, with no change on disk, reports `removed: ['.lake/B.lean']`, and `summary()` counts 0.",
+    "A project that defines a command, read with `from_folder(root, learn_commands=False)`: `learned_commands` is empty; after `refresh()` it holds the command, and the saved index is not the one a new read with the same options gives.",
+    "The docstring and the user guide ask the caller to give both options as the layer was read with. The index has no field for them, so nothing can check it."
+   ],
+   "cause": "`from_folder` and `add_folder` use `include_hidden` and `learn_commands` while they read and do not keep them. `refresh` has them as options with the defaults `False` and `True`.",
+   "expected": "A refresh gives the index a new read with the same options gives, whoever calls it.",
+   "affected": [
+    "`scikitplot/lean/_index.py` (`from_folder`, `add_folder`, `refresh`)",
+    "`scikitplot/lean/_snapshot.py` (a saved index has to keep the options too)",
+    "`scikitplot/lean/_tools.py` (`lean_toolset` warns about it today)",
+    "Maintenance owner: `maintenances/corpus/`"
+   ],
+   "constraints": "A saved index of today does not hold the options: it has to load as before. A call that gives the options explicitly keeps its meaning. The snapshot format is `lean.index.snapshot/1`; decide whether it can hold them without a new number.",
+   "edges": [
+    "Two layers read with different options",
+    "A saved index from before the change: the options are unknown, not `False` and `True`",
+    "A layer from an archive that is refreshed with `folder=`",
+    "`refresh(include_hidden=False)` on a layer read with `True`: meant, and to be kept for the next refresh"
+   ],
+   "direction": "Keep both options for each layer, let `refresh` take `None` as its default (\"as the layer was read\"), and save them. For an old snapshot use the defaults of today.",
+   "accept": [
+    "Read with each of the four combinations, then `refresh()` with nothing changed: nothing is added, changed or removed, and the saved bytes are the same",
+    "The same after `save` and `load`",
+    "`lean_refresh` keeps hidden files, and the warning in `lean_toolset` and in the user guide is gone"
+   ],
+   "docs": "The docstring of `refresh`, the user guide (`Refreshing an index`, `Tools for an agent`).",
+   "release": "required",
+   "ttype": "fix",
+   "probes": [
+    {
+     "kind": "present",
+     "pattern": "include_hidden: bool = False",
+     "path": "scikitplot/lean"
     }
    ]
   }

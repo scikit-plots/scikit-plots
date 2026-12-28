@@ -107,6 +107,28 @@ performing image:
 * :ref:`sphx_glr_auto_examples_classification_plot_roc_script.py`: Example usage of
   :class:`~sklearn.linear_model.LogisticRegression` using the iris dataset
 
+.. rubric:: How sure is the curve?
+
+With few samples another test set can give quite another curve. ``ci=0.95`` draws
+a pale band around it, and the legend shows the interval of its area, such as
+``0.84 (0.71 to 0.95)``:
+
+.. code-block:: python
+
+   import scikitplot.api as skplt
+
+   # One of two classes, so that no bands overlap.
+   skplt.metrics.plot_roc(
+       y_test, y_score, ci=0.95, to_plot_class_index=[1], plot_micro=False, digits=2
+   )
+
+   # Several photos of the same patient belong together.
+   skplt.metrics.plot_roc(y_test, y_score, ci=0.95, groups=patient)
+
+To compare two models use :py:func:`~scikitplot.stats.delong_test`, and not the
+overlap of two bands. :ref:`stats-bootstrap-interval` has the same for other
+metrics.
+
 .. dropdown:: References
 
   * `"scikit-learn roc"

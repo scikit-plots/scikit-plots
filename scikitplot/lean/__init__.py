@@ -18,6 +18,9 @@ names each one uses and the audit flags its code raises, and answers:
   patterns, claims and anomalies, written as documents for people and
   models.
 
+:func:`lean_toolset` gives these questions to an agent of
+:mod:`scikitplot.agent` as tools.
+
 :func:`defined_commands` returns the command keywords a file defines, to
 read files one at a time as an index reads a folder.
 
@@ -34,6 +37,7 @@ Modules
 - ``_index``: :class:`LeanIndex` and the command line.
 - ``_archive``: the files of a zip or tar archive, read into memory.
 - ``_discovery``: discovery and the helper documents, loaded on first use.
+- ``_tools``: the questions as tools for an agent, and :func:`lean_toolset`.
 
 Notes
 -----
@@ -46,5 +50,12 @@ from __future__ import annotations
 
 from ._index import AUDIT_FLAGS, LeanIndex, defined_commands
 from ._syntax import LEAN_FLAGS
+from ._tools import lean_toolset
 
-__all__ = ["AUDIT_FLAGS", "LEAN_FLAGS", "LeanIndex", "defined_commands"]
+__all__ = [
+    "AUDIT_FLAGS",
+    "LEAN_FLAGS",
+    "LeanIndex",
+    "defined_commands",
+    "lean_toolset",
+]

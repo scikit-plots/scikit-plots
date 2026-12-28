@@ -1026,6 +1026,35 @@
    "effect": "model"
   },
   {
+   "id": "models.local-nothing-to-set",
+   "title": "Ollama allows a page of this computer, so the form gives no command, and says when a long page is cut",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use a model on this computer",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note | There is nothing to set",
+    "not-see | css: .ai-assistant-panel-local-command",
+    "not-see | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note summary",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note | reads only a part of a longer page",
+    "readable | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note > p",
+    "choose | css: #ai-assistant-local-server | llama.cpp",
+    "says | css: .ai-assistant-panel-local-command | --cors-origins http://127.0.0.1:8900",
+    "not-says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note | nothing to set",
+    "choose | css: #ai-assistant-local-server | Jan",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note | with CORS switched on",
+    "not-see | css: .ai-assistant-panel-local-command",
+    "not-says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-note | longer page"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
    "id": "models.local-server-is-off",
    "title": "A server that does not run is said at the form, with what to do",
    "kind": "failure",
@@ -1036,7 +1065,6 @@
     "click | button: Model Configuration…",
     "wait | 0.6",
     "click | button: Use a model on this computer",
-    "says | css: .ai-assistant-panel-local-command | OLLAMA_ORIGINS=",
     "fill | css: #ai-assistant-local-address | localhost:9",
     "click | button: Show its models",
     "wait | 1",

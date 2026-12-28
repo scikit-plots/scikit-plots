@@ -44,7 +44,7 @@ t('privacy review receives payload', contribution.includes('_privacyPreflightRev
 t('submission uses reviewed value', contribution.includes('_deliverContribution(slot, endpoint, review.value)'));
 t('quarantine copy exists', contribution.includes('not training-eligible until an authorized review promotes it'));
 t('provider-native review renders human IN REVIEW state', contribution.includes('Status: IN REVIEW') && contribution.includes("res.reviewMode === 'provider-pr'"));
-t('provider review status maps closed review to NOT ACCEPTED', contribution.includes('Status: NOT ACCEPTED') && contribution.includes("reviewState === 'closed'"));
+t('provider review status maps closed review to NOT ACCEPTED', contribution.includes("end === 'rejected'") && contribution.includes('Status: NOT ACCEPTED'));
 t('receipt management capability remains page-memory action', contribution.includes("'X-Contribution-Delete-Token': res.deleteToken"));
 t('pending deletion does not overclaim forensic erasure', contribution.includes('does not claim forensic deletion from database pages, backups, or infrastructure snapshots'));
 t('withdrawal does not overclaim provider erasure', contribution.includes('versioned provider history is not claimed physically erased'));
