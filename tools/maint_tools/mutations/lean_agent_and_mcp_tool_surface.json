@@ -1,0 +1,329 @@
+{
+  "package": "lean",
+  "with": [
+    "agent"
+  ],
+  "test_paths": [
+    "tests/test__tools.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "mutations": [
+    {
+      "label": "a wrong argument is ignored",
+      "file": "_tools.py",
+      "old": "    if wrong:\n        raise ValueError(f\"{name}: {'; '.join(wrong)}.\")",
+      "new": "    if False:\n        raise ValueError(f\"{name}: {'; '.join(wrong)}.\")"
+    },
+    {
+      "label": "an unknown argument is ignored",
+      "file": "_tools.py",
+      "old": "for key in sorted(set(arguments) - set(rules))",
+      "new": "for key in ()"
+    },
+    {
+      "label": "a missing argument is not told",
+      "file": "_tools.py",
+      "old": "            if key in schema[\"required\"]:",
+      "new": "            if False:"
+    },
+    {
+      "label": "a bool counts as a number",
+      "file": "_tools.py",
+      "old": "        and not isinstance(value, bool)\n",
+      "new": "        and True\n"
+    },
+    {
+      "label": "a fraction counts as a whole number",
+      "file": "_tools.py",
+      "old": "        and not (whole and value != value // 1)\n",
+      "new": "        and True\n"
+    },
+    {
+      "label": "a whole number stays a float",
+      "file": "_tools.py",
+      "old": "            value = int(value)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "a list as a layer raises a TypeError",
+      "file": "_tools.py",
+      "old": "fits = (value is None or isinstance(value, str)) and value in allowed",
+      "new": "fits = value in {*allowed}"
+    },
+    {
+      "label": "an empty name is taken",
+      "file": "_tools.py",
+      "old": "fits = isinstance(value, str) and low <= len(value) <= high",
+      "new": "fits = isinstance(value, str) and len(value) <= high"
+    },
+    {
+      "label": "control characters stay",
+      "file": "_tools.py",
+      "old": "_UNSEEN = frozenset({\"Cc\", \"Cf\", \"Cs\", \"Zl\", \"Zp\"})",
+      "new": "_UNSEEN = frozenset({\"Cf\", \"Cs\", \"Zl\", \"Zp\"})"
+    },
+    {
+      "label": "format characters stay",
+      "file": "_tools.py",
+      "old": "_UNSEEN = frozenset({\"Cc\", \"Cf\", \"Cs\", \"Zl\", \"Zp\"})",
+      "new": "_UNSEEN = frozenset({\"Cc\", \"Cs\", \"Zl\", \"Zp\"})"
+    },
+    {
+      "label": "lone surrogates stay",
+      "file": "_tools.py",
+      "old": "_UNSEEN = frozenset({\"Cc\", \"Cf\", \"Cs\", \"Zl\", \"Zp\"})",
+      "new": "_UNSEEN = frozenset({\"Cc\", \"Cf\", \"Zl\", \"Zp\"})"
+    },
+    {
+      "label": "variation selectors stay",
+      "file": "_tools.py",
+      "old": " or ord(c) in _SELECTORS",
+      "new": ""
+    },
+    {
+      "label": "line breaks of a quote are lost",
+      "file": "_tools.py",
+      "old": "c not in \"\\n\\t\" and unseen(c)",
+      "new": "unseen(c)"
+    },
+    {
+      "label": "names are not cleaned",
+      "file": "_tools.py",
+      "old": "        if isinstance(value, str):\n            return _clean(value)",
+      "new": "        if isinstance(value, str):\n            return value"
+    },
+    {
+      "label": "quotes are not cleaned",
+      "file": "_tools.py",
+      "old": "        text = _clean(text)\n",
+      "new": "        text = str(text)\n"
+    },
+    {
+      "label": "quotes are not marked",
+      "file": "_tools.py",
+      "old": "        return {\"quoted\": text}\n",
+      "new": "        return text\n"
+    },
+    {
+      "label": "the example of a pattern is not marked",
+      "file": "_tools.py",
+      "old": "\"exemplar\", \"shape\"})",
+      "new": "\"shape\"})"
+    },
+    {
+      "label": "a long quote is cut in the middle",
+      "file": "_tools.py",
+      "old": "        if size > QUOTE_BYTES or not self.quotes:\n            return {\"quoted\": None, \"why\": f\"too long here: {size} bytes\"}\n",
+      "new": "        if size > QUOTE_BYTES or not self.quotes:\n            return {\"quoted\": text[:QUOTE_BYTES]}\n"
+    },
+    {
+      "label": "the notice is missing",
+      "file": "_tools.py",
+      "old": "        return {\"notice\": NOTICE, \"page\": head, **body}",
+      "new": "        return {\"page\": head, **body}"
+    },
+    {
+      "label": "an answer has no limit",
+      "file": "_tools.py",
+      "old": "    if _bytes(answer) <= limit:\n        return answer\n    best",
+      "new": "    if True:\n        return answer\n    best"
+    },
+    {
+      "label": "an answer that cannot fit is given all the same",
+      "file": "_tools.py",
+      "old": "        if _bytes(best) > limit:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the limit keeps fewer items than fit",
+      "file": "_tools.py",
+      "old": "            best, low = answer, middle + 1\n",
+      "new": "            best, low = answer, high + 1\n"
+    },
+    {
+      "label": "quotes stay when one item is too much",
+      "file": "_tools.py",
+      "old": "        best = at(1, quotes=False)\n",
+      "new": "        best = at(1)\n"
+    },
+    {
+      "label": "the next page skips an item",
+      "file": "_tools.py",
+      "old": "        after = skip + most if page.more else None\n",
+      "new": "        after = skip + most + 1 if page.more else None\n"
+    },
+    {
+      "label": "there is always a next page",
+      "file": "_tools.py",
+      "old": "        after = skip + most if page.more else None\n",
+      "new": "        after = skip + most\n"
+    },
+    {
+      "label": "skip is not used",
+      "file": "_tools.py",
+      "old": "        items = listing[\"items\"][skip : skip + most]\n",
+      "new": "        items = listing[\"items\"][:most]\n"
+    },
+    {
+      "label": "cut forgets what was skipped",
+      "file": "_tools.py",
+      "old": "        out[\"cut\"] = listing[\"count\"] > skip + most\n",
+      "new": "        out[\"cut\"] = listing[\"count\"] > most\n"
+    },
+    {
+      "label": "the method is asked for one page only",
+      "file": "_tools.py",
+      "old": "            report = self.ask(self.index, values, skip + most)\n",
+      "new": "            report = self.ask(self.index, values, most)\n"
+    },
+    {
+      "label": "a long list in an item is cut without a word",
+      "file": "_tools.py",
+      "old": "                out[f\"{key}_count\"] = len(found)\n",
+      "new": "                pass\n"
+    },
+    {
+      "label": "the flagged extensions are not turned",
+      "file": "_tools.py",
+      "old": "            if _is_listing(value):  # the flagged ones among the syntax extensions\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "matches have no limit",
+      "file": "_tools.py",
+      "old": "_ROWS = frozenset({\"matches\", \"skipped_files\"})",
+      "new": "_ROWS = frozenset({\"skipped_files\"})"
+    },
+    {
+      "label": "kinds have no limit",
+      "file": "_tools.py",
+      "old": "_TABLES = frozenset({\"kinds\", \"external_roots\", \"learned_commands\"})",
+      "new": "_TABLES = frozenset({\"external_roots\", \"learned_commands\"})"
+    },
+    {
+      "label": "kinds are in the order of their names",
+      "file": "_tools.py",
+      "old": "(-row.get(\"count\", 0), row[\"name\"])",
+      "new": "row[\"name\"]"
+    },
+    {
+      "label": "an unknown name has no names near it",
+      "file": "_tools.py",
+      "old": "    if report.get(\"matches\") == []:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "near names look at the last part only",
+      "file": "_tools.py",
+      "old": "    matcher = difflib.SequenceMatcher(b=name)\n",
+      "new": "    matcher = difflib.SequenceMatcher(b=last)\n"
+    },
+    {
+      "label": "all near names are given",
+      "file": "_tools.py",
+      "old": "key=distance)[:5]",
+      "new": "key=distance)"
+    },
+    {
+      "label": "a section is not chosen",
+      "file": "_tools.py",
+      "old": "    if v[\"section\"] is None:\n        return found\n",
+      "new": "    if True:\n        return found\n"
+    },
+    {
+      "label": "against is not handed over",
+      "file": "_tools.py",
+      "old": "        against=v[\"against\"],\n",
+      "new": "        against=None,\n"
+    },
+    {
+      "label": "min_pairs is not handed over",
+      "file": "_tools.py",
+      "old": "        min_pairs=v[\"min_pairs\"],\n",
+      "new": "        min_pairs=4,\n"
+    },
+    {
+      "label": "the layer of a summary is not handed over",
+      "file": "_tools.py",
+      "old": "index.summary(max_items=top, layer=v[\"layer\"])",
+      "new": "index.summary(max_items=top)"
+    },
+    {
+      "label": "the threshold has no floor",
+      "file": "_tools.py",
+      "old": "LEAST_THRESHOLD = 0.5",
+      "new": "LEAST_THRESHOLD = 0.01"
+    },
+    {
+      "label": "calls do not wait for each other",
+      "file": "_tools.py",
+      "old": "        with _lock_of(self.index):\n",
+      "new": "        with threading.Lock():\n"
+    },
+    {
+      "label": "all indexes share one lock",
+      "file": "_tools.py",
+      "old": "        return _LOCKS.setdefault(index, threading.RLock())\n",
+      "new": "        return _LOCKS_LOCK\n"
+    },
+    {
+      "label": "refresh is there unasked",
+      "file": "_tools.py",
+      "old": "    if allow_refresh:\n",
+      "new": "    if _folders(index):\n"
+    },
+    {
+      "label": "refresh takes a layer without a folder",
+      "file": "_tools.py",
+      "old": "if r is not None]",
+      "new": "if True]"
+    },
+    {
+      "label": "refresh tells the path of the folder",
+      "file": "_tools.py",
+      "old": "    if root is None or not root.is_dir():\n",
+      "new": "    if root is None:\n"
+    },
+    {
+      "label": "refresh counts as reading",
+      "file": "_tools.py",
+      "old": "            effect=\"write\" if tool.writes else \"read\",\n",
+      "new": "            effect=\"read\",\n"
+    },
+    {
+      "label": "refresh needs no right of its own",
+      "file": "_tools.py",
+      "old": "            scopes={\"lean:refresh\" if tool.writes else \"lean:read\"},\n",
+      "new": "            scopes={\"lean:read\"},\n"
+    },
+    {
+      "label": "the agent is loaded with the package",
+      "file": "_tools.py",
+      "old": "if TYPE_CHECKING:  # pragma: no cover\n",
+      "new": "if True:\n"
+    },
+    {
+      "label": "a missing agent is not explained",
+      "file": "_tools.py",
+      "old": "        if not (missing.name or \"\").startswith(\"scikitplot.agent\"):\n",
+      "new": "        if True:\n"
+    },
+    {
+      "label": "another missing module is called the agent",
+      "file": "_tools.py",
+      "old": "        if not (missing.name or \"\").startswith(\"scikitplot.agent\"):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "anything is taken for an index",
+      "file": "_tools.py",
+      "old": "    if not isinstance(index, LeanIndex):\n",
+      "new": "    if False:\n"
+    }
+  ]
+}

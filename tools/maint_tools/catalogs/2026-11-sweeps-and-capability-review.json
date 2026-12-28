@@ -1605,44 +1605,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/corpus/ebook-epub-reader.md",
-   "title": "corpus: no reader for EPUB ebooks",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "`.epub` files are refused by `DocumentReader.create`. Books, manuals and course material are distributed as EPUB.",
-   "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A reader that follows the spine order, reads XHTML chapters through the HTML path, keeps chapter titles as sections and refuses DRM-protected content clearly.",
-   "affected": [
-    "`scikitplot/corpus/_readers/`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "DRM-protected files",
-    "Fixed-layout EPUB",
-    "Embedded fonts and images (skipped)"
-   ],
-   "direction": "Implement as an optional reader with the shared limits and a hostile-sample case.",
-   "accept": [
-    "A synthetic file of the format yields its text and structure; a malformed one raises a clear error"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "ext-unregistered",
-     "ext": ".epub"
-    },
-    {
-     "kind": "absent",
-     "pattern": "ebooklib|\\bepub\\b",
-     "public": true
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/corpus/rtf-reader.md",
    "title": "corpus: no reader for RTF documents",
    "kind": "other",
@@ -3091,40 +3053,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/api/critical-difference-diagram.md",
-   "title": "api: no critical-difference diagram for comparing many models over many datasets",
-   "kind": "other",
-   "area": "scikitplot/api",
-   "summary": "Comparing several models across datasets is usually shown with average ranks and a critical-difference diagram (Friedman test with a post-hoc test); there is no such plot.",
-   "why": "Benchmark tables of many models are hard to read and invite unsupported claims.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "`plot_critical_difference(scores, ...)` computing ranks, the Friedman test, a post-hoc test (Nemenyi or a Holm-corrected Wilcoxon) and drawing the diagram with cliques of non-significant differences.",
-   "affected": [
-    "`scikitplot/api`",
-    "`scikitplot/stats`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "Ties in ranks",
-    "Two models only (test not applicable)",
-    "Missing results for a dataset"
-   ],
-   "direction": "Statistics in `stats`, drawing in `api`.",
-   "accept": [
-    "The diagram for a published example matches its ranks and cliques"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "absent",
-     "pattern": "nemenyi|critical_difference|friedman"
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/api/metric-confidence-bands.md",
    "title": "api: metric plots show no confidence bands",
    "kind": "other",
@@ -3200,32 +3128,35 @@
   },
   {
    "path": "scikitplot/levenshtein/sequence-distances-for-numbers.md",
-   "title": "levenshtein: no distances for numeric sequences (dynamic time warping)",
+   "title": "levenshtein: time warping is slow for many short rows and has no lower bound for a search",
    "kind": "other",
    "area": "scikitplot/levenshtein",
-   "summary": "The distance facade compares strings. Time series and other numeric sequences need dynamic time warping and related elastic distances.",
-   "why": "Sequence similarity search, clustering and nearest-neighbour classification of time series need these distances with the same backend choice and limits.",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "`dtw_distance(a, b, window=...)` and a pairwise matrix function with the facade's backend selection and exact Python reference, plus lower bounds for pruning.",
+   "summary": "`dtw_distance`, `dtw_path` and `dtw_pairwise` are there (`scikitplot/levenshtein/_dtw.py`). A table of many short rows is still slow, and a search has to compute every distance, also of rows that cannot be the nearest one.",
+   "why": "Nearest-neighbour search, clustering and classification of time series compute very many distances of short rows.",
+   "evidence": [
+    "`dtw_pairwise` of 140 rows with 100 points (9,730 pairs, 97 million table cells) takes 9 seconds; one pair with 100 million cells takes 0.35 seconds (CPython 3.13, NumPy 2.5.5, one core)."
+   ],
+   "cause": "`_warp` computes one pair at a time, diagonal by diagonal: with short rows the time goes into the NumPy calls, not into the numbers.",
+   "expected": "A faster table with exactly the same numbers, and a function that finds the nearest rows and leaves out those whose lower bound is already too large.",
    "affected": [
-    "`scikitplot/levenshtein` (or a sibling module)"
+    "`scikitplot/levenshtein/_dtw.py`"
    ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
+   "constraints": "No new base dependency; the same definition, errors and limit (`max_cells`); the same numbers as `dtw_distance`, whichever way computes them. A lower bound is right only with the same window and equal lengths.",
    "edges": [
-    "Sequences of different length",
-    "Multivariate series",
-    "Very long series (window required)"
+    "Rows of different length in one table",
+    "Several channels",
+    "Two candidates with the same distance"
    ],
-   "direction": "Pure-Python reference first, compiled backend optional, backends checked equal.",
+   "direction": "First compute all pairs of rows with equal lengths together in NumPy, which needs no build. Only if that is not enough, a compiled way, with a `backend=` like that of `distance`. The lower bound is a pull request of its own.",
    "accept": [
-    "Results equal the reference on random series; the window bounds the cost"
+    "Equal to `dtw_distance` on random rows, to the last bit",
+    "The search with lower bounds finds the same rows as the search without"
    ],
    "discovered": "@review",
    "probes": [
     {
      "kind": "absent",
-     "pattern": "\\bdtw\\b|dynamic_time_warping"
+     "pattern": "dtw_nearest|dtw_lower_bound|\\blb_[a-z]+"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",

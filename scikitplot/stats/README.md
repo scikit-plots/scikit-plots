@@ -9,6 +9,8 @@ Statistics for reading plots and comparing models.
 | know whether 2 models differ in accuracy | `mcnemar_test` |
 | the same for 3 or more models | `cochran_q_test` |
 | know whether 2 models differ in ROC AUC | `delong_test` |
+| know which of 3 or more models differ over many data sets | `friedman_posthoc_test` |
+| know how sure a score or a curve is | `bootstrap_interval` |
 | robust and circular statistics, histogram bins, bootstrap | the functions of the bundled astropy copy, such as `sigma_clip` and `bootstrap` |
 | the Tweedie family of distributions | `tweedie` |
 
@@ -34,7 +36,9 @@ The user guide, `docs/source/user_guide/stats/index.rst`, has a longer one.
 
 | File | What it does |
 |---|---|
-| `_model_comparison.py` | the three tests for models; needs only NumPy, SciPy and pandas |
+| `_model_comparison.py` | the three tests for models on one data set; needs only NumPy, SciPy and pandas |
+| `_many_datasets.py` | the test for models over many data sets; needs only NumPy, SciPy and pandas |
+| `_bootstrap_interval.py` | draws rows or whole groups again; needs only NumPy and pandas |
 | `__init__.py` | adds the names of the two bundled backends, when they import |
 | `../cexternals/_astropy/` | the bundled astropy copy; compiled |
 | `../externals/_tweedie/` | the bundled Tweedie distribution |

@@ -75,6 +75,9 @@ Declared in `scikitplot.agent.__all__`, in that order.
 | `AuditEvaluation` | class | Per-run summaries and aggregate rates. |
 | `RunSummary` | class | What one run did, read from its audit records. |
 | `evaluate_audit` | function | Summarise every run in an audit trail. |
+| `FileLongTermMemory` | class | Records of one user, kept in one file. |
+| `LongTermMemory` | class | Records of one user, kept in the memory of the computer. |
+| `LongTermRecord` | class | One thing that is remembered. |
 | `Agent` | class | Run a goal with a planner and tools, within a policy and limits. |
 | `MAX_PLAN_ITEMS` | int |  |
 | `PlanItem` | class | One item of a plan. |
@@ -92,11 +95,8 @@ Declared in `scikitplot.agent.__all__`, in that order.
 | `Decision` | class | What the planner decided: call a tool, or finish with an answer. |
 | `RunState` | class | The whole of one run, saved after every step. |
 | `RunStatus` | enum | Where a run is. |
-| `Spent` | class | What a run has used so far, against its `Limits`. |
-| `Step` | class | One completed step: a decision and what came of it. |
-| `StepOutcome` | enum | What one step came to. |
 
-19 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.agent`
+22 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.agent`
 (or `print(m.__all__)` and `help()`, above).
 
 ## Example (from the docstring of `scikitplot.agent.MemoryArtifactStore`)

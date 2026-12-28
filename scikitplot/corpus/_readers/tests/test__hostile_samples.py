@@ -415,6 +415,28 @@ def _mbox_many_messages(path: Path) -> Path:
     return path
 
 
+def _epub(path: Path, page: str) -> Path:
+    """A book of one part, *page*."""
+    package = (
+        "<package><manifest><item id='a' href='a.xhtml'/></manifest>"
+        "<spine><itemref idref='a'/></spine></package>"
+    )
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as book:
+        book.writestr("b.opf", package)
+        book.writestr("a.xhtml", page)
+    return path
+
+
+def _epub_page_of_tags(path: Path) -> Path:
+    """A page of 1.3 million open tags in a book of 4 kB."""
+    return _epub(path, "<i>" * ((4 << 20) // 3 - 1_000))
+
+
+def _epub_markup_at_the_limit(path: Path) -> Path:
+    """As many nested tags as a small book may hold: accepted, so its cost is measured."""
+    return _epub(path, "<i>" * 43_000 + "<p>x</p>")
+
+
 _SAMPLES: list[tuple[str, str, Callable[[Path], Path]]] = [
     ("xlsx-far-column", "a.xlsx", _xlsx_far_column),
     ("ods-repeat-both-axes", "a.ods", _ods_repeat_both_axes),
@@ -450,6 +472,8 @@ _SAMPLES: list[tuple[str, str, Callable[[Path], Path]]] = [
     ("eml-compressed-attachments", "c.eml", _eml_compressed_attachments),
     ("mbox-compressed-attachments", "a.mbox", _mbox_compressed_attachments),
     ("mbox-many-messages", "b.mbox", _mbox_many_messages),
+    ("epub-page-of-tags", "a.epub", _epub_page_of_tags),
+    ("epub-markup-at-the-limit", "b.epub", _epub_markup_at_the_limit),
 ]
 
 
@@ -480,10 +504,11 @@ _MUST_READ = {
     "lean-many-small-commands",
     "eml-many-parts",
     "mbox-many-messages",
+    "epub-markup-at-the-limit",
 }
 
 #: Every format the gate must cover (one sample each at least).
-_REQUIRED_SUFFIXES = {".xlsx", ".ods", ".docx", ".pptx", ".pdf", ".zip", ".xml", ".html", ".chm", ".mhtml", ".csv", ".yaml", ".json", ".js", ".ipynb", ".srt", ".vtt", ".tar", ".gz", ".xz", ".bz2", ".lean", ".eml", ".mbox"}
+_REQUIRED_SUFFIXES = {".xlsx", ".ods", ".docx", ".pptx", ".pdf", ".zip", ".xml", ".html", ".chm", ".mhtml", ".csv", ".yaml", ".json", ".js", ".ipynb", ".srt", ".vtt", ".tar", ".gz", ".xz", ".bz2", ".lean", ".eml", ".mbox", ".epub"}
 
 
 _CHILD = """

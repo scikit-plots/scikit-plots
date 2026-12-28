@@ -31,7 +31,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Generator, Optional  # noqa: F401
+from typing import Any, Callable, ClassVar, Generator, Optional  # noqa: F401
 
 from .._schema import SectionType, SourceType
 from ._text import TextReader, _bom_encoding, _decodes, _is_charset, _is_codec
@@ -100,14 +100,16 @@ def _html_chunks(
     html: str,
     extract_tags: list[str] | None,
     soup_factory: Any,
+    describe: Callable[[Any], dict[str, Any]] | None = None,
 ) -> Generator[dict[str, Any], None, None]:
     """
     Yield one raw chunk per HTML text element, scripts and styles dropped.
 
     The one HTML parsing path of the HTML page family: :class:`HTMLReader`
     (a file), :class:`~scikitplot.corpus._readers.WebReader` (a URL),
-    :class:`~scikitplot.corpus._readers.MHTMLReader` (a saved page's parts)
-    and :class:`~scikitplot.corpus._readers.CHMReader` (a help file's pages).
+    :class:`~scikitplot.corpus._readers.MHTMLReader` (a saved page's parts),
+    :class:`~scikitplot.corpus._readers.CHMReader` (a help file's pages) and
+    :class:`~scikitplot.corpus._readers.EPUBReader` (a book's chapters).
 
     Parameters
     ----------
@@ -117,6 +119,10 @@ def _html_chunks(
         Tags to extract; ``None`` uses the title, heading and body tags.
     soup_factory : callable
         ``bs4.BeautifulSoup``, passed in so each caller owns its import error.
+    describe : callable or None, optional
+        Called with each element that is yielded, in document order; the
+        keys it returns are added to the chunk and win over the ones below.
+        For a container that knows more about an element than its tag.
 
     Yields
     ------
@@ -143,7 +149,7 @@ def _html_chunks(
         text = element.get_text(separator=" ", strip=True)
         if not text:
             continue
-        yield {
+        chunk = {
             "text": text,
             # raw_text: the element's markup before tags are stripped and
             # whitespace collapsed, for before/after comparison.
@@ -153,6 +159,9 @@ def _html_chunks(
             "html_tag": element.name,
             "element_index": element_index,
         }
+        if describe is not None:
+            chunk.update(describe(element))
+        yield chunk
         element_index += 1
 
 

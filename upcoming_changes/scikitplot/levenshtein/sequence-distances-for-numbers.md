@@ -1,5 +1,5 @@
 ---
-title: "levenshtein: no distances for numeric sequences (dynamic time warping)"
+title: "levenshtein: time warping is slow for many short rows and has no lower bound for a search"
 status: open
 kind: "other"
 area: "scikitplot/levenshtein"
@@ -10,49 +10,51 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# levenshtein: no distances for numeric sequences (dynamic time warping)
+# levenshtein: time warping is slow for many short rows and has no lower bound for a search
 
 ## Summary
 
-The distance facade compares strings. Time series and other numeric sequences need dynamic time warping and related elastic distances.
+`dtw_distance`, `dtw_path` and `dtw_pairwise` are there (`scikitplot/levenshtein/_dtw.py`). A table of many short rows is still slow, and a search has to compute every distance, also of rows that cannot be the nearest one.
 
 ## Why it matters
 
-Sequence similarity search, clustering and nearest-neighbour classification of time series need these distances with the same backend choice and limits.
+Nearest-neighbour search, clustering and classification of time series compute very many distances of short rows.
 
 ## Current evidence
 
-- `grep -rEil '\bdtw\b|dynamic_time_warping' scikitplot --include=*.py` (tests and vendored code excluded) finds nothing.
+- `dtw_pairwise` of 140 rows with 100 points (9,730 pairs, 97 million table cells) takes 9 seconds; one pair with 100 million cells takes 0.35 seconds (CPython 3.13, NumPy 2.5.5, one core).
+- `grep -rEil 'dtw_nearest|dtw_lower_bound|\blb_[a-z]+' scikitplot --include=*.py` (tests and vendored code excluded) finds nothing.
 
 ## Root cause / current understanding
 
-Not implemented: the capability was outside the submodule's scope so far.
+`_warp` computes one pair at a time, diagonal by diagonal: with short rows the time goes into the NumPy calls, not into the numbers.
 
 ## Expected behavior
 
-`dtw_distance(a, b, window=...)` and a pairwise matrix function with the facade's backend selection and exact Python reference, plus lower bounds for pruning.
+A faster table with exactly the same numbers, and a function that finds the nearest rows and leaves out those whose lower bound is already too large.
 
 ## Affected paths and ownership
 
-- `scikitplot/levenshtein` (or a sibling module)
+- `scikitplot/levenshtein/_dtw.py`
 
 ## Constraints and non-goals
 
-Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.
+No new base dependency; the same definition, errors and limit (`max_cells`); the same numbers as `dtw_distance`, whichever way computes them. A lower bound is right only with the same window and equal lengths.
 
 ## Edge cases to cover
 
-- Sequences of different length
-- Multivariate series
-- Very long series (window required)
+- Rows of different length in one table
+- Several channels
+- Two candidates with the same distance
 
 ## Proposed direction
 
-Pure-Python reference first, compiled backend optional, backends checked equal.
+First compute all pairs of rows with equal lengths together in NumPy, which needs no build. Only if that is not enough, a compiled way, with a `backend=` like that of `distance`. The lower bound is a pull request of its own.
 
 ## Verification / acceptance criteria
 
-- Results equal the reference on random series; the window bounds the cost
+- Equal to `dtw_distance` on random rows, to the last bit
+- The search with lower bounds finds the same rows as the search without
 
 ## Documentation impact
 

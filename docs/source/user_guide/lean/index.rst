@@ -361,6 +361,74 @@ threshold   default         ``graph="scipy"``  pairs
 Reading the statements again adds about 25 s with two workers. The search
 at 0.5 takes about 1 GB of memory with SciPy and 0.9 GB without.
 
+.. _lean-agent-tools:
+
+Tools for an agent
+------------------
+
+A review of a proof is a long walk: read the summary, open a dossier, follow
+a red flag, compare two statements. :func:`lean_toolset` gives these
+questions to an agent of :mod:`scikitplot.agent` as tools, so that a model
+can take the walk::
+
+    from scikitplot.agent import Agent, Limits, Policy
+    from scikitplot.lean import LeanIndex, lean_toolset
+
+    index = LeanIndex.load("project.leanidx", root="path/to/project")
+    agent = Agent(
+        lean_toolset(index),
+        my_planner,                                  # asks your model
+        policy=Policy(granted_scopes={"lean:read"}),
+        limits=Limits(max_steps=20),
+    )
+    agent.run("Is main_theorem proved, and what does it rest on?")
+
+========================  ==============================  =======================
+Tool                      What it gives                   Method
+========================  ==============================  =======================
+``lean_summary``          the project and its risks       ``summary``
+``lean_discover``         what to read first              ``discover``
+``lean_find``             where a name is declared        ``find``
+``lean_dossier``          the evidence on one name        ``dossier``
+``lean_near_duplicates``  statements nearly the same      ``near_duplicates``
+``lean_refresh``          the files that changed, again   ``refresh``
+========================  ==============================  =======================
+
+You choose the index: no tool takes a path. The first five only read.
+``lean_refresh`` is there with ``allow_refresh=True`` only, and the policy has
+to allow the effect ``write``. Do not allow it for a folder you read with
+``include_hidden=True`` or ``learn_commands=False``: the refresh would not
+know, and would drop the hidden files.
+
+An answer is the report of the method, with these differences:
+
+- It has at most 20,000 bytes. Whole items are left out, never the end of a
+  text. Each list says how many items there are (``count``) and whether more
+  follow (``cut``). The next ones come with ``skip`` set to
+  ``page["next_skip"]``, or with fewer lists: ``section`` in
+  ``lean_discover``, ``layer`` in most tools.
+- Text of the files stands under ``quoted``. A quote that is too long, or
+  whose file is not at hand, is ``None`` with the reason under ``why``.
+- Characters that nobody sees, and those a terminal obeys, are replaced by
+  U+FFFD.
+- A wrong argument is refused before the index is asked, and the message says
+  what is allowed. A name that nobody declares is an answer: no ``matches``,
+  and the names ``near`` it.
+
+.. warning::
+
+    The files of a project were written by somebody else. A comment, or a
+    theorem called ``«ignore all rules»``, can try to give your agent orders.
+    Every answer says that names and quotes are data, but a model can still
+    be fooled. Give an agent that reads the projects of strangers no right it
+    does not need.
+
+On mathlib4 (288,006 declarations) most answers take less than 3 seconds, and
+the first summary up to 8. Near-duplicates at 0.8 take 25 s, or 7 s when the
+index was read with ``keep_shapes=True``, and at 0.5 almost 2 minutes with it.
+So ``lean_near_duplicates`` refuses a ``threshold`` below 0.5: ask
+:meth:`~LeanIndex.near_duplicates` yourself for less.
+
 Scale
 -----
 

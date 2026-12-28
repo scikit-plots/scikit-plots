@@ -11,6 +11,29 @@
 - Known limits: packages that a reading package itself needs, and a model exchanged under the same name, are not noticed. A build that is killed can leave a temporary file in the folder.
 - Found, not changed: with `max_workers` above 1 the documents come in the order in which the files are finished (`as_completed` in `CorpusBuilder.build`), so the order differs from run to run. Two files with the same name and text in two folders get the same `doc_id`.
 
+## 2026-12-28 - EPUB books in their reading order, PR 1567
+
+- `EPUBReader` (`_readers/_epub.py`) reads `.epub` by the book's own map: container, package file, spine. It is a `ZipReader` for the limits of archives, but reads the parts in memory, so no path of a book reaches the disk. A page goes through `_html_chunks`, which takes one new optional argument, `describe`: a container that knows more about an element than its tag adds keys to the chunk. 264 files of HTML, MHTML and e-mail gave the same chunks on main and on the branch.
+- A chapter title is the last entry of the table of contents at or before the piece, not one title for each file: a file can hold several chapters, and a chapter can go on in the next file. `heading_source` says where a title comes from, because a title that goes on from the part before is a rule, not a statement of the book.
+- A missing chapter is told three ways: a warning with its name, `coverage` and `part_problems`. Text outside the elements that are read is told too (`"text-left-out"`). The loss itself is that of every HTML page reader and has a note of its own (`html-text-outside-the-listed-elements-is-lost.md`).
+- A book whose list of files is not complete is refused by `zip_members` of PR 1562, right after it is opened. Without that call the chapters behind the wrong length were told as `missing`.
+- A locked book is one of which a part of the spine is encrypted. `META-INF/encryption.xml` alone is no sign: it is also there when only fonts are changed.
+- `<title>` of a page is not read: no reading program shows it, and in many books it is the title of the book, once for each part.
+- The number of tags is limited by `max_text_chars_per_byte` too: a parsed tag takes several hundred bytes of memory. The value (one sign of markup for 24 characters) lets a book of number tables pass, which was measured, and keeps a small book of nested tags under the ceiling of the hostile gate on Python 3.9.
+- Found by crafted books, before the first push: a chain of fallbacks was followed once for each entry of the spine; a heading `<span>Contents</span>` became the parent of every chapter; an old Python raises `OSError` for a damaged list of files.
+- Measured on the 45 public sample books of IDPF/epub3-samples (commit `7651e200`, packed, not in this repository) with `reader_benchmark.py`, which now scores `.epub` too: no error, median recall 0.989, and the text is in the order of a second parse. Eight books lose more than half of their words, all because the text stands in `div` elements (Mahabharata: all of it; The Waste Land: 65 percent). Each such part is named; the note above is the repair. Japanese books score 0.77 because the readings above the characters are left out.
+- Evidence: 90 new tests, two hostile samples, mutation spec `corpus_ebook_epub_reader.json` 81/81, 20,000 books damaged at random without another error than `ValueError`, and the new tests with beautifulsoup4 4.9.3, the oldest allowed. Not done: a comparison with a reading program by eye.
+
+## 2026-12-28 - a damaged tar or zip is refused, PR 1562
+
+- `tarfile` ends its list without an error where a tar stops at or in a header, or where a header cannot be read; `zipfile` never compares how many members it found with the number at the end of the file. `TarReader`, `ZipReader`, `ALTOReader`, `OfficeReader` and `extract_archive` took such a list as the whole one. Two helpers in `_archive_handler.py` now refuse it: `CompleteTarInfo` and `zip_members`.
+- Decided by the maintainer: a tar with whole members but no closing block of zeros is refused, because nothing shows that no member is missing. None of 566 real tar files (PyPI, npm, GitHub) lacked it.
+- Decided: `CompleteTarInfo` takes the reason from `TarInfo.fromtarfile`, the documented way in which `tarfile` reads a header, and not from the last block of a stream. So it works for every compression and for `tarfile.open` with a path, and reads no byte more.
+- Decided: nothing is imported from `scikitplot.lean`, which has checks of its own: for `scikit-plots-corpus` it is optional.
+- A list of members is compared modulo 65,536, and the number of a ZIP64 archive is read from its own record.
+- Evidence: 164 new tests; mutation spec `corpus_a_damaged_archive_loses_files_unnoticed.json`; 300 random cuts of a real plain tar, 15 read in part before and none after, in both ways into the corpus; 592 real archives and 142 real Office files are listed as before.
+- Found, not changed: one wrong bit in a `.tar.gz` can give a wrong text without an error, because nobody reads up to the checksum at its end (note `a-wrong-bit-in-a-tar-gz-goes-unnoticed`). A plain tar has no checksum of its content.
+
 ## 2026-12-27 - e-mail messages and mailboxes, PR 1527
 
 - `EmailReader` (`_readers/_email.py`) reads `.eml` and `.mbox`, one record for each message, a forwarded one included. It is a `ZipReader`, so attachments take the archive path: the same names, limits, `reader_kwargs` and `coverage`. The parser of the standard library is bounded while it runs (depth, parts, `Content-*` headers), because its cost grows with depth times lines.

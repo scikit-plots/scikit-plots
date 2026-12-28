@@ -101,6 +101,94 @@ Three things to keep in mind:
 * **Many comparisons find something by luck.** For ``n`` pairs, a simple rule is
   to multiply each p-value by ``n``.
 
+The scores are from many data sets, not from the samples of one? Then see
+:ref:`the next part <stats-many-datasets>`.
+
+.. _stats-many-datasets:
+
+Model comparison over many data sets
+----------------------------------------------------------------------
+
+You have a table: a row for each data set, a column for each model, one score in
+each cell. :py:func:`~.friedman_posthoc_test` ranks the models on each data set,
+asks with Friedman's test whether they differ at all, and then compares each pair.
+:py:func:`~scikitplot.api.metrics.plot_critical_difference` draws the result.
+
+.. code-block:: python
+
+   import numpy as np
+
+   from scikitplot.stats import friedman_posthoc_test
+
+   rng = np.random.default_rng(0)
+   difficulty = rng.normal(scale=0.05, size=(20, 1))
+   auc = [0.90, 0.89, 0.86, 0.80] + difficulty + rng.normal(scale=0.02, size=(20, 4))
+
+   result = friedman_posthoc_test(auc)
+   result.pvalue  # 1.5e-09: the models differ
+   result.mean_ranks  # [1.55, 1.8, 2.65, 4.0]: the first is the best
+   result.groups  # ((0, 1),): only the first two cannot be told apart
+   result.pvalues[0, 1]  # 0.388
+
+Models in one group are *not shown to be different*. That is not the same as equal.
+
+How a pair is compared:
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``posthoc``
+     - What it compares
+     - Good to know
+   * - ``"wilcoxon"``
+     - the scores of the two models, with Holm's correction
+     - The other models change the correction, but not the raw p-value.
+   * - ``"nemenyi"``
+     - the mean ranks of the two models
+     - Has one critical difference for all pairs. The answer for two models can
+       change when you add a third.
+
+Three things to keep in mind:
+
+* **The data sets must be independent.** The folds of one data set are not.
+* **You need enough of them.** At ``alpha=0.05``, ``"wilcoxon"`` needs 8 data sets
+  for 4 models and 13 for 15 models. With fewer you get an error, not "all equal".
+* **Say what is better.** For errors and losses, use ``higher_is_better=False``.
+
+.. _stats-bootstrap-interval:
+
+How sure is a score
+----------------------------------------------------------------------
+
+A score from few samples is one of many that such samples can give.
+:py:func:`~.bootstrap_interval` draws the samples again, many times, and returns
+the interval that holds the middle 95 percent of the scores. It works with every
+metric that takes ``sample_weight``:
+
+.. code-block:: python
+
+   from sklearn.metrics import average_precision_score
+
+   from scikitplot.stats import bootstrap_interval
+
+   def score(times):
+       # times says how often each sample was drawn
+       return average_precision_score(y_test, y_score, sample_weight=times)
+
+   result = bootstrap_interval(score, len(y_test), strata=y_test)
+   result.low, result.high
+
+* ``strata=y_test`` draws inside of each class, so that no class is ever missing.
+* ``groups=patient`` draws whole patients. Use it when several samples belong to
+  the same patient, document or user. Drawing them one by one gives an interval
+  that is too narrow.
+* The interval knows chance only. Samples that do not look like the real world
+  give a narrow interval around a wrong number.
+
+:py:func:`~scikitplot.api.metrics.plot_roc` draws such an interval with
+``ci=0.95``. To compare two models use :py:func:`~.delong_test`: two intervals
+that overlap do not say that the models are equal.
+
 .. TODO: Describe Astrostatistics Tools
 .. TODO: Describe Tweedie Distribution
 

@@ -1,0 +1,505 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__epub.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "the ending .epub is not registered",
+   "file": "_readers/_epub.py",
+   "old": "file_types: ClassVar[list[str] | None] = [\".epub\"]",
+   "new": "file_types: ClassVar[list[str] | None] = [\".epubx\"]"
+  },
+  {
+   "label": "the reader is not in the package",
+   "file": "_readers/__init__.py",
+   "old": "__all__ += _epub.__all__\n",
+   "new": ""
+  },
+  {
+   "label": "a part named twice is read twice",
+   "file": "_readers/_epub.py",
+   "old": "if place.reason or place.name in done:",
+   "new": "if place.reason:"
+  },
+  {
+   "label": "a duplicate counts as nothing",
+   "file": "_readers/_epub.py",
+   "old": "coverage.skip(place.reason or \"duplicate\")",
+   "new": "place.reason and coverage.skip(place.reason)"
+  },
+  {
+   "label": "every part counts as main text",
+   "file": "_readers/_epub.py",
+   "old": "\"yes\").strip().lower() != \"no\"",
+   "new": "\"yes\").strip().lower() != \"\""
+  },
+  {
+   "label": "a part beside the text goes on with the chapter",
+   "file": "_readers/_epub.py",
+   "old": "before if place.linear else None,",
+   "new": "before,"
+  },
+  {
+   "label": "a part beside the text hands on its chapter",
+   "file": "_readers/_epub.py",
+   "old": "if place.linear and page.chapter is not None:",
+   "new": "if page.chapter is not None:"
+  },
+  {
+   "label": "the origin of a title that goes on is not told",
+   "file": "_readers/_epub.py",
+   "old": "page.chapter._replace(source=\"before\")",
+   "new": "page.chapter"
+  },
+  {
+   "label": "a missing part is not told",
+   "file": "_readers/_epub.py",
+   "old": "            self._tell_unreadable(book)\n",
+   "new": ""
+  },
+  {
+   "label": "a path out of the book is called missing",
+   "file": "_readers/_epub.py",
+   "old": "if name == \"..\" or name.startswith(\"../\"):",
+   "new": "if name == \"..\":"
+  },
+  {
+   "label": "a remote part is looked up in the book",
+   "file": "_readers/_epub.py",
+   "old": "if _REMOTE_RE.match(written):",
+   "new": "if False:"
+  },
+  {
+   "label": "%20 stays as it is written",
+   "file": "_readers/_epub.py",
+   "old": "for path in (unquote(written), written):",
+   "new": "for path in (written,):"
+  },
+  {
+   "label": "a percent sign in a name is not found",
+   "file": "_readers/_epub.py",
+   "old": "for path in (unquote(written), written):",
+   "new": "for path in (unquote(written),):"
+  },
+  {
+   "label": "a path is not relative to the package file",
+   "file": "_readers/_epub.py",
+   "old": "self._files.find(self._folder, item.get(\"href\", \"\"))\n            except",
+   "new": "self._files.find(\"\", item.get(\"href\", \"\"))\n            except"
+  },
+  {
+   "label": "a path from the top is not found",
+   "file": "_readers/_epub.py",
+   "old": "posixpath.join(folder, path)).lstrip(\"/\")",
+   "new": "posixpath.join(folder, path))"
+  },
+  {
+   "label": "the fallback of a picture is not used",
+   "file": "_readers/_epub.py",
+   "old": "at = item.get(\"fallback\", \"\")",
+   "new": "at = \"\""
+  },
+  {
+   "label": "a chain of fallbacks is followed for each entry",
+   "file": "_readers/_epub.py",
+   "old": "            pages.update(dict.fromkeys(passed, pages[at]))\n",
+   "new": "            pages[idref] = pages[at]\n"
+  },
+  {
+   "label": "a page with a wrong media type is skipped",
+   "file": "_readers/_epub.py",
+   "old": "if kind in _PAGE_TYPES or name.lower().endswith(_PAGE_SUFFIXES):",
+   "new": "if kind in _PAGE_TYPES:"
+  },
+  {
+   "label": "a locked chapter is read",
+   "file": "_readers/_epub.py",
+   "old": "        self._refuse_locked()\n",
+   "new": ""
+  },
+  {
+   "label": "any locked file refuses the book",
+   "file": "_readers/_epub.py",
+   "old": "if parts & locked:",
+   "new": "if locked:"
+  },
+  {
+   "label": "a locked part with %20 is not seen",
+   "file": "_readers/_epub.py",
+   "old": "self._look_up(\"\", _attributes(reference).get(\"uri\", \"\"))[0]",
+   "new": "_attributes(reference).get(\"uri\", \"\")"
+  },
+  {
+   "label": "a book without a container is refused",
+   "file": "_readers/_epub.py",
+   "old": "if len(found) == 1:",
+   "new": "if len(found) == 0:"
+  },
+  {
+   "label": "one of several package files is guessed",
+   "file": "_readers/_epub.py",
+   "old": "if len(found) == 1:",
+   "new": "if len(found) >= 1:"
+  },
+  {
+   "label": "the first file of the container counts, whatever it is",
+   "file": "_readers/_epub.py",
+   "old": "roots.sort(key=lambda fields: fields.get(\"media-type\") != _PACKAGE_TYPE)\n",
+   "new": "pass\n"
+  },
+  {
+   "label": "a book without a reading order is empty",
+   "file": "_readers/_epub.py",
+   "old": "if not self.places:",
+   "new": "if self.places is None:"
+  },
+  {
+   "label": "the table of contents is not read",
+   "file": "_readers/_epub.py",
+   "old": "        self._read_contents()\n",
+   "new": ""
+  },
+  {
+   "label": "the ncx wins over the navigation page",
+   "file": "_readers/_epub.py",
+   "old": "for read, item in listed:",
+   "new": "for read, item in reversed(listed):"
+  },
+  {
+   "label": "an empty navigation page ends the search",
+   "file": "_readers/_epub.py",
+   "old": "            if self.chapters:\n                return\n",
+   "new": "            return\n"
+  },
+  {
+   "label": "a broken table of contents ends the read",
+   "file": "_readers/_epub.py",
+   "old": "except (_LeftOutError, ValueError) as exc:\n                logger",
+   "new": "except _LeftOutError as exc:\n                logger"
+  },
+  {
+   "label": "the heading of the contents is a title",
+   "file": "_readers/_epub.py",
+   "old": "(iter(nav.children), (), None)",
+   "new": "(iter(nav.children), (), [])"
+  },
+  {
+   "label": "nested entries lose the titles above (nav)",
+   "file": "_readers/_epub.py",
+   "old": "path = (*above, *(title or ()))[:_MAX_LEVELS]",
+   "new": "path = above"
+  },
+  {
+   "label": "nested entries lose the titles above (ncx)",
+   "file": "_readers/_epub.py",
+   "old": "stack.append((iter(point), path))",
+   "new": "stack.append((iter(point), above))"
+  },
+  {
+   "label": "deep titles are not cut",
+   "file": "_readers/_epub.py",
+   "old": "_MAX_LEVELS = 32",
+   "new": "_MAX_LEVELS = 10_000"
+  },
+  {
+   "label": "long titles are not cut",
+   "file": "_readers/_epub.py",
+   "old": "return \" \".join(words)[:_MAX_LABEL_CHARS]",
+   "new": "return \" \".join(words)"
+  },
+  {
+   "label": "chapters inside a part are not told apart",
+   "file": "_readers/_epub.py",
+   "old": "if fragment in anchors:",
+   "new": "if False:"
+  },
+  {
+   "label": "an anchor that is not there is waited for",
+   "file": "_readers/_epub.py",
+   "old": "            anchors &= {a for tag in tree.find_all(True) for a in _anchors(tag)}\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "the old kind of anchor is not seen",
+   "file": "_readers/_epub.py",
+   "old": "tag.get(\"name\") if tag.name == \"a\" else None",
+   "new": "None"
+  },
+  {
+   "label": "an anchor inside a heading starts after it",
+   "file": "_readers/_epub.py",
+   "old": "            next(self._walk)\n            self._see(node, inside=True)\n",
+   "new": "            next(self._walk)\n"
+  },
+  {
+   "label": "an anchor between two elements is not seen",
+   "file": "_readers/_epub.py",
+   "old": "                break\n            self._see(node, inside=False)\n        self._see(element",
+   "new": "                break\n        self._see(element"
+  },
+  {
+   "label": "the first heading is not used",
+   "file": "_readers/_epub.py",
+   "old": "self._first_heading(tree) or self.chapter",
+   "new": "self.chapter"
+  },
+  {
+   "label": "an empty heading is a title",
+   "file": "_readers/_epub.py",
+   "old": "            if text:\n                return _Chapter((text,)",
+   "new": "            if True:\n                return _Chapter((text,)"
+  },
+  {
+   "label": "the level of a heading is not told",
+   "file": "_readers/_epub.py",
+   "old": "int(tag.name[1]), \"heading\")",
+   "new": "1, \"heading\")"
+  },
+  {
+   "label": "a landmark inside a part marks the part",
+   "file": "_readers/_epub.py",
+   "old": "if name and not fragment:",
+   "new": "if name:"
+  },
+  {
+   "label": "the guide of EPUB 2 is not used",
+   "file": "_readers/_epub.py",
+   "old": "in _first(self._root, \"guide\"):",
+   "new": "in ():"
+  },
+  {
+   "label": "types of the elements around are lost",
+   "file": "_readers/_epub.py",
+   "old": "known = self._known.get(id(node.parent), self._part_types)",
+   "new": "known = self._part_types"
+  },
+  {
+   "label": "a type is told twice",
+   "file": "_readers/_epub.py",
+   "old": "[word for word in _types(node) if word not in known]",
+   "new": "_types(node)"
+  },
+  {
+   "label": "the doc- roles are not read",
+   "file": "_readers/_epub.py",
+   "old": "return _words(tag.get(\"epub:type\")) + roles",
+   "new": "return _words(tag.get(\"epub:type\"))"
+  },
+  {
+   "label": "a footnote is not marked",
+   "file": "_readers/_epub.py",
+   "old": "if _NOTE.intersection(types) or",
+   "new": "if"
+  },
+  {
+   "label": "a list of notes is not marked",
+   "file": "_readers/_epub.py",
+   "old": "(_NOTES.intersection(types) and not heading)",
+   "new": "False"
+  },
+  {
+   "label": "the heading of the notes is a footnote",
+   "file": "_readers/_epub.py",
+   "old": "(_NOTES.intersection(types) and not heading)",
+   "new": "_NOTES.intersection(types)"
+  },
+  {
+   "label": "text before an element is not missed",
+   "file": "_readers/_epub.py",
+   "old": "            self._see(node, inside=False)\n        self._see(element",
+   "new": "            self._see(node, inside=True)\n        self._see(element"
+  },
+  {
+   "label": "text after the last element is not missed",
+   "file": "_readers/_epub.py",
+   "old": "            page.finish()\n",
+   "new": ""
+  },
+  {
+   "label": "a comment counts as text left out",
+   "file": "_readers/_epub.py",
+   "old": "isinstance(node, self._not_text)",
+   "new": "False"
+  },
+  {
+   "label": "the title of a page counts as text left out",
+   "file": "_readers/_epub.py",
+   "old": "node.parent.name != \"title\" and bool(node.strip())",
+   "new": "bool(node.strip())"
+  },
+  {
+   "label": "space counts as text left out",
+   "file": "_readers/_epub.py",
+   "old": "and bool(node.strip())",
+   "new": "and True"
+  },
+  {
+   "label": "the title of a page is read",
+   "file": "_readers/_epub.py",
+   "old": "_READ_TAGS = [*_HEADING_TAGS, *_BODY_TAGS]",
+   "new": "_READ_TAGS = [\"title\", *_HEADING_TAGS, *_BODY_TAGS]"
+  },
+  {
+   "label": "text left out is told for elements the caller chose",
+   "file": "_readers/_epub.py",
+   "old": "if page.left_out and self.extract_tags is None:",
+   "new": "if page.left_out:"
+  },
+  {
+   "label": "the main title is not found",
+   "file": "_readers/_epub.py",
+   "old": "(main or [t for t, _ in titles] or [\"\"])[0]",
+   "new": "([t for t, _ in titles] or [\"\"])[0]"
+  },
+  {
+   "label": "a translator is an author (EPUB 2)",
+   "file": "_readers/_epub.py",
+   "old": "(role or refined.get((key, \"role\")) or \"aut\")",
+   "new": "(refined.get((key, \"role\")) or \"aut\")"
+  },
+  {
+   "label": "a translator is an author (EPUB 3)",
+   "file": "_readers/_epub.py",
+   "old": "(role or refined.get((key, \"role\")) or \"aut\")",
+   "new": "(role or \"aut\")"
+  },
+  {
+   "label": "a book with an editor alone has nobody",
+   "file": "_readers/_epub.py",
+   "old": "names = writers or [name for name, _, _ in authors]",
+   "new": "names = writers"
+  },
+  {
+   "label": "the caller's title is replaced",
+   "file": "_readers/_epub.py",
+   "old": "fields = {k: v for k, v in fields.items() if given.get(k) is None}\n",
+   "new": "pass\n"
+  },
+  {
+   "label": "the book is a web page",
+   "file": "_readers/_epub.py",
+   "old": "SourceType.BOOK.value",
+   "new": "SourceType.WEB.value"
+  },
+  {
+   "label": "the fixed layout is not told",
+   "file": "_readers/_epub.py",
+   "old": "== \"pre-paginated\"",
+   "new": "== \"fixed\""
+  },
+  {
+   "label": "a book without text ends in silence",
+   "file": "_readers/_epub.py",
+   "old": "if getattr(self, \"_warn_coverage\", True) and coverage.is_poor(",
+   "new": "if False and coverage.is_poor("
+  },
+  {
+   "label": "a damaged part raises the error of the library",
+   "file": "_readers/_epub.py",
+   "old": "except (zipfile.BadZipFile, *_codec_errors()) as exc:",
+   "new": "except KeyError as exc:"
+  },
+  {
+   "label": "damage in other compressions escapes",
+   "file": "_readers/_epub.py",
+   "old": "except (zipfile.BadZipFile, *_codec_errors()) as exc:",
+   "new": "except (zipfile.BadZipFile, EOFError, OSError) as exc:"
+  },
+  {
+   "label": "a password raises the error of the library",
+   "file": "_readers/_epub.py",
+   "old": "except RuntimeError as exc:  # a password",
+   "new": "except KeyError as exc:  # a password"
+  },
+  {
+   "label": "a file that is no zip raises the error of the library",
+   "file": "_readers/_epub.py",
+   "old": "except (zipfile.BadZipFile, RuntimeError, OSError, ValueError) as exc:",
+   "new": "except KeyError as exc:"
+  },
+  {
+   "label": "broken XML raises the error of the library",
+   "file": "_readers/_epub.py",
+   "old": "except (ExpatError, LookupError, ValueError) as exc:",
+   "new": "except LookupError as exc:"
+  },
+  {
+   "label": "the encoding a part states is not used",
+   "file": "_readers/_epub.py",
+   "old": "declared=stated and stated.group(1).decode(\"ascii\")",
+   "new": "declared=None"
+  },
+  {
+   "label": "the parser gives its advice",
+   "file": "_readers/_epub.py",
+   "old": "_XML_DECLARATION_RE.sub(\"\", text.lstrip(\"\\ufeff\"), count=1)",
+   "new": "text"
+  },
+  {
+   "label": "the number of files is not limited",
+   "file": "_readers/_epub.py",
+   "old": "if len(self.infos) > reader.max_files:",
+   "new": "if False:"
+  },
+  {
+   "label": "the size is not limited",
+   "file": "_readers/_epub.py",
+   "old": "        self._used += size\n",
+   "new": ""
+  },
+  {
+   "label": "the budget of the archive around is not used",
+   "file": "_readers/_epub.py",
+   "old": "        self._budget.remaining -= size\n",
+   "new": ""
+  },
+  {
+   "label": "the number of tags is not limited",
+   "file": "_readers/_epub.py",
+   "old": "if self._marks > self._most_marks:",
+   "new": "if False:"
+  },
+  {
+   "label": "without a ratio the number of tags is limited",
+   "file": "_readers/_epub.py",
+   "old": "            math.inf\n            if ratio is None\n            else max(math.ceil(ratio * size)",
+   "new": "            0\n            if ratio is None\n            else max(math.ceil(ratio * size)"
+  },
+  {
+   "label": "the parts after a limit are not counted",
+   "file": "_readers/_epub.py",
+   "old": "coverage.skip(\"over-budget\", len(book.places) - index)",
+   "new": "pass"
+  },
+  {
+   "label": "the reader is not named when beautifulsoup4 is missing",
+   "file": "_readers/_epub.py",
+   "old": "_load_beautifulsoup(\"EPUBReader\")",
+   "new": "_load_beautifulsoup(\"HTMLReader\")"
+  },
+  {
+   "label": "describe is not used",
+   "file": "_readers/_html.py",
+   "old": "        if describe is not None:\n            chunk.update(describe(element))\n",
+   "new": ""
+  },
+  {
+   "label": "a list of files that lost a chapter is read",
+   "file": "_readers/_epub.py",
+   "old": "            zip_members(archive, self.input_path, \"EPUBReader\")\n",
+   "new": ""
+  }
+ ]
+}

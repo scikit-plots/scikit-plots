@@ -167,7 +167,7 @@ def test_versions_bookmark_file_and_delete():
       return {versions, marks, file, none, one, last: [t.turns(), t.buttons().includes('Write the answer'), kept().length], asked: asked.length};
     """)
     assert out["versions"] == [2, ["Another"], 2]
-    assert out["marks"] == [["learn-user:v1:site:answer:topic-step:One?", {"title": "One?", "about": "Step size", "href": "https://site.example/topic.html#ask=One%3F"}]]
+    assert out["marks"] == [["learn-user:v1:site:answer:topic-step:One?", {"title": "One?", "about": "Step size", "href": "https://site.example/topic.html#ask=One%3F", "at": "2001-09-09T01:46:40.000Z"}]]
     assert out["file"].startswith("# Another\n\n> One?\n\ntext\n\n*Written by AI (small) from this page and 2 other records. Nobody has checked it.*")
     assert "1. The guide <https://docs.example/guide>\n2. The trap\n" in out["file"]
     assert (out["none"], out["one"], out["last"], out["asked"]) == (0, [["A short title"], 1], [0, True, 0], 2)

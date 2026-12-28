@@ -16,7 +16,8 @@
     "L7",
     "L8",
     "L9",
-    "L10"
+    "L10",
+    "L11"
   ],
   "optional_backends": [
     "rapidfuzz",

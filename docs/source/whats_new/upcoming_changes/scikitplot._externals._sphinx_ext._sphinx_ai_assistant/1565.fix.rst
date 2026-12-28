@@ -1,0 +1,3 @@
+- A contributed answer names the model that wrote it. **This Q&A** and **Rated answers** named the model that was chosen
+  at that moment, also for answers of another one. An answer whose model is not known, or that two models wrote, names
+  none. Update the Space too: an older one keeps a name only when all answers of a contribution have the same model.

@@ -170,6 +170,31 @@ class ReferenceTests(unittest.TestCase):
             bench.words("top words alpha beta gamma inner words"),
         )
 
+    def test_the_pages_of_a_book_in_the_order_of_its_spine(self) -> None:
+        page = "<html><head><title>Book</title><script src='x'/></head><body>{}</body></html>"
+        path = self.dir / "b.epub"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(
+                "META-INF/container.xml",
+                "<container><rootfiles><rootfile full-path='in/b.opf'/></rootfiles></container>",
+            )
+            archive.writestr(
+                "in/b.opf",
+                "<package><manifest><item id='1' href='a%20b.xhtml'/><item id='2' href='c.html'/>"
+                "<item id='3' href='p.png'/><item id='4' href='unused.html'/></manifest><spine>"
+                "<itemref idref='2'/><itemref idref='1'/><itemref idref='3'/><itemref idref='2'/>"
+                "<itemref idref='gone'/></spine></package>",
+            )
+            archive.writestr("in/a b.xhtml", page.format("<div>second</div>"))
+            archive.writestr("in/c.html", page.format("<p>first</p>"))
+            archive.writestr("in/unused.html", page.format("<p>never</p>"))
+            archive.writestr("in/p.png", b"\x89PNG")
+        self.assertEqual(bench._epub(path).split(), ["first", "second"])
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("a.txt", "no book")
+        with self.assertRaises(bench.NoReference):
+            bench._epub(path)
+
     def test_an_oversized_archive_has_no_reference(self) -> None:
         path = self.dir / "big.zip"
         with zipfile.ZipFile(path, "w") as archive:

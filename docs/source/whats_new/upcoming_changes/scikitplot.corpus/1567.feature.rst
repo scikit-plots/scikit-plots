@@ -1,0 +1,8 @@
+- EPUB books are read: the new ``EPUBReader`` takes ``.epub`` files of EPUB 2
+  and 3, also inside archives, chapter by chapter in the book's own reading
+  order. Each piece carries the title and the author of the book, the title of
+  its chapter (``heading_path``), its place in the order and what the book says
+  it is, such as the cover, the index or a footnote. ``coverage`` counts the
+  parts that were read, empty or skipped, and ``part_problems`` names a missing
+  chapter. A book with a locked chapter is refused; one with only changed fonts
+  is read. Needs ``beautifulsoup4``.
