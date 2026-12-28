@@ -211,7 +211,7 @@
   function actions(talk) {
     const bar = make('div', 'learn-actions'), address = window.location.href;
     mark = button('', () => {
-      const value = showMark() ? null : JSON.stringify({title: talk.question, about: subject.title || '', href: address});
+      const value = showMark() ? null : JSON.stringify({title: talk.question, about: subject.title || '', href: address, at: new Date()});
       if (!marks.keep('answer', markOf(talk.question), value)) say('This browser did not keep the bookmark.');
     });
     showMark();

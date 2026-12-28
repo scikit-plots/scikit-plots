@@ -65,13 +65,13 @@
   {
    "label": "a bookmark that was not stored is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "{if(!marks.keep('bookmark',subject.id,String(!saved())))say(NOT_KEPT,true);}",
+   "old": "{const on=!saved();if(!marks.keep('bookmark',subject.id,String(on),marks.note('bookmark',subject.id,on?subject.title:'')))say(NOT_KEPT,true);}",
    "new": "{const on=!saved();if(!marks.keep('bookmark',subject.id,String(on))){bookmark.textContent=on?'Bookmarked':'Bookmark';say(NOT_KEPT,true);}}"
   },
   {
    "label": "a refused bookmark is not explained",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "{if(!marks.keep('bookmark',subject.id,String(!saved())))say(NOT_KEPT,true);}",
+   "old": "{const on=!saved();if(!marks.keep('bookmark',subject.id,String(on),marks.note('bookmark',subject.id,on?subject.title:'')))say(NOT_KEPT,true);}",
    "new": "{marks.keep('bookmark',subject.id,String(!saved()));}"
   },
   {
@@ -107,8 +107,8 @@
   {
    "label": "a refused bookmark in a list is not explained",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "value==='true')))say(NOT_KEPT,true);",
-   "new": "value==='true')))return;"
+   "old": "value==='true'),note))say(NOT_KEPT,true);",
+   "new": "value==='true'),note))return;"
   },
   {
    "label": "a list that cannot be read is counted",

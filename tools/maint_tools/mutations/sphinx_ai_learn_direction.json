@@ -96,8 +96,8 @@
   {
    "label": "a title in a list of the reader: its letters do not decide",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "title.dir='auto';",
-   "new": ""
+   "old": "title.dir='auto';article.append(title);",
+   "new": "article.append(title);"
   },
   {
    "label": "a summary in a list of the reader: its letters do not decide",

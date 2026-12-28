@@ -37,7 +37,12 @@
     "reload",
     "says | css: [data-user-library] | You do not have any bookmarks yet.",
     "open | completed",
-    "not-see | css: .learn-library-item"
+    "not-see | css: .learn-library-item",
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark:topic-gone | true",
+    "store | learn-user:v1:learn-hub:about-bookmark:topic-gone | {\"at\":\"<b>\",\"title\":\"<img src=x onerror=window.__canary=1>\"}",
+    "reload",
+    "says | css: .learn-library-gone | <img src=x onerror=window.__canary=1>. No longer on this site"
    ]
   },
   {
@@ -124,7 +129,6 @@
    "id": "library.gone",
    "title": "A saved record that the site no longer has is named",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md",
    "steps": [
     "open | bookmarks",
     "store | learn-user:v1:learn-hub:bookmark:topic-gone | true",
@@ -133,11 +137,60 @@
    ]
   },
   {
+   "id": "library.gone-and-back",
+   "title": "A saved record that is gone keeps its name and its day, and Undo brings both back",
+   "kind": "edge",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | true",
+    "store | learn-user:v1:learn-hub:bookmark:topic-ash | true",
+    "store | learn-user:v1:learn-hub:about-bookmark:topic-ash | {\"at\":\"2026-12-23T12:00:00.000Z\",\"title\":\"Ash\"}",
+    "store | learn-user:v1:learn-hub:reading:topic-ash | Completed",
+    "store | learn-user:v1:learn-hub:about-reading:topic-ash | {\"at\":\"2026-12-24T12:00:00.000Z\",\"title\":\"Ash\"}",
+    "reload",
+    "says | css: .learn-library-item:first-child | Ash. No longer on this site",
+    "says | css: .learn-library-item:first-child time | December 23, 2026",
+    "whole | css: .learn-library-gone",
+    "says | css: [data-library-status] | 2 bookmarks in this browser, 1 of them is no longer on this site.",
+    "click | button: Remove Ash",
+    "says | css: [data-library-said] | Ash is no longer in your bookmarks.",
+    "says | css: [data-library-status] | 1 bookmark in this browser.",
+    "click | button: Undo",
+    "says | css: .learn-library-gone time | December 23, 2026",
+    "open | collections",
+    "says | css: [data-collection-link=\"Completed\"] | 1",
+    "open | completed",
+    "says | css: .learn-library-gone | Since December 24, 2026",
+    "says | css: [data-library-status] | 1 record in Completed, and it is no longer on this site."
+   ]
+  },
+  {
+   "id": "library.old-day-in-two-tabs",
+   "title": "What is saved in one tab stands first in the other, and Undo there brings the old day back",
+   "kind": "edge",
+   "steps": [
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark:topic-gaussian-processes | true",
+    "store | learn-user:v1:learn-hub:about-bookmark:topic-gaussian-processes | {\"at\":\"2026-12-01T12:00:00.000Z\",\"title\":\"Gaussian Processes\"}",
+    "reload",
+    "other-tab | a topic",
+    "click | button: Bookmark",
+    "switch-tab",
+    "count | css: .learn-library-item | 2",
+    "says | css: .learn-library-item:first-child | Bayesian Regression",
+    "see | css: .learn-library-item:first-child time",
+    "click | css: .learn-library-item:has(a:text-is('Gaussian Processes')) button",
+    "count | css: .learn-library-item | 1",
+    "click | button: Undo",
+    "says | css: .learn-library-item:has(a:text-is('Gaussian Processes')) time | December 1, 2026"
+   ]
+  },
+  {
    "id": "library.newest-first",
    "title": "The bookmark of today stands above that of yesterday",
    "kind": "normal",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md",
    "steps": [
     "open | topics",
     "click | css: [data-display-load-more]",
