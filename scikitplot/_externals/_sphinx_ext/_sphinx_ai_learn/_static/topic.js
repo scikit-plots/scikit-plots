@@ -43,20 +43,30 @@
   const tell=name=>{ for (const {begins,show} of followers) if (name===null||name.startsWith(begins)) show(); };
   window.addEventListener('storage',event=>tell(event.key));
   const write=(name,value)=>{ try { if (value===null) localStorage.removeItem(name); else localStorage.setItem(name,value); return localStorage.getItem(name)===value; } catch { return false; } };
-  /** Store a value, or take it away with null. True only when it is so afterwards; then everything on this page that shows it is told. */
-  const keep=(name,value)=>{ const kept=write(name,value); if (kept) tell(name); return kept; };
+  /**
+   * Store a value, or take it away with null. True only when it is so afterwards; then everything on this page that shows it is told.
+   * `note` ({name,value}) stands beside it. When only the note finds no room, none stays: an older one would tell a wrong day.
+   */
+  const keep=(name,value,note)=>{ const kept=write(name,value); if (kept) { if (note&&!write(note.name,note.value)) write(note.name,null); tell(name); } return kept; };
+  /** What is stored under a name as JSON, or {} when it is none. */
+  const unpack=name=>{ try { return Object(JSON.parse(localStorage.getItem(name))); } catch { return {}; } };
   /** Whether it can be known what is stored. A browser that is full still tells. */
   const readable=()=>{ try { localStorage.getItem(''); return true; } catch { return false; } };
   /**
    * The marks of a reader on one site: what is a bookmark (`bookmark`, `answer`) and how far it was read (`reading`).
    * Whoever shows a mark reads, keeps and follows it here, so it is right after a press, in another tab, and after going back.
+   * A bookmark of a record and a reading status have a note beside them: when it was set, and the title of the record then. The mark
+   * itself is one word, so an older page at the same address still finds it.
    */
   const marksOf=site=>{
-    const prefix='learn-user:v1:'+site+':', name=(type,id)=>prefix+type+':'+id;
+    const prefix='learn-user:v1:'+site+':', name=(type,id)=>prefix+type+':'+id, noteName=(type,id)=>name('about-'+type,id);
     return {
       prefix,name,
+      about:(type,id)=>unpack(noteName(type,id)),
+      /** The note for a mark that is set now, or none (null) for one that is taken away: `title` is empty then. */
+      note:(type,id,title,at=new Date())=>({name:noteName(type,id),value:title?JSON.stringify({at:at||undefined,title}):null}),
       read:(type,id)=>{ try { return localStorage.getItem(name(type,id)); } catch { return null; } },
-      keep:(type,id,value)=>keep(name(type,id),value),
+      keep:(type,id,value,note)=>keep(name(type,id),value,note),
       follow:(type,id,show)=>follow(name(type,id),show)
     };
   };
@@ -164,13 +174,13 @@
       const say=belowRow(bookmark), saved=()=>marks.read('bookmark',subject.id)==='true';
       const show=()=>{const on=saved();bookmark.setAttribute('aria-pressed',String(on));bookmark.textContent=on?'Bookmarked':'Bookmark';say('');};
       marks.follow('bookmark',subject.id,show);show();
-      bookmark.addEventListener('click',()=>{if(!marks.keep('bookmark',subject.id,String(!saved())))say(NOT_KEPT,true);});
+      bookmark.addEventListener('click',()=>{const on=!saved();if(!marks.keep('bookmark',subject.id,String(on),marks.note('bookmark',subject.id,on?subject.title:'')))say(NOT_KEPT,true);});
     }
     if(reading){
       const say=belowRow(reading), known=[...reading.options].map(option=>option.value);
       const show=()=>{const status=marks.read('reading',subject.id);reading.value=known.includes(status)?status:known[0];say('');};
       marks.follow('reading',subject.id,show);show();
-      reading.addEventListener('change',()=>{if(!marks.keep('reading',subject.id,reading.value)){show();say(NOT_KEPT,true);}});
+      reading.addEventListener('change',()=>{if(!marks.keep('reading',subject.id,reading.value,marks.note('reading',subject.id,reading.value===known[0]?'':subject.title))){show();say(NOT_KEPT,true);}});
     }
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
     /** A link to a part of the page shows it, also when it is closed, hidden or switched off. */
@@ -216,14 +226,46 @@
       } catch {}
     }
     data.records.forEach(migrate);
+    const places=new Map(data.records.map((record,place)=>[record.id,place]));
+    const isMark={bookmark:value=>value==='true',reading:value=>readingValues.indexOf(value)>0};
+    const timeOf=at=>typeof at==='string'&&Date.parse(at)||0;
+    /** The marks that are stored, also those whose record is gone: they have no `record`. */
+    function marked(type,wanted=isMark[type]) {
+      const begins=key(type,''), rows=[];
+      for(const name of Object.keys(localStorage).sort()){
+        const id=name.slice(begins.length);
+        if(!id||!name.startsWith(begins)||!wanted(marks.read(type,id)))continue;
+        const place=places.get(id)??Infinity, record=data.records[place], {at,title}=marks.about(type,id);
+        rows.push({name,type,id,place,record,at,title:typeof title==='string'&&title||id});
+      }
+      return rows;
+    }
+    // A mark from before there were notes learns the title while its record is still here. Nobody knows its day.
+    if(readable())for(const {type,id,record} of [...marked('bookmark'),...marked('reading')]){
+      if(record&&!marks.about(type,id).title){const note=marks.note(type,id,record.title,null);write(note.name,note.value);}
+    }
+    /** The newest first. What has no day comes last, in the order of the site, and then what the site no longer has. */
+    const newest=rows=>rows.sort((a,b)=>timeOf(b.at)-timeOf(a.at)||(a.place<b.place?-1:a.place>b.place?1:0));
+    /** The day of a mark, where the reader is. Nothing when it is not known. */
+    function dayOf({type,at}) {
+      const when=new Date(timeOf(at));if(!timeOf(at))return '';
+      const line=text('p',''), words=text('span',type==='reading'?'Since ':'Saved '), day=text('time',when.toLocaleDateString(document.documentElement.lang||undefined,{day:'numeric',month:'long',year:'numeric'}));
+      line.className='learn-meta';day.dateTime=when.toISOString();words.append(day);line.append(words);return line;
+    }
+    /** How many of these are no longer on the site, as the end of a sentence. */
+    function goneOf(rows) {
+      const count=rows.filter(row=>row.type&&!row.record).length;
+      if(!count)return '.';
+      return rows.length===1?', and it is no longer on this site.':', '+count+' of them '+(count===1?'is':'are')+' no longer on this site.';
+    }
     const getState=record=>({bookmark:marks.read('bookmark',record.id)==='true',reading:marks.read('reading',record.id)||'Unread'});
     /** The answers that the reader marked (answer.js): they are no record of the site. */
     function markedAnswers() {
       const rows=[], begins=prefix+'answer:';
       try {
         for(const name of Object.keys(localStorage).filter(name=>name.startsWith(begins)).sort()){
-          let row=null;try {row=JSON.parse(localStorage.getItem(name));} catch {}
-          if(row&&typeof row.title==='string')rows.push({...row,name});
+          const {title,about,href,at}=unpack(name);
+          if(typeof title==='string')rows.push({title,about,href,at,name,place:Infinity});
         }
       } catch {}
       return rows;
@@ -231,10 +273,10 @@
     /** The last change made here: the mark, its new value, and how to take it back. */
     let last=null;
     /** Keep a mark, say what became of it, and offer the way back. False, and nothing said, when the browser did not keep it. */
-    function change(name,value,words) {
-      const older=last;let before;try {before=localStorage.getItem(name);} catch {return false;}
-      last={name,value,takeBack:()=>change(name,before,words)};
-      if(!keep(name,value)){last=older;return false;}
+    function change(name,value,words,note) {
+      const older=last;let before,noted;try {before=localStorage.getItem(name);noted=note&&{name:note.name,value:localStorage.getItem(note.name)};} catch {return false;}
+      last={name,value,takeBack:()=>change(name,before,words,noted)};
+      if(!keep(name,value,note)){last=older;return false;}
       said(words(value));undo.hidden=false;return true;
     }
     // Undo stays, so the keyboard stays on it, and takes itself back too. The second press of a double click is none.
@@ -242,32 +284,48 @@
     /** A title as a part of a sentence. One that is a sentence itself, such as a question, stands in quotation marks. */
     const named=(title,quoted=/[.!?]$/.test(title))=>quoted?'\u201c'+title+'\u201d':title;
     const bookmarked=(title,on)=>title+(on?' is in your bookmarks.':' is no longer in your bookmarks.');
+    const nowIn=(title,value)=>title+' is now '+(readingValues.indexOf(value)>0?'in '+value:'Unread')+'.';
     function makeAnswer(row) {
       const article=document.createElement('article');article.className='learn-library-item';
       const title=safeLink(row.title,row.href);title.className='learn-library-title';
       const meta=text('p','Answer'+(row.about?' · '+row.about:''));meta.className='learn-meta';
       const actions=document.createElement('div'), remove=text('button','Remove bookmark');actions.className='learn-actions';remove.type='button';remove.setAttribute('aria-pressed','true');
-      actions.append(remove);article.append(title,meta,actions);
+      actions.append(remove);article.append(title,meta,dayOf(row),actions);
       const say=below(actions);
       remove.addEventListener('click',()=>{if(!change(row.name,null,value=>bookmarked(named(row.title,true),value!==null)))say(NOT_KEPT,true);});
       return article;
     }
-    function makeItem(record) {
+    /** A record that the site no longer has: its name, and no link. */
+    function makeGone(row) {
+      const article=document.createElement('article'), line=text('p',''), title=text('span',row.title), remove=text('button','Remove');
+      article.className='learn-library-item learn-library-gone';title.className='learn-library-title';title.dir='auto';
+      line.append(title,(/[.!?]$/.test(row.title)?' ':'. ')+'No longer on this site');
+      remove.type='button';remove.setAttribute('aria-label','Remove '+row.title);
+      article.append(line,dayOf(row),remove);
+      const say=below(remove), name=named(row.title);
+      const words=value=>row.type==='bookmark'?bookmarked(name,value!==null):value===null?name+' is no longer in '+data.collection_name+'.':nowIn(name,value);
+      remove.addEventListener('click',()=>{if(!change(row.name,null,words,marks.note(row.type,row.id,'')))say(NOT_KEPT,true);});
+      return article;
+    }
+    function makeItem(row) {
+      if(!row.record)return makeGone(row);
+      const {record}=row;
       const state=getState(record), article=document.createElement('article');article.className='learn-library-item';
       const title=safeLink(record.title,record.href);title.className='learn-library-title';title.dir='auto';article.append(title);
       if(record.summary){const summary=text('p',record.summary);summary.className='learn-library-summary';summary.dir='auto';article.append(summary);}
-      const meta=text('p',[record.kind,...record.domains.map(tag=>'#'+tag)].join(' · '));meta.className='learn-meta';article.append(meta);
+      const meta=text('p',[record.kind,...record.domains.map(tag=>'#'+tag)].join(' · '));meta.className='learn-meta';article.append(meta,dayOf(row));
       const actions=document.createElement('div');actions.className='learn-actions';
       const label=text('label','Reading '), select=document.createElement('select');select.setAttribute('aria-label','Reading status for '+record.title);
       for(const value of readingValues){const option=new Option(value,value);if(value===state.reading)option.selected=true;select.append(option);}label.append(select);actions.append(label);
       const bookmark=text('button',state.bookmark?'Remove bookmark':'Bookmark');bookmark.type='button';bookmark.setAttribute('aria-pressed',String(state.bookmark));actions.append(bookmark);article.append(actions);
       const say=below(actions);
       select.addEventListener('change',()=>{
-        const words=value=>named(record.title)+' is now '+(readingValues.indexOf(value)>0?'in '+value:'Unread')+'.';
-        if(!change(key('reading',record.id),select.value,words)){select.value=getState(record).reading;say(NOT_KEPT,true);}
+        const note=marks.note('reading',record.id,isMark.reading(select.value)?record.title:'');
+        if(!change(key('reading',record.id),select.value,value=>nowIn(named(record.title),value),note)){select.value=getState(record).reading;say(NOT_KEPT,true);}
       });
       bookmark.addEventListener('click',()=>{
-        if(!change(key('bookmark',record.id),String(!getState(record).bookmark),value=>bookmarked(named(record.title),value==='true')))say(NOT_KEPT,true);
+        const on=!getState(record).bookmark, note=marks.note('bookmark',record.id,on?record.title:'');
+        if(!change(key('bookmark',record.id),String(on),value=>bookmarked(named(record.title),value==='true'),note))say(NOT_KEPT,true);
       });
       return article;
     }
@@ -279,24 +337,23 @@
       if(data.mode==='collections'){
         for(const counter of all(library,'[data-collection-count-for]')){
           const name=counter.dataset.collectionCountFor;
-          const matches=data.records.filter(record=>name==='Bookmarks'?getState(record).bookmark:getState(record).reading===name);
-          counter.textContent=String(matches.length+(name==='Bookmarks'?markedAnswers().length:0));
+          counter.textContent=String(name==='Bookmarks'?marked('bookmark').length+markedAnswers().length:marked('reading',value=>value===name).length);
         }
         status.textContent='Collection counts reflect this browser only.';
         return;
       }
       if(data.mode==='bookmarks'){
         const host=one(library,'[data-bookmarks-list]'), empty=one(library,'[data-bookmarks-empty]');host.replaceChildren();
-        const saved=[...data.records.filter(record=>getState(record).bookmark).map(record=>()=>makeItem(record)),...markedAnswers().map(row=>()=>makeAnswer(row))], visible=saved.slice(0,more.of(saved.length));
-        visible.forEach(item=>host.append(item()));empty.hidden=saved.length>0;more.drawn(visible.length,saved.length);
-        status.textContent=saved.length+' bookmark'+(saved.length===1?'':'s')+' in this browser.';
+        const saved=newest([...marked('bookmark'),...markedAnswers()]), visible=saved.slice(0,more.of(saved.length));
+        visible.forEach(row=>host.append(row.type?makeItem(row):makeAnswer(row)));empty.hidden=saved.length>0;more.drawn(visible.length,saved.length);
+        status.textContent=saved.length+' bookmark'+(saved.length===1?'':'s')+' in this browser'+goneOf(saved);
         return;
       }
       const host=one(library,'[data-collection-items]'), empty=one(library,'[data-collection-empty]');
       host.replaceChildren();
-      const matches=data.records.filter(record=>getState(record).reading===data.collection_name), visible=matches.slice(0,more.of(matches.length));
-      visible.forEach(record=>host.append(makeItem(record)));empty.hidden=matches.length>0;more.drawn(visible.length,matches.length);
-      status.textContent=matches.length+' record'+(matches.length===1?'':'s')+' in '+data.collection_name+'.';
+      const matches=newest(marked('reading',value=>value===data.collection_name)), visible=matches.slice(0,more.of(matches.length));
+      visible.forEach(row=>host.append(makeItem(row)));empty.hidden=matches.length>0;more.drawn(visible.length,matches.length);
+      status.textContent=matches.length+' record'+(matches.length===1?'':'s')+' in '+data.collection_name+goneOf(matches);
     }
     follow(prefix,render);
     render();

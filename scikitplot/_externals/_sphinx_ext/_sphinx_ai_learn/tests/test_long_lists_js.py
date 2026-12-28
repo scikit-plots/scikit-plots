@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 HARNESS = r"""
 const wait = (ms = 20) => new Promise(done => setTimeout(done, ms));
 const page = new Page(input.html), {document} = page, heard = {}, window = {addEventListener: (type, work) => (heard[type] = heard[type] || []).push(work)}, kept = {...input.kept};
-document.addEventListener = () => {}; document.baseURI = 'https://learn.example/x/';
+document.addEventListener = () => {}; document.baseURI = 'https://learn.example/x/'; document.documentElement = {lang: 'en'};
 function Option(text, value) { const node = document.createElement('option'); node.textContent = text; node.setAttribute('value', value); return node; }
 const refused = new Error('This browser does not store.');
 const ctx = {

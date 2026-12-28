@@ -57,6 +57,8 @@ Start here
 12. **Read Lean proofs** — :class:`LeanReader`: one chunk per command, proofs
     kept or dropped, audit flags (``sorry``, ``native_decide``, ``axiom``,
     ``#exit``), references, long proofs in parts, Lean 3 and hostile input.
+13. **Rerank search results** — ask the same questions with and without
+    :class:`CrossEncoderReranker`, and see what each depth costs and gains.
 
 Which API should I use?
 -----------------------
@@ -110,6 +112,10 @@ configuration-only examples.
      - bundled/pure Python
      - RapidFuzz acceleration
      - facade remains importable through safe fallback
+   * - Rerank search results
+     - local/core, with a small stand-in for a model
+     - ``sentence-transformers`` and a model that you name
+     - the stand-in runs unless a model is named
    * - Hamlet RuntimeCorpus
      - local/core + NumPy
      - native Annoy branch

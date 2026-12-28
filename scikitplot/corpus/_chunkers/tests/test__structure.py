@@ -254,6 +254,18 @@ class TestReviewFindings:
         with pytest.raises(AttributeError):
             chunk.metadata["heading_path"].append("x")
 
+    @pytest.mark.parametrize("include_heading", [True, False])
+    def test_a_chunk_says_where_each_of_its_headings_begins(self, include_heading):
+        text = "x\n\n# A\n\n## Notes\n\none\n\nNotes\n---\n\ntwo\n"
+        chunks = _chunks(text, include_heading=include_heading)
+        for chunk in chunks:
+            starts = chunk.metadata["heading_starts"]
+            assert len(starts) == len(chunk.metadata["heading_path"])
+            for start, title in zip(starts, chunk.metadata["heading_path"]):
+                assert text[start:].lstrip("# ").startswith(title)
+        last = [c.metadata["heading_starts"] for c in chunks if c.text.endswith(("one", "two"))]
+        assert last == [(3, 8), (3, 23)]
+
     def test_only_cr_lf_and_crlf_end_markdown_lines(self):
         """Review 8: U+2028 ended a line, making two headings."""
         assert StructureChunker().blocks("# A\u2028# B") == [
@@ -330,6 +342,30 @@ class TestReviewFindings:
             ("heading", ["Guide", "Install"], 2),
             ("code", ["Guide", "Install"], 2),
         ]
+
+    def test_places_go_on_through_the_texts_of_one_source(self, tmp_path):
+        """A chunker counts from 0 again in each text that a reader gives."""
+        from ..._base import DefaultFilter, DocumentReader  # noqa: PLC0415
+        from ..._sections import derive_sections  # noqa: PLC0415
+
+        class KeepAll(DefaultFilter):
+            def include(self, doc):
+                return True
+
+        class TwoTexts(DocumentReader):
+            file_type = None
+
+            def get_raw_chunks(self):
+                for words in ("one", "two"):
+                    yield {"text": f"# Notes\n\n{words}\n"}
+
+        source = tmp_path / "two.txt"
+        source.write_text("x", encoding="utf-8")
+        reader = TwoTexts(source, chunker=StructureChunker(), filter_=KeepAll())
+        docs = list(reader.get_documents())
+        first = len("# Notes\n\none\n")
+        assert [d.metadata["heading_starts"] for d in docs] == [[0], [first]]
+        assert [s.positions for s in derive_sections(docs) if s.path] == [(0,), (1,)]
 
 
 @pytest.mark.parametrize(

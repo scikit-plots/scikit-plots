@@ -1,0 +1,13 @@
+- An agent can remember facts after its run has ended.
+  ``LongTermMemory`` keeps them in the memory of the computer and
+  ``FileLongTermMemory`` in a file, for one ``namespace`` (one user) at a time.
+  Each ``LongTermRecord`` has a kind (``episodic``, ``semantic`` or
+  ``procedural``), a text, its source, the time it happened, the time it was
+  written, and, if you give them, a confidence, an expiry and the records it
+  was made from. ``recall`` returns the records that share the most words with
+  a question, the one that happened last first; ``forget`` deletes a record
+  from the file together with everything that was made from it. A function given
+  as ``clean=`` sees each text before it is stored, so that
+  ``scikitplot.cleanprompt`` can take out private data. The guide says what
+  ``forget`` does not reach: a backup, and the saved state and the audit trail
+  of a run. Standard library only.

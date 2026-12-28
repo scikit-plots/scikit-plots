@@ -1,0 +1,328 @@
+{
+ "package": "corpus",
+ "with": [
+  "_distributions",
+  "lean",
+  "logging"
+ ],
+ "test_paths": [
+  "tests/test__sections.py",
+  "tests/test__retrievers.py",
+  "tests/test__graph.py",
+  "_chunkers/tests/test__structure.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "sections: a title is taken for the identity",
+   "file": "_sections.py",
+   "old": "    return name if nth == 1 else f\"{name}:{nth}\"",
+   "new": "    return name"
+  },
+  {
+   "label": "sections: a path that comes back is the old section",
+   "file": "_sections.py",
+   "old": "                if held != key:\n                    break\n",
+   "new": "                if held[0] != key[0]:\n                    break\n"
+  },
+  {
+   "label": "sections: places that do not fit the path count",
+   "file": "_sections.py",
+   "old": "        and len(starts) == depth\n",
+   "new": ""
+  },
+  {
+   "label": "sections: True is a place",
+   "file": "_sections.py",
+   "old": "        and all(isinstance(at, int) and not isinstance(at, bool) for at in starts)\n",
+   "new": "        and all(isinstance(at, int) for at in starts)\n"
+  },
+  {
+   "label": "sections: a path may hold empty titles",
+   "file": "_sections.py",
+   "old": "    if not all(isinstance(title, str) and title for title in path):\n",
+   "new": "    if not all(isinstance(title, str) for title in path):\n"
+  },
+  {
+   "label": "sections: a path of any depth is kept",
+   "file": "_sections.py",
+   "old": "keys = list(zip(path, _heading_starts(doc, len(path))))[:DEFAULT_MAX_DEPTH]",
+   "new": "keys = list(zip(path, _heading_starts(doc, len(path))))"
+  },
+  {
+   "label": "sections: a section that was cut gets the level of a deeper one",
+   "file": "_sections.py",
+   "old": "            if levels[here] is None and len(path) == len(keys) and path:\n",
+   "new": "            if levels[here] is None and path:\n"
+  },
+  {
+   "label": "sections: True is a level",
+   "file": "_sections.py",
+   "old": "        if isinstance(level, int) and not isinstance(level, bool):\n            return level\n",
+   "new": "        if isinstance(level, int):\n            return level\n"
+  },
+  {
+   "label": "sections: the level of an office heading is not read",
+   "file": "_sections.py",
+   "old": "    for key in (\"section_level\", \"heading_level\"):\n",
+   "new": "    for key in (\"section_level\",):\n"
+  },
+  {
+   "label": "sections: the pieces stay in the order they were given",
+   "file": "_sections.py",
+   "old": "        pieces.sort(key=lambda piece: _order_key(piece[1]))\n",
+   "new": ""
+  },
+  {
+   "label": "sections: the parent is always the source",
+   "file": "_sections.py",
+   "old": "                parent = sections[open_at[-1]]\n",
+   "new": "                parent = sections[open_at[0]]\n"
+  },
+  {
+   "label": "sections: a closed section stays open",
+   "file": "_sections.py",
+   "old": "            del open_at[depth + 1 :], open_keys[depth:]\n",
+   "new": "            del open_keys[depth:]\n"
+  },
+  {
+   "label": "sections: a piece stands in the section above",
+   "file": "_sections.py",
+   "old": "            here = open_at[-1]\n",
+   "new": "            here = open_at[max(0, len(open_at) - 2)]\n"
+  },
+  {
+   "label": "graph: a piece without an id stops the call",
+   "file": "_graph.py",
+   "old": "    known = [doc for doc in docs if getattr(doc, \"doc_id\", None)]\n",
+   "new": "    known = docs\n"
+  },
+  {
+   "label": "graph: the whole source becomes a heading",
+   "file": "_graph.py",
+   "old": "        if not section.path:\n            continue\n",
+   "new": ""
+  },
+  {
+   "label": "graph: a top heading is not joined with its source",
+   "file": "_graph.py",
+   "old": "            _edge(heading_id, parent_id, RelationType.SAME_SOURCE, _OUTLINE)\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "graph: a heading does not hold its pieces",
+   "file": "_graph.py",
+   "old": "            _edge(heading_id, doc_id, RelationType.CONTAINS, _OUTLINE)\n",
+   "new": ""
+  },
+  {
+   "label": "chunker: a heading begins where its line ends",
+   "file": "_chunkers/_structure.py",
+   "old": "                path.append((level, title, span[0]))\n",
+   "new": "                path.append((level, title, span[1]))\n"
+  },
+  {
+   "label": "chunker: the places are missing",
+   "file": "_chunkers/_structure.py",
+   "old": "                    \"heading_starts\": tuple(start for _, _, start in path),\n",
+   "new": ""
+  },
+  {
+   "label": "reader: each text of a source begins at 0 again",
+   "file": "_base.py",
+   "old": "            text_offset += len(raw_text)\n",
+   "new": ""
+  },
+  {
+   "label": "reader: the first text counts twice",
+   "file": "_base.py",
+   "old": "                        text_offset + start\n",
+   "new": "                        text_offset + start + 1\n"
+  },
+  {
+   "label": "walk: hidden rows are in the outline",
+   "file": "_retrievers.py",
+   "old": "        rows = range(len(self.documents)) if scope is None else sorted(scope)\n",
+   "new": "        rows = range(len(self.documents))\n"
+  },
+  {
+   "label": "walk: a rebuild is not noticed",
+   "file": "_retrievers.py",
+   "old": "        if outline is None or outline.documents is not index._documents:\n",
+   "new": "        if outline is None:\n"
+  },
+  {
+   "label": "walk: the titles above do not count",
+   "file": "_retrievers.py",
+   "old": "            titles = _tokenize_simple(\" \".join(section.path)) * title_weight\n",
+   "new": "            titles = _tokenize_simple(section.title) * title_weight\n"
+  },
+  {
+   "label": "walk: the weight of titles is ignored",
+   "file": "_retrievers.py",
+   "old": "            titles = _tokenize_simple(\" \".join(section.path)) * title_weight\n",
+   "new": "            titles = _tokenize_simple(\" \".join(section.path))\n"
+  },
+  {
+   "label": "walk: a heading alone is an answer",
+   "file": "_retrievers.py",
+   "old": "                if not section.positions or self._only_a_heading(i):\n",
+   "new": "                if not section.positions:\n"
+  },
+  {
+   "label": "walk: a heading alone is none when nothing is below",
+   "file": "_retrievers.py",
+   "old": "        return bool(self.children[i]) and all(\n",
+   "new": "        return all(\n"
+  },
+  {
+   "label": "walk: an empty title hides what is below",
+   "file": "_retrievers.py",
+   "old": "                best[above] = max(best[i], best.get(above, 0.0))\n",
+   "new": "                best[above] = best.get(above, 0.0)\n"
+  },
+  {
+   "label": "walk: the least points are not looked at",
+   "file": "_retrievers.py",
+   "old": "            if value >= cfg.keyword_threshold\n        }\n        roots",
+   "new": "        }\n        roots"
+  },
+  {
+   "label": "walk: a question's filter does not hide titles",
+   "file": "_retrievers.py",
+   "old": "        visible = None if allowed is None else outline.holding(allowed)\n",
+   "new": "        visible = None\n"
+  },
+  {
+   "label": "walk: a question's filter does not narrow the hits",
+   "file": "_retrievers.py",
+   "old": "            rows = tuple(r for r in unit.rows if allowed is None or r in allowed)\n",
+   "new": "            rows = unit.rows\n"
+  },
+  {
+   "label": "walk: a part that is not visible is followed",
+   "file": "_retrievers.py",
+   "old": "        return [c for c in outline.children[i] if visible is None or c in visible]\n",
+   "new": "        return list(outline.children[i])\n"
+  },
+  {
+   "label": "walk: one branch too many",
+   "file": "_retrievers.py",
+   "old": "                )[: self._branches]\n",
+   "new": "                )[: self._branches + 1]\n"
+  },
+  {
+   "label": "walk: a chooser may follow all",
+   "file": "_retrievers.py",
+   "old": "        return [options[at] for at in picked[: self._branches]]\n",
+   "new": "        return [options[at] for at in picked]\n"
+  },
+  {
+   "label": "walk: a position twice is accepted",
+   "file": "_retrievers.py",
+   "old": "        if len(set(picked)) != len(picked) or not all(\n",
+   "new": "        if not all(\n"
+  },
+  {
+   "label": "walk: a position from the end is accepted",
+   "file": "_retrievers.py",
+   "old": " and 0 <= at < len(options)\n",
+   "new": " and at < len(options)\n"
+  },
+  {
+   "label": "walk: one call of the chooser too many",
+   "file": "_retrievers.py",
+   "old": "            asked = self._choose is not None and calls < self._max_choose_calls\n",
+   "new": "            asked = self._choose is not None and calls <= self._max_choose_calls\n"
+  },
+  {
+   "label": "walk: nobody is told that the calls ran out",
+   "file": "_retrievers.py",
+   "old": "                spent = spent or (self._choose is not None and bool(front))\n",
+   "new": ""
+  },
+  {
+   "label": "walk: a chapter that was only passed is an answer",
+   "file": "_retrievers.py",
+   "old": "                    opened[outline.parent[i]] = False  # it went on from there\n",
+   "new": "                    pass\n"
+  },
+  {
+   "label": "walk: one document is a choice",
+   "file": "_retrievers.py",
+   "old": "        waiting = deque([roots] if self._choose is None or len(roots) != 1 else [])\n",
+   "new": "        waiting = deque([roots])\n"
+  },
+  {
+   "label": "walk: any number of sections",
+   "file": "_retrievers.py",
+   "old": "        sections = sorted(sections, key=order)[: self._max_sections]\n",
+   "new": "        sections = sorted(sections, key=order)\n"
+  },
+  {
+   "label": "walk: the pieces without headings stand behind",
+   "file": "_retrievers.py",
+   "old": "        return sorted(sections + pieces, key=order)\n",
+   "new": "        return sections + sorted(pieces, key=order)\n"
+  },
+  {
+   "label": "walk: ties go to what comes last",
+   "file": "_retrievers.py",
+   "old": "            return -group[0], group[1].rows[0]\n",
+   "new": "            return -group[0], -group[1].rows[0]\n"
+  },
+  {
+   "label": "walk: a text of exactly the limit is left out",
+   "file": "_retrievers.py",
+   "old": "                    if len(doc.text) > left:\n",
+   "new": "                    if len(doc.text) >= left:\n"
+  },
+  {
+   "label": "walk: the characters are not added up",
+   "file": "_retrievers.py",
+   "old": "                    left -= len(doc.text)\n",
+   "new": ""
+  },
+  {
+   "label": "walk: one hit more than top_k",
+   "file": "_retrievers.py",
+   "old": "                if len(hits) == top_k:\n                    return hits, skipped\n                doc = outline",
+   "new": "                if len(hits) > top_k:\n                    return hits, skipped\n                doc = outline"
+  },
+  {
+   "label": "walk: nothing fits, and nobody is told",
+   "file": "_retrievers.py",
+   "old": "        if skipped and not hits:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "walk: a document without headings is not told",
+   "file": "_retrievers.py",
+   "old": "            extra.update(backend=\"keyword\", fallback_reason=\"no_headings\")\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "walk: a piece without headings has the wrong mode",
+   "file": "_retrievers.py",
+   "old": "                        match_mode=\"sections\" if unit.walked else \"keyword\",\n",
+   "new": "                        match_mode=\"sections\",\n"
+  },
+  {
+   "label": "walk: a hit does not name its way",
+   "file": "_retrievers.py",
+   "old": "                        path=outline.sections[unit.section].path,\n",
+   "new": "                        path=(),\n"
+  },
+  {
+   "label": "walk: True is a number of branches",
+   "file": "_retrievers.py",
+   "old": "            if isinstance(value, bool) or not isinstance(value, int):\n                raise TypeError(\n                    f\"SectionRetriever: {name}",
+   "new": "            if not isinstance(value, int):\n                raise TypeError(\n                    f\"SectionRetriever: {name}"
+  }
+ ]
+}

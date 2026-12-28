@@ -1,5 +1,5 @@
 ---
-title: "api: no projection plot for embeddings and corpora"
+title: "api: the projection plot of embeddings has no hover labels"
 status: open
 kind: "other"
 area: "scikitplot/api"
@@ -10,50 +10,49 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# api: no projection plot for embeddings and corpora
+# api: the projection plot of embeddings has no hover labels
 
 ## Summary
 
-PCA projections exist for estimators; there is no plot for an embedding matrix (a corpus's chunks, a model's representations) coloured by metadata, with optional UMAP or t-SNE.
+`plot_embedding_projection` draws the pieces of a corpus as points. To know which piece a point is, one has to look up its row with `project_embeddings`. In an interactive backend the text could stand beside the mouse.
 
 ## Why it matters
 
-Inspecting a corpus's coverage and clusters is a first step of retrieval debugging.
+A point that stands apart is a question: which text is this? Today the answer takes a second step in code.
 
 ## Current evidence
 
-- `python -m scikitplot api scikitplot.api` lists no public name matching `embedding|umap|tsne`.
+- `plot_embedding_projection` has no option for texts, and `scikitplot/api/decomposition/_embedding.py` connects no `motion_notify_event`.
 
 ## Root cause / current understanding
 
-Not implemented: the capability was outside the submodule's scope so far.
+Left out when the plot was added: it needs a design of its own (backends, notebooks, several points on one spot).
 
 ## Expected behavior
 
-`plot_embedding_projection(X, labels=..., method='pca'|'umap'|'tsne', seed=...)` with sampling for large inputs and hover labels in interactive backends.
+`plot_embedding_projection(X, ..., texts=...)` shows the start of the text of the point under the mouse in interactive backends. With other backends the picture is the same as before.
 
 ## Affected paths and ownership
 
-- `scikitplot/api`
-- `scikitplot/corpus` (embeddings)
+- `scikitplot/api/decomposition/_embedding.py`
 
 ## Constraints and non-goals
 
-Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.
+No new base dependency; nothing changes for a saved picture; one text for each row of `X`, also when a sample is drawn (`EmbeddingProjection.rows` has the rows).
 
 ## Edge cases to cover
 
-- Millions of points (sampling)
-- UMAP not installed (PCA fallback with a note)
-- Cosine vs Euclidean
+- Several points on one spot (the same text many times): say how many
+- A figure that is closed or drawn again
+- Text with `$`, which Matplotlib reads as a formula
 
 ## Proposed direction
 
-Reuse the PCA plot's style; optional dependencies lazily.
+One annotation that is moved and filled on `motion_notify_event`, with `PathCollection.contains` for each group.
 
 ## Verification / acceptance criteria
 
-- A synthetic two-cluster set is drawn as two groups with a fixed seed
+- A simulated mouse event over a known point shows the text of its row, also with a sample
 
 ## Documentation impact
 

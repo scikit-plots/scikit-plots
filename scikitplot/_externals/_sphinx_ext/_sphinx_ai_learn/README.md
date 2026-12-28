@@ -539,6 +539,10 @@ only selects directives and structural classes.
 - What is stored can change in another tab. `keep()` and the browser tell everybody who said `follow()`, so a control has one function
   that shows what is stored, and never sets itself after a press. The marks of a reader (bookmark, answer, reading status) are read,
   kept and followed through `marksOf(site)`; other scripts get it as `window.AI_LEARN_MARKS.open(site)`.
+- A mark is one word under `learn-user:v1:<site>:bookmark:<id>` or `...:reading:<id>`, and never more, so an older page at the same address
+  still finds it. When it was set and what its record was called then stands beside it, as `{"at", "title"}` under `...:about-bookmark:<id>`
+  or `...:about-reading:<id>`. Give `keep()` the `note()` for it; it goes when the mark goes. The library goes through what is stored, so a
+  record that the site no longer has is still named. A note is text from the browser: show it as text.
 - Every creation index uses `learn-index-actions` plus a page-specific hook such
   as `learn-topic-index-actions` or `learn-video-index-actions`. The shared class
   controls spacing only; the link deliberately keeps the native theme/Sphinx link

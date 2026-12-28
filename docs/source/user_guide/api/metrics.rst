@@ -107,6 +107,28 @@ performing image:
 * :ref:`sphx_glr_auto_examples_classification_plot_roc_script.py`: Example usage of
   :class:`~sklearn.linear_model.LogisticRegression` using the iris dataset
 
+.. rubric:: How sure is the curve?
+
+With few samples another test set can give quite another curve. ``ci=0.95`` draws
+a pale band around it, and the legend shows the interval of its area, such as
+``0.84 (0.71 to 0.95)``:
+
+.. code-block:: python
+
+   import scikitplot.api as skplt
+
+   # One of two classes, so that no bands overlap.
+   skplt.metrics.plot_roc(
+       y_test, y_score, ci=0.95, to_plot_class_index=[1], plot_micro=False, digits=2
+   )
+
+   # Several photos of the same patient belong together.
+   skplt.metrics.plot_roc(y_test, y_score, ci=0.95, groups=patient)
+
+To compare two models use :py:func:`~scikitplot.stats.delong_test`, and not the
+overlap of two bands. :ref:`stats-bootstrap-interval` has the same for other
+metrics.
+
 .. dropdown:: References
 
   * `"scikit-learn roc"
@@ -212,3 +234,39 @@ most.
    skplt.metrics.plot_retrieval_difference(
        relevant, found, system="vectors", baseline="keywords", k=3
    )
+
+
+.. _comparison_metrics:
+
+Comparison of models
+----------------------------------------------------------------------
+
+This module contains functions that compare many models over many data sets.
+
+.. _plot_critical_difference:
+
+plot critical difference
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:py:func:`~scikitplot.api.metrics.plot_critical_difference`
+
+The mean rank of each model, best on the left. A bar joins models that are not
+shown to be different: a ring marks each model that belongs to the bar, and a gap
+one that does not. :ref:`stats-many-datasets` tells which test to take.
+
+.. plot::
+   :include-source:
+   :align: center
+   :context: close-figs
+   :alt: Mean ranks of six models over 20 data sets, with bars that join models
+      that are not shown to be different
+
+   import numpy as np
+   import scikitplot as skplt
+
+   rng = np.random.default_rng(0)
+   names = ["boosting", "forest", "network", "linear", "neighbours", "bayes"]
+   skill = np.array([0.90, 0.89, 0.885, 0.86, 0.85, 0.80])
+   difficulty = rng.normal(scale=0.05, size=(20, 1))
+   auc = skill + difficulty + rng.normal(scale=0.02, size=(20, 6))
+   skplt.metrics.plot_critical_difference(auc, names=names)

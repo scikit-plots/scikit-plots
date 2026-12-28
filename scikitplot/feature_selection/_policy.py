@@ -592,7 +592,8 @@ class DriftPolicy:
     Parameters
     ----------
     n_bins : int, default=10
-        Quantile bins of a numeric reference (ties can merge bins).
+        Quantile bins of a numeric reference. A value with more rows than one bin
+        gets a bucket of its own, and the other values get fewer.
     max_categories : int, default=50
         Most frequent training categories kept by name; the rest share one
         ``"other"`` bucket.
@@ -604,7 +605,9 @@ class DriftPolicy:
         statuses (the conventional 0.1 / 0.25 bands).
     min_count : int, default=30
         Fewest current non-missing values to judge a feature; below it the
-        status is ``insufficient``.
+        status is ``insufficient``, or ``drift`` when the values are lost (see
+        :meth:`ReferenceProfile.drift`). Beside a frequent value of a number, it is
+        also the fewest training values in a bucket.
     """
 
     n_bins: int = 10

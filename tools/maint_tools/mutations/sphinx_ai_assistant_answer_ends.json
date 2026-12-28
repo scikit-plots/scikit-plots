@@ -100,7 +100,7 @@
     {
       "label": "the rest is another answer",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            Object.assign(continued, entry, { ts: continued.ts });\n            _saveTranscript();\n            return;\n",
+      "old": "            Object.assign(continued, entry, {\n                ts: continued.ts,\n                model: text === continued.text || _sameModel(continued.model, entry.model) ? continued.model : null\n            });\n            _saveTranscript();\n            return;\n",
       "new": ""
     }
   ]

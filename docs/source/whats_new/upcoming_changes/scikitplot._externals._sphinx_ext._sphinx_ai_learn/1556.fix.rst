@@ -1,0 +1,3 @@
+- **Bookmarks** and the reading collections show what was saved last first, with its day. A saved record that the site no longer has keeps
+  its name and can be removed, where it was left out before without a word, and the counts include it. Bookmarks from before stay; they
+  have no day and stand last.

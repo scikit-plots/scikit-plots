@@ -10,5 +10,6 @@ e.g. confusion matrix, silhouette scores, etc.
 # Your package/module initialization code goes here
 from ._classification import *
 from ._clustering import *
+from ._critical_difference import *
 from ._regression import *
 from ._retrieval import *

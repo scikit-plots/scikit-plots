@@ -20,7 +20,6 @@ ok(!src.includes('Anonymous rating telemetry') && !src.includes('data-feedback-t
 const order = [
   feedback.indexOf("'Current Q&A'"),
   feedback.indexOf("'Maintainer review'"),
-  feedback.indexOf("'Why is this feedback useful?'"),
   feedback.indexOf("'Inspect payload'"),
   feedback.indexOf("'Review status'")
 ];
@@ -29,8 +28,11 @@ ok(order.every((v, i) => i === 0 || order[i - 1] < v), 'Feedback stages follow c
 
 ok(popup.includes("label: 'Feedback center\\u2026'") && popup.includes("new CustomEvent('ai-assistant-open-feedback-center'"), 'quick popup still provides navigation to full Feedback workspace');
 
-ok(feedback.includes("feedbackNoteInput.maxLength = _CONTRIBUTION_NOTE_MAX_CHARS"), 'feedback optional note uses bounded contribution-compatible limit');
-ok(feedback.includes("current.message = feedbackNoteInput.value.slice"), 'workspace note synchronizes with the existing local feedback note');
+// One field for the comment, below the answer. A second one here lost what was typed.
+ok(!/createElement\('(?:textarea|input)'\)/.test(feedback) && !feedback.includes('.message ='), 'the workspace has no field of its own and changes no comment');
+ok(feedback.includes('_commentOf(context.answerIndex)'), 'it shows the comment that stands in the form below the answer');
+ok(feedback.includes("_giveKeyboard([block.querySelector('.ai-assistant-panel-feedback-text')])"), 'its button leads the keyboard into that field');
+ok(!src.includes('changes local feedback immediately'), 'it does not promise what it does not do');
 ok(feedback.includes("reviewTitle.textContent = 'Maintainer feedback review'") && feedback.includes("reviewToggle.setAttribute('aria-label', 'Share feedback with maintainers')"), 'Maintainer review owns the single sharing control');
 ok(feedback.includes("lifecycle.className = 'ai-assistant-panel-contribution-action-group ai-assistant-panel-feedback-lifecycle'"), 'review lifecycle is folded into Review status');
 ok(!feedback.includes("_contributionSection('Review lifecycle'"), 'review lifecycle is no longer a detached peer section');

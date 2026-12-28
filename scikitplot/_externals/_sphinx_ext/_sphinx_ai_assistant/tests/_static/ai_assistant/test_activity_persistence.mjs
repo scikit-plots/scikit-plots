@@ -106,7 +106,7 @@ ok(src.includes('if (restoredEl) body.appendChild(restoredEl);'),'the restored s
 // with an activity object. This drives the real function.
 const transcript = [];
 const record = new Function('_transcript','_cfg','_activityPersistSummary','_DISPLAY_TEXT_MAX_CHARS','_buildTurnResourceRuntime','_sanitizeTurnResourceManifest','_TURN_RESOURCE_PERSIST_MAX_ITEMS','_TURN_RESOURCE_LIVE_MAX_ITEMS','_saveTranscript',
-  extract('_answerEndMark') + '\nvar _ANSWER_ENDS = { length: 1, stopped: 1 };\n' + extract('_recordMessage') + '\nreturn _recordMessage;')(
+  ['_answerEndMark', '_feedbackReviewModelAttribution', '_contributionModelAttribution', '_sameModel'].map(extract).join('\n') + '\nvar _ANSWER_ENDS = { length: 1, stopped: 1 };\n' + extract('_recordMessage') + '\nreturn _recordMessage;')(
   transcript,
   () => ({ panelMaxTranscriptTurns: 200 }),
   api.save, 100000, () => null, () => ({ totalCount: 0, items: [] }), 8, 8, () => {});
@@ -133,7 +133,7 @@ record('assistant', 'Half', { id: 'a' }, null, { activity: half });
 const part = transcript[transcript.length - 1]; part.ts = 5;
 ok(part.end === 'length' && transcript.length === count + 1,'an answer that ended early is stored with its mark');
 record('assistant', 'Half and the rest.', { id: 'b' }, null, { activity: Object.assign(st([row('status','done','Two')]), { end: '', continues: part }) });
-ok(transcript.length === count + 1 && part.text === 'Half and the rest.' && part.end === undefined && part.ts === 5 && part.model.id === 'b','the rest goes into the same entry, and the mark goes');
+ok(transcript.length === count + 1 && part.text === 'Half and the rest.' && part.end === undefined && part.ts === 5 && part.model === null,'the rest goes into the same entry, the mark goes, and an answer by two models names none');
 record('assistant', 'x', null, null, { activity: Object.assign(st([]), { end: 'length', continues: { text: 'gone' } }) });
 ok(transcript.length === count + 2,'the rest of an answer that is not there any more is an answer of its own');
 

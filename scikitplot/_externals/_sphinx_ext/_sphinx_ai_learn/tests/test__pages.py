@@ -594,7 +594,7 @@ def test_shared_detail_actions_and_collections_are_kind_agnostic():
     overview_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
     assert 'AI Learn page overview' in overview_js and "contract:'scikitplot-chat-v1'" in overview_js
     assert "record.kind==='topic'&&getState(record).reading" not in js
-    assert "getState(record).reading===data.collection_name" in js
+    assert "marked('reading',value=>value===data.collection_name)" in js
 
 
 def test_optional_detail_roots_cannot_abort_shared_actions_or_whiteboard_viewer():

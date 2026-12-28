@@ -178,9 +178,12 @@ sentence ends, which is why it splits so many sentences.
 and code blocks (``markup`` is given, never guessed): code blocks are chunks
 of their own, the prose of each section is split by the recursive rule, and
 every chunk's metadata holds ``heading_path`` (a tuple of the titles above
-it, outermost first), ``section_level`` and ``block`` (``"prose"``,
-``"code"``, ``"heading"`` or ``"front_matter"``); documents built from the
-chunks carry all three. With ``include_heading`` (the default) a heading
+it, outermost first), ``heading_starts`` (where each of them begins, so that
+two sections with one title can be told apart), ``section_level`` and
+``block`` (``"prose"``, ``"code"``, ``"heading"`` or ``"front_matter"``);
+documents built from the chunks carry all four, and
+:ref:`corpus-sections` shows what they are good for. With
+``include_heading`` (the default) a heading
 directly followed by prose begins the context of that prose's first chunk;
 any other heading is a chunk of its own, so no heading is lost (unless
 ``min_length`` drops it). Markdown: ATX and setext headings, fenced code,

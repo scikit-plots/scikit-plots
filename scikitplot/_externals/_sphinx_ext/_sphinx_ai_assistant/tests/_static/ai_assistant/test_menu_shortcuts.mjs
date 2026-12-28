@@ -309,8 +309,8 @@ for (const [label, key] of [
     /setAttribute\('aria-keyshortcuts', spec\.key\)/.test(menu), true);
   t('items name their shortcut',
     /', shortcut ' \+ _shortcutSpokenList/.test(menu), true);
-  t('the panel shortcut row declares its chord too',
-    /kbdRow\.setAttribute\('aria-keyshortcuts'/.test(menu), true);
+  t('the button that the panel shortcut presses declares its chord too',
+    /minimizeBtn\.setAttribute\('aria-keyshortcuts', kbdLabel\)/.test(src), true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

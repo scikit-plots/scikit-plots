@@ -94,6 +94,7 @@ import glob as _glob
 import logging
 import os  # noqa: F401
 import tempfile
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
@@ -133,6 +134,7 @@ if TYPE_CHECKING:
             Self = object
 
     from ._base import ChunkerBase
+    from ._reuse import ReuseReport, SourceStore
     from ._similarity import RetrievalConfig
 from ._diagnostics import ErrorCategory, ErrorRecord
 from ._identity import DocIdScheme, assign_doc_ids
@@ -259,6 +261,13 @@ class BuilderConfig:
         Scope bound to every index this builder builds (R2-2): AND-ed with
         every search's ``filter``, so a caller can narrow but never widen what
         it sees. Default ``None``.
+    reuse_dir : str, pathlib.Path or None
+        A folder in which the builder keeps what it read from local files, in
+        readable form. The next build with this folder reads only files that
+        are new or changed, and gives the same result as a full build;
+        ``BuildResult.reuse`` has the counts. A change of the settings, of
+        scikit-plots or of a package that reads files reads them again.
+        Default ``None``: nothing is written.
 
     Notes
     -----
@@ -359,6 +368,9 @@ class BuilderConfig:
     # Retrieval scope (R2-2), bound to every index the builder builds.
     security_filter: object | None = None
 
+    # Folder with what earlier builds read from local files.
+    reuse_dir: str | Path | None = None
+
     def __setattr__(self, name: str, value: Any) -> None:
         """Coerce ``doc_id_scheme`` whenever it is set.
 
@@ -452,6 +464,9 @@ class BuildResult:
         Built similarity index (if ``build_index=True``).
     errors : list[ErrorRecord]
         ``(input_path, exception)`` pairs for failed sources.
+    reuse : ReuseReport or None
+        What was taken from ``BuilderConfig.reuse_dir`` and what was read;
+        ``None`` when no folder is set.
 
     Notes
     -----
@@ -478,6 +493,7 @@ class BuildResult:
     retains its traceback's frame locals -- measured at 139x the necessary
     memory for 2000 failures (F-R11-02).
     """
+    reuse: ReuseReport | None = None
 
     @property
     def n_documents(self) -> int:
@@ -525,6 +541,8 @@ class BuildResult:
             f"  Index:      {'built' if self.index else 'none'}",
             f"  Errors:     {len(self.errors)}",
         ]
+        if self.reuse is not None:
+            lines.append(f"  Reuse:      {self.reuse.summary()}")
         return "\n".join(lines)
 
 
@@ -560,6 +578,37 @@ def _glob_base(pattern: str, path_cls: type[PurePath] = Path) -> PurePath:
             break
         parts.append(part)
     return path_cls(*parts) if parts else path_cls(".")
+
+
+@dataclass
+class _ReadingNote:
+    """What the store must know of one source beside its documents."""
+
+    omitted: int = 0
+    problem: str | None = None
+
+
+#: ``note`` of the source that this thread reads. One source is read by one
+#: thread, so builds that run at the same time do not mix their notes.
+_READING = threading.local()
+
+
+def _note_problem(problem: str) -> None:
+    """Note that the source being read did not give all that is in it."""
+    note = getattr(_READING, "note", None)
+    if note is not None:
+        note.problem = note.problem or problem
+
+
+def _local_bases(sources: Sequence[str | Path]) -> list[Path]:
+    """Return the file or folder that each source names; none for an address."""
+    bases = []
+    for source in map(str, sources):
+        if source.startswith(("http://", "https://")) or not source.strip():
+            continue
+        is_glob = any(char in source for char in _GLOB_CHARS)
+        bases.append(Path(_glob_base(source)) if is_glob else Path(source))
+    return bases
 
 
 def _skip_reason(path: Path, base: PurePath, supported: set[str]) -> str | None:
@@ -716,6 +765,10 @@ class CorpusBuilder:
         # Reset to 0 at the start of each build() and read after ingestion.
         self._n_filtered_current_build: int = 0
 
+        # The settings from which the kept chunker and filter were made.
+        self._chunker_spec: tuple[Any, dict[str, Any]] = (None, {})
+        self._filter_spec: dict[str, Any] = {}
+
         # Temporary directory for downloaded/extracted files.
         # Created lazily on first use; cleaned up by close() or __exit__.
         self._temp_dir: tempfile.TemporaryDirectory[str] | None = None
@@ -839,6 +892,12 @@ class CorpusBuilder:
         if not expanded:
             raise ValueError(f"No valid input_path sources found in: {source_list!r}")
 
+        store: SourceStore | None = None
+        if cfg.reuse_dir is not None:
+            from ._reuse import SourceStore  # noqa: PLC0415
+
+            store = SourceStore(cfg.reuse_dir, _local_bases(source_list))
+
         result = BuildResult(n_sources=len(expanded))
 
         # ① Ingest: source → reader → raw chunks → documents
@@ -864,6 +923,7 @@ class CorpusBuilder:
                 try:
                     docs = self._ingest_named(
                         src,
+                        store=store,
                         source_title=title,
                         source_author=author,
                         collection_id=coll_id,
@@ -898,6 +958,7 @@ class CorpusBuilder:
                 try:
                     docs = self._ingest_named(
                         src,
+                        store=store,
                         source_title=title,
                         source_author=author,
                         collection_id=coll_id,
@@ -918,6 +979,8 @@ class CorpusBuilder:
                     )
 
         result.n_raw = len(all_docs)
+        if store is not None:
+            result.reuse = store.finish()
 
         # ② Filter count — the reader's get_documents() already filtered
         # chunks and stored the omitted count in _last_n_omitted.  Collect
@@ -1486,7 +1549,9 @@ class CorpusBuilder:
     # Internal: source ingestion
     # ==================================================================
 
-    def _ingest_named(self, src: Any, **kwargs: Any) -> list[Any]:
+    def _ingest_named(
+        self, src: Any, *, store: SourceStore | None = None, **kwargs: Any
+    ) -> list[Any]:
         """Ingest one source and name its documents by ``config.doc_id_scheme``.
 
         Notes
@@ -1494,11 +1559,62 @@ class CorpusBuilder:
         **Developer.**  R2-3: the scheme is applied once per source, right
         after reading and before any later stage can record an id, the same
         scope as :class:`CorpusPipeline`. ``"sha256"`` keeps the readers'
-        content addresses; a failure here is that source's ingest error.
+        content addresses; a failure here is that source's ingest error. The
+        store keeps pieces without the scheme, so ``"uuid7"`` names are new on
+        every build with it too.
         """
-        return assign_doc_ids(
-            self._ingest_source(src, **kwargs), self.config.doc_id_scheme
-        )
+        if store is None:
+            documents = self._ingest_source(src, **kwargs)
+        elif str(src).startswith(("http://", "https://")):
+            store.pass_by(str(src), "an address on the web is always read")
+            documents = self._ingest_source(src, **kwargs)
+        else:
+            documents = self._ingest_stored(Path(src), store, **kwargs)
+        return assign_doc_ids(documents, self.config.doc_id_scheme)
+
+    def _ingest_stored(self, src: Path, store: SourceStore, **kwargs: Any) -> list[Any]:
+        """Take the pieces of a local file from *store*, or read and store them."""
+        from ._reuse import settings_of  # noqa: PLC0415
+
+        note: _ReadingNote | None = None
+
+        def settings() -> dict[str, Any]:
+            chunker = self._get_chunker()
+            self._get_filter()
+            return settings_of(
+                src,
+                config=self.config,
+                builder=self,
+                chunker=chunker,
+                chunker_spec=self._chunker_spec,
+                filter_spec=self._filter_spec,
+                options=kwargs,
+            )
+
+        def read() -> tuple[list[Any], int, str | None]:
+            nonlocal note
+            outer = getattr(_READING, "note", None)
+            _READING.note = note = _ReadingNote()
+            try:
+                documents = self._ingest_source(src, **kwargs)
+            finally:
+                _READING.note = outer
+            return documents, note.omitted, note.problem
+
+        documents, omitted = store.documents(src, settings, read)
+        if note is None:  # not read, so not counted yet
+            self._n_filtered_current_build += omitted
+        return documents
+
+    def _note_read(self, reader: Any, *, omitted: int = 0) -> None:
+        """Count what the filter left out, and note what did not work."""
+        self._n_filtered_current_build += omitted
+        note = getattr(_READING, "note", None)
+        if note is not None:
+            from ._reuse import read_problem  # noqa: PLC0415
+
+            note.omitted += omitted
+            note.problem = note.problem or read_problem(reader)
 
     def _ingest_source(
         self,
@@ -1590,6 +1706,7 @@ class CorpusBuilder:
                         **reader_kwargs,
                     )
                     documents = list(reader.get_documents())
+                    self._note_read(reader)
                     if documents:
                         logger.debug(
                             "Ingested %d documents from %s via dedicated reader (%s)",
@@ -1604,6 +1721,7 @@ class CorpusBuilder:
                         source_str,
                     )
                 except Exception as exc:  # noqa: BLE001
+                    _note_problem("its own reader failed")
                     logger.debug(
                         "Dedicated reader for %s failed (%s); "
                         "falling back to archive extraction.",
@@ -1624,7 +1742,7 @@ class CorpusBuilder:
             **reader_kwargs,
         )
         documents = list(reader.get_documents())
-        self._n_filtered_current_build += getattr(reader, "_last_n_omitted", 0)
+        self._note_read(reader, omitted=getattr(reader, "_last_n_omitted", 0))
         logger.debug(
             "Ingested %d documents from %s",
             len(documents),
@@ -1900,6 +2018,7 @@ class CorpusBuilder:
                     **reader_kwargs,
                 )
                 docs = list(reader.get_documents())
+                self._note_read(reader)
                 all_docs.extend(docs)
                 logger.debug(
                     "Ingested %d documents from archive member %s",
@@ -1907,6 +2026,7 @@ class CorpusBuilder:
                     fp.name,
                 )
             except Exception as exc:  # noqa: BLE001  # ruff: ignore[try-except-in-loop]
+                _note_problem("a file in it could not be read")
                 logger.warning(
                     "Failed to ingest archive member %s: %s",
                     fp,
@@ -1944,6 +2064,7 @@ class CorpusBuilder:
         for :class:`FactoryCorpusBuilder`.
         """
         if self._filter is None:
+            self._filter_spec = dict(self.config.filter_kwargs)
             factory = self._factory("filter_factory")
             if factory is not None:
                 self._filter = factory()
@@ -2046,6 +2167,7 @@ class CorpusBuilder:
         """Get or create the chunker, auto-bridging if needed."""
         if self._chunker is not None:
             return self._chunker
+        self._chunker_spec = (self.config.chunker, dict(self.config.chunker_kwargs))
 
         factory = self._factory("chunker_factory")
         if factory is not None:

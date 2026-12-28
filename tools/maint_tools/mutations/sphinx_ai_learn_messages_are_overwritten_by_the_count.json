@@ -42,26 +42,26 @@
   {
    "label": "Undo stores the new value again",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "takeBack:()=>change(name,before,words)",
-   "new": "takeBack:()=>change(name,value,words)"
+   "old": "takeBack:()=>change(name,before,words,noted)",
+   "new": "takeBack:()=>change(name,value,words,noted)"
   },
   {
    "label": "what was there is read after it was replaced",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "const older=last;let before;try {before=localStorage.getItem(name);} catch {return false;}\n      last={name,value,takeBack:()=>change(name,before,words)};\n      if(!keep(name,value)){last=older;return false;}",
-   "new": "const older=last;let before;\n      last={name,value,takeBack:()=>change(name,before,words)};\n      if(!keep(name,value)){last=older;return false;}\n      before=localStorage.getItem(name);"
+   "old": "let before,noted;try {before=localStorage.getItem(name);noted=note&&{name:note.name,value:localStorage.getItem(note.name)};} catch {return false;}\n      last={name,value,takeBack:()=>change(name,before,words,noted)};\n      if(!keep(name,value,note)){last=older;return false;}",
+   "new": "let before,noted;\n      last={name,value,takeBack:()=>change(name,before,words,noted)};\n      if(!keep(name,value,note)){last=older;return false;}\n      before=localStorage.getItem(name);"
   },
   {
    "label": "a refused change can be undone",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if(!keep(name,value)){last=older;return false;}",
-   "new": "if(!keep(name,value))return false;"
+   "old": "if(!keep(name,value,note)){last=older;return false;}",
+   "new": "if(!keep(name,value,note))return false;"
   },
   {
    "label": "a refusal counts as a change",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
-   "old": "if(!keep(name,value)){last=older;return false;}",
-   "new": "keep(name,value);"
+   "old": "if(!keep(name,value,note)){last=older;return false;}",
+   "new": "keep(name,value,note);"
   },
   {
    "label": "null is stored as a word",

@@ -85,7 +85,12 @@ CANONICAL_COLUMNS: list[str] = [
     "messages",  # conversation contribution ordered message list; otherwise None
     # ── Model ────────────────────────────────────────────────────────────────
     "model",  # dict | None: normalised 8-key model object (see MODEL_KEYS)
-    "modelEvidence",  # None | "client_reported" | "legacy_unverified"
+    # Who says which model wrote it. "client_reported_per_record": the browser, of
+    # the model that this answer was asked from; "client_reported_per_message": the
+    # same for each answer of a conversation; "client_reported": the browser, of the
+    # model that was chosen at the moment of the contribution, which may be another
+    # one; "client_selected": a rating; "legacy_unverified"; None: nobody knows.
+    "modelEvidence",
     # ── Context ───────────────────────────────────────────────────────────────
     "page",  # str: documentation page URL
     "consentVersion",  # str | None: review/contribution sharing consent version
@@ -776,7 +781,16 @@ def normalize_contribution_record(
     training_status: str = "quarantined",
     submission_id: str | None = None,
 ) -> dict[str, Any]:
-    """Normalize one explicitly consented Q&A or conversation contribution."""
+    """
+    Normalize one explicitly consented Q&A or conversation contribution.
+
+    Notes
+    -----
+    **User note** -- A Q&A record that has the field ``model`` names the model of
+    its answer, and ``None`` there means that nobody knows it. The model of the
+    envelope counts only for a record without the field, as pages from before
+    2027 send it; ``modelEvidence`` tells the two apart.
+    """
     if training_status not in {"quarantined", "eligible", "legacy_unreviewed"}:
         training_status = "quarantined"
     dedup_base = _safe_id(submission_id) or "pending"
@@ -869,6 +883,11 @@ def normalize_contribution_record(
             contribution_chain_id = contribution_prev_ids[0]
         elif contribution_feedback_id and not contribution_prev_id:
             contribution_chain_id = contribution_feedback_id
+    of_the_answer = "model" in rec
+    model = normalize_model_attribution(
+        (rec if of_the_answer else envelope).get("model")
+    )
+    evidence = "client_reported_per_record" if of_the_answer else "client_reported"
     return _ordered(
         {
             "schemaVersion": SCHEMA_VERSION,
@@ -902,8 +921,8 @@ def normalize_contribution_record(
                 rec.get("answer"), limit=_MAX_CONVERSATION_MESSAGE_CHARS
             ),
             "messages": None,
-            "model": normalize_model_attribution(envelope.get("model")),
-            "modelEvidence": "client_reported" if envelope.get("model") else None,
+            "model": model,
+            "modelEvidence": evidence if model else None,
             "page": envelope.get("page") or "",
             "consentVersion": _resolve_consent_version(envelope.get("consentVersion")),
             "ts": rec.get("ts"),

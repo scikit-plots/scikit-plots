@@ -264,3 +264,45 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
   `mostly-zero-numbers-hide-drift.md` and `lost-values-are-not-called-drift.md`
   under `upcoming_changes/scikitplot/feature_selection/`.
 - **Checked.** `tools/maint_tools/mutations/feature_selection_drift_plots.json`.
+
+## Task: a column that has lost its values (2026-12-27, pull request 1563)
+
+- **Repaired.** `drift` stopped below `min_count` values before it looked at the
+  missing share. Now this share alone is judged there, by the PSI of two buckets.
+- **Decided by the maintainer.** (1) The rule counts the values that were to be
+  expected, not the rows. With the rows, a column that was 95% empty in the training
+  is a false alarm in 21% of the tables with 30 rows; with the expected values the
+  largest chance is 0.18% (5.65% empty, 32 rows; binomial, default policy, shares
+  in steps of 0.05%). The price: a column that was 60% empty is judged from 75 rows
+  on, and in smaller tables the charts say "too few values" where they said "values
+  are missing". (2) A column that was empty in the training stays `not_applicable`
+  when it is full later: its reference is `skipped` and holds no share.
+- **Different from the note.** `_lost_values` stays in the charts, only shorter: a
+  report says `drift`, and the reader needs the reason. It judges nothing any more.
+- **Found by the lanes with NumPy 1.20.** Before pandas 2.0, `numeric_values` refused
+  an object column with `pandas.NA`, so `drift` said `type_changed`. It drops the
+  missing values first now; the numbers are the same.
+- **Checked.** 3,063 features with 30 values or more, in 1,296 tables: identical to
+  the last digit before and after.
+  `tools/maint_tools/mutations/feature_selection_lost_values_are_not_called_drift.json`.
+
+## Task: a number that is mostly zero (2026-12-28, pull request 1568)
+
+- **Repaired.** Quantiles alone put a frequent value and all larger ones into one
+  bucket. With more than nine tenths of 0, the PSI was 0 whatever came later.
+- **Decided by the maintainer.** (1) With 95% zeros, amounts times 20 are `warn`, not
+  `drift`: only 5% of the rows have changed. (2) The names in the chart are part of the
+  change; without it a bucket was called `0 to 2.225e-308`.
+- **Different from the note.** (1) After 0 the border is the smallest normal number, not
+  `nextafter(0)`: in the mode that `-ffast-math` switches on, the processor reads
+  `5e-324` as 0, and every 0 fell among the amounts. (2) A value counts as frequent by
+  its rows, not by two equal quantiles, so its place among the others does not matter.
+  (3) The others do not get as many buckets as `min_count` allows. With nine of them, 80%
+  zeros and 100 later rows, 26% of the unchanged tables were `drift`; with three, none.
+- **Known limits.** 500 training rows with 95% zeros have one bucket for all amounts. A
+  frequent fraction in `float64` leaves its bucket when the later data is `float32`.
+- **Found, not repaired here.** Before NumPy 2, `profile_features` stops with an
+  `OverflowError` when a column holds the largest float (`_binning._rule_count`).
+- **Checked.** 1,500 numbers without a frequent value: the same borders and PSI to the
+  last digit. 100 references stored before the change: 400 identical reports.
+  `tools/maint_tools/mutations/feature_selection_mostly_zero_numbers_hide_drift.json`.

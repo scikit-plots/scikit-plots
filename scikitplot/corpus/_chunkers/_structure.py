@@ -588,9 +588,11 @@ class StructureChunker(_BatchMixin):
     Notes
     -----
     **User.** Every chunk's metadata holds ``heading_path`` (a tuple of the
-    titles of the sections that contain it, outermost first), ``block``
+    titles of the sections that contain it, outermost first),
+    ``heading_starts`` (where each of those headings begins, in characters, so
+    that two sections with the same title can be told apart), ``block``
     (``"prose"``, ``"code"``, ``"heading"`` or ``"front_matter"``) and
-    ``section_level``; documents built from the chunks carry all three. With
+    ``section_level``; documents built from the chunks carry all four. With
     ``include_heading``, a heading directly followed by prose is in the text
     of that prose's first chunk; any other heading is a chunk of its own, so
     no heading's words are lost (unless ``min_length`` drops them). Code
@@ -698,7 +700,7 @@ class StructureChunker(_BatchMixin):
         """
         _text_or_raise(text, "StructureChunker")
         cfg = self._cfg
-        path: list[tuple[int, str]] = []
+        path: list[tuple[int, str, int]] = []  # level, title, where it begins
         pending: Span | None = None  # a heading not yet in any chunk's text
         chunks: list[Chunk] = []
         counts = {"code": 0, "heading": 0}
@@ -721,7 +723,8 @@ class StructureChunker(_BatchMixin):
                     pending = None
                 meta: dict[str, Any] = {
                     "chunk_index": len(chunks),
-                    "heading_path": tuple(t for _, t in path),
+                    "heading_path": tuple(title for _, title, _ in path),
+                    "heading_starts": tuple(start for _, _, start in path),
                     "section_level": path[-1][0] if path else 0,
                     "block": kind,
                 }
@@ -750,7 +753,7 @@ class StructureChunker(_BatchMixin):
                 flush()
                 while path and path[-1][0] >= level:
                     path.pop()
-                path.append((level, title))
+                path.append((level, title, span[0]))
                 pending = span
                 if not cfg.include_heading:
                     flush()

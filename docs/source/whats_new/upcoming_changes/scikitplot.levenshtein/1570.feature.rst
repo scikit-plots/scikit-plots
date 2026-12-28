@@ -1,0 +1,6 @@
+- ``scikitplot.levenshtein`` compares rows of numbers with dynamic time warping,
+  so a curve and the same curve a little later are close. ``dtw_distance`` gives
+  the distance, ``dtw_path`` also says which point was compared with which, and
+  ``dtw_pairwise`` gives the table of all distances. Rows may have different
+  lengths and several values at each moment, ``window=`` bounds how far a point
+  may move, and ``max_cells=`` stops a call that would take too long.

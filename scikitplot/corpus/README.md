@@ -77,6 +77,11 @@ hits = builder.search("financial protection", match_mode="keyword")
 with `BuilderConfig(embed=True)` (an embedding model) to use it. Without
 embeddings, ask for `"keyword"` (BM25) as above.
 
+A second build reads every file again. With `BuilderConfig(reuse_dir="my-store")`
+it reads only new and changed files, with the same result; `result.reuse.summary()`
+says what was read. The folder holds the text of your files: keep it as private as
+they are.
+
 `CorpusBuilder` is also the better fit when a scenario intentionally focuses on
 broad multi-source orchestration and structured partial-source outcomes.
 
@@ -392,6 +397,12 @@ retrieval = RetrievalConfig(
 )
 ```
 
+### By the chapters of a document
+
+`SectionRetriever(index).retrieve("how to install")` walks down the table of
+contents and names the way to each hit: `hit.way` is `"Guide > Install"`. It
+needs documents with headings (`StructureChunker`, `OfficeReader`) and no
+embeddings. Use it when the way matters. It does not find more than `keyword`.
 
 ### Lexical search on a SQLite store
 

@@ -15,8 +15,10 @@ training proportions; :meth:`ReferenceProfile.drift` puts later data into the
 Buckets by kind
 ---------------
 ``numeric_continuous``
-    Quantile cut points of the finite training values (ties merged); values
-    equal to a cut point go to the upper bucket, infinities to the end buckets.
+    Quantile cut points of the finite training values; values equal to a cut point
+    go to the upper bucket, infinities to the end buckets. A value with more rows
+    than such a bucket, often 0, has a bucket of its own, and the others are split
+    by their own quantiles.
 ``binary``, ``numeric_discrete``, ``categorical_nominal``, ``categorical_ordinal``
     The ``max_categories`` most frequent training values by name, plus one
     ``other`` bucket.
@@ -58,6 +60,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import sys
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
@@ -78,6 +81,8 @@ __all__ = ["FeatureReference", "ReferenceProfile"]
 DRIFT_VERSION = 1
 
 _MAX_WINDOWS = 1000  # a wrong date such as 1970 would make many thousands
+
+_FEWEST_OTHER_BUCKETS = 3  # low, middle and high, beside a frequent value
 
 _NUMERIC = (FeatureKind.NUMERIC_CONTINUOUS.value,)
 _CATEGORICAL = (
@@ -349,6 +354,52 @@ class FeatureReference:
         )
 
 
+def _next_number(values: Any) -> np.ndarray:
+    """
+    Return the next larger number of each value, and after 0 the smallest normal one.
+
+    A library that was built with ``-ffast-math`` can make the processor read the
+    numbers between them as 0. With such a border, 0 would leave its bucket.
+    """
+    after = np.nextafter(values, np.inf)
+    return np.where(np.equal(values, 0), sys.float_info.min, after)
+
+
+def _quantile_cuts(values: np.ndarray, n_buckets: int) -> np.ndarray:
+    return np.quantile(values, np.linspace(0.0, 1.0, n_buckets + 1)[1:-1])
+
+
+def _numeric_cuts(finite: np.ndarray, policy: DriftPolicy) -> np.ndarray:
+    """
+    Return the borders between the buckets of a number, in order.
+
+    Quantiles alone put a frequent value and all larger ones into one bucket: with
+    more than nine tenths of 0, nothing that comes later is seen. So a value with
+    more rows than an even bucket lies between two borders, itself and the next
+    larger number.
+
+    The others keep the number of buckets that their share fills, but at least
+    three. More would find little more, and make false alarms in small later tables.
+    A bucket needs ``min_count`` training values, or as many as an even bucket has.
+    """
+    n, n_bins = finite.size, policy.n_bins
+    values, counts = np.unique(finite, return_counts=True)
+    frequent = values[(counts > 1) & (counts * n_bins > n)]
+    if not frequent.size:
+        return np.unique(_quantile_cuts(finite, n_bins))
+    cuts = [frequent, _next_number(frequent[frequent < sys.float_info.max])]
+    others = finite[~np.isin(finite, frequent)]
+    fewest = min(_FEWEST_OTHER_BUCKETS, n_bins - frequent.size)
+    wanted = max(fewest, round(n_bins * others.size / n))
+    enough = max(1, min(policy.min_count, n // n_bins))
+    side = np.searchsorted(frequent, others)
+    for i in np.unique(side):
+        part = others[side == i]
+        share = math.ceil(wanted * part.size / others.size)
+        cuts.append(_quantile_cuts(part, max(1, min(share, part.size // enough))))
+    return np.unique(np.concatenate(cuts))
+
+
 def _fit_reference(series: pd.Series, name: str, kind: str, policy: DriftPolicy):
     n = len(series)
     if n == 0:
@@ -363,8 +414,7 @@ def _fit_reference(series: pd.Series, name: str, kind: str, policy: DriftPolicy)
             return FeatureReference(
                 name, kind, "skipped", n_reference=n, note="no_finite_values"
             )
-        quantiles = np.quantile(finite, np.linspace(0.0, 1.0, policy.n_bins + 1)[1:-1])
-        cuts = tuple(float(c) for c in np.unique(quantiles))
+        cuts = tuple(float(c) for c in _numeric_cuts(finite, policy))
         ref = FeatureReference(name, kind, "numeric", cuts=cuts, n_reference=n)
     elif kind in _CATEGORICAL:
         counts = _key_counts(series, refuse_collisions=True)
@@ -403,6 +453,15 @@ def _psi_terms(
 
 def _psi(reference: np.ndarray, current: np.ndarray, epsilon: float) -> float:
     return float(np.sum(_psi_terms(reference, current, epsilon)))
+
+
+def _missing_psi(reference: float, current: float, epsilon: float) -> float:
+    """PSI of two buckets, missing and not missing, from the two missing shares."""
+    return _psi(
+        np.array([1.0 - reference, reference]),
+        np.array([1.0 - current, current]),
+        epsilon,
+    )
 
 
 def _psi_status(psi: float, policy: DriftPolicy) -> str:
@@ -603,6 +662,27 @@ class ReferenceProfile:
             ``missing_delta``, ``unseen_ratio`` and ``status`` (``stable``,
             ``warn``, ``drift``, ``insufficient``, ``missing_column``,
             ``type_changed``, ``not_applicable``).
+
+        See Also
+        --------
+        ReferenceProfile.drift_over_time : The same for each time window.
+        plot_drift : Draw this table.
+
+        Notes
+        -----
+        **User note.** Fewer than ``drift.min_count`` values can have two reasons.
+        Few were to be expected: the status is ``insufficient``. Or the values are
+        lost: the status is ``drift``, also when no value at all is left. A large
+        ``missing_delta`` shows a loss. A column that was empty in the training has
+        no buckets, so it stays ``not_applicable`` when it is full later.
+
+        **Developer note.** Values are lost when the rows of ``X`` would hold at
+        least ``min_count`` values with the missing share of the training, and the
+        PSI of two buckets, missing and not missing, reaches ``psi_alert``. Rows
+        alone are not enough as a rule: a column that was 95% empty in the training
+        is empty in 21% of the tables with 30 rows. The larger one of this PSI and
+        the PSI of all buckets is reported, because ``epsilon`` can hide a loss in
+        many small buckets, and number and status have to agree.
         """
         X = check_frame(X)
         p = self.policy
@@ -649,12 +729,16 @@ class ReferenceProfile:
             )
             if n:
                 row["missing_delta"] = row["missing_current"] - row["missing_reference"]
-            non_missing = n - int(counts[-1])
-            if non_missing < p.min_count:
-                row["status"] = "insufficient"
-                rows.append(row)
-                continue
             psi = _psi(reference, current, p.epsilon)
+            if n - int(counts[-1]) < p.min_count:
+                # few came, or many were lost: the training tells how many to expect
+                expected = n * (1.0 - reference[-1])
+                lost = _missing_psi(reference[-1], current[-1], p.epsilon)
+                if expected < p.min_count or lost < p.psi_alert:
+                    row["status"] = "insufficient"
+                    rows.append(row)
+                    continue
+                psi = max(psi, lost)
             row.update(
                 psi=psi,
                 js_distance=_js_distance(reference, current),
@@ -707,7 +791,8 @@ class ReferenceProfile:
         **User note.** Choose windows with some hundred rows. With few rows the PSI
         is large by chance alone: about ``(buckets - 1) / rows``, so 10 buckets and
         50 rows give 0.18 without any drift. ``drift.min_count`` of the policy is
-        the fewest values that are judged.
+        the fewest values that are judged; with fewer, only a loss of values is
+        found (see :meth:`drift`).
 
         **Developer note.** Dates become periods, whose arithmetic finds the empty
         windows. Dates with a time zone are cut by the calendar of that zone.
