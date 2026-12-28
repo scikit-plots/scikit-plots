@@ -1603,44 +1603,6 @@
    "ttype": "feature"
   },
   {
-   "path": "scikitplot/corpus/ebook-epub-reader.md",
-   "title": "corpus: no reader for EPUB ebooks",
-   "kind": "other",
-   "area": "scikitplot/corpus",
-   "summary": "`.epub` files are refused by `DocumentReader.create`. Books, manuals and course material are distributed as EPUB.",
-   "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
-   "evidence": [],
-   "cause": "Not implemented: the capability was outside the submodule's scope so far.",
-   "expected": "A reader that follows the spine order, reads XHTML chapters through the HTML path, keeps chapter titles as sections and refuses DRM-protected content clearly.",
-   "affected": [
-    "`scikitplot/corpus/_readers/`"
-   ],
-   "constraints": "Optional extra, imported lazily; no new base dependency; the same size, time and expansion limits as the existing readers and sources; no network access unless the caller asks for it; the licence of every library and model checked before it becomes a default; deterministic output for the same input and settings.",
-   "edges": [
-    "DRM-protected files",
-    "Fixed-layout EPUB",
-    "Embedded fonts and images (skipped)"
-   ],
-   "direction": "Implement as an optional reader with the shared limits and a hostile-sample case.",
-   "accept": [
-    "A synthetic file of the format yields its text and structure; a malformed one raises a clear error"
-   ],
-   "discovered": "@review",
-   "probes": [
-    {
-     "kind": "ext-unregistered",
-     "ext": ".epub"
-    },
-    {
-     "kind": "absent",
-     "pattern": "ebooklib|\\bepub\\b",
-     "public": true
-    }
-   ],
-   "docs": "User guide and API reference of the submodule; its usage skill.",
-   "ttype": "feature"
-  },
-  {
    "path": "scikitplot/corpus/rtf-reader.md",
    "title": "corpus: no reader for RTF documents",
    "kind": "other",

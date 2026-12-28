@@ -49,6 +49,7 @@ page is not the same as a free license.
 |---|---|---|---|
 | Project Gutenberg (gutenberg.org) | Plain text, HTML, EPUB books | Mirrors or the site's robot/harvest links | The website is for people; automated access to it can get an IP blocked. Catalog metadata is public domain. |
 | gutenbergtools on GitHub | Catalog and build tooling | git clone | Check each repository's license. |
+| IDPF/epub3-samples on GitHub | 45 EPUB 3 books in many scripts: notes, vertical text, fixed layout, changed fonts | git clone; pack each folder under `30/` as a ZIP named `.epub` | CC-BY-SA 3.0 unless its sample table says otherwise. Read in place; nothing of it is in this repository. |
 | Internet Archive (archive.org) | PDFs, scans, audio, video | Web or its documented API | No copyright guarantee; each item's rights are the user's responsibility. |
 | Kaggle (kaggle.com) | CSV, JSON, image sets | Web or Kaggle API | The API needs a personal token file. Keep it in the home directory, never in the repository, a skill or memory. |
 | WHO data tools (who.int) | Health statistics, CSV, PDF reports | Web downloads | Follow WHO's terms of use for each dataset. |

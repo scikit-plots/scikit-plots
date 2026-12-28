@@ -2138,6 +2138,8 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "normalize_extractor_output",
                     # email
                     "EmailReader",
+                    # epub
+                    "EPUBReader",
                     # image
                     "ImageReader",
                     # lean
