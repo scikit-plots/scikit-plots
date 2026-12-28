@@ -752,8 +752,10 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     _get_guide("decomposition-index")
                 ),
                 "autosummary": [
+                    "decomposition.plot_embedding_projection",
                     "decomposition.plot_pca_2d_projection",
                     "decomposition.plot_pca_component_variance",
+                    "decomposition.project_embeddings",
                 ],
             },
             {
