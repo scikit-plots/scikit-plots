@@ -819,7 +819,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 17. Press the button **Feedback options**
 18. Press the button **Open feedback center…**
 19. Wait 0.6 s
-20. Press the button **Edit detailed feedback**
+20. Press the button **Edit rating or note**
 21. Wait 0.6 s
 22. → there are 1 of `.ai-assistant-panel-feedback-text`
 23. → the textbox **Feedback details** holds `It misses the units.`

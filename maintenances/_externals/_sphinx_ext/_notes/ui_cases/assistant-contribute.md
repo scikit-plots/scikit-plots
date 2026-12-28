@@ -376,9 +376,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>contribute.center-note-after-reload</code> (edge) A note typed in the feedback center is there after a reload</summary>
+<details><summary><code>contribute.center-note-after-reload</code> (edge) A note that is written from the feedback center is there after a reload, and a thumb stays a thumb</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-note-typed-in-the-feedback-center-is-not-kept.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -391,16 +391,65 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 9. Press the button **Feedback options**
 10. Press the button **Open feedback center…**
 11. Wait 0.6 s
-12. Type into `.ai-assistant-panel-feedback-note textarea`: `It misses the units.`
-13. Press the key `Tab`
-14. Wait 0.3 s
-15. Reload the page
-16. Wait 1.5 s
-17. Press the button **Feedback options**
-18. Press the button **Open feedback center…**
-19. Wait 0.6 s
-20. → `.ai-assistant-panel-feedback-note textarea` can be used
-21. → `.ai-assistant-panel-feedback-note textarea` holds `It misses the units.`
+12. → `.ai-assistant-panel-feedback-current-card` says `No written note.`
+13. → `#ai-assistant-panel-feedback-workspace-pane-feedback textarea` is not visible
+14. Press the button **Edit rating or note**
+15. Wait 0.6 s
+16. → the keyboard is in `.ai-assistant-panel-feedback-text`
+17. Type into the textbox **Feedback details**: `It misses the units.`
+18. Reload the page
+19. Press the button **Open AI Assistant** if it is shown
+20. Wait 1.5 s
+21. Press the button **Feedback options**
+22. Press the button **Open feedback center…**
+23. Wait 0.6 s
+24. → `.ai-assistant-panel-feedback-current-card` says `Note, not saved yet: It misses the units.`
+25. Press the button **Edit rating or note**
+26. Wait 0.6 s
+27. → there are 1 of `.ai-assistant-panel-feedback-text`
+28. → `.ai-assistant-panel-feedback-text` holds `It misses the units.`
+29. Press the button **Send feedback**
+30. Wait 0.5 s
+31. Reload the page
+32. Press the button **Open AI Assistant** if it is shown
+33. Wait 1.5 s
+34. Press the button **Feedback options**
+35. Press the button **Open feedback center…**
+36. Wait 0.6 s
+37. → `.ai-assistant-panel-feedback-current-card` says `Note: It misses the units.`
+38. → `.ai-assistant-panel-feedback-current-card` says `quality 100%`
+
+</details>
+
+<details><summary><code>contribute.center-note-to-a-sent-rating</code> (edge) A note to a rating that was sent before: one press sends the change</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='1'] >> nth=0`
+8. Wait 0.5 s
+9. Press the button **Send to the maintainers**
+10. Wait 1 s
+11. → 1 request(s) went to the feedback service since the page was opened
+12. Press the button **Feedback options**
+13. Press the button **Open feedback center…**
+14. Wait 0.6 s
+15. Press the button **Edit rating or note**
+16. Wait 0.6 s
+17. Type into the textbox **Feedback details**: `It misses the units.`
+18. Press the button **Send feedback**
+19. Wait 0.5 s
+20. → `.ai-assistant-panel-feedback` says `The change is only in this browser.`
+21. → 1 request(s) went to the feedback service since the page was opened
+22. Press the button **Send the change**
+23. Wait 1 s
+24. → 2 request(s) went to the feedback service since the page was opened
+25. → what went to the feedback service contains `It misses the units.`
 
 </details>
 
@@ -441,21 +490,24 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 6. Wait 2 s
 7. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
 8. Wait 0.5 s
-9. Press the button **Feedback options**
-10. Press the button **Open feedback center…**
-11. Wait 0.6 s
-12. Type into `.ai-assistant-panel-feedback-note textarea`: `It misses the units.`
-13. Press `#ai-assistant-panel-feedback-workspace-pane-feedback .ai-assistant-conv-share-preset >> nth=1`
-14. Reload the page
-15. Wait 1.5 s
-16. Press the button **Feedback options**
-17. Press the button **Show detailed feedback form**
-18. Wait 0.6 s
-19. Press the button **Send to the maintainers**
-20. Wait 1 s
-21. → 1 request(s) went to the feedback service since the page was opened
-22. → what went to the feedback service does not contain `It misses the units.`
-23. → what went to the feedback service does not contain `guide.html`
+9. Press the button **Edit your feedback submission**
+10. Type into the textbox **Feedback details**: `It misses the units.`
+11. Press the button **Send feedback**
+12. Wait 0.5 s
+13. Press the button **Feedback options**
+14. Press the button **Open feedback center…**
+15. Wait 0.6 s
+16. Press `#ai-assistant-panel-feedback-workspace-pane-feedback .ai-assistant-conv-share-preset >> nth=1`
+17. Reload the page
+18. Wait 1.5 s
+19. Press the button **Feedback options**
+20. Press the button **Show detailed feedback form**
+21. Wait 0.6 s
+22. Press the button **Send to the maintainers**
+23. Wait 1 s
+24. → 1 request(s) went to the feedback service since the page was opened
+25. → what went to the feedback service does not contain `It misses the units.`
+26. → what went to the feedback service does not contain `guide.html`
 
 </details>
 

@@ -28,8 +28,8 @@
     {
       "label": "the form forgets what was typed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (prevEntry && prevEntry.message) || ''",
-      "new": "(prevEntry && prevEntry.message) || ''"
+      "old": "        ta.value = _commentOf(answerIndex);\n",
+      "new": "        ta.value = (prevEntry && prevEntry.message) || '';\n"
     },
     {
       "label": "what is typed is not noticed",
@@ -118,7 +118,7 @@
     {
       "label": "a withdrawal brings back the older comment",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        var comment = answerIndex in _unsavedComments ? _unsavedComments[answerIndex] : (_feedbackStore[answerIndex] || {}).message || '';\n",
+      "old": "        var comment = _commentOf(answerIndex);\n",
       "new": "        var comment = (_feedbackStore[answerIndex] || {}).message || '';\n"
     },
     {
