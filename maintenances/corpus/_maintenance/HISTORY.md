@@ -9,7 +9,7 @@
 - Also in RTF: a sign written as `\u252` in such a font stayed `ü`. LibreOffice writes it so.
 - Checked: LibreOffice draws μ for each form that the tests use for Symbol. Files that it wrote as `.docx`, `.odt`, `.fodt`, `.rtf`, `.xlsx`, `.ods`, `.pptx` and `.odp` read right. 265 other office files give the same pieces as main.
 - Speed: a Word file with 280,000 runs needs 0.3 seconds more for its paragraphs.
-- Evidence: 69 new tests; mutation spec `corpus_office_signs.json` 47/47, and two more in `corpus_rtf_reader.json`; Python 3.9 and 3.13.
+- Evidence: 72 new tests; mutation spec `corpus_office_signs.json` 47/47, and two more in `corpus_rtf_reader.json`; Python 3.9 and 3.13.
 - Known limits: fonts from a slide layout, a table style or the document default do not count, and Webdings and Wingdings 2 and 3 have no table.
 
 ## 2026-12-28 - Rich Text Format files, PR 1571
