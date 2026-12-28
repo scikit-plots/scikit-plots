@@ -278,7 +278,11 @@ class CSVReader(TextReader):
             logger.warning("CSVReader: %s is empty.", self.file_name)
             return
         delimiter = self._delimiter(encoding)
-        meta = {"delimiter": delimiter, "encoding": encoding}
+        meta = {
+            "source_type": SourceType.SPREADSHEET.value,
+            "delimiter": delimiter,
+            "encoding": encoding,
+        }
         cap = self._text_limit()[0]
         with open(self.input_path, encoding=encoding, newline="") as stream:
             rows = self._rows(stream, delimiter or _NO_SPLIT)
@@ -318,7 +322,6 @@ def _chunk(
     made = {
         "text": "\n".join([head, *lines] if head is not None else lines),
         "section_type": SectionType.TABLE.value,
-        "source_type": SourceType.SPREADSHEET.value,
         "row_start": block[0][0],
         "row_end": block[-1][0],
         **meta,

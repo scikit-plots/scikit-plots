@@ -1,0 +1,8 @@
+- ``PDFReader`` can keep tables as tables: with the new option ``tables="lines"``
+  a table with drawn lines is a piece of its own, with one line for each row, its
+  header, the numbers of its rows and its place on the page. It is taken out of
+  the text of the page, so a search finds each number once, and it keeps its
+  header when it goes on over the next page. Merged cells, tables that are turned
+  on the page and tables without an outer frame are read too; a chart is not taken
+  for a table. ``"auto"`` does the same where ``pdfminer.six`` is installed and
+  can read the page, and ``"off"``, the default, changes nothing.
