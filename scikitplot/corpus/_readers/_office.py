@@ -18,6 +18,7 @@ Python 3.8-3.15. Standard library only.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import math
 import posixpath
@@ -29,6 +30,7 @@ from typing import Any, ClassVar, Generator, Iterator
 from .._archive_handler import zip_members
 from .._base import DocumentReader
 from .._schema import SectionType
+from ._symbol_fonts import as_drawn, symbol_table
 from ._xml_safety import parse_stdlib_secure
 
 logger = logging.getLogger(__name__)
@@ -61,6 +63,8 @@ _O_DRAW = _ODF + "drawing:1.0"
 _O_PRESENTATION = _ODF + "presentation:1.0"
 _O_MANIFEST = _ODF + "manifest:1.0"
 _O_STYLE = _ODF + "style:1.0"
+_O_FO = _ODF + "xsl-fo-compatible:1.0"
+_O_SVG = _ODF + "svg-compatible:1.0"
 
 #: Sheet size limits of the common spreadsheet applications; a repeat count
 #: beyond them is refused instead of expanded.
@@ -404,9 +408,59 @@ def _vanish_of(properties: Any) -> bool | None:
     return (vanish.get(_q(_W, "val")) or "true").lower() not in ("0", "false", "off")
 
 
+_WORD_RUN_PROPERTIES = _q(_W, "rPr")
+_WORD_FONTS = _q(_W, "rFonts")
+#: The attributes for the font of ASCII letters and that of other ones, each
+#: after the one that names a font of the theme and goes before it.
+_WORD_FONT_NAMES = tuple(
+    (_q(_W, f"{name}Theme"), _q(_W, name)) for name in ("ascii", "hAnsi")
+)
+
+
+def _is_of_signs(font: str | None) -> bool:
+    """Whether the letters of a font draw signs."""
+    return symbol_table(font or "") is not None
+
+
+def _run_fonts(properties: Any) -> tuple[str | None, ...]:
+    """
+    Return the fonts that a ``w:rPr`` sets, for ASCII and for other letters.
+
+    ``None`` means that it does not say; a font of the theme, which is never
+    one of signs, is ``""``.
+    """
+    fonts = None if properties is None else properties.find(_WORD_FONTS)
+    if fonts is None:
+        return None, None
+    return tuple(
+        fonts.get(name) if fonts.get(theme) is None else ""
+        for theme, name in _WORD_FONT_NAMES
+    )
+
+
+def _inherited(own: dict[Any, Any], parents: dict[Any, Any]) -> dict[Any, Any]:
+    """
+    Return the value of each style: its own, or that of the nearest parent.
+
+    A style is left out if neither it nor a parent has a value (``None``);
+    a cycle of styles ends.
+    """
+    found = {}
+    for style in own:
+        seen = set()
+        current = style
+        while current in own and current not in seen:
+            if own[current] is not None:
+                found[style] = own[current]
+                break
+            seen.add(current)
+            current = parents.get(current)
+    return found
+
+
 class _WordHiding:
     """
-    Which styles hide text, read from a Word styles part.
+    Which styles hide text, and their fonts, read from a Word styles part.
 
     Parameters
     ----------
@@ -418,35 +472,39 @@ class _WordHiding:
     A run is hidden by, in order: its own ``w:rPr/w:vanish``; its
     character style (``w:rStyle``); its paragraph's style (``w:pStyle``);
     the document default (``w:docDefaults``). A style without ``w:vanish``
-    takes its ``w:basedOn`` style's value; a cycle of styles ends.
+    takes its ``w:basedOn`` style's value; a cycle of styles ends. The font
+    of a run is found the same way, without the document default.
     """
 
     def __init__(self, styles: Any = None) -> None:
         own: dict[str, bool | None] = {}
+        fonts: dict[str, tuple[str | None, ...]] = {}
         parents: dict[str, str] = {}
         self.default = False
+        self.styles: dict[str, bool] = {}
+        self.fonts: tuple[dict[str, str], ...] = ({}, {})
+        self.has_signs = False
         if styles is None:
-            self.styles: dict[str, bool] = {}
             return
         defaults = styles.find(f"{_q(_W, 'docDefaults')}/{_q(_W, 'rPrDefault')}")
         if defaults is not None:
             self.default = bool(_vanish_of(defaults.find(_q(_W, "rPr"))))
         for style in styles.iter(_q(_W, "style")):
             style_id = style.get(_q(_W, "styleId")) or ""
-            own[style_id] = _vanish_of(style.find(_q(_W, "rPr")))
+            properties = style.find(_q(_W, "rPr"))
+            own[style_id] = _vanish_of(properties)
+            fonts[style_id] = _run_fonts(properties)
             based = style.find(_q(_W, "basedOn"))
             if based is not None:
                 parents[style_id] = based.get(_q(_W, "val")) or ""
-        self.styles = {}
-        for style_id in own:
-            seen: set[str] = set()
-            current = style_id
-            while current in own and current not in seen:
-                if own[current] is not None:
-                    self.styles[style_id] = bool(own[current])
-                    break
-                seen.add(current)
-                current = parents.get(current, "")
+        self.styles = _inherited(own, parents)
+        self.fonts = tuple(
+            _inherited({style: pair[i] for style, pair in fonts.items()}, parents)
+            for i in (0, 1)
+        )
+        self.has_signs = any(
+            _is_of_signs(font) for fonts in self.fonts for font in fonts.values()
+        )
 
     def paragraph(self, p: Any) -> bool | None:
         """Return what the paragraph's style says about hiding its runs."""
@@ -468,6 +526,30 @@ class _WordHiding:
                 return by_style
         return self.default if paragraph is None else paragraph
 
+    def signs(self, run: Any, p: Any) -> tuple[str, str] | None:
+        """
+        Return the fonts of a ``w:r`` of a ``w:p`` if one of them draws signs.
+
+        The first is that of ASCII letters, the second that of all others.
+        """
+        properties = run.find(_WORD_RUN_PROPERTIES)
+        own = _run_fonts(properties)
+        if not self.has_signs and not any(map(_is_of_signs, own)):
+            return None
+        given = [own]
+        for style in (
+            None if properties is None else properties.find(_q(_W, "rStyle")),
+            p.find(f"{_q(_W, 'pPr')}/{_q(_W, 'pStyle')}"),
+        ):
+            name = "" if style is None else style.get(_q(_W, "val"))
+            given.append(tuple(fonts.get(name) for fonts in self.fonts))
+        ascii_font, other = (
+            next((font for font in fonts if font is not None), "")
+            for fonts in zip(*given)
+        )
+        is_letters = not _is_of_signs(ascii_font) and not _is_of_signs(other)
+        return None if is_letters else (ascii_font, other)
+
 
 #: No styles: only a run's own ``w:vanish`` hides it.
 _NO_STYLES = _WordHiding()
@@ -483,33 +565,61 @@ def _word_paragraph(
     markup-compatibility fallback is not read a second time. Runs
     formatted as hidden (``w:vanish``, directly or by a style in
     *hiding*) are read when *keep_hidden* and left out otherwise; the
-    result's ``hidden`` says whether any was read.
+    result's ``hidden`` says whether any was read. A letter in a font of
+    signs, and a sign put in as ``w:sym``, give the sign on the page.
     """
     by_paragraph = hiding.paragraph(p)
     out: list[str] = []
     t, tab, br, cr, run = (_q(_W, n) for n in ("t", "tab", "br", "cr", "r"))
-    hyphen = _q(_W, "noBreakHyphen")
+    hyphen, sym = _q(_W, "noBreakHyphen"), _q(_W, "sym")
     hidden = False
+    drawn: dict[Any, str] = {}  # the text of a w:t in a font of signs
 
     def drop(node: Any) -> bool:
         nonlocal hidden
-        if node.tag != run or not hiding.run(node, by_paragraph):
+        if node.tag != run:
             return False
-        if keep_hidden and any(True for _ in node.iter(t)):
+        fonts = hiding.signs(node, p)
+        if fonts is not None:
+            for child in node.findall(t):
+                drawn[child] = _drawn_run(child.text or "", *fonts)
+        if not hiding.run(node, by_paragraph):
+            return False
+        if keep_hidden and any(child.tag in (t, sym) for child in node.iter()):
             hidden = True
         return not keep_hidden
 
     for node in _walk(p, skip=_WORD_REMOVED, drop=drop):
         tag = node.tag
         if tag == t:
-            out.append(node.text or "")
+            out.append(drawn.get(node, node.text or ""))
         elif tag == tab:
             out.append("\t")
         elif tag in (br, cr):
             out.append("\n")
         elif tag == hyphen:
             out.append("-")
+        elif tag == sym:
+            out.append(_word_sign(node))
     return _Text("".join(out), hidden)
+
+
+def _drawn_run(text: str, ascii_font: str, other: str) -> str:
+    """Return the text of a Word run with the signs that its two fonts draw."""
+    private = other if _is_of_signs(other) else ascii_font
+    return "".join(
+        as_drawn("".join(part), ascii_font if is_ascii else other, private)
+        for is_ascii, part in itertools.groupby(text, str.isascii)
+    )
+
+
+def _word_sign(sym: Any) -> str:
+    """Return the character of a ``w:sym``; U+FFFD if its code is none."""
+    try:
+        char = chr(int(sym.get(_q(_W, "char")) or "", 16))
+    except (ValueError, OverflowError):
+        return "\ufffd"
+    return as_drawn(char, sym.get(_q(_W, "font")))
 
 
 def _word_paragraphs(
@@ -624,12 +734,23 @@ def _word_table(
 
 
 def _drawing_paragraph(p: Any) -> str:
-    """Return the text of one DrawingML ``a:p``: its runs and line breaks."""
+    """
+    Return the text of one DrawingML ``a:p``: its runs and line breaks.
+
+    The letters of a run are in its font ``a:latin``; ``a:sym`` is only the
+    font of its private characters, and stays on runs of ordinary words.
+    """
     t, br = _q(_A, "t"), _q(_A, "br")
+    runs = (_q(_A, "r"), _q(_A, "fld"))
+    latin, sym = (f"{_q(_A, 'rPr')}/{_q(_A, name)}" for name in ("latin", "sym"))
     parts = []
+    fonts: list[str | None] = [None, None]
     for node in _walk(p):
-        if node.tag == t:
-            parts.append(node.text or "")
+        if node.tag in runs:
+            found = (node.find(latin), node.find(sym))
+            fonts = [None if font is None else font.get("typeface") for font in found]
+        elif node.tag == t:
+            parts.append(as_drawn(node.text or "", fonts[0], fonts[1] or fonts[0]))
         elif node.tag == br:
             parts.append("\n")
     return "".join(parts)
@@ -686,10 +807,17 @@ def _join_capped(parts: list[str], sep: str, cap: int | None) -> str:
     return sep.join(parts)
 
 
-def _string_item(si: Any) -> str:
-    """Return a shared or inline string: its ``t`` runs, phonetic runs left out."""
-    t, phonetic = _q(_S, "t"), _q(_S, "rPh")
-    out: list[str] = []
+def _string_item(si: Any) -> str | list[tuple[str, str | None]]:
+    """
+    Return a shared or inline string: its ``t`` runs, phonetic runs left out.
+
+    If runs have fonts of their own, these are the runs with their fonts;
+    ``None`` is the font of the cell.
+    """
+    t, phonetic, run = _q(_S, "t"), _q(_S, "rPh"), _q(_S, "r")
+    font_of = f"{_q(_S, 'rPr')}/{_q(_S, 'rFont')}"
+    font: str | None = None
+    out: list[tuple[str, str | None]] = []
     stack = [iter(si)]
     while stack:
         node = next(stack[-1], None)
@@ -698,10 +826,39 @@ def _string_item(si: Any) -> str:
             continue
         if node.tag == phonetic:
             continue
-        if node.tag == t:
-            out.append(node.text or "")
+        if node.tag == run:
+            named = node.find(font_of)
+            font = None if named is None else named.get("val")
+        elif node.tag == t:
+            out.append((node.text or "", font))
         stack.append(iter(node))
-    return "".join(out)
+    if any(font is not None for _, font in out):
+        return out
+    return "".join(text for text, _ in out)
+
+
+def _string_text(item: Any, font: str | None) -> str:
+    """Return what :func:`_string_item` gave, in a cell with the font *font*."""
+    if isinstance(item, str):
+        return as_drawn(item, font)
+    return "".join(as_drawn(text, font if own is None else own) for text, own in item)
+
+
+def _cell_fonts(styles: Any) -> dict[str, str]:
+    """Return ``{cell style: font}`` of a styles part, for the fonts of signs."""
+    if styles is None:
+        return {}
+    names = []
+    for font in styles.iterfind(f"{_q(_S, 'fonts')}/{_q(_S, 'font')}"):
+        name = font.find(_q(_S, "name"))
+        names.append("" if name is None else name.get("val") or "")
+    by_id = {str(i): name for i, name in enumerate(names) if _is_of_signs(name)}
+    formats = styles.iterfind(f"{_q(_S, 'cellXfs')}/{_q(_S, 'xf')}")
+    return {
+        str(i): by_id[xf.get("fontId", "0")]
+        for i, xf in enumerate(formats)
+        if xf.get("fontId", "0") in by_id
+    }
 
 
 def _column_index(ref: str) -> int | None:
@@ -724,32 +881,38 @@ def _column_index(ref: str) -> int | None:
     return index - 1 if letters else None
 
 
-def _cell_text(cell: Any, shared: list[str]) -> str:
+def _cell_text(cell: Any, shared: list[Any], fonts: dict[str, str]) -> str:
     """
     Return a cell's value as text: as stored, never computed.
 
     Shared strings are looked up, booleans read ``TRUE``/``FALSE``, a
     formula gives its cached result (none: empty), numbers and dates give
-    the stored number.
+    the stored number. A string in a font of signs (*fonts*, by cell style)
+    gives the signs in the cell.
     """
     kind = cell.get("t", "n")
+    font = fonts.get(cell.get("s") or "0")
     if kind == "inlineStr":
         inline = cell.find(_q(_S, "is"))
-        return "" if inline is None else _string_item(inline)
+        return "" if inline is None else _string_text(_string_item(inline), font)
     value = cell.find(_q(_S, "v"))
     text = "" if value is None or value.text is None else value.text
     if kind == "s":
         try:
-            return shared[int(text)]
+            return _string_text(shared[int(text)], font)
         except (ValueError, IndexError):
             return ""
     if kind == "b":
         return {"1": "TRUE", "0": "FALSE"}.get(text, text)
-    return text
+    return as_drawn(text, font) if kind == "str" else text
 
 
 def _sheet_rows(
-    root: Any, shared: list[str], what: str = "sheet", cap: int | None = None
+    root: Any,
+    shared: list[Any],
+    what: str = "sheet",
+    cap: int | None = None,
+    fonts: dict[str, str] | None = None,
 ) -> Iterator[tuple[int, str]]:
     """
     Yield ``(row number, line)`` for each row with a value.
@@ -782,7 +945,7 @@ def _sheet_rows(
                     f" column {_MAX_COLUMNS:,} ({(cell.get('r') or '')[:16]!r})."
                 )
             following = column + 1
-            cells[column] = _cell_text(cell, shared)
+            cells[column] = _cell_text(cell, shared, fonts or {})
         values = [cells.get(i, "") for i in range(max(cells, default=-1) + 1)]
         while values and not values[-1].strip():
             values.pop()
@@ -825,6 +988,10 @@ def _repeat(element: Any, attribute: str) -> int:
     return max(count, 1)
 
 
+#: The elements that are a paragraph.
+_ODF_PARAGRAPHS = (_q(_O_TEXT, "p"), _q(_O_TEXT, "h"))
+
+
 def _odf_hidden(element: Any) -> bool:
     """Whether a conditional ``text:hidden-*`` element currently hides."""
     return (element.get(_q(_O_TEXT, "is-hidden")) or "true").lower() != "false"
@@ -842,7 +1009,7 @@ def _odf_hidden_section(element: Any) -> bool:
 
 class _OdfHiding:
     """
-    Which OpenDocument styles hide text (``text:display="none"``).
+    Which OpenDocument styles hide text (``text:display="none"``), and their fonts.
 
     Parameters
     ----------
@@ -856,39 +1023,51 @@ class _OdfHiding:
     ``text:display="none"``; one without the setting takes its
     ``style:parent-style-name`` style's value (cycles end). A style is
     looked up by family (``text`` for spans, ``paragraph`` for paragraphs
-    and headings) and name.
+    and headings, ``table-cell`` for cells) and name. Its font is found the
+    same way.
     """
 
     def __init__(self, *roots: Any) -> None:
         own: dict[tuple[str, str], bool | None] = {}
-        parents: dict[tuple[str, str], str] = {}
+        fonts: dict[tuple[str, str], str | None] = {}
+        faces: dict[str, str] = {}
+        parents: dict[tuple[str, str], tuple[str, str]] = {}
         family_attr, name_attr = _q(_O_STYLE, "family"), _q(_O_STYLE, "name")
         for root in roots:
             if root is None:
                 continue
+            for face in root.iter(_q(_O_STYLE, "font-face")):
+                family = face.get(_q(_O_SVG, "font-family"))
+                if family:
+                    faces[face.get(name_attr) or ""] = family.strip("'\"")
             for style in root.iter(_q(_O_STYLE, "style")):
                 key = (style.get(family_attr) or "", style.get(name_attr) or "")
                 props = style.find(_q(_O_STYLE, "text-properties"))
                 display = None if props is None else props.get(_q(_O_TEXT, "display"))
                 own[key] = None if display is None else display.lower() == "none"
+                font = None if props is None else props.get(_q(_O_STYLE, "font-name"))
+                fonts[key] = (
+                    font
+                    if props is None or font
+                    else props.get(_q(_O_FO, "font-family"))
+                )
                 parent = style.get(_q(_O_STYLE, "parent-style-name"))
                 if parent:
-                    parents[key] = parent
-        self.styles: dict[tuple[str, str], bool] = {}
-        for key in own:
-            seen: set[tuple[str, str]] = set()
-            current = key
-            while current in own and current not in seen:
-                if own[current] is not None:
-                    self.styles[key] = bool(own[current])
-                    break
-                seen.add(current)
-                current = (key[0], parents.get(current, ""))
+                    parents[key] = (key[0], parent)
+        self.styles: dict[tuple[str, str], bool] = _inherited(own, parents)
+        self.fonts = {
+            key: faces.get(font, font.strip("'\""))
+            for key, font in _inherited(fonts, parents).items()
+        }
 
     def hides(self, element: Any, family: str) -> bool:
         """Whether *element*'s ``text:style-name`` style of *family* hides it."""
         name = element.get(_q(_O_TEXT, "style-name"))
         return bool(name) and self.styles.get((family, name), False)
+
+    def font(self, name: str | None, family: str, around: str | None) -> str | None:
+        """Return the font of the style *name*, else the font *around* it."""
+        return self.fonts.get((family, name or ""), around)
 
 
 #: No styles: only hiding marked on the elements themselves counts.
@@ -896,7 +1075,11 @@ _NO_ODF_STYLES = _OdfHiding()
 
 
 def _odf_text(  # noqa: PLR0912
-    node: Any, *, keep_hidden: bool = True, hiding: _OdfHiding = _NO_ODF_STYLES
+    node: Any,
+    *,
+    keep_hidden: bool = True,
+    hiding: _OdfHiding = _NO_ODF_STYLES,
+    font: str | None = None,
 ) -> Any:
     """
     Return the running text under *node* as :class:`_Text`.
@@ -904,20 +1087,26 @@ def _odf_text(  # noqa: PLR0912
     Spaces, tabs and breaks are expanded. A conditional hidden text
     (``text:hidden-text``, its ``text:string-value``) is read when
     *keep_hidden* and left out otherwise; ``hidden`` says whether any was.
-    So is a ``text:span`` whose style in *hiding* is not displayed.
+    So is a ``text:span`` whose style in *hiding* is not displayed. A letter
+    in a font of signs gives the sign on the page; *font* is the font around
+    *node*.
     """
     span = _q(_O_TEXT, "span")
+    families = {span: "text", **dict.fromkeys(_ODF_PARAGRAPHS, "paragraph")}
+    style_name = _q(_O_TEXT, "style-name")
     space, tab, line_break = (_q(_O_TEXT, n) for n in ("s", "tab", "line-break"))
     hidden_text = _q(_O_TEXT, "hidden-text")
     hidden = False
     out: list[str] = []
-    stack: list[tuple[bool, Any]] = [(False, node)]
+    stack: list[tuple[bool, Any, str | None]] = [(False, node, font)]
     while stack:
-        is_text, item = stack.pop()
+        is_text, item, font = stack.pop()
         if is_text:
-            out.append(item)
+            out.append(as_drawn(item, font))
             continue
         tag = item.tag
+        if tag in families:
+            font = hiding.font(item.get(style_name), families[tag], font)
         if tag in _ODF_NOT_TEXT:
             continue
         if tag == span and hiding.hides(item, "text"):
@@ -928,9 +1117,9 @@ def _odf_text(  # noqa: PLR0912
         if tag == hidden_text:
             value = item.get(_q(_O_TEXT, "string-value")) or ""
             if not _odf_hidden(item):
-                out.append(value)
+                out.append(as_drawn(value, font))
             elif keep_hidden and value:
-                out.append(value)
+                out.append(as_drawn(value, font))
                 hidden = True
             continue
         if tag == space:
@@ -944,13 +1133,13 @@ def _odf_text(  # noqa: PLR0912
         elif tag == line_break:
             out.append("\n")
         else:
-            items: list[tuple[bool, Any]] = []
+            items: list[tuple[bool, Any, str | None]] = []
             if item.text:
-                items.append((True, item.text))
+                items.append((True, item.text, font))
             for child in item:
-                items.append((False, child))
+                items.append((False, child, font))
                 if child.tail:
-                    items.append((True, child.tail))
+                    items.append((True, child.tail, font))
             stack.extend(reversed(items))
     return _Text("".join(out), hidden)
 
@@ -962,6 +1151,7 @@ def _odf_blocks(  # noqa: PLR0912
     skip: frozenset = frozenset(),
     keep_hidden: bool = True,
     hiding: _OdfHiding = _NO_ODF_STYLES,
+    font: str | None = None,
 ) -> Iterator[Any]:
     """
     Yield the paragraphs under *container* in document order.
@@ -972,12 +1162,12 @@ def _odf_blocks(  # noqa: PLR0912
     Subtrees in *skip*, tracked changes and annotations are left out. A
     section that is not displayed, and a paragraph marked hidden
     (``text:hidden-paragraph``), are read with ``hidden`` set when
-    *keep_hidden* and left out otherwise.
+    *keep_hidden* and left out otherwise. *font* is the font of the
+    container, for paragraphs without one.
     """
     heading = _q(_O_TEXT, "h")
     hidden_paragraph = _q(_O_TEXT, "hidden-paragraph")
     hidden_from: list[int] = []  # stack depths of hidden sections
-    blocks = {_q(_O_TEXT, "p"), heading}
     table = _q(_O_TABLE, "table")
     stack = [iter(container)]
     while stack:
@@ -996,14 +1186,14 @@ def _odf_blocks(  # noqa: PLR0912
             hidden_from.append(len(stack) + 1)
             stack.append(iter(node))
             continue
-        if tag in blocks:
+        if tag in _ODF_PARAGRAPHS:
             marker = node.find(hidden_paragraph)
             hidden_paragraph_now = (
                 marker is not None and _odf_hidden(marker)
             ) or hiding.hides(node, "paragraph")
             if hidden_paragraph_now and not keep_hidden:
                 continue
-            text = _odf_text(node, keep_hidden=keep_hidden, hiding=hiding)
+            text = _odf_text(node, keep_hidden=keep_hidden, hiding=hiding, font=font)
             hidden = text.hidden or hidden_paragraph_now or bool(hidden_from)
             hidden = hidden and bool(text.strip())
             if tag == heading:
@@ -1018,6 +1208,25 @@ def _odf_blocks(  # noqa: PLR0912
             yield node
         else:
             stack.append(iter(node))
+
+
+def _odf_column_fonts(table: Any, hiding: _OdfHiding) -> list[tuple[float, str | None]]:
+    """
+    Return the font of the cells without a style of their own, by column.
+
+    Each item is the first column after its range, and the font there; the
+    last range has no end.
+    """
+    fonts: list[tuple[float, str | None]] = []
+    end = 0
+    column = _q(_O_TABLE, "table-column")
+    rows = frozenset({_q(_O_TABLE, "table-row")})
+    for node in _walk(table, skip=rows):
+        if node.tag == column:
+            end += _repeat(node, "number-columns-repeated")
+            name = node.get(_q(_O_TABLE, "default-cell-style-name"))
+            fonts.append((end, hiding.font(name, "table-cell", None)))
+    return [*fonts, (math.inf, None)]
 
 
 def _odf_rows(
@@ -1045,6 +1254,9 @@ def _odf_rows(
     covered = _q(_O_TABLE, "covered-table-cell")
     number = 0
     row_tag = _q(_O_TABLE, "table-row")
+    style_name = _q(_O_TABLE, "style-name")
+    value_type = _q(_O_OFFICE, "value-type")
+    column_fonts = _odf_column_fonts(table, hiding)
     for row in _walk(table, leaves=frozenset({row_tag})):
         # Rows are not entered: a table nested in a cell is that cell's text.
         if row.tag != row_tag:
@@ -1052,15 +1264,28 @@ def _odf_rows(
         rows = _repeat(row, "number-rows-repeated")
         cells: list[str] = []
         gap = 0
+        fonts = iter(column_fonts)
+        end, column_font = next(fonts)
+        column = 0
         for cell in row:
             if cell.tag not in (cell_tag, covered):
                 continue
             count = _repeat(cell, "number-columns-repeated")
+            while column >= end:
+                end, column_font = next(fonts)
+            column += count
             text = ""
+            font = hiding.font(cell.get(style_name), "table-cell", column_font)
+            if cell.get(value_type, "string") != "string":
+                font = None  # a number stays a number
             if cell.tag == cell_tag:
                 text = "\n".join(
                     _odf_blocks(
-                        cell, tables=False, keep_hidden=keep_hidden, hiding=hiding
+                        cell,
+                        tables=False,
+                        keep_hidden=keep_hidden,
+                        hiding=hiding,
+                        font=font,
                     )
                 ).strip()
             if not text:
@@ -1254,6 +1479,14 @@ class OfficeReader(DocumentReader):
     force: the smaller of ``max_part_bytes`` and
     ``max(max_part_bytes_per_byte x file size, 1 Mi)``.
 
+    **Fonts of signs.** In the fonts Symbol and Wingdings a letter draws a
+    sign, and the text holds only the letter: a dose of 10 μg is stored as
+    10 mg, and a ticked cell as ``ü``. The reader gives the sign that a person
+    sees, in every format of this class. A sign of such a font that is not
+    known here gives its private character, U+F020 to U+F0FF, so no letter
+    appears that is not on the page. The font of a run or a cell counts, and
+    in Word and OpenDocument that of its styles too; numbers stay numbers.
+
     **OpenDocument specifics.** Cells give their displayed text, so dates
     read as shown. Repeated cells and rows are expanded; a repeat of cells
     or rows *with a value* beyond 16 384 columns or 1 048 576 rows is
@@ -1266,9 +1499,7 @@ class OfficeReader(DocumentReader):
     documents as ``.docx``.
 
     * Bytes are decoded by the code page of their font, else by that of the
-      document, and ``\u`` characters are taken as they are. A letter in the
-      fonts Symbol or Wingdings gives the sign that a person sees: else a dose
-      of 10 μg, written with the letter ``m``, would read as 10 mg.
+      document, and ``\u`` characters are taken as they are.
     * The numbers and bullets of a list are read as the file shows them. A
       text box comes after the paragraph that holds it, and a table in a cell
       is text of the cell.
@@ -1870,7 +2101,9 @@ class OfficeReader(DocumentReader):
 
     def _excel(self, pkg: _Package, main: str, root: Any) -> Iterator[dict[str, Any]]:
         rels = pkg.relationships(main)
-        shared: list[str] = []
+        styles_part = pkg.first(main, _STYLES)
+        fonts = _cell_fonts(pkg.xml(styles_part) if styles_part else None)
+        shared: list[Any] = []
         for kind, target in rels.values():
             if kind == _SHARED_STRINGS:
                 strings = pkg.xml(target)
@@ -1902,6 +2135,7 @@ class OfficeReader(DocumentReader):
                     shared,
                     f"{self.file_name} sheet {name!r}",
                     self._text_limit()[0],
+                    fonts,
                 ),
                 name,
                 number,

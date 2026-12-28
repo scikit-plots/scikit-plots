@@ -11,7 +11,7 @@ import unicodedata
 
 import pytest
 
-from .._symbol_fonts import symbol_table
+from .._symbol_fonts import as_drawn, symbol_table
 
 
 @pytest.mark.parametrize(
@@ -57,3 +57,27 @@ def test_which_fonts_are_known():
     assert symbol_table("Webdings") == {}  # signs, but no table
     assert symbol_table("Times New Roman") is None
     assert symbol_table("") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "font", "private", "drawn"),
+    [
+        ("10 mg", "Symbol", None, "10 μγ"),
+        ("10 mg", "Arial", None, "10 mg"),
+        ("10 mg", None, None, "10 mg"),
+        ("\uf06d", "Symbol", None, "μ"),
+        ("\uf06d", "Arial", None, "\uf06d"),
+        ("m\uf06d", "Arial", "Symbol", "mμ"),
+        ("m\uf0fc", "Symbol", "Wingdings", "μ✓"),
+        ("m\uf06d", "Symbol", "Arial", "μ\uf06d"),
+        ("a b", "Webdings", None, "\uf061 \uf062"),
+        ("\uf061", "Webdings", None, "\uf061"),
+        ("ü b", "Wingdings", None, "✓ \uf062"),
+        ("m\t\n\u00a0", "Symbol", None, "μ\t\n\u00a0"),
+        ("✓€я", "Symbol", None, "✓€я"),  # not in the font: another draws them
+        ("\uf000\uf100", "Symbol", None, "\uf000\uf100"),
+        ("", "Symbol", None, ""),
+    ],
+)
+def test_what_a_person_sees(text, font, private, drawn):
+    assert as_drawn(text, font, private) == drawn

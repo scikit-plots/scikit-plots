@@ -130,3 +130,51 @@ def symbol_table(font: str) -> dict[int, str] | None:
     True
     """
     return _TABLES.get(font.strip().lower())
+
+
+def as_drawn(text: str, font: str | None, private: str | None = None) -> str:
+    """
+    Return *text* with the signs that a person sees in that font.
+
+    Parameters
+    ----------
+    text : str
+        The characters that a document holds.
+    font : str or None
+        The name of their font; ``None`` if it is not known.
+    private : str or None, optional
+        The font of the private characters U+F020 to U+F0FF, where a document
+        gives them another one. Default: ``None``, the same font.
+
+    Returns
+    -------
+    str
+        A text of the same length. In a font of letters nothing changes. In a
+        font of signs a character without an entry in its table becomes, or
+        stays, private. Spaces stay, and so do characters from U+0100, which a
+        word processor draws in another font.
+
+    Examples
+    --------
+    >>> from scikitplot.corpus._readers._symbol_fonts import as_drawn
+    >>> as_drawn("10 m", "Symbol")
+    '10 μ'
+    >>> as_drawn("10 m", "Arial")
+    '10 m'
+    """
+    letters = symbol_table(font or "")
+    signs = letters if private is None else symbol_table(private)
+    if letters is None and signs is None:
+        return text
+    out = []
+    for char in text:
+        code = ord(char)
+        table = letters
+        if PRIVATE < code <= PRIVATE + 0xFF:
+            code -= PRIVATE
+            table = signs
+        if table is None or code > 0xFF or char.isspace():  # noqa: PLR2004
+            out.append(char)
+        else:
+            out.append(table.get(code) or chr(PRIVATE + code))
+    return "".join(out)

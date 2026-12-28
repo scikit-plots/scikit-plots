@@ -253,6 +253,9 @@ class TestSymbolFonts:
             (r"10 {\f1 m}g", "10 μg"),
             (r"{\f1 a \'a3 b}", "α ≤ β"),
             (r"{\f1\u-3987?}g", "μg"),
+            (r"{\f2\u252\'fc\u98 b}", "✓\uf062"),
+            (r"{\f1 a\u160 ?\u8364 ?}", "α\u00a0€"),
+            (r"{\f3\u97 a\u-3999?}", "\uf061\uf061"),
             (r"{\f2 J\'fe\'fc}", "☺☑✓"),
             (r"{\f3 a b}", "\uf061 \uf062"),
             (r"{\f7 a}", "\uf061"),  # only its character set says that it holds signs
