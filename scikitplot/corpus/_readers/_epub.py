@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generator, NamedTuple
 from urllib.parse import unquote
 from xml.parsers.expat import ExpatError
 
+from .._archive_handler import zip_members
 from .._base import _TEXT_RATIO_FLOOR, ReadCoverage
 from .._schema import SectionType, SourceType
 from ._html import (
@@ -819,6 +820,7 @@ class EPUBReader(HTMLPageOptions, ZipReader):
                     f"EPUBReader: {self.file_name} is not an EPUB book, or it is"
                     f" damaged: it cannot be opened as a ZIP archive ({exc})."
                 ) from exc
+            zip_members(archive, self.input_path, "EPUBReader")
             files = _Files(self, archive, budget)
             book = _Book(files, soup, self.file_name)
             self._tell_unreadable(book)

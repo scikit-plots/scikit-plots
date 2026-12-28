@@ -763,6 +763,21 @@ def test_a_damaged_list_of_files_is_refused(tmp_path):
         _read(path)
 
 
+def test_a_list_of_files_that_lost_a_chapter_is_refused(tmp_path):
+    items = [("a", "a.xhtml"), ("z", "z.xhtml")]
+    files = {"b.opf": _opf(items, ["a", "z"]), **_ONE, "z.xhtml": _xhtml("<p>Two.</p>")}
+    path = _bare(tmp_path / "b.epub", files)
+    assert _texts(_read(path)[1]) == ["One.", "Two."]
+    data = bytearray(path.read_bytes())
+    last = data.rindex(b"PK\x01\x02")
+    before = data.rindex(b"PK\x01\x02", 0, last)
+    # The comment of the entry before the last one takes the last one.
+    data[before + 32 : before + 34] = (data.rindex(b"PK\x05\x06") - last).to_bytes(2, "little")
+    path.write_bytes(bytes(data))
+    with pytest.raises(ValueError, match=r"^EPUBReader: 'b\.epub' is damaged: its end states"):
+        _read(path)
+
+
 def test_a_damaged_chapter_is_an_error_not_a_gap(tmp_path):
     path = tmp_path / "b.epub"
     files = {"b.opf": _opf([("a", "a.xhtml")], ["a"]), **_ONE}

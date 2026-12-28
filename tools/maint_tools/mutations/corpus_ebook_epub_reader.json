@@ -494,6 +494,12 @@
    "file": "_readers/_html.py",
    "old": "        if describe is not None:\n            chunk.update(describe(element))\n",
    "new": ""
+  },
+  {
+   "label": "a list of files that lost a chapter is read",
+   "file": "_readers/_epub.py",
+   "old": "            zip_members(archive, self.input_path, \"EPUBReader\")\n",
+   "new": ""
   }
  ]
 }
