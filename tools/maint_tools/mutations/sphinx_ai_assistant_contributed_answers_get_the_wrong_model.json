@@ -1,0 +1,150 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__dataset_schema.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_model_of_each_answer or test_contribution_options or names_the_model or model_of_a_record"
+  ],
+  "mutations": [
+    {
+      "label": "the record drops the model again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            model: _contributionModelAttribution(qa.model),\n",
+      "new": ""
+    },
+    {
+      "label": "the record takes the model that is chosen now",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            model: _contributionModelAttribution(qa.model),\n",
+      "new": "            model: _contributionModelAttribution(_getActiveModel(_cfg())),\n"
+    },
+    {
+      "label": "the envelope takes the first name, also when another one follows",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model: records.every(function (rec) { return _sameModel(rec.model, records[0].model); }) ? records[0].model : null,",
+      "new": "model: records[0].model || null,"
+    },
+    {
+      "label": "the envelope never has a name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model: records.every(function (rec) { return _sameModel(rec.model, records[0].model); }) ? records[0].model : null,",
+      "new": "model: null,"
+    },
+    {
+      "label": "a record keeps its name when the option is off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            rec.model = opt.includeModel ? _contributionModelAttribution(rec.model) : null;\n",
+      "new": ""
+    },
+    {
+      "label": "two unknown models are the same",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return !!known && JSON.stringify(known)",
+      "new": "        return JSON.stringify(known)"
+    },
+    {
+      "label": "the preview shows the envelope",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model: isConversation ? null : _storagePreviewModel(rec.model),",
+      "new": "model: isConversation ? null : _storagePreviewModel(payload.model),"
+    },
+    {
+      "label": "the preview names the old evidence",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(rec.model ? 'client_reported_per_record' : null)",
+      "new": "(rec.model ? 'client_reported' : null)"
+    },
+    {
+      "label": "the sheet looks only at the envelope",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "[timed.some(function (one) { return one.model; }), 'the name of the model'],",
+      "new": "[payload.model, 'the name of the model'],"
+    },
+    {
+      "label": "an answer gets the model that is chosen when it ends",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "turnMeta && turnMeta.activity && turnMeta.activity.model) || null;",
+      "new": "_getActiveModel(_cfg())) || null;"
+    },
+    {
+      "label": "the last model gets an answer of two",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model: text === continued.text || _sameModel(continued.model, entry.model) ? continued.model : null",
+      "new": "model: entry.model"
+    },
+    {
+      "label": "the first model gets an answer of two",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model: text === continued.text || _sameModel(continued.model, entry.model) ? continued.model : null",
+      "new": "model: continued.model"
+    },
+    {
+      "label": "a rest without a new word takes the name away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model: text === continued.text || _sameModel(",
+      "new": "model: _sameModel("
+    },
+    {
+      "label": "the question does not note its model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (activity) activity.model = activeModel || _buildModelInfo(cfg);\n",
+      "new": ""
+    },
+    {
+      "label": "the old setting with one model is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "activity.model = activeModel || _buildModelInfo(cfg);",
+      "new": "activity.model = activeModel;"
+    },
+    {
+      "label": "an answer of the browser itself has no name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (activity) activity.model = activeModel;\n",
+      "new": ""
+    },
+    {
+      "label": "the service does not clean the model of a record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                    rec[\"model\"] = _contribution_model_attribution(rec[\"model\"])\n                continue\n",
+      "new": "                    pass\n                continue\n"
+    },
+    {
+      "label": "the service adds the field to an older page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                if \"model\" in rec:\n                    rec[\"model\"] = _contribution_model_attribution(rec[\"model\"])\n",
+      "new": "                rec[\"model\"] = _contribution_model_attribution(rec.get(\"model\"))\n"
+    },
+    {
+      "label": "the dataset reads only the envelope",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_dataset_schema.py",
+      "old": "    of_the_answer = \"model\" in rec\n",
+      "new": "    of_the_answer = False\n"
+    },
+    {
+      "label": "the dataset fills an unknown model from the envelope",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_dataset_schema.py",
+      "old": "    of_the_answer = \"model\" in rec\n",
+      "new": "    of_the_answer = bool(rec.get(\"model\"))\n"
+    },
+    {
+      "label": "the dataset does not tell the two apart",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_dataset_schema.py",
+      "old": "\"client_reported_per_record\" if of_the_answer else \"client_reported\"",
+      "new": "\"client_reported\""
+    },
+    {
+      "label": "evidence without a name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_dataset_schema.py",
+      "old": "            \"modelEvidence\": evidence if model else None,\n",
+      "new": "            \"modelEvidence\": evidence,\n"
+    }
+  ]
+}

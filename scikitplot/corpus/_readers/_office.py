@@ -26,6 +26,7 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Generator, Iterator
 
+from .._archive_handler import zip_members
 from .._base import DocumentReader
 from .._schema import SectionType
 from ._xml_safety import parse_stdlib_secure
@@ -1169,7 +1170,8 @@ class OfficeReader(DocumentReader):
         If a limit is not a positive int; at read time, if the file is too
         large, is not a package or a flat OpenDocument file (a legacy
         ``.doc``/``.ppt`` or an encrypted file is named as such), has no
-        main part the reader knows, holds a part twice, over a limit or not
+        main part the reader knows, is damaged so that its list of parts is
+        not complete, holds a part twice, over a limit or not
         well-formed XML, or has a spreadsheet cell past a sheet's size
         (OpenDocument: repeated past it; Excel: referenced past column
         ``XFD``).
@@ -1429,6 +1431,7 @@ class OfficeReader(DocumentReader):
                 f" package (not a ZIP file: {exc})."
             ) from exc
         with zf:
+            zip_members(zf, self.input_path, "OfficeReader")
             limit, described = self._part_limit(size)
             pkg = _Package(zf, self.file_name, limit, self.max_parts, described)
             main = pkg.first("", _OFFICE_DOCUMENT)

@@ -1,0 +1,3 @@
+- :func:`~scikitplot.stats.bootstrap_interval` returns the interval of any metric,
+  or the band of a curve, by drawing the rows again with a fixed seed. It can draw
+  inside of each class, and whole groups.

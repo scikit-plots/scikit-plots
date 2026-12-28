@@ -29,7 +29,7 @@ ok(activity.includes('_activityNewestKeys'),'activity is ordered newest-first');
 ok(activity.includes('no background status requests are made'),'activity explains no hidden polling');
 
 const feedbackWorkspace=section('        function _refreshFeedbackWorkspace() {','        function _armActivityForget(button, confirmText, onConfirm) {');
-ok(feedbackWorkspace.includes('_feedbackReviewStatus(context.answerIndex, function (res)'),'Feedback workspace status check uses answerIndex rather than a review object');
+ok(feedbackWorkspace.includes('_checkRating(check, context.answerIndex, feedbackPane, _refreshFeedbackWorkspace)'),'Feedback workspace status check uses answerIndex rather than a review object');
 
 // Exercise the tab-local storage helpers directly.
 const ss = Object.create(null);
@@ -42,7 +42,7 @@ globalThis._ssGet=(k)=>ss[k]||'';
 globalThis._ssSet=(k,v)=>{ss[k]=String(v)};
 let conv='conv-a';globalThis._getConversationId=()=>conv;
 globalThis._safeUrlForLog=(v)=>String(v||'');
-for (const n of ['_feedbackReviewSlot','_readActiveFeedbackReviews','_writeActiveFeedbackReviews','_rememberActiveFeedbackReview','_forgetActiveFeedbackReviewSlot','_forgetActiveFeedbackReview','_forgetAllActiveFeedbackReviews','_reviewTrackingTerminal','_contributionReviewSlot','_readActiveContributionReviews','_rememberActiveContributionReview','_forgetActiveContributionReviewSlot','_forgetActiveContributionReview','_forgetAllActiveContributionReviews']) {
+for (const n of ['_feedbackReviewSlot','_readActiveFeedbackReviews','_writeActiveFeedbackReviews','_rememberActiveFeedbackReview','_forgetActiveFeedbackReviewSlot','_forgetActiveFeedbackReview','_forgetAllActiveFeedbackReviews','_reviewEnd','_contributionReviewSlot','_readActiveContributionReviews','_rememberActiveContributionReview','_forgetActiveContributionReviewSlot','_forgetActiveContributionReview','_forgetAllActiveContributionReviews']) {
   globalThis[n]=(0,eval)('('+extract(n)+')');
 }
 for(let i=0;i<30;i++) _rememberActiveFeedbackReview({receiptId:String(i).padStart(32,'a').slice(-32),deleteToken:'x'.repeat(43),reviewRevision:1},'https://svc/review',i,'fp'+i);
@@ -65,12 +65,16 @@ ok(Object.keys(_readActiveContributionReviews()).length===1,'individual contribu
 ok(_forgetAllActiveContributionReviews()===1,'contribution Forget all reports remaining count');
 ok(Object.keys(_readActiveContributionReviews()).length===0,'contribution Forget all clears tab ledger');
 
-ok(_reviewTrackingTerminal('eligible',''),'eligible/merged contribution is terminal');
-ok(_reviewTrackingTerminal('reviewed',''),'reviewed feedback is terminal');
-ok(_reviewTrackingTerminal('quarantined','closed'),'closed provider branch is terminal');
-ok(_reviewTrackingTerminal('in_review','')===false,'open review remains tracked');
+// Can it still be changed? Only while the answer is ''. Can anything still be done? Until it is 'over'.
+for (const [end, ones] of Object.entries({
+  merged: [['eligible',''],['reviewed',''],['merged',''],['quarantined','merged'],['REVIEWED','Merged']],
+  rejected: [['rejected',''],['closed',''],['quarantined','closed'],['in_review','rejected']],
+  over: [['withdrawn',''],['deleted',''],['expired',''],['withdrawn','merged'],['deleted','closed'],['in_review','deleted']],
+  ended: [['ended','']],
+  '': [['in_review',''],['in_review','open'],['quarantined','open'],['outcome_unknown',''],['withdrawal_uncertain',''],['',''],[undefined,null]],
+})) for (const one of ones) ok(_reviewEnd(...one)===end,`${JSON.stringify(one)} is "${end}"`);
 
-// Feedback status checks must prune terminal and missing remote reviews.
+// A look forgets the receipt only when nothing can be done with it any more.
 let forgot=0, remembered=0, mode='reviewed';
 globalThis._getActiveFeedbackReview=()=>({receiptId:'a'.repeat(32),deleteToken:'b'.repeat(43),fingerprint:'fp'});
 globalThis._resolveFeedbackReviewEndpoint=()=> 'https://svc/v1/feedback/review';
@@ -79,14 +83,18 @@ globalThis._rememberActiveFeedbackReview=()=>{remembered++};
 globalThis._remotePost=(url,tok,payload,opt)=>{ if(mode==='404') opt.onError({status:404}); else opt.onSuccess({status:mode}); };
 globalThis._feedbackReviewStatus=(0,eval)('('+extract('_feedbackReviewStatus')+')');
 _feedbackReviewStatus(0,()=>{});
-ok(forgot===1 && remembered===0,'merged/reviewed feedback status is auto-pruned');
+ok(forgot===0 && remembered===1,'a merged rating keeps its receipt');
+mode='rejected';_feedbackReviewStatus(0,()=>{});
+ok(forgot===0 && remembered===2,'so does a rejected one');
+mode='withdrawn';_feedbackReviewStatus(0,()=>{});
+ok(forgot===1 && remembered===2,'a withdrawn one is auto-pruned');
 mode='404';_feedbackReviewStatus(0,()=>{});
 ok(forgot===2,'missing feedback review (404) is auto-pruned');
 
 const receiptFlow=section('            var check = _contributionActionButton(\'↻ Check status\'','        loadRecoveryCode.addEventListener');
-ok(receiptFlow.includes('_reviewTrackingTerminal(state, reviewState)'),'contribution lifecycle uses shared terminal-state detector');
+ok(receiptFlow.includes("_reviewEnd(state, reviewState) === 'over'"),'contribution lifecycle uses the shared answer to how a review has ended');
 ok(receiptFlow.includes('status === 404 || status === 410'),'missing/expired contribution receipt is detected');
-ok(receiptFlow.includes('_forgetActiveContributionReview(res.receiptId)'),'terminal contribution status clears active tracking');
+ok(receiptFlow.includes('endCard();'),'a contribution that is over clears active tracking');
 ok(receiptFlow.includes('no remote deletion was attempted'),'missing receipt cleanup is explicitly non-destructive');
 
 console.log(`${passed} passed, ${failed} failed`);

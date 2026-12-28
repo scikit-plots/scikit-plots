@@ -11,11 +11,14 @@
     "normalized_distance",
     "normalized_similarity",
     "rank",
-    "similarity"
+    "similarity",
+    "dtw_distance",
+    "dtw_pairwise",
+    "dtw_path"
   ],
   "release_status": "UNVERIFIED",
   "runtime_errors": [],
   "runtime_status": "PASS",
-  "runtime_tree_fingerprint": "d50a2636ed724f81b9fefb2146f95e0bde6ebbaad2ff433d4bc777c135a9d191",
+  "runtime_tree_fingerprint": "c9e172693d97b23aced2b5d8a453db1bb8bf012ef614253495ce0632e928c6ed",
   "subsystem": "scikitplot.levenshtein"
 }

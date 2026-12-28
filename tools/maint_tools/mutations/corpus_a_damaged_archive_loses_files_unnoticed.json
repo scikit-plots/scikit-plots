@@ -1,0 +1,218 @@
+{
+ "package": "corpus",
+ "with": [
+  "_distributions",
+  "lean",
+  "logging"
+ ],
+ "warnings_as_errors": true,
+ "test_paths": [
+  "tests/test__archive_complete.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "tar: a list that stops early is taken as whole",
+   "file": "_archive_handler.py",
+   "old": "            if tarfile_.offset == 0:\n                raise\n            raise tarfile.ReadError(\n",
+   "new": "            if tarfile_.offset == 0 or isinstance(exc, tarfile.EmptyHeaderError):\n                raise\n            raise tarfile.ReadError(\n"
+  },
+  {
+   "label": "tar: a cut inside a header is taken as the end",
+   "file": "_archive_handler.py",
+   "old": "        except tarfile.EOFHeaderError:\n            raise\n",
+   "new": "        except (tarfile.EOFHeaderError, tarfile.TruncatedHeaderError):\n            raise\n"
+  },
+  {
+   "label": "tar: a header that cannot be read is taken as the end",
+   "file": "_archive_handler.py",
+   "old": "        except tarfile.EOFHeaderError:\n            raise\n",
+   "new": "        except (tarfile.EOFHeaderError, tarfile.InvalidHeaderError):\n            raise\n"
+  },
+  {
+   "label": "tar: the closing block is an error too",
+   "file": "_archive_handler.py",
+   "old": "        except tarfile.EOFHeaderError:\n            raise\n",
+   "new": ""
+  },
+  {
+   "label": "tar: a file that is no tar is called damaged",
+   "file": "_archive_handler.py",
+   "old": "            if tarfile_.offset == 0:\n                raise\n",
+   "new": ""
+  },
+  {
+   "label": "tar: the reason is not told",
+   "file": "_archive_handler.py",
+   "old": "without a closing block ({exc}).",
+   "new": "without a closing block."
+  },
+  {
+   "label": "tar: the question to the user is missing",
+   "file": "_archive_handler.py",
+   "old": "                f\" {_WHOLE_COPY}\"\n            ) from exc\n\n\ndef _stated",
+   "new": "            ) from exc\n\n\ndef _stated"
+  },
+  {
+   "label": "tar: extract_archive lists without the check",
+   "file": "_archive_handler.py",
+   "old": "tarfile.open(archive_path, mode, tarinfo=CompleteTarInfo)",
+   "new": "tarfile.open(archive_path, mode)"
+  },
+  {
+   "label": "tar: extract_archive does not name the file",
+   "file": "_archive_handler.py",
+   "old": "f\"extract_archive: {archive_path.name!r} is damaged: {exc}\"",
+   "new": "f\"extract_archive: is damaged: {exc}\""
+  },
+  {
+   "label": "tar: extract_archive raises what tarfile raises",
+   "file": "_archive_handler.py",
+   "old": "        except tarfile.ReadError as exc:\n            raise ValueError(\n",
+   "new": "        except ZeroDivisionError as exc:\n            raise ValueError(\n"
+  },
+  {
+   "label": "tar: TarReader lists without the check",
+   "file": "_readers/_tar.py",
+   "old": "fileobj=stream, mode=\"r:\", tarinfo=CompleteTarInfo\n",
+   "new": "fileobj=stream, mode=\"r:\"\n"
+  },
+  {
+   "label": "zip: the numbers are not compared",
+   "file": "_archive_handler.py",
+   "old": "    if (len(members) - stated) % (_UINT16_MAX + 1):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "zip: only missing members count",
+   "file": "_archive_handler.py",
+   "old": "    if (len(members) - stated) % (_UINT16_MAX + 1):\n",
+   "new": "    if len(members) < stated:\n"
+  },
+  {
+   "label": "zip: more than 65,535 members without ZIP64 are refused",
+   "file": "_archive_handler.py",
+   "old": "    if (len(members) - stated) % (_UINT16_MAX + 1):\n",
+   "new": "    if len(members) != stated:\n"
+  },
+  {
+   "label": "zip: the numbers are compared modulo 65,535",
+   "file": "_archive_handler.py",
+   "old": "% (_UINT16_MAX + 1)",
+   "new": "% _UINT16_MAX"
+  },
+  {
+   "label": "zip: the end record is only looked for at the very end",
+   "file": "_archive_handler.py",
+   "old": "            at = tail.rfind(_ZIP_END)\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "zip: the end record is always searched",
+   "file": "_archive_handler.py",
+   "old": "        if not (tail.startswith(_ZIP_END, at) and tail.endswith(b\"\\0\\0\")):\n            at",
+   "new": "        if True:\n            at"
+  },
+  {
+   "label": "zip: the longest comment is not reached",
+   "file": "_archive_handler.py",
+   "old": "- _ZIP_END_SIZE - _UINT16_MAX)",
+   "new": "- _UINT16_MAX)"
+  },
+  {
+   "label": "zip: the number of another field is read",
+   "file": "_archive_handler.py",
+   "old": "tail[at + 10 : at + 12]",
+   "new": "tail[at + 12 : at + 14]"
+  },
+  {
+   "label": "zip64: the large record is not read",
+   "file": "_archive_handler.py",
+   "old": "        if stated != _UINT16_MAX or locator_at < _ZIP64_END_SIZE:\n",
+   "new": "        if True:\n"
+  },
+  {
+   "label": "zip64: a file too short for the record is searched",
+   "file": "_archive_handler.py",
+   "old": "        if stated != _UINT16_MAX or locator_at < _ZIP64_END_SIZE:\n",
+   "new": "        if stated != _UINT16_MAX:\n"
+  },
+  {
+   "label": "zip64: the locator is not checked",
+   "file": "_archive_handler.py",
+   "old": "        if not locator.startswith(_ZIP64_LOCATOR):\n            return stated\n",
+   "new": ""
+  },
+  {
+   "label": "zip64: only where the locator says",
+   "file": "_archive_handler.py",
+   "old": "in (locator_at - _ZIP64_END_SIZE, pointed_at)",
+   "new": "in (pointed_at,)"
+  },
+  {
+   "label": "zip64: never where the locator says",
+   "file": "_archive_handler.py",
+   "old": "in (locator_at - _ZIP64_END_SIZE, pointed_at)",
+   "new": "in (locator_at - _ZIP64_END_SIZE,)"
+  },
+  {
+   "label": "zip64: a wild pointer is followed",
+   "file": "_archive_handler.py",
+   "old": "min(int.from_bytes(locator[8:16], \"little\"), locator_at)",
+   "new": "int.from_bytes(locator[8:16], \"little\")"
+  },
+  {
+   "label": "zip64: the record is not checked",
+   "file": "_archive_handler.py",
+   "old": "            if record.startswith(_ZIP64_END):\n",
+   "new": "            if record:\n"
+  },
+  {
+   "label": "zip64: the number of another field is read",
+   "file": "_archive_handler.py",
+   "old": "record[32:40]",
+   "new": "record[40:48]"
+  },
+  {
+   "label": "zip: the message does not name the reader",
+   "file": "_archive_handler.py",
+   "old": "f\"{reader}: {Path(archive_path).name!r} is damaged",
+   "new": "f\"{Path(archive_path).name!r} is damaged"
+  },
+  {
+   "label": "zip: the numbers change places in the message",
+   "file": "_archive_handler.py",
+   "old": "f\" {stated:,} members, its list has {len(members):,}.",
+   "new": "f\" {len(members):,} members, its list has {stated:,}."
+  },
+  {
+   "label": "zip: extract_archive lists without the check",
+   "file": "_archive_handler.py",
+   "old": "zip_members(zf, archive_path, \"extract_archive\")",
+   "new": "zf.infolist()"
+  },
+  {
+   "label": "zip: ZipReader lists without the check",
+   "file": "_readers/_zip.py",
+   "old": "zip_members(zf, archive_path, \"ZipReader\")",
+   "new": "zf.infolist()"
+  },
+  {
+   "label": "zip: ALTOReader lists without the check",
+   "file": "_readers/_alto.py",
+   "old": "            zip_members(zf, self.input_path, \"ALTOReader\")\n",
+   "new": ""
+  },
+  {
+   "label": "zip: OfficeReader lists without the check",
+   "file": "_readers/_office.py",
+   "old": "            zip_members(zf, self.input_path, \"OfficeReader\")\n",
+   "new": ""
+  }
+ ]
+}
