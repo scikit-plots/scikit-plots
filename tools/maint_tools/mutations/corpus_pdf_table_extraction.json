@@ -1,0 +1,1069 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__pdf_tables.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "a rectangle that is thin is no line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if not (wide and high):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a dot is a level line only",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if not wide:\n                upright.append(_Line((x0 + x1) / 2, y0, y1))\n",
+   "new": "            elif not wide:\n                upright.append(_Line((x0 + x1) / 2, y0, y1))\n"
+  },
+  {
+   "label": "a filled area counts as much as a line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        firm = bool(curve.stroke)\n",
+   "new": "        firm = True\n"
+  },
+  {
+   "label": "the same area painted twice is two",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if area in areas:\n                continue\n",
+   "new": ""
+  },
+  {
+   "label": "a rectangle has three sides",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]\n",
+   "new": "        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]\n"
+  },
+  {
+   "label": "a slanted line is level",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if dx > 0 and dy <= _SLOPE * dx:\n",
+   "new": "            if dx > 0 and dy <= dx:\n"
+  },
+  {
+   "label": "a slightly slanted line is none",
+   "file": "_readers/_pdf_tables.py",
+   "old": "_SLOPE = 0.02\n",
+   "new": "_SLOPE = 0.0\n"
+  },
+  {
+   "label": "curves are forgotten",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                strokes.append((p, q))\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "shaded cells side by side are marks",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            for side, x in ((0, x1), (2, x0))\n            for edge, y in ((1, y0), (3, y1))\n",
+   "new": "            for side, x in ()\n            for edge, y in ((1, y0), (3, y1))\n"
+  },
+  {
+   "label": "an area may end long after its words",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return x1 - end <= space and not any(\n",
+   "new": "        return not any(\n"
+  },
+  {
+   "label": "an area may begin long before its words",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if a - end > (size if end > x0 else space):\n",
+   "new": "            if a - end > size:\n"
+  },
+  {
+   "label": "a shaded row is a mark",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if a - end > (size if end > x0 else space):\n",
+   "new": "            if a - end > (1000 if end > x0 else space):\n"
+  },
+  {
+   "label": "a mark may be higher than its words",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if y1 - y0 > 1.5 * size:\n            return False\n",
+   "new": "        if not spans:\n            return False\n"
+  },
+  {
+   "label": "an area without words is a mark",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if y1 - y0 > 1.5 * size:\n            return False\n",
+   "new": "        if spans and y1 - y0 > 1.5 * size:\n            return False\n        size = size or y1 - y0\n"
+  },
+  {
+   "label": "no area is a mark behind turned words",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if any(is_mark(way, along(area.bbox, way)) for way in (0, 1))\n",
+   "new": "        if is_mark(0, area.bbox)\n"
+  },
+  {
+   "label": "marks behind words are lines",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        *both, strokes = _drawn_lines(_without_marks(curves, chars))\n",
+   "new": "        *both, strokes = _drawn_lines(curves)\n"
+  },
+  {
+   "label": "lines a little apart are two",
+   "file": "_readers/_pdf_tables.py",
+   "old": "ordered[stop].at - ordered[first].at <= _TOLERANCE",
+   "new": "ordered[stop].at - ordered[first].at <= 0"
+  },
+  {
+   "label": "a chain of near lines is one",
+   "file": "_readers/_pdf_tables.py",
+   "old": "ordered[stop].at - ordered[first].at <= _TOLERANCE",
+   "new": "ordered[stop].at - ordered[stop - 1 if stop > first else first].at <= _TOLERANCE"
+  },
+  {
+   "label": "the place of joined lines is that of the shortest",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        at = max(length, key=lambda place: (place[0], length[place]))[1]\n",
+   "new": "        at = min(length, key=lambda place: (place[0], length[place]))[1]\n"
+  },
+  {
+   "label": "an area gives the place of a drawn line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        at = max(length, key=lambda place: (place[0], length[place]))[1]\n",
+   "new": "        at = max(length, key=lambda place: length[place])[1]\n"
+  },
+  {
+   "label": "the longest dot tells the place of a dotted line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        at = max(length, key=lambda place: (place[0], length[place]))[1]\n",
+   "new": "        at = max(near, key=lambda line: (line.firm, line.end - line.start)).at\n"
+  },
+  {
+   "label": "a gap in a line ends it",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if line.start - end <= _TOLERANCE:\n                end, firm",
+   "new": "            if line.start - end <= 0:\n                end, firm"
+  },
+  {
+   "label": "a line in a longer one ends it",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                end, firm = max(end, line.end), True\n",
+   "new": "                end, firm = line.end, True\n"
+  },
+  {
+   "label": "dots are lines",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if end - start > _TOLERANCE:\n                (joined if firm",
+   "new": "            if end - start > 0:\n                (joined if firm"
+  },
+  {
+   "label": "the side of a lone area is a line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                (joined if firm else loose).append(_Line(at, start, end))\n",
+   "new": "                joined.append(_Line(at, start, end))\n"
+  },
+  {
+   "label": "white space is a letter",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if not char.get_text().strip():\n            last = None\n            continue\n",
+   "new": ""
+  },
+  {
+   "label": "a white space ends no word",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            last = None\n            continue\n",
+   "new": "            continue\n"
+  },
+  {
+   "label": "a line between two letters ends no word",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        cut = near and is_parted(last, box, turn % 2)\n",
+   "new": "        cut = False\n"
+  },
+  {
+   "label": "any line of the page ends a word",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return any(line.start <= middle <= line.end for line in lines[way][first:stop])\n",
+   "new": "        return first < stop\n"
+  },
+  {
+   "label": "text that ends a hair after its line goes on",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        first = bisect.bisect_left(places[way], low - 0.5)\n        stop = bisect.bisect_right(places[way], high + 0.5)\n",
+   "new": "        low, high = min(a[way + 2], b[way + 2]), max(a[way], b[way])\n        first = bisect.bisect_left(places[way], low)\n        stop = bisect.bisect_right(places[way], high)\n"
+  },
+  {
+   "label": "the margin of the layout is not used",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return gap < margin * max(b[2] - b[0], b[3] - b[1])\n",
+   "new": "        return gap < 0.1 * max(b[2] - b[0], b[3] - b[1])\n"
+  },
+  {
+   "label": "a slanted letter is moved",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if turn is None or char.adv < 0:  # slanted, or written from the top down\n        return x0, y0, x1, y1\n",
+   "new": "    turn = turn or 0\n    if char.adv < 0:\n        return x0, y0, x1, y1\n"
+  },
+  {
+   "label": "a letter written from the top down is moved",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if turn is None or char.adv < 0:  # slanted, or written from the top down\n",
+   "new": "    if turn is None:\n"
+  },
+  {
+   "label": "letters upside down stand above their line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    below, above = (0.2, 0.8) if up > 0 else (0.8, 0.2)\n",
+   "new": "    below, above = (0.2, 0.8)\n"
+  },
+  {
+   "label": "letters stand below their line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    below, above = (0.2, 0.8) if up > 0 else (0.8, 0.2)\n",
+   "new": "    below, above = (0.8, 0.2)\n"
+  },
+  {
+   "label": "the box of a letter is taken from the font",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        box = _box(char, turn)\n        near = (",
+   "new": "        box = char.bbox\n        near = ("
+  },
+  {
+   "label": "words on two lines are one",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if not _share_half(a[1 - way], a[3 - way], b[1 - way], b[3 - way]):\n            return False\n",
+   "new": ""
+  },
+  {
+   "label": "slanted text is upright",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return None\n\n\ndef _box(char: Any",
+   "new": "    return 0\n\n\ndef _box(char: Any"
+  },
+  {
+   "label": "text that reads down reads up",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return 1 if b > 0 else 3\n",
+   "new": "        return 1\n"
+  },
+  {
+   "label": "text upside down is upright",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return 0 if a >= 0 else 2\n",
+   "new": "        return 0\n"
+  },
+  {
+   "label": "half of the longer span must be shared",
+   "file": "_readers/_pdf_tables.py",
+   "old": ">= min(a1 - a0, b1 - b0)\n",
+   "new": ">= max(a1 - a0, b1 - b0)\n"
+  },
+  {
+   "label": "lines need to cross to belong together",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        touched = crossed(line, _TOLERANCE)\n",
+   "new": "        touched = crossed(line, 0)\n"
+  },
+  {
+   "label": "a line that stops short belongs to nothing",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    for i in lone:\n",
+   "new": "    for i in ():\n"
+  },
+  {
+   "label": "a line under a word belongs to the grid",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                and abs(end - line.end) <= _REACH\n",
+   "new": ""
+  },
+  {
+   "label": "the start of a line under a word does not count",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                and abs(start - line.start) <= _REACH\n",
+   "new": ""
+  },
+  {
+   "label": "a line that stops short stays short",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                rows.append(_Line(line.at, start, end))\n",
+   "new": "                rows.append(line)\n"
+  },
+  {
+   "label": "a table without a top line has none",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if beyond and max(beyond) - min(beyond) <= _TOLERANCE:\n                level = [*level, _Line(beyond[0], left, right)]\n",
+   "new": ""
+  },
+  {
+   "label": "a table without a left side has none",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if left < self.columns[0] - _TOLERANCE:\n            self.columns.insert(0, left)\n",
+   "new": ""
+  },
+  {
+   "label": "a table without a right side has none",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if right > self.columns[-1] + _TOLERANCE:\n            self.columns.append(right)\n",
+   "new": ""
+  },
+  {
+   "label": "the number of cells has no limit",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if len(self.rows) * len(self.columns) > _MAX_CELLS:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a line that is no side of a cell counts",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if (rows, columns) == (self.rows, self.columns):\n                return\n",
+   "new": "            return\n"
+  },
+  {
+   "label": "two lines that close nothing are a grid",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if len(rows) < 2:  # noqa: PLR2004\n                raise ValueError(\"its lines close no cells\")\n",
+   "new": ""
+  },
+  {
+   "label": "a merged cell over two rows is two",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                    ((r + 1, c) in self.over, (r + 1, c)),\n",
+   "new": ""
+  },
+  {
+   "label": "a merged cell over two columns is two",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                    ((r, c + 1) in self.before, (r, c + 1)),\n",
+   "new": ""
+  },
+  {
+   "label": "a cell that is open at the bottom is closed",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                    else:\n                        closed = False\n",
+   "new": ""
+  },
+  {
+   "label": "a corner is a rectangle",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                self.ragged.add(len(self.cells))\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "a chart is a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        raise ValueError(\"a drawing runs across its lines\")\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "bars of a chart are forgotten",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            for line in [*loose, *left_out]:\n",
+   "new": "            for line in left_out:\n"
+  },
+  {
+   "label": "a box around a part of a word parts it",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            text = \"\".join((\"\" if w.cut else \" \") + w.text for w in line).lstrip()\n",
+   "new": "            text = \" \".join(w.text for w in line)\n"
+  },
+  {
+   "label": "a shaded row is a bar of a chart",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    bars = [side for side in view.sides if abs(side[0][0] - side[1][0]) < long]\n",
+   "new": "    bars = view.sides\n"
+  },
+  {
+   "label": "lines through words are allowed",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                return \"a line runs through text\"\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "a word beside a line is on it",
+   "file": "_readers/_pdf_tables.py",
+   "old": "over < word.height / 4",
+   "new": "over < word.height"
+  },
+  {
+   "label": "a line under a word is on it",
+   "file": "_readers/_pdf_tables.py",
+   "old": "under < word.height / 4",
+   "new": "under < word.height"
+  },
+  {
+   "label": "any number of merged cells is allowed",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return \"most cells are merged\"\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "a merged cell is text across the columns",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            across += any((row, c) in grid.before for c in range(start, end))\n",
+   "new": "            across += start < end\n"
+  },
+  {
+   "label": "one long word is text across the columns",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return across > 0 and across >= parted\n",
+   "new": "    return across > 0\n"
+  },
+  {
+   "label": "text may run across the columns",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return across > 0 and across >= parted\n",
+   "new": "    return False\n"
+  },
+  {
+   "label": "half of the cells may not fill their width",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if 2 * tight > len(held):\n",
+   "new": "    if 2 * tight >= len(held):\n"
+  },
+  {
+   "label": "boxes around words are a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if 2 * tight > len(held):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a line may end inside a cell with text",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            raise ValueError(\"a line ends inside a cell with text\")\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a row outside of the lines is lost",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        raise ValueError(\"a row next to it has no lines\")\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "a caption is a lost row",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if 2 * _in_columns(line, grid.columns) >= len(grid.columns):\n",
+   "new": "        if line:\n"
+  },
+  {
+   "label": "one row is a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    alone = None\n    if len(rows) < 2:  # noqa: PLR2004\n",
+   "new": "    alone = None\n    if False:\n"
+  },
+  {
+   "label": "one column is a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    elif max(map(len, rows)) < 2:  # noqa: PLR2004\n",
+   "new": "    elif False:\n"
+  },
+  {
+   "label": "words here and there are a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if not _has_labels(grid, held):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "any full row or column has the names",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        for place in sorted(filled)[:2]\n",
+   "new": "        for place in sorted(filled)\n"
+  },
+  {
+   "label": "names stand in the first column only",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        for place in sorted(filled)[:2]\n",
+   "new": "        for place in sorted(filled)[:1]\n"
+  },
+  {
+   "label": "a last page needs a header",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if not any(table.has_columns(column_bounds, turn * 90) for table in before):\n",
+   "new": "    if True:\n"
+  },
+  {
+   "label": "the number of lines has no limit",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if max(len(view.level), len(view.upright)) > _MAX_LINES:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "rows without lines are one row",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if len(split(False)) > 1:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "wrapped text is a new row",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            new = below and column != last\n",
+   "new": "            new = below\n"
+  },
+  {
+   "label": "a line that had room for the word is wrapped",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                new = width <= room.get(column, 0.0)\n",
+   "new": "                new = False\n"
+  },
+  {
+   "label": "a line without room is a new row",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                new = width <= room.get(column, 0.0)\n",
+   "new": "                new = True\n"
+  },
+  {
+   "label": "a row without its first cell swallows the next",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            elif more and column < last and column not in cells:\n",
+   "new": "            elif False:\n"
+  },
+  {
+   "label": "rows that cross are split",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if all(upper[1] > lower[0] for upper, lower in zip(spans, spans[1:])):\n",
+   "new": "            if True:\n"
+  },
+  {
+   "label": "rows without column lines are one cell",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if _in_columns(held[cell], inner) > 1:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "rows below a shaded header are lost",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    grid = _Grid(level + _open_rows(level, upright, views[turn]), upright)\n",
+   "new": "    grid = _Grid(level, upright)\n"
+  },
+  {
+   "label": "only rows below are looked for",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    for sign in (-1, 1):  # down, then up\n",
+   "new": "    for sign in (-1,):  # down, then up\n"
+  },
+  {
+   "label": "a heading between rows ends the table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            elif held or (row and high - low <= 1.5 * tallest):\n",
+   "new": "            elif False:\n"
+  },
+  {
+   "label": "another table below is swallowed",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            elif stand:\n                crossing = False  # another table begins here\n                break\n",
+   "new": ""
+  },
+  {
+   "label": "a row across the columns is dropped without a word",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            raise ValueError(\"a row next to it does not keep to its columns\")\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a word may stand on a column line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                bisect.bisect_right(columns, word.box[0] + 0.5) != column\n                or bisect.bisect_right(columns, word.box[2] - 0.5) != column\n                or (",
+   "new": "                (\n"
+  },
+  {
+   "label": "a space between words is a column",
+   "file": "_readers/_pdf_tables.py",
+   "old": "word.box[0] - end < 0.4 * word.height",
+   "new": "word.box[0] - end < 0"
+  },
+  {
+   "label": "lines of a cell are read as they were drawn",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    for word in sorted(words, key=lambda word: -word.middle[1]):\n",
+   "new": "    for word in words:\n"
+  },
+  {
+   "label": "words of a line are read as they were drawn",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                line.sort(key=lambda word: word.box[0])\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "right-to-left words are sorted from the left",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if not any(unicodedata.bidirectional(c) in (\"R\", \"AL\") for c in letters):\n",
+   "new": "            if True:\n"
+  },
+  {
+   "label": "a hyphen at the end of a line gets a space",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return \"\" if broken or unspaced else \" \"\n",
+   "new": "    return \"\" if unspaced else \" \"\n"
+  },
+  {
+   "label": "Chinese gets a space at the end of a line",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return \"\" if broken or unspaced else \" \"\n",
+   "new": "    return \"\" if broken else \" \"\n"
+  },
+  {
+   "label": "turned words in a cell are read across",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            word._replace(box=_turned(word.box, word.turn))\n",
+   "new": "            word\n"
+  },
+  {
+   "label": "a table is not turned",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    turn = 0 if 0 in turns else max(sorted(turns), key=lambda t: turns[t])\n",
+   "new": "    turn = 0\n"
+  },
+  {
+   "label": "the header decides how a table is turned",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    turn = 0 if 0 in turns else max(sorted(turns), key=lambda t: turns[t])\n",
+   "new": "    turn = max(sorted(turns), key=lambda t: turns[t])\n"
+  },
+  {
+   "label": "a table in a cell is read twice",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            free = [w for w in view.words if id(w.chars[0]) not in table.chars]\n",
+   "new": "            free = view.words\n"
+  },
+  {
+   "label": "the inner table is read first",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    groups.sort(key=lambda g: ((g[0][0] - g[0][2]) * (g[0][3] - g[0][1]), g[0]))\n",
+   "new": "    groups.sort(key=lambda g: (-(g[0][0] - g[0][2]) * (g[0][3] - g[0][1]), g[0]))\n"
+  },
+  {
+   "label": "a second look forgets the bars of a chart",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            left_out = [] if areas else [line for line in lines if not line.firm]\n",
+   "new": "            left_out = []\n"
+  },
+  {
+   "label": "a second look takes the sides of areas for lines",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                lines if areas else [line for line in lines if line.firm]\n",
+   "new": "                lines\n"
+  },
+  {
+   "label": "what a second look finds is still told as refused",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                if x1 <= box[0] or x0 >= box[2] or y1 <= box[1] or y0 >= box[3]\n",
+   "new": "                if True\n"
+  },
+  {
+   "label": "a second look reads the tables again",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        words = [word for word in view.words if id(word.chars[0]) not in taken]\n",
+   "new": "        words = view.words\n"
+  },
+  {
+   "label": "areas hide the grid behind them",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if refused:\n        # A second look",
+   "new": "    if False:\n        # A second look"
+  },
+  {
+   "label": "tables follow as they were found",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    tables.sort(key=lambda table: (-table.bbox[3], table.bbox[0]))\n",
+   "new": ""
+  },
+  {
+   "label": "rows are measured across",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        row_bounds=[_turned((x0, a, x1, b), back)[1 - way :: 2] for a, b in bounds],\n",
+   "new": "        row_bounds=[_turned((x0, a, x1, b), back)[way::2] for a, b in bounds],\n"
+  },
+  {
+   "label": "a table never goes on",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if first and last and not self._goes_on(last, first, lines):\n",
+   "new": "        if first and last:\n"
+  },
+  {
+   "label": "a head may differ in a word",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        re.sub(r\"\\d+\", \"0\", a) == re.sub(r\"\\d+\", \"0\", b) for a, b in pairs\n",
+   "new": "        True for a, b in pairs\n"
+  },
+  {
+   "label": "a head with another page number is another table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return len(pairs) <= 1 and all(\n",
+   "new": "    return not pairs and all(\n"
+  },
+  {
+   "label": "numbers in the same places are a running head",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return len(pairs) <= 1 and all(\n",
+   "new": "    return all(\n"
+  },
+  {
+   "label": "a head on each page ends the table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            (t for t in tables if not any(_is_same(one.table, t) for one in before)),\n",
+   "new": "            iter(tables),\n"
+  },
+  {
+   "label": "a lone column goes on beside another table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        whole = [t for t in tables if not t.part or (last is not None and t is first)]\n",
+   "new": "        whole = [t for t in tables if not t.part or last is not None]\n"
+  },
+  {
+   "label": "a lone column is a table on any page",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        whole = [t for t in tables if not t.part or (last is not None and t is first)]\n",
+   "new": "        whole = tables\n"
+  },
+  {
+   "label": "a table goes on whatever stands between",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return all(\n            _is_repeated(line, [lines, *pages.values()])\n",
+   "new": "        return True or all(\n            _is_repeated(line, [lines, *pages.values()])\n"
+  },
+  {
+   "label": "only the text above the second part counts",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if _turned(line[0], turn)[3] <= bottom + _TOLERANCE\n",
+   "new": "            if False\n"
+  },
+  {
+   "label": "the box of a line of text is taken from the font",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                boxes = [_box(c, _turn(c)) for c in rest if isinstance(c, LTChar)]\n",
+   "new": "                boxes = [c.bbox for c in rest if isinstance(c, LTChar)]\n"
+  },
+  {
+   "label": "other columns go on too",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if not last.table.has_columns(table.column_bounds, table.rotation):\n            return False\n",
+   "new": ""
+  },
+  {
+   "label": "a page between does not matter",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        before = [one for one in self._open if one.page_number == page_number - 1]\n",
+   "new": "        before = self._open\n"
+  },
+  {
+   "label": "page numbers part a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    text = re.sub(r\"\\d+\", \"0\", text)\n",
+   "new": ""
+  },
+  {
+   "label": "a running head may stand anywhere",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        abs(box[1] - y0) <= 1 and re.sub",
+   "new": "        re.sub"
+  },
+  {
+   "label": "only the page before has the running head",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        self._lines: deque[tuple[int, list[_TextLine]]] = deque(maxlen=3)\n",
+   "new": "        self._lines: deque[tuple[int, list[_TextLine]]] = deque(maxlen=1)\n"
+  },
+  {
+   "label": "a header has one row always",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        n_header=_header_rows(grid, starts, rows),\n",
+   "new": "        n_header=1,\n"
+  },
+  {
+   "label": "a header ends with the row below a merged cell",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            more = bool(others) and others[0][0] <= deepest\n",
+   "new": "            more = False\n"
+  },
+  {
+   "label": "a higher cell alone makes the header longer",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if any(map(is_group, cells)):\n            deepest",
+   "new": "        if any(map(is_group, cells)) or any(cell[0] < cell[1] for cell in cells):\n            deepest"
+  },
+  {
+   "label": "a header may never end",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return 1\n\n\ndef _read(",
+   "new": "    return len(rows)\n\n\ndef _read("
+  },
+  {
+   "label": "one column in another font sets a row apart",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        return not usual or 2 * others >= len(mine) > 0\n",
+   "new": "        return not usual or others > 0\n"
+  },
+  {
+   "label": "the next row alone tells the usual font",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        for row in rows[number + 1 :]:\n",
+   "new": "        for row in rows[number + 1 : number + 2]:\n"
+  },
+  {
+   "label": "groups below a title need another font",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                below == len(rows) or any(map(is_group, others)) or is_set_apart(below)\n",
+   "new": "                below == len(rows) or is_set_apart(below)\n"
+  },
+  {
+   "label": "the row below a title is always a part of the header",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                below == len(rows) or any(map(is_group, others)) or is_set_apart(below)\n",
+   "new": "                True\n"
+  },
+  {
+   "label": "nothing below a title is a part of the header",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                below == len(rows) or any(map(is_group, others)) or is_set_apart(below)\n",
+   "new": "                below == len(rows)\n"
+  },
+  {
+   "label": "a header has no limit",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            return start + 1 if start < _MAX_HEADER else 1\n",
+   "new": "            return start + 1\n"
+  },
+  {
+   "label": "the limit of a header is one row less",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            return start + 1 if start < _MAX_HEADER else 1\n",
+   "new": "            return start + 1 if start + 1 < _MAX_HEADER else 1\n"
+  },
+  {
+   "label": "a header is repeated in full or not at all",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            again = len(\n                [*takewhile(lambda both: both[0] == both[1], zip(rows, header))]\n            )\n",
+   "new": "            again = len(header) if rows[: len(header)] == header else 0\n"
+  },
+  {
+   "label": "a header alone on the first page gives no chunk",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if not goes_on and again == len(rows) > 1:\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "a header alone on a later page is a chunk",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if not goes_on and again == len(rows) > 1:\n",
+   "new": "            if again == len(rows) > 1:\n"
+  },
+  {
+   "label": "the next page goes on with the first row of a header alone",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                shown, again, start = header[:1], 1, 2\n",
+   "new": "                header = shown = header[:1]\n                again, start = 1, 2\n"
+  },
+  {
+   "label": "only the first row of a header is on a chunk",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    everything = [*header, *rows]\n",
+   "new": "    header = header[:1]\n    everything = [*header, *rows]\n"
+  },
+  {
+   "label": "text in a frame is a cell",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    held = _without_frames(grid, held)\n",
+   "new": ""
+  },
+  {
+   "label": "a short note is a frame",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    most = max(len(_text_lines(others)), _MAX_NOTE)\n",
+   "new": "    most = len(_text_lines(others))\n"
+  },
+  {
+   "label": "a box in a note is a table",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if _is_in(box, grid.box) and group.has_columns()\n",
+   "new": "        if _is_in(box, grid.box)\n"
+  },
+  {
+   "label": "the rows of a table are other tables in it",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            min(abs(line.at - at) for at in grid.columns) > _TOLERANCE\n",
+   "new": "            True\n"
+  },
+  {
+   "label": "a table in a wide cell is the text of that cell",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if cell in wide and any(_is_in(box, grid.box_of(cell)) for box in others):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "only a frame in both directions is one",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return (left, right) == (0, len(grid.columns) - 2) or (\n        first < last and left < right\n    )\n",
+   "new": "    return first < last and left < right\n"
+  },
+  {
+   "label": "only a frame as wide as the grid is one",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return (left, right) == (0, len(grid.columns) - 2) or (\n        first < last and left < right\n    )\n",
+   "new": "    return (left, right) == (0, len(grid.columns) - 2)\n"
+  },
+  {
+   "label": "any long merged cell is a frame",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    return (left, right) == (0, len(grid.columns) - 2) or (\n        first < last and left < right\n    )\n",
+   "new": "    return left < right\n"
+  },
+  {
+   "label": "a note as long as the rest is a frame",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if cell not in wide or len(_text_lines(words)) <= most\n",
+   "new": "        if cell not in wide or len(_text_lines(words)) < most\n"
+  },
+  {
+   "label": "a row as wide as the grid is a frame",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        if cell not in wide or len(_text_lines(words)) <= most\n",
+   "new": "        if cell not in wide\n"
+  },
+  {
+   "label": "a repeated header is a row",
+   "file": "_readers/_pdf_tables.py",
+   "old": "            if rows[again:]:\n",
+   "new": "            again = 1 if last is None else 0\n            if rows[again:]:\n"
+  },
+  {
+   "label": "a header alone on a page is lost",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                inside -= table.chars  # a header alone: text of the page\n",
+   "new": "                pass\n"
+  },
+  {
+   "label": "rows are counted from the start of each page",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                header, number, start = last.header, last.number, last.n_rows + 1\n",
+   "new": "                header, number = last.header, last.number\n"
+  },
+  {
+   "label": "every table has the number 0",
+   "file": "_readers/_pdf_tables.py",
+   "old": "                self._n_tables = max(self._n_tables, number + 1)\n",
+   "new": ""
+  },
+  {
+   "label": "empty columns stay",
+   "file": "_readers/_pdf_tables.py",
+   "old": "        c for c in range(len(table.column_bounds)) if any(row[c] for row in everything)\n",
+   "new": "        c for c in range(len(table.column_bounds))\n"
+  },
+  {
+   "label": "the angle is not told",
+   "file": "_readers/_pdf_tables.py",
+   "old": "    if table.rotation:\n        meta[\"rotation\"] = table.rotation\n",
+   "new": ""
+  },
+  {
+   "label": "the drawing order is not kept",
+   "file": "_readers/_pdf.py",
+   "old": "            self.drawn = tuple(self)  # type: ignore[]\n",
+   "new": ""
+  },
+  {
+   "label": "the page still holds the table",
+   "file": "_readers/_pdf.py",
+   "old": "        return _layout_text(page, self._rotated, self._take_tables(page, page_number))\n",
+   "new": "        self._take_tables(page, page_number)\n        return _layout_text(page, self._rotated)\n"
+  },
+  {
+   "label": "spaces between cells are left in the text",
+   "file": "_readers/_pdf.py",
+   "old": "    return kept if kept.strip() or None not in texts else None\n",
+   "new": "    return kept\n"
+  },
+  {
+   "label": "tables of the last page come again",
+   "file": "_readers/_pdf.py",
+   "old": "        self.tables = []\n        if self._pages is None",
+   "new": "        if self._pages is None"
+  },
+  {
+   "label": "the margin of the layout does not reach the tables",
+   "file": "_readers/_pdf.py",
+   "old": "            self._word_margin = getattr(options[\"laparams\"], \"word_margin\", 0.1)\n",
+   "new": ""
+  },
+  {
+   "label": "lines without pdfminer is no error",
+   "file": "_readers/_pdf.py",
+   "old": "            if self._tables == \"lines\":\n                raise  # pypdf reads no lines, so it finds no table\n",
+   "new": ""
+  },
+  {
+   "label": "auto without pdfminer is an error",
+   "file": "_readers/_pdf.py",
+   "old": "            if self._tables == \"lines\":\n",
+   "new": "            if self._tables != \"off\":\n"
+  },
+  {
+   "label": "a page that is only a table is read by pypdf",
+   "file": "_readers/_pdf.py",
+   "old": "        if self._pdfminer.tables or (text and text.strip()):\n",
+   "new": "        if text and text.strip():\n"
+  },
+  {
+   "label": "pages that only pypdf reads are not named",
+   "file": "_readers/_pdf.py",
+   "old": "            self.without_tables.append(page_idx)\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "auto warns",
+   "file": "_readers/_pdf.py",
+   "old": "                logging.INFO if self.tables == \"auto\" else logging.WARNING,\n",
+   "new": "                logging.WARNING,\n"
+  },
+  {
+   "label": "any value is taken",
+   "file": "_readers/_pdf.py",
+   "old": "        if self.tables not in _TABLES:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "lines with pypdf is taken",
+   "file": "_readers/_pdf.py",
+   "old": "        if self.tables == \"lines\" and hidden_by:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "auto with pypdf is refused",
+   "file": "_readers/_pdf.py",
+   "old": "        if self.tables == \"lines\" and hidden_by:\n",
+   "new": "        if self.tables != \"off\" and hidden_by:\n"
+  },
+  {
+   "label": "OCR does not see the table",
+   "file": "_readers/_pdf.py",
+   "old": "            layer = \"\\n\".join([stripped, *(table[\"text\"] for table in tables)])\n",
+   "new": "            layer = stripped\n"
+  },
+  {
+   "label": "OCR gives the table twice",
+   "file": "_readers/_pdf.py",
+   "old": "                tables = []\n        chunks = [chunk]",
+   "new": "        chunks = [chunk]"
+  },
+  {
+   "label": "a table has no page number",
+   "file": "_readers/_pdf.py",
+   "old": "        return chunks + [{**table, \"page_number\": page_idx} for table in tables]\n",
+   "new": "        return chunks + tables\n"
+  },
+  {
+   "label": "a page that is only a table counts as empty",
+   "file": "_readers/_pdf.py",
+   "old": "                    not ch.isspace() for chunk in chunks for ch in chunk[\"text\"]\n",
+   "new": "                    not ch.isspace() for chunk in chunks[:0] for ch in chunk[\"text\"]\n"
+  },
+  {
+   "label": "a table counts as a spreadsheet",
+   "file": "_readers/_table.py",
+   "old": "        \"section_type\": SectionType.TABLE.value,\n",
+   "new": "        \"section_type\": SectionType.TABLE.value,\n        \"source_type\": SourceType.SPREADSHEET.value,\n"
+  }
+ ]
+}

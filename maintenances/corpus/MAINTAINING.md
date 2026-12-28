@@ -71,6 +71,17 @@ python -B $B compare main.json branch.json   # exit 1 if a file got worse
 Tool tests: `python -B maintenances/corpus/_maintenance/tests/test_reader_snapshot.py`
 and `python -B maintenances/corpus/_maintenance/tests/test_reader_benchmark.py`.
 
+A change to `_readers/_pdf_tables.py` needs tables of which every cell is
+known. `pdf_table_check.py` makes them, at random and with the programs that
+are installed (a browser, LibreOffice, wkhtmltopdf, LaTeX), reads them and
+compares each cell; it exits 1 if one is wrong or a character is lost:
+
+```sh
+P=maintenances/corpus/_maintenance/tools/pdf_table_check.py
+PYTHONPATH=<tree> python -B $P run --count 3000
+PYTHONPATH=<tree> python -B $P programs
+```
+
 ## Adding a reader: the checklist
 
 Each step is a check a past pull request missed; the lesson in

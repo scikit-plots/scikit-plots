@@ -312,11 +312,20 @@ def _stable_layout_classes() -> tuple[type, type]:
             plane.add(group)
         return list(plane)
 
-    class _StablePage(LTPage):
+    class _Drawn:
+        """Keep the objects in the order the file draws them (for tables)."""
+
         group_textboxes = stable_group_textboxes
 
-    class _StableFigure(LTFigure):
-        group_textboxes = stable_group_textboxes
+        def analyze(self, laparams: Any) -> None:
+            self.drawn = tuple(self)  # type: ignore[]
+            super().analyze(laparams)  # type: ignore[]
+
+    class _StablePage(_Drawn, LTPage):
+        pass
+
+    class _StableFigure(_Drawn, LTFigure):
+        pass
 
     class _StableAggregator(PDFPageAggregator):
         figure_class = _StableFigure
@@ -345,7 +354,9 @@ def _reason(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {message}" if message else type(exc).__name__
 
 
-def _layout_text(layout: Any, rotated_mode: str = "words") -> str:
+def _layout_text(
+    layout: Any, rotated_mode: str = "words", without: frozenset[int] = frozenset()
+) -> str:
     """
     Return the text of a pdfminer page, text inside figures included.
 
@@ -356,6 +367,9 @@ def _layout_text(layout: Any, rotated_mode: str = "words") -> str:
     rotated_mode : {"words", "pdfminer"}, optional
         ``"words"`` regroups rotated text in writing order (see the Notes);
         ``"pdfminer"`` keeps pdfminer's lines. Default: ``"words"``.
+    without : frozenset of int, optional
+        ``id()`` of the characters to leave out: those in a table. The rest
+        keeps its order and its line breaks. Default: none.
 
     Returns
     -------
@@ -402,10 +416,15 @@ def _layout_text(layout: Any, rotated_mode: str = "words") -> str:
     loose = False
     while stack:
         element = next(stack[-1], None)
+        text = None
+        if without and isinstance(element, (LTTextContainer, LTChar)):
+            text = _text_without(element, without)
+            if text is None:
+                continue
         if rotated_mode == "words" and isinstance(element, LTTextContainer):
             chars = _chars(element, LTChar)
             if chars and not any(getattr(c, "upright", True) for c in chars):
-                rotated.extend(chars)
+                rotated.extend(c for c in chars if id(c) not in without)
                 continue
 
         if rotated:
@@ -420,13 +439,40 @@ def _layout_text(layout: Any, rotated_mode: str = "words") -> str:
             if loose:
                 parts.append("\n")
                 loose = False
-            parts.append(element.get_text())
+            parts.append(element.get_text() if text is None else text)
         elif isinstance(element, LTFigure):
             stack.append(iter(element))
         elif isinstance(element, LTChar):
             parts.append(element.get_text())
             loose = True
     return "".join(parts)
+
+
+def _text_without(element: Any, without: frozenset[int]) -> str | None:
+    """
+    Return the text of a text box or character less the characters *without*.
+
+    Parameters
+    ----------
+    element : pdfminer.layout.LTTextContainer or LTChar
+        What to read.
+    without : frozenset of int
+        ``id()`` of the characters to leave out.
+
+    Returns
+    -------
+    str or None
+        The text; a line of which nothing is left goes with its line break.
+        ``None`` if nothing is left at all.
+    """
+    if id(element) in without:
+        return None
+    if not hasattr(element, "__iter__"):
+        return element.get_text()
+    texts = [_text_without(item, without) for item in element]
+    kept = "".join(text for text in texts if text is not None)
+    # Of a line in a table, the spaces between the words may be left.
+    return kept if kept.strip() or None not in texts else None
 
 
 def _chars(container: Any, char_type: type) -> list[Any]:
@@ -533,6 +579,14 @@ class _PdfminerPages:
     rotated : {"words", "pdfminer"}, optional
         Rotated text regrouped in writing order, or pdfminer's own lines
         (see :func:`_layout_text`). Default: ``"words"``.
+    tables : bool, optional
+        Whether to take the tables with drawn lines out of the text of a page
+        and put their chunks into :attr:`tables`. Default: ``False``.
+
+    Attributes
+    ----------
+    tables : list of dict
+        The chunks of the tables on the page that was read last.
 
     Notes
     -----
@@ -551,12 +605,21 @@ class _PdfminerPages:
         kwargs: Mapping[str, Any] | None = None,
         ties: str = "stable",
         rotated: str = "words",
+        *,
+        tables: bool = False,
     ) -> None:
         self._path = pdf_path
         self._password = password
         self._kwargs = kwargs
         self._ties = ties
         self._rotated = rotated
+        self._table_chunks: Any = None
+        if tables:
+            from ._pdf_tables import TableChunks  # noqa: PLC0415
+
+            self._table_chunks = TableChunks()
+        self._word_margin = 0.1
+        self.tables: list[dict[str, Any]] = []
         self._pages: Any = None
         #: Why the first page that failed could not be read, if any did.
         self.error: str | None = None
@@ -598,6 +661,7 @@ class _PdfminerPages:
         except ImportError as exc:
             raise _pdfminer_import_error(exc) from exc
 
+        self.tables = []
         if self._pages is None or page_number != self._at:
             self.close()
             options = dict(self._kwargs or {})
@@ -615,6 +679,7 @@ class _PdfminerPages:
                         "PDFReader: pdfminer_kwargs['laparams'] is not accepted"
                         f" by pdfminer.layout.LAParams: {exc}"
                     ) from exc
+            self._word_margin = getattr(options["laparams"], "word_margin", 0.1)
             try:
                 # page_numbers is a container of 0-based indices; None is all.
                 self._pages = extract(
@@ -654,7 +719,24 @@ class _PdfminerPages:
         self._at = page_number + 1
         if page is None:
             return None
-        return _layout_text(page, self._rotated)
+        return _layout_text(page, self._rotated, self._take_tables(page, page_number))
+
+    def _take_tables(self, page: Any, page_number: int) -> frozenset[int]:
+        """Set :attr:`tables`; return ``id()`` of the characters in them."""
+        if self._table_chunks is None:
+            return frozenset()
+        self.tables, inside, refused = self._table_chunks.add(
+            page, page_number, self._word_margin
+        )
+        for reason in refused:
+            logger.debug(
+                "PDFReader: page %d of %s: lines that look like a table are not"
+                " read as one: %s.",
+                page_number,
+                self._path.name,
+                reason,
+            )
+        return inside
 
     def close(self) -> None:
         """Close the open iterator, and with it the file."""
@@ -776,6 +858,14 @@ class _PageTexts:
         See :class:`_PdfminerPages`. Default: ``"stable"``.
     pdfminer_rotated : {"words", "pdfminer"}, optional
         See :class:`_PdfminerPages`. Default: ``"words"``.
+    tables : {"off", "auto", "lines"}, optional
+        See :class:`PDFReader`. Default: ``"off"``.
+
+    Attributes
+    ----------
+    without_tables : list of int
+        The pages on which no table could be looked for, because pypdf read
+        them.
     """
 
     def __init__(
@@ -787,11 +877,19 @@ class _PageTexts:
         pdfminer_ties: str = "stable",
         *,
         pdfminer_rotated: str = "words",
+        tables: str = "off",
     ) -> None:
         self._prefer_backend = prefer_backend
         self._pdfminer = _PdfminerPages(
-            pdf_path, password, pdfminer_kwargs, pdfminer_ties, pdfminer_rotated
+            pdf_path,
+            password,
+            pdfminer_kwargs,
+            pdfminer_ties,
+            pdfminer_rotated,
+            tables=tables != "off",
         )
+        self._tables = tables
+        self.without_tables: list[int] = []
         self._warned = False
         #: Number of pages a backend returned text (possibly empty) for.
         self.n_read = 0
@@ -823,6 +921,11 @@ class _PageTexts:
             self.n_read += 1
         return text
 
+    @property
+    def tables(self) -> list[dict[str, Any]]:
+        """The chunks of the tables on the page that :meth:`text` read last."""
+        return self._pdfminer.tables
+
     def errors(self) -> list[str]:
         """Return the first failure of each backend, as ``backend: reason``."""
         found = (("pdfminer", self._pdfminer.error), ("pypdf", self._pypdf.error))
@@ -840,6 +943,8 @@ class _PageTexts:
         try:
             text = self._pdfminer.text(page_idx)
         except ImportError as exc:
+            if self._tables == "lines":
+                raise  # pypdf reads no lines, so it finds no table
             # Absent pdfminer.six is an ordinary reason to use pypdf; a
             # damaged install is not, so it is said once per read.
             if isinstance(exc, _IncompletePdfminerError) and not self._warned:
@@ -851,7 +956,7 @@ class _PageTexts:
                 )
             text = None
 
-        if text and text.strip():
+        if self._pdfminer.tables or (text and text.strip()):
             return text
 
         # pdfminer returned empty or failed -- try pypdf
@@ -867,6 +972,8 @@ class _PageTexts:
                 ) from e
             fallback = None
 
+        if self._tables != "off" and fallback and fallback.strip():
+            self.without_tables.append(page_idx)
         return fallback if fallback is not None else text
 
     def close(self) -> None:
@@ -927,6 +1034,9 @@ def _count_pdf_pages_pypdf(pdf_path: Any, password: str) -> int | None:
 
 #: Values of ``PDFReader.ocr`` other than a callable.
 _OCR_POLICIES: tuple[str, ...] = ("off", "auto", "always")
+
+# Values of PDFReader.tables.
+_TABLES: tuple[str, ...] = ("off", "auto", "lines")
 
 #: Values of ``PDFReader.ocr_engine`` other than a callable.
 _OCR_ENGINES: tuple[str, ...] = ("tesseract", "easyocr")
@@ -1268,6 +1378,13 @@ class PDFReader(DocumentReader):
         ``"words"``: regrouped into lines in writing order. ``"pdfminer"``:
         pdfminer.six's own lines, one rotated character per line, for
         comparing with pdfminer.six itself. Default: ``"words"``.
+    tables : {"off", "auto", "lines"}, optional
+        Whether tables become chunks of their own. ``"off"``: a table is part
+        of the text of its page, in the order of the layout. ``"lines"``: a
+        table with drawn lines is taken out of that text and gives one chunk
+        with its ``header`` and a line for each row, cells separated by tabs;
+        this needs pdfminer.six. ``"auto"``: as ``"lines"`` where pdfminer.six
+        reads the page, else as ``"off"``. See the Notes. Default: ``"off"``.
     ocr : {"off", "auto", "always"} or callable, optional
         Which pages are rendered and read with OCR. ``"off"`` reads the text
         layer only. ``"auto"`` reads a page with OCR when its text layer has
@@ -1343,7 +1460,46 @@ class PDFReader(DocumentReader):
     **Promoted fields in each raw chunk dict:**
 
     * ``"page_number"`` — zero-based page index (int).
-    * ``"section_type"`` — always ``SectionType.TEXT``.
+    * ``"section_type"`` — ``SectionType.TEXT``, or ``SectionType.TABLE`` for
+      a table.
+    * ``"bbox"`` — of a table: its box on the page, in points from the lower
+      left corner.
+
+    **Tables:** With ``tables="lines"`` or ``"auto"`` the chunks of a page's
+    tables follow the chunk of its text, from the top down. A table is not in
+    the text of the page as well, so a search finds each number once. A table
+    chunk reads like that of a spreadsheet: ``header``, ``row_start`` and
+    ``row_end`` (row numbers; the header begins with row 1). ``table_index``
+    counts the tables of the file. ``row_bounds`` says where on the page each
+    row from ``row_start`` to ``row_end`` begins and ends, ``column_bounds``
+    the same for the columns.
+
+    * The header is the first row. Below a cell over some of the columns, such
+      as a year above its quarters, the row with their names belongs to it, and
+      below a title over all columns the row whose letters are of another font
+      than the rest. It has a line for each of its rows.
+    * A table that goes on over a page break gives a chunk for each page, all
+      with the same ``table_index`` and the header of the first page. A head
+      or foot that both pages have, a small table included, does not end it.
+    * A merged cell has its text in its first row and column, and the other
+      places it covers are empty. The page of a form with a line around it is
+      no cell: its text stays in the text of the page, and a table in it is a
+      table of its own.
+    * A line break in a cell is a space.
+    * Lines between the rows, or around the table, may be missing. Lines (or
+      shaded cells) that part the columns are needed in at least one row; else
+      two columns are one. A merged cell at a side without a line is not seen.
+      Rows without a line between them are told by the order in which the file
+      draws the cells: if it draws them column by column, they are one row.
+    * A table that is turned on its page is read in its own direction;
+      ``rotation`` is the angle.
+    * What may be something else stays in the text of the page: a chart, a
+      drawing with boxes, words on coloured grounds, a grid with text in one
+      row or one column, one with more merged cells than others, and one next
+      to which a row goes on without lines. The log says why (level
+      ``DEBUG``).
+    * A page that is read with OCR gives its text only, and so does one that
+      only pypdf can read; with ``"lines"`` a warning names the second kind.
 
     **Scanned pages (OCR):** A PDF of scanned pages has no text layer, and
     one exported from slides may carry only page labels. With ``ocr="auto"``
@@ -1396,6 +1552,12 @@ class PDFReader(DocumentReader):
     ...     prefer_backend="pypdf",
     ... )
     >>> docs = list(reader.get_documents())
+
+    Tables as chunks of their own, with the header on each:
+
+    >>> reader = PDFReader(input_path=Path("report.pdf"), tables="auto")
+    >>> tables = [d for d in reader.get_documents() if "header" in d.metadata]
+    >>> rows = [line.split("\\t") for line in tables[0].text.split("\\n")]
 
     Research PDF with provenance:
 
@@ -1513,6 +1675,13 @@ class PDFReader(DocumentReader):
     ``scale`` is set from :attr:`ocr_dpi`. Default: ``None``.
     """
 
+    tables: str = field(default="off")
+    """
+    ``"off"`` (a table is part of the text of its page), ``"lines"`` (a table
+    with drawn lines is a chunk of its own; needs pdfminer.six) or ``"auto"``
+    (``"lines"`` where pdfminer.six reads the page). Default: ``"off"``.
+    """
+
     # BUG-08/09 fix: custom_extractor and custom_extractor_kwargs are
     # inherited from DocumentReader. Redeclaring them here changed the
     # dataclass __init__ field order (subclass fields come after base fields
@@ -1548,6 +1717,10 @@ class PDFReader(DocumentReader):
         ValueError
             If ``pdfminer_ties`` is not ``"stable"`` or ``"pdfminer"``, or
             ``pdfminer_rotated`` is not ``"words"`` or ``"pdfminer"``.
+        ValueError
+            If ``tables`` is not ``"off"``, ``"auto"`` or ``"lines"``, or is
+            ``"lines"`` together with ``prefer_backend="pypdf"`` or
+            ``pdfminer_ties="pdfminer"``.
         """
         super().__post_init__()
         if (
@@ -1617,8 +1790,29 @@ class PDFReader(DocumentReader):
                 f"PDFReader: pdfminer_rotated must be one of"
                 f" {list(self._VALID_PDFMINER_ROTATED)}; got {self.pdfminer_rotated!r}."
             )
-
+        self._validate_tables()
         self._validate_ocr()
+
+    def _validate_tables(self) -> None:
+        """Validate :attr:`tables`; see :meth:`__post_init__`."""
+        if self.tables not in _TABLES:
+            raise ValueError(
+                f"PDFReader: tables must be one of {_TABLES}; got {self.tables!r}."
+            )
+        hidden_by = self._hides_lines()
+        if self.tables == "lines" and hidden_by:
+            raise ValueError(
+                "PDFReader: tables='lines' needs the lines and the drawing order"
+                f" that pdfminer.six reads; {hidden_by} does not give them."
+                " Pass tables='auto' to read such a file without its tables."
+            )
+
+    def _hides_lines(self) -> str | None:
+        """Return the setting with which no lines are read, or ``None``."""
+        for name, value in (("prefer_backend", "pypdf"), ("pdfminer_ties", "pdfminer")):
+            if getattr(self, name) == value:
+                return f"{name}={value!r}"
+        return None
 
     def _validate_ocr(self) -> None:
         """Validate the OCR fields; see :meth:`__post_init__`."""
@@ -1674,7 +1868,7 @@ class PDFReader(DocumentReader):
 
     def get_raw_chunks(self) -> Generator[dict[str, Any], None, None]:
         """
-        Yield one raw chunk dict per PDF page.
+        Yield one raw chunk dict per PDF page, and per table on it.
 
         When ``prefer_backend="custom"`` and :attr:`custom_extractor` is
         set, delegates entirely to the extractor callable and normalises
@@ -1697,9 +1891,12 @@ class PDFReader(DocumentReader):
             ``"text"``
                 Page text with whitespace preserved from the PDF layout.
             ``"section_type"``
-                Always :attr:`~scikitplot.corpus._schema.SectionType.TEXT`.
+                :attr:`~scikitplot.corpus._schema.SectionType.TEXT`, or
+                :attr:`~scikitplot.corpus._schema.SectionType.TABLE`.
             ``"page_number"``
                 Zero-based page index (promoted to first-class field).
+            ``"header"``, ``"row_start"``, ``"row_end"``, ``"table_index"``, ...
+                Of a table; see the class's Notes.
 
         Raises
         ------
@@ -1715,6 +1912,8 @@ class PDFReader(DocumentReader):
         ImportError
             If ``ocr`` is not ``"off"``, a page needs OCR, and pypdfium2 or
             the engine's library is not installed.
+        ImportError
+            If ``tables`` is ``"lines"`` and pdfminer.six is not installed.
         RuntimeError
             If ``prefer_backend="custom"`` and the extractor raises.
         """
@@ -1759,7 +1958,9 @@ class PDFReader(DocumentReader):
             self.pdfminer_kwargs,
             self.pdfminer_ties,
             pdfminer_rotated=self.pdfminer_rotated,
+            tables="off" if self._hides_lines() else self.tables,
         )
+        n_tables = 0
         ocr = self._page_ocr()
         try:
             for page_idx in itertools.count() if n_pages is None else range(n_pages):
@@ -1771,8 +1972,8 @@ class PDFReader(DocumentReader):
                     unreadable.append(page_idx)
                     coverage.skip("unreadable")
                     continue
-                chunk = self._page_chunk(page_idx, text, ocr)
-                if chunk is None:
+                chunks = self._page_chunks(page_idx, text, pages.tables, ocr)
+                if not chunks:
                     coverage.empty += 1
                     logger.debug(
                         "PDFReader: page %d of %s has no extractable text; skipping.",
@@ -1780,9 +1981,12 @@ class PDFReader(DocumentReader):
                         self.file_name,
                     )
                     continue
-                yield chunk
+                yield from chunks
                 pages_yielded += 1
-                n_chars = sum(not ch.isspace() for ch in str(chunk.get("text", "")))
+                n_tables += sum("table_index" in chunk for chunk in chunks)
+                n_chars = sum(
+                    not ch.isspace() for chunk in chunks for ch in chunk["text"]
+                )
                 if n_chars < self.coverage_min_chars:
                     coverage.empty += 1
                 else:
@@ -1796,10 +2000,12 @@ class PDFReader(DocumentReader):
         self._report(pages, ocr, unreadable, n_pages, pages_yielded)
 
         logger.info(
-            "PDFReader: finished %s -- %d of %d page(s) read yielded text.",
+            "PDFReader: finished %s -- %d of %d page(s) read yielded text;"
+            " %d table chunk(s).",
             self.file_name,
             pages_yielded,
             pages.n_read,
+            n_tables,
         )
 
     # ------------------------------------------------------------------
@@ -1839,6 +2045,17 @@ class PDFReader(DocumentReader):
                 self.file_name,
                 _page_ranges(unreadable),
                 errors or "no backend reported a reason",
+            )
+        if pages.without_tables:
+            # With "auto" the caller asked for this; with "lines" it is a loss.
+            logger.log(
+                logging.INFO if self.tables == "auto" else logging.WARNING,
+                "PDFReader: no table could be looked for on %d page(s) of %s"
+                " (pages %s): only pypdf could read them. Tables on them are"
+                " in the text of the page.",
+                len(pages.without_tables),
+                self.file_name,
+                _page_ranges(pages.without_tables),
             )
         if ocr is not None:
             self._warn_ocr(ocr)
@@ -1892,14 +2109,18 @@ class PDFReader(DocumentReader):
             pypdfium2_kwargs=self.pypdfium2_kwargs,
         )
 
-    def _page_chunk(
-        self, page_idx: int, text: str, ocr: _PageOcr | None
-    ) -> dict[str, Any] | None:
+    def _page_chunks(
+        self,
+        page_idx: int,
+        text: str,
+        tables: list[dict[str, Any]],
+        ocr: _PageOcr | None,
+    ) -> list[dict[str, Any]]:
         """
-        Return the raw chunk of one page, or ``None`` if it has no text.
+        Return the raw chunks of one page: its text, if any, then its tables.
 
-        The OCR text replaces the text layer when the policy asks for OCR
-        and OCR finds text; otherwise the text layer is kept.
+        The OCR text replaces the text layer, tables included, when the policy
+        asks for OCR and OCR finds text; otherwise the text layer is kept.
         """
         stripped = text.strip()
         chunk: dict[str, Any] = {
@@ -1911,8 +2132,9 @@ class PDFReader(DocumentReader):
             "section_type": SectionType.TEXT.value,
             "page_number": page_idx,
         }
-        if ocr is not None and ocr.wants(page_idx, stripped):
-            result = ocr.read(page_idx)
+        if ocr is not None:
+            layer = "\n".join([stripped, *(table["text"] for table in tables)])
+            result = ocr.read(page_idx) if ocr.wants(page_idx, layer.strip()) else None
             if result is not None and result[0].strip():
                 ocr_text, confidence = result
                 chunk["text"] = ocr_text.strip()
@@ -1920,7 +2142,9 @@ class PDFReader(DocumentReader):
                 chunk["ocr_engine"] = ocr.engine_name
                 if confidence is not None:
                     chunk["confidence"] = round(confidence, 4)
-        return chunk if chunk["text"] else None
+                tables = []
+        chunks = [chunk] if chunk["text"] else []
+        return chunks + [{**table, "page_number": page_idx} for table in tables]
 
     def _warn_ocr(self, ocr: _PageOcr) -> None:
         """Warn about pages OCR was asked for and did not read."""
