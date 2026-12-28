@@ -147,7 +147,13 @@ class TestPiecesThatDoNotSayWhereTheyBegin:
             _piece(1, ["A", "B"], heading_starts=starts),
             _piece(2, ["A", "B"], heading_starts=starts),
         ]
-        assert _shape(derive_sections(docs))[-1] == (2, "B", (1, 2))
+        # Nothing says that chapter A goes on, so both begin again.
+        assert _shape(derive_sections(docs))[1:] == [
+            (1, "A", ()),
+            (2, "B", (0,)),
+            (1, "A", ()),
+            (2, "B", (1, 2)),
+        ]
 
     def test_the_level_of_an_office_heading(self) -> None:
         assert derive_sections([_piece(0, ["A"], heading_level=2)])[1].level == 2

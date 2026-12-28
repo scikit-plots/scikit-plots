@@ -277,6 +277,12 @@ class TestSectionWalk:
             "General > Notes > Misc"
         ]
 
+    def test_a_chapter_has_the_points_of_the_best_part_in_it(self) -> None:
+        """Else the only branch would go to the chapter that names it once."""
+        text = "# General\n\nx\n\n## Notes\n\nzebra zebra\n\n# Other\n\na zebra and much more\n"
+        retriever = SectionRetriever(_built(_pieces(text)), branches=1)
+        assert _ways(retriever.retrieve("zebra")) == ["General > Notes"]
+
     def test_a_wrong_turn_at_the_top_is_repaired(self) -> None:
         """The first chapter looks best; the second best holds the rest."""
         text = "# Tea\n\ngreen tea tea\n\n# Pots\n\n## Clay\n\ntea in clay\n"
@@ -464,6 +470,12 @@ class TestDocumentsWithoutHeadings:
         assert [h.score for h in result] == sorted((h.score for h in result), reverse=True)
         assert result.outcome.backend == "sections"
         assert result.outcome.fallback_reason is None
+
+    def test_a_better_piece_comes_before_a_section(self) -> None:
+        plain = CorpusDocument.create("a.txt", 0, "tea tea tea")
+        headed = _pieces("# Drinks\n\nwater, milk, juice and at last some tea\n")
+        result = SectionRetriever(_built([*headed, plain])).retrieve("tea")
+        assert _ways(result) == ["", "Drinks"]
 
     def test_text_before_the_first_heading_is_found(self) -> None:
         result = SectionRetriever(_built(_pieces("tea first\n\n# A\n\nx\n"))).retrieve("tea")

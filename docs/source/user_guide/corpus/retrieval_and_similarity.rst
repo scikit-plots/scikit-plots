@@ -467,9 +467,10 @@ answer. No model and no embeddings are needed, and each hit names its way.
   at most ``max_choose_calls`` times for a question. None is included.
 
 **When it does not help.** Use it when the way to the answer matters, not to
-find more. For 30 questions about this user guide whose right section is known,
-each search gave back the same amount of text. *Own part* searches only the
-guide that the question is about, and *whole* all of them:
+find more. For 30 questions about this user guide, as it was in December 2026,
+whose right section is known, each search gave back the same amount of text.
+*Own part* searches only the guide that the question is about, and *whole* all of
+them:
 
 ==================  =====  ========  ======
 Right section in    Words  Sections  Joined
