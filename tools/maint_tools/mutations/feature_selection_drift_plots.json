@@ -267,20 +267,26 @@
   {
    "label": "only a column without a single value has lost them",
    "file": "_drift_plots.py",
-   "old": "(psi >= policy.psi_alert)\n",
-   "new": "(now == 1.0)\n"
+   "old": "(left < policy.min_count)",
+   "new": "(left < 1)"
   },
   {
    "label": "few rows are lost values",
    "file": "_drift_plots.py",
-   "old": "few & (rows >= policy.min_count) & (psi >= policy.psi_alert)",
-   "new": "few & (psi >= policy.psi_alert)"
+   "old": "(report[\"status\"] == \"drift\").to_numpy() & (left",
+   "new": "(left"
   },
   {
-   "label": "a column that was nearly empty before has lost its values",
+   "label": "every drift is lost values",
    "file": "_drift_plots.py",
-   "old": "few & (rows >= policy.min_count) & (psi >= policy.psi_alert)",
-   "new": "few & (rows >= policy.min_count)"
+   "old": "(left < policy.min_count)",
+   "new": "(left < np.inf)"
+  },
+  {
+   "label": "the values left are not rounded",
+   "file": "_drift_plots.py",
+   "old": "np.rint(rows * (1.0 - missing))",
+   "new": "rows * (1.0 - missing)"
   },
   {
    "label": "a report must have the missing shares",
