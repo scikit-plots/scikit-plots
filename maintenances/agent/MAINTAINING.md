@@ -60,3 +60,6 @@ any other version rather than guessing (pre-1.0: no migration path).
 - A new place that keeps a text (an index, a summary) has to lose it in the same
   `forget`, or the call has to raise. The guide lists what `forget` does not
   reach, and `test__long_term.py` checks that list.
+- `_maintenance/tools/long_term_memory_benchmark.py time` prints the numbers of the
+  guide, and `kill` kills processes that write and looks for lost records. Run both
+  when you change how the file is written.
