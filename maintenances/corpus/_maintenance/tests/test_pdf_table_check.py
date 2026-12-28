@@ -430,6 +430,20 @@ class CommandLine(unittest.TestCase):
         self.assertIn("thin               right 2", out)
         self.assertIn('{"seed": 1}', out)
 
+    def test_other_programs_keep_their_log(self):
+        loggers = [check.logging.getLogger(name) for name in ("scikitplot", "pdfminer")]
+        before = [logger.level for logger in loggers]
+        seen = []
+
+        def run(*_):
+            seen.append([logger.level for logger in loggers])
+            raise KeyboardInterrupt
+
+        with self.assertRaises(KeyboardInterrupt):
+            self._main("run", run=run)
+        self.assertEqual(seen, [[check.logging.ERROR, check.logging.CRITICAL]])
+        self.assertEqual([logger.level for logger in loggers], before)
+
     def test_json(self):
         empty = check.run(0, 0, width=_width)
         code, out = self._main("run", "--json", run=lambda *a: empty)

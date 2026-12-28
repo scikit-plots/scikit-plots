@@ -9,8 +9,8 @@
 - Measured on those files now (`pdf_table_check.py files ... --compare`): 143 tables in 153 parts, no error, no character lost or doubled, 67 seconds instead of 61. pdfplumber 0.11.11 reads 114 of the parts the same way. The other 39 were looked at by eye: a page of a form, two leaflets and a geological profile are read as one table each; in the others every value stands in its row, and mostly pdfplumber has fewer cells. The table of 33 rows for which tabula-py ships an answer is the same, cell by cell.
 - With the default, 347 files give the same chunks as main.
 - `tools/pdf_table_check.py` makes pages of which every cell is known. 5,000 random ones: 4,968 right, 1 wrong (a highlighter's mark in a shaded cell with 1.5 points of room), 28 wrong because they have no outer frame and a merged cell at the side, 3 without a table. `programs`: 148 tables drawn by Chrome, LibreOffice, wkhtmltopdf and LaTeX, each with the answer that its style allows.
-- Evidence: 220 new tests, and 36 for the tool; mutation spec `corpus_pdf_table_extraction.json` 175/175; Python 3.9 and pdfminer.six 20221105 to 20260107.
-- Known limits: a merged cell at a side without a line is not seen. Rows without a line between them are one row if the file draws the table column by column. A header at the end of a page is not joined with the rows on the next one if most of its cells are merged.
+- Evidence: 220 new tests, and 37 for the tool; mutation spec `corpus_pdf_table_extraction.json` 175/175; Python 3.9 and pdfminer.six 20221105 to 20260107.
+- Known limits: a merged cell at a side without a line is not seen. Rows without a line between them are one row if the file draws the table column by column. A header at the end of a page is not joined with the rows on the next one if most of its cells are merged. In a Hebrew or Arabic table the cells are right, but the letters of a word come backwards, as in the text of every such page (main does the same).
 
 ## 2026-12-28 - retrievers honour the security filter, PR 1574
 

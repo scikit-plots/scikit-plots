@@ -60,6 +60,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import html
 import importlib.util
 import json
@@ -72,7 +73,7 @@ import tempfile
 import time
 import zlib
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, Iterator, List, NamedTuple, Sequence, Tuple
 
 #: How the lines of a table are drawn.
 STYLES = (
@@ -95,6 +96,9 @@ _WORDS = (
     "alpha beta gamma delta 12 3.50 1,204 north total rate x yes no (a) 7% item"
     " value long-term 2023 Q1"
 ).split()
+
+#: The loggers that would fill the output, and the level that is still shown.
+_QUIET = {"scikitplot": logging.ERROR, "pdfminer": logging.CRITICAL}
 
 _PARAGRAPH = (
     "Some words of a paragraph that stands before the table and fills the line"
@@ -942,6 +946,20 @@ def _tell_files(result: Dict[str, Any]) -> None:
             print(f"{one['compared']}: {one['file']}, page {one['page']}: {first!r}")
 
 
+@contextlib.contextmanager
+def quiet() -> Iterator[None]:
+    """Hide the warnings of the readers; another program in this process gets its levels back."""
+    levels = {logging.getLogger(name): level for name, level in _QUIET.items()}
+    before = {logger: logger.level for logger in levels}
+    try:
+        for logger, level in levels.items():
+            logger.setLevel(level)
+        yield
+    finally:
+        for logger, level in before.items():
+            logger.setLevel(level)
+
+
 def main(argv: List[str] | None = None) -> int:
     """Run the command line; return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
@@ -963,9 +981,13 @@ def main(argv: List[str] | None = None) -> int:
     yours.add_argument("--compare", action="store_true", help="compare each table with that of pdfplumber")
     yours.add_argument("--json", action="store_true", help="print the result, with the text of each table, as JSON")
     options = parser.parse_args(argv)
-    logging.getLogger("scikitplot").setLevel(logging.ERROR)
+    with quiet():
+        return _run_command(options)
+
+
+def _run_command(options: argparse.Namespace) -> int:
+    """Do what the command line says; return the exit code."""
     if options.command == "files":
-        logging.getLogger("pdfminer").setLevel(logging.CRITICAL)
         files = pdf_files(options.paths)
         if options.compare and importlib.util.find_spec("pdfplumber") is None:
             print("--compare needs pdfplumber, which is not installed", file=sys.stderr)
@@ -980,7 +1002,6 @@ def main(argv: List[str] | None = None) -> int:
             _tell_files(result)
         return int(bool(result["errors"] or result["characters"]))
     if options.command == "programs":
-        logging.getLogger("pdfminer").setLevel(logging.ERROR)
         programs = installed()
         if not programs:
             print(f"none of these programs is installed: {', '.join(_PROGRAMS)}", file=sys.stderr)
