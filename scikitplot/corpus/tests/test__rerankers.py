@@ -408,7 +408,7 @@ class TestNamedModel:
         # It is installed, so "install it" would be the wrong advice.
         folder = tmp_path / "sentence_transformers"
         folder.mkdir()
-        (folder / "__init__.py").write_text("import a_part_that_is_gone\n")
+        (folder / "__init__.py").write_text("import a_part_that_is_gone\n", encoding="utf-8")
         monkeypatch.delitem(sys.modules, "sentence_transformers", raising=False)
         monkeypatch.syspath_prepend(str(tmp_path))
         with pytest.raises(ModuleNotFoundError, match="a_part_that_is_gone") as caught:
@@ -592,7 +592,7 @@ def test_the_import_loads_no_model_library(tmp_path):
     """
     heavy = ("sentence_transformers", "torch", "transformers")
     for name in heavy:
-        (tmp_path / f"{name}.py").write_text("")
+        (tmp_path / f"{name}.py").write_text("", encoding="utf-8")
     package = CrossEncoderReranker.__module__.rpartition(".")[0]
     code = f"""
         import sys
