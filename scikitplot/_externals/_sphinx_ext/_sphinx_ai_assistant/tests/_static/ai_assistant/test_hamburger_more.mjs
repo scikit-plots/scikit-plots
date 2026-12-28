@@ -52,7 +52,7 @@ t('shortcut sheet includes Shift+Enter newline', /New line/.test(shortcuts));
 t('createAIPanel wires Usage Policy hook', /onUsagePolicy:\s*usagePolicySheet/.test(src));
 t('createAIPanel wires Keyboard shortcuts hook', /onKeyboardShortcuts:\s*function/.test(src));
 t('Escape stops active model response before navigation', /if \(_stopActivePanelResponse\(\)\)[\s\S]{0,120}preventDefault/.test(src));
-t('Escape is advertised as contextual Exit', /Escape: exit current menu or sheet/.test(src), true);
+t('Escape is advertised as contextual Exit', /then closes the open menu or sheet, and then the assistant/.test(shortcuts), true);
 t('canonical sheet registry contains Usage Policy', /key:\s*'usage-policy'[\s\S]{0,80}sheet:\s*usagePolicySheet/.test(src));
 t('open-sheet sweep consumes canonical registry', /function _openSheet\(target, openerOverride\)[\s\S]{0,450}_allPanelSheets\(\)\.forEach/.test(src));
 t('close-button wiring consumes canonical registry', /_allPanelSheets\(\)\.forEach\(function \(s\)[\s\S]{0,220}button\[id\$=/.test(src));
