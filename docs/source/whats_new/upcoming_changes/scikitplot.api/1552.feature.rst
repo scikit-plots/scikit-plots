@@ -1,0 +1,7 @@
+- :func:`~scikitplot.api.decomposition.plot_embedding_projection` draws a table of
+  vectors, such as the embeddings of a corpus, as points on a plane: with PCA, t-SNE,
+  or UMAP when ``umap-learn`` is installed. It needs no model and no labels, compares
+  directions by default (``metric="cosine"``), and shows a fixed sample of a large
+  table that keeps the share of each label.
+  :func:`~scikitplot.api.decomposition.project_embeddings` returns the same points as
+  numbers, so they can be drawn again with other labels.
