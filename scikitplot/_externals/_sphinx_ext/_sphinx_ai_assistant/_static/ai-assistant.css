@@ -2317,12 +2317,11 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 [data-theme="dark"] .ai-assistant-panel-bubble-action--copied { color: #4ade80; background: rgba(74, 222, 128, 0.14); }
 
 /* ── Copy button: icon-only by default, keys/label reveal on hover ───────
- * Mirrors the kbd-hint pattern: collapsed for EVERY device (mobile
- * included), not just non-hover ones. Touch devices have no hover gesture
- * to expand this, so they stay icon-only permanently — see the
- * long-press → showNotification('Copy') fallback wired in ai-assistant.js
- * for how they still learn what the button does, same convention as the
- * kbd-hint and the trigger-pill tap-vs-long-press pattern.
+ * Collapsed for EVERY device (mobile included), not just non-hover ones.
+ * Touch devices have no hover gesture to expand this, so they stay icon-only
+ * permanently — see the long-press → showNotification('Copy') fallback wired
+ * in ai-assistant.js for how they still learn what the button does, same
+ * convention as the trigger-pill tap-vs-long-press pattern.
  *
  * The `--copied` confirmation state forces the expanded label unconditionally
  * (outside the hover media query) — a user who isn't hovering, or is on a
@@ -3029,7 +3028,8 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     font-size: 0.5rem;
     /* Light-mode muted tone — readable on the white/light panel surface. */
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
-    /* Interactive: left-click = minimize, right-click = close. */
+    border: 0;
+    background: none;
     cursor: pointer;
     touch-action: manipulation;  /* eliminate 300 ms tap delay on touch devices */
     -webkit-user-select: none;
@@ -3073,10 +3073,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 }
 
 /* ── Icon-only by default, keys reveal on hover ──────────────────────────
- * Collapsed for every device (mobile included) — a permanently-visible
- * "icon + Alt+Shift+A" row costs too much width on small screens, and
- * touch devices have no hover gesture to expand it anyway (see the
- * long-press → showNotification fallback wired in ai-assistant.js instead).
+ * A permanently visible "icon + Alt+Shift+A" row costs too much width.
  * `max-width` (not `width`) is the animatable property here since the
  * rendered chord width is unknown ahead of time — see the Copy-button
  * hover-expand pattern this mirrors.
@@ -3104,6 +3101,10 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 .ai-assistant-panel-kbd-hint:hover {
     opacity: 0.75;
     background: rgba(127, 127, 127, 0.1);
+}
+/* Only a finger, so no keyboard. A laptop with a touch screen has a mouse, and keeps it. */
+@media (hover: none) and (pointer: coarse) {
+    .ai-assistant-panel-kbd-hint { display: none; }
 }
 
 /* ─── R2: privacy / responsibility sheet ────────────────────────────────────
@@ -4155,9 +4156,8 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 }
 
 /* ─── Keyboard shortcut hint row at the bottom of the hamburger menu ────────
-   Non-interactive footer inside the popover. Separator + keyboard icon +
-   <kbd> tokens. Hidden via data-narrow rules on narrow panels (the external
-   .kbd-hint is already hidden there, so the menu hint becomes the only hint). */
+   Separator + keyboard icon + <kbd> tokens; a press opens "Keyboard shortcuts".
+   Where the panel is too narrow for its own keyboard icon, this one is left. */
 
 .ai-assistant-panel-hamburger-sep {
     margin: 0.25rem 0.35rem;
@@ -4171,7 +4171,8 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     padding: 0.25rem 0.55rem 0.3rem;
     font-size: 0.68rem;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #888));
-    /* Interactive: left-click = minimize, right-click = close. */
+    border: 0;
+    background: none;
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
