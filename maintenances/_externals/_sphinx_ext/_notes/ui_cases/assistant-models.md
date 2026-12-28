@@ -218,6 +218,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.local-nothing-to-set</code> (normal) Ollama allows a page of this computer, so the form gives no command, and says when a long page is cut</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use a model on this computer**
+7. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note` says `There is nothing to set`
+8. → `.ai-assistant-panel-local-command` is not visible
+9. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note summary` is not visible
+10. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note` says `reads only a part of a longer page`
+11. → every text in `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note > p` stands out from its ground (contrast 4.5, large text 3)
+12. Choose `llama.cpp` in `#ai-assistant-local-server`
+13. → `.ai-assistant-panel-local-command` says `--cors-origins http://127.0.0.1:8900`
+14. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note` does not say `nothing to set`
+15. Choose `Jan` in `#ai-assistant-local-server`
+16. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note` says `with CORS switched on`
+17. → `.ai-assistant-panel-local-command` is not visible
+18. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-note` does not say `longer page`
+
+</details>
+
 <details><summary><code>models.settings-only-where-they-work</code> (normal) A model without Effort and Thinking has one line instead of dead buttons</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
@@ -906,11 +931,10 @@ Nothing was said, and after a reload the model was gone (until 23 December 2026)
 4. Press the button **Model Configuration…**
 5. Wait 0.6 s
 6. Press the button **Use a model on this computer**
-7. → `.ai-assistant-panel-local-command` says `OLLAMA_ORIGINS=`
-8. Type into `#ai-assistant-local-address`: `localhost:9`
-9. Press the button **Show its models**
-10. Wait 1 s
-11. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `It may not be running`
+7. Type into `#ai-assistant-local-address`: `localhost:9`
+8. Press the button **Show its models**
+9. Wait 1 s
+10. → `.ai-assistant-panel-local-model .ai-assistant-panel-own-key-status` says `It may not be running`
 
 </details>
 

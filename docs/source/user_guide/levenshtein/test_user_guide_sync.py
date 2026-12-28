@@ -5,18 +5,22 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parents[3]
-CORE = ROOT / "scikitplot" / "levenshtein" / "_core.py"
+RUNTIME = ROOT / "scikitplot" / "levenshtein"
 GALLERY = ROOT / "galleries" / "examples" / "levenshtein"
 
 
-def _core_public_names() -> set[str]:
-    tree = ast.parse(CORE.read_text(encoding="utf-8"))
+def _public_names() -> set[str]:
+    return _names_of("_core.py") | _names_of("_dtw.py")
+
+
+def _names_of(name: str) -> set[str]:
+    tree = ast.parse((RUNTIME / name).read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if isinstance(target, ast.Name) and target.id == "__all__":
                     return {ast.literal_eval(item) for item in node.value.elts}
-    raise AssertionError("_core.__all__ not found")
+    raise AssertionError(f"{name}: __all__ not found")
 
 
 def _all_docs_text() -> str:
@@ -27,7 +31,7 @@ def _all_docs_text() -> str:
 
 def test_every_public_name_is_documented() -> None:
     text = _all_docs_text()
-    missing = sorted(name for name in _core_public_names() if name not in text)
+    missing = sorted(name for name in _public_names() if name not in text)
     assert not missing, missing
 
 
@@ -66,6 +70,7 @@ def test_index_links_all_guide_pages() -> None:
         "how_it_works",
         "backends_and_fallbacks",
         "ranking_and_matching",
+        "dynamic_time_warping",
         "corpus_integration",
         "python_api",
         "performance_and_limits",

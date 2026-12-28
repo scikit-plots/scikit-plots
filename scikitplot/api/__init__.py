@@ -25,6 +25,7 @@ __all__ = [
     "plot_classifier_eval",
     "plot_confusion_matrix",
     "plot_elbow",
+    "plot_embedding_projection",
     "plot_feature_importances",
     "plot_learning_curve",
     "plot_pca_2d_projection",
@@ -38,6 +39,7 @@ __all__ = [
     "plot_roc_curve",
     "plot_silhouette",
     "plotters",
+    "project_embeddings",
     "stack",
     "test",
 ]

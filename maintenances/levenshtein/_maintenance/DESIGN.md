@@ -23,6 +23,12 @@ The canonical public names are exported by `_core.__all__`:
 - `rank`
 - `similarity`
 
+and, for rows of numbers, by `_dtw.__all__`:
+
+- `dtw_distance`
+- `dtw_pairwise`
+- `dtw_path`
+
 ## Backend policy
 
 ### Automatic
@@ -95,6 +101,33 @@ every public distance and ranking function (`LV-003`).
   raises; it never counts another way. A Unicode table of our own was refused:
   it would need an update with each Unicode version.
 - With either option, anything that is not a `str` raises `TypeError`.
+
+## Rows of numbers
+
+Time warping has a file of its own, `_dtw.py` (`LV-004`). It shares no code with
+the text functions: the elements, the options and the errors are other ones.
+
+- **Definition.** Squared differences, summed over the channels, root at the
+  end. So the number has the unit of the rows, and `window=0` with equal lengths
+  is the Euclidean distance.
+- **One way to compute it.** Cells with the same `i + j` do not need each other,
+  so NumPy computes the table by its diagonals, and only the last two are kept.
+  There is no `backend=`: nothing else is there to choose yet.
+- **A window that is too small is an error** that names the smallest one that
+  works. Making it wider in silence would give another distance than asked for.
+- **The limit is counted in table cells** (`max_cells`, 100 million), before the
+  first one is computed, over all pairs of a table. It bounds the time, and in
+  `dtw_path` also the memory, at one byte for each cell.
+- **Equal costs** go back in both rows first, then in `a`, then in `b`.
+- **Empty rows are an error**, also two of them: a missing curve is not equal to
+  another missing curve.
+- **Too large is an error, too small is not.** The square of a difference below
+  about 1e-162 is 0 in `float64`, and nothing tells it from a true 0. An error
+  for it would also stop rows in which such a value does not matter. The docs
+  say it, as `numpy.linalg.norm` has the same limit.
+- **No scaling to mean 0 and spread 1**, only a page of the guide that says why
+  one usually does it.
+- NumPy is imported inside the functions, so the import stays as fast as it was.
 
 ## Corpus boundary
 

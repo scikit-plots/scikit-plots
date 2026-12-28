@@ -15,6 +15,7 @@ Usage
     python lean_index_benchmark.py FOLDER [--out HELPERS] [--top 20] [--json]
     python lean_index_benchmark.py FOLDER --graph numpy --workers 4
     python lean_index_benchmark.py FOLDER --compare [--workers 4] [--json]
+    python lean_index_benchmark.py FOLDER --tools [--workers 4] [--json]
 
 ``--compare`` runs every graph backend (``python``, ``numpy``, ``scipy``)
 in a process of its own, so each peak memory is its own, and checks that
@@ -23,6 +24,11 @@ discovery and dossier JSON). Exit status 1 when two backends disagree,
 when a backend fails, or when none could run; a backend whose optional
 dependency is missing (exit status 3 when run alone) is listed as
 unavailable and does not fail the comparison.
+
+``--tools`` asks every read-only tool of :func:`scikitplot.lean.lean_toolset`
+and reports the seconds and bytes of each answer, and the size of the list of
+tools that goes to a model with every question. Exit status 1 when an answer
+is larger than the limit its tool states.
 
 Memory (``memory_mb``, Linux): the peak, per stage and in all, of the
 proportional set size (PSS) summed over the benchmark and every process it
@@ -328,6 +334,80 @@ def compare(run: Any, graphs: Sequence[str] = GRAPHS) -> tuple[int, list[dict[st
     return (1 if failed or len(digests) != 1 else 0), results
 
 
+def measure_tools(tools: Sequence[Any]) -> dict[str, Any]:
+    """
+    Ask *tools* and return the size of their list and of each answer.
+
+    Parameters
+    ----------
+    tools : sequence
+        The catalog of an index (:func:`scikitplot.lean._tools.lean_tools`),
+        or stand-ins with ``name``, ``description``, ``parameters`` and
+        ``max_bytes`` that can be called.
+
+    Returns
+    -------
+    dict
+        ``list_bytes`` and ``answers``: for each question its ``tool``,
+        ``arguments``, ``seconds``, ``bytes``, ``limit`` and ``page``. The
+        dossier and the search by name ask for the first headline result, or
+        for a name nobody declares when there is none.
+    """
+
+    def size(value: Any) -> int:
+        text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        return len(text.encode("utf-8"))
+
+    by_name = {tool.name: tool for tool in tools}
+    answers = []
+
+    def ask(name: str, /, **arguments: Any) -> dict[str, Any]:
+        tool = by_name[name]
+        start = time.perf_counter()
+        answer = tool(**arguments)
+        answers.append(
+            {
+                "tool": name,
+                "arguments": arguments,
+                "seconds": round(time.perf_counter() - start, 2),
+                "bytes": size(answer),
+                "limit": tool.max_bytes,
+                "page": answer["page"],
+            }
+        )
+        return answer
+
+    ask("lean_summary")
+    ask("lean_summary", max_items=100)
+    ask("lean_discover")
+    ask("lean_discover", max_items=100)
+    listed = ask("lean_discover", section="headline_results")["headline_results"]
+    first = listed["items"][0]["declaration"] if listed["items"] else "no.such.name"
+    last = first.rpartition(".")[2]
+    ask("lean_find", name=last, max_items=100)
+    ask("lean_find", name=f"{last}_nobody")
+    ask("lean_dossier", target=first)
+    ask("lean_dossier", target=first, max_items=100)
+    ask("lean_near_duplicates")
+    ask("lean_near_duplicates", max_items=100)
+    sent = [
+        {"name": t.name, "description": t.description, "parameters": t.parameters}
+        for t in tools
+    ]
+    return {"list_bytes": size(sent), "answers": answers}
+
+
+def _tools_text(result: dict[str, Any]) -> str:
+    lines = [f"list of tools: {result['list_bytes']:,} bytes"]
+    for a in result["answers"]:
+        asked = ", ".join(f"{k}={v!r}" for k, v in a["arguments"].items())
+        lines.append(
+            f"{a['bytes']:>8,} bytes {a['seconds']:>7} s"
+            f" {a['page']['max_items']:>4} items  {a['tool']}({asked})"
+        )
+    return "\n".join(lines)
+
+
 def _run_subprocess(
     folder: Path, graph: str, workers: int, top: int, pss: bool = True
 ) -> dict[str, Any]:
@@ -412,6 +492,11 @@ def main(argv: Sequence[str] | None = None, *, index_class: Any = None) -> int:
         action="store_true",
         help="run every backend (ignores --graph and --out); exit 1 if reports differ",
     )
+    parser.add_argument(
+        "--tools",
+        action="store_true",
+        help="measure the answers of the tools for an agent, and nothing else",
+    )
     args = parser.parse_args(argv)
     if not args.folder.is_dir():
         parser.error(f"{args.folder} is not a folder")
@@ -429,6 +514,15 @@ def main(argv: Sequence[str] | None = None, *, index_class: Any = None) -> int:
         return status
     if index_class is None:
         from scikitplot.lean import LeanIndex as index_class  # noqa: PLC0415, N813
+    if args.tools:
+        from scikitplot.lean._tools import lean_tools  # noqa: PLC0415
+
+        index = index_class.from_folder(
+            args.folder, graph=args.graph, workers=args.workers or None
+        )
+        result = measure_tools(lean_tools(index))
+        print(json.dumps(result, indent=1) if args.json else _tools_text(result))  # noqa: T201
+        return int(any(a["bytes"] > a["limit"] for a in result["answers"]))
     with tempfile.TemporaryDirectory() as scratch:
         options = {"graph": args.graph, "workers": None if args.workers == 0 else args.workers}
         try:

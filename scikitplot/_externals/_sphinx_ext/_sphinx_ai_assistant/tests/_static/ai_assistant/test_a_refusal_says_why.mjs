@@ -13,11 +13,11 @@ function is(name, got, want) {
 const until = async (there) => { while (!there()) await new Promise(setImmediate); };
 
 // -- What the page keeps of an answer ------------------------------------------
-const w = shipped(js, ['_retryAfter', '_inAWhile', '_refusalText', '_remotePost', '_withdrawFeedbackReview', '_feedbackReviewStatus', '_withdrawRating'], {
+const w = shipped(js, ['_retryAfter', '_inAWhile', '_refusalText', '_remotePost', '_withdrawFeedbackReview', '_feedbackReviewStatus', '_sayWithdrawn', '_withdrawRating'], {
   _log() {}, _safeUrlForLog: () => '', _CONTROL_RESPONSE_MAX_BYTES: 1e6, CustomEvent: class {}, _dispatchAssistantEvent() {},
   _readResponseTextBounded: (r) => r.text(), _fetch: async () => w.answer(),
-  _getActiveFeedbackReview: () => w.review, _resolveFeedbackReviewEndpoint: () => 'https://ai.example/v1/feedback/review',
-  _forgetActiveFeedbackReview: () => { w.review = null; }, _reviewTrackingTerminal: () => false, _rememberActiveFeedbackReview() {},
+  _getActiveFeedbackReview: () => w.review, _feedbackReviewSlot: () => 'chat|feedback|0', _readActiveFeedbackReviews: () => ({}), _resolveFeedbackReviewEndpoint: () => 'https://ai.example/v1/feedback/review',
+  _forgetActiveFeedbackReview: () => { w.review = null; }, _reviewEnd: () => '', _rememberActiveFeedbackReview() {},
   _clearFeedbackAfterWithdrawal: () => did.push('rating gone'), showProblem: (text) => did.push('! ' + text), showNotification: (text) => did.push(text),
 });
 const did = [];
@@ -80,7 +80,7 @@ is('a look at the review keeps the reason too', [state.error, state.status, stat
 
 // Every button goes through that one function, so none can take a refusal for a yes.
 is('no button withdraws by itself', js.split('_withdrawFeedbackReview(').length - 1, 2);
-is('two buttons do it', js.split('_withdrawRating(').length - 1, 3);
+is('three buttons do it: below the answer, in the center and in "Activity"', js.split('_withdrawRating(').length - 1, 4);
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
