@@ -16,6 +16,13 @@
     try{const rows=Array.isArray(window.AI_ASSISTANT_CONFIG?.panelApiModels)?window.AI_ASSISTANT_CONFIG.panelApiModels:[];if(rows.length&&rows[0].endpoint)return String(rows[0].endpoint).replace(/\/+$/,'');}catch{}
     return'';
   }
+  /** Whether a press can send at all: there is a model, and a place that answers. */
+  function canSend(){return Boolean(activeModel().model&&chatEndpoint());}
+  /** Tell when another model is chosen, also when the Assistant comes later than the page. */
+  function followModel(listener){
+    const follow=()=>modelApi()?.onChange?.(()=>listener());
+    follow();window.addEventListener?.('ai-assistant-model-api-ready',()=>{follow();listener();});
+  }
   function extractReply(data){
     data=data&&typeof data==='object'?data:{};
     if(Array.isArray(data.choices)&&data.choices.length){const msg=data.choices[0]&&data.choices[0].message;if(msg&&typeof msg.content==='string'&&msg.content.trim())return msg.content.trim();}
@@ -195,6 +202,6 @@
   }
 
   function openModelPicker(button){try{const api=modelApi();return !!(api&&typeof api.openPicker==='function'&&api.openPicker(button));}catch{return false;}}
-  window.AI_LEARN_TEXT_GENERATION_API={CHAT_CONTRACT,activeModel,chatEndpoint,extractReply,canonicalRequest,contextOf,runRequest,run,createWorkflow,openModelPicker};
+  window.AI_LEARN_TEXT_GENERATION_API={CHAT_CONTRACT,activeModel,chatEndpoint,canSend,followModel,extractReply,canonicalRequest,contextOf,runRequest,run,createWorkflow,openModelPicker};
   window.dispatchEvent(new CustomEvent('ai-learn-text-generation-api-ready'));
 })();

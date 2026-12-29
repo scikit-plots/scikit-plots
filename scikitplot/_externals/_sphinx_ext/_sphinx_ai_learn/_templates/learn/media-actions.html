@@ -6,9 +6,7 @@
     {% if context_target %}<a class="learn-button learn-media-context" href="{{ context_target.href|default('#')|e }}">{{ context_label|e }}</a>{% endif %}
     <button type="button" data-copy-url>Copy URL</button>
   </div>
-  <div class="learn-media-overview-actions" data-overview>
-    {% include "learn/overview-actions.html" %}
-  </div>
+  {% if head|default(false) %}{% include "learn/page-tools.html" %}{% include "learn/page-facts.html" %}{% endif %}
   {% set youtube_id = subject.get('media', {}).get('youtube_id') %}
   {% if youtube_id or subject.url|default('') %}<div class="learn-media-utility-row">{% if youtube_id %}{% include "learn/youtube-link.html" %}{% if file_href|default('') %}<a class="learn-button" href="{{ file_href|e }}" target="_blank" rel="noopener noreferrer">Video file ↗</a>{% endif %}{% else %}<a class="learn-button" href="{{ subject.url|e }}" rel="noopener noreferrer" target="_blank">Open resource ↗</a>{% endif %}</div>{% endif %}
 </div>

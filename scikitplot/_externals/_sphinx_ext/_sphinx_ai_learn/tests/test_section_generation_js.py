@@ -69,12 +69,13 @@ let service = async () => answer(`Text ${number += 1}`);
 let where = () => { throw new TypeError('Failed to fetch'); };
 const saved = [];
 class Address extends URL { static createObjectURL(blob) { saved.push(blob); return 'blob:x'; } static revokeObjectURL() {} }
-async function tab({revision = 'r1', confirm = () => true} = {}) {
+async function tab({revision = 'r1', confirm = () => true, service: there = true} = {}) {
   const page = new Page(pages[revision]), {document} = page, heard = {};
-  const localStorage = {getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }};
+  // As in a browser, its own names are what is stored.
+  const localStorage = new Proxy({getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }}, {ownKeys: () => Object.keys(stored), getOwnPropertyDescriptor: (own, k) => ({enumerable: k in stored, configurable: true, value: stored[k]})});
   const window = {
     AI_ASSISTANT_MODEL_API: {getState: () => ({active: {id: 'lab/small', model: 'lab/small', label: 'Small'}}), listModels: () => [], onChange() {}},
-    AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => 'https://ai.example/v1/chat/completions'},
+    AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => there ? 'https://ai.example/v1/chat/completions' : ''},
     addEventListener(type, f) { (heard[type] ||= []).push(f); }, removeEventListener() {}, dispatchEvent() {},
     confirm: text => { asked.push(text); return confirm(text); }, setTimeout, clearTimeout, location: {href: 'https://site.example/topic.html'},
   };
@@ -95,7 +96,7 @@ async function tab({revision = 'r1', confirm = () => true} = {}) {
   };
 }
 const drafts = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
-const RUN = '[data-section-ai-run]', OPEN = '[data-generate]', EDIT = '[data-edit]', SAVE = '[data-ai-edit] [type=submit]';
+const RUN = '[data-section-ai-run]', OPEN = '[data-options]', GO = '[data-generate]', EDIT = '[data-edit]', SAVE = '[data-ai-edit] [type=submit]';
 """
 
 
@@ -125,6 +126,65 @@ def test_a_page_has_one_desk_and_a_section_gets_its_own_when_it_is_opened():
                    "model": "Small", "lens": "4 selections", "video": 0}
 
 
+def test_one_press_makes_one_section_and_says_before_what_the_ai_gets():
+    """The first part of a page and every other one: one press, one request, for this part alone."""
+    out = run("""
+      const t = await tab(), GETS = '[data-section-gets]', before = ['summary', 'pitfalls'].map(id => t.says(id, GETS)); await t.press('summary', GO);
+      const made = [t.shown('summary'), t.shown('pitfalls').text, sent.length], page = sent[0].body.context.page_text, settings = t.find('summary', '[data-section-ai-settings]').hidden;
+      await t.press('summary', GO); const twice = [sent.length, t.says('summary')];
+      await t.press('summary', OPEN); t.find('summary', '[data-section-ai-parts]').checked = true; t.find('summary', '[data-section-ai-settings]').dispatchEvent(new t.page.Event('change'));
+      const gets = t.says('summary', GETS); await t.press('summary', OPEN); await t.press('summary', GO); const folded = t.find('summary', '[data-section-ai-settings]').hidden;
+      return {before, made, page, settings, twice, gets, folded, said: sent.map(row => /The other published sections/.test(row.body.context.page_text))};
+    """)
+    assert out["before"] == ["The AI gets: only this section · 1 linked record · for general · to understand · balanced · Small",
+                             "The AI gets: only this section · 1 reference · 1 linked record · for general · to understand · balanced · Small"]
+    assert out["made"] == [{"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}, "", 1]
+    assert "Target section: Summary" in out["page"]
+    assert (out["settings"], out["folded"]) == (True, True)
+    # The same request again costs money again, so it is asked first.
+    assert out["twice"] == [1, "You already made this with the same settings."]
+    # The other sections are read only when the reader says so. This one is the only section with a text.
+    assert "all sections of this page" in out["gets"]
+    assert out["said"] == [False]
+
+
+def test_the_other_sections_go_along_only_when_the_reader_wants_it():
+    out = run("""
+      const t = await tab(), PARTS = '[data-section-ai-parts]'; await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN); t.find('pitfalls', PARTS).checked = true; await t.press('pitfalls', RUN);
+      const later = await tab(); await later.press('pitfalls', OPEN);
+      return {given: sent.map(row => /The other published sections[^]*## Summary\\nThe published text/.test(row.body.context.page_text)), kept: drafts().map(row => row.draft.provenance.read_parts ?? null), back: later.find('pitfalls', PARTS).checked};
+    """)
+    assert out == {"given": [False, True], "kept": [None, True], "back": True}
+
+
+def test_without_a_service_the_settings_open_and_the_request_can_be_copied():
+    out = run("""
+      const t = await tab({service: false}); await t.press('summary', GO);
+      return [t.says('summary'), t.find('summary', '[data-section-ai-settings]').hidden, t.find('summary', '[data-section-ai-copy]').hidden || false, sent.length];
+    """)
+    assert out == ["Unable to generate this section: The active Assistant profile has no chat endpoint.", False, False, 0]
+
+
+def test_drafts_of_the_old_overview_come_into_the_first_section_once():
+    """Until 2026-12 the page had an overview of its own, which was published into this section, too."""
+    old = {"contract": "learn.page-overview-draft.v1", "body": "An old overview.", "model": "lab/old", "generated_at": "2026-12-01T10:00:00Z", "base_revision": "r1", "guidance": "In short.", "depth": "deep",
+           "profile": {"audiences": ["expert"], "purposes": ["teach"], "skills": ["explain"], "roles": ["explainer"]}, "contexts": ["summary", "sections"], "source_ids": [], "context_ids": ["topic-step"], "context_marks": {}}
+    out = run(f"""
+      const row = {{contract: 'learn.local-draft.v1', scope: 'site:topic-step:overview', title: 'Overview', request: 'x', base_revision: 'r1', version: 1, message: ''}}, old = {json.dumps(old)};
+      stored['learn-ai-overview:v1:site:topic-step:r0'] = JSON.stringify({{...old, body: 'A much older one.'}});
+      const first = await tab(); disk.rows.one = {{...row, id: 'one', order: 1, state: 'sent', message: 'Queued.', model: 'lab/old', created_at: '2026-12-01T10:00:00Z', draft: old}};
+      const t = await tab(), rows = () => drafts().map(row => [row.scope, row.state, row.message, row.draft.body, row.draft.provenance?.depth, row.draft.provenance?.read_parts ?? null]);
+      const once = rows(); await tab(); return {{once, again: rows().length, shown: t.shown('summary').text, others: t.shown('pitfalls').text, key: Object.keys(stored)}};
+    """)
+    assert sorted(out["once"], key=lambda row: row[3]) == [
+        ["site:topic-step:section:summary", "draft", "", "A much older one.", "deep", True],
+        ["site:topic-step:section:summary", "sent", "Queued.", "An old overview.", "deep", True]]
+    assert out["again"] == 2
+    assert out["shown"] in ("An old overview.", "A much older one.")
+    assert out["others"] == ""
+    assert "learn-ai-overview" not in str(out["key"])
+
+
 def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted():
     out = run("""
       const buttons = page => ['[data-edit]', '[data-discard-ai]'].map(part => page.find('summary', part).hidden);
@@ -133,7 +193,7 @@ def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted()
       const later = await tab(), again = later.shown('summary'), desks = later.count('[data-section-ai-panel]'); await later.press('summary', OPEN);
       const form = [later.says('summary'), later.find('summary', '[data-section-ai-instructions]').value, later.find('summary', '[data-section-ai-depth]').value, later.says('summary', '[data-ai-lens-profile-count]')];
       const told = later.says('summary', '[data-review]'), both = buttons(later); await later.press('summary', '[data-discard-ai]'); const row = sent[0].body;
-      return {published, made, says, again, desks, form, told, buttons: [none, both, buttons(later)], gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', OPEN), later.says('summary', '[data-review]')],
+      return {published, made, says, again, desks, form, told, buttons: [none, both, buttons(later)], gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', GO), later.says('summary', '[data-review]')],
         request: [row.model, row.max_tokens, /Use a story/.test(row.user_message), /expert/.test(row.user_message), /The published text/.test(row.context.page_text)]};
     """)
     assert out["published"] == {"text": "The published text.", "state": "Published", "button": "Generate Now"}
@@ -146,7 +206,7 @@ def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted()
     assert out["told"].endswith(" · Only in this browser. The published text is unchanged.")
     # A draft can be edited and deleted, a published text can not.
     assert out["buttons"] == [[True, True], [False, False], [True, True]]
-    # The keyboard is on the button that opens the desk.
+    # The keyboard is on the button that makes the next one.
     assert out["gone"] == [out["published"], out["published"], 0, True, "No references attached · evidence review not applicable."]
     assert out["request"] == ["lab/small", 2400, True, True, True]
 
@@ -222,7 +282,7 @@ def test_only_a_complete_draft_is_sent_for_review():
     out = run("""
       service = async (body, url) => url.endsWith('/learn') ? reply({contract: 'learn.publication-receipt.v1', status: 'queued', message: 'Queued.', repository: 'a/b'}, 202) : answer('Half a sent', 'length');
       const t = await tab(); await t.press('summary', OPEN); await t.press('summary', RUN); const cut = t.says('summary'); await t.press('summary', '[data-section-ai-publish]'); const kept = [t.says('summary'), sent.length];
-      await t.press('summary', EDIT); t.type('summary', '[name=body]', 'A whole sentence.'); await t.press('summary', SAVE); await t.press('summary', OPEN); await t.press('summary', '[data-section-ai-publish]');
+      await t.press('summary', EDIT); t.type('summary', '[name=body]', 'A whole sentence.'); await t.press('summary', SAVE); await t.press('summary', '[data-section-ai-publish]');
       const last = sent[sent.length - 1].body; return {cut, kept, last: [last.contract, last.subject_id, last.section_id, last.draft?.body, last.base_revision, last.contributor], asked: asked.length};
     """)
     assert "its end is missing" in out["cut"]
@@ -241,7 +301,7 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
       await t.press('pitfalls', RUN); const plain = [box().hidden, asks().hidden, t.says('pitfalls', '[data-publication-recipe]')], given = sent[0].body.context.page_text, first = await send(), later = [t.find('pitfalls', '[data-publication-instruction-late]').hidden];
       t.type('pitfalls', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('pitfalls', RUN); const quote = t.says('pitfalls', '[data-publication-instruction-text]'), ticked = tick().checked; later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden); const silent = await send(); later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden);
       tick().checked = true; const open = await send(), stays = tick().checked;
-      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'For Ada, who is ill.'); await t.press('pitfalls', SAVE); await t.press('pitfalls', OPEN);
+      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'For Ada, who is ill.'); await t.press('pitfalls', SAVE);
       return {before, plain, given, first, quote, ticked, silent, open, stays, later, asked, described: [tick().getAttribute('aria-describedby'), t.find('pitfalls', '[data-publication-instruction-text]').id], edited: [tick().checked, t.says('pitfalls', '[data-publication-recipe]')], kept: drafts().map(row => row.draft.instructions)};
     """)
     assert out["before"] is True
@@ -344,7 +404,7 @@ def test_an_instruction_that_was_changed_later_is_not_told_as_the_one_the_model_
       const NOTE = '[data-publication-instruction-edited]', TICK = '[data-publication-instruction] input', file = async () => { await t.press('pitfalls', '[data-publication-save]'); return JSON.parse(await saved.at(-1).text()).draft.provenance; };
       const t = await tab(); await t.press('pitfalls', OPEN); t.type('pitfalls', '[data-section-ai-instructions]', 'Say that pandas is slow.'); await t.press('pitfalls', RUN);
       t.find('pitfalls', TICK).checked = true; const notes = [t.find('pitfalls', NOTE).hidden], first = await file();
-      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'Be fair to every library.'); await t.press('pitfalls', SAVE); await t.press('pitfalls', OPEN); notes.push(t.find('pitfalls', NOTE).hidden);
+      await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'Be fair to every library.'); await t.press('pitfalls', SAVE); notes.push(t.find('pitfalls', NOTE).hidden);
       const silent = await file(); t.find('pitfalls', TICK).checked = true; const told = await file();
       return [/Say that pandas is slow/.test(sent[0].body.user_message), notes, [first, silent, told].map(row => [row.public_instruction ?? null, row.instruction_edited ?? null, row.authorship])];
     """)

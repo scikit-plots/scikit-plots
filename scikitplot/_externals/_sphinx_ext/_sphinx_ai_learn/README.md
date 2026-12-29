@@ -365,8 +365,8 @@ includes child bodies:
 ```rst
 .. _learn-topic-example-summary:
 
-Summary
--------
+Overview
+--------
 
 .. include:: summary.rst
    :start-after: .. ai-learn-fragment-start
@@ -645,8 +645,8 @@ and HTML rendering.
 ## Multi-select AI lens visibility
 
 Audience, Purpose, Supporting skills, and Role lenses are one shared UI contract.
-The canonical template is `learn/ai-lens-profile.html`; record creation, page-level
-AI Overview, and in-place section generation must include that component rather
+The canonical template is `learn/ai-lens-profile.html`; record creation and
+in-place section generation must include that component rather
 than maintaining separate checkbox grids.
 
 Each group exposes a compact live selection summary (`N selected` plus up to two
@@ -760,7 +760,7 @@ way to a pull request) is in a page once, as a `<template>`. `section-generation
 gives a section a copy when somebody opens it, with names that are unique in the page.
 Do not put a form into `section-end.html`: a topic has more than 20 sections.
 
-Page-level AI Overview and in-place section generation use the same embedded
+In-place section generation uses the shared
 Generation authority, lens helpers, and **text-generation workflow kernel**.
 `text-generation-ui.js::createWorkflow()` owns the mechanics that must not drift:
 profile validation, canonical request normalization, request-copy behavior,
@@ -771,26 +771,24 @@ from 256 through 32000; malformed or oversized values fail before network I/O.
 Runtime fetches omit credentials, disable cache, and reject redirects. The canonical
 request returned for **Copy request** is the same object sent by `runRequest()`, and
 generation adapters receive the exact request-start profile/context snapshot rather
-than rereading live controls after validation. `overview-generation.js` and
-`section-generation.js` remain domain adapters: they own their context/message,
-token budget, draft contract and publication target. The shared workflow asks before
+than rereading live controls after validation. `section-generation.js` remains the
+domain adapter: it owns its context/message, token budget, draft contract and publication
+target. The shared workflow asks before
 it sends the same request again (`drafts`, `again`) and marks a sent draft
 (`draftId`).
-Their common four-button lifecycle bar is rendered by
-`text-generation-actions.html`, and what becomes public, the name and **Open pull request** by
+What becomes public, the name and **Open pull request** by
 `publication-box.html` with `publication-box.js`, for new records as well. A draft leaves the browser only
 as `AI_LEARN_PUBLICATION_BOX.bind(root, {...}).ready()` returns it, as a pull request or as a file, or `why` it cannot:
 the wish for the model stays unless its author ticked it. Build the request to a model with `contextOf(parts)`, which says
-which records fit into it and in which state, and note them as `context_ids` and `context_marks`; Overview-only result handoff actions remain in the
-Overview template. Their visible private-generation lifecycle is rendered by
+which records fit into it and in which state, and note them as `context_ids` and `context_marks`. The visible private-generation lifecycle is rendered by
 `generation-private-flow.html` with the shared vocabulary **Choose context →
 Generate draft → Review → Handoff**.
 `setFlowStage()` is the single lifecycle state helper. Workflow/skill/agent
 metadata remains separate request metadata; it must not masquerade as a second
 model-authority picker.
 
-**Private drafts.** `draft-store.js` keeps every result of the nine studios, of a
-section and of an overview as an entry of its own (`learn.local-draft.v1`) in the
+**Private drafts.** `draft-store.js` keeps every result of the nine studios and of a
+section as an entry of its own (`learn.local-draft.v1`) in the
 browser's IndexedDB: a text, or a file with the settings that made it. Nothing
 replaces or drops an entry; only the reader deletes one.
 
@@ -799,7 +797,7 @@ replaces or drops an entry; only the reader deletes one.
 | the same settings again | "You already made this on ...", before anything is sent, with **Open it** and **Make another version** |
 | the site was rebuilt | the draft is still there and says that it was made for an earlier build |
 | two tabs | both add their drafts and show each other's |
-| a section or an overview has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text |
+| a section has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text |
 | an edit, while another tab changes or deletes the draft | the edit becomes a draft of its own |
 | audio or a video takes minutes | the job is an entry from its start; after a reload, or in another tab, the page goes on asking for it |
 | the answer to a request gets lost | the next press asks for the same job, not for a second one |
@@ -813,8 +811,8 @@ gave it, and never to one without HTTPS other than this computer.
 
 Action wording follows one operation vocabulary:
 
-- page overview: **Generate AI Overview** / **Regenerate AI Overview**;
-- in-place section generation: **Generate Now**, and **Write a new version** below a text;
+- a section, the overview of a page too: **Generate Now** makes this section with one press, **Regenerate Now** below a draft;
+  **Options** opens its settings, and the line below says what the AI gets;
 - creation studios: **Generate Now**, **Save form**, **Copy request**.
 
 The four media studios are one template (`media-generation.html`) and one script

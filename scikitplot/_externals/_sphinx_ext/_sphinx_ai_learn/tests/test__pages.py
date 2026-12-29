@@ -36,18 +36,6 @@ from _sphinx_ext._sphinx_ai_learn._text import text_html
 
 EXT = _learn_site.STACK_ROOT.parent
 
-def _render_text_generation_actions(scope: str, run_label: str, copy_suffix: str = "") -> str:
-    env = Environment(
-        loader=FileSystemLoader(str(EXT / "_sphinx_ext/_sphinx_ai_learn/_templates")),
-        autoescape=False,
-    )
-    return env.get_template("learn/text-generation-actions.html").render(
-        generation_action_scope=scope,
-        generation_action_run_label=run_label,
-        generation_action_copy_suffix=copy_suffix,
-    )
-
-
 STUDIO_NAV = [
     {'kind':'topic', 'label':'Topics', 'href':'../topics/new.html'},
     {'kind':'source', 'label':'Sources', 'href':'../sources/new.html'},
@@ -91,7 +79,7 @@ def test_scaffold_owns_every_heading_and_nested_prompt():
     assert "{{" not in rst
 
 def test_topic_empty_states_match_topic_language():
-    assert TOPIC_EMPTY_MESSAGES["summary"] == "No one has generated a summary of this topic yet."
+    assert TOPIC_EMPTY_MESSAGES["summary"] == "No one has generated an overview of this topic yet."
     assert TOPIC_EMPTY_MESSAGES["video"] == "No one has generated a video about this topic yet."
     assert TOPIC_EMPTY_MESSAGES["audio"] == "No one has generated an audio explanation for this topic yet."
     assert TOPIC_EMPTY_MESSAGES["document"] == "No one has generated a document about this topic yet."
@@ -156,11 +144,9 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     credit = (templates / 'publication-credit.html').read_text(encoding='utf-8')
     section = (templates / 'section-desk.html').read_text(encoding='utf-8')
     record = (templates / 'record-generation.html').read_text(encoding='utf-8')
-    overview = (templates / 'overview-actions.html').read_text(encoding='utf-8')
     box = (templates / 'publication-box.html').read_text(encoding='utf-8')
     shared = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding='utf-8')
     text_workflow = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js').read_text(encoding='utf-8')
-    overview_js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding='utf-8')
     record_js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding='utf-8')
     assert 'data-publication-credit' in credit and 'maxlength="80"' in credit
     assert 'autocomplete="off"' in credit
@@ -168,20 +154,16 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     assert 'never sent to the AI model' in credit
     # The name stands where the draft is sent, and not among the wishes for the model.
     assert box.index('learn/publication-credit.html') < box.index('Open pull request')
-    assert overview.index('data-overview-output') < overview.index('learn/publication-box.html')
-    for page, run in ((section, 'learn/text-generation-actions.html'), (record, 'learn/generation-actions.html'), (overview, 'learn/text-generation-actions.html')):
+    for page, run in ((section, 'data-section-ai-run'), (record, 'learn/generation-actions.html')):
         assert page.index(run) < page.index('learn/publication-box.html') and 'publication-credit' not in page
     # Nothing is published from a media studio, so it does not ask for a name.
     assert 'publication-credit' not in (templates / 'media-generation.html').read_text(encoding='utf-8')
-    assert 'data-overview-run' in _render_text_generation_actions('overview', 'Generate AI Overview', '-request')
     assert 'normalizePublicationCredit' in shared and 'bindPublicationCredit' in shared and 'publicationContributor' in shared
     assert shared.index('/[\\u0000-\\u001f\\u007f]/.test(value)') < shared.index("value = value.replace(/\\s+/g, ' ').trim()")
     assert 'localStorage.setItem(storageKey, value)' in shared
     # Every request is made in the box, so the name, and what stays in the browser, is decided once.
     assert "publicationContributor?.(root)" in (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js').read_text(encoding='utf-8')
-    assert "publicationContributor" not in text_workflow + record_js + overview_js
-    assert 'bindPublicationCredit?.(panel' in overview_js
-    assert "request:(sent,contributor)" in overview_js
+    assert "publicationContributor" not in text_workflow + record_js
 
 
 def test_compact_feedback_count_scale_and_rollover():
@@ -227,7 +209,9 @@ def below_a_text(**context):
     given = {"spec": {"id": "summary", "title": "Summary", "generation": {"mode": "chat"}}, "filled": True, "citations": [], "generations": [],
              "studio": {}, "source_creation_href": "#", "votes": {"total": "0 ratings"}, **context}
     html = env.get_template('learn/section-end.html').render(**given)
-    return html, [" ".join(re.sub(r"<[^>]+>", "", part).split()) for part in re.findall(r"<(?:p|summary|button|a|li)\b.*?</(?:p|summary|button|a|li)>", html, re.DOTALL)]
+    lines = [" ".join(re.sub(r"<[^>]+>", "", part).split()) for part in re.findall(r"<(?:p|summary|button|a|li)\b.*?</(?:p|summary|button|a|li)>", html, re.DOTALL)]
+    # A script fills in what the AI gets.
+    return html, [line for line in lines if line]
 
 
 def test_a_text_says_who_wrote_it():
@@ -267,11 +251,11 @@ def test_everything_that_can_be_done_with_a_part_is_in_sight():
     nothing = {"mode": "none", "reason": "It comes from the medium."}
     review = "No references attached · evidence review not applicable."
     html, lines = below_a_text(source_creation_href="../new.html")
-    assert lines == [review, "Generate Now", "Add evidence"]
+    assert lines == [review, "Generate Now", "Options", "Add evidence"]
     assert "<details" not in html
     # A reader can always ask for another text, also below a published one.
     assert below_a_text(source_creation_href="../new.html", filled=False)[1] == lines
-    assert below_a_text(citations=[{}], source_creation_href="../new.html")[1][-2:] == ["Generate Now", "Review sources"]
+    assert below_a_text(citations=[{}], source_creation_href="../new.html")[1][-3:] == ["Generate Now", "Options", "Review sources"]
     assert below_a_text(spec={"id": "transcript", "title": "Transcript", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "It comes from the medium."]
     assert below_a_text(spec={"id": "references", "title": "References", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "Add evidence", "It comes from the medium."]
     films = {"spec": {"id": "video", "title": "Video", "generation": nothing}, "studio": {"make": "../videos/new.html", "all": "../videos/index.html", "name": "All videos"}}
@@ -288,7 +272,7 @@ def test_an_earlier_text_can_be_read():
             {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "id": "g1", "number": 1, "votes": {"total": "0 ratings"}, "published": False, "html": text}]
     html, lines = below_a_text(generations=rows, versions=2)
     # The published text stands above; only an earlier one is repeated. A text without ratings does not say so.
-    assert lines[1:-1] == ["Versions · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
+    assert lines[1:-2] == ["Versions · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
                            "Written by AI (MiniMax-M3) · 2026-11-02", "Before &lt;b&gt;.", "three", "four", "[x] a point"]
     assert re.findall(r'<li value="(\d+)">', html) == ["2", "1"]
     assert '<ol start="3">' in html
@@ -312,7 +296,10 @@ def test_the_contents_follow_the_page_of_the_author():
         page += nodes.section(ids=[f"part-of-{name}", f"learn-topic-a-{name}"])
     rows = _contents(app, {"id": "topic-a", "kind": "topic", "sections": []}, page)
     # An author can place some of the parts by hand, in another order. No line leads to a part that is not there.
-    assert [(row["id"], row["title"], row["off"]) for row in rows] == [("glossary", "Glossary", True), ("summary", "Summary", False)]
+    assert [(row["id"], row["title"], row["off"]) for row in rows] == [("glossary", "Glossary", True), ("summary", "Overview", False)]
+    # The overview has the old place of the head of a topic, too. It is one part, and one line.
+    page[-1]["ids"].append("learn-topic-a-topic")
+    assert [row["id"] for row in _contents(app, {"id": "topic-a", "kind": "topic", "sections": []}, page)] == ["glossary", "summary"]
 
 
 def test_prompts_share_idempotent_source_grounded_generation_contract():
@@ -479,8 +466,8 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
     assert 'Generate Variant' in template and 'video_generation_href' in template
     assert 'audio_generation_href' in template and 'document_generation_href' in template
     assert 'whiteboard_generation_href' in template
-    shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html').read_text(encoding="utf-8")
-    assert 'context_target' in template and 'learn/overview-actions.html' in template
+    shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-tools.html').read_text(encoding="utf-8")
+    assert 'context_target' in template and 'learn/page-tools.html' in template
     assert 'data-bookmark' in shared and 'data-reading' in shared
     assert '.learn-explorer[data-kind=\"whiteboard\"] .learn-items img' in js
     assert '.learn-whiteboard-index-gallery' not in js
@@ -499,10 +486,9 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
 def test_every_medium_can_be_made_from_the_pages_about_it():
     templates = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
     assert sorted(_MEDIA_LISTS) == sorted(MEDIA_KINDS)
-    for name in ('overview-actions.html', 'media-actions.html'):
-        source = (templates/name).read_text(encoding="utf-8")
-        for kind in MEDIA_KINDS:
-            assert f'{kind}_generation_href' in source, (name, kind)
+    source = (templates/'media-actions.html').read_text(encoding="utf-8")
+    for kind in MEDIA_KINDS:
+        assert f'{kind}_generation_href' in source, kind
 
 
 MEDIA_KINDS = ('document', 'audio', 'whiteboard', 'video')
@@ -585,14 +571,12 @@ def test_nine_studios_share_one_style_that_follows_the_theme():
 
 def test_shared_detail_actions_and_collections_are_kind_agnostic():
     js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.js').read_text(encoding="utf-8")
-    template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html').read_text(encoding="utf-8")
-    shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html').read_text(encoding="utf-8")
-    media = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/media-actions.html').read_text(encoding="utf-8")
-    assert 'learn/overview-actions.html' in template and 'learn/overview-actions.html' in media
-    assert 'data-reading' in shared and 'data-bookmark' in shared
-    assert 'data-overview-generate' in shared and 'Generate AI Overview' in shared and 'data-export-page' not in shared
-    overview_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
-    assert 'AI Learn page overview' in overview_js and "contract:'scikitplot-chat-v1'" in overview_js
+    templates = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
+    # Whatever stands first on a page holds them: a part of any record, or the player of a medium without parts.
+    for name in ('section-end.html', 'overview.html', 'media-actions.html'):
+        assert 'learn/page-tools.html' in (templates/name).read_text(encoding="utf-8"), name
+    tools = (templates/'page-tools.html').read_text(encoding="utf-8")
+    assert 'data-reading' in tools and 'data-bookmark' in tools and 'subject.kind' not in tools
     assert "record.kind==='topic'&&getState(record).reading" not in js
     assert "marked('reading',value=>value===data.collection_name)" in js
 
@@ -675,44 +659,9 @@ def test_audio_topic_and_detail_contracts_are_materialized_without_autoplay():
     assert 'autoplay' not in template
 
 
-def test_page_ai_overview_is_record_aware_chat_backed_and_not_topic_ambiguous():
-    template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
-    shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js').read_text(encoding="utf-8")
-    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
-    lenses = env.get_template('learn/ai-lens-profile.html').render(lens_scope='overview', lens_variant='overview')
-    assert 'Generate AI Overview' in template
-    assert 'Generate Topic Overview' not in template
-    assert 'not connected yet' not in template
-    assert 'data-overview-source=' in template
-    assert lenses.count('data-overview-audience=') >= 9 and 'data-overview-purpose=' in lenses
-    assert 'data-overview-audience="young-learner"' in lenses
-    assert 'data-overview-audience="decision-maker"' in lenses
-    assert 'data-overview-skill=' in lenses and 'data-overview-role=' in lenses
-    assert 'data-overview-depth' in template
-    assert '<option value="concise">Concise</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option>' in template
-    assert 'one model · bounded lenses'.lower() in template.lower()
-    assert "learn.page-overview-draft.v1" in js
-    assert "runtime?.createWorkflow?." in js and "AI Learn page overview" in js
-    assert "run?.addEventListener('click',()=>workflowAction('generate'))" in js
-    assert 'runtime.run' not in js and 'const response=await runRequest(request' in shared
-    assert 'External URLs are references only' in template
-    assert "const transport=generationUi()?.fetchJson" in shared
-    assert "label:'AI text generation'" in shared and 'maxBytes:1024*1024' in shared
-    assert 'data-export-page' not in template
-    assert "openButton.textContent='Review AI Overview'" in js
-    assert "run.textContent='Regenerate AI Overview'" in js
-    assert "restoreLensProfile?.(panel,'overview'" in js
-    assert "[data-overview-copy-result]" in js
-    assert 'contexts:contextState.contexts' in js and 'depth:contextState.depth' in js and 'guidance:contextState.guidance' in js
-    assert '`Depth: ${depth}.`' in js
-    assert "function maxTokens(depth){return depth==='concise'?900:depth==='deep'?2800:1800;}" in js
-
-
-def test_section_and_overview_share_one_text_generation_workflow_kernel():
+def test_a_section_uses_the_shared_text_generation_workflow():
     shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js').read_text(encoding="utf-8")
     section = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js').read_text(encoding="utf-8")
-    overview = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
     panel = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-desk.html').read_text(encoding="utf-8")
 
     assert 'function createWorkflow(options)' in shared
@@ -727,21 +676,10 @@ def test_section_and_overview_share_one_text_generation_workflow_kernel():
     assert 'submitPublication' in shared
     assert 'captureRunState' in shared
     assert 'text.createWorkflow({' in section
-    assert 'runtime?.createWorkflow?.({' in overview
-    assert "buildRequest:request" in overview
-    assert "createDraft:({response,profile,startState})" in overview
     # What the section does with it is tested in test_section_generation_js.py.
-    assert 'fetch(' not in section and 'fetch(' not in overview
-    assert "captureRunState:()=>selectedContextState()" in overview
+    assert 'fetch(' not in section
     assert "request=requestFor(profile,startState)" in shared
     assert "options.buildRequest(profile,startState)" in shared
-    assert "function request(profile=selectedProfile(),contextState=selectedContextState())" in overview
-    assert "buildMessage(profile,contextState)" in overview and "buildContext(contextState)" in overview
-    assert "const contextState=startState||selectedContextState()" in overview
-    assert "profile,contexts:contextState.contexts" in overview
-    assert "function safeDraft(value)" in overview
-    # Every result is an entry of the draft store; see test_draft_store_js.py.
-    assert "drafts:store,again," in overview
     assert "const transport=generationUi()?.fetchJson" in shared
     assert "label:'AI text generation'" in shared and 'maxBytes:1024*1024' in shared
     assert "if(runButton)runButton.disabled=running||publishing" in shared
@@ -749,7 +687,7 @@ def test_section_and_overview_share_one_text_generation_workflow_kernel():
     assert "if(running||publishing)return false" in shared
     assert "if(publishing||running)return false" in shared
     assert "await options.saveDraft(draft,context)" in shared
-    assert 'learn/text-generation-actions.html' in panel
+    assert 'data-section-ai-run' in panel
 
 
 def test_evidence_review_controls_are_local_non_verifying_and_feed_ai_context():
@@ -919,7 +857,6 @@ def test_ai_lens_selection_summary_is_shared_live_and_mobile_compact():
     pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
     for scope, variant in [
         ('record', 'record'),
-        ('overview', 'overview'),
         ('section-ai', 'section'),
         ('video', 'media'),
     ]:
@@ -1002,24 +939,20 @@ def test_all_nine_creation_studios_share_one_registry_header_and_responsive_navi
 def test_nested_and_studio_generation_share_authority_lenses_and_private_flow_primitives():
     template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
     section = (template_root/'learn/section-desk.html').read_text(encoding="utf-8")
-    overview = (template_root/'learn/overview-actions.html').read_text(encoding="utf-8")
     lifecycle = (template_root/'learn/generation-private-flow.html').read_text(encoding="utf-8")
     ui = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
-    overview_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
     css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
 
-    for source in (section, overview):
-        assert 'learn/generation-authority.html' in source
-        assert "authority_kind = 'assistant'" in source
-        assert "authority_managed = 'shared'" in source
-        assert 'learn/generation-private-flow.html' in source
-        assert 'learn/ai-lens-profile.html' in source
+    assert 'learn/generation-authority.html' in section
+    assert "authority_kind = 'assistant'" in section
+    assert "authority_managed = 'shared'" in section
+    assert 'learn/generation-private-flow.html' in section
+    assert 'learn/ai-lens-profile.html' in section
     assert 'Choose context' in lifecycle
     assert 'Generate draft' in lifecycle
     assert '>Review<' in lifecycle
     assert '>Handoff<' in lifecycle
     assert 'function setFlowStage(' in ui and 'setFlowStage: setFlowStage' in ui
-    assert "setFlowStage?.(panel,'overview'" in overview_js
     assert "assistantAuthorityUnsubscribe = current.onChange(syncAssistantAuthorities)" in ui
     assert ui.count('current.onChange(syncAssistantAuthorities)') == 1
     assert 'syncAssistantAuthorities(typeof current.getState' in ui
@@ -1029,7 +962,6 @@ def test_nested_and_studio_generation_share_authority_lenses_and_private_flow_pr
     for filename in (
         'media-generation.js',
         'record-generation.js',
-        'overview-generation.js',
         'section-generation.js',
     ):
         controller = (EXT/f'_sphinx_ext/_sphinx_ai_learn/_static/{filename}').read_text(encoding="utf-8")
@@ -1040,15 +972,13 @@ def test_nested_and_studio_generation_share_authority_lenses_and_private_flow_pr
 def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
     template_root = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates'
     record = (template_root/'learn/record-generation.html').read_text(encoding="utf-8")
-    overview = (template_root/'learn/overview-actions.html').read_text(encoding="utf-8")
     section = (template_root/'learn/section-desk.html').read_text(encoding="utf-8")
     shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
     record_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding="utf-8")
-    overview_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding="utf-8")
 
     env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-    # One box for the three studios: what becomes public, a name, one button.
-    for page, scope, review in ((record, 'record', 'I reviewed the Source URL'), (overview, 'overview', ''), (section, 'section-ai', '')):
+    # One box for both studios: what becomes public, a name, one button.
+    for page, scope, review in ((record, 'record', 'I reviewed the Source URL'), (section, 'section-ai', '')):
         assert f"set publication_scope = '{scope}'" in page and f'data-{scope}-publish' not in page
         box = env.get_template('learn/publication-box.html').render(publication_scope=scope, publication_review=review)
         assert 'data-publication-box data-ai-assistant-skip hidden' in box and box.count(f'data-{scope}-publish disabled>Open pull request') == 1
@@ -1062,12 +992,8 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
     assert "url.port && url.port !== '443'" in shared
     assert "action:'publish'" in record_js
     assert "metadata_reviewed=true" in record_js
-    assert "section_id:'summary'" in overview_js
-    assert "publishButtons=all(panel,'[data-overview-publish]')" in overview_js
     text_workflow = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js').read_text(encoding="utf-8")
-    assert "publishButtons.forEach(button=>button.addEventListener('click',()=>workflowAction('publish')))" in overview_js
     assert 'async function publish()' in text_workflow and 'ui?.submitPublication?.(publicationRequest)' in text_workflow
-    assert 'syncPublishButtons' not in overview_js
     assert 'Generate Now' in section  # generation remains distinct from publication
 
 
@@ -1087,7 +1013,7 @@ def test_every_studio_uses_one_bounded_redirect_safe_transport():
     assert 'function mimeMatches(expected, actual)' in shared
     assert "response.ok && expectedMime && !mimeMatches(expectedMime, actualMime)" in shared
     assert "returned an unexpected content type" in shared
-    for name in ('media-generation.js', 'record-generation.js', 'section-generation.js', 'overview-generation.js', 'studio-status.js'):
+    for name in ('media-generation.js', 'record-generation.js', 'section-generation.js', 'studio-status.js'):
         assert not re.search(r'(?<![\w.])fetch\(', (static/name).read_text(encoding="utf-8")), name
     # The capability document is asked for once, in the reader that every studio shares.
     assert "timeoutMs:12000, maxBytes:512 * 1024" in shared
@@ -1206,8 +1132,8 @@ LINKS = dict.fromkeys(('bookmarks_href', 'collections_href', 'video_generation_h
     ('inline-media-header', {'item': {**OLIVE, 'kind': 'audio'}}, ['title']),
     ('related', {'learn_related': [OLIVE]}, ['title']),
     ('original-source', {'source': OLIVE}, ['publisher']),
-    ('overview', {'subject': OLIVE, 'byline': {}, 'sources': [OLIVE], 'related': [OLIVE], 'contents': [OLIVE] * 3, **LINKS},
-     ['summary', *['title'] * 5, 'authors', 'title', 'title', 'publisher']),
+    ('overview', {'subject': OLIVE, 'head': True, 'record_byline': {}, 'sources': [OLIVE], 'related': [OLIVE], 'contents': [OLIVE] * 3, **LINKS},
+     ['summary', *['title'] * 3, 'authors', 'title', 'title', 'publisher']),
     ('toc', {'learn_sections': [OLIVE], 'learn_subject': OLIVE, 'learn_related': [OLIVE]}, ['title', 'title']),
     ('prompt-card-start', {'prompt': PROMPT}, ['title', 'author']),
     ('prompt-detail-start', {'prompt': PROMPT}, ['author']),
@@ -1230,7 +1156,7 @@ def test_the_letters_of_a_text_say_where_it_starts(name, given, texts):
 
 def test_the_line_below_a_reference_is_one_text():
     env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
-    page = env.get_template('learn/overview.html').render(subject=OLIVE, byline={}, sources=[{**OLIVE, 'publisher': 'A & B'}], related=[], **LINKS)
+    page = env.get_template('learn/overview.html').render(subject=OLIVE, head=True, record_byline={}, sources=[{**OLIVE, 'publisher': 'A & B'}], related=[], **LINKS)
     assert '<span class="learn-meta"><span>PDF · <bdi>A &amp; B</bdi></span></span>' in page
 
 

@@ -313,14 +313,14 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
     if builder == "text":
         # Paper has what somebody wrote, and nothing to press.
         assert re.findall(r"^(.+)\n[*=~-]{4,}$", html, re.MULTILINE) == [
-            "Step size", "Topic", "Summary", "What it is", "Topic Prompts", "Simple", "Glossary", "Open Problems", "Continue Learning"]
+            "Step size", "Overview", "What it is", "Topic Prompts", "Simple", "Glossary", "Open Problems", "Continue Learning"]
         assert not re.search("Whiteboard|Later|Rare|No one has|Published|Community", html)
         (other,) = [text for text in (path.read_text(encoding="utf-8") for path in page.parent.parent.glob("*/index.txt")) if text != html]
-        assert re.findall(r"^(.+)\n[*=~-]{4,}$", other, re.MULTILINE) == ["Custom topic", "Topic", "Summary"]
+        assert re.findall(r"^(.+)\n[*=~-]{4,}$", other, re.MULTILINE) == ["Custom topic", "Overview"]
         return
     # The headings of its parts; a card inside a part has one too.
     heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<(h[123])[^>]*>(.*?)<", html)
-    assert heads == [("h1", "Step size"), ("h2", "Topic"), ("h2", "Summary"), ("h2", "What it is"), ("h2", "Whiteboard"), ("h2", "Topic to Video (Beta)"),
+    assert heads == [("h1", "Step size"), ("h2", "Overview"), ("h2", "What it is"), ("h2", "Whiteboard"), ("h2", "Topic to Video (Beta)"),
                      ("h2", "Audio Explanation"), ("h2", "Document"), ("h2", "Topic Prompts"), ("h3", "Simple"), ("h3", "Glossary"), ("h3", "Later"), ("h3", "Rare"),
                      ("h2", "Open Problems"), ("h2", "Continue Learning"), ("h2", "Tweets"), ("h2", "HackerNews")]
     order = ["topic", "summary", "what-it-is", "whiteboard", "video", "audio", "document", "topic-prompts", "simple", "glossary", "later", "rare",
@@ -331,10 +331,14 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
     assert [name for name, state, _ in cards if state == "ready"] == ["summary", "what-it-is", "simple", "glossary", "open-problems", "continue-learning"]
     assert (states["summary"], states["later"], states["whiteboard"]) == ("Published", "AI draft not generated", "Not available")
     # Every part has one address, the contents lead to all of them, and the script knows the same order.
+    # The head of a topic was a part of its own. Its addresses still lead to the overview.
     for name in order:
         assert html.count(f'id="learn-topic-b-{name}"') == 1, name
     contents = html.split('<details class="learn-contents">', 1)[1].split("</details>", 1)[0]
-    assert re.findall(r'<li[^>]*><a href="#learn-topic-b-([a-z-]+)" data-toc-section="\1">', contents) == order
+    assert re.findall(r'<li[^>]*><a href="#learn-topic-b-([a-z-]+)" data-toc-section="\1">', contents) == order[1:]
+    overview = html.split('<div class="learn-section" data-section="summary"')[0].rsplit("<section", 1)[1]
+    assert all(f'id="{old}"' in overview for old in ("topic", "summary", "learn-topic-b-topic", "learn-topic-b-summary"))
+    assert html.count("data-bookmark") == html.count("data-reading") == 1
     payload = json.loads(re.search(r'<script type="application/json" class="learn-page-data">(.*?)</script>', html, re.DOTALL)[1])
     assert [row["id"] for row in payload["sections"] if row["id"] in order] == order
     # What is off until a reader wants it does not flash up: the server says so, in the page and in its contents.
@@ -423,10 +427,10 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     # A record that a model wrote says so below its first text, too.
     # Where nobody knows, the page claims nothing.
     pages = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.html")]
-    cards = [re.findall(r'<div class="learn-overview".*?</p>(.*?)<div class="learn-meta"><span>', page, re.DOTALL) for page in pages]
-    lines = [[re.sub("<[^>]+>", "", row) for row in re.findall(line, card)] for (card,) in filter(None, cards)]
-    assert sorted(lines) == [[], ["Written by AI (Small-1), proposed by Ada · 2026-12-01"]]
-    assert said("summary", line) == ["Written by AI ( Small-1 ) · 2026-12-02"]
+    cards = [page.split('<div class="learn-page-facts">')[1] for page in pages]
+    lines = [[re.sub("<[^>]+>", "", row) for row in re.findall(line, card.split("</details>")[0])] for card in cards]
+    assert sorted(lines) == [[], ["This topic: Written by AI (Small-1), proposed by Ada · 2026-12-01"]]
+    assert said("summary", line)[0] == "Written by AI ( Small-1 ) · 2026-12-02"
     review = r'<p class="learn-meta" data-review>(.*?)</p>'
     assert said("summary", review) == ["Evidence review pending · 1 reference attached."]
     assert said("what-it-is", review) == ["No references attached · check this text before you rely on it."]
@@ -472,11 +476,11 @@ def test_a_page_says_how_its_texts_were_made(tmp_path):
     html = page.read_text(encoding="utf-8")
     book, general = "Hoerl &lt;1970&gt; (source)", ("Written for", "General readers, to understand · balanced")
     assert made(html) == [
-        # The topic as a whole, then its published text, then an earlier one. The first text says nothing.
-        [("Made from", book), general],
+        # The published text, then an earlier one, then the topic as a whole. The first text says nothing.
         [("Made from", "source-gone"), ("Skills and roles", "explain"), ("Instruction", "“Say &lt;b&gt;why&lt;/b&gt;. Briefly.” changed by its author after the text was made"),
          ("Replaces", "the text of 2026-12-02 , which is kept")],
-        [("Made from", "Step size (this topic, text of 2026-12-01) " + book), general, ("Replaces", "the text of 2026-12-01 , which is kept")]]
+        [("Made from", "Step size (this topic, text of 2026-12-01) " + book), general, ("Replaces", "the text of 2026-12-01 , which is kept")],
+        [("Made from", book), general]]
     # Every address in it leads somewhere.
     links = [link for part in whole.findall(html) for link in re.findall('href="([^"]*)"', part)]
     assert len(links) == 4
@@ -620,7 +624,7 @@ PAGE_SCRIPTS = {
     "search": [],
     "start": ["draft-store.js", "explore.js"],
     "learn-ai/topics/index": ["draft-store.js", "explore.js", "topic.js", "explorer.js"],
-    "record": ["text.js", *_WRITES, "evidence-review.js", "section-generation.js", "overview-generation.js", "explore.js", "topic.js",
+    "record": ["text.js", *_WRITES, "evidence-review.js", "section-generation.js", "explore.js", "topic.js",
                "rating.js", "studio-status.js", "answer.js", "questions.js", "lens-selection.js"],
     "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "generation-context.js", "studio-status.js",
               "media-generation.js", "lens-selection.js"],

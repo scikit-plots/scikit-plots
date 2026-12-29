@@ -40,7 +40,7 @@ from ._materialize import (
     skill_subject,
     validate_interaction_registry,
 )
-from ._registry import canonical_detail_section_id
+from ._registry import SUMMARY_SECTION, canonical_detail_section_id
 from ._schema import (
     CATALOG_CONTRACT,
     FEEDBACK_EVENT_ID_PATTERN,
@@ -57,8 +57,6 @@ RECORD_DRAFT_CONTRACT = "learn.record-creation-draft.v1"
 PAGE_OVERVIEW_DRAFT_CONTRACT = "learn.page-overview-draft.v1"
 TOPIC_PROMPT_DRAFT_CONTRACT = "learn.topic-prompt-draft.v1"
 SKILL_DRAFT_CONTRACT = "learn.skill-draft.v1"
-#: The part of a page that shows the summary of a draft, for each kind of record.
-SUMMARY_SECTION = {"topic": "summary", "problem": "statement", "source": "overview"}
 MAX_OPERATIONS = 32
 _ID_SAFE = re.compile(r"[^a-z0-9-]+")
 

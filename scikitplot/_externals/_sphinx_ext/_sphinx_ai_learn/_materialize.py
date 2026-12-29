@@ -2193,6 +2193,10 @@ def _render_record(
         lines.append(_toctree(children, maxdepth=2).rstrip())
     else:
         off = {row["id"] for row in (*prompts, *skills) if not row["default_enabled"]}
+        # "Topic" and "Summary" were two parts for one text. Their links lead to the one that is left.
+        if {"topic", "summary"} <= {spec["id"] for spec in specs}:
+            specs = [spec for spec in specs if spec["id"] != "topic"]
+            lines += [f".. _learn-{subject['id']}-topic:", ""]
         for spec in specs:
             lines += _render_part(
                 subject, spec, sources.get(spec["id"]), off=spec["id"] in off

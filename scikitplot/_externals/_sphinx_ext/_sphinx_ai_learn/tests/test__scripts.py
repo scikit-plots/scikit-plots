@@ -43,7 +43,6 @@ MARKS = {
     "data-prompt-toggle": "topic.js",
     "data-skill-toggle": "topic.js",
     "data-enhanced": "topic.js",
-    "data-overview-generation": "overview-generation.js",
     "data-media-generation": "media-generation.js",
     "data-record-generation-form": "record-generation.js",
     "data-generation-context-picker": "generation-context.js",
@@ -127,7 +126,7 @@ def test_a_part_comes_with_the_scripts_that_look_for_it(part):
 def test_the_page_of_a_record_comes_with_the_scripts_that_look_for_it():
     held = "".join((TEMPLATES / name).read_text(encoding="utf-8") for start in OF_A_RECORD for name in with_its_includes(start))
     wanted = {script for mark, script in MARKS.items() if re.search(rf"\s{mark}\b(?!-)", held)}
-    wanted |= {name for name in S.SCRIPTS if "[data-learn-page]" in code_of(name)} - {"overview-generation.js"}
+    wanted |= {name for name in S.SCRIPTS if "[data-learn-page]" in code_of(name)}
     assert {"explore.js", "section-generation.js", "publication-box.js", "lens-selection.js", "rating.js", "answer.js"} <= wanted
     assert wanted <= set(S.scripts_of([S.RECORD]))
 
@@ -150,7 +149,7 @@ def test_a_script_runs_after_those_that_it_reads_at_its_start():
 
 def test_only_what_writes_with_ai_or_shows_the_models_asks_the_proxy():
     asks = {part for part in S.PARTS if S.RUNTIME in S.scripts_of([part])}
-    assert asks == {S.RECORD, S.MODELS, "overview.html", "media-actions.html", "media-generation.html", "record-generation.html"}
+    assert asks == {S.RECORD, S.MODELS, "media-generation.html", "record-generation.html"}
 
 
 def test_an_unknown_part_stops_the_build():

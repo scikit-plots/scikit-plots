@@ -45,9 +45,10 @@ NEXT_QUESTIONS = """Write questions that a reader of this page would ask next.
 # from the repository content tree.
 TOPIC_SECTIONS_BEFORE_PROMPTS = (
     ("topic", "Topic", 2, "overview", "Define the question and its scope."),
+    # The first part of every page is made in one way only: here, with the button of this part.
     (
         "summary",
-        "Summary",
+        "Overview",
         2,
         "text",
         "Bring the main ideas and their evidence together.",
@@ -124,7 +125,7 @@ TOPIC_SECTIONS_AFTER_INTERACTIONS = (
 )
 
 TOPIC_EMPTY_MESSAGES = {
-    "summary": "No one has generated a summary of this topic yet.",
+    "summary": "No one has generated an overview of this topic yet.",
     "video": "No one has generated a video about this topic yet.",
     "audio": "No one has generated an audio explanation for this topic yet.",
     "document": "No one has generated a document about this topic yet.",
@@ -167,7 +168,7 @@ def _generation_policy(
                 "skill-group": (
                     "Skill groups are navigation controls, not generated content."
                 ),
-                "overview": "The topic overview has its own page-level workflow.",
+                "overview": "The text of a topic belongs to its overview.",
             }
             return {
                 "mode": "none",
@@ -475,6 +476,8 @@ def detail_sections(subject):
     return result
 
 
+#: The part of a page that holds the overview of a record: its one place, for each kind.
+SUMMARY_SECTION = {"topic": "summary", "problem": "statement", "source": "overview"}
 #: Sections that show records linked with a topic, and the kind of these records.
 RELATED_KINDS = {
     "video": "video",

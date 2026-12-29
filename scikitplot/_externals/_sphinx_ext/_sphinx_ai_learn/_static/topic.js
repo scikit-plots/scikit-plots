@@ -169,7 +169,7 @@
     }
     migratePreference(marks.name('bookmark',subject.id),prefix+'bookmark');
     migratePreference(marks.name('reading',subject.id),prefix+'reading');
-    const belowRow=control=>below(control.closest('.learn-overview-action-group').lastElementChild);
+    const belowRow=control=>below(control.closest('[data-page-tools]').lastElementChild);
     if(bookmark){
       const say=belowRow(bookmark), saved=()=>marks.read('bookmark',subject.id)==='true';
       const show=()=>{const on=saved();bookmark.setAttribute('aria-pressed',String(on));bookmark.textContent=on?'Bookmarked':'Bookmark';say('');};
