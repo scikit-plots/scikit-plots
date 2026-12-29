@@ -953,24 +953,30 @@ class RetrievalIndex:
             return None
         return self._rows(self._security_filter.expression)
 
-    def _visible_document(self, doc_id: str) -> Any | None:
+    def _visible_document(
+        self,
+        doc_id: str,
+        filter: Any = None,  # noqa: A002
+    ) -> Any | None:
         """Return the first document with this ID in the scope, or ``None``.
 
         Parameters
         ----------
         doc_id : str
             The ``doc_id`` of the document.
+        filter : Filter, mapping or None, optional
+            As for :meth:`search`: AND-ed with the security filter.
 
         Returns
         -------
         CorpusDocument or None
-            ``None`` for an unknown ID and for a document that the security
-            filter does not admit, so a caller cannot tell them apart.
+            ``None`` for an unknown ID and for a document outside the scope,
+            so a caller cannot tell them apart.
         """
-        scope = self._security_filter
+        expression = self._effective_filter(filter)
         for doc in self._documents:
             if getattr(doc, "doc_id", None) == doc_id and (
-                scope is None or scope.expression.matches(doc)
+                expression is None or expression.matches(doc)
             ):
                 return doc
         return None
