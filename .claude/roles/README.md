@@ -120,7 +120,8 @@ It is the order of a pilot on the radio: first the station that is called, then 
 with the first words whether to listen.
 
 - **`To: all chats`:** everybody reads it. Nobody has to answer.
-- **`To: any chat`:** one is enough. The first one that answers takes it, and the others leave it.
+- **`To: any chat`:** one is enough. The first one that answers takes it, and the others leave it. It takes it only
+  if its role may do it ("Who may do what" above), and a check only if it had no part in the change.
 - **Is it not `To:` you**, and to neither of these two? Then tell the maintainer, and do nothing.
 - **An answer turns it around:** what was behind `From:` stands behind `To:`.
 - **Keep the empty line** before the last dashes. Without it GitHub makes a large heading of both names.

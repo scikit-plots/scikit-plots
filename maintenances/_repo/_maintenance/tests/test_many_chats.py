@@ -2387,6 +2387,9 @@ def test_the_rules_show_the_header_that_the_program_writes():
     assert "`---`, `To: <its name>`, `From: <your name>`, an empty line, `---`" in rule
     for place in (text, rule, TEXTS["rules"], (ROOT / ".claude/roles/handover.md").read_text(encoding="ascii")):
         assert "all chats" in place and "any chat" in place
+    for name in ("README.md", "handover.md"):  # else an anchor chat could take a repair, or the maker a check
+        said = re.sub(r"\s+", " ", (ROOT / ".claude/roles" / name).read_text(encoding="ascii")).split("`To: any chat`")[1]
+        assert "role may do" in said[:200] and "a check only" in said[:250] and "had no part in the change" in said[:300], name
     for name in ("handover.md", "status.md", "anchor-chat.md", "pull-request-chat.md", "maintainer.md"):
         assert "`To:`" in (ROOT / ".claude/roles" / name).read_text(encoding="ascii"), name
 
