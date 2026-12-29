@@ -225,6 +225,12 @@
       "file": "tools/maint_tools/night_issue.py",
       "old": "state = {**read_state(\"\"), \"run\": run}",
       "new": "state = {**read_state(body), \"run\": run}"
+    },
+    {
+      "label": "the run that closed an issue counts as no night",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "max(1, before[\"nights\"] + (run != before[\"run\"]))",
+      "new": "before[\"nights\"] + (run != before[\"run\"])"
     }
   ]
 }

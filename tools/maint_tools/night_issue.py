@@ -41,7 +41,10 @@ in it calls nobody.
 A run that is started again counts once. An older run changes nothing after a
 newer one has written into an issue, also into one that it closed. A green run
 without any issue leaves no trace: if two runs overlap and the older one ends
-last and is red, it opens an issue, and the next green night closes it.
+last and is red, it opens an issue, and the next green night closes it. After
+somebody changed the state, the newest run is not known either: an older run that
+is started again can then open, update or close the issue. The next night of the
+schedule puts it right.
 """
 
 from __future__ import annotations
@@ -270,7 +273,8 @@ def plan(issue, told, green, run, today, names):
         "run": run, "since": (before or {}).get("since") or today,
         # A night whose report names nothing knows nothing, so what was known stays known.
         "failed": [fingerprint(name) for name in names[:MOST_NAMED]] or (before or {}).get("failed", []),
-        "nights": 1 if not before else before["nights"] + (run != before["run"]),
+        # At least one: the run that closed an issue left 0 and its own number, and can be started again.
+        "nights": 1 if not before else max(1, before["nights"] + (run != before["run"])),
     }
     if not issue:
         return "open", "the check failed", state, []

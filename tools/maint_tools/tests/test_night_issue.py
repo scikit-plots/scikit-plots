@@ -154,6 +154,17 @@ def test_an_issue_that_is_opened_again_by_hand_counts_from_the_beginning(night):
     assert "has failed once, since 2026-12-29." in github.issues[0]["body"]
 
 
+def test_the_run_that_closed_an_issue_is_started_again_and_is_red(night):
+    github = GitHub()
+    night(github, 1, RED, TWO, today="2026-12-27")
+    night(github, 2, GREEN)
+    github.issues[0]["state"] = "open"
+    night(github, 2, RED, TWO)
+    assert "has failed once, since 2026-12-29." in github.issues[0]["body"]
+    night(github, 3, RED, TWO)
+    assert "has failed 2 times in a row, since 2026-12-29." in github.issues[0]["body"]
+
+
 def test_the_newest_of_all_closed_issues_counts(night):
     github = GitHub()
     for run in (1, 3, 5):
