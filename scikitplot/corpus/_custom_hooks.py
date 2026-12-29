@@ -1842,9 +1842,13 @@ class CustomRetrievalIndex:
     # Property delegation
     # ------------------------------------------------------------------
 
-    def _visible_document(self, doc_id: str) -> Any | None:
+    def _visible_document(
+        self,
+        doc_id: str,
+        filter: Any = None,  # noqa: A002
+    ) -> Any | None:
         """Return the document with this ID in the scope, or ``None``."""
-        return self._inner._visible_document(doc_id)
+        return self._inner._visible_document(doc_id, filter)
 
     @property
     def security_filter(self) -> Any:

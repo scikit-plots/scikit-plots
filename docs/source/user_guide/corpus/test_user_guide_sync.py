@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import itertools
+import re
 import sqlite3
+import textwrap
 from pathlib import Path
 
 import scikitplot.corpus as corpus
@@ -399,3 +402,30 @@ def test_corrective_retrieval_section_holds() -> None:
     assert defaults.rewrite is None
     assert defaults.max_rounds == 2  # noqa: PLR2004
     assert "bench_r5b.py" in section
+
+
+def test_access_policy_section_holds() -> None:
+    """The examples run, and the table gives the numbers of the presets."""
+    text = _text("retrieval_and_similarity.rst")
+    section = text.split(".. _corpus-access-policy:")[1].split("Levenshtein facade")[0]
+    names: dict = {}
+    for part in section.split(".. code-block:: python\n\n")[1:]:
+        block = itertools.takewhile(
+            lambda line: not line or line.startswith("    "), part.split("\n")
+        )
+        exec(textwrap.dedent("\n".join(block)), names)
+        if "same" in names:
+            assert names.pop("same") == names["policy"]
+    assert names["policy"].scope.values == ("red", "blue")
+    for name in ("open", "relaxed", "standard", "strict", "locked"):
+        policy = corpus.access_policy(name)
+        row = section.split(f"* - ``{name}``\n")[1].split("\n\n")[0].split("   * - ")[0]
+        _fields, shown, by_id, limits = re.findall(r"^     - (.*)$", row, re.M)
+        assert by_id == ("yes" if policy.allow_read_by_id else "no")
+        assert (shown == "none") is not policy.allow_text
+        if policy.max_text_chars is not None and policy.allow_text:
+            assert shown == f"{policy.max_text_chars:,} characters"
+        if policy.max_results is None:
+            assert limits == "no limit"
+        else:
+            assert limits == f"{policy.max_results}, {policy.max_query_chars:,}"

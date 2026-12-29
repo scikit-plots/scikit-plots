@@ -227,6 +227,7 @@ from . import _agentic  # noqa: F401
 from . import _routing  # noqa: F401
 from . import _artifact  # noqa: F401
 from . import _filters  # noqa: F401
+from . import _access  # noqa: F401
 from . import _cut  # noqa: F401
 from . import _fusion  # noqa: F401
 from . import _search_cache  # noqa: F401
@@ -250,6 +251,7 @@ from ._agentic import *  # noqa: F403
 from ._routing import *  # noqa: F403
 from ._artifact import *  # noqa: F403
 from ._filters import *  # noqa: F403
+from ._access import *  # noqa: F403
 from ._cut import *  # noqa: F403
 from ._fusion import *  # noqa: F403
 from ._search_cache import *  # noqa: F403
@@ -298,6 +300,7 @@ __all__ += _agentic.__all__
 __all__ += _routing.__all__
 __all__ += _artifact.__all__
 __all__ += _filters.__all__
+__all__ += _access.__all__
 __all__ += _cut.__all__
 __all__ += _fusion.__all__
 __all__ += _search_cache.__all__

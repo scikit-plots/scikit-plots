@@ -2295,6 +2295,10 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "RuntimePolicy",
                     "materialize_plan",
                     "runtime_policy",
+                    # _access: what a client of a served corpus may see
+                    "AccessPolicy",
+                    "AccessPolicyTemplate",
+                    "access_policy",
                     # _policies: every policy of a corpus in one bundle
                     "CorpusPolicyBundle",
                     "corpus_policy_bundle",
