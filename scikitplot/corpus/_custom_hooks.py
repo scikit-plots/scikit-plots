@@ -1842,6 +1842,15 @@ class CustomRetrievalIndex:
     # Property delegation
     # ------------------------------------------------------------------
 
+    def _visible_document(self, doc_id: str) -> Any | None:
+        """Return the document with this ID in the scope, or ``None``."""
+        return self._inner._visible_document(doc_id)
+
+    @property
+    def security_filter(self) -> Any:
+        """The scope every query is restricted to, or ``None`` (read-only)."""
+        return self._inner.security_filter
+
     @property
     def n_documents(self) -> int:
         """Number of indexed documents."""

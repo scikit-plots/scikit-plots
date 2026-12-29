@@ -1,5 +1,13 @@
 # History
 
+## 2026-12-29 - reading by ID on a custom index (PR 1576)
+
+- `CorpusIndexRetriever.get` asks the index for its `security_filter`.
+  `CustomRetrievalIndex` of `scikitplot.corpus` did not name it, so the scope
+  was taken for empty. The repair is in `corpus`: no code here changed.
+- Tests: `test_get_respects_the_indexs_security_filter` runs for both kinds of
+  index. All other evidence keeps its earlier runs.
+
 ## 2026-12-26 - a missing mcp extra says what to install (PR 1500)
 
 - `_server.py` guards the two imports that need the extra: pydantic, and

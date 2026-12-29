@@ -177,7 +177,8 @@ class TestReview:
             CorpusIndexRetriever(None, index, match_mode="keyword").get(inside) is None
         )
 
-    def test_get_respects_the_indexs_security_filter(self):
+    @pytest.mark.parametrize("kind", ["RetrievalIndex", "CustomRetrievalIndex"])
+    def test_get_respects_the_indexs_security_filter(self, kind):
         docs = [
             corpus.CorpusDocument.create(
                 input_path=f"{lang}.md",
@@ -187,8 +188,8 @@ class TestReview:
             )
             for lang in ("en", "de")
         ]
-        secured = corpus.RetrievalIndex(
-            KEYWORD,
+        secured = getattr(corpus, kind)(
+            config=KEYWORD,
             security_filter=corpus.SecurityFilter(
                 corpus.filter_from_dict(EN), label="en-only"
             ),

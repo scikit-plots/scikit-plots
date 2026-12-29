@@ -6,6 +6,7 @@
   "logging"
  ],
  "test_paths": [
+  "tests/test__adapters.py",
   "tests/test__filter_search.py",
   "tests/test__retrievers_scope.py"
  ],
@@ -57,6 +58,48 @@
    "file": "_similarity/_similarity.py",
    "old": "        if self._security_filter is None:\n            return None\n        return self._rows(self._security_filter.expression)\n",
    "new": "        if self._security_filter is None:\n            return frozenset()\n        return self._rows(self._security_filter.expression)\n"
+  },
+  {
+   "label": "one document: a hidden one is given",
+   "file": "_similarity/_similarity.py",
+   "old": "                scope is None or scope.expression.matches(doc)\n",
+   "new": "                True\n"
+  },
+  {
+   "label": "one document: none without a security filter",
+   "file": "_similarity/_similarity.py",
+   "old": "                scope is None or scope.expression.matches(doc)\n",
+   "new": "                scope is not None and scope.expression.matches(doc)\n"
+  },
+  {
+   "label": "one document: the ID does not count",
+   "file": "_similarity/_similarity.py",
+   "old": "if getattr(doc, \"doc_id\", None) == doc_id and (\n",
+   "new": "if (\n"
+  },
+  {
+   "label": "one document: the search ends at the first hidden one",
+   "file": "_similarity/_similarity.py",
+   "old": "                return doc\n        return None\n\n    def search(",
+   "new": "                return doc\n            if getattr(doc, \"doc_id\", None) == doc_id:\n                return None\n        return None\n\n    def search("
+  },
+  {
+   "label": "server: the rows are read past the filter",
+   "file": "_adapters.py",
+   "old": "        doc = self.index._visible_document(doc_id)\n",
+   "new": "        doc = next(\n            (d for d in self.index._documents if d.doc_id == doc_id), None\n        )\n"
+  },
+  {
+   "label": "custom index: the rows are read past the filter",
+   "file": "_custom_hooks.py",
+   "old": "        return self._inner._visible_document(doc_id)\n",
+   "new": "        return next(\n            (d for d in self._inner._documents if d.doc_id == doc_id), None\n        )\n"
+  },
+  {
+   "label": "custom index: the scope is not named",
+   "file": "_custom_hooks.py",
+   "old": "        return self._inner.security_filter\n",
+   "new": "        return None\n"
   }
  ]
 }
