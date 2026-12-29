@@ -189,7 +189,10 @@ class AccessPolicy:
         The ways in which a client may search: ``"strict"``, ``"keyword"``,
         ``"semantic"``, ``"hybrid"``. ``None`` allows all. ``"strict"`` finds
         parts of words, so with it a client can guess a hidden text letter by
-        letter.
+        letter. A ``custom_scorer_fn`` of a
+        :class:`~scikitplot.corpus.CustomRetrievalIndex` decides alone what
+        fits, whatever stands here. It must not find parts of words either if
+        a text is secret.
     max_results : int or None, optional
         The largest number of results of one search. A larger wish gets this
         number.
@@ -484,7 +487,8 @@ class AccessPolicy:
 
     def allows_match_mode(self, mode: str) -> bool:
         """Whether a client may search with this match mode."""
-        return self.allow_match_modes is None or mode in self.allow_match_modes
+        # A client may send anything, also what has no hash: compare one by one.
+        return self.allow_match_modes is None or mode in tuple(self.allow_match_modes)
 
     def _offered_match_modes(self) -> list[str]:
         """Return the match modes that a client is offered."""

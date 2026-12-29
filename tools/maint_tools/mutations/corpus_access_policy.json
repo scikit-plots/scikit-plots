@@ -495,6 +495,12 @@
    "file": "_access.py",
    "old": "(\"values\", *_NAME_SETS) else text",
    "new": "(\"values\", *_FIELD_SETS) else text"
+  },
+  {
+   "label": "modes: one without a hash stops the server",
+   "file": "_access.py",
+   "old": "mode in tuple(self.allow_match_modes)",
+   "new": "mode in self.allow_match_modes"
   }
  ]
 }

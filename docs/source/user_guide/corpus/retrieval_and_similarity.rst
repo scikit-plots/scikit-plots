@@ -258,7 +258,10 @@ because a list in it is empty, does not count.
 parts of words: with it a client could guess a hidden text letter by letter.
 Whole words can still be guessed in every preset, because a search tells whether
 a document has a word. So do not serve a document whose words are secret, not
-even with ``locked``. ``allow_match_modes`` changes the list.
+even with ``locked``. ``allow_match_modes`` changes the list. A
+``custom_scorer_fn`` of a :class:`CustomRetrievalIndex` decides alone what fits,
+so the list does not reach it. If a text is secret, your scorer must not find
+parts of words either.
 
 Change any single value, in Python or in a configuration file:
 

@@ -296,7 +296,10 @@ def test_the_match_modes_of_a_policy():
     # Without a wish the client gets the mode that the tool names as default.
     assert len(server.handle_search("uantu")["content"]) == 3
     assert server.handle_search("quantum", match_mode="hybrid")["isError"] is True
-    assert server.handle_search("quantum", match_mode="other")["isError"] is True
+    for wrong in ("other", "STRICT", ["strict"], {"mode": "strict"}, 5):
+        refused = server.handle_search("quantum", match_mode=wrong)
+        assert refused["isError"] is True
+        assert "Use one of: strict, keyword." in refused["content"][0]["text"]
 
 
 @pytest.mark.parametrize(

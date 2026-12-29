@@ -1653,6 +1653,9 @@ class CustomRetrievalIndex:
 
         The callable must return a list of
         :class:`~scikitplot.corpus._similarity.RetrievalHit` instances.
+        The ``allow_match_modes`` of an :class:`~scikitplot.corpus.AccessPolicy`
+        do not reach it: if a client may not see the text, the callable must
+        not find parts of words.
 
     Raises
     ------
