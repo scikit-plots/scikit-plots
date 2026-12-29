@@ -31,8 +31,8 @@
     {
       "label": "fetched counts nothing",
       "file": "tools/maint_tools/docs_stack_ui.py",
-      "old": "found = sum(text in url for url in self.asked)",
-      "new": "found = int(number)"
+      "old": "found = [url for url in self.asked if text in url]",
+      "new": "found = []"
     },
     {
       "label": "a full browser refuses every entry",
@@ -57,6 +57,42 @@
       "file": "tools/maint_tools/docs_stack_ui.py",
       "old": "        tab = self.context.new_page()\n",
       "new": "        tab = self.page\n"
+    },
+    {
+      "label": "fetched: what a player asks for counts too",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "        if self._asked_by_the_site(request):\n            self.asked",
+      "new": "        if True:\n            self.asked"
+    },
+    {
+      "label": "fetched: a player that loads again does not count",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "            if request.is_navigation_request():\n                frame = frame.parent_frame\n            while",
+      "new": "            while"
+    },
+    {
+      "label": "fetched: an empty frame belongs to nobody",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "            while frame and not frame.url.startswith(\"http\"):",
+      "new": "            while frame and False:"
+    },
+    {
+      "label": "fetched: a request without a frame does not count",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "one\n            return True\n        return frame is None",
+      "new": "one\n            return False\n        return frame is None"
+    },
+    {
+      "label": "fetched: a host that begins alike is the site",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "\"\", frame.url) == self.host",
+      "new": "\"\", frame.url).startswith(self.host)"
+    },
+    {
+      "label": "fetched: the failure does not name the addresses",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "not {number}{named}",
+      "new": "not {number}"
     }
   ]
 }
