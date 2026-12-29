@@ -1,0 +1,4 @@
+# test_univariate_auc_trial.py makes tables; the package itself is a stand-in there
+numpy>=2.0.0
+pandas>=2.2.2
+scipy>=1.13.0
