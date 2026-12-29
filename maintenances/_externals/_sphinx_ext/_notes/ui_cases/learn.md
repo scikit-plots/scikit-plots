@@ -182,7 +182,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 A wish can hold something private, and it went to the public pull request service without a word.
 
 1. Open the page *a topic*
-2. Press `[data-section=summary] [data-generate]`
+2. Press `[data-section=summary] [data-options]`
 3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
 4. → `[data-section=summary] [data-publication-box]` is not visible
 5. Press `[data-section=summary] [data-section-ai-run]`
@@ -203,7 +203,7 @@ A wish can hold something private, and it went to the public pull request servic
 20. Press `[data-section=summary] [data-edit]`
 21. Type into `[data-section=summary] [data-ai-edit] [name=instructions]`: `For a child`
 22. Press `[data-section=summary] [data-ai-edit] [type=submit]`
-23. Press `[data-section=summary] [data-generate]`
+23. Press `[data-section=summary] [data-options]`
 24. → `[data-section=summary] [data-publication-instruction]` says `For a child`
 25. → `[data-section=summary] [data-publication-instruction-edited]` is visible
 26. → `[data-section=summary] [data-publication-recipe]` does not say `edited by you`
@@ -229,25 +229,6 @@ A wish can hold something private, and it went to the public pull request servic
 13. → `[data-publication-instruction-late]` is visible
 14. Press `[data-publication-instruction] input`
 15. → `[data-record-result-preview]` says `my sister`
-
-</details>
-
-<details><summary><code>learn.what-becomes-public-of-an-overview</code> (normal) The same box for an overview, with a name for the author</summary>
-
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
-
-1. Open the page *a topic*
-2. Press `[data-overview-generate]`
-3. Type into `[data-overview-instructions]`: `For my sister Ada`
-4. Press `[data-overview-run]`
-5. → `[data-overview-status]` says `AI overview ready`
-6. → `[data-overview] [data-publication-recipe]` says `Bayesian Regression`
-7. Type into `[data-overview] [data-publication-credit]`: `Bo`
-8. Press `[data-overview] [data-publication-instruction] input`
-9. Press `[data-overview-publish]`
-10. → `[data-overview-publication-status]` says `Publication queued`
-11. → what went to the publication service contains `"display_name":"Bo"`
-12. → what went to the publication service contains `For my sister Ada`
 
 </details>
 
@@ -513,20 +494,20 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *a topic*
-2. → `:nth-match(article h2, 1)` says `Topic`
-3. → `:nth-match(article h2, 2)` says `Summary`
-4. → `:nth-match(article h2, 3)` says `What is Bayesian regression?`
-5. → `:nth-match(article h2, 7)` says `Practical considerations`
-6. → `:nth-match(article h2, 8)` says `Whiteboard`
-7. → `:nth-match(article h2, 9)` says `Topic to Video (Beta)`
-8. → `:nth-match(article h2, 10)` says `Audio Explanation`
-9. → `:nth-match(article h2, 11)` says `Document`
-10. → `:nth-match(article h2, 12)` says `Topic Prompts`
-11. → `:nth-match(article h2, 13)` says `Skills`
-12. → `:nth-match(article h2, 14)` says `Open Problems`
-13. → `:nth-match(article h2, 15)` says `Continue Learning`
-14. → `:nth-match(article h2, 16)` says `Tweets`
-15. → `:nth-match(article h2, 17)` says `HackerNews`
+2. → `:nth-match(article h2, 1)` says `Overview`
+3. → `:nth-match(article h2, 2)` says `What is Bayesian regression?`
+4. → `:nth-match(article h2, 6)` says `Practical considerations`
+5. → `:nth-match(article h2, 7)` says `Media`
+6. → `:nth-match(article h2, 8)` says `Topic Prompts`
+7. → `:nth-match(article h2, 9)` says `Skills`
+8. → `:nth-match(article h2, 10)` says `Open Problems`
+9. → `:nth-match(article h2, 11)` says `Continue Learning`
+10. → `:nth-match(article h2, 12)` says `Tweets`
+11. → `:nth-match(article h2, 13)` says `HackerNews`
+12. → `:nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 1)` says `Whiteboard`
+13. → `:nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 2)` says `Topic to Video (Beta)`
+14. → `:nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 3)` says `Topic to Audio (Beta)`
+15. → `:nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 4)` says `Topic to Document (Beta)`
 16. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 1)` says `Explain it Like I'm 14`
 17. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 2)` says `Knowledge Gaps`
 18. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 3)` says `Practical Applications`
@@ -543,7 +524,7 @@ A wish can hold something private, and it went to the public pull request servic
 2. → `.learn-contents > summary` says `Content`
 3. → `.learn-contents [data-toc-section=glossary]` is not visible
 4. Press `.learn-contents > summary`
-5. → `.learn-contents li:nth-child(3)` says `What is Bayesian regression?`
+5. → `.learn-contents li:nth-child(2)` says `What is Bayesian regression?`
 6. → `.learn-contents [data-toc-section=feynman-explanation]` is not visible
 7. Press `.learn-contents [data-toc-section=glossary]`
 8. → the address contains `glossary`
@@ -566,10 +547,11 @@ A wish can hold something private, and it went to the public pull request servic
 7. → `[data-section=summary] .learn-sources` says `1.1.10. Bayesian Regression`
 8. → `[data-section=what-is-bayesian-regression] [data-review]` says `check this text before you rely on it`
 9. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft not generated`
-10. → `[data-section=whiteboard] [data-state-label]` says `Not available`
-11. → `[data-section=summary] [data-generate]` is inside the window and nothing covers it
-12. → `[data-section=summary] [data-verify]` is inside the window and nothing covers it
-13. → `[data-section=whiteboard] .learn-primary` is visible
+10. → `[data-section=whiteboard] [data-state-label]` says `None yet`
+11. Turn the wheel over `[data-section=summary] .learn-byline` by 400 px (less than 0: up)
+12. → `[data-section=summary] [data-generate]` is inside the window and nothing covers it
+13. → `[data-section=summary] [data-verify]` is inside the window and nothing covers it
+14. → `[data-section=whiteboard] .learn-primary` is visible
 
 </details>
 
@@ -637,7 +619,7 @@ A text can be made again as often as somebody wants.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-section=conceptual-simplification] [data-generate]`
+2. Press `[data-section=conceptual-simplification] [data-options]`
 3. Press `[data-section=conceptual-simplification] [data-section-ai-run]`
 4. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
 5. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft`
@@ -723,7 +705,7 @@ YouTube keeps the videos; the catalog holds their numbers.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
+2. Press `[data-options]`
 3. Press `[data-section-ai-run]`
 4. → `[data-section-ai-status]` says `AI draft ready`
 5. → 1 request(s) went to the chat service since the page was opened
@@ -735,7 +717,7 @@ YouTube keeps the videos; the catalog holds their numbers.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
+2. Press `[data-options]`
 3. Type into `[data-section-ai-instructions]`: `sample:table`
 4. Press `[data-section-ai-run]`
 5. → `[data-section-ai-status]` says `AI draft ready`
@@ -754,9 +736,9 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. → there are 0 of `[data-section-ai-panel]`
-3. Press `[data-section=summary] [data-generate]`
-4. → `[data-section=summary] h4` says `Generate Summary`
-5. Press `[data-section=glossary] [data-generate]`
+3. Press `[data-section=summary] [data-options]`
+4. → `[data-section=summary] h4` says `Generate Overview`
+5. Press `[data-section=glossary] [data-options]`
 6. → there are 2 of `[data-section-ai-panel]`
 7. Press `[data-section=summary] [data-section-ai-run]`
 8. Press `[data-section=glossary] [data-section-ai-run]`
@@ -776,7 +758,7 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. → there are 5 of `[data-section=continue-learning] .learn-prose li`
-3. Press `[data-section=continue-learning] [data-generate]`
+3. Press `[data-section=continue-learning] [data-options]`
 4. Press `[data-section=continue-learning] [data-section-ai-run]`
 5. → `[data-section=continue-learning] [data-section-ai-status]` says `AI draft ready`
 6. Press `[data-section=continue-learning] [data-edit]`
@@ -791,15 +773,96 @@ End`
 
 </details>
 
-<details><summary><code>learn.overview-draft</code> (normal) Write an overview of the whole topic</summary>
+<details><summary><code>learn.one-press-one-section</code> (normal) Generate Now makes this section and nothing else, and says before what the AI gets</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+Two buttons wrote the same overview from different requests, and one of them read the whole page.
+
+1. Open the page *a topic*
+2. → `[data-section=summary] [data-section-gets]` says `only this section`
+3. Press `[data-section=summary] [data-generate]`
+4. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+5. → 1 request(s) went to the chat service since the page was opened
+6. → what went to the chat service contains `Target section: Overview`
+7. → what went to the chat service does not contain `Practical considerations`
+8. → `[data-section=summary] [data-section-ai-settings]` is not visible
+9. → `[data-section=glossary] [data-section-ai-panel]` is not visible
+
+</details>
+
+<details><summary><code>learn.all-sections-on-request</code> (normal) The other sections of a page are read only when the reader ticks them</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-overview-generate]`
-3. Press `[data-overview-run]`
-4. → `[data-overview-status]` says `AI overview ready`
-5. → 1 request(s) went to the chat service since the page was opened
+2. Press `[data-section=summary] [data-options]`
+3. Press `[data-section=summary] [data-section-ai-parts]`
+4. → `[data-section=summary] [data-section-gets]` says `all sections of this page`
+5. Press `[data-section=summary] [data-section-ai-run]`
+6. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+7. → what went to the chat service contains `Practical considerations`
+
+</details>
+
+<details><summary><code>learn.every-page-has-the-marks</code> (normal) A source and an open problem have the reading mark and the bookmark of a topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a source*
+2. Choose `Completed` in `[data-reading]`
+3. Press the button **Bookmark**
+4. Reload the page
+5. → `[data-reading]` holds `Completed`
+6. → the button **Bookmarked** is visible
+7. Open the page *an open problem*
+8. → `[data-reading]` holds `Unread`
+9. Press the button **Bookmark**
+10. Open the page *bookmarks*
+11. → the link **scikit-learn: Gaussian Processes** is visible
+12. → the link **Which regression uncertainty model matches the decision problem?** is visible
+
+</details>
+
+<details><summary><code>learn.media-switches</code> (normal) The media have one menu, and a switch holds for all pages</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. → `[data-section=video]` is visible
+3. Press `.learn-switch:has([data-media-toggle=video])`
+4. → `[data-section=video]` is not visible
+5. → `[data-section=whiteboard]` is visible
+6. Open the page *a source*
+7. → `[data-section=video]` is not visible
+8. → `[data-section=audio]` is visible
+9. Open the page *media*
+10. Press `.learn-switch:has([data-media-toggle=video])`
+11. Open the page *a topic*
+12. → `[data-section=video]` is visible
+
+</details>
+
+<details><summary><code>learn.media-from-a-source</code> (normal) A medium is made from a source, which is chosen in the studio already</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a source*
+2. Press `[data-section=document] a.learn-primary`
+3. → `[data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)` is visible
+
+</details>
+
+<details><summary><code>learn.media-page</code> (normal) One page has all media: what there is, how to make one, and the four lists</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press the link **View All Media**
+3. → `article h1` says `Media`
+4. → `article` says `None yet`
+5. Press the link **Create Audio**
+6. → `article h1` says `Create an Audio`
 
 </details>
 
@@ -1229,7 +1292,7 @@ The public template has no AI service.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
+2. Press `[data-options]`
 3. Press `[data-section-ai-run]`
 4. → `[data-section-ai-status]` says `AI draft ready`
 5. Press `[data-section-ai-run]`
@@ -1251,12 +1314,12 @@ The public template has no AI service.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
+2. Press `[data-options]`
 3. Press `[data-section-ai-run]`
 4. → `[data-section-ai-status]` says `AI draft ready`
 5. Press the button **Edit section**
 6. Type into `.learn-section[data-state=ai-draft] [name=body]`: `My own words`
-7. Press `[data-generate]`
+7. Press `[data-options]`
 8. → `.learn-message` says `Save or cancel your edit first`
 9. Press the button **Save changes**
 10. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
@@ -1268,23 +1331,23 @@ The public template has no AI service.
 
 </details>
 
-<details><summary><code>learn.overview-again</code> (edge) The same overview again: the reader is asked, and both drafts stay</summary>
+<details><summary><code>learn.overview-again</code> (edge) The overview again with the same press: the reader is asked, both drafts stay, and one press leads to the way out</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-overview-generate]`
-3. Press `[data-overview-run]`
-4. → `[data-overview-status]` says `AI overview ready`
-5. Press `[data-overview-run]`
-6. → “You already made this” is visible
-7. → 1 request(s) went to the chat service since the page was opened
-8. Press the button **Make another version**
-9. → `[data-overview] .learn-drafts-shown` says `Draft 2`
-10. Reload the page
-11. Press `[data-overview-generate]`
-12. → `[data-overview] .learn-drafts-shown` says `Draft 1`
-13. → `[data-overview-result]` is visible
+2. Press `[data-section=summary] [data-generate]`
+3. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+4. Press `[data-section=summary] [data-generate]`
+5. → “You already made this” is visible
+6. → 1 request(s) went to the chat service since the page was opened
+7. Press the button **Make another version**
+8. → `[data-section=summary] .learn-drafts-shown` says `Draft 2`
+9. Reload the page
+10. → `[data-section=summary] .learn-drafts-shown` says `Draft 1`
+11. Press `[data-section=summary] [data-publish-draft]`
+12. → `[data-section=summary] [data-publication-box]` is visible
+13. → `[data-section=summary] [data-section-ai-settings]` is not visible
 
 </details>
 
@@ -1421,7 +1484,7 @@ The public template has no AI service.
 Copy page, and a question about the page, took the private wish along.
 
 1. Open the page *a topic*
-2. Press `[data-section=summary] [data-generate]`
+2. Press `[data-section=summary] [data-options]`
 3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
 4. Press `[data-section=summary] [data-section-ai-run]`
 5. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
@@ -1440,7 +1503,7 @@ Copy page, and a question about the page, took the private wish along.
 A person on a laptop and a team on an intranet had no way from a draft into their site.
 
 1. Open the page *a topic*
-2. Press `[data-section=summary] [data-generate]`
+2. Press `[data-section=summary] [data-options]`
 3. Press `[data-section=summary] [data-section-ai-run]`
 4. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
 5. → `[data-section=summary] [data-publication-target]` says `opens a`
@@ -1724,7 +1787,7 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
+2. Press `[data-options]`
 3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
 4. Press the menuitem **demo/short…**
 5. Press `[data-section-ai-run]`
@@ -1853,7 +1916,7 @@ Drafts become pull requests in a public repository.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-section=continue-learning] [data-generate]`
+2. Press `[data-section=continue-learning] [data-options]`
 3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
 4. Press the menuitem **demo/hostile…**
 5. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`

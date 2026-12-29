@@ -257,7 +257,7 @@ Only on this computer: `many`, the template with forty-two topics and without an
 | hostile | local build only |  | local build only |
 | learn home |  | [learn-ai/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/index.html) | [learn-ai/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/index.html) |
 | long gallery | local build only |  |  |
-| media | local build only |  |  |
+| media | local build only | local build only | local build only |
 | new audio |  | [learn-ai/audios/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/new.html) | [learn-ai/audios/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/new.html) |
 | new document |  | [learn-ai/documents/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/documents/new.html) | [learn-ai/documents/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/documents/new.html) |
 | new open problem |  | [learn-ai/open-problems/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/open-problems/new.html) | [learn-ai/open-problems/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/open-problems/new.html) |

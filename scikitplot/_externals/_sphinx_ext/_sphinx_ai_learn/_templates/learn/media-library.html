@@ -1,0 +1,17 @@
+{# The page of all media. The four lists keep their pages; a card leads to one of them, and to its studio. #}
+<div class="learn-prompt-library" data-media-controls data-site="{{ site_id|e }}">
+<p class="learn-prompt-intro">A switch shows or hides the matching section on the pages of topics and sources, in this browser.</p>
+<div class="learn-prompt-grid">
+{% for row in media if row.count or row.href != '#' or row.make != '#' %}
+<article class="learn-prompt-card">
+<div class="learn-prompt-card-heading"><div><h2>{% if row.href != '#' %}<a class="learn-prompt-link" href="{{ row.href|e }}">{{ row.title|e }}</a>{% else %}{{ row.title|e }}{% endif %}</h2><p class="learn-meta">{{ '{:,}'.format(row.count) ~ ' on this site' if row.count else 'None yet' }}</p></div>
+<label class="learn-switch" title="Show on the pages">
+<input type="checkbox" data-media-toggle="{{ row.id|e }}" data-title="{{ row.title|e }}" data-default="true" checked aria-label="Show {{ row.title|e }} on the pages">
+<span aria-hidden="true"><span>off</span><span>on</span></span>
+</label></div>
+<p>{{ row.description|e }}</p>
+<div class="learn-actions">{% if row.make != '#' %}<a class="learn-button learn-primary" href="{{ row.make|e }}">Create {{ row.id|capitalize }}</a>{% endif %}{% if row.href != '#' %}<a class="learn-button" href="{{ row.href|e }}">{{ row.all|e }}</a>{% endif %}</div>
+</article>
+{% endfor %}
+</div>
+</div>

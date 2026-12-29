@@ -93,6 +93,19 @@ def test_a_part_of_a_topic_that_cannot_stay_switched_off_stays(storage):
     assert tell(story, page + switches("prompt", "topic"), storage=storage) == [[False, False], [False, False]]
 
 
+def test_a_medium_is_switched_on_all_pages_at_once():
+    """One choice for a kind of medium, on topics, on sources and on the page of all media."""
+    rows = [{"id": "video", "title": "Topic to Video (Beta)", "count": 0, "href": "v.html", "make": "n.html", "all": "All videos", "description": "To watch."}]
+    page = '<div data-learn-page data-site="s"><section id="part"><div class="learn-section" data-section="video"></div></section></div>'
+    for menu in (render("media-group", made_from="topic", media=rows, media_href="m.html"), render("media-library", media=rows)):
+        out = tell("""
+          const input = document.querySelector('[data-media-toggle]'), part = document.getElementById('part'), out = [[input.checked, part.hidden]];
+          input.click(); await wait(); out.push([input.checked, part.hidden, page.words('.learn-said')]); return out;
+        """, page + menu)
+        assert out == [[True, False], [False, True, "\u201cTopic to Video (Beta)\u201d is hidden on the pages of this site."]]
+        assert tell("return [document.querySelector('[data-media-toggle]').checked, document.getElementById('part').hidden];", page + menu, {"learn-media:v1:s": '{"video":false}'}) == [False, True]
+
+
 def record():
     """The marks of a reader on the page of a record."""
     actions = render("page-tools")

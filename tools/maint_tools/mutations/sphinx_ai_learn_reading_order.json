@@ -51,14 +51,14 @@
     {
       "label": "the author cannot leave a part out",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "if spec[\"id\"] not in empty and (spec[\"id\"] in listed or spec[\"id\"] in brought)",
+      "old": "if spec[\"id\"] not in empty\n        and (spec[\"id\"] in listed or spec[\"id\"] in brought or spec[\"id\"] in media)",
       "new": "if spec[\"id\"] not in empty"
     },
     {
       "label": "a new prompt is not on the page of an old topic",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "(spec[\"id\"] in listed or spec[\"id\"] in brought)",
-      "new": "(spec[\"id\"] in listed)"
+      "old": "(spec[\"id\"] in listed or spec[\"id\"] in brought or spec[\"id\"] in media)",
+      "new": "(spec[\"id\"] in listed or spec[\"id\"] in media)"
     },
     {
       "label": "the texts of the prompts come without their switches",
@@ -69,7 +69,7 @@
     {
       "label": "a list without a switch is shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "spec[\"id\"] not in empty and (",
+      "old": "spec[\"id\"] not in empty\n        and (",
       "new": "("
     },
     {
@@ -87,8 +87,8 @@
     {
       "label": "every text of a prompt starts hidden",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "if not row[\"default_enabled\"]}\n        for spec",
-      "new": "}\n        for spec"
+      "old": "if not row[\"default_enabled\"]}\n        # \"Topic\"",
+      "new": "}\n        # \"Topic\""
     },
     {
       "label": "the script of a page knows another order",
@@ -129,8 +129,8 @@
     {
       "label": "a medium has no way to its studio",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "                    \"make\": _generation_href(\n                        app, docname, spec[\"id\"], mode=\"topic\", id=record\n                    ),\n",
-      "new": "                    \"make\": \"#\",\n"
+      "old": "        \"make\": _generation_href(app, docname, kind, **params),\n",
+      "new": "        \"make\": \"#\",\n"
     },
     {
       "label": "paper says what nobody has written",
@@ -147,7 +147,7 @@
     {
       "label": "the switches stay on paper",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "if empty or node.get(\"prompt_group\") or node.get(\"skill_group\"):",
+      "old": "if empty or any(node.get(menu) for menu in menus):",
       "new": "if empty:"
     }
   ]

@@ -237,8 +237,8 @@
     {
       "label": "a topic does not say how it was made",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "                \"recipe\": shown_recipe(subject.get(\"recipe\"), catalog),\n",
-      "new": ""
+      "old": "        \"recipe\": shown_recipe(subject.get(\"recipe\"), catalog),\n        \"sources\"",
+      "new": "        \"sources\""
     },
     {
       "label": "a prompt does not say how it was made",

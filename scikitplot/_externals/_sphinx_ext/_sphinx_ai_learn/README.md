@@ -311,8 +311,8 @@ Every part of a record has a heading and a card, also a part that nobody has wri
 topics, open problems, sources and media (`section-start.html`, `section-end.html`):
 
 1. **Its state** ("Published", "AI draft not generated", "Not available") and *Hide content*. While a draft
-   of the reader stands in the place of the text, the state says so, and *Edit section* and *Delete AI draft…*
-   stand beside it.
+   of the reader stands in the place of the text, the state says so, and *Edit section*, *Publish draft…* and
+   *Delete AI draft…* stand beside it.
 2. **The text**, or one sentence that says what is missing. A sentence never asks for something that a reader
    cannot give, such as related topics.
 3. **Evidence**, closed: the sources, numbered, each with the place in it (`add_sources()`). They are in the
@@ -323,14 +323,22 @@ topics, open problems, sources and media (`section-start.html`, `section-end.htm
 5. **Was This Helpful?** and, when there was another text before, *Versions*: the published one and the newest
    others to read, five in all (`_versions.py`). *All … versions* leads to pages of their own, fifty on each. They
    are no documents, so an old text is in no search, and a page is as long with a thousand versions as with six.
-6. **What can be done**, in sight: *Generate Now*, *Review sources* or *Add evidence*, and for a medium its
-   studio and the list of all media of its kind.
+6. **What can be done**, in sight: *Generate Now*, *Options*, *Review sources* or *Add evidence*, and for a medium
+   its studio and the list of all media of its kind. *Generate Now* makes this part with one press and nothing else;
+   the line below it says what the AI gets. *Options* opens the settings, where the reader can let the AI read the
+   other sections as well. Without a service they open by themselves, because the request can be copied there.
+
+**The first part carries what belongs to the whole page** (`_head()` and `_page_facts()` in `_pages.py`): the reading
+mark and the bookmark beside its buttons, and below them the contents, the authors, the references and the search for
+citations. It is so for every kind of record, whatever an author left out. The first part of a topic is its
+*Overview*: its id in the JSON stays `summary`, and the links to the former parts *Topic* and *Summary* lead to it.
+A draft that the former page overview left in a browser is moved into the first part, once.
 
 A source page also has a link to its source below the title.
 
 **One order for all topics**, whatever the order in their `index.json` (`page_order()` in `_registry.py`):
-topic, summary, the texts written for this topic, whiteboard, video, audio, document, topic prompts with
-their texts, skills with theirs, open problems, questions to go on with, posts. The texts of prompts and
+overview, the texts written for this topic, the media with their menu, topic prompts with their texts,
+ skills with theirs, open problems, questions to go on with, posts. The texts of prompts and
 skills have the order of the prompts and skills, so the switches and the texts below them agree. A new prompt
 or skill is on every topic page at once: a record does not have to list it. Other records keep the order of
 their kind, with their own texts at the end.
@@ -398,6 +406,29 @@ With `"add_toctree": true`, the record `index.rst` emits `.. toctree::`
 instead of includes. Children are normal navigable documents, omit `:orphan:`,
 and own their headings/labels. Include and toctree modes use the same JSON and
 renderer; this is only a composition/navigation policy.
+
+## Media
+
+A page of a topic or a source has one menu for its media (`media-group.html`): Whiteboard, Video, Audio, Document,
+always in this order (`MEDIA` in `_registry.py`). Each row says how many there are and has a switch. What is on has a
+section of its own below the menu. The choice stays in the browser (`learn-media:v1:<site>`) and holds for all pages.
+No JSON lists the menu, and none lists the media of a source: they are on every page at once. A medium that a site can
+neither make nor show has no row and no section.
+
+`media/index.json` with `"view": "media-library"` is the page of all media: what there is of each, its studio, its
+list, and the same switches. The four lists keep their addresses. They stand below this page in the menu at the side
+unless the first page (`index.json`) lists them itself, so a site can add the page and change its menu later:
+
+```json
+{
+  "contract": "learn.page.v1",
+  "view": "media-library",
+  "title": "Media",
+  "description": "Everything that was made from the topics and sources of this site."
+}
+```
+
+An open problem has no media yet: the studios take a topic or a source as their beginning.
 
 ## Topic Prompts and Skills
 

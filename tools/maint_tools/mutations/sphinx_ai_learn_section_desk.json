@@ -118,8 +118,8 @@
     {
       "label": "a published text can be edited",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "      editButton.hidden = discardButton.hidden = !draft;\n",
-      "new": "      editButton.hidden = discardButton.hidden = false;\n"
+      "old": "editButton.hidden = discardButton.hidden = publishButton.hidden = !draft;",
+      "new": "editButton.hidden = discardButton.hidden = publishButton.hidden = false;"
     },
     {
       "label": "the line about the published text stands below a draft",

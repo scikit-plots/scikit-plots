@@ -102,13 +102,17 @@ The browser says whether it copied, and the panel says the same. **The words wer
 
 ### The page of a record in AI Learn
 
-**Chosen by the maintainer on 2026-12-24.** Three pull requests had made an article of it, with a menu below each text and one
+**Chosen by the maintainer on 2026-12-24, and the first card and the media on 2026-12-30.** Three pull requests had made an article of it, with a menu below each text and one
 list of what was missing; the maintainer took that back. Repair what it does and says, and keep how it looks, unless the maintainer
 asks for something else.
 
 - Every part has a heading and a card, also one that nobody has written. All actions are in sight, none in a menu.
 - All topics have one order; it is in the README of the extension, "The page of a record".
-- The lists of prompts and skills are open. What belongs to one press is below it.
+- The lists of prompts, skills and media are open. What belongs to one press is below it.
+- One thing is made in one place. *Generate Now* makes the part in whose card it stands. The top of the page had a second
+  button for the same text until 2026-12-30: it read the whole page, and its drafts stood in a list of their own.
+- A press that sends says before what the AI gets. The settings are one press away, and never in the way.
+- The reading mark, the bookmark and the facts about a record stand in the first card of every kind of record.
 - A change is compared with the page as it was, side by side, on a desktop and on a phone.
 
 ### A video
@@ -144,7 +148,7 @@ asks for something else.
 
 ### Before a draft is sent
 
-- One box for a text, an overview and a new record stands below the draft: *What is published with this text*, the
+- One box for a text and a new record stands below the draft: *What is published with this text*, the
   name, the two ways out. It shows the same facts in the same words as the page will. Without a draft there is no box.
 - The two ways out hold the same: **Open pull request**, and **Save as file** for a site without a service, on an intranet
   or offline. The box names the place where this site publishes, and never says "public" of a place that it does not know.

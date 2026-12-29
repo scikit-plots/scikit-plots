@@ -251,19 +251,20 @@ def test_everything_that_can_be_done_with_a_part_is_in_sight():
     nothing = {"mode": "none", "reason": "It comes from the medium."}
     review = "No references attached · evidence review not applicable."
     html, lines = below_a_text(source_creation_href="../new.html")
-    assert lines == [review, "Generate Now", "Options", "Add evidence"]
+    assert lines == [review, "Generate Now", "Options", "Add evidence", "The AI gets: only this section"]
     assert "<details" not in html
     # A reader can always ask for another text, also below a published one.
     assert below_a_text(source_creation_href="../new.html", filled=False)[1] == lines
-    assert below_a_text(citations=[{}], source_creation_href="../new.html")[1][-3:] == ["Generate Now", "Options", "Review sources"]
+    assert below_a_text(citations=[{}], source_creation_href="../new.html")[1][-4:-1] == ["Generate Now", "Options", "Review sources"]
     assert below_a_text(spec={"id": "transcript", "title": "Transcript", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "It comes from the medium."]
     assert below_a_text(spec={"id": "references", "title": "References", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "Add evidence", "It comes from the medium."]
-    films = {"spec": {"id": "video", "title": "Video", "generation": nothing}, "studio": {"make": "../videos/new.html", "all": "../videos/index.html", "name": "All videos"}}
-    assert below_a_text(**films)[1] == [review, "Generate Another", "All videos", "It comes from the medium."]
-    assert below_a_text(**films, filled=False)[1][1:3] == ["Generate Now", "All videos"]
+    films = {"spec": {"id": "video", "title": "Video", "kind": "media", "generation": nothing}, "studio": {"make": "../videos/new.html", "all": "../videos/index.html", "name": "All videos"}}
+    # A film is no text that needs a source, and its studio is one press away.
+    assert below_a_text(**films)[1] == ["Create Another", "All videos"]
+    assert below_a_text(**films, filled=False)[1] == ["Create Video", "All videos"]
     # A site without a studio or a list of films offers neither.
     films["studio"] = {"make": "#", "all": "#", "name": "All videos"}
-    assert below_a_text(**films)[1] == [review, "It comes from the medium."]
+    assert below_a_text(**films)[1] == []
 
 
 def test_an_earlier_text_can_be_read():
@@ -272,7 +273,7 @@ def test_an_earlier_text_can_be_read():
             {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "id": "g1", "number": 1, "votes": {"total": "0 ratings"}, "published": False, "html": text}]
     html, lines = below_a_text(generations=rows, versions=2)
     # The published text stands above; only an earlier one is repeated. A text without ratings does not say so.
-    assert lines[1:-2] == ["Versions · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
+    assert lines[1:-3] == ["Versions · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
                            "Written by AI (MiniMax-M3) · 2026-11-02", "Before &lt;b&gt;.", "three", "four", "[x] a point"]
     assert re.findall(r'<li value="(\d+)">', html) == ["2", "1"]
     assert '<ol start="3">' in html
@@ -1163,8 +1164,8 @@ def test_the_line_below_a_reference_is_one_text():
 def test_no_template_prints_a_text_of_a_record_without_its_direction():
     """The cause and not one place: a new template that forgets it is told here."""
     folder = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    # The names of the collections are words of this extension ("Want to Read") and not texts of a record.
-    ours = {'user-library.html': ['item.title|e']}
+    # The names of the collections and of the media are words of this extension ("Want to Read") and not texts of a record.
+    ours = {'user-library.html': ['item.title|e'], 'media-library.html': ['row.title|e', 'row.title|e']}
     found = {}
     for path in sorted(folder.glob('*.html')):
         printed = []
@@ -1191,7 +1192,7 @@ def test_the_letters_decide_where_sphinx_and_the_scripts_write_a_text():
     assert {'.learn-page :is(h1,h2,h3)', 'h1:has(+.learn-prompt-detail-page)'} <= set(re.split(r',\s*(?![^(]*\))', rule.strip()))
     written = ''.join(path.read_text(encoding='utf-8') for path in [*static.glob('*.js'), *(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn').glob('*.html')])
     names = re.findall(r'\.(learn-[\w-]+)|\[(data-[\w-]+)\]', rule)
-    assert len(names) == 14
+    assert len(names) == 15
     assert [name for pair in names for name in pair if name and name not in written] == []
     assert '.skplt-learn-ai :is(h2, h3, p, a) { unicode-bidi: plaintext; }' in (static/'ai-learn.css').read_text(encoding='utf-8')
 

@@ -320,16 +320,17 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
         return
     # The headings of its parts; a card inside a part has one too.
     heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<(h[123])[^>]*>(.*?)<", html)
-    assert heads == [("h1", "Step size"), ("h2", "Overview"), ("h2", "What it is"), ("h2", "Whiteboard"), ("h2", "Topic to Video (Beta)"),
-                     ("h2", "Audio Explanation"), ("h2", "Document"), ("h2", "Topic Prompts"), ("h3", "Simple"), ("h3", "Glossary"), ("h3", "Later"), ("h3", "Rare"),
+    assert heads == [("h1", "Step size"), ("h2", "Overview"), ("h2", "What it is"), ("h2", "Media"), ("h3", "Whiteboard"),
+                     ("h2", "Topic Prompts"), ("h3", "Simple"), ("h3", "Glossary"), ("h3", "Later"), ("h3", "Rare"),
                      ("h2", "Open Problems"), ("h2", "Continue Learning"), ("h2", "Tweets"), ("h2", "HackerNews")]
-    order = ["topic", "summary", "what-it-is", "whiteboard", "video", "audio", "document", "topic-prompts", "simple", "glossary", "later", "rare",
+    # This site can make whiteboards. Of a film, audio and a document it has neither a studio nor a list, and so no empty part.
+    order = ["topic", "summary", "what-it-is", "page-media", "whiteboard", "topic-prompts", "simple", "glossary", "later", "rare",
              "open-problems", "continue-learning", "tweets", "hackernews"]
     cards = re.findall(r'<div class="learn-section" data-section="([a-z-]+)" data-state="(\w+)">(.*?)<div class="learn-actions"', html, re.DOTALL)
-    assert [name for name, _, _ in cards] == [name for name in order if name not in {"topic", "topic-prompts"}]
+    assert [name for name, _, _ in cards] == [name for name in order if name not in {"topic", "page-media", "topic-prompts"}]
     states = {name: re.sub("<[^>]+>", "", bar).strip() for name, _, bar in cards}
     assert [name for name, state, _ in cards if state == "ready"] == ["summary", "what-it-is", "simple", "glossary", "open-problems", "continue-learning"]
-    assert (states["summary"], states["later"], states["whiteboard"]) == ("Published", "AI draft not generated", "Not available")
+    assert (states["summary"], states["later"], states["whiteboard"]) == ("Published", "AI draft not generated", "None yet")
     # Every part has one address, the contents lead to all of them, and the script knows the same order.
     # The head of a topic was a part of its own. Its addresses still lead to the overview.
     for name in order:
@@ -345,7 +346,7 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
     assert re.findall(r'<section class="learn-off" id="([a-z-]+)"', html) == ["rare"]
     assert re.findall(r'<li class="learn-off"><a[^>]*data-toc-section="([a-z-]+)"', contents) == ["rare"]
     # A medium is made in its studio, and this site has only one of them.
-    makes = re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Generate Now</a>', html)
+    makes = re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Create Whiteboard</a>', html)
     assert [address.replace("&amp;", "&") for address in makes] == ["../../whiteboards/new.html?mode=topic&id=topic-b"]
     assert "No later yet." in html
     assert (out / "by-hand.html").read_text(encoding="utf-8").count('id="its-head"') == 1
@@ -615,6 +616,60 @@ def test_one_studio_serves_every_medium(tmp_path):
         # Earlier results of the same kind, for "a new version of".
         assert [(row["id"], row["related"]) for row in data["made"]] == ([("audio-a", ["topic-a"])] if kind == "audio" else [])
         assert all((out / row["href"]).is_file() for row in data["made"])
+
+
+def _media_pages(*kinds, root=("media/index",)):
+    """The pages of a site that has these media, and one page for all of them."""
+    leaf = {"video": "videos", "whiteboard": "whiteboards", "document": "documents", "audio": "audios"}
+    page = {"contract": "learn.page.v1", "hide_secondary_sidebar": True}
+    files = {"learn-ai/index.json": {**page, "view": "root", "title": "Learn", "children": ["topics/index", "sources/index", *root]},
+             "learn-ai/topics/index.json": {**page, "view": "explorer", "kind": "topic", "title": "Topics"}, "learn-ai/topics/new.json": {**page, "view": "record-create", "kind": "topic", "title": "New"},
+             "learn-ai/sources/index.json": {**page, "view": "explorer", "kind": "source", "title": "Sources"}, "learn-ai/sources/new.json": {**page, "view": "record-create", "kind": "source", "title": "New"},
+             "learn-ai/media/index.json": {**page, "view": "media-library", "title": "Media", "description": "All of them."}}
+    for kind in kinds:
+        files[f"learn-ai/{leaf[kind]}/index.json"] = {**page, "view": "media-gallery", "kind": kind, "title": leaf[kind].capitalize()}
+        files[f"learn-ai/{leaf[kind]}/new.json"] = {**page, "view": "media-create", "kind": kind, "title": "New"}
+    return {name: json.dumps(value).encode() for name, value in files.items()} | {"start.rst": b":orphan:\n\nStart\n=====\n\n.. toctree::\n\n   learn-ai/index\n"}
+
+
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+def test_a_source_has_the_media_menu_and_one_page_shows_all_media(tmp_path, builder):
+    source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "On ridges.",
+              "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
+    film = {"id": "video-ridge", "kind": "video", "title": "Ridges", "summary": "A film.", "url": "https://example.org/film", "created_at": "2026-10-20T12:10:00Z", "domains": [], "related": ["source-hoerl"], "sections": []}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[source, film], files=_media_pages("video", "whiteboard"), builder=builder)
+    # No warning about a list that no page leads to: the page of all media does.
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" not in result.stderr
+    (path,) = (out / "learn-ai" / "sources").glob("20*/index.html")
+    html = path.read_text(encoding="utf-8")
+    heads = [re.sub("<.*", "", head) for head in re.findall(r"<h[23]>(.*?)<", html + "<")]
+    # Of audio and documents this site has nothing, so nobody is sent to nothing.
+    assert [head for head in heads if head in {"Overview", "Media", "Whiteboard"} or " to " in head] == ["Overview", "Media", "Whiteboard", "Source to Video (Beta)"]
+    assert re.findall(r'data-media-toggle="(\w+)"', html) == ["whiteboard", "video"]
+    menu = html.split("data-media-controls", 1)[1].split("View All Media", 1)[0]
+    assert re.findall(r'learn-media-count">([^<]+)<', menu) == ["None yet", "1 here"]
+    # Each medium is made in its studio, and this source is chosen there already.
+    makes = [address.replace("&amp;", "&") for address in re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Create', html)]
+    assert [address.split("?")[1] for address in makes] == ["mode=source&id=source-hoerl"] * 2
+    # The marks of a reader, and what belongs to the record, stand here as on a topic.
+    assert html.count("data-bookmark") == html.count("data-reading") == html.count('class="learn-page-facts"') == 1
+    library = out / "learn-ai" / "media" / "index.html"
+    assert f'href="{Path("../../media") / ("" if builder == "dirhtml" else "index.html")}' in html.replace('media/"', 'media"')
+    text = library.read_text(encoding="utf-8")
+    assert re.findall(r'data-media-toggle="(\w+)"', text) == ["whiteboard", "video"]
+    assert "1 on this site" in text
+    for link in re.findall(r'<a class="learn-(?:button|prompt-link)[^"]*" href="([^"]+)"', text):
+        target = (library.parent / link).resolve()
+        assert (target / "index.html" if link.endswith("/") else target).is_file(), link
+
+
+def test_the_lists_stay_where_the_first_page_put_them(tmp_path):
+    """A site that is there already gets the page of all media without a change of its menu."""
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, files=_media_pages("video", root=("media/index", "videos/index")))
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" not in result.stderr
+    assert "toctree" not in (tmp_path / "source" / "learn-ai" / "media" / "index.rst").read_text(encoding="utf-8")
 
 
 #: What AI Learn gives a page by what stands on it, on a site with an endpoint. The order is the one of the page.

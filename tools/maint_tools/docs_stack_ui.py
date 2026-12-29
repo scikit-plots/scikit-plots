@@ -161,6 +161,7 @@ VERBS = {
     "whole": (1, 1, "→ the text of {0} is not cut off"),
     "beside": (2, 2, "→ {0} stands beside {1}, at the same height"),
     "near": (2, 2, "→ {0} stands at the {1} edge of the window (left, right, top or bottom)"),
+    "begins": (2, 2, "→ the text of {0} begins at its {1} side (left or right)"),
     "fits": (1, 1, "→ every button in {0} is inside the window, big enough, in one row and covered by nothing"),
     "readable": (1, 1, "→ every text in {0} stands out from its ground (contrast 4.5, large text 3)"),
     "pressable": (2, 2, "→ a finger hits each {0} on an area of at least {1} px, and never the button beside it"),
@@ -169,7 +170,7 @@ VERBS = {
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "mark", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
-    "reachable", "readable", "pressable", "whole", "beside", "near", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "readable", "pressable", "whole", "beside", "near", "begins", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
     "play", "comes-from",
 )
 ROLES = (
@@ -903,6 +904,7 @@ def build(out, template, root=ROOT, python=sys.executable):
         page.write_text(_plant(page.read_text(encoding="utf-8")), encoding="utf-8")
     # A copy: the checkout of the caller is never changed.
     shutil.copytree(template, content, ignore=shutil.ignore_patterns(".git", "html", "_build", "__pycache__"))
+    _media_page(content / "docs" / "learn-ai")
     toml = content / "site.toml"
     toml.write_text(re.sub(r"(?m)^models = \[.*\]$", f"models = {json.dumps(MODELS)}",
                            toml.read_text(encoding="utf-8")), encoding="utf-8")
@@ -948,6 +950,34 @@ def build(out, template, root=ROOT, python=sys.executable):
         if done.returncode or not (html / "index.html").is_file():
             raise UIError(f"building {name} failed:\n{(done.stderr or done.stdout)[-3000:]}")
         print(f"built {name}: {sum(1 for _ in html.rglob('*.html'))} pages")  # noqa: T201
+
+
+def _media_page(records):
+    """
+    Give a site the page of all media, as its owner does it, unless it has one.
+
+    The four lists of the media leave the first page: they stand below the new one.
+    """
+    page, first = records / "media" / "index.json", records / "index.json"
+    if page.is_file() or not first.is_file():
+        return
+    lists = {"whiteboards/index", "videos/index", "audios/index", "documents/index"}
+    home = json.loads(first.read_text(encoding="utf-8"))
+    at = min(home["children"].index(name) for name in lists & set(home["children"]))
+    home["children"] = [name for name in home["children"] if name not in lists]
+    home["children"].insert(at, "media/index")
+    items = home.get("design_grid", {}).get("items", [])
+    for item in items:
+        if item["toctree"]["children"] == ["whiteboards/index"]:
+            item.update(title="media", toctree={**item["toctree"], "children": ["media/index"]})
+    if items:
+        home["design_grid"]["items"] = [item for item in items if not lists & set(item["toctree"]["children"])]
+    first.write_text(json.dumps(home, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    page.parent.mkdir()
+    page.write_text(json.dumps({
+        "contract": "learn.page.v1", "view": "media-library", "title": "Media", "hide_secondary_sidebar": True,
+        "description": "Everything that was made from the topics and sources of this site.",
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def _plant(text):
@@ -1606,6 +1636,15 @@ class Reader:
             " return { left: r.left, top: r.top, right: innerWidth - r.right, bottom: innerHeight - r.bottom }[side]; }", side)
         if not -1 <= away <= 24:
             raise Failed(f"{target} is {away:.0f} px from the {side} edge")
+
+    def do_begins(self, target, side):
+        # Where the first letter of a text stands, whatever decided the direction.
+        found = self._find(target).first.evaluate(
+            "e => { let text = e; while (text.firstChild) text = text.firstChild; const first = document.createRange();"
+            " first.setStart(text, 0); first.setEnd(text, 1); const r = first.getBoundingClientRect(),"
+            " b = e.getBoundingClientRect(); return r.left - b.left <= 2 ? 'left' : b.right - r.right <= 2 ? 'right' : 'between'; }")
+        if found != side:
+            raise Failed(f"{target} begins at the {found}, not at the {side}")
 
     def do_fits(self, target):
         self._until(lambda: self._find(target).count() > 0, f"{target} is not there")

@@ -146,6 +146,8 @@ PARTS = {
     "inline-media-header.html": (),
     "media-actions.html": ("topic.js",),
     "media-card-start.html": (),
+    "media-group.html": ("topic.js",),
+    "media-library.html": ("topic.js",),
     "media-generation.html": ("media-generation.js", "lens-selection.js"),
     "original-source.html": (),
     "overview.html": ("topic.js",),
