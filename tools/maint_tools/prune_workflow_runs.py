@@ -331,10 +331,11 @@ def proofs(runs: Iterable[dict], heads: Iterable[str]) -> set[int]:
 def http_request(token: str) -> Request:
     """Return a :data:`Request` that calls the GitHub API with *token*."""
 
-    def request(method: str, url: str) -> tuple[int, Any]:
+    def request(method: str, url: str, data: Any = None) -> tuple[int, Any]:
         call = urllib.request.Request(  # noqa: S310 - fixed https API host
             url,
             method=method,
+            data=None if data is None else json.dumps(data).encode(),
             headers={
                 "Accept": "application/vnd.github+json",
                 "Authorization": f"Bearer {token}",

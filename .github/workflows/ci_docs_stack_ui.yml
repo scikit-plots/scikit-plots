@@ -5,6 +5,9 @@
 #   Actions > "CI 📚 Docs stack, used like a reader" > Run workflow
 #     words  only cases that contain these words, for example: feedback
 #
+# When a run of all cases on main fails, one issue says so. The next night updates
+# it, and a green night closes it (tools/maint_tools/night_issue.py).
+#
 # Every night and on request, not on pull requests: more than 600 walks through
 # a site take over an hour, so six runners share them. Run the part you changed
 # on your own computer before you open a pull request.
@@ -145,3 +148,49 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      - name: "📤 Hand the joined report over"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-stack-ui-night
+          path: /tmp/report.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  tell:
+    # Only this job may write, only issues, and it runs nothing of the sites: it reads the report as a text.
+    name: "Tell it in an issue"
+    needs: [cases, report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only a run of all cases on main knows whether main is red.
+    if: >-
+      ${{ !cancelled() && github.repository == 'scikit-plots/scikit-plots'
+      && github.ref == 'refs/heads/main' && inputs.words == '' }}
+    permissions:
+      contents: read
+      issues: write # open, update and close the one issue of this check
+    steps:
+      - name: "📥 Check out scikit-plots"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "📥 Take the joined report"
+        continue-on-error: true # without a report the issue says so
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-stack-ui-night
+          path: /tmp/night
+
+      - name: "🔔 Open, update or close the issue"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CASES: ${{ needs.cases.result }}
+          REPORT: ${{ needs.report.result }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/maint_tools/night_issue.py --key docs-stack-ui --name "$GITHUB_WORKFLOW" \
+            --result "$CASES" --result "$REPORT" --report /tmp/night/report.txt \
+            --guide maintenances/_externals/_sphinx_ext/_notes/UI_TESTING.md

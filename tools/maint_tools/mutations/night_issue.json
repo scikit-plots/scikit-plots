@@ -1,0 +1,182 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_night_issue.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a job that took too long is not red",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "if any(result in (\"failure\", \"cancelled\") for",
+      "new": "if any(result in (\"failure\",) for"
+    },
+    {
+      "label": "a check that did not run is green",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "return True if results and all(result == \"success\" for result in results) else None",
+      "new": "return True"
+    },
+    {
+      "label": "one green job is enough",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "all(result == \"success\" for result in results) else None",
+      "new": "any(result == \"success\" for result in results) else None"
+    },
+    {
+      "label": "a defect that is gone is not named",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "FAIL\\b|FIXED\\b|",
+      "new": "FAIL\\b|"
+    },
+    {
+      "label": "a missing part is not named",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "|Not everything was done)",
+      "new": ")"
+    },
+    {
+      "label": "the lines below a failure are lost",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "or (inside and line[:1].isspace() and bool(line.strip()))",
+      "new": ""
+    },
+    {
+      "label": "a report of any length is shown",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "return text if len(text) <= MOST_SHOWN else",
+      "new": "return text if True else"
+    },
+    {
+      "label": "a report can end its block",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "fence = \"`\" * max(3, longest + 1)",
+      "new": "fence = \"`\" * 3"
+    },
+    {
+      "label": "the issue of a stranger is used",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": " and (issue.get(\"user\") or {}).get(\"login\") == author",
+      "new": ""
+    },
+    {
+      "label": "a pull request is taken for an issue",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "\"pull_request\" not in issue and ",
+      "new": ""
+    },
+    {
+      "label": "a text that only names the marker is used",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": ".startswith(_marker(key))",
+      "new": ".__contains__(_marker(key))"
+    },
+    {
+      "label": "the issue of another check is used",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "return f\"<!-- night-issue {key} -->\"",
+      "new": "return \"<!-- night-issue\""
+    },
+    {
+      "label": "an older run changes the issue",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "if before and run < before[\"run\"]:",
+      "new": "if False:"
+    },
+    {
+      "label": "a run that is started again counts twice",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "before[\"nights\"] + (run != before[\"run\"])",
+      "new": "before[\"nights\"] + 1"
+    },
+    {
+      "label": "the first day is lost",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "(before or {}).get(\"since\") or today",
+      "new": "today"
+    },
+    {
+      "label": "every night calls for the same failure",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "if fingerprint(name) not in before[\"failed\"]]",
+      "new": "]"
+    },
+    {
+      "label": "a new failure is not said",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "state, new\n",
+      "new": "state, []\n"
+    },
+    {
+      "label": "a second issue is opened",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "    if not issue:\n        return \"open\"",
+      "new": "    if True:\n        return \"open\""
+    },
+    {
+      "label": "a green night leaves the issue open",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "return (\"close\", \"the check is green again\", None, []) if issue else",
+      "new": "return (\"nothing\", \"x\", None, []) if issue else"
+    },
+    {
+      "label": "a dry run writes",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "if args.dry_run or what == \"nothing\":",
+      "new": "if what == \"nothing\":"
+    },
+    {
+      "label": "a refusal is not seen",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "    if status != wanted:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a destroyed state stops it",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "    except (ValueError, TypeError, AttributeError):\n",
+      "new": "    except KeyError:\n"
+    },
+    {
+      "label": "words in place of a day are kept",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "_DAY.sub(\"\", str(state.get(\"since\", \"\")))",
+      "new": "str(state.get(\"since\", \"\"))"
+    },
+    {
+      "label": "a night without a report stops it",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "        except OSError:\n            report = \"\"",
+      "new": "        except KeyError:\n            report = \"\""
+    },
+    {
+      "label": "a key can end the comment",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "if not KEY.fullmatch(args.key):",
+      "new": "if False:"
+    },
+    {
+      "label": "workflow: a run of a part closes the issue",
+      "file": ".github/workflows/ci_docs_stack_ui.yml",
+      "old": "\n      && github.ref == 'refs/heads/main' && inputs.words == ''",
+      "new": "\n      && github.ref == 'refs/heads/main'"
+    },
+    {
+      "label": "workflow: the job that uses the sites may write",
+      "file": ".github/workflows/ci_docs_stack_ui.yml",
+      "old": "    if: github.repository == 'scikit-plots/scikit-plots'\n    permissions:\n      contents: read\n",
+      "new": "    if: github.repository == 'scikit-plots/scikit-plots'\n    permissions:\n      contents: read\n      issues: write\n"
+    },
+    {
+      "label": "request: what is sent is lost",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "data=None if data is None else json.dumps(data).encode()",
+      "new": "data=None"
+    }
+  ]
+}
