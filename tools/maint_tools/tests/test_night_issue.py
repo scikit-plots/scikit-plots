@@ -197,13 +197,13 @@ def test_a_state_that_somebody_destroyed_is_made_again(night, broken):
 
 def test_a_hostile_name_stays_a_text(night):
     """A name in a report comes from a page. It must not end the block, call somebody, or change the state."""
-    name = 'FAIL  a --> <!-- night-issue-state {"run": 99} --> ``` @celik #1 <img src=x>'
+    name = 'FAIL  a --> <!-- night-issue-state {"run": 99} --> ``` @john.doe #1 <img src=x>'
     github = GitHub()
     night(github, 1, RED, f"{name}\n        ````\n        @all\n")
     body = github.issues[0]["body"]
     head, block, _ = re.split(r"^`{5}(?:text)?$", body, flags=re.MULTILINE)
-    assert "@celik" in block and "@all" in block
-    assert "celik" not in head and len(re.findall(r"<!--.*?-->", head)) == 2
+    assert "@john.doe" in block and "@all" in block
+    assert "john" not in head and head.count("<!--") == head.count("-->") == 2
     assert ni.read_state(body)["run"] == 1
     night(github, 2, RED, f"{name}\nFAIL  ```` @new\n")
     said, = github.issues[0]["said"]
