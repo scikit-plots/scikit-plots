@@ -1325,6 +1325,8 @@ class CorpusBuilder:
     def to_mcp_server(
         self,
         server_name: str = "corpus-search",
+        *,
+        policy: Any = None,
     ) -> Any:
         """Create an MCP server adapter.
 
@@ -1332,6 +1334,9 @@ class CorpusBuilder:
         ----------
         server_name : str, optional
             MCP server name.
+        policy : AccessPolicy, str, mapping or None, optional
+            What a client may see, and how much of it.  ``None`` is the
+            preset ``"open"``.
 
         Returns
         -------
@@ -1347,6 +1352,7 @@ class CorpusBuilder:
             index=self._index,
             embedding_fn=self._make_embed_fn(),
             server_name=server_name,
+            policy=policy,
         )
 
     def to_langchain_retriever(self) -> Any:

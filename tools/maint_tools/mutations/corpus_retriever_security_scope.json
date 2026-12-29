@@ -62,14 +62,14 @@
   {
    "label": "one document: a hidden one is given",
    "file": "_similarity/_similarity.py",
-   "old": "                scope is None or scope.expression.matches(doc)\n",
+   "old": "                expression is None or expression.matches(doc)\n",
    "new": "                True\n"
   },
   {
    "label": "one document: none without a security filter",
    "file": "_similarity/_similarity.py",
-   "old": "                scope is None or scope.expression.matches(doc)\n",
-   "new": "                scope is not None and scope.expression.matches(doc)\n"
+   "old": "                expression is None or expression.matches(doc)\n",
+   "new": "                expression is not None and expression.matches(doc)\n"
   },
   {
    "label": "one document: the ID does not count",
@@ -86,13 +86,13 @@
   {
    "label": "server: the rows are read past the filter",
    "file": "_adapters.py",
-   "old": "        doc = self.index._visible_document(doc_id)\n",
+   "old": "        doc = self.index._visible_document(doc_id, self._policy.scope)\n",
    "new": "        doc = next(\n            (d for d in self.index._documents if d.doc_id == doc_id), None\n        )\n"
   },
   {
    "label": "custom index: the rows are read past the filter",
    "file": "_custom_hooks.py",
-   "old": "        return self._inner._visible_document(doc_id)\n",
+   "old": "        return self._inner._visible_document(doc_id, filter)\n",
    "new": "        return next(\n            (d for d in self._inner._documents if d.doc_id == doc_id), None\n        )\n"
   },
   {

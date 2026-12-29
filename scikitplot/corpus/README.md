@@ -18,6 +18,7 @@ adapted, and exported.
 | Control optional backend ordering/fallback | `BackendPolicy` |
 | Reuse one typed policy family across runtime/reader/builder seams | `CorpusPolicyBundle` |
 | Control transfer security/resource budgets | `DownloadPolicy` |
+| Limit what the clients of a served corpus may see | `AccessPolicy` / `AccessPolicyTemplate` |
 | Extend retrieval/vector behavior | `RetrievalIndex` / `VectorIndexBackend` |
 | Add deterministic fuzzy lexical matching | `scikitplot.levenshtein` |
 

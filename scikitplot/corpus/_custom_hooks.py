@@ -1653,6 +1653,9 @@ class CustomRetrievalIndex:
 
         The callable must return a list of
         :class:`~scikitplot.corpus._similarity.RetrievalHit` instances.
+        The ``allow_match_modes`` of an :class:`~scikitplot.corpus.AccessPolicy`
+        do not reach it: if a client may not see the text, the callable must
+        not find parts of words.
 
     Raises
     ------
@@ -1842,9 +1845,13 @@ class CustomRetrievalIndex:
     # Property delegation
     # ------------------------------------------------------------------
 
-    def _visible_document(self, doc_id: str) -> Any | None:
+    def _visible_document(
+        self,
+        doc_id: str,
+        filter: Any = None,  # noqa: A002
+    ) -> Any | None:
         """Return the document with this ID in the scope, or ``None``."""
-        return self._inner._visible_document(doc_id)
+        return self._inner._visible_document(doc_id, filter)
 
     @property
     def security_filter(self) -> Any:
