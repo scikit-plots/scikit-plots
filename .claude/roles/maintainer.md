@@ -35,7 +35,7 @@ Never. A day ends when nothing stands under "You decide, or merge".
 |---|---|
 | A chat asks you something that belongs on GitHub | say: "ask it there" |
 | A chat has stopped, or its limit is reached | wait, or give its pull request to a new chat: "finish #27" |
-| You do not know where a text belongs | it begins with `From:` and `To:`. Paste it into the chat behind `To:` |
+| You do not know where a text belongs | it begins with `To:`. Paste it into this chat, or into one that has time when it says `any chat` |
 | A chat is very long, or you want another AI | say `hand over` there, and paste the block into the new one |
 | Two chats tell you different things | paste the block of the one into the other. It repeats the proof and says what is different |
 | Two chats disagree | the anchor chat names a third one. No test tells who is right? Then you decide |

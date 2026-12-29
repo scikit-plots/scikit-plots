@@ -1633,14 +1633,14 @@
     {
       "label": "header: the empty line is missing, so GitHub makes a heading",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "To: {other}\\n\\n---\"",
-      "new": "To: {other}\\n---\""
+      "old": "From: {chat}\\n\\n---\"",
+      "new": "From: {chat}\\n---\""
     },
     {
       "label": "header: both names are the wrong way round",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "From: {chat}\\nTo: {other}",
-      "new": "From: {other}\\nTo: {chat}"
+      "old": "To: {other}\\nFrom: {chat}",
+      "new": "To: {chat}\\nFrom: {other}"
     },
     {
       "label": "header: an answer below it is lost",
@@ -1651,8 +1651,8 @@
     {
       "label": "header: one line is enough to be one",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "From:.*\\n+To:.*\\n",
-      "new": "(?:From|To):.*\\n+(?:To:.*\\n)?"
+      "old": "(?:To:.*\\n+From:|From:.*\\n+To:).*\\n",
+      "new": "(?:To|From):.*\\n+(?:(?:To|From):.*\\n)?"
     },
     {
       "label": "header: lines that end in two signs are not read",
@@ -1677,6 +1677,18 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
       "old": " or \"the chat that made it\"\n",
       "new": "\n"
+    },
+    {
+      "label": "header: the own name stands before the one who is called",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "To: {other}\\nFrom: {chat}",
+      "new": "From: {chat}\\nTo: {other}"
+    },
+    {
+      "label": "header: the older order hides an answer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:To:.*\\n+From:|From:.*\\n+To:)",
+      "new": "(?:To:.*\\n+From:)"
     }
   ]
 }

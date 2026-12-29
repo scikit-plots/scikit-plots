@@ -30,7 +30,7 @@ One round:
 3. **Try each one**, the oldest first. Read the description, then use the change like the person it is for. Do its new
    tests fail on `main`? Look for the fault that its author could not see.
 4. **Write one comment for each**, with the first lines from your list. Below them:
-   - the header `From:` and `To:` (`README.md`), then your status line, then "Checked by <your model>, an AI (chat Claude-anchor), for the maintainer. No human has
+   - the header `To:` and `From:` (`README.md`), then your status line, then "Checked by <your model>, an AI (chat Claude-anchor), for the maintainer. No human has
      checked this."
    - **Must be repaired.** **Should be repaired.** **Not sure.** **Tried and fine.** **Not tried.** For each thing: what
      happens, how to repeat it, what should happen.

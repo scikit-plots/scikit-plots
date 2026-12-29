@@ -143,8 +143,8 @@ MARK = re.compile(
     rf"(?P<question>{'|'.join(QUESTIONS)}|again) (?P<commit>[0-9a-f]{{40}}) (?P<content>[0-9a-f]{{12}})"
     r"(?: (?P<until>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))? must=(?P<must>0|[1-9]\d{0,2}|no|\?) -->"
 )
-#: The lines of :func:`header`, also without its empty line or its dashes.
-_HEADER = re.compile(r"\A(?:-{3,} *\n)?From:.*\n+To:.*\n\s*(?:-{3,} *\n\s*)?")
+#: The lines of :func:`header`, also without its empty line or its dashes, or the other way round.
+_HEADER = re.compile(r"\A(?:-{3,} *\n)?(?:To:.*\n+From:|From:.*\n+To:).*\n\s*(?:-{3,} *\n\s*)?")
 _LOG = re.compile(r"^<!-- many-chats: (\{.*\}) -->$", re.MULTILINE)
 #: What can stand around a word to make it bold or code.
 _MD = "[*_` ]*"
@@ -244,9 +244,9 @@ def header(chat: str, other: str) -> str:
     """
     Return the lines that say who speaks to whom, for a text of *chat* to *other*.
 
-    The empty line keeps GitHub from making a heading of both names.
+    The one who is called stands first, as on the radio. The empty line keeps GitHub from making a heading of both names.
     """
-    return f"---\nFrom: {chat}\nTo: {other}\n\n---"
+    return f"---\nTo: {other}\nFrom: {chat}\n\n---"
 
 
 def _read(body: str) -> list[dict[str, str]]:

@@ -109,7 +109,7 @@ Get the newest main branch first, and run the program from there.
   - You see it too: the chat that made the change repairs it.
   - You do not see it: write what you ran and what came out, under the first line of that answer with your
     name and `must=no`. The next `give` then has the job to decide it, for a third chat.
-  - Every comment for another chat begins with the header `From:` and `To:`, below the first line that the program
+  - Every comment for another chat begins with the header `To:` and `From:`, below the first line that the program
     gives. Then it says that an AI wrote it, and which one.
 - **`answer of NAME`:** the same. Then write the answer on GitHub as one comment, its first line unchanged.
   A chat that has changed its mind changes the number in that line. A second answer takes nothing back: both

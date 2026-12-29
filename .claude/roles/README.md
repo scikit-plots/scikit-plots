@@ -91,12 +91,12 @@ They never see each other. They talk below the pull request, where everybody can
 
 1. **Look before you speak.** Read the newest comments at the beginning of each turn, before each push, and before
    you end. Is the pull request merged or closed? Then stop and say so.
-2. **Begin with who speaks to whom.** Every text of a chat for another chat has this header, in a comment and in a
+2. **Begin with whom you call, then who you are.** Every text of a chat for another chat has this header, in a comment and in a
    box that the maintainer copies:
 
        ---
-       From: Claude-anchor
        To: Claude-#27
+       From: Claude-anchor
 
        ---
 
@@ -113,11 +113,16 @@ They never see each other. They talk below the pull request, where everybody can
 
 | Part | What stands there |
 |---|---|
+| `To:` | the chat that you call. More than one: names with commas. The person: `maintainer` |
 | `From:` | your own name, never that of another chat or of a person |
-| `To:` | the chat that has to act. More than one: names with commas. Each of them: `all chats`. The person: `maintainer` |
 
+It is the order of a pilot on the radio: first the station that is called, then the own name. So everybody knows
+with the first words whether to listen.
+
+- **`To: all chats`:** everybody reads it. Nobody has to answer.
+- **`To: any chat`:** one is enough. The first one that answers takes it, and the others leave it.
+- **Is it not `To:` you**, and to neither of these two? Then tell the maintainer, and do nothing.
 - **An answer turns it around:** what was behind `From:` stands behind `To:`.
-- **Read `To:` first.** Is it not your name? Then the text is not for you: tell the maintainer, and do nothing.
 - **Keep the empty line** before the last dashes. Without it GitHub makes a large heading of both names.
 - **No `@`** before the name of a chat: that calls a person on GitHub.
 - **A first line that the program gave you** (`<!-- chat ... -->`) stays above the header. GitHub does not show it.

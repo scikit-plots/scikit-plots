@@ -2325,7 +2325,7 @@ def test_a_wrong_call_of_them_is_refused(args):
 
 # --- who speaks to whom ---------------------------------------------------------------
 
-HEAD = "---\nFrom: Gemini-1\nTo: Claude-#7\n\n---"
+HEAD = "---\nTo: Claude-#7\nFrom: Gemini-1\n\n---"
 
 
 def test_the_program_writes_who_speaks_to_whom():
@@ -2353,13 +2353,13 @@ def test_every_chat_is_told_how_it_writes_to_another_one(job):
     data = facts(pull(files=WORDS, comments=[say("x", "read", 1)]), issues=[{"id": "#5", "member": True}])
     text = mc["text_for"]("gemini-1", job, data, TEXTS)
     rule = text[text.index("- You write something for another chat"):]
-    assert "\n  ---\n  From: Gemini-1\n  To: <the name of that chat>\n\n  ---\n" in rule
-    assert "behind To: not yours, tell me and stop" in rule
+    assert "\n  ---\n  To: <the name of that chat, or all chats, or any chat>\n  From: Gemini-1\n\n  ---\n" in rule
+    assert "Does it call another chat behind To:, tell me and stop" in rule
 
 
 @pytest.mark.parametrize("head", [
     HEAD, HEAD.replace("\n\n", "\n"), HEAD.replace("---\n", "", 1), "From: a\nTo: b\n", "-----\n" + HEAD[4:] + "--",
-    HEAD.replace("\n", "\r\n"), HEAD.replace("\nTo", "\n\nTo"),
+    HEAD.replace("\n", "\r\n"), HEAD.replace("\nFrom", "\n\nFrom"), "---\nFrom: a\nTo: b\n\n---",
 ])
 @pytest.mark.parametrize("space", ["\n", "\n\n"])
 def test_an_answer_counts_when_a_chat_puts_its_header_first(head, space):
@@ -2371,7 +2371,7 @@ def test_an_answer_counts_when_a_chat_puts_its_header_first(head, space):
 
 def test_only_a_header_can_stand_above_an_answer():
     answer = say("x", "read", 1)
-    for above in ("From: a", "To: b", "---", f"{HEAD}\nwords", f"{HEAD}\n{HEAD}", "words\nFrom: a\nTo: b"):
+    for above in ("From: a", "To: b", "To: a\nTo: b", "---", f"{HEAD}\nwords", f"{HEAD}\n{HEAD}", "words\nFrom: a\nTo: b"):
         one = pull(files=WORDS, comments=[{**answer, "body": f"{above}\n{answer['body']}"}])
         assert not mc["marks"](one) and len(mc["lost"](one)) == 1, above
 
@@ -2380,11 +2380,13 @@ def test_the_rules_show_the_header_that_the_program_writes():
     """Without the empty line GitHub makes a heading of both names, so every place has it."""
     text = (ROOT / ".claude/roles/README.md").read_text(encoding="ascii")
     shown, = re.findall(r"^       ---\n(?: +\S.*\n|\n)+?       ---\n", text, re.MULTILINE)
-    names = re.findall(r"(?:From|To): (\S+)", shown)
-    assert "\n".join(line.strip() for line in shown.strip().split("\n")) == mc["header"](*names)
+    called, own = re.findall(r"(?:To|From): (\S+)", shown)
+    assert "\n".join(line.strip() for line in shown.strip().split("\n")) == mc["header"](own, called)
     assert {"`From:`", "`To:`"} <= set(re.findall(r"^\| (`\w+:`) \|", text, re.MULTILINE))
     rule = re.sub(r"\s+", " ", (ROOT / ".claude/rules/parallel-sessions.md").read_text(encoding="utf-8"))
-    assert "`---`, `From: <your name>`, `To: <its name>`, an empty line, `---`" in rule
+    assert "`---`, `To: <its name>`, `From: <your name>`, an empty line, `---`" in rule
+    for place in (text, rule, TEXTS["rules"], (ROOT / ".claude/roles/handover.md").read_text(encoding="ascii")):
+        assert "all chats" in place and "any chat" in place
     for name in ("handover.md", "status.md", "anchor-chat.md", "pull-request-chat.md", "maintainer.md"):
         assert "`To:`" in (ROOT / ".claude/roles" / name).read_text(encoding="ascii"), name
 
