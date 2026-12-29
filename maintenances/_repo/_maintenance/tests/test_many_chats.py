@@ -673,7 +673,8 @@ def test_the_program_reads_the_lines_that_its_texts_ask_for(old, alone):
 ])
 def test_the_program_reads_the_lines_that_the_guide_and_the_rule_ask_for(where, lines):
     text = re.sub(r"\s+", " ", where.read_text(encoding="utf-8"))
-    assert set(re.findall(r"`(\w[\w ]*: (?:NAME|person|<your name>)(?:, NAME)?)`", text)) == lines
+    said_there = set(re.findall(r"`(\w[\w ]*: (?:NAME|person|<your name>)(?:, NAME)?)`", text))
+    assert said_there - {"From: <your name>"} == lines  # From: is a line of a comment, and names no maker
     for line in lines - {"Made by: person"}:
         body = re.sub("NAME|<your name>", "Claude-1482", line)
         assert mc["makers"](pull(body=f"Made by: a\n{body}")) == {"a", "claude-1482"}, line
@@ -789,7 +790,7 @@ def test_a_draft_whose_chat_stopped_is_finished_and_not_begun_again():
     assert give(gone, "b")[1] == {"b": None}  # nobody is sent to the branch of another by itself
     log, jobs = give(gone, "b=finish:7")
     assert jobs == {"b": "finish:7"} and stand(draft, log)["now"] == "being built by b"
-    assert mc["text_for"]("b", "finish:7", gone, TEXTS) == re.sub(r'((?:chat|only as|Made by:) |^  (?=a \|)|call it ")a\b', r"\1b", text, flags=re.MULTILINE)
+    assert mc["text_for"]("b", "finish:7", gone, TEXTS) == re.sub(r'((?:chat|only as|Made by:|From:) |^  (?=a \|)|call it ")a\b', r"\1b", text, flags=re.MULTILINE)
     assert mc["alive"]({**gone, "log": log, "pulls": [{**draft, "draft": False}]}) == {}
 
 
@@ -2320,6 +2321,72 @@ def test_a_wrong_call_of_them_is_refused(args):
     with pytest.raises(SystemExit) as error:
         mc["main"](args)
     assert error.value.code == 2
+
+
+# --- who speaks to whom ---------------------------------------------------------------
+
+HEAD = "---\nFrom: Gemini-1\nTo: Claude-#7\n\n---"
+
+
+def test_the_program_writes_who_speaks_to_whom():
+    assert mc["header"]("Gemini-1", "Claude-#7") == HEAD
+    one = pull(files=WORDS, body="Made by: Claude-#7")
+    for job, data in (
+        ("check:7:read", facts(one)),
+        ("again:7", facts({**one, "content": V2, "comments": [say("gemini-1", "read", 1)]})),
+        ("decide:7:read", facts({**one, "comments": [say("x", "read", 1), say("y", "read", "no")]})),
+    ):
+        text = mc["text_for"]("gemini-1", job, data, TEXTS)
+        mark = next(line for line in text.split("\n") if line.startswith("<!-- chat gemini-1: 7 "))
+        after = text.split(mark)[1]
+        assert after.index(HEAD) < after.index("Checked by"), job  # the program reads the first line, people the next ones
+    text = mc["round_of"]("gemini-1", facts(one), TEXTS)
+    assert re.search(rf"```text\n(?:<!-- chat gemini-1: .+ -->\n)+{re.escape(HEAD)}\n```", text)
+    # nobody knows who made it: the comment still says to whom it speaks
+    data = facts(pull(files=WORDS, body=""))
+    for text in (mc["round_of"]("gemini-1", data, TEXTS), mc["text_for"]("gemini-1", "check:7:read", data, TEXTS)):
+        assert "To: the chat that made it" in text.split("\n")
+
+
+@pytest.mark.parametrize("job", ["check:7:read", "repair:7", "task:#5"])
+def test_every_chat_is_told_how_it_writes_to_another_one(job):
+    data = facts(pull(files=WORDS, comments=[say("x", "read", 1)]), issues=[{"id": "#5", "member": True}])
+    text = mc["text_for"]("gemini-1", job, data, TEXTS)
+    rule = text[text.index("- You write something for another chat"):]
+    assert "\n  ---\n  From: Gemini-1\n  To: <the name of that chat>\n\n  ---\n" in rule
+    assert "behind To: not yours, tell me and stop" in rule
+
+
+@pytest.mark.parametrize("head", [
+    HEAD, HEAD.replace("\n\n", "\n"), HEAD.replace("---\n", "", 1), "From: a\nTo: b\n", "-----\n" + HEAD[4:] + "--",
+    HEAD.replace("\n", "\r\n"), HEAD.replace("\nTo", "\n\nTo"),
+])
+@pytest.mark.parametrize("space", ["\n", "\n\n"])
+def test_an_answer_counts_when_a_chat_puts_its_header_first(head, space):
+    """The first line belongs to the program. A chat that writes its header above it would lose its answer."""
+    answer = say("x", "read", 1)
+    one = pull(files=WORDS, comments=[{**answer, "body": f"{head}{space}{answer['body']}"}])
+    assert [mark["chat"] for mark in mc["marks"](one)] == ["x"] and not mc["lost"](one)
+
+
+def test_only_a_header_can_stand_above_an_answer():
+    answer = say("x", "read", 1)
+    for above in ("From: a", "To: b", "---", f"{HEAD}\nwords", f"{HEAD}\n{HEAD}", "words\nFrom: a\nTo: b"):
+        one = pull(files=WORDS, comments=[{**answer, "body": f"{above}\n{answer['body']}"}])
+        assert not mc["marks"](one) and len(mc["lost"](one)) == 1, above
+
+
+def test_the_rules_show_the_header_that_the_program_writes():
+    """Without the empty line GitHub makes a heading of both names, so every place has it."""
+    text = (ROOT / ".claude/roles/README.md").read_text(encoding="ascii")
+    shown, = re.findall(r"^       ---\n(?: +\S.*\n|\n)+?       ---\n", text, re.MULTILINE)
+    names = re.findall(r"(?:From|To): (\S+)", shown)
+    assert "\n".join(line.strip() for line in shown.strip().split("\n")) == mc["header"](*names)
+    assert {"`From:`", "`To:`"} <= set(re.findall(r"^\| (`\w+:`) \|", text, re.MULTILINE))
+    rule = re.sub(r"\s+", " ", (ROOT / ".claude/rules/parallel-sessions.md").read_text(encoding="utf-8"))
+    assert "`---`, `From: <your name>`, `To: <its name>`, an empty line, `---`" in rule
+    for name in ("handover.md", "status.md", "anchor-chat.md", "pull-request-chat.md", "maintainer.md"):
+        assert "`To:`" in (ROOT / ".claude/roles" / name).read_text(encoding="ascii"), name
 
 
 # --- the roles ----------------------------------------------------------------------

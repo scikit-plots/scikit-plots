@@ -1,6 +1,7 @@
 # The status line
 
-The first line of every answer to the maintainer. It has four parts, always in this order:
+The first line of every answer to the maintainer. In a text for another chat it stands below the header `From:` and
+`To:` (see [`README.md`](README.md)). It has four parts, always in this order:
 
     <name> | <what it works on> | <its state> | <the chat>
 

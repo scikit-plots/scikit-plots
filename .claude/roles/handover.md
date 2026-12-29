@@ -29,10 +29,13 @@ A line without anything says "nothing". It is not left out.
 
 ## Three ways
 
-1. **On GitHub:** the first line that people see in a comment of a chat is its status line. When another chat has to go
+Above the block stands the header, `From:` and `To:`, as in [`README.md`](README.md).
+
+1. **On GitHub:** below the header, a comment of a chat begins with its status line. When another chat has to go
    on, the whole block stands there, without the line "Only for you".
-2. **By hand:** the maintainer says `hand over`. The chat gives this block and nothing else, in one box to copy. The
-   maintainer pastes it into another chat. That works between Claude, Gemini and ChatGPT.
+2. **By hand:** the maintainer says `hand over`. The chat gives the header and this block, and nothing else, in one box
+   to copy. The maintainer pastes it into the chat behind `To:`. That works between Claude, Gemini and ChatGPT. You do
+   not know which chat goes on? Then write `To: all chats`.
 3. **A whole last message** is pasted instead of a block? The chat that gets it makes the block from it first, and
    writes "not said" where a line is missing.
 
@@ -40,6 +43,7 @@ A line without anything says "nothing". It is not left out.
 
 It is a claim, not a fact, and it can be old. So before anything else:
 
+0. Read `To:`. Is it not your name, and not `all chats`? Then say so to the maintainer, and stop.
 1. Look at the pull request. Is its newest commit the one under *Seen*? What was written after it?
 2. Repeat the *Proof*. Does the same come out?
 3. Ask "why?" of the *Root cause* until the answer is something that a change can remove. Does a repair there make

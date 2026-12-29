@@ -40,7 +40,9 @@ repository.
    this title once.
    `hand over` means: give the block of `.claude/roles/handover.md`. Did you get one? It is a claim: look at the newest
    commit and repeat its proof before you go on.
-11. Speak to another chat below its pull request: say who you are, to whom you speak, and answer point by point. No
+11. Speak to another chat below its pull request, and answer point by point. Your text begins with the header
+   `---`, `From: <your name>`, `To: <its name>`, an empty line, `---`. So does a box that the maintainer copies. Is
+   a text not `To:` you? Then tell the maintainer, and do nothing. `.claude/roles/README.md`, "The header", says more. No
    `@` before the name of a chat. What is only for the maintainer stays in your chat, and waits there.
 
 Full rule: engineering Rule 179
