@@ -88,7 +88,8 @@ columns that say nothing, some look good by luck alone.
      - Nothing beyond luck. It does **not** mean "no effect".
      - ``shoe_size``
    * - ``too_few``
-     - Not enough rows, or not enough yes rows, to judge.
+     - Nothing to compare: not enough rows or yes rows, or all rows with a value are of
+       one class. Then look at ``missing_direction``.
      -
 
 Empty cells have a word of their own, ``missing_direction``. The values of
@@ -117,6 +118,9 @@ doubt is counted between the patients:
 In a trial with 300 patients of ten rows, columns that say nothing got a direction in
 **every** table without ``groups``, and in 2% to 6% of the tables with it. Is the column
 always the same? Give it the role ``group`` in the policy once, and it is used by itself.
+
+Do nearly all "yes" rows belong to three patients? Then these are three proofs, however
+many other patients there are, and every word is ``too_few``.
 
 See the target rate
 -------------------

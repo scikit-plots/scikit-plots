@@ -39,6 +39,10 @@
   that say nothing got a direction in 100% of the tables. Any test here needs a way to say
   which rows belong together. Check:
   `test_ten_rows_of_a_customer_are_no_ten_proofs`.
+- **Many groups are no proof when few of them hold one class.** With 1,000 customers of
+  two rows and three with 100 yes rows each, 45% of the tables had a false word. Count the
+  groups of each class, not only all of them. Even groups cannot show this. Check:
+  `test_yes_rows_of_three_customers_are_three_proofs`.
 - **One variance for all buckets makes false turns.** Beside many rows without a yes, the
   shared `base * (1 - base)` is far too small for a bucket with a rate near one half: 29%
   false turns in place of 5%. Check: `test_a_rise_that_stays_level_is_no_turn`.

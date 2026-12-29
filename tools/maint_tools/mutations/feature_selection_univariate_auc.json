@@ -297,8 +297,8 @@
   {
    "label": "yes and no rows of one group are strangers",
    "file": "_univariate_auc.py",
-   "old": "    return float(variance + 2 * (a * b).sum() * n / (n - 1))",
-   "new": "    return float(variance)"
+   "old": "    return float(sum(own) + 2 * (a * b).sum() * n / (n - 1)), freedom\n",
+   "new": "    return float(sum(own)), freedom\n"
   },
   {
    "label": "the rank-sum test does not know the groups",
@@ -467,6 +467,42 @@
    "file": "_univariate_auc_plots.py",
    "old": "list(dict.fromkeys(features))",
    "new": "list(features)"
+  },
+  {
+   "label": "yes rows of three customers are many proofs",
+   "file": "_univariate_auc.py",
+   "old": "        fewest = max(fewest, _fewest_for_events(positive, together, min_events))\n",
+   "new": ""
+  },
+  {
+   "label": "only the groups of the yes rows are counted",
+   "file": "_univariate_auc.py",
+   "old": "    for rows in (positive, ~positive):\n        inside",
+   "new": "    for rows in (positive,):\n        inside"
+  },
+  {
+   "label": "a value beside empty cells is no separation",
+   "file": "_univariate_auc.py",
+   "old": "(len(rate) > 1 or by_empty)",
+   "new": "len(rate) > 1"
+  },
+  {
+   "label": "any empty cell makes a separation",
+   "file": "_univariate_auc.py",
+   "old": "n_missing > 0 and missing_yes in (0, n_missing)",
+   "new": "n_missing > 0"
+  },
+  {
+   "label": "the variance between few groups is taken as known",
+   "file": "_univariate_auc.py",
+   "old": "            variance, law = between, t(freedom)\n",
+   "new": "            variance = between\n"
+  },
+  {
+   "label": "all groups count as much for the degrees",
+   "file": "_univariate_auc.py",
+   "old": "        degrees.append(max(float(square.sum() ** 2 / (square**2).sum()) - 1, 1.0))\n",
+   "new": "        degrees.append(float(np.count_nonzero(size)) - 1)\n"
   }
  ]
 }

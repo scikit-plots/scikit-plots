@@ -54,7 +54,8 @@ is 0.5.
 Rows that belong together, such as ten visits of one patient, are no ten proofs. With
 ``groups``, every variance is that between the groups. In a bucket, the rows are
 divided by the design effect: how much larger this variance is than that of single
-rows [2]_. The AUC of a column has the variance of Obuchowski [3]_.
+rows [2]_. The AUC of a column has the variance of Obuchowski [3]_, and Student's
+distribution, because a few large groups measure this variance badly.
 
 References
 ----------
@@ -315,6 +316,23 @@ def _find_groups(
     return _Groups(codes.astype(np.int64), len(names), size), column
 
 
+def _fewest_for_events(positive: np.ndarray, groups: _Groups, min_events: int) -> int:
+    """
+    Return the fewest rows of a bucket that expects ``min_events`` groups of each class.
+
+    Three customers can hold nearly all yes rows: these are three proofs, however many
+    rows and other customers there are. So the rows of a class count as many groups as
+    there would be if all were as large as that of a row of this class taken at random.
+    """
+    fewest = 1
+    for rows in (positive, ~positive):
+        inside = np.bincount(groups.codes[rows])
+        # Python's whole numbers: the product can be above 2**63
+        n, squares = int(inside.sum()), int(np.dot(inside, inside))
+        fewest = max(fewest, -(-min_events * len(positive) * squares // n**2))
+    return fewest
+
+
 # --------------------------------------------------------------------------- #
 # Statistics: every function takes the yes rows and all rows of each group
 # --------------------------------------------------------------------------- #
@@ -330,9 +348,17 @@ def _squares(weight: np.ndarray, part: np.ndarray, middle: float) -> float:
 
 def _between_groups(
     below: np.ndarray, above: np.ndarray, auc: float, one: _Cells
-) -> float:
-    """Return the variance of an AUC between groups of rows (Obuchowski)."""
-    parts = []
+) -> tuple[float, float]:
+    """
+    Return the variance of an AUC between groups of rows (Obuchowski), and its degrees.
+
+    The variance is itself measured, with as many groups as there are, and the large
+    ones count most. Its degrees of freedom are Satterthwaite's: those of each class
+    follow from the sizes of its groups, and both are joined by their variances. Below
+    one degree, one group is nearly the whole class; one keeps the interval finite, and
+    such a column gets no word (see :func:`_fewest_for_events`).
+    """
+    parts, degrees = [], []
     for rows, wins, others in (
         (one.positive, below, 2 * np.count_nonzero(~one.positive)),
         (~one.positive, above, 2 * np.count_nonzero(one.positive)),
@@ -342,12 +368,16 @@ def _between_groups(
         # whole numbers below 2**53 are added without a rounding, in any order
         total = np.bincount(codes, wins[one.place[rows]], minlength=one.n_groups)
         parts.append(((total / others - size * auc) / n, np.count_nonzero(size)))
+        square = size.astype(float) ** 2
+        degrees.append(max(float(square.sum() ** 2 / (square**2).sum()) - 1, 1.0))
     (a, n_a), (b, n_b) = parts
     n = np.count_nonzero(np.bincount(one.codes, minlength=one.n_groups))
     if min(n_a, n_b) < 2:  # noqa: PLR2004
-        return math.inf
-    variance = (a**2).sum() * n_a / (n_a - 1) + (b**2).sum() * n_b / (n_b - 1)
-    return float(variance + 2 * (a * b).sum() * n / (n - 1))
+        return math.inf, 0.0
+    own = [float((a**2).sum() * n_a / (n_a - 1)), float((b**2).sum() * n_b / (n_b - 1))]
+    unsure = sum(v**2 / df for v, df in zip(own, degrees))
+    freedom = sum(own) ** 2 / unsure if unsure else min(degrees)
+    return float(sum(own) + 2 * (a * b).sum() * n / (n - 1)), freedom
 
 
 def _rank_auc(
@@ -363,10 +393,11 @@ def _rank_auc(
     completely: then there is no interval, and only the rank-sum test counts.
 
     ``one`` holds the single rows when they belong to groups. Groups never make a
-    column look surer than single rows would.
+    column look surer than single rows would. Their variance is measured with few
+    groups, so Student's distribution takes the place of the normal one.
     """
     from scipy.special import expit  # noqa: PLC0415
-    from scipy.stats import norm  # noqa: PLC0415
+    from scipy.stats import norm, t  # noqa: PLC0415
 
     no = rows - yes
     n1, n0 = int(yes.sum()), int(no.sum())
@@ -394,17 +425,19 @@ def _rank_auc(
         return auc, _NAN, _NAN, 2 * float(norm.sf(z / math.sqrt(size)))
     variance = _squares(yes, below / (2 * n0), auc) / (n1 * (n1 - 1))
     variance += _squares(no, above / (2 * n1), auc) / (n0 * (n0 - 1))
+    law = norm
     if one is not None:
-        between = _between_groups(below, above, auc, one)
+        between, freedom = _between_groups(below, above, auc, one)
         if math.isinf(between):
             return auc, _NAN, _NAN, 1.0
         z /= math.sqrt(max(between / variance, 1.0))
-        variance = max(between, variance)
+        if between > variance:
+            variance, law = between, t(freedom)
     middle = math.log(auc / (1 - auc))
     error = math.sqrt(variance) / (auc * (1 - auc))
-    half = float(norm.isf((1 - ci) / 2)) * error
+    half = float(law.isf((1 - ci) / 2)) * error
     low, high = float(expit(middle - half)), float(expit(middle + half))
-    return auc, low, high, 2 * float(norm.sf(min(z, abs(middle) / error)))
+    return auc, low, high, 2 * float(law.sf(min(z, abs(middle) / error)))
 
 
 def _score_auc(yes: np.ndarray, rows: np.ndarray, score: np.ndarray) -> float:
@@ -903,7 +936,11 @@ def _measure(  # ruff: ignore[too-many-arguments]
         notes.append("one_value")
     if kind == FeatureKind.CATEGORICAL_ORDINAL.value and not ordered:
         notes.append("order_unknown")
-    if (len(rate) > 1 and np.isin(rate, (0.0, 1.0)).all()) or auc[0] in (0.0, 1.0):
+    missing_yes = int(np.count_nonzero(positive & ~present))
+    apart = bool(np.isin(rate, (0.0, 1.0)).all())
+    # a value that only yes rows have, and an empty cell in every no row
+    by_empty = n_missing > 0 and missing_yes in (0, n_missing)
+    if (apart and (len(rate) > 1 or by_empty)) or auc[0] in (0.0, 1.0):
         notes.append("complete_separation")
     effects, missing_effect = _column_effects(
         len(series), present, positive, groups, one, buckets
@@ -912,7 +949,7 @@ def _measure(  # ruff: ignore[too-many-arguments]
         name=name,
         kind=kind,
         n_missing=n_missing,
-        missing_yes=int(np.count_nonzero(positive & ~present)),
+        missing_yes=missing_yes,
         auc=auc,
         buckets=buckets,
         effects=effects,
@@ -1043,7 +1080,9 @@ def univariate_auc(  # ruff: ignore[too-many-arguments]
         given. None takes ``drift.min_count`` of that policy.
     min_events : int, default=5
         Fewest rows of the rarer class that a bucket must expect. With few of them
-        there are fewer buckets.
+        there are fewer buckets. When ``groups`` are given, it is also the fewest
+        groups of each class: yes rows that nearly all belong to three customers are
+        three proofs, and every word is ``too_few``.
     min_effect : float, default=0.02
         Smallest distance from an AUC of 0.5 that gets a direction.
 
@@ -1102,14 +1141,16 @@ def univariate_auc(  # ruff: ignore[too-many-arguments]
         Nothing beyond luck. It does **not** mean that there is no effect: two
         columns can say nothing alone and everything together (see the example).
     ``too_few``
-        Not enough rows, or not enough of the rarer class, for two buckets.
+        Nothing to compare: not enough rows, or not enough of the rarer class, for
+        two buckets, or all rows with a value are of one class (then see
+        ``missing_direction``).
 
     ``missing_direction`` uses the same words for "is the cell empty": ``rises``
     means more yes among the empty cells. A column without any has no word there.
 
     An AUC near 0 or 1 is very strong, or known only after the target: ask when the
     value was written. ``note`` says ``complete_separation`` when no yes row and no
-    no row share a value or bucket.
+    no row share a value or bucket, also when only the empty cells tell them apart.
 
     **Several rows for one customer, patient or machine?** Then pass ``groups``. Ten
     rows of one customer are no ten proofs. In a trial with 300 customers of ten rows,
@@ -1192,15 +1233,13 @@ def univariate_auc(  # ruff: ignore[too-many-arguments]
     policy = schema.policy.drift
     n_bins = policy.n_bins if n_bins is None else n_bins
     min_count = policy.min_count if min_count is None else min_count
-    absent = [name for name in schema.feature_names if name not in X.columns]
-    if absent:
-        raise KeyError(f"X does not have the columns {absent[:5]!r} of the schema")
 
     total, n_positive = len(X), int(positive.sum())
     rarer = min(n_positive, total - n_positive)
     fewest = max(min_count, -(-min_events * total // rarer))
     if together is not None:
         fewest = math.ceil(fewest * together.size)
+        fewest = max(fewest, _fewest_for_events(positive, together, min_events))
     left_out: dict[str, str] = {}
     columns: list[_Column] = []
     for name in schema.feature_names:

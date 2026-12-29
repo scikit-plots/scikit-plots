@@ -72,7 +72,9 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
     A word needs a p-value (Holm, over all questions of all columns) and a size.
     `not_shown` and `too_few` are never drawn or named as "no effect".
 13. Each bucket of values is judged with the variance of its own rate, and with
-    `groups` that between the groups. Groups never make a column look surer. What
+    `groups` that between the groups. Groups never make a column look surer. A bucket
+    also has to expect `min_events` groups of each class (`_fewest_for_events`): few
+    large groups can hold nearly all yes rows, and their variance is then unknown. What
     these rules promise is repeated by
     `_maintenance/tools/univariate_auc_trial.py`: at most 5% of the tables have a word
     on a column that says nothing.

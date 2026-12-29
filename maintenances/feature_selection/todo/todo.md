@@ -332,3 +332,11 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
   (`_binning._rule_count`).
 - **Checked.** `tools/maint_tools/mutations/feature_selection_univariate_auc.json`, and
   `_maintenance/tools/univariate_auc_trial.py`.
+- **Audit of the pull request (2026-12-29).** Even groups kept the promise of 5%, uneven
+  ones did not: with a few large customers that hold most yes rows, 29% to 54% of the
+  tables had a false word. Two causes. (1) Only all groups were counted, not those of each
+  class: `_fewest_for_events`. (2) A variance measured with few groups was taken as known:
+  Student's distribution with Satterthwaite's degrees. Now 0% to 5.2%. The price: with 300
+  uneven groups, an effect of one standard deviation is found in 84% of the tables, not in
+  94%. Also, `complete_separation` was missing when only the empty cells tell the classes
+  apart. The trial tool draws even groups only, so it cannot show the first two.

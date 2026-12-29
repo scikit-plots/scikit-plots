@@ -524,6 +524,23 @@ def test_empty_cells_are_judged_apart():
     assert _buckets(result, "few")["missing"].tolist()[-1]
 
 
+@pytest.mark.parametrize("swap", [False, True])
+@pytest.mark.parametrize("value", ["closed", 1.0, "number"])
+def test_a_value_that_only_one_class_has_is_a_complete_separation(value, swap):
+    rng = np.random.default_rng(12)
+    y = rng.random(1000) < 0.3
+    cells = pd.Series(rng.normal(size=1000) if value == "number" else [value] * 1000)
+    X = pd.DataFrame({"leak": cells.where(y)})
+    row = _row(univariate_auc(X, ~y if swap else y), "leak")
+    assert "complete_separation" in row["note"].split(", ")
+    assert row["missing_direction"] == ("rises" if swap else "falls")
+    # one row of the other class among the empty cells: no longer complete
+    X.loc[np.flatnonzero(y)[0], "leak"] = np.nan
+    if value != "number":
+        row = _row(univariate_auc(X, ~y if swap else y), "leak")
+        assert "complete_separation" not in row["note"]
+
+
 def test_what_is_left_out():
     n = 400
     X = pd.DataFrame(
@@ -819,6 +836,98 @@ def test_few_groups_are_too_few():
     # one customer with nearly all rows does not count as many
     code = np.r_[np.zeros(4500, dtype=int), np.arange(1, 501)]
     assert univariate_auc(X, y, groups=code).table["direction"][0] == "too_few"
+
+
+def _few_customers_with_most_yes(rng, large):
+    """1,000 customers with two rows, and ``large`` ones with 100 yes rows each."""
+    code = np.repeat(np.arange(1000 + large), np.r_[np.full(1000, 2), [100] * large])
+    y = np.where(code >= 1000, True, rng.random(len(code)) < 0.02)
+    silent = {f"x{i}": rng.normal(size=code[-1] + 1)[code] for i in range(4)}
+    return pd.DataFrame(silent), y, code
+
+
+def test_yes_rows_of_three_customers_are_three_proofs():
+    # without the rule, 17 of 80 such columns had a p-value below 0.05
+    for seed in range(20):
+        X, y, code = _few_customers_with_most_yes(np.random.default_rng(seed), 3)
+        for target in (y, ~y):
+            result = univariate_auc(X, target, groups=code)
+            assert set(result.table["direction"]) == {"too_few"}
+
+
+@pytest.mark.parametrize("min_events", [1, 5, 8])
+def test_fewest_rows_for_the_groups_of_each_class(min_events):
+    # yes: groups of 6, 2 and 2 rows; no: ten groups of one row
+    codes = np.r_[np.repeat([0, 1, 2], [6, 2, 2]), np.arange(3, 13)]
+    positive = np.arange(20) < 10
+    groups = module._Groups(codes, 13, 1.0)
+    # 100 / 44 groups of yes: a bucket needs min_events * 44 / 100 of all 20 rows
+    expected = int(np.ceil(min_events * 20 * 44 / 100))
+    assert module._fewest_for_events(positive, groups, min_events) == expected
+    assert module._fewest_for_events(~positive, groups, min_events) == expected
+
+
+def test_few_large_groups_of_yes_give_no_direction_by_luck():
+    # eight customers with 60 yes rows each: 38 of 400 false with the normal distribution
+    code = np.repeat(np.arange(2008), np.r_[np.full(2000, 2), np.full(8, 60)])
+    false = 0
+    for seed in range(400):
+        rng = np.random.default_rng(seed)
+        y = np.where(code >= 2000, True, rng.random(len(code)) < 0.02)
+        x = rng.normal(size=2008)[code]
+        column = module._count(x, y)
+        place = np.searchsorted(column.distinct, x)
+        one = module._Cells(place, y, code, 2008, 1.0)
+        false += module._rank_auc(column.yes, column.rows, 0.95, one)[3] < 0.05
+    assert false <= 32  # 5% of 400 is 20; more than 32 by luck in 1 of 250
+
+
+def test_the_degrees_follow_from_the_sizes_of_the_groups():
+    rng = np.random.default_rng(1)
+    # 12 yes groups and 12 no groups of 5 rows: the degrees are between 11 and 22
+    code = np.repeat(np.arange(24), 5)
+    y = code < 12
+    x = rng.normal(size=24)[code] + rng.normal(size=120)
+    column = module._count(x, y)
+    one = module._Cells(np.searchsorted(column.distinct, x), y, code, 24, 5.0)
+    no = column.rows - column.yes
+    below = 2 * np.cumsum(no) - no
+    above = 2 * y.sum() - 2 * np.cumsum(column.yes) + column.yes
+    auc = float((column.yes * below).sum() / (2 * 60 * 60))
+    variance, freedom = module._between_groups(below, above, auc, one)
+    wins = (x[y][:, None] > x[~y][None, :]).astype(float)
+    of_yes = wins.mean(axis=1).reshape(12, 5).mean(axis=1)
+    of_no = wins.mean(axis=0).reshape(12, 5).mean(axis=1)
+    a, b = of_yes.var(ddof=1) / 12, of_no.var(ddof=1) / 12
+    assert variance == pytest.approx(a + b, rel=1e-12)
+    assert freedom == pytest.approx((a + b) ** 2 / ((a**2 + b**2) / 11), rel=1e-12)
+
+
+def test_large_groups_count_more_for_the_fewest_rows():
+    # 200 customers with 1 row and 20 with 100: a row stands in a group of 91 rows
+    code = np.repeat(np.arange(220), np.r_[np.full(200, 1), np.full(20, 100)])
+    rng = np.random.default_rng(10)
+    X, y = pd.DataFrame({"x": rng.normal(size=2200)}), rng.random(2200) < 0.5
+    result = univariate_auc(X, y, groups=code)
+    assert result.min_rows == int(np.ceil(30 * (200 + 20 * 100**2) / 2200))
+
+
+def test_one_group_with_nearly_all_rows_has_a_finite_interval():
+    code = np.r_[np.zeros(100_000, dtype=int), 1, 1, 2, 2]
+    rng = np.random.default_rng(11)
+    y = rng.random(len(code)) < 0.5
+    y[-4:] = [True, False, True, False]
+    X = pd.DataFrame({"x": rng.normal(size=len(code))})
+    row = _row(univariate_auc(X, y, groups=code), "x")
+    assert row["direction"] == "too_few"
+    assert 0 <= row["auc_low"] <= row["auc"] <= row["auc_high"] <= 1
+
+
+def test_groups_of_one_size_need_no_more_rows():
+    X, y, code = _customers(np.random.default_rng(8))
+    result = univariate_auc(X, y, groups=code)
+    share = min(y.sum(), (~y).sum()) / len(y)
+    assert result.min_rows == 10 * max(30, int(np.ceil(5 / share)))
 
 
 def test_the_order_of_grouped_rows_does_not_matter():
