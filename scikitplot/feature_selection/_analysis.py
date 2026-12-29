@@ -15,7 +15,8 @@ draws a plot or transforms data:
     Per feature: univariate plots and summaries for its kind, and, given a
     target, the bivariate tests (named after their :mod:`scipy.stats`
     function, so ``getattr(scipy.stats, name)`` finds them) and plots for the
-    feature-kind / target-kind pair. Assessments add notes (``skewed`` ->
+    feature-kind / target-kind pair. A plot whose name begins with ``plot_`` is a
+    function of this package. Assessments add notes (``skewed`` ->
     ``log_scale_axis``).
 :func:`recommend_treatments`
     Per feature: an ordered list of preprocessing steps, named after the
@@ -93,7 +94,7 @@ DEFAULT_ANALYSIS_RULES: Mapping[str, Any] = {
         },
         (_K.NUMERIC_CONTINUOUS.value, "binary"): {
             "tests": ("mannwhitneyu", "ttest_ind"),
-            "plots": ("box_by_target", "kde_by_target"),
+            "plots": ("plot_univariate_auc", "box_by_target", "kde_by_target"),
         },
         (_K.NUMERIC_CONTINUOUS.value, "categorical"): {
             "tests": ("kruskal", "f_oneway"),
@@ -105,7 +106,7 @@ DEFAULT_ANALYSIS_RULES: Mapping[str, Any] = {
         },
         (_K.NUMERIC_DISCRETE.value, "binary"): {
             "tests": ("mannwhitneyu", "chi2_contingency"),
-            "plots": ("stacked_bar",),
+            "plots": ("plot_univariate_auc", "stacked_bar"),
         },
         (_K.NUMERIC_DISCRETE.value, "categorical"): {
             "tests": ("kruskal", "chi2_contingency"),
@@ -117,7 +118,7 @@ DEFAULT_ANALYSIS_RULES: Mapping[str, Any] = {
         },
         (_K.BINARY.value, "binary"): {
             "tests": ("fisher_exact", "chi2_contingency"),
-            "plots": ("stacked_bar",),
+            "plots": ("plot_univariate_auc", "stacked_bar"),
         },
         (_K.BINARY.value, "categorical"): {
             "tests": ("chi2_contingency",),
@@ -129,7 +130,7 @@ DEFAULT_ANALYSIS_RULES: Mapping[str, Any] = {
         },
         (_K.CATEGORICAL_NOMINAL.value, "binary"): {
             "tests": ("chi2_contingency",),
-            "plots": ("stacked_bar", "target_rate_bar"),
+            "plots": ("plot_univariate_auc", "stacked_bar"),
         },
         (_K.CATEGORICAL_NOMINAL.value, "categorical"): {
             "tests": ("chi2_contingency",),
@@ -141,7 +142,7 @@ DEFAULT_ANALYSIS_RULES: Mapping[str, Any] = {
         },
         (_K.CATEGORICAL_ORDINAL.value, "binary"): {
             "tests": ("mannwhitneyu", "chi2_contingency"),
-            "plots": ("target_rate_bar",),
+            "plots": ("plot_univariate_auc",),
         },
         (_K.CATEGORICAL_ORDINAL.value, "categorical"): {
             "tests": ("chi2_contingency",),
@@ -211,6 +212,10 @@ def analysis_plan(
     pandas.DataFrame
         Indexed by feature with ``kind``, ``plots``, ``summaries``,
         ``target_tests``, ``target_plots`` and ``notes`` (tuples of names).
+
+    See Also
+    --------
+    plot_univariate_auc : Draws the target rate, for a target with two classes.
 
     Examples
     --------

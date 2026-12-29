@@ -306,3 +306,29 @@ generic `n_features_in_` message (it raises `SchemaMismatchError`, a
 - **Checked.** 1,500 numbers without a frequent value: the same borders and PSI to the
   last digit. 100 references stored before the change: 400 identical reports.
   `tools/maint_tools/mutations/feature_selection_mostly_zero_numbers_hide_drift.json`.
+
+## Task: columns against a yes/no target (2026-12-29, pull request 1583)
+
+- **Added.** `univariate_auc`, its result, and `plot_univariate_auc`. `analysis_plan`
+  names the chart for a binary target, in place of `target_rate_bar`, which nothing drew.
+  `_drift.py` is unchanged.
+- **Decided.** (1) The AUC of the buckets ranks the columns: it sees both ends, words and
+  empty cells. (2) A line that turns is called `turns`, also when it rises on the whole.
+  (3) Empty cells have a word and a p-value of their own. (4) `min_events` counts the
+  rarer class, so yes and no can be swapped. (5) `n_bins` and `min_count` come from the
+  `drift` section of the policy; a section of its own would break stored schemas. (6) Every
+  bucket has `min_count` rows, also of a number with few values, so no name is the value
+  of one row.
+- **Learned.** (1) A pair of buckets without an error was left out of the formula, so a copy
+  of the target scored 0.5 and stood last. (2) DeLong's test is too sure when a rare value has
+  no yes row by luck; the rank-sum test is too sure when one class only spreads wider (13% to
+  17% false directions). A direction has to pass both. (3) DeLong's interval around the
+  AUC of the buckets holds the truth in 77% to 93%, so there is none.
+- **Known limits.** Identifiers that are whole numbers, and text that repeats, are measured
+  unless the policy says what they are. Weights, three classes, a number as target and the
+  same buckets on later data are not there.
+- **Found, not repaired here.** `profile_features` stops with `Too many bins for data range`
+  when large whole numbers lie close together, such as `2**60 + np.arange(400)`
+  (`_binning._rule_count`).
+- **Checked.** `tools/maint_tools/mutations/feature_selection_univariate_auc.json`, and
+  `_maintenance/tools/univariate_auc_trial.py`.

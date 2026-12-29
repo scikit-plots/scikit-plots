@@ -12,7 +12,13 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
-PAGES = ["getting_started", "configuration", "pipelines_and_lineage", "drift"]
+PAGES = [
+    "getting_started",
+    "configuration",
+    "pipelines_and_lineage",
+    "drift",
+    "target",
+]
 _BLOCK = re.compile(r"\.\. code-block:: (python|toml)\n\n((?:   .*\n|\n)+)")
 
 
@@ -68,6 +74,8 @@ def test_every_python_example_runs_in_order(tmp_path):
         "drift",
         "not_applicable",
     }
+    words = namespace["result"].table.set_index("feature")["direction"]
+    assert words.to_dict() == namespace["words"]  # the table of the page
 
 
 def test_the_toml_example_is_a_valid_policy():

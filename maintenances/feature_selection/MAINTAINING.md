@@ -2,7 +2,7 @@
 
 `scikitplot.feature_selection` profiles wide pandas tables into a fitted
 `FeatureSchema`, traces fitted scikit-learn pipelines into a `FeatureLineage`,
-and freezes drift references. Runtime: `scikitplot/feature_selection/`
+freezes drift references, and measures each column against a yes/no target. Runtime: `scikitplot/feature_selection/`
 (pure Python on pandas, NumPy, SciPy and scikit-learn; PyYAML, `tomli-w` and
 Matplotlib optional). Skill: [`plugins/scikitplot-dev/skills/scikitplot-feature-selection-dev/SKILL.md`](../../plugins/scikitplot-dev/skills/scikitplot-feature-selection-dev/SKILL.md).
 
@@ -26,6 +26,8 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
 | `_lineage.py` | `trace_pipeline`, `FeatureLineage`, `FeatureMapping`, `Attribution` |
 | `_drift.py` | `ReferenceProfile`: the drift of all rows, and per time window |
 | `_drift_plots.py` | `plot_drift`, `plot_drift_over_time`, `plot_feature_drift`: draw a report, judge nothing |
+| `_univariate_auc.py` | `univariate_auc`: what each column alone tells about a yes/no target |
+| `_univariate_auc_plots.py` | `plot_univariate_auc`: draws that result, judges nothing |
 | `_analysis.py` | `analysis_plan`, `recommend_treatments` (advisory tables) |
 
 ## Invariants (each has tests in `scikitplot/feature_selection/tests/`)
@@ -65,12 +67,29 @@ Start a session with [`maintenances/README.md`](../README.md), then the active
     fills, but at least three: with more, small later tables of unchanged data are
     called `drift` (`_numeric_cuts`). The charts name such a bucket by its value, and
     find it by the same `_next_number`. The form of a stored reference is as before.
+12. The target is only read. `univariate_auc` works from the distinct values of a
+    column and their counts, in sorted order, so the order of the rows changes no digit.
+    A word needs a p-value (Holm, over all questions of all columns) and a size.
+    `not_shown` and `too_few` are never drawn or named as "no effect".
+13. Each bucket of values is judged with the variance of its own rate, and with
+    `groups` that between the groups. Groups never make a column look surer. What
+    these rules promise is repeated by
+    `_maintenance/tools/univariate_auc_trial.py`: at most 5% of the tables have a word
+    on a column that says nothing.
 
 ## Verification
 
 ```sh
 python -B -m pytest scikitplot/feature_selection -q --doctest-modules -p no:cacheprovider
 python -I scikitplot/_build_utils/generate_apis_reference/__init__.py --module scikitplot.feature_selection check --strict-coverage
+```
+
+After a change to a test, a bucket or a word of `univariate_auc`, repeat the trial
+(about two minutes; exit status 1 when there are too many false words):
+
+```sh
+python -B maintenances/feature_selection/_maintenance/tools/univariate_auc_trial.py --tables 400
+python -B maintenances/feature_selection/_maintenance/tools/univariate_auc_trial.py --tables 400 --rows 2000 --base 0.2 --copies 5
 ```
 
 Run once with the optional libraries present (`pyyaml`, `tomli-w`, `pyarrow`,

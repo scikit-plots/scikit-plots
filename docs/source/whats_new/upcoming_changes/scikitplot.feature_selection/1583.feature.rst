@@ -1,0 +1,9 @@
+- See which columns tell a target with two classes.
+  :func:`~scikitplot.feature_selection.univariate_auc` measures every column alone: its
+  AUC with an interval, a second AUC that also sees both ends, words and empty cells, and
+  a word for the direction, corrected for the number of columns. With ``groups``, ten
+  rows of one customer do not count as ten proofs.
+  :func:`~scikitplot.feature_selection.plot_univariate_auc` draws the target rate along
+  the values of the strongest columns, all on one scale.
+  :func:`~scikitplot.feature_selection.analysis_plan` names this chart for such a target,
+  in place of ``target_rate_bar``, which no function drew.

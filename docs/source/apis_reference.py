@@ -3224,6 +3224,14 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                 ],
             },
             {
+                "title": "Columns against a yes/no target",
+                "autosummary": [
+                    "univariate_auc",
+                    "UnivariateAUCResult",
+                    "plot_univariate_auc",
+                ],
+            },
+            {
                 "title": "Analysis routing",
                 "autosummary": [
                     "analysis_plan",

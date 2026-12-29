@@ -97,7 +97,7 @@ Declared in `scikitplot.feature_selection.__all__`, in that order.
 | `DriftPolicy` | class | How a drift reference is frozen and judged. |
 | `FeaturePolicy` | class | Complete, declarative description of how to profile a table. |
 
-13 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.feature_selection`
+16 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.feature_selection`
 (or `print(m.__all__)` and `help()`, above).
 
 ## Example (from the docstring of `scikitplot.feature_selection`)

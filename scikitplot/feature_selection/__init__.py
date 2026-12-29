@@ -11,7 +11,7 @@ scikitplot.feature_selection
 
 Understand, group, track and monitor the features of wide pandas tables.
 
-Three questions, three tools:
+Four questions, four tools:
 
 *What is each feature?*
     :func:`profile_features` (or :class:`FeatureProfiler` in a pipeline) fits a
@@ -35,6 +35,11 @@ Three questions, three tools:
     categories for later data, all at once or per time window.
     :func:`plot_drift`, :func:`plot_drift_over_time` and
     :func:`plot_feature_drift` show which features moved, when, and how.
+
+*What does each feature alone tell about a yes/no target?*
+    :func:`univariate_auc` ranks the columns by their AUC, says in which
+    direction each one goes and how sure that is, and gives the target rate of
+    each bucket of values. :func:`plot_univariate_auc` draws the strongest.
 
 The scikit-learn pieces (:class:`FeatureColumnSelector` for
 ``ColumnTransformer``, :class:`FeatureFilter`, :class:`FeatureRenamer`) fit
@@ -93,6 +98,8 @@ from . import (
     _serialize,
     _stats,
     _types,
+    _univariate_auc,
+    _univariate_auc_plots,
 )
 from ._analysis import *  # noqa: F403
 from ._assessments import *  # noqa: F403
@@ -108,6 +115,8 @@ from ._schema import *  # noqa: F403
 from ._serialize import *  # noqa: F403
 from ._stats import *  # noqa: F403
 from ._types import *  # noqa: F403
+from ._univariate_auc import *  # noqa: F403
+from ._univariate_auc_plots import *  # noqa: F403
 
 __all__: list[str] = []
 __all__ += _analysis.__all__
@@ -124,3 +133,5 @@ __all__ += _schema.__all__
 __all__ += _serialize.__all__
 __all__ += _stats.__all__
 __all__ += _types.__all__
+__all__ += _univariate_auc.__all__
+__all__ += _univariate_auc_plots.__all__

@@ -35,3 +35,13 @@
 - **`numpy.nextafter(0, 1)` is no safe border.** A library built with `-ffast-math` can
   make the processor read numbers below `sys.float_info.min` as 0, for the whole thread.
   Use `_next_number`. Check: `test_the_border_above_zero_is_a_normal_number`.
+- **Rows of one customer are not independent.** With 300 customers of ten rows, columns
+  that say nothing got a direction in 100% of the tables. Any test here needs a way to say
+  which rows belong together. Check:
+  `test_ten_rows_of_a_customer_are_no_ten_proofs`.
+- **One variance for all buckets makes false turns.** Beside many rows without a yes, the
+  shared `base * (1 - base)` is far too small for a bucket with a rate near one half: 29%
+  false turns in place of 5%. Check: `test_a_rise_that_stays_level_is_no_turn`.
+- **A categorical compares `True` and `1` as different.** `series == 1` is `False`
+  everywhere for the categories `[False, True]`. Compare the NumPy values. Check:
+  `test_targets`.
