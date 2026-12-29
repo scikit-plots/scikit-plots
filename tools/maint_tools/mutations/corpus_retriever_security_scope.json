@@ -88,6 +88,12 @@
    "file": "_adapters.py",
    "old": "        doc = self.index._visible_document(doc_id)\n",
    "new": "        doc = next(\n            (d for d in self.index._documents if d.doc_id == doc_id), None\n        )\n"
+  },
+  {
+   "label": "custom index: the rows are read past the filter",
+   "file": "_custom_hooks.py",
+   "old": "        return self._inner._visible_document(doc_id)\n",
+   "new": "        return next(\n            (d for d in self._inner._documents if d.doc_id == doc_id), None\n        )\n"
   }
  ]
 }

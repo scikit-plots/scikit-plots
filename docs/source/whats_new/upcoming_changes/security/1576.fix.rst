@@ -1,4 +1,5 @@
 - ``scikitplot.corpus``: ``MCPCorpusServer.handle_resource()`` applies the
   ``security_filter`` of the index, as ``handle_search()`` does. A document
   outside the scope is not found. An index without a security filter gives the
-  same results as before.
+  same results as before. It also works with a
+  :class:`~scikitplot.corpus.CustomRetrievalIndex` now.

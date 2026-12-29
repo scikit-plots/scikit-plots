@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 
 from .._adapters import MCPCorpusServer, to_mcp_resources
+from .._custom_hooks import CustomRetrievalIndex
 from .._filters import Eq, Not, SecurityFilter
 from .._similarity._similarity import RetrievalConfig, RetrievalIndex
 
@@ -31,10 +32,10 @@ DOCS = [
 PUBLIC = Eq("collection_id", "public")
 
 
-def _server(expression=None, docs=DOCS):
+def _server(expression=None, make=RetrievalIndex):
     scope = None if expression is None else SecurityFilter(expression)
-    index = RetrievalIndex(security_filter=scope)
-    index.build(docs)
+    index = make(security_filter=scope)
+    index.build(DOCS)
     return MCPCorpusServer(index)
 
 
@@ -43,6 +44,7 @@ def _texts(server, doc_id):
     return None if found is None else found["text"]
 
 
+@pytest.mark.parametrize("make", [RetrievalIndex, CustomRetrievalIndex])
 @pytest.mark.parametrize(
     ("expression", "doc_id", "expected"),
     [
@@ -59,8 +61,8 @@ def _texts(server, doc_id):
         (Eq("collection_id", "nobody"), "a", None),
     ],
 )
-def test_resource_is_read_in_the_scope(expression, doc_id, expected):
-    assert _texts(_server(expression), doc_id) == expected
+def test_resource_is_read_in_the_scope(make, expression, doc_id, expected):
+    assert _texts(_server(expression, make), doc_id) == expected
 
 
 def test_resource_is_that_of_the_document():
