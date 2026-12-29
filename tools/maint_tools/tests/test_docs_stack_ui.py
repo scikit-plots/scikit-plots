@@ -23,6 +23,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "maint_tools" / "docs_stack_ui.py"
@@ -69,6 +70,7 @@ class Records(unittest.TestCase):
             ({"steps": ["open | guide", "click"]}, "'click' takes 1 argument"),
             ({"steps": ["open | guide", "click | Save"]}, "unknown target 'Save'"),
             ({"steps": ["open | guide", "sent | mail | 1"]}, "unknown service 'mail'"),
+            ({"steps": ["open | guide", "sent-as-kept | mail | a letter"]}, "unknown service 'mail'"),
             ({"steps": ["open | guide", "answer | chat | 200"]}, "4xx/5xx"),
             ({"steps": ["open | guide", "connection | slow"]}, "connection is 'on' or 'off'"),
             ({"steps": ["open | guide", "microphone | loud"]}, "unknown microphone 'loud'"),
@@ -324,6 +326,83 @@ class Stops(unittest.TestCase):
             self.reader("", "").do_stops_seen("Tab", "3")
 
 
+class Kept(unittest.TestCase):
+    """What a form sends is compared letter by letter with what is kept."""
+
+    SENT = {"model": "a", "text": "Dear AI,\nwrite.", "set": [1, True, None], "once": "9f" * 16, "site": "tree-0123456789abcdef", "year": "2026"}
+
+    def setUp(self):
+        self.data = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.data)
+        self.case = {"id": "demo.a", "file": "demo.json", "steps": ["open | form", "copied-as-kept | a form", "sent-as-kept | chat | a form"]}
+
+    def reader(self, text, keep=False, **requests):
+        """Return a reader who copied *text*, and sent it."""
+        out = UI.Reader.__new__(UI.Reader)
+        out.kept, out.keep, out.requests = requests, keep, [("chat", "address", "old"), ("chat", "address", text)] if text else []
+        out.page = SimpleNamespace(evaluate=lambda _script: text, wait_for_timeout=lambda _time: None)
+        out._until = lambda test, message: test() or self.fail(message())
+        return out
+
+    def test_a_person_can_read_what_is_kept(self):
+        self.assertEqual(UI.kept(json.dumps(self.SENT)), {
+            "model": "a", "text": {"lines": ["Dear AI,", "write."]}, "set": [1, True, None], "once": "<32 digits>",
+            "site": "tree-<16 digits>", "year": "2026"})
+
+    def test_the_first_difference_is_named(self):
+        old = UI.kept(json.dumps(self.SENT))
+        for change, words in (
+            ({"model": "b"}, 'the request > model is "b", and "a" is kept'),
+            ({"text": "Dear AI,\nplease write."}, 'the request > text > lines > 2 is "please write.", and "write." is kept'),
+            ({"text": "Dear AI,\nwrite.\nThanks."}, 'the request > text > lines > 3 is "Thanks.", and nothing is kept'),
+            ({"set": [1, 1, None]}, "the request > set > 2 is 1, and true is kept"),
+            ({"set": [1, True]}, "the request > set > 3 is nothing, and null is kept"),
+            ({"new": None}, "the request > new is null, and nothing is kept"),
+        ):
+            with self.subTest(words):
+                self.assertEqual(UI.difference(old, UI.kept(json.dumps({**self.SENT, **change}))), words)
+        self.assertEqual(UI.difference(old, UI.kept(json.dumps(dict(reversed(list(self.SENT.items())))))), "", "the order of names says nothing")
+
+    def test_what_is_sent_last_and_what_is_copied_are_compared(self):
+        text, kept = json.dumps(self.SENT), UI.kept(json.dumps(self.SENT))
+        reader = self.reader(text, form=kept)
+        reader.do_sent_as_kept("chat", "form")
+        reader.do_copied_as_kept("form")
+        with self.assertRaisesRegex(AssertionError, 'model is "a", and "z" is kept'):
+            self.reader(text, form={**kept, "model": "z"}).do_sent_as_kept("chat", "form")
+        for empty in ("", "Hello"):
+            with self.assertRaisesRegex(AssertionError, "no request, but"):
+                self.reader(empty, form=kept).do_copied_as_kept("form")
+
+    def test_only_a_run_that_keeps_adds_a_request(self):
+        with self.assertRaisesRegex(UI.Failed, "no request is kept as 'form'"):
+            self.reader(json.dumps(self.SENT)).do_copied_as_kept("form")
+        with self.assertRaisesRegex(UI.Failed, "there is no request to keep"):
+            self.reader("Hello", keep=True).do_copied_as_kept("form")
+        reader = self.reader(json.dumps(self.SENT), keep=True)
+        reader.do_copied_as_kept("form")
+        self.assertEqual(reader.kept, {"form": UI.kept(json.dumps(self.SENT))})
+
+    def test_a_missing_and_a_left_over_request_are_found(self):
+        self.assertEqual(UI.unkept([self.case], self.data),
+                         ["requests/demo.json: 'a form' is missing; write it with 'run --html OUT --case demo.a --keep'"])
+        self.assertEqual(UI.keep({"demo.json": {"a form": {"model": "a"}}}, [self.case], self.data), [self.data / "requests" / "demo.json"])
+        self.assertEqual(UI.unkept([self.case], self.data), [])
+        gone = {**self.case, "steps": ["open | form", "copied-as-kept | another"]}
+        self.assertEqual([line.partition(": ")[2] for line in UI.unkept([gone], self.data)], [
+            "'another' is missing; write it with 'run --html OUT --case demo.a --keep'", "no case of cases/demo.json asks for 'a form'"])
+
+    def test_a_run_of_some_cases_changes_only_theirs(self):
+        other = {"id": "demo.b", "file": "demo.json", "steps": ["open | form", "copied-as-kept | b"]}
+        path = self.data / "requests" / "demo.json"
+        UI.keep({"demo.json": {"a form": 1, "b": 2}}, [self.case, other], self.data)
+        self.assertEqual(UI.keep({"demo.json": {"b": 2}}, [self.case, other], self.data), [], "nothing is new")
+        UI.keep({"demo.json": {"b": 3}}, [self.case, other], self.data)
+        self.assertEqual(UI.kept_requests(path), {"a form": 1, "b": 3})
+        UI.keep({}, [other], self.data)
+        self.assertEqual(UI.kept_requests(path), {"b": 3}, "what no case asks for goes")
+
+
 class Elsewhere(unittest.TestCase):
     """A change in another tab: a browser tells every tab of a site but the one that made it."""
 
@@ -500,9 +579,15 @@ class CommandLine(unittest.TestCase):
     def test_check_passes(self):
         self.assertEqual(UI.main(["check"]), 0)
 
+    def test_a_missing_request_stops_the_check_but_not_the_guide(self):
+        with mock.patch.object(UI, "unkept", return_value=["requests/demo.json: 'a form' is missing"]):
+            self.assertEqual(UI.main(["check"]), 1)
+            self.assertEqual(UI.main(["guide"]), 0, "a new case is written down before it is performed")
+
     def test_wrong_calls_are_2(self):
         self.assertEqual(UI.main(["run", "--live", "nowhere"]), 2)
         self.assertEqual(UI.main(["run", "--live", "many"]), 2, "it has no public address")
+        self.assertEqual(UI.main(["run", "--live", "main", "--keep"]), 2, "its content changes")
         self.assertEqual(UI.main(["build", tempfile.gettempdir(), "--template", "/nowhere"]), 2)
 
 

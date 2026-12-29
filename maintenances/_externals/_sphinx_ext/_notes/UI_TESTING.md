@@ -125,6 +125,25 @@ A weakness that works on a public site is not an issue report: use the private w
 
 </details>
 
+<details><summary><b>What a form sends</b></summary>
+
+A new look must not change what the AI gets. So the requests of all eleven forms of AI Learn are kept in
+`docs_stack_ui_data/requests/learn-requests.json`: each form as it opens, and with every choice changed. The cases
+`requests.…` do it in a browser and compare letter by letter; the failure names the first line that differs.
+What *Copy request* gives, what is sent, and what comes back after the page was loaded again are compared with the same text.
+
+```sh
+python tools/maint_tools/docs_stack_ui.py run --html /tmp/ui --case requests.
+```
+
+- You changed only the form: the steps of a case may change, the kept request may not.
+- You changed on purpose what is sent: run it with `--keep`, read the difference with `git diff`, and say in the pull
+  request why the AI gets something else.
+- Digits that are new in each request, and the fingerprint of the site, are kept as `<32 digits>`.
+- These cases use the small site *stores*. Its records stand in `stack/records.py`, so a change of the template changes nothing here.
+
+</details>
+
 <details><summary><b>The AI proxy on Hugging Face</b></summary>
 
 | Look at | It is right when |
