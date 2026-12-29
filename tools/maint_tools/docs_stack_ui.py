@@ -1337,9 +1337,10 @@ class Reader:
 
     def do_fetched(self, text, number):
         self.page.wait_for_timeout(400)
-        found = sum(text in url for url in self.asked)
-        if found != int(number):
-            raise Failed(f"{found} address(es) with {text!r} were fetched, not {number}")
+        found = [url for url in self.asked if text in url]
+        if len(found) != int(number):
+            named = "".join(f"\n          {url[:200]}" for url in found[:20])
+            raise Failed(f"{len(found)} address(es) with {text!r} were fetched, not {number}{named}")
 
     def do_play(self, target):
         # The button of a recording is at its left end, that of a film in the middle.
