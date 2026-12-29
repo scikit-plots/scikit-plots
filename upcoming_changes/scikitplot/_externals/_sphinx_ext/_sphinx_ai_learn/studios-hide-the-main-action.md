@@ -42,11 +42,37 @@ happens after generating. An expert must scroll past all of it every time.
 - Publishing asks through the browser's own `confirm()` box.
 - Media studios require a Topic although the instructions alone would do.
 
+- One question, four forms (2026-12-29, `main` c746db3, all eleven forms used in Chrome). What a
+  reader is asked is nearly the same everywhere, its order, words and buttons are not:
+
+  | | Media studios (4) | Record studios (5) | AI Overview | A section |
+  |---|---|---|---|---|
+  | Order | about, wish, audience, settings, model | about, wish, audience, settings, model | model, about, audience, wish | model, audience, wish |
+  | The wish is called | Generation instructions | Creation brief | Additional guidance | Additional guidance |
+  | The model is called | Model | Generation authority | Generation authority | Generation authority |
+  | Depth | missing | there | there | there |
+  | Buttons | Generate Now, Save form, Copy request | the same | Generate AI Overview, Copy request, Close | Generate Now, Copy request, Close |
+  | Main button | filled, square | filled, square | outlined, round | outlined, round |
+  | Controls before it | 53 to 56 | 49 to 51 | 32 | 29 |
+
+- "Generate Now" does three things: it opens a form (a section), goes to another page (a video of a
+  topic), and sends the request (inside a form). It stands sixteen times on the page of one topic.
+- What was typed is gone after a reload, unless **Save form** was pressed. An overview and a
+  section have no such button. What was chosen in one form is not taken along to the next one.
+- A video, a recording and a picture of the same topic need the same form three times.
+
 ## Root cause / current understanding
 
 Verified: each pull request added a panel, and the template prints all of them at
 the same level. Presentation follows the internal data flow instead of the
 reader's task.
+
+The forms differ because four templates put them together, each with a script of its own
+(`media-generation`, `record-generation`, `overview-actions` with `overview-generation.js`,
+`section-desk` with `section-generation.js`). They share the small parts, such as the choice of the
+audience and of the model. Nothing shares the frame: the order, the words, the buttons, the state.
+There are two button bars, two status lines, two lists of steps and two families of styles. #1377
+made one form of the four media studios, and the differences between those are gone since then.
 
 ## Expected behavior
 
@@ -76,7 +102,7 @@ Every present setting stays available; nothing is removed for experts.
 
 ## Affected paths and ownership
 
-`_templates/learn/*generation*`, `ai-lens-profile.html`, `section-ai-generation.html`,
+`_templates/learn/*generation*`, `ai-lens-profile.html`, `section-desk.html`,
 `overview-actions.html`, `_static/topic.css`, `_static/generation-ui.js` and the
 studio scripts.
 
