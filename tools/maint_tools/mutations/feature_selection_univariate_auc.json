@@ -1,0 +1,508 @@
+{
+ "package": "feature_selection",
+ "with": [],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "test_paths": [
+  "tests/test__univariate_auc.py",
+  "tests/test__univariate_auc_plots.py"
+ ],
+ "mutations": [
+  {
+   "label": "a copy of the target scores 0.5",
+   "file": "_univariate_auc.py",
+   "old": "    total = float(np.abs(d[sure]).sum())\n",
+   "new": "    total = 0.0\n"
+  },
+  {
+   "label": "the AUC of the buckets is not corrected",
+   "file": "_univariate_auc.py",
+   "old": "    return 0.5 + 0.5 * max(total, 0.0)  #",
+   "new": "    return 0.5 + 0.5 * float(np.abs(p[i] * q[j] - p[j] * q[i]).sum())  #"
+  },
+  {
+   "label": "buckets can be worse than a coin",
+   "file": "_univariate_auc.py",
+   "old": "max(total, 0.0)  #",
+   "new": "total  #"
+  },
+  {
+   "label": "half of the rows choose the order",
+   "file": "_univariate_auc.py",
+   "old": "_CHOOSES = 0.8 ",
+   "new": "_CHOOSES = 0.5 "
+  },
+  {
+   "label": "all buckets have one variance",
+   "file": "_univariate_auc.py",
+   "old": "        variance = line * (1 - line)\n",
+   "new": "        variance = np.full(len(line), yes.sum() / rows.sum() * (1 - yes.sum() / rows.sum()))\n"
+  },
+  {
+   "label": "only a line that rises is no turn",
+   "file": "_univariate_auc.py",
+   "old": "    for line in (_rising(rate, rows), -_rising(-rate, rows)):\n",
+   "new": "    for line in (_rising(rate, rows),):\n"
+  },
+  {
+   "label": "equal neighbours fall apart in the closest line",
+   "file": "_univariate_auc.py",
+   "old": "while parts and parts[-1][0] >= part[0]:",
+   "new": "while False:"
+  },
+  {
+   "label": "the rank-sum test decides alone",
+   "file": "_univariate_auc.py",
+   "old": "min(z, abs(middle) / error)",
+   "new": "z"
+  },
+  {
+   "label": "DeLong decides alone",
+   "file": "_univariate_auc.py",
+   "old": "min(z, abs(middle) / error)",
+   "new": "abs(middle) / error"
+  },
+  {
+   "label": "ties are not counted half",
+   "file": "_univariate_auc.py",
+   "old": "    below -= no\n",
+   "new": ""
+  },
+  {
+   "label": "ties do not change the rank-sum test",
+   "file": "_univariate_auc.py",
+   "old": "float((ties**3 - ties).sum()) / (n * (n - 1))",
+   "new": "0.0"
+  },
+  {
+   "label": "complete separation has no p-value",
+   "file": "_univariate_auc.py",
+   "old": "2 * float(norm.sf(z / math.sqrt(size)))",
+   "new": "1.0"
+  },
+  {
+   "label": "the interval is not on the log-odds scale",
+   "file": "_univariate_auc.py",
+   "old": "    low, high = float(expit(middle - half)), float(expit(middle + half))\n",
+   "new": "    low, high = auc - half * auc * (1 - auc), auc + half * auc * (1 - auc)\n"
+  },
+  {
+   "label": "no correction for the number of columns",
+   "file": "_univariate_auc.py",
+   "old": "np.maximum.accumulate(np.arange(raw.size, 0, -1) * raw[order])",
+   "new": "raw[order]"
+  },
+  {
+   "label": "Holm's values can fall",
+   "file": "_univariate_auc.py",
+   "old": "np.maximum.accumulate(np.arange(raw.size, 0, -1) * raw[order])",
+   "new": "np.arange(raw.size, 0, -1) * raw[order]"
+  },
+  {
+   "label": "a direction goes before a turn",
+   "file": "_univariate_auc.py",
+   "old": "    for name in (\"turns\", \"direction\", \"differs\"):\n",
+   "new": "    for name in (\"direction\", \"turns\", \"differs\"):\n"
+  },
+  {
+   "label": "a size is not needed",
+   "file": "_univariate_auc.py",
+   "old": "if name in shown and abs(shown[name]) >= min_effect:",
+   "new": "if name in shown:"
+  },
+  {
+   "label": "falls is called rises",
+   "file": "_univariate_auc.py",
+   "old": "word = \"rises\" if shown[name] > 0 else \"falls\"",
+   "new": "word = \"rises\""
+  },
+  {
+   "label": "only the yes rows make fewer buckets",
+   "file": "_univariate_auc.py",
+   "old": "    rarer = min(n_positive, total - n_positive)\n",
+   "new": "    rarer = n_positive\n"
+  },
+  {
+   "label": "few yes rows do not matter",
+   "file": "_univariate_auc.py",
+   "old": "    fewest = max(min_count, -(-min_events * total // rarer))\n",
+   "new": "    fewest = min_count\n"
+  },
+  {
+   "label": "small neighbours are not joined",
+   "file": "_univariate_auc.py",
+   "old": "        if total >= fewest:\n",
+   "new": "        if total >= 1:\n"
+  },
+  {
+   "label": "a small rest stays alone",
+   "file": "_univariate_auc.py",
+   "old": "    if current and group[-1] == current:",
+   "new": "    if False:"
+  },
+  {
+   "label": "each value has a bucket, also on a long scale",
+   "file": "_univariate_auc.py",
+   "old": "        each_value = few and kind != FeatureKind.NUMERIC_CONTINUOUS.value\n",
+   "new": "        each_value = True\n"
+  },
+  {
+   "label": "a rare word is named",
+   "file": "_univariate_auc.py",
+   "old": "    while joined and kept and column.rows[joined].sum() < fewest:\n",
+   "new": "    while False:\n"
+  },
+  {
+   "label": "rare words are not joined",
+   "file": "_univariate_auc.py",
+   "old": "[i for i in order if column.rows[i] >= fewest][:max_words]",
+   "new": "order[:max_words]"
+  },
+  {
+   "label": "every word is kept",
+   "file": "_univariate_auc.py",
+   "old": "[i for i in order if column.rows[i] >= fewest][:max_words]",
+   "new": "[i for i in order if column.rows[i] >= fewest]"
+  },
+  {
+   "label": "words stand by their rows",
+   "file": "_univariate_auc.py",
+   "old": "        key=lambda i: (-column.yes[i] / column.rows[i], -column.rows[i], names[i])\n",
+   "new": "        key=lambda i: (-column.rows[i], names[i])\n"
+  },
+  {
+   "label": "a frequent value hides behind its next number",
+   "file": "_univariate_auc.py",
+   "old": "        borders.append(float(before[0]) if ends_a_value else cut)\n",
+   "new": "        borders.append(cut)\n"
+  },
+  {
+   "label": "a border belongs to both sides",
+   "file": "_univariate_auc.py",
+   "old": "        closed.append(ends_a_value)\n",
+   "new": "        closed.append(False)\n"
+  },
+  {
+   "label": "the ends show the smallest and the largest value",
+   "file": "_univariate_auc.py",
+   "old": "[-math.inf, *borders][i]",
+   "new": "[float(numbers_[0]), *borders][i]"
+  },
+  {
+   "label": "the largest value ends the last bucket",
+   "file": "_univariate_auc.py",
+   "old": "[*borders, math.inf][i]",
+   "new": "[*borders, float(numbers_[-1])][i]"
+  },
+  {
+   "label": "the median is a mean of the ends",
+   "file": "_univariate_auc.py",
+   "old": "[(n - 1) // 2, n // 2]",
+   "new": "[0, n - 1]"
+  },
+  {
+   "label": "NaN in a nullable column is a number",
+   "file": "_univariate_auc.py",
+   "old": "        known = ~np.isnan(values)  #",
+   "new": "        known = np.ones(len(values), dtype=bool)  #"
+  },
+  {
+   "label": "whole numbers are rounded",
+   "file": "_univariate_auc.py",
+   "old": "    values = cells.to_numpy()\n",
+   "new": "    values = cells.to_numpy(dtype='float64')\n"
+  },
+  {
+   "label": "rows are matched by place",
+   "file": "_univariate_auc.py",
+   "old": "        if not given.index.equals(X.index):",
+   "new": "        if False:"
+  },
+  {
+   "label": "a target with an empty cell is taken",
+   "file": "_univariate_auc.py",
+   "old": "    if missing:\n        raise ValueError(\n            f\"{missing} of",
+   "new": "    if False:\n        raise ValueError(\n            f\"{missing} of"
+  },
+  {
+   "label": "the policy of the schema is not read",
+   "file": "_univariate_auc.py",
+   "old": "    n_bins = policy.n_bins if n_bins is None else n_bins\n    min_count = policy.min_count if min_count is None else min_count\n",
+   "new": "    n_bins = 10 if n_bins is None else n_bins\n    min_count = 30 if min_count is None else min_count\n"
+  },
+  {
+   "label": "identifiers are measured",
+   "file": "_univariate_auc.py",
+   "old": "        return \"identifier_like\"\n",
+   "new": "        return None\n"
+  },
+  {
+   "label": "a constant is measured",
+   "file": "_univariate_auc.py",
+   "old": "        return \"constant\"\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "the empty cells are left out of the buckets",
+   "file": "_univariate_auc.py",
+   "old": "    if column.n_missing:\n        labels, missing",
+   "new": "    if False:\n        labels, missing"
+  },
+  {
+   "label": "few empty cells are judged",
+   "file": "_univariate_auc.py",
+   "old": "    if min(column.n_missing, total - column.n_missing) >= fewest:",
+   "new": "    if column.n_missing:"
+  },
+  {
+   "label": "the weakest column is first",
+   "file": "_univariate_auc.py",
+   "old": "            -table[\"auc_buckets\"].astype(float).fillna(0.0),",
+   "new": "            table[\"auc_buckets\"].astype(float).fillna(0.0),"
+  },
+  {
+   "label": "Wilson's interval is the simple one",
+   "file": "_univariate_auc.py",
+   "old": "    middle = (rate + z * z / (2 * rows)) / scale\n",
+   "new": "    middle = rate\n"
+  },
+  {
+   "label": "lift is a difference",
+   "file": "_univariate_auc.py",
+   "old": "            \"lift\": yes / rows / base_rate,",
+   "new": "            \"lift\": yes / rows - base_rate,"
+  },
+  {
+   "label": "an order that is not known is not told",
+   "file": "_univariate_auc.py",
+   "old": "        notes.append(\"order_unknown\")\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "groups change nothing",
+   "file": "_univariate_auc.py",
+   "old": "    codes, names = pd.factorize(given, sort=True)\n",
+   "new": "    codes, names = np.arange(len(X)), np.arange(len(X))\n"
+  },
+  {
+   "label": "the AUC does not know the groups",
+   "file": "_univariate_auc.py",
+   "old": "_rank_auc(column.yes, column.rows, ci, one)",
+   "new": "_rank_auc(column.yes, column.rows, ci)"
+  },
+  {
+   "label": "yes and no rows of one group are strangers",
+   "file": "_univariate_auc.py",
+   "old": "    return float(sum(own) + 2 * (a * b).sum() * n / (n - 1)), freedom\n",
+   "new": "    return float(sum(own)), freedom\n"
+  },
+  {
+   "label": "the rank-sum test does not know the groups",
+   "file": "_univariate_auc.py",
+   "old": "        z /= math.sqrt(max(between / variance, 1.0))\n",
+   "new": ""
+  },
+  {
+   "label": "groups can make a column surer",
+   "file": "_univariate_auc.py",
+   "old": "    return np.maximum(np.nan_to_num(effect, nan=1.0), 1.0)",
+   "new": "    return np.nan_to_num(effect, nan=1.0)"
+  },
+  {
+   "label": "a rate of 0 counts every row",
+   "file": "_univariate_auc.py",
+   "old": "(members > 1), effect, once)",
+   "new": "(members > 1), effect, 1.0)"
+  },
+  {
+   "label": "the buckets do not know the groups",
+   "file": "_univariate_auc.py",
+   "old": "    effects = _design_effects(bucket, positive, groups, k + 1)\n",
+   "new": "    effects = np.ones(k + 1)\n"
+  },
+  {
+   "label": "the empty cells do not know the groups",
+   "file": "_univariate_auc.py",
+   "old": "_mean_effect(two, np.array([n, total - n]))",
+   "new": "1.0"
+  },
+  {
+   "label": "the intervals of the buckets do not know the groups",
+   "file": "_univariate_auc.py",
+   "old": "_wilson(yes / effects, rows / effects, ci)",
+   "new": "_wilson(yes, rows, ci)"
+  },
+  {
+   "label": "the turn does not know the groups",
+   "file": "_univariate_auc.py",
+   "old": "_turns(yes, rows, effect)",
+   "new": "_turns(yes, rows)"
+  },
+  {
+   "label": "buckets are as small as without groups",
+   "file": "_univariate_auc.py",
+   "old": "        fewest = math.ceil(fewest * together.size)\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "one large group counts as many",
+   "file": "_univariate_auc.py",
+   "old": "    size = float((sizes.astype(float) ** 2).sum() / len(X))",
+   "new": "    size = float(sizes.mean())"
+  },
+  {
+   "label": "the role of the schema is not read",
+   "file": "_univariate_auc.py",
+   "old": "        names = schema.select(role=FeatureRole.GROUP.value)\n",
+   "new": "        names = []\n"
+  },
+  {
+   "label": "the column of the groups is measured",
+   "file": "_univariate_auc.py",
+   "old": "\"groups\" if name == group_column else _why_not",
+   "new": "\"groups\" if False else _why_not"
+  },
+  {
+   "label": "rows without a group are taken",
+   "file": "_univariate_auc.py",
+   "old": "    if missing:\n        raise ValueError(f\"{missing} of {len(given)} rows have no group\")",
+   "new": "    if False:\n        raise ValueError(f\"{missing} of {len(given)} rows have no group\")"
+  },
+  {
+   "label": "the caption hides the groups",
+   "file": "_univariate_auc_plots.py",
+   "old": "    if result.n_groups < result.n_rows:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "each panel has a scale of its own",
+   "file": "_univariate_auc_plots.py",
+   "old": "        panel.set_ylim(-0.03 * top, 1.05 * top)\n",
+   "new": "        panel.autoscale(axis='y')\n"
+  },
+  {
+   "label": "few empty cells press the others flat",
+   "file": "_univariate_auc_plots.py",
+   "old": "~drawn[\"missing\"] | (drawn[\"n\"] >= result.min_rows)",
+   "new": "drawn[\"n\"] > 0"
+  },
+  {
+   "label": "words are joined by a line",
+   "file": "_univariate_auc_plots.py",
+   "old": "    return bool(ordered and len(values) > 2)",
+   "new": "    return bool(len(values) > 2)"
+  },
+  {
+   "label": "two points are joined by a line",
+   "file": "_univariate_auc_plots.py",
+   "old": "    return bool(ordered and len(values) > 2)",
+   "new": "    return bool(ordered and len(values) > 1)"
+  },
+  {
+   "label": "an unknown order has a line",
+   "file": "_univariate_auc_plots.py",
+   "old": "        and \"order_unknown\" not in row[\"note\"]\n",
+   "new": ""
+  },
+  {
+   "label": "the empty cells stand among the values",
+   "file": "_univariate_auc_plots.py",
+   "old": "_GAP = 1.5 ",
+   "new": "_GAP = 1.0 "
+  },
+  {
+   "label": "a gray column is blue",
+   "file": "_univariate_auc_plots.py",
+   "old": "_NOTHING if row[\"direction\"] in _WORDS else _SHOWN",
+   "new": "_SHOWN"
+  },
+  {
+   "label": "the empty cells are always orange",
+   "file": "_univariate_auc_plots.py",
+   "old": "_EMPTY if row[\"missing_direction\"] in _TELLS else _NOTHING",
+   "new": "_EMPTY"
+  },
+  {
+   "label": "the AUC of the buckets is not named",
+   "file": "_univariate_auc_plots.py",
+   "old": "word in (\"turns\", \"differs\")",
+   "new": "word == \"differs\""
+  },
+  {
+   "label": "ax is taken for many columns",
+   "file": "_univariate_auc_plots.py",
+   "old": "        if n > 1:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "unused panels stay",
+   "file": "_univariate_auc_plots.py",
+   "old": "            unused.remove()\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "the names of joined numbers are typical values",
+   "file": "_univariate_auc_plots.py",
+   "old": "row[\"kind\"] != FeatureKind.NUMERIC_CONTINUOUS.value or",
+   "new": "False or"
+  },
+  {
+   "label": "every name of many words is written",
+   "file": "_univariate_auc_plots.py",
+   "old": "    step = -(-len(places) // _TICKS)\n",
+   "new": "    step = 1\n"
+  },
+  {
+   "label": "what is not drawn is not told",
+   "file": "_univariate_auc_plots.py",
+   "old": "    if n_hidden:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a column twice is drawn twice",
+   "file": "_univariate_auc_plots.py",
+   "old": "list(dict.fromkeys(features))",
+   "new": "list(features)"
+  },
+  {
+   "label": "yes rows of three customers are many proofs",
+   "file": "_univariate_auc.py",
+   "old": "        fewest = max(fewest, _fewest_for_events(positive, together, min_events))\n",
+   "new": ""
+  },
+  {
+   "label": "only the groups of the yes rows are counted",
+   "file": "_univariate_auc.py",
+   "old": "    for rows in (positive, ~positive):\n        inside",
+   "new": "    for rows in (positive,):\n        inside"
+  },
+  {
+   "label": "a value beside empty cells is no separation",
+   "file": "_univariate_auc.py",
+   "old": "(len(rate) > 1 or by_empty)",
+   "new": "len(rate) > 1"
+  },
+  {
+   "label": "any empty cell makes a separation",
+   "file": "_univariate_auc.py",
+   "old": "n_missing > 0 and missing_yes in (0, n_missing)",
+   "new": "n_missing > 0"
+  },
+  {
+   "label": "the variance between few groups is taken as known",
+   "file": "_univariate_auc.py",
+   "old": "            variance, law = between, t(freedom)\n",
+   "new": "            variance = between\n"
+  },
+  {
+   "label": "all groups count as much for the degrees",
+   "file": "_univariate_auc.py",
+   "old": "        degrees.append(max(float(square.sum() ** 2 / (square**2).sum()) - 1, 1.0))\n",
+   "new": "        degrees.append(float(np.count_nonzero(size)) - 1)\n"
+  }
+ ]
+}

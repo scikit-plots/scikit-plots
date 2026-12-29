@@ -82,11 +82,11 @@ _TIME_LABELS = 12
 # --------------------------------------------------------------------------- #
 
 
-def _text(value: Any) -> str:
+def _text(value: Any, length: int = _NAME_LENGTH) -> str:
     """Return ``value`` as one short line that Matplotlib shows as it is."""
     text = " ".join(str(value).split()) or repr(str(value))
-    if len(text) > _NAME_LENGTH:
-        text = text[: _NAME_LENGTH - 3] + "..."
+    if len(text) > length:
+        text = text[: length - 3] + "..."
     return text.replace("$", r"\$")  # a pair of dollar signs would start a formula
 
 

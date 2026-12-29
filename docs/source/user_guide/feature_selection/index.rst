@@ -9,7 +9,7 @@ Feature profiling, lineage and drift
 ----------------------------------------------------------------------
 
 ``scikitplot.feature_selection`` helps with tables that have too many columns
-to reason about one by one. It answers three questions that are usually
+to reason about one by one. It answers four questions that are usually
 answered by hand and forgotten:
 
 * **What is each feature?** Role, dtype family, semantic kind, user tags, a bin
@@ -20,6 +20,8 @@ answered by hand and forgotten:
   it, which columns it became, where it was dropped, and how a model's
   importances map back to raw columns.
 * **Has it drifted?** A frozen training reference compared with later data.
+* **What does it alone tell about a yes/no target?** How strong, in which direction,
+  and how sure, with the target rate along its values.
 
 .. important::
 
@@ -35,6 +37,7 @@ answered by hand and forgotten:
    configuration
    pipelines_and_lineage
    drift
+   target
 
 .. grid:: 1 1 2 2
    :gutter: 2
@@ -62,6 +65,12 @@ answered by hand and forgotten:
       :link-type: ref
 
       Freeze a training reference and judge later data feature by feature.
+
+   .. grid-item-card:: Target
+      :link: feature_selection-target
+      :link-type: ref
+
+      See which columns tell a yes/no target, and in which direction.
 
 Examples
 --------

@@ -103,6 +103,8 @@ def test_plan_routes_by_kind_and_target(schema):
     assert plan.loc["vip", "target_tests"] == ("fisher_exact", "chi2_contingency")
     assert "skewed: log_scale_axis" in plan.loc["income", "notes"]
     assert plan.loc["joined", "target_tests"] == ()
+    for name in ("income", "kids", "vip", "city", "grade"):
+        assert plan.loc[name, "target_plots"][0] == "plot_univariate_auc"
 
 
 def test_tests_are_named_after_scipy_functions():
