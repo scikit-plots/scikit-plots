@@ -32,7 +32,7 @@
       "label": "fetched counts nothing",
       "file": "tools/maint_tools/docs_stack_ui.py",
       "old": "found = [url for url in self.asked if text in url]",
-      "new": "found = []"
+      "new": "found = [\"\"] * int(number)"
     },
     {
       "label": "a full browser refuses every entry",

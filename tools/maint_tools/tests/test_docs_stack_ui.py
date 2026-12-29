@@ -286,6 +286,19 @@ class Asked(unittest.TestCase):
             with self.subTest(name):
                 self.assertIs(reader._asked_by_the_site(request), counts)
 
+    def test_every_request_goes_on_and_only_those_of_the_site_are_kept(self):
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.host, reader.asked, reader.answers, reader.live = "127.0.0.1", [], {}, False
+        page = SimpleNamespace(url="http://127.0.0.1:8900/", parent_frame=None)
+        player, went_on = SimpleNamespace(url="https://player.example/embed/1", parent_frame=page), []
+        for url, frame, opens in (
+            ("https://player.example/embed/1", player, True), ("https://player.example/embed/own", player, False),
+        ):
+            request = SimpleNamespace(url=url, method="GET", frame=frame, is_navigation_request=lambda opens=opens: opens)
+            reader._route(SimpleNamespace(request=request, continue_=lambda url=url: went_on.append(url)))
+        self.assertEqual(reader.asked, ["https://player.example/embed/1"])
+        self.assertEqual(went_on, ["https://player.example/embed/1", "https://player.example/embed/own"])
+
 
 class Stops(unittest.TestCase):
     """Where the keyboard stops."""

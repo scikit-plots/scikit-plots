@@ -1,0 +1,4 @@
+- ``tools/maint_tools/docs_stack_ui.py``: the step ``fetched`` counts only what a
+  page of the site asks for, and names the addresses when it fails. The player
+  page of YouTube asks for addresses of its own, so the nightly browser test
+  failed although the page was right.
