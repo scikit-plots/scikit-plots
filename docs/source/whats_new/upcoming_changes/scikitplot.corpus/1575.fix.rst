@@ -1,0 +1,4 @@
+- ``OfficeReader`` gives the sign that a person sees where a letter in the fonts
+  Symbol or Wingdings draws one, in Word, PowerPoint, Excel and OpenDocument
+  files. Before, 10 μg could read as 10 mg, and a ticked cell as ``ü``. A sign
+  that was put into a Word file as a symbol was lost.

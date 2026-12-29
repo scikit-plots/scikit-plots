@@ -200,10 +200,19 @@ pieces below them carry.
 
 Every code page of Windows and of old Macs is decoded, one for each font if the
 file has several. The numbers of lists and headings are read as the file shows
-them. A letter in the fonts Symbol or Wingdings gives the sign on the page, so
-10 μg does not become 10 mg. Text that a tracked change removed is left out, and
-with ``hidden=False`` hidden text too. A file that is cut off is refused. Headers
-and footers, comments, pictures and formulas are not read.
+them. Text that a tracked change removed is left out, and with ``hidden=False``
+hidden text too. A file that is cut off is refused. Headers and footers,
+comments, pictures and formulas are not read.
+
+Signs in office files
+---------------------
+
+In the fonts Symbol and Wingdings a letter draws a sign, and the file holds only
+the letter. A dose of 10 μg can be stored as 10 mg in the font Symbol, and a
+ticked cell as ``ü`` in the font Wingdings. :class:`OfficeReader` gives the sign
+that a person sees, in Word, PowerPoint, Excel, OpenDocument and Rich Text Format
+files. A sign that it does not know gives a private character, U+F020 to U+F0FF,
+and never a letter that is not on the page.
 
 Export and adapters
 -------------------

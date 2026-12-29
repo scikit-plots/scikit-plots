@@ -1,0 +1,302 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "test_paths": [
+  "_readers/tests/test__office.py",
+  "_readers/tests/test__symbol_fonts.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "private characters take the font of the letters",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "    signs = letters if private is None else symbol_table(private)\n",
+   "new": "    signs = letters\n"
+  },
+  {
+   "label": "private characters have no font without their own",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "    signs = letters if private is None else symbol_table(private)\n",
+   "new": "    signs = symbol_table(private or \"\")\n"
+  },
+  {
+   "label": "a private character stays",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "        if PRIVATE < code <= PRIVATE + 0xFF:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a space is a sign",
+   "file": "_readers/_symbol_fonts.py",
+   "old": " or char.isspace()",
+   "new": ""
+  },
+  {
+   "label": "a letter without a sign stays a letter",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "table.get(code) or chr(PRIVATE + code)",
+   "new": "table.get(code) or char"
+  },
+  {
+   "label": "a character that the font does not have is a sign",
+   "file": "_readers/_symbol_fonts.py",
+   "old": "table is None or code > 0xFF or",
+   "new": "table is None or"
+  },
+  {
+   "label": "a font of the theme does not go first",
+   "file": "_readers/_office.py",
+   "old": "        fonts.get(name) if fonts.get(theme) is None else \"\"\n",
+   "new": "        fonts.get(name)\n"
+  },
+  {
+   "label": "the ASCII font counts for all letters",
+   "file": "_readers/_office.py",
+   "old": "for name in (\"ascii\", \"hAnsi\")\n",
+   "new": "for name in (\"ascii\", \"ascii\")\n"
+  },
+  {
+   "label": "the other font counts for ASCII letters",
+   "file": "_readers/_office.py",
+   "old": "for name in (\"ascii\", \"hAnsi\")\n",
+   "new": "for name in (\"hAnsi\", \"hAnsi\")\n"
+  },
+  {
+   "label": "a style does not take the value of its parent",
+   "file": "_readers/_office.py",
+   "old": "            current = parents.get(current)\n",
+   "new": "            break\n"
+  },
+  {
+   "label": "a style takes the value of its parent first",
+   "file": "_readers/_office.py",
+   "old": "                found[style] = own[current]\n                break\n",
+   "new": "                found[style] = own[current]\n"
+  },
+  {
+   "label": "styles are never looked at",
+   "file": "_readers/_office.py",
+   "old": "        if not self.has_signs and not any(map(_is_of_signs, own)):\n",
+   "new": "        if not any(map(_is_of_signs, own)):\n"
+  },
+  {
+   "label": "the font of a run is not looked at without styles",
+   "file": "_readers/_office.py",
+   "old": "        if not self.has_signs and not any(map(_is_of_signs, own)):\n",
+   "new": "        if not self.has_signs:\n"
+  },
+  {
+   "label": "no style is known to have signs",
+   "file": "_readers/_office.py",
+   "old": "        self.has_signs = any(\n",
+   "new": "        self.has_signs = not any(\n"
+  },
+  {
+   "label": "the style goes before the run",
+   "file": "_readers/_office.py",
+   "old": "        given = [own]\n",
+   "new": "        given = []\n"
+  },
+  {
+   "label": "the style of letters does not count",
+   "file": "_readers/_office.py",
+   "old": "            None if properties is None else properties.find(_q(_W, \"rStyle\")),\n            p.find",
+   "new": "            None,\n            p.find"
+  },
+  {
+   "label": "the style of the paragraph does not count",
+   "file": "_readers/_office.py",
+   "old": "            p.find(f\"{_q(_W, 'pPr')}/{_q(_W, 'pStyle')}\"),\n",
+   "new": ""
+  },
+  {
+   "label": "a run with letters in one font has no signs",
+   "file": "_readers/_office.py",
+   "old": "not _is_of_signs(ascii_font) and not _is_of_signs(other)",
+   "new": "not _is_of_signs(ascii_font) or not _is_of_signs(other)"
+  },
+  {
+   "label": "private characters are in the font for ASCII letters",
+   "file": "_readers/_office.py",
+   "old": "private = other if _is_of_signs(other) else ascii_font",
+   "new": "private = ascii_font"
+  },
+  {
+   "label": "private characters are in the other font",
+   "file": "_readers/_office.py",
+   "old": "private = other if _is_of_signs(other) else ascii_font",
+   "new": "private = other"
+  },
+  {
+   "label": "a sign put in is lost",
+   "file": "_readers/_office.py",
+   "old": "            out.append(_word_sign(node))\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a hidden sign is not told",
+   "file": "_readers/_office.py",
+   "old": "child.tag in (t, sym) for child",
+   "new": "child.tag == t for child"
+  },
+  {
+   "label": "a sign with a wrong code stops the reader",
+   "file": "_readers/_office.py",
+   "old": "    except (ValueError, OverflowError):\n        return \"\\ufffd\"\n",
+   "new": "    except ZeroDivisionError:\n        return \"\\ufffd\"\n"
+  },
+  {
+   "label": "the font of a sign does not count",
+   "file": "_readers/_office.py",
+   "old": "as_drawn(char, sym.get(_q(_W, \"font\")))",
+   "new": "char"
+  },
+  {
+   "label": "a field in PowerPoint has the font before it",
+   "file": "_readers/_office.py",
+   "old": "runs = (_q(_A, \"r\"), _q(_A, \"fld\"))",
+   "new": "runs = (_q(_A, \"r\"),)"
+  },
+  {
+   "label": "a:sym counts for letters",
+   "file": "_readers/_office.py",
+   "old": "fonts[0], fonts[1] or fonts[0]",
+   "new": "fonts[0] or fonts[1], fonts[1] or fonts[0]"
+  },
+  {
+   "label": "a:sym does not count",
+   "file": "_readers/_office.py",
+   "old": "fonts[0], fonts[1] or fonts[0]",
+   "new": "fonts[0]"
+  },
+  {
+   "label": "the letters' font does not count for private ones",
+   "file": "_readers/_office.py",
+   "old": "fonts[0], fonts[1] or fonts[0]",
+   "new": "fonts[0], fonts[1] or \"\""
+  },
+  {
+   "label": "the fonts in a string do not count",
+   "file": "_readers/_office.py",
+   "old": "            font = None if named is None else named.get(\"val\")\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a run without a font has that of the run before",
+   "file": "_readers/_office.py",
+   "old": "            font = None if named is None else named.get(\"val\")\n",
+   "new": "            font = font if named is None else named.get(\"val\")\n"
+  },
+  {
+   "label": "the font of the cell counts for all runs",
+   "file": "_readers/_office.py",
+   "old": "font if own is None else own",
+   "new": "font or own"
+  },
+  {
+   "label": "the font of the cell does not count in a string with fonts",
+   "file": "_readers/_office.py",
+   "old": "font if own is None else own",
+   "new": "own"
+  },
+  {
+   "label": "the font of the cell does not count",
+   "file": "_readers/_office.py",
+   "old": "        return as_drawn(item, font)\n    return \"\".join(as",
+   "new": "        return item\n    return \"\".join(as"
+  },
+  {
+   "label": "the result of a formula stays a letter",
+   "file": "_readers/_office.py",
+   "old": "return as_drawn(text, font) if kind == \"str\" else text",
+   "new": "return text"
+  },
+  {
+   "label": "a number is a sign",
+   "file": "_readers/_office.py",
+   "old": "return as_drawn(text, font) if kind == \"str\" else text",
+   "new": "return as_drawn(text, font)"
+  },
+  {
+   "label": "cellStyleXfs are the styles of cells",
+   "file": "_readers/_office.py",
+   "old": "{_q(_S, 'cellXfs')}",
+   "new": "{_q(_S, 'cellStyleXfs')}"
+  },
+  {
+   "label": "a font in OpenDocument is known by its short name",
+   "file": "_readers/_office.py",
+   "old": "faces.get(font, font.strip(\"'\\\"\"))",
+   "new": "font"
+  },
+  {
+   "label": "a font without an entry is none",
+   "file": "_readers/_office.py",
+   "old": "faces.get(font, font.strip(\"'\\\"\"))",
+   "new": "faces.get(font, \"\")"
+  },
+  {
+   "label": "a style without a font has none",
+   "file": "_readers/_office.py",
+   "old": "        return self.fonts.get((family, name or \"\"), around)\n",
+   "new": "        return self.fonts.get((family, name or \"\"))\n"
+  },
+  {
+   "label": "a text after a span has its font",
+   "file": "_readers/_office.py",
+   "old": "                    items.append((True, child.tail, font))\n",
+   "new": "                    items.append((True, child.tail, None))\n"
+  },
+  {
+   "label": "a hidden text stays a letter",
+   "file": "_readers/_office.py",
+   "old": "                out.append(as_drawn(value, font))\n                hidden = True\n",
+   "new": "                out.append(value)\n                hidden = True\n"
+  },
+  {
+   "label": "the font of a cell in OpenDocument does not count",
+   "file": "_readers/_office.py",
+   "old": "cell.get(style_name), \"table-cell\", column_font",
+   "new": "None, \"table-cell\", column_font"
+  },
+  {
+   "label": "the font of a column does not count",
+   "file": "_readers/_office.py",
+   "old": "cell.get(style_name), \"table-cell\", column_font",
+   "new": "cell.get(style_name), \"table-cell\", None"
+  },
+  {
+   "label": "repeated cells are one column",
+   "file": "_readers/_office.py",
+   "old": "            column += count\n",
+   "new": "            column += 1\n"
+  },
+  {
+   "label": "a column of the table is counted once",
+   "file": "_readers/_office.py",
+   "old": "            end += _repeat(node, \"number-columns-repeated\")\n",
+   "new": "            end += 1\n"
+  },
+  {
+   "label": "all rows have the columns of the first",
+   "file": "_readers/_office.py",
+   "old": "        fonts = iter(column_fonts)\n        end, column_font = next(fonts)\n        column = 0\n",
+   "new": "        column = 0\n        if not number:\n            fonts = iter(column_fonts)\n            end, column_font = next(fonts)\n"
+  },
+  {
+   "label": "a number in OpenDocument is a sign",
+   "file": "_readers/_office.py",
+   "old": "                font = None  # a number stays a number\n",
+   "new": "                pass\n"
+  }
+ ]
+}

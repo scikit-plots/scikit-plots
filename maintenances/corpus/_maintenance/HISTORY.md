@@ -1,5 +1,17 @@
 # Corpus maintenance history
 
+## 2026-12-29 - signs of the fonts Symbol and Wingdings in office files, PR 1575
+
+- `OfficeReader` took the letter of a run and did not look at its font. In the font Symbol the letter `m` draws μ, so 10 μg read as 10 mg; a sign put in as `w:sym` was lost, and a ticked cell in Wingdings read as `ü`. Word, PowerPoint, Excel and OpenDocument all had the fault, by one cause. `as_drawn` in `_symbol_fonts.py` gives the sign now, with the tables that came with RTF.
+- Decided: the font counts where the format says it: the run, in Word its styles too, in Excel the run or the cell, in OpenDocument the span, the paragraph, the cell or the column. Numbers stay numbers.
+- Decided: in PowerPoint `a:sym` counts only for private characters. The programs leave it on later runs of ordinary words.
+- Decided: a sign without a table gives its private character, as in RTF, and no letter that is not on the page.
+- Also in RTF: a sign written as `\u252` in such a font stayed `ü`. LibreOffice writes it so.
+- Checked: LibreOffice draws μ for each form that the tests use for Symbol. Files that it wrote as `.docx`, `.odt`, `.fodt`, `.rtf`, `.xlsx`, `.ods`, `.pptx` and `.odp` read right. 265 other office files give the same pieces as main.
+- Speed: a Word file with 280,000 runs needs 0.3 seconds more for its paragraphs.
+- Evidence: 72 new tests; mutation spec `corpus_office_signs.json` 47/47, and two more in `corpus_rtf_reader.json`; Python 3.9 and 3.13.
+- Known limits: fonts from a slide layout, a table style or the document default do not count, and Webdings and Wingdings 2 and 3 have no table.
+
 ## 2026-12-28 - Rich Text Format files, PR 1571
 
 - `OfficeReader` reads `.rtf` (`_readers/_rtf.py`), by its first bytes, so under `.doc` too. `RichText` reads the file in blocks and gives the paragraphs, headings and tables from which `_sections` makes the pieces of a Word file, so both formats read one way. Nothing calls itself, and the settings of a group are a tuple. A paragraph stays bytes with their font until it ends, because a character of two bytes can be written as two words, or as a word and a letter.

@@ -1979,3 +1979,271 @@ class TestPartRatio:
         path = _docx(tmp_path / "d.docx", _p("x"))
         with pytest.raises(ValueError, match="max_part_bytes_per_byte"):
             OfficeReader(input_path=path, max_part_bytes_per_byte=value)
+
+
+LOOK = "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+SVG = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+
+
+def _font_run(text: str, *fonts: str, style: str = "") -> str:
+    """A Word run; *fonts* are attributes of ``w:rFonts`` such as ``ascii=Symbol``."""
+    pairs = "".join(' w:{}="{}"'.format(*font.split("=")) for font in fonts)
+    style = f'<w:rStyle w:val="{style}"/>' if style else ""
+    properties = f"<w:rPr>{style}{f'<w:rFonts{pairs}/>' if pairs else ''}</w:rPr>"
+    return f'<w:r>{properties}<w:t xml:space="preserve">{text}</w:t></w:r>'
+
+
+class TestFontsOfSigns:
+    """In the fonts Symbol and Wingdings a letter draws a sign: 10 μg is not 10 mg."""
+
+    BOTH = ("ascii=Symbol", "hAnsi=Symbol")
+
+    def _word(self, tmp_path, inner, **options):
+        fonts = '<w:rPr><w:rFonts w:ascii="{0}" w:hAnsi="{0}"/></w:rPr>'
+        styles = "".join(
+            f'<w:style w:type="{kind}" w:styleId="{name}">{based}{properties}</w:style>'
+            for kind, name, based, properties in (
+                ("character", "Greek", "", fonts.format("Symbol")),
+                ("character", "Child", '<w:basedOn w:val="Greek"/>', ""),
+                ("character", "Plain", '<w:basedOn w:val="Greek"/>', fonts.format("Arial")),
+                ("character", "Bold", "", "<w:rPr><w:b/></w:rPr>"),
+                ("paragraph", "Ticks", "", fonts.format("Wingdings")),
+            )
+        )
+        path = _docx(
+            tmp_path / "a.docx",
+            inner,
+            {"word/styles.xml": f'<w:styles xmlns:w="{W}">{styles}</w:styles>'},
+            [("rId1", "styles", "styles.xml")],
+        )
+        return [chunk["text"] for chunk in _chunks(path, **options)]
+
+    @pytest.mark.parametrize(
+        ("run", "text"),
+        [
+            (_font_run("m", *BOTH), "μ"),
+            (_font_run("\uf06d", *BOTH), "μ"),
+            (_font_run("m\u00b3", *BOTH), "μ≥"),
+            (_font_run("m\u00b3", "ascii=Symbol"), "μ\u00b3"),
+            (_font_run("m\u00b3", "hAnsi=Symbol"), "m≥"),
+            (_font_run("m\uf06d", "ascii=Symbol"), "μμ"),
+            (_font_run("m\uf06d", "hAnsi=Symbol"), "mμ"),
+            (_font_run("m", "ascii=Symbol", "asciiTheme=minorHAnsi"), "m"),
+            (_font_run("m", "eastAsia=Symbol", "cs=Symbol"), "m"),
+            (_font_run("m", "ascii=Arial", "hAnsi=Arial"), "m"),
+            (_font_run("m", style="Greek"), "μ"),
+            (_font_run("m", style="Child"), "μ"),
+            (_font_run("m", style="Plain"), "m"),
+            (_font_run("m", "ascii=Arial", style="Greek"), "m"),
+            (_font_run("m", style="None"), "m"),
+        ],
+    )
+    def test_the_font_of_a_word_run(self, tmp_path, run, text):
+        body = f"<w:p>{_font_run('10 ')}{run}{_font_run('g')}</w:p>"
+        assert self._word(tmp_path, body) == [f"10 {text}g"]
+
+    def test_a_word_file_without_styles(self, tmp_path):
+        path = _docx(tmp_path / "b.docx", f"<w:p>{_font_run('m', *self.BOTH)}{_font_run('g')}</w:p>")
+        assert [chunk["text"] for chunk in _chunks(path)] == ["μg"]
+
+    def test_the_font_of_a_word_paragraph(self, tmp_path):
+        inner = (
+            _font_run("\u00fc")
+            + _font_run("\u00fc", style="Bold")
+            + _font_run(" done", "ascii=Arial", "hAnsi=Arial")
+            + _font_run("m", style="Greek")
+        )
+        body = f'<w:p><w:pPr><w:pStyle w:val="Ticks"/></w:pPr>{inner}</w:p>'
+        assert self._word(tmp_path, body) == ["✓✓ doneμ"]
+
+    @pytest.mark.parametrize(
+        ("sign", "text"),
+        [
+            ('w:font="Symbol" w:char="F06D"', "μ"),
+            ('w:font="Symbol" w:char="006D"', "μ"),
+            ('w:font="Wingdings" w:char="f0fe"', "☑"),
+            ('w:font="Webdings" w:char="F061"', "\uf061"),
+            ('w:font="Arial" w:char="00B5"', "µ"),
+            ('w:char="F06D"', "\uf06d"),
+            ('w:font="Symbol"', "\ufffd"),
+            ('w:font="Symbol" w:char="zz"', "\ufffd"),
+            ('w:font="Symbol" w:char="-6D"', "\ufffd"),
+            ('w:font="Symbol" w:char="FFFFFFFFFFFFFFFFFF"', "\ufffd"),
+        ],
+    )
+    def test_a_sign_that_was_put_in(self, tmp_path, sign, text):
+        body = f"<w:p><w:r><w:t>10</w:t><w:sym {sign}/><w:t>g</w:t></w:r></w:p>"
+        assert self._word(tmp_path, body) == [f"10{text}g"]
+
+    def test_a_hidden_sign(self, tmp_path):
+        sign = '<w:sym w:font="Symbol" w:char="F06D"/>'
+        body = f"<w:p>{_font_run('a')}<w:r><w:rPr><w:vanish/></w:rPr>{sign}</w:r></w:p>"
+        path = _docx(tmp_path / "b.docx", body)
+        (chunk,) = _chunks(path)
+        assert (chunk["text"], chunk["has_hidden_text"]) == ("aμ", True)
+        (chunk,) = _chunks(path, hidden=False)
+        assert chunk["text"] == "a"
+        assert "has_hidden_text" not in chunk
+
+    def test_a_text_box_does_not_change_the_font_around_it(self, tmp_path):
+        box = f"<w:pict><w:txbxContent><w:p>{_font_run('m', 'ascii=Arial')}</w:p></w:txbxContent></w:pict>"
+        run = _font_run("m", *self.BOTH).replace("</w:r>", box + "<w:t>m</w:t></w:r>")
+        assert self._word(tmp_path, f"<w:p>{run}</w:p>") == ["μmμ"]
+
+    @pytest.mark.parametrize(
+        ("fonts", "text", "expected"),
+        [
+            ('<a:latin typeface="Symbol"/>', "m\uf06d", "μμ"),
+            ('<a:sym typeface="Wingdings"/>', "\uf0e0", "→"),
+            ('<a:sym typeface="Wingdings"/>', "next", "next"),  # it stays on later words
+            ('<a:latin typeface="Symbol"/><a:sym typeface="Wingdings"/>', "m\uf0e0", "μ→"),
+            ('<a:latin typeface="+mn-lt"/>', "m", "m"),
+            ('<a:cs typeface="Symbol"/>', "m", "m"),
+        ],
+    )
+    @pytest.mark.parametrize("tag", ["r", "fld"])
+    def test_powerpoint(self, tmp_path, fonts, text, expected, tag):
+        run = f"<a:{tag}><a:rPr>{fonts}</a:rPr><a:t>{text}</a:t></a:{tag}><a:r><a:t>m</a:t></a:r>"
+        slide = _slide("@").replace("<a:r><a:t>@</a:t></a:r>", run)
+        assert run in slide
+        path = _pptx(tmp_path / "a.pptx", [("s1.xml", slide)], ["s1.xml"])
+        assert [chunk["text"] for chunk in _chunks(path)] == [expected + "m"]
+
+    def test_excel(self, tmp_path):
+        names = ("Arial", "Wingdings", "Symbol")
+        fonts = "".join(f'<font><name val="{name}"/></font>' for name in names)
+        formats = "".join(f'<xf fontId="{i}"/>' for i in (0, 1, 2, 0)) + '<xf/><xf fontId="x"/>'
+        styles = (
+            f'<styleSheet xmlns="{S}"><fonts>{fonts}<font/></fonts>'
+            f'<cellStyleXfs><xf fontId="1"/></cellStyleXfs><cellXfs>{formats}</cellXfs></styleSheet>'
+        )
+
+        def run(text, font=""):
+            font = f'<rPr><rFont val="{font}"/></rPr>' if font else ""
+            return f"<r>{font}<t>{text}</t></r>"
+
+        shared = [
+            "<t>\u00fc</t>",
+            run("10 ") + run("m", "Symbol") + run("g"),
+            run("m") + run("g", "Arial"),
+        ]
+        cells = [
+            ('s="1" t="s"', "<v>0</v>", "✓"),
+            ('s="0" t="s"', "<v>0</v>", "\u00fc"),
+            ('t="s"', "<v>0</v>", "\u00fc"),
+            ('s="4" t="s"', "<v>0</v>", "\u00fc"),
+            ('s="5" t="s"', "<v>0</v>", "\u00fc"),
+            ('s="99" t="s"', "<v>0</v>", "\u00fc"),
+            ('s="0" t="s"', "<v>1</v>", "10 μg"),
+            ('s="2" t="s"', "<v>2</v>", "μg"),
+            ('s="2" t="inlineStr"', "<is><t>m</t></is>", "μ"),
+            ('s="1" t="str"', "<f>CHAR(252)</f><v>\u00fc</v>", "✓"),
+            ('s="1"', "<v>5</v>", "5"),
+            ('s="1" t="b"', "<v>1</v>", "TRUE"),
+        ]
+        row = "".join(f"<c {attributes}>{value}</c>" for attributes, value, _ in cells)
+        path = _xlsx(
+            tmp_path / "a.xlsx",
+            [("One", _sheet(f'<row r="1">{row}</row>'), None)],
+            shared,
+            {"xl/styles.xml": styles},
+        )
+        with zipfile.ZipFile(path) as book:
+            parts = {name: book.read(name) for name in book.namelist()}
+        rels = "xl/_rels/workbook.xml.rels"
+        parts[rels] = _rels(
+            ("rW0", "worksheet", "worksheets/s0.xml"),
+            ("rSS", "sharedStrings", "sharedStrings.xml"),
+            ("rST", "styles", "styles.xml"),
+        )
+        (chunk,) = _chunks(_write(path, parts))
+        assert chunk["text"].split("\t") == [expected for _, _, expected in cells]
+
+    def _opendocument(self, tmp_path, kind, inner):
+        def style(name, family, font="", parent=""):
+            parent = f' style:parent-style-name="{parent}"' if parent else ""
+            font = f"<style:text-properties {font}/>" if font else ""
+            return f'<style:style style:name="{name}" style:family="{family}"{parent}>{font}</style:style>'
+
+        symbol = 'style:font-name="Symbol1"'
+        styles = (
+            '<style:font-face style:name="Symbol1" svg:font-family="&apos;Symbol&apos;"/>'
+            '<style:font-face style:name="Arial" svg:font-family="Arial"/>'
+            + style("T1", "text", symbol)
+            + style("T2", "text", parent="T1")
+            + style("T3", "text", 'style:font-name="Arial"')
+            + style("T4", "text", "look:font-family=\"'Wingdings'\"")
+            + style("P1", "paragraph", symbol)
+            + style("T1", "paragraph", 'style:font-name="Arial"')
+            + style("C1", "table-cell", 'style:font-name="Wingdings"')
+            + style("C2", "table-cell", 'style:font-name="Arial"')
+        )
+        path = _odf(tmp_path / f"a.{kind}", {"odt": "text", "ods": "spreadsheet"}[kind], inner)
+        with zipfile.ZipFile(path) as package:
+            parts = {name: package.read(name).decode() for name in package.namelist()}
+        content = parts["content.xml"]
+        at = content.index("<office:body")
+        spaces = "".join(
+            f' xmlns:{name}="{uri}"'
+            for name, uri in (("look", LOOK), ("svg", SVG), ("style", _office._O_STYLE))
+        )
+        automatic = f"<office:automatic-styles{spaces}>{styles}</office:automatic-styles>"
+        parts["content.xml"] = content[:at] + automatic + content[at:]
+        return [chunk["text"] for chunk in _chunks(_write(path, parts))]
+
+    @pytest.mark.parametrize(
+        ("inner", "text"),
+        [
+            ('<text:p>10 <text:span text:style-name="T1">m</text:span>g</text:p>', "10 μg"),
+            ('<text:p>10 <text:span text:style-name="T1">\uf06d</text:span>g</text:p>', "10 μg"),
+            ('<text:p><text:span text:style-name="T2">m</text:span></text:p>', "μ"),
+            ('<text:p><text:span text:style-name="T4">\u00fc</text:span></text:p>', "✓"),
+            ('<text:p text:style-name="P1">m<text:s/>m</text:p>', "μ μ"),
+            ('<text:h text:style-name="P1">m</text:h>', "μ"),
+            (
+                '<text:p text:style-name="P1">m<text:span text:style-name="T3">m</text:span>m</text:p>',
+                "μmμ",
+            ),
+            (
+                '<text:p><text:span text:style-name="T1"><text:span text:style-name="no">m</text:span>'
+                "<text:a>m</text:a></text:span>m</text:p>",
+                "μμm",
+            ),
+            (
+                '<text:p text:style-name="P1"><text:hidden-text text:string-value="m" text:is-hidden="{}"/></text:p>'.format(
+                    "false"
+                ),
+                "μ",
+            ),
+            (
+                '<text:p text:style-name="P1"><text:hidden-text text:string-value="m"/></text:p>',
+                "μ",
+            ),
+            ('<text:p text:style-name="T1">m</text:p>', "m"),  # the family counts
+        ],
+    )
+    def test_opendocument_text(self, tmp_path, inner, text):
+        assert self._opendocument(tmp_path, "odt", inner) == [text]
+
+    def test_opendocument_cells(self, tmp_path):
+        tick = "<text:p>\u00fc</text:p>"
+        cells = (
+            f'<table:table-cell table:style-name="C1">{tick}</table:table-cell>'
+            f"<table:table-cell>{tick}</table:table-cell>"
+            f'<table:table-cell table:number-columns-repeated="3">{tick}</table:table-cell>'
+            f"<table:table-cell>{tick}</table:table-cell>"
+            f'<table:table-cell table:style-name="C2">{tick}</table:table-cell>'
+            f'<table:table-cell><text:p text:style-name="P1">m</text:p></table:table-cell>'
+            f"<table:covered-table-cell/><table:table-cell>{tick}</table:table-cell>"
+            '<table:table-cell table:style-name="C1" office:value-type="float"><text:p>5</text:p></table:table-cell>'
+            f'<table:table-cell table:style-name="C1" office:value-type="string">{tick}</table:table-cell>'
+        )
+        row = f"<table:table-row>{cells}</table:table-row>"
+        table = (
+            '<table:table table:name="One"><table:table-column table:number-columns-repeated="2"/>'
+            '<table:table-column-group><table:table-column table:default-cell-style-name="C1"'
+            ' table:number-columns-repeated="3"/></table:table-column-group><table:table-column/>'
+            f"{row}{row}</table:table>"
+        )
+        line = "✓\t\u00fc\t✓\t✓\t✓\t\u00fc\t\u00fc\tμ\t\t\u00fc\t5\t✓"
+        assert self._opendocument(tmp_path, "ods", table) == [f"{line}\n{line}"]

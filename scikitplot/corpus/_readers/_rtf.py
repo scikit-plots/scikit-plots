@@ -817,9 +817,10 @@ class RichText:
         if not 0 <= code <= 0x10FFFF:  # noqa: PLR2004
             code = 0xFFFD
         text = "" if code < 0x20 else chr(code)  # noqa: PLR2004
-        if PRIVATE <= code <= PRIVATE + 0xFF:
-            symbols = self._font(state.font).symbols or {}
-            text = symbols.get(code - PRIVATE, text)
+        symbols = self._font(state.font).symbols
+        sign = code - PRIVATE if PRIVATE < code <= PRIVATE + 0xFF else code
+        if symbols is not None and sign <= 0xFF and text.strip():  # noqa: PLR2004
+            text = symbols.get(sign) or _private(sign)
         self._has_halves |= 0xD800 <= code <= 0xDFFF  # noqa: PLR2004
         self._add_text(text, state)
 

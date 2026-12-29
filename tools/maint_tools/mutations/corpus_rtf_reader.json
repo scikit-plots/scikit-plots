@@ -409,7 +409,7 @@
   {
    "label": "a private character of a symbol font stays",
    "file": "_readers/_rtf.py",
-   "old": "            text = symbols.get(code - PRIVATE, text)\n",
+   "old": "            text = symbols.get(sign) or _private(sign)\n",
    "new": "            pass\n"
   },
   {
@@ -795,6 +795,18 @@
    "file": "_readers/_office.py",
    "old": "_RICH_TEXT_EXTENSIONS = [\".rtf\"]",
    "new": "_RICH_TEXT_EXTENSIONS = [\".rtx\"]"
+  },
+  {
+   "label": "a \\u letter in a font of signs stays a letter",
+   "file": "_readers/_rtf.py",
+   "old": "        sign = code - PRIVATE if PRIVATE < code <= PRIVATE + 0xFF else code\n",
+   "new": "        sign = code - PRIVATE if PRIVATE < code <= PRIVATE + 0xFF else 0x100\n"
+  },
+  {
+   "label": "a \\u sign without an entry stays a letter",
+   "file": "_readers/_rtf.py",
+   "old": "            text = symbols.get(sign) or _private(sign)\n",
+   "new": "            text = symbols.get(sign) or text\n"
   }
  ]
 }
