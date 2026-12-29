@@ -144,6 +144,27 @@ def test_an_older_red_run_after_a_green_one_opens_nothing(night, capsys):
     assert [issue["state"] for issue in github.issues] == ["closed", "open"]
 
 
+def test_an_issue_that_is_opened_again_by_hand_counts_from_the_beginning(night):
+    github = GitHub()
+    night(github, 1, RED, TWO, today="2026-12-27")
+    night(github, 2, GREEN)
+    github.issues[0]["state"] = "open"
+    night(github, 3, RED, TWO)
+    assert len(github.issues) == 1
+    assert "has failed once, since 2026-12-29." in github.issues[0]["body"]
+
+
+def test_the_run_that_closed_an_issue_is_started_again_and_is_red(night):
+    github = GitHub()
+    night(github, 1, RED, TWO, today="2026-12-27")
+    night(github, 2, GREEN)
+    github.issues[0]["state"] = "open"
+    night(github, 2, RED, TWO)
+    assert "has failed once, since 2026-12-29." in github.issues[0]["body"]
+    night(github, 3, RED, TWO)
+    assert "has failed 2 times in a row, since 2026-12-29." in github.issues[0]["body"]
+
+
 def test_the_newest_of_all_closed_issues_counts(night):
     github = GitHub()
     for run in (1, 3, 5):
@@ -224,17 +245,41 @@ def test_the_issue_is_found_behind_a_hundred_others(night):
     assert len(github.issues) == 131
 
 
+DEEP = '{"a": ' + "[" * 30_000 + "]" * 30_000 + "}"
+
+
+@pytest.mark.parametrize("sealed", [False, True], ids=["no-seal", "old-seal"])
+@pytest.mark.parametrize("state", ["open", "closed"])
 @pytest.mark.parametrize("broken", [
-    "", "<!-- night-issue-state {broken} -->", "<!-- night-issue-state [1] -->",
-    '<!-- night-issue-state {"since": "@all"} -->', '<!-- night-issue-state {"run": "x"} -->', '<!-- night-issue-state {"failed": 5} -->',
+    "", "{broken}", "[1]", '{"run": Infinity}', '{"nights": 1e999}', '{"run": 999999999999999}', '{"nights": -5}',
+    '{"since": "@all"}', '{"run": "x"}', '{"failed": 5}', pytest.param(DEEP, id="deep"),
 ])
-def test_a_state_that_somebody_destroyed_is_made_again(night, broken):
-    github = GitHub({"number": 1, "state": "open", "user": {"login": ni.BOT}, "said": [],
-                     "body": f"{ni._marker('ui')}\n{broken}\nwords"})
+def test_a_state_that_somebody_changed_is_made_again(night, broken, state, sealed):
+    """Whatever stands there: the next red night is told, and nothing of it is believed."""
+    seal = ni._STATE.search(ni._kept({"run": 4, "nights": 3, "since": "2026-12-01", "failed": []}))[2] if sealed else ""
+    line = f"<!-- night-issue-state {broken} {seal}".rstrip() + " -->"
+    github = GitHub({"number": 1, "state": state, "user": {"login": ni.BOT}, "said": [],
+                     "body": f"{ni._marker('ui')}\n{line}\nwords"})
     assert night(github, 5, RED) == 0
-    assert len(github.issues) == 1
-    state = ni.read_state(github.issues[0]["body"])
-    assert state == {"run": 5, "nights": 1, "since": "2026-12-29", "failed": [ni.fingerprint("FAIL many desktop x.y")]}
+    assert [issue["state"] for issue in github.issues] == (["open"] if state == "open" else ["closed", "open"])
+    told = ni.read_state(github.issues[-1]["body"])
+    assert told == {"run": 5, "nights": 1, "since": "2026-12-29", "failed": [ni.fingerprint("FAIL many desktop x.y")]}
+
+
+def test_one_changed_digit_is_seen_and_the_line_ends_of_windows_are_not(night):
+    github = GitHub()
+    night(github, 5, RED)
+    body = github.issues[0]["body"]
+    assert ni.read_state(body.replace("\n", "\r\n")) == ni.read_state(body) != ni.read_state("")
+    assert ni.read_state(body.replace('"run": 5', '"run": 6')) == ni.read_state("")
+
+
+def test_a_changed_state_does_not_stay_beside_the_new_one(night):
+    github = GitHub({"number": 1, "state": "open", "user": {"login": ni.BOT}, "said": [],
+                     "body": f"{ni._marker('ui')}\n<!-- night-issue-state [1] -->\nwords"})
+    night(github, 6, GREEN)
+    assert github.issues[0]["body"].count("night-issue-state") == 1
+    assert ni.read_state(github.issues[0]["body"])["run"] == 6
 
 
 def test_an_issue_with_a_destroyed_state_is_closed_and_remembers_the_run(night):

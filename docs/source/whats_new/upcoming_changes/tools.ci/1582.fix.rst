@@ -1,0 +1,4 @@
+- ``tools/maint_tools/night_issue.py`` begins to count again when somebody opens
+  a closed issue again by hand. The hidden state of an issue has a seal now: if
+  somebody changes the state, it is written again. Before, one wrong number in it
+  could stop the tool, or keep each later red night quiet.

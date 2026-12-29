@@ -137,16 +137,16 @@
       "new": "    if False:\n"
     },
     {
-      "label": "a destroyed state stops it",
+      "label": "a state that somebody changed is believed",
       "file": "tools/maint_tools/night_issue.py",
-      "old": "    except (ValueError, TypeError, AttributeError):\n",
-      "new": "    except KeyError:\n"
+      "old": "if found and found[2] == fingerprint(found[1]):",
+      "new": "if found:"
     },
     {
-      "label": "words in place of a day are kept",
+      "label": "any seal is enough",
       "file": "tools/maint_tools/night_issue.py",
-      "old": "_DAY.sub(\"\", str(state.get(\"since\", \"\")))",
-      "new": "str(state.get(\"since\", \"\"))"
+      "old": "found[2] == fingerprint(found[1])",
+      "new": "found[2]"
     },
     {
       "label": "a night without a report stops it",
@@ -213,6 +213,24 @@
       "file": "tools/maint_tools/night_issue.py",
       "old": " or (before or {}).get(\"failed\", [])",
       "new": ""
+    },
+    {
+      "label": "a state without a seal stays beside the new one",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "(?: ([0-9a-f]{12}))? -->",
+      "new": "(?: ([0-9a-f]{12})) -->"
+    },
+    {
+      "label": "a closed issue goes on counting",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "state = {**read_state(\"\"), \"run\": run}",
+      "new": "state = {**read_state(body), \"run\": run}"
+    },
+    {
+      "label": "the run that closed an issue counts as no night",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "max(1, before[\"nights\"] + (run != before[\"run\"]))",
+      "new": "before[\"nights\"] + (run != before[\"run\"])"
     }
   ]
 }

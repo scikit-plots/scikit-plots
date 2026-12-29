@@ -32,7 +32,8 @@ Then the next night opens a new one.
 that counts (``needs.<job>.result``), and call the tool only for a complete run
 of the default branch. A run of a part would close an issue that is still true.
 
-The state is kept in a comment of the text that GitHub does not show. Only an
+The state is kept in a comment of the text that GitHub does not show, with a
+seal. If somebody changes it, it counts as empty and is written again. Only an
 issue that ``--author`` opened is read, so nobody can take the place of it with
 an issue of the same text. The report is only shown, inside a code block: a name
 in it calls nobody.
@@ -40,7 +41,10 @@ in it calls nobody.
 A run that is started again counts once. An older run changes nothing after a
 newer one has written into an issue, also into one that it closed. A green run
 without any issue leaves no trace: if two runs overlap and the older one ends
-last and is red, it opens an issue, and the next green night closes it.
+last and is red, it opens an issue, and the next green night closes it. After
+somebody changed the state, the newest run is not known either: an older run that
+is started again can then open, update or close the issue. The next night of the
+schedule puts it right.
 """
 
 from __future__ import annotations
@@ -74,8 +78,8 @@ KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
 SIGN = re.compile(r"^(?:FAIL\b|FIXED\b|Not everything was done)")
 #: GitHub takes 65,536 characters. A name needs 16 in the state, and the rest of the text less than 2,000.
 MOST_SHOWN, MOST_NAMED = 40_000, 500
-_DAY = re.compile(r"^(?!\d{4}-\d\d-\d\d$).*", re.DOTALL)  # whatever is no date
-_STATE = re.compile(r"^<!-- night-issue-state (\{.*\}) -->\r?$", re.MULTILINE)
+#: The state and its seal. A line without a seal fits too, so that it can be taken away.
+_STATE = re.compile(r"^<!-- night-issue-state (.*?)(?: ([0-9a-f]{12}))? -->\r?$", re.MULTILINE)
 
 
 def verdict(results):
@@ -131,7 +135,7 @@ def shortened(text):
 
 
 def fingerprint(name):
-    """Return the few letters by which the state knows a failure. A name has any length and any letter."""
+    """Return the few letters by which the state knows a failure, or by which it is sealed. A text has any length."""
     return hashlib.sha256(name.encode("utf-8", "replace")).hexdigest()[:12]
 
 
@@ -147,20 +151,21 @@ def _marker(key):
 
 
 def _kept(state):
-    return f"<!-- night-issue-state {json.dumps(state, sort_keys=True)} -->"
+    text = json.dumps(state, sort_keys=True)
+    return f"<!-- night-issue-state {text} {fingerprint(text)} -->"
 
 
 def read_state(body):
-    """Return the state in the text of an issue, or an empty one if somebody destroyed it."""
+    """
+    Return the state in the text of an issue, or an empty one if this tool did not write it like that.
+
+    The seal behind the state says so. Without it one wrong number is enough to make each later run look old,
+    and then nobody is told of a red night. It is no secret: it finds a change, not somebody who wants to deceive.
+    """
     found = _STATE.search(body or "")
-    try:
-        state = json.loads(found.group(1)) if found else {}
-        return {
-            "run": int(state.get("run", 0)), "nights": int(state.get("nights", 0)),
-            "since": _DAY.sub("", str(state.get("since", ""))), "failed": [str(name) for name in state.get("failed", [])],
-        }
-    except (ValueError, TypeError, AttributeError):
-        return {"run": 0, "nights": 0, "since": "", "failed": []}
+    if found and found[2] == fingerprint(found[1]):
+        return json.loads(found[1])
+    return {"run": 0, "nights": 0, "since": "", "failed": []}
 
 
 def text_of(key, name, state, shown, links):
@@ -219,8 +224,12 @@ def find(request, repo, key, author):
 
 
 def closed_text(body, run):
-    """Return the text of an issue with the number of the green run that closes it."""
-    state = {**read_state(body), "run": run}
+    """
+    Return the text of an issue with the number of the green run that closes it.
+
+    Nothing else stays in the state: if somebody opens the issue again, the count begins again.
+    """
+    state = {**read_state(""), "run": run}
     head, _, rest = _STATE.sub("", body, count=1).partition("\n")
     return f"{head}\n{_kept(state)}\n{rest.lstrip()}"
 
@@ -264,7 +273,8 @@ def plan(issue, told, green, run, today, names):
         "run": run, "since": (before or {}).get("since") or today,
         # A night whose report names nothing knows nothing, so what was known stays known.
         "failed": [fingerprint(name) for name in names[:MOST_NAMED]] or (before or {}).get("failed", []),
-        "nights": 1 if not before else before["nights"] + (run != before["run"]),
+        # At least one: the run that closed an issue left 0 and its own number, and can be started again.
+        "nights": 1 if not before else max(1, before["nights"] + (run != before["run"])),
     }
     if not issue:
         return "open", "the check failed", state, []
