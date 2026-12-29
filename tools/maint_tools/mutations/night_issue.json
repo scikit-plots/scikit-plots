@@ -85,8 +85,8 @@
     {
       "label": "an older run changes the issue",
       "file": "tools/maint_tools/night_issue.py",
-      "old": "if before and run < before[\"run\"]:",
-      "new": "if False:"
+      "old": "    if run < newest:\n",
+      "new": "    if False:\n"
     },
     {
       "label": "a run that is started again counts twice",
@@ -177,6 +177,42 @@
       "file": "tools/maint_tools/prune_workflow_runs.py",
       "old": "data=None if data is None else json.dumps(data).encode()",
       "new": "data=None"
+    },
+    {
+      "label": "a closed issue remembers nothing",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "told = max((read_state(issue[\"body\"])[\"run\"] for issue in mine if issue[\"state\"] != \"open\"), default=0)",
+      "new": "told = 0"
+    },
+    {
+      "label": "the run that closes is not written",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "\"body\": closed_text(issue[\"body\"], args.run)}",
+      "new": "}"
+    },
+    {
+      "label": "only the oldest closed issue counts",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "told = max((read_state",
+      "new": "told = min((read_state"
+    },
+    {
+      "label": "a closed issue is taken for the open one",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "if issue[\"state\"] == \"open\"]",
+      "new": "]"
+    },
+    {
+      "label": "the old state stays beside the new one",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "_STATE.sub(\"\", body, count=1).partition",
+      "new": "body.partition"
+    },
+    {
+      "label": "a night without a report forgets what was known",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": " or (before or {}).get(\"failed\", [])",
+      "new": ""
     }
   ]
 }

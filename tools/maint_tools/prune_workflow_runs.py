@@ -60,8 +60,8 @@ PAGE_SIZE = 100
 EVIDENCE = "ci_codecov_test_coverage.yml"
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
-#: ``request(method, url) -> (status, parsed JSON or None)``.
-Request = Callable[[str, str], "tuple[int, Any]"]
+#: ``request(method, url, data=None) -> (status, parsed JSON or None)``; *data* is sent as JSON.
+Request = Callable[..., "tuple[int, Any]"]
 
 
 class PruneError(Exception):

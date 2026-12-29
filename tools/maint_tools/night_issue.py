@@ -35,8 +35,12 @@ of the default branch. A run of a part would close an issue that is still true.
 The state is kept in a comment of the text that GitHub does not show. Only an
 issue that ``--author`` opened is read, so nobody can take the place of it with
 an issue of the same text. The report is only shown, inside a code block: a name
-in it calls nobody. A run that is started again counts once, and an older run
-that ends later changes nothing.
+in it calls nobody.
+
+A run that is started again counts once. An older run changes nothing after a
+newer one has written into an issue, also into one that it closed. A green run
+without any issue leaves no trace: if two runs overlap and the older one ends
+last and is red, it opens an issue, and the next green night closes it.
 """
 
 from __future__ import annotations
@@ -50,6 +54,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 
 def _neighbour(name):
@@ -141,6 +146,10 @@ def _marker(key):
     return f"<!-- night-issue {key} -->"
 
 
+def _kept(state):
+    return f"<!-- night-issue-state {json.dumps(state, sort_keys=True)} -->"
+
+
 def read_state(body):
     """Return the state in the text of an issue, or an empty one if somebody destroyed it."""
     found = _STATE.search(body or "")
@@ -171,7 +180,7 @@ def text_of(key, name, state, shown, links):
     """
     nights = "once" if state["nights"] == 1 else f"{state['nights']} times in a row"
     lines = [
-        _marker(key), f"<!-- night-issue-state {json.dumps(state, sort_keys=True)} -->",
+        _marker(key), _kept(state),
         f"The scheduled check **{name}** has failed {nights}, since {state['since']}.", "",
         f"- Newest run: {links['run']}",
     ]
@@ -189,22 +198,40 @@ def text_of(key, name, state, shown, links):
 
 
 def find(request, repo, key, author):
-    """Return the open issue of *key* that *author* opened, the oldest first, or ``None``."""
+    """
+    Return the issues of *key* that *author* opened.
+
+    Returns
+    -------
+    issue : dict or None
+        The open one; the oldest, if somebody opened a second one again.
+    told : int
+        The newest run that wrote into a closed one, or 0.
+    """
     mine = [
-        issue for issue in _pages(request, f"{API}/repos/{repo}/issues?state=open")
+        issue for issue in _pages(request, f"{API}/repos/{repo}/issues?state=all&creator={quote(author, safe='')}")
         if "pull_request" not in issue and (issue.get("user") or {}).get("login") == author
         and (issue.get("body") or "").startswith(_marker(key))
     ]
-    return min(mine, key=lambda issue: issue["number"], default=None)
+    still = [issue for issue in mine if issue["state"] == "open"]
+    told = max((read_state(issue["body"])["run"] for issue in mine if issue["state"] != "open"), default=0)
+    return min(still, key=lambda issue: issue["number"], default=None), told
 
 
-def plan(issue, green, run, today, names):
+def closed_text(body, run):
+    """Return the text of an issue with the number of the green run that closes it."""
+    state = {**read_state(body), "run": run}
+    head, _, rest = _STATE.sub("", body, count=1).partition("\n")
+    return f"{head}\n{_kept(state)}\n{rest.lstrip()}"
+
+
+def plan(issue, told, green, run, today, names):
     """
     Return what to do, without doing it.
 
     Parameters
     ----------
-    issue : dict or None
+    issue, told : dict or None, int
         From :func:`find`.
     green : bool or None
         From :func:`verdict`.
@@ -228,13 +255,15 @@ def plan(issue, green, run, today, names):
     if green is None:
         return "nothing", "the check did not run", None, []
     before = read_state(issue["body"]) if issue else None
-    if before and run < before["run"]:
-        return "nothing", f"a newer run, {before['run']}, has already been told", None, []
+    newest = max(told, before["run"] if before else 0)
+    if run < newest:
+        return "nothing", f"a newer run, {newest}, has already been told", None, []
     if green:
         return ("close", "the check is green again", None, []) if issue else ("nothing", "the check is green", None, [])
     state = {
         "run": run, "since": (before or {}).get("since") or today,
-        "failed": [fingerprint(name) for name in names[:MOST_NAMED]],
+        # A night whose report names nothing knows nothing, so what was known stays known.
+        "failed": [fingerprint(name) for name in names[:MOST_NAMED]] or (before or {}).get("failed", []),
         "nights": 1 if not before else before["nights"] + (run != before["run"]),
     }
     if not issue:
@@ -283,8 +312,8 @@ def main(argv=None, request=None, today=None):
             report = ""  # The job that writes it can fail too. The issue then says that nothing is named.
         names, shown = failures(report)
         today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
-        issue = find(request, args.repo, args.key, args.author)
-        what, why, state, new = plan(issue, verdict(args.result), args.run, today, names)
+        issue, told_run = find(request, args.repo, args.key, args.author)
+        what, why, state, new = plan(issue, told_run, verdict(args.result), args.run, today, names)
         where = f" #{issue['number']}" if issue else ""
         if args.dry_run or what == "nothing":
             print(f"night_issue: {'would ' if args.dry_run else ''}{what}{where}: {why}")
@@ -296,7 +325,8 @@ def main(argv=None, request=None, today=None):
         }
         # The change comes first and the comment after it. If the comment is lost, nothing is told twice.
         if what == "close":
-            _write(request, "PATCH", f"{issues}/{issue['number']}", {"state": "closed", "state_reason": "completed"}, 200)
+            done = {"state": "closed", "state_reason": "completed", "body": closed_text(issue["body"], args.run)}
+            _write(request, "PATCH", f"{issues}/{issue['number']}", done, 200)
             told = f"The check is green again: {links['run']}"
         else:
             body = text_of(args.key, args.name, state, shown, links)

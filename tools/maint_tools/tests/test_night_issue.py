@@ -24,15 +24,17 @@ TWO = ONE + "FAIL  main     phone   p.q\n        step 1: gone\n"
 class GitHub:
     """Keeps issues as GitHub does, and remembers what was written."""
 
-    def __init__(self, *issues, refuse=()):
+    def __init__(self, *issues, refuse=(), filters=True):
         self.issues, self.refuse, self.written = [dict(issue) for issue in issues], refuse, []
+        self.filters = filters  # whether it gives only the issues of the creator that was asked for
 
     def __call__(self, method, url, data=None):
         parts = urlsplit(url)
         path, query = parts.path.split("/repos/o/r/")[1], parse_qs(parts.query)
         if method == "GET":
-            assert path == "issues" and query["state"] == ["open"]
-            rows = [issue for issue in self.issues if issue["state"] == "open"]
+            assert path == "issues" and query["state"] == ["all"]
+            rows = [issue for issue in self.issues
+                    if not self.filters or (issue["user"] or {}).get("login") == query["creator"][0]]
             start = (int(query["page"][0]) - 1) * 100
             return 200, rows[start:start + 100]
         self.written.append((method, path, data))
@@ -128,6 +130,44 @@ def test_an_older_run_that_ends_later_changes_nothing(night, capsys):
     assert not github.written and "a newer run, 9," in capsys.readouterr().out
 
 
+def test_an_older_red_run_after_a_green_one_opens_nothing(night, capsys):
+    """Run 7 is red, run 8 closes the issue, and then somebody starts run 7 again."""
+    github = GitHub()
+    night(github, 7, RED)
+    night(github, 8, GREEN)
+    text = github.issues[0]["body"]
+    assert ni.read_state(text)["run"] == 8 and "actions/runs/7" in text and text.count("night-issue-state") == 1
+    github.written.clear()
+    assert night(github, 7, RED) == 0
+    assert not github.written and "a newer run, 8," in capsys.readouterr().out
+    night(github, 8, RED)  # the newest run itself, started again
+    assert [issue["state"] for issue in github.issues] == ["closed", "open"]
+
+
+def test_the_newest_of_all_closed_issues_counts(night):
+    github = GitHub()
+    for run in (1, 3, 5):
+        night(github, run, RED)
+        night(github, run + 1, GREEN)
+    github.issues.reverse()
+    github.written.clear()
+    night(github, 5, RED)
+    assert not github.written
+    night(github, 7, RED)
+    assert len(github.issues) == 4
+
+
+def test_a_night_without_a_report_forgets_nothing(night):
+    github = GitHub()
+    night(github, 1, RED)
+    night(github, 2, RED, "")
+    night(github, 3, RED)
+    assert github.issues[0]["said"] == []
+    night(github, 4, RED, "")
+    night(github, 5, RED, TWO)
+    assert len(github.issues[0]["said"]) == 1 and "p.q" in github.issues[0]["said"][0]
+
+
 @pytest.mark.parametrize(("results", "green"), [
     ("success", True), ("success success", True), ("failure", False), ("success failure", False),
     ("cancelled failure", False), ("cancelled success", False), ("skipped", None), ("success skipped", None),
@@ -158,7 +198,8 @@ def test_a_night_without_a_report_is_told_too(night, report):
     assert "The report names nothing. The run itself says more." in github.issues[0]["body"]
 
 
-def test_only_the_issue_of_the_bot_is_used(night):
+@pytest.mark.parametrize("filters", [True, False])
+def test_only_the_issue_of_the_bot_is_used(night, filters):
     """An issue of a stranger with the same text would hide the real one, or be closed for it."""
     text = f"{ni._marker('ui')}\nhello"
     github = GitHub(
@@ -167,6 +208,7 @@ def test_only_the_issue_of_the_bot_is_used(night):
         {"number": 3, "state": "open", "user": {"login": ni.BOT}, "body": f"See {text}", "said": []},
         {"number": 4, "state": "open", "user": {"login": ni.BOT}, "body": text, "said": [], "pull_request": {}},
         {"number": 5, "state": "open", "user": None, "body": None, "said": []},
+        filters=filters,
     )
     night(github, 1, GREEN)
     assert not github.written
@@ -175,7 +217,7 @@ def test_only_the_issue_of_the_bot_is_used(night):
 
 
 def test_the_issue_is_found_behind_a_hundred_others(night):
-    others = [{"number": n, "state": "open", "user": {"login": "a"}, "body": "x", "said": []} for n in range(1, 131)]
+    others = [{"number": n, "state": "closed", "user": {"login": ni.BOT}, "body": "x", "said": []} for n in range(1, 131)]
     github = GitHub(*others)
     night(github, 1, RED)
     night(github, 2, RED)
@@ -193,6 +235,13 @@ def test_a_state_that_somebody_destroyed_is_made_again(night, broken):
     assert len(github.issues) == 1
     state = ni.read_state(github.issues[0]["body"])
     assert state == {"run": 5, "nights": 1, "since": "2026-12-29", "failed": [ni.fingerprint("FAIL many desktop x.y")]}
+
+
+def test_an_issue_with_a_destroyed_state_is_closed_and_remembers_the_run(night):
+    github = GitHub({"number": 1, "state": "open", "user": {"login": ni.BOT}, "said": [], "body": ni._marker("ui")})
+    night(github, 6, GREEN)
+    assert github.issues[0]["state"] == "closed" and github.issues[0]["body"].startswith(ni._marker("ui"))
+    assert ni.read_state(github.issues[0]["body"])["run"] == 6
 
 
 def test_a_hostile_name_stays_a_text(night):
