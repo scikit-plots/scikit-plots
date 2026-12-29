@@ -2,15 +2,17 @@
 
 ## 2026-12-29 - what a client of a served corpus may see, PR 1577
 
-- `AccessPolicy` (`_access.py`) for `MCPCorpusServer`: scope, fields, text, reading by ID, and three limits. Five presets, `open` to `locked`, each stricter than the one before; a test holds that order. `AccessPolicyTemplate` fills parameters into one configuration, one policy per user.
+- `AccessPolicy` (`_access.py`) for `MCPCorpusServer`: scope, fields, text, reading by ID, match modes, and three limits. Five presets, `open` to `locked`, each stricter than the one before; a test holds that order. `AccessPolicyTemplate` fills parameters into one configuration, one policy per user.
 - Decided: `open` stays the default, because every answer would change. 545 pieces of the guide give the same 578 answers as main, byte for byte.
 - Decided: a policy only narrows. Its scope is AND-ed with the security filter of the index, and `combine` takes the stricter value of each setting. `restricted` combines, so the policy of a user cannot open that of the server.
 - Decided: a mistake is an error, since a misspelt `deny_fields` would hide nothing. A parameter without a value, or with `None`, is an error too: `Range(hi=None)` has no end, and `Eq(field, None)` fits documents without a team.
 - Decided: a parameter is a whole string and never stands for an `op`, a `field`, a `preset` or a filter, so a value cannot change the shape of a filter.
 - Decided: a denied name holds for a key of the metadata too, and an allowed name does not. A document without a DOI may have a metadata key `doi`.
+- Found by the review of another chat: with `match_mode="strict"`, which finds parts of words, a script guessed a text letter by letter through `locked`. `strict` and `locked` leave this mode out. Whole words can still be guessed, and the docstring and the guide say so.
+- Found by the same review: an `and` without a clause admits every document and passed as a scope. `_constant` in `_filters.py` finds what admits everything because a list in it is empty, also `not_in` without a value, and the filter of the index is looked at too. An empty operator in the scope of a policy is an error, as in `scikitplot.mcp`.
 - `standard` names the fields to cite a document. The metadata is open to everybody who writes a reader, so only a list of what is allowed is safe there.
 - Not in it: who a user is, and how many requests he sends. Both belong to the program that runs the server. `CorpusPolicyBundle`, the LangChain retriever and `scikitplot.mcp` do not take an `AccessPolicy` yet.
-- Evidence: `tests/test__access.py`; mutation spec `corpus_access_policy.json` 57/57; the examples and the table of the guide are a test; Python 3.9 and 3.13.
+- Evidence: `tests/test__access.py`; mutation spec `corpus_access_policy.json` 80/80; the examples and the table of the guide are a test; Python 3.9 and 3.13.
 
 ## 2026-12-29 - the MCP server reads a document in the scope of the index, PR 1576
 

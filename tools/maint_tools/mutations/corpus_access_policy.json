@@ -19,14 +19,14 @@
   {
    "label": "a bool passes as a limit",
    "file": "_access.py",
-   "old": "            if isinstance(value, bool) or not isinstance(value, int):\n",
-   "new": "            if not isinstance(value, int):\n"
+   "old": "    if isinstance(value, bool) or not isinstance(value, int):\n",
+   "new": "    if not isinstance(value, int):\n"
   },
   {
    "label": "a limit of zero passes",
    "file": "_access.py",
-   "old": "            if value < 1:\n",
-   "new": "            if value < 0:\n"
+   "old": "    if value < 1:\n",
+   "new": "    if value < 0:\n"
   },
   {
    "label": "a text passes as a flag",
@@ -263,18 +263,6 @@
    "new": "        pass\n"
   },
   {
-   "label": "server: a policy without its scope is served",
-   "file": "_adapters.py",
-   "old": "            self._policy.require_scope\n            and",
-   "new": "            False\n            and"
-  },
-  {
-   "label": "server: the filter of the index does not count as a scope",
-   "file": "_adapters.py",
-   "old": "            and getattr(index, \"security_filter\", None) is None\n",
-   "new": ""
-  },
-  {
    "label": "server: a restricted one takes the new policy alone",
    "file": "_adapters.py",
    "old": "policy=self._policy.combine(access_policy(policy))",
@@ -357,6 +345,156 @@
    "file": "_corpus_builder.py",
    "old": "            policy=policy,\n",
    "new": "            policy=None,\n"
+  },
+  {
+   "label": "scope: the need for one is not looked at",
+   "file": "_access.py",
+   "old": "        if not self.require_scope:\n            return False\n",
+   "new": "        if True:\n            return False\n"
+  },
+  {
+   "label": "scope: every policy needs one",
+   "file": "_access.py",
+   "old": "        if not self.require_scope:\n            return False\n",
+   "new": ""
+  },
+  {
+   "label": "scope: the filter of the index does not count",
+   "file": "_access.py",
+   "old": "for e in (self.scope, bound))",
+   "new": "for e in (self.scope,))"
+  },
+  {
+   "label": "scope: that of the policy does not count",
+   "file": "_access.py",
+   "old": "for e in (self.scope, bound))",
+   "new": "for e in (bound,))"
+  },
+  {
+   "label": "scope: one that admits everything counts",
+   "file": "_access.py",
+   "old": "e is None or _constant(e) is True for e",
+   "new": "e is None for e"
+  },
+  {
+   "label": "scope: one that admits nothing does not count",
+   "file": "_access.py",
+   "old": "_constant(e) is True for e",
+   "new": "_constant(e) is not None for e"
+  },
+  {
+   "label": "scope: an empty operator passes",
+   "file": "_access.py",
+   "old": "    if empty:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "constant: not is not turned",
+   "file": "_filters.py",
+   "old": "        return None if inner is None else not inner\n",
+   "new": "        return inner\n"
+  },
+  {
+   "label": "constant: an empty in admits everything",
+   "file": "_filters.py",
+   "old": "else isinstance(expression, NotIn)",
+   "new": "else True"
+  },
+  {
+   "label": "constant: an empty not_in admits nothing",
+   "file": "_filters.py",
+   "old": "else isinstance(expression, NotIn)",
+   "new": "else False"
+  },
+  {
+   "label": "constant: and works like or",
+   "file": "_filters.py",
+   "old": "        neutral = isinstance(expression, And)\n",
+   "new": "        neutral = isinstance(expression, Or)\n"
+  },
+  {
+   "label": "constant: one free part of or is not enough",
+   "file": "_filters.py",
+   "old": "        if (not neutral) in parts:\n            return not neutral\n",
+   "new": ""
+  },
+  {
+   "label": "constant: a clause that depends is forgotten",
+   "file": "_filters.py",
+   "old": "return neutral if parts <= {neutral} else None",
+   "new": "return neutral"
+  },
+  {
+   "label": "empty operator: not looked for under not",
+   "file": "_filters.py",
+   "old": "        return _empty_operator(expression.clause)\n",
+   "new": "        return None\n"
+  },
+  {
+   "label": "empty operator: not looked for in a clause",
+   "file": "_filters.py",
+   "old": "    return next(filter(None, map(_empty_operator, expression.clauses)), None)\n",
+   "new": "    return None\n"
+  },
+  {
+   "label": "modes: an unknown one passes",
+   "file": "_access.py",
+   "old": "    if unknown:\n        raise ValueError(\n            f\"{where}: unknown match",
+   "new": "    if False:\n        raise ValueError(\n            f\"{where}: unknown match"
+  },
+  {
+   "label": "modes: an empty list passes",
+   "file": "_access.py",
+   "old": "    if not names:\n        raise",
+   "new": "    if False:\n        raise"
+  },
+  {
+   "label": "modes: strict finds parts of words",
+   "file": "_access.py",
+   "old": "            allow_match_modes=(\"keyword\", \"semantic\", \"hybrid\"),\n",
+   "new": ""
+  },
+  {
+   "label": "modes: those of one side are enough",
+   "file": "_access.py",
+   "old": "frozenset.intersection(*modes) if",
+   "new": "frozenset.union(*modes) if"
+  },
+  {
+   "label": "modes: the default is not allowed",
+   "file": "_access.py",
+   "old": "return \"hybrid\" if \"hybrid\" in offered else offered[0]",
+   "new": "return \"hybrid\""
+  },
+  {
+   "label": "modes: the default of the open server changes",
+   "file": "_access.py",
+   "old": "return \"hybrid\" if \"hybrid\" in offered else offered[0]",
+   "new": "return offered[0]"
+  },
+  {
+   "label": "modes: a forbidden one is searched",
+   "file": "_adapters.py",
+   "old": "        if not policy.allows_match_mode(match_mode):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "modes: the tool offers a forbidden one",
+   "file": "_adapters.py",
+   "old": "\"enum\": modes,",
+   "new": "\"enum\": [\"strict\", \"keyword\", \"semantic\", \"hybrid\"],"
+  },
+  {
+   "label": "modes: the tool describes a forbidden one",
+   "file": "_adapters.py",
+   "old": "f\"Supports {_listed(modes)}.\"",
+   "new": "\"Supports strict, keyword, semantic, and hybrid match modes.\""
+  },
+  {
+   "label": "template: a parameter for modes is no list",
+   "file": "_access.py",
+   "old": "(\"values\", *_NAME_SETS) else text",
+   "new": "(\"values\", *_FIELD_SETS) else text"
   }
  ]
 }

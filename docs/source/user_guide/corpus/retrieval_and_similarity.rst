@@ -251,7 +251,14 @@ one before:
 
 ``open`` is the default, so choose another one before you serve people whom you
 do not know. ``strict`` and ``locked`` need a scope: if neither the policy nor
-the index has one, the server is not made.
+the index has one, the server is not made. A scope that admits every document,
+because a list in it is empty, does not count.
+
+``strict`` and ``locked`` also leave out the match mode ``"strict"``, which finds
+parts of words: with it a client could guess a hidden text letter by letter.
+Whole words can still be guessed in every preset, because a search tells whether
+a document has a word. So do not serve a document whose words are secret, not
+even with ``locked``. ``allow_match_modes`` changes the list.
 
 Change any single value, in Python or in a configuration file:
 
@@ -291,7 +298,8 @@ with parameters. ``"$teams"`` stands for the value of ``teams``:
 :meth:`MCPCorpusServer.restricted` shares the index and combines both policies,
 so a user can lose rights and never win any. A parameter without a value is an
 error. An empty list is a value: with ``"in"`` no document fits, with
-``"not_in"`` every one does, so write scopes with ``"in"``.
+``"not_in"`` every one does, so write scopes with ``"in"``. ``strict`` and
+``locked`` refuse such a ``"not_in"``.
 
 What a policy does not do:
 

@@ -58,6 +58,8 @@ from ._filters import (
     And,
     Filter,
     _check_field,
+    _constant,
+    _empty_operator,
     _json_scalar,
     filter_to_dict,
     validate_filter,
@@ -71,6 +73,10 @@ _FLAGS = ("require_scope", "allow_text", "allow_read_by_id")
 _LIMITS = ("max_results", "max_query_chars", "max_text_chars")
 #: Settings that hold names of fields.
 _FIELD_SETS = ("allow_fields", "deny_fields")
+#: Settings that hold names, of any kind.
+_NAME_SETS = (*_FIELD_SETS, "allow_match_modes")
+#: The ways to search, in the order in which a client is offered them.
+_MATCH_MODES = ("strict", "keyword", "semantic", "hybrid")
 
 #: Where a document comes from and how to cite it; no file name, no metadata.
 _CITATION_FIELDS = frozenset(
@@ -96,17 +102,57 @@ _CITATION_FIELDS = frozenset(
 )
 
 
+def _names(value: Any, where: str, kind: str) -> list[Any]:
+    """Return ``value`` as a list, refusing one text or a mapping."""
+    if isinstance(value, (str, bytes, Mapping)) or not isinstance(value, Iterable):
+        raise TypeError(f"{where} must be a list of {kind}, got {type(value).__name__}")
+    return list(value)
+
+
+def _match_modes(value: Any, where: str) -> frozenset[str]:
+    """Return ``value`` as a set of match modes, refusing an empty one."""
+    names = _names(value, where, "match modes")
+    unknown = [name for name in names if name not in _MATCH_MODES]
+    if unknown:
+        raise ValueError(
+            f"{where}: unknown match mode(s) {unknown}; expected some of "
+            f"{list(_MATCH_MODES)}"
+        )
+    if not names:
+        raise ValueError(f"{where}: no match mode is left, so nobody could search")
+    return frozenset(names)
+
+
 def _field_names(value: Any, where: str) -> frozenset[str]:
     """Return ``value`` as a set of field names, refusing any that has no effect."""
-    if isinstance(value, (str, bytes, Mapping)) or not isinstance(value, Iterable):
-        raise TypeError(
-            f"{where} must be a list of field names, got {type(value).__name__}"
-        )
-    names = frozenset(_check_field(name, where) for name in value)
+    names = frozenset(
+        _check_field(name, where) for name in _names(value, where, "field names")
+    )
     texts = sorted(names & {"normalized_text", "raw_text", "text"})
     if texts:
         raise ValueError(f"{where}: {texts} is the text; use allow_text for it")
     return names
+
+
+def _checked_limit(value: Any, where: str) -> int:
+    """Return ``value`` if it is a whole number of 1 or more."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{where} must be an int or None, got {value!r}")
+    if value < 1:
+        raise ValueError(f"{where} must be >= 1, got {value}")
+    return value
+
+
+def _checked_scope(value: Any, where: str) -> Filter:
+    """Return ``value`` as a frozen filter, refusing an operator without a clause."""
+    scope = validate_filter(dict(value) if isinstance(value, Mapping) else value)
+    empty = _empty_operator(scope)
+    if empty:
+        raise ValueError(
+            f"{where} has an empty {empty!r} (an empty 'and' admits every document, "
+            "an empty 'or' none); name the clauses, or give no scope"
+        )
+    return scope
 
 
 @dataclasses.dataclass(frozen=True)
@@ -121,10 +167,12 @@ class AccessPolicy:
     scope : Filter, mapping or None, optional
         The documents that a client may reach: a filter expression or its JSON
         form. It is AND-ed with the ``security_filter`` of the index. ``None``
-        adds nothing to that filter.
+        adds nothing to that filter. An ``and`` or ``or`` without a clause is
+        refused.
     require_scope : bool, optional
         Refuse to serve an index if neither the policy has a ``scope`` nor the
-        index a ``security_filter``.
+        index a ``security_filter``. One that admits every document, because
+        a list in it is empty, does not count.
     allow_fields : iterable of str or None, optional
         The only fields that a client gets, beside the ID: a field of
         :class:`~scikitplot.corpus.CorpusDocument`, or ``"metadata.<key>"`` for
@@ -137,6 +185,11 @@ class AccessPolicy:
     allow_read_by_id : bool, optional
         Whether a client may read one document by its ID. If not, no ID is
         found.
+    allow_match_modes : iterable of str or None, optional
+        The ways in which a client may search: ``"strict"``, ``"keyword"``,
+        ``"semantic"``, ``"hybrid"``. ``None`` allows all. ``"strict"`` finds
+        parts of words, so with it a client can guess a hidden text letter by
+        letter.
     max_results : int or None, optional
         The largest number of results of one search. A larger wish gets this
         number.
@@ -169,11 +222,13 @@ class AccessPolicy:
         Only the fields to cite a document, and no other metadata. At most 50
         results, questions of 2,000 and texts of 8,000 characters.
     ``strict``
-        A scope is needed. Only title and page, and no reading by ID. At most
-        10 results, questions of 1,000 and texts of 2,000 characters.
+        A scope is needed. Only title and page, no reading by ID, and no
+        search for parts of words. At most 10 results, questions of 1,000 and
+        texts of 2,000 characters.
     ``locked``
         As ``strict``, and without the text: a client learns which documents
-        fit, and nothing that is written in them.
+        fit. Whole words can still be guessed, because a search tells whether
+        a document has a word. Do not serve a document whose words are secret.
 
     A limit holds for one request. A client who asks many questions can still
     collect many texts, so count the requests in the program that runs the
@@ -198,12 +253,13 @@ class AccessPolicy:
     deny_fields: Iterable[str] = ()
     allow_text: bool = True
     allow_read_by_id: bool = True
+    allow_match_modes: Iterable[str] | None = None
     max_results: int | None = None
     max_query_chars: int | None = None
     max_text_chars: int | None = None
 
     def __post_init__(self) -> None:
-        """Check every value, and freeze the scope and the names of fields."""
+        """Check every value, and freeze the scope and all names."""
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("AccessPolicy.name must be a non-empty string")
         for key in _FLAGS:
@@ -211,26 +267,18 @@ class AccessPolicy:
                 raise TypeError(
                     f"AccessPolicy.{key} must be a bool, got {getattr(self, key)!r}"
                 )
-        for key in _LIMITS:
+        checks = {
+            "scope": _checked_scope,
+            "allow_fields": _field_names,
+            "allow_match_modes": _match_modes,
+            **dict.fromkeys(_LIMITS, _checked_limit),
+        }
+        for key, check in checks.items():
             value = getattr(self, key)
-            if value is None:
-                continue
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise TypeError(
-                    f"AccessPolicy.{key} must be an int or None, got {value!r}"
-                )
-            if value < 1:
-                raise ValueError(f"AccessPolicy.{key} must be >= 1, got {value}")
-        if self.scope is not None:
-            scope = self.scope
-            if isinstance(scope, Mapping):
-                scope = dict(scope)
-            object.__setattr__(self, "scope", validate_filter(scope))
-        for key in _FIELD_SETS:
-            value = getattr(self, key)
-            if value is None and key == "allow_fields":
-                continue
-            object.__setattr__(self, key, _field_names(value, f"AccessPolicy.{key}"))
+            if value is not None:
+                object.__setattr__(self, key, check(value, f"AccessPolicy.{key}"))
+        denied = _field_names(self.deny_fields, "AccessPolicy.deny_fields")
+        object.__setattr__(self, "deny_fields", denied)
         if "doc_id" in self.deny_fields:
             raise ValueError(
                 "AccessPolicy.deny_fields: 'doc_id' is the name of a result and "
@@ -277,6 +325,7 @@ class AccessPolicy:
             allow_fields=("source_title", "page_number"),
             deny_fields=("input_path",),
             allow_read_by_id=False,
+            allow_match_modes=("keyword", "semantic", "hybrid"),
             max_results=10,
             max_query_chars=1_000,
             max_text_chars=2_000,
@@ -351,11 +400,11 @@ class AccessPolicy:
         return dataclasses.replace(changed, name=f"{self.name}+custom")
 
     def to_dict(self) -> dict[str, Any]:
-        """Return every setting as JSON data, the names of fields sorted."""
+        """Return every setting as JSON data, all names sorted."""
         data = {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
         if self.scope is not None:
             data["scope"] = filter_to_dict(self.scope)
-        for key in _FIELD_SETS:
+        for key in _NAME_SETS:
             if data[key] is not None:
                 data[key] = sorted(data[key])
         return data
@@ -379,6 +428,11 @@ class AccessPolicy:
         AccessPolicy
             Both scopes together, the fields that both allow, and the smaller
             of two limits.
+
+        Raises
+        ------
+        ValueError
+            If there is no match mode that both allow.
         """
         if not isinstance(other, AccessPolicy):
             raise TypeError(
@@ -389,6 +443,7 @@ class AccessPolicy:
         if len(scopes) == len(pair) and scopes[0] != scopes[1]:
             scopes = [And(*scopes)]
         allowed = [p.allow_fields for p in pair if p.allow_fields is not None]
+        modes = [p.allow_match_modes for p in pair if p.allow_match_modes is not None]
         limits = {}
         for key in _LIMITS:
             values = [getattr(p, key) for p in pair if getattr(p, key) is not None]
@@ -401,6 +456,7 @@ class AccessPolicy:
             deny_fields=self.deny_fields | other.deny_fields,
             allow_text=self.allow_text and other.allow_text,
             allow_read_by_id=self.allow_read_by_id and other.allow_read_by_id,
+            allow_match_modes=frozenset.intersection(*modes) if modes else None,
             **limits,
         )
 
@@ -425,6 +481,26 @@ class AccessPolicy:
         if field in self.deny_fields or field.split(".", 1)[-1] in self.deny_fields:
             return False
         return self.allow_fields is None or field in self.allow_fields
+
+    def allows_match_mode(self, mode: str) -> bool:
+        """Whether a client may search with this match mode."""
+        return self.allow_match_modes is None or mode in self.allow_match_modes
+
+    def _offered_match_modes(self) -> list[str]:
+        """Return the match modes that a client is offered."""
+        return [mode for mode in _MATCH_MODES if self.allows_match_mode(mode)]
+
+    def _default_match_mode(self) -> str:
+        """Return the match mode of a client who names none."""
+        offered = self._offered_match_modes()
+        return "hybrid" if "hybrid" in offered else offered[0]
+
+    def _lacks_scope(self, security_filter: Any) -> bool:
+        """Whether the policy needs a scope and neither filter is one."""
+        if not self.require_scope:
+            return False
+        bound = getattr(security_filter, "expression", None)
+        return all(e is None or _constant(e) is True for e in (self.scope, bound))
 
 
 def _preset(name: Any) -> AccessPolicy:
@@ -547,8 +623,8 @@ def _sample(_name: str, key: str, whole: bool) -> Any:
         return 1
     if key in _FLAGS:
         return True
-    text = "source_title" if key in _FIELD_SETS else "x"
-    return [text] if whole and key in ("values", *_FIELD_SETS) else text
+    text = "source_title" if key in _FIELD_SETS else "keyword"
+    return [text] if whole and key in ("values", *_NAME_SETS) else text
 
 
 class AccessPolicyTemplate:
@@ -577,7 +653,8 @@ class AccessPolicyTemplate:
     -----
     **User.** Take the values from your own login, never from the request. An
     empty list is a value: with ``"in"`` no document fits, with ``"not_in"``
-    every one does. So write scopes with ``"in"``.
+    every one does. So write scopes with ``"in"``. A policy that needs a scope
+    does not take such a ``"not_in"`` for one.
 
     **Developer.** A value takes the place of a whole string and is never
     written into one, so it cannot change the shape of a filter.

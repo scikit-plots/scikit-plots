@@ -14,12 +14,22 @@ import pytest
 from .._access import AccessPolicy, AccessPolicyTemplate, access_policy
 from .._adapters import MCPCorpusServer, to_mcp_resources, to_mcp_tool_result
 from .._custom_hooks import CustomRetrievalIndex
-from .._filters import Eq, In, SecurityFilter, filter_to_dict
+from .._filters import (
+    And,
+    Eq,
+    In,
+    Not,
+    NotIn,
+    Or,
+    SecurityFilter,
+    filter_to_dict,
+)
 from .._schema import CorpusDocument
 from .._similarity._similarity import RetrievalIndex
 
 PRESETS = ("open", "relaxed", "standard", "strict", "locked")
 RED = Eq("collection_id", "red")
+MODES = ("strict", "keyword", "semantic", "hybrid")
 
 
 def _doc(number, team, text=None, **fields):
@@ -82,6 +92,9 @@ def _is_as_strict(policy, other):
         and policy.allow_text <= other.allow_text
         and policy.allow_read_by_id <= other.allow_read_by_id
         and all(
+            other.allows_match_mode(m) for m in MODES if policy.allows_match_mode(m)
+        )
+        and all(
             getattr(other, key) is None
             or (getattr(policy, key) or 10**9) <= getattr(other, key)
             for key in ("max_results", "max_query_chars", "max_text_chars")
@@ -124,7 +137,22 @@ def test_none_of_the_fields_to_cite_is_unknown():
         ({"allow_fields": ["metadata."]}, ValueError, "key"),
         ({"allow_fields": ["normalized_text"]}, ValueError, "allow_text"),
         ({"allow_fields": {"url": True}}, TypeError, "list of field names"),
+        ({"allow_match_modes": ["exact"]}, ValueError, "exact"),
+        ({"allow_match_modes": []}, ValueError, "no match mode"),
+        ({"allow_match_modes": "keyword"}, TypeError, "list of match modes"),
         ({"scope": {"op": "eq"}}, ValueError, "keys"),
+        ({"scope": {"op": "and", "args": []}}, ValueError, "empty 'and'"),
+        ({"scope": {"op": "or", "args": []}}, ValueError, "empty 'or'"),
+        (
+            {"scope": {"op": "and", "args": [filter_to_dict(RED), filter_to_dict(Or())]}},
+            ValueError,
+            "empty 'or'",
+        ),
+        (
+            {"scope": {"op": "not", "arg": {"op": "or", "args": []}}},
+            ValueError,
+            "empty 'or'",
+        ),
         ({"scope": "red"}, TypeError, "filter"),
         ({"name": " "}, ValueError, "name"),
         ({"preset": "light"}, ValueError, "expected one of"),
@@ -245,6 +273,100 @@ def test_a_strict_policy_needs_a_scope(name, make):
     assert _search(_server(name, security=RED, make=make))["content"]
     scoped = access_policy(name).with_overrides(scope=RED)
     assert _search(_server(scoped, make=make))["content"]
+
+
+@pytest.mark.parametrize("name", ["strict", "locked"])
+def test_no_text_can_be_guessed_letter_by_letter(name):
+    server = _server(name, security=RED)
+    for part in ("quantum", "quan", "note 1 of r"):
+        refused = server.handle_search(part, match_mode="strict")
+        assert refused["isError"] is True
+        assert "match mode" in refused["content"][0]["text"]
+    assert _search(server, "quan")["content"] == []  # no part of a word
+    assert len(_search(server, "quantum")["content"]) == 2  # a whole word, as documented
+    schema = server.list_tools()[0]["inputSchema"]["properties"]["match_mode"]
+    assert schema["enum"] == ["keyword", "semantic", "hybrid"]
+    assert schema["default"] == "hybrid"
+
+
+def test_the_match_modes_of_a_policy():
+    server = _server(AccessPolicy(allow_match_modes=["strict", "keyword"]))
+    schema = server.list_tools()[0]["inputSchema"]["properties"]["match_mode"]
+    assert (schema["enum"], schema["default"]) == (["strict", "keyword"], "strict")
+    # Without a wish the client gets the mode that the tool names as default.
+    assert len(server.handle_search("uantu")["content"]) == 3
+    assert server.handle_search("quantum", match_mode="hybrid")["isError"] is True
+    assert server.handle_search("quantum", match_mode="other")["isError"] is True
+
+
+@pytest.mark.parametrize(
+    ("modes", "words"),
+    [
+        (None, "Supports strict, keyword, semantic, and hybrid match modes."),
+        (["hybrid", "keyword"], "Supports keyword and hybrid match modes."),
+        (["keyword"], "Supports the keyword match mode."),
+    ],
+)
+def test_the_tool_describes_only_what_is_allowed(modes, words):
+    server = _server(AccessPolicy(allow_match_modes=modes))
+    assert server.list_tools()[0]["description"].endswith(f" {words}")
+
+
+def test_without_a_policy_every_match_mode_is_offered():
+    server = _server()
+    schema = server.list_tools()[0]["inputSchema"]["properties"]["match_mode"]
+    assert schema == {"type": "string", "enum": list(MODES), "default": "hybrid"}
+    assert server.handle_search("quantum") == server.handle_search(
+        "quantum", match_mode="hybrid"
+    )
+    with pytest.raises(ValueError, match="match_mode"):
+        server.handle_search("quantum", match_mode="other")
+
+
+def test_match_modes_of_two_policies():
+    one = AccessPolicy(allow_match_modes=["strict", "keyword"])
+    both = one.combine(AccessPolicy.strict())
+    assert both.allow_match_modes == {"keyword"}
+    assert one.combine(AccessPolicy()).allow_match_modes == one.allow_match_modes
+    with pytest.raises(ValueError, match="no match mode"):
+        AccessPolicy(allow_match_modes=["strict"]).combine(AccessPolicy.strict())
+
+
+EVERYTHING = [
+    And(),
+    Not(Or()),
+    And(And(), And()),
+    Or(RED, And()),
+    NotIn("collection_id", []),
+    Not(In("collection_id", [])),
+]
+
+
+@pytest.mark.parametrize("make", [RetrievalIndex, CustomRetrievalIndex])
+@pytest.mark.parametrize("everything", EVERYTHING, ids=repr)
+@pytest.mark.parametrize("name", ["strict", "locked"])
+def test_a_scope_that_admits_everything_is_no_scope(name, everything, make):
+    with pytest.raises(ValueError, match="needs a scope"):
+        _server(name, security=everything, make=make)
+    scoped = access_policy(name).with_overrides(scope=RED)
+    assert _search(_server(scoped, security=everything, make=make))["content"]
+
+
+def test_an_empty_list_of_the_denied_is_no_scope():
+    denied = {"op": "not_in", "field": "collection_id", "values": "$denied"}
+    template = AccessPolicyTemplate({"preset": "strict", "scope": denied})
+    with pytest.raises(ValueError, match="needs a scope"):
+        _server(template.bind(denied=[]))
+    # The index has a real scope: that is enough.
+    assert _search(_server(template.bind(denied=[]), security=RED))["content"]
+    assert _search(_server(template.bind(denied=["blue"])))["content"]
+
+
+@pytest.mark.parametrize(
+    "scope", [In("collection_id", []), Not(And(RED)), Or(RED), And(RED, Not(In("doi", [])))]
+)
+def test_a_scope_that_admits_less_is_a_scope(scope):
+    assert _server(AccessPolicy.strict().with_overrides(scope=scope))
 
 
 def test_fields_that_are_hidden_are_nowhere_in_the_answer():
@@ -485,6 +607,7 @@ def test_parameters_can_stand_for_every_kind_of_value():
             "allow_text": "$paid",
             "allow_fields": "$fields",
             "deny_fields": ["input_path", "$hidden"],
+            "allow_match_modes": "$modes",
             "scope": {
                 "op": "and",
                 "args": [
@@ -495,10 +618,16 @@ def test_parameters_can_stand_for_every_kind_of_value():
             },
         }
     )
-    assert template.parameters == ("fields", "hidden", "language", "pages", "paid")
+    assert template.parameters == ("fields", "hidden", "language", "modes", "pages", "paid")
     policy = template.bind(
-        fields={"url"}, hidden="doi", language="de", pages=9, paid=False
+        fields={"url"},
+        hidden="doi",
+        language="de",
+        modes=["keyword"],
+        pages=9,
+        paid=False,
     )
+    assert policy.allow_match_modes == {"keyword"}
     assert policy.allow_text is False
     assert policy.allow_fields == {"url"}
     assert policy.deny_fields == {"input_path", "doi"}

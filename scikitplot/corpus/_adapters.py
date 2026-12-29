@@ -339,6 +339,19 @@ def _mcp_resource(doc: Any, uri_prefix: str, policy: AccessPolicy) -> dict[str, 
     }
 
 
+def _refused(message: str) -> dict[str, Any]:
+    """Return the MCP answer to a request that is not carried out."""
+    return {"content": [{"type": "text", "text": message}], "isError": True}
+
+
+def _listed(modes: list[str]) -> str:
+    """Return the match modes as words of a sentence."""
+    if len(modes) == 1:
+        return f"the {modes[0]} match mode"
+    comma = "," if len(modes) > 2 else ""  # noqa: PLR2004
+    return f"{', '.join(modes[:-1])}{comma} and {modes[-1]} match modes"
+
+
 def _mcp_content(doc: Any, policy: AccessPolicy) -> dict[str, Any]:
     """Return one search result as MCP content, as far as *policy* allows."""
     meta = _doc_metadata(doc, policy)
@@ -640,8 +653,10 @@ class MCPCorpusServer:
 
     Parameters
     ----------
-    index : RetrievalIndex
-        A built similarity index.
+    index : RetrievalIndex or CustomRetrievalIndex
+        A built similarity index.  An index class of your own must extend one
+        of the two: a document is read by its ID only through their lookup,
+        because it applies the ``security_filter``.
     embedding_fn : Callable[[str], list[float]] or None, optional
         Function to embed query text.
     server_name : str, optional
@@ -714,14 +729,11 @@ class MCPCorpusServer:
         self.embedding_fn = embedding_fn
         self.server_name = server_name
         self._policy = access_policy(policy)
-        if (
-            self._policy.require_scope
-            and self._policy.scope is None
-            and getattr(index, "security_filter", None) is None
-        ):
+        if self._policy._lacks_scope(getattr(index, "security_filter", None)):
             raise ValueError(
-                f"the access policy {self._policy.name!r} needs a scope: give the "
-                "policy a scope, or the index a security_filter"
+                f"the access policy {self._policy.name!r} needs a scope that does not "
+                "admit every document: give the policy a scope, or the index a "
+                "security_filter"
             )
 
     @property
@@ -758,7 +770,7 @@ class MCPCorpusServer:
         query: str,
         *,
         top_k: int = 10,
-        match_mode: str = "hybrid",
+        match_mode: str | None = None,
     ) -> dict[str, Any]:
         """Handle an MCP ``tools/call`` request.
 
@@ -768,22 +780,28 @@ class MCPCorpusServer:
             The question.
         top_k : int, optional
             Number of results, at most ``policy.max_results``.
-        match_mode : str, optional
+        match_mode : str or None, optional
             ``"strict"``, ``"keyword"``, ``"semantic"`` or ``"hybrid"``.
+            ``None`` is ``"hybrid"``, or the first one that the policy allows.
 
         Returns
         -------
         dict[str, Any]
             MCP tool result.  ``isError`` is ``True`` for a question that is
-            longer than the policy allows.
+            longer than the policy allows, or a match mode that it does not
+            allow.
         """
         from ._similarity import RetrievalConfig  # noqa: PLC0415
 
         policy = self._policy
         limit = policy.max_query_chars
         if limit is not None and len(query) > limit:
-            message = f"The query is longer than {limit} characters."
-            return {"content": [{"type": "text", "text": message}], "isError": True}
+            return _refused(f"The query is longer than {limit} characters.")
+        if match_mode is None:
+            match_mode = policy._default_match_mode()
+        if not policy.allows_match_mode(match_mode):
+            offered = ", ".join(policy._offered_match_modes())
+            return _refused(f"This match mode is not allowed. Use one of: {offered}.")
         most = policy.max_results
         if most is not None:
             top_k = min(top_k, most)
@@ -833,6 +851,7 @@ class MCPCorpusServer:
             Tool schemas compatible with MCP ``tools/list``.  They name the
             limits of the policy.
         """
+        modes = self._policy._offered_match_modes()
         query: dict[str, Any] = {"type": "string", "description": "Search query text"}
         top_k: dict[str, Any] = {
             "type": "integer",
@@ -849,8 +868,7 @@ class MCPCorpusServer:
                 "name": "corpus_search",
                 "description": (
                     "Search the corpus for relevant documents. "
-                    "Supports strict, keyword, semantic, and "
-                    "hybrid match modes."
+                    f"Supports {_listed(modes)}."
                 ),
                 "inputSchema": {
                     "type": "object",
@@ -859,13 +877,8 @@ class MCPCorpusServer:
                         "top_k": top_k,
                         "match_mode": {
                             "type": "string",
-                            "enum": [
-                                "strict",
-                                "keyword",
-                                "semantic",
-                                "hybrid",
-                            ],
-                            "default": "hybrid",
+                            "enum": modes,
+                            "default": self._policy._default_match_mode(),
                         },
                     },
                     "required": ["query"],
