@@ -159,7 +159,7 @@ def read_state(body):
             "run": int(state.get("run", 0)), "nights": int(state.get("nights", 0)),
             "since": _DAY.sub("", str(state.get("since", ""))), "failed": [str(name) for name in state.get("failed", [])],
         }
-    except (ValueError, TypeError, AttributeError):
+    except (ValueError, TypeError, AttributeError, OverflowError):  # the last one: a number without an end
         return {"run": 0, "nights": 0, "since": "", "failed": []}
 
 
@@ -219,8 +219,12 @@ def find(request, repo, key, author):
 
 
 def closed_text(body, run):
-    """Return the text of an issue with the number of the green run that closes it."""
-    state = {**read_state(body), "run": run}
+    """
+    Return the text of an issue with the number of the green run that closes it.
+
+    Nothing else stays in the state: if somebody opens the issue again, the count begins again.
+    """
+    state = {**read_state(""), "run": run}
     head, _, rest = _STATE.sub("", body, count=1).partition("\n")
     return f"{head}\n{_kept(state)}\n{rest.lstrip()}"
 

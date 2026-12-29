@@ -139,8 +139,8 @@
     {
       "label": "a destroyed state stops it",
       "file": "tools/maint_tools/night_issue.py",
-      "old": "    except (ValueError, TypeError, AttributeError):\n",
-      "new": "    except KeyError:\n"
+      "old": "    except (ValueError, TypeError, AttributeError, OverflowError):",
+      "new": "    except KeyError:"
     },
     {
       "label": "words in place of a day are kept",
@@ -213,6 +213,18 @@
       "file": "tools/maint_tools/night_issue.py",
       "old": " or (before or {}).get(\"failed\", [])",
       "new": ""
+    },
+    {
+      "label": "a number without an end stops it",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "AttributeError, OverflowError)",
+      "new": "AttributeError)"
+    },
+    {
+      "label": "a closed issue goes on counting",
+      "file": "tools/maint_tools/night_issue.py",
+      "old": "state = {**read_state(\"\"), \"run\": run}",
+      "new": "state = {**read_state(body), \"run\": run}"
     }
   ]
 }

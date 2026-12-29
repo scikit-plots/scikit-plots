@@ -144,6 +144,16 @@ def test_an_older_red_run_after_a_green_one_opens_nothing(night, capsys):
     assert [issue["state"] for issue in github.issues] == ["closed", "open"]
 
 
+def test_an_issue_that_is_opened_again_by_hand_counts_from_the_beginning(night):
+    github = GitHub()
+    night(github, 1, RED, TWO, today="2026-12-27")
+    night(github, 2, GREEN)
+    github.issues[0]["state"] = "open"
+    night(github, 3, RED, TWO)
+    assert len(github.issues) == 1
+    assert "has failed once, since 2026-12-29." in github.issues[0]["body"]
+
+
 def test_the_newest_of_all_closed_issues_counts(night):
     github = GitHub()
     for run in (1, 3, 5):
@@ -226,6 +236,7 @@ def test_the_issue_is_found_behind_a_hundred_others(night):
 
 @pytest.mark.parametrize("broken", [
     "", "<!-- night-issue-state {broken} -->", "<!-- night-issue-state [1] -->",
+    '<!-- night-issue-state {"run": Infinity} -->', '<!-- night-issue-state {"nights": 1e999} -->',
     '<!-- night-issue-state {"since": "@all"} -->', '<!-- night-issue-state {"run": "x"} -->', '<!-- night-issue-state {"failed": 5} -->',
 ])
 def test_a_state_that_somebody_destroyed_is_made_again(night, broken):

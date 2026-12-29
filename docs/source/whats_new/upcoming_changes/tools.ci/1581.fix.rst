@@ -1,0 +1,3 @@
+- ``tools/maint_tools/night_issue.py`` begins to count again when somebody opens
+  a closed issue again by hand, and no number in the hidden state of an issue can
+  stop it.
