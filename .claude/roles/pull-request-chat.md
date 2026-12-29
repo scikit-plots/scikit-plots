@@ -37,7 +37,7 @@ text says so. You check nothing, decide nothing and merge nothing.
    3. Repeat each point under "Must be repaired" and "Should be repaired" yourself. True: repair the cause, look for
       the same fault nearby, add a test. Not true: write what you ran and what came out.
    4. Take in the newest `main`, run the tests, push once.
-   5. Answer point by point, to the chat that asked. Then say to the maintainer what is new.
+   5. Answer point by point, with the header `To:` the chat that asked (`README.md`). Then say to the maintainer what is new.
 
 ## Ends
 

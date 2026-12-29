@@ -143,6 +143,8 @@ MARK = re.compile(
     rf"(?P<question>{'|'.join(QUESTIONS)}|again) (?P<commit>[0-9a-f]{{40}}) (?P<content>[0-9a-f]{{12}})"
     r"(?: (?P<until>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))? must=(?P<must>0|[1-9]\d{0,2}|no|\?) -->"
 )
+#: The lines of :func:`header`, also without its empty line or its dashes, or the other way round.
+_HEADER = re.compile(r"\A(?:-{3,} *\n)?(?:To:.*\n+From:|From:.*\n+To:).*\n\s*(?:-{3,} *\n\s*)?")
 _LOG = re.compile(r"^<!-- many-chats: (\{.*\}) -->$", re.MULTILINE)
 #: What can stand around a word to make it bold or code.
 _MD = "[*_` ]*"
@@ -238,10 +240,19 @@ def needs(files: Sequence[str], settings: dict[str, Any]) -> tuple[str, ...]:
     return QUESTIONS[:1] if all(one_of(name, settings["quiet"]) for name in files) else QUESTIONS[:2]
 
 
+def header(chat: str, other: str) -> str:
+    """
+    Return the lines that say who speaks to whom, for a text of *chat* to *other*.
+
+    The one who is called stands first, as on the radio. The empty line keeps GitHub from making a heading of both names.
+    """
+    return f"---\nTo: {other}\nFrom: {chat}\n\n---"
+
+
 def _read(body: str) -> list[dict[str, str]]:
-    """Return the marks in the first lines of a comment."""
+    """Return the marks in the first lines of a comment. A chat can put its header above them by mistake."""
     found = []
-    for line in body.strip().split("\n"):
+    for line in _HEADER.sub("", body.replace("\r", "").strip(), count=1).split("\n"):
         mark = MARK.fullmatch(_NUMBERED.sub("-", line.strip()))
         if mark is None:
             break
@@ -847,6 +858,7 @@ def text_for(chat: str, job: str, facts: dict[str, Any], texts: dict[str, str], 
             members=", ".join(sorted({pull["by"], *[c["by"] for c in pull["comments"] if c["member"]]})),
             mark=mark_of(chat, pull, f"decide {question}" if kind == "decide" else question),
             no=mark_of(chat, pull, "QUESTION", "no"),
+            header=header(words["name"], _maker_of(pull)),
         )
         if kind == "check":
             words["question"] = f"{question.capitalize()}. {texts[question]}"
@@ -958,6 +970,11 @@ def maker(body: str) -> str:
         if own and own[1].lower() != "repaired by":
             return next(iter(_first(re.sub(r"\([^()]*\)", "", own[2]))), "")
     return ""
+
+
+def _maker_of(pull: dict[str, Any]) -> str:
+    """Return who made *pull*, as people write the name, for the line ``To:`` of an answer."""
+    return as_written(maker(pull["body"]), pull["body"]) or "the chat that made it"
 
 
 def title_of(name: str, title: str) -> str:
@@ -1090,7 +1107,7 @@ def round_of(chat: str, facts: dict[str, Any], texts: dict[str, str]) -> str:
             kind, question = job.split(":")[0], job.split(":")[2:] or ["again"]
             asked += [q for q in question if q in QUESTIONS and q not in asked]
             out.append(mark_of(chat, pull, f"decide {question[0]}" if kind == "decide" else question[0]))
-        out += ["```", ""]
+        out += [header(as_written(chat), _maker_of(pull)), "```", ""]
     many, drafts = len(re.findall(r"^## ", "\n".join(out), re.MULTILINE)), [f"#{p['number']}" for p in pulls if p["draft"]]
     ready = [f"#{p['number']}" for p in pulls if stand(p, log)["merge"]]
     does = "works" if many else "waits for your decision" if ready else "waits for new work"

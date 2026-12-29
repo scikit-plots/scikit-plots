@@ -103,8 +103,8 @@
     {
       "label": "an empty line above hides an answer",
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
-      "old": "for line in body.strip().split(\"\\n\"):",
-      "new": "for line in body.split(\"\\n\"):"
+      "old": "body.replace(\"\\r\", \"\").strip(), count=1)",
+      "new": "body.replace(\"\\r\", \"\"), count=1)"
     },
     {
       "label": "an answer about another pull request counts",
@@ -1629,6 +1629,66 @@
       "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
       "old": "    word = chat.split(\"-\")[1:2]\n",
       "new": "    word = [one for one in chat.split(\"-\") if one in ROLES]\n"
+    },
+    {
+      "label": "header: the empty line is missing, so GitHub makes a heading",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "From: {chat}\\n\\n---\"",
+      "new": "From: {chat}\\n---\""
+    },
+    {
+      "label": "header: both names are the wrong way round",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "To: {other}\\nFrom: {chat}",
+      "new": "To: {chat}\\nFrom: {other}"
+    },
+    {
+      "label": "header: an answer below it is lost",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "_HEADER.sub(\"\", body.replace(\"\\r\", \"\").strip(), count=1)",
+      "new": "body.replace(\"\\r\", \"\").strip()"
+    },
+    {
+      "label": "header: one line is enough to be one",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:To:.*\\n+From:|From:.*\\n+To:).*\\n",
+      "new": "(?:To|From):.*\\n+(?:(?:To|From):.*\\n)?"
+    },
+    {
+      "label": "header: lines that end in two signs are not read",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "body.replace(\"\\r\", \"\").strip()",
+      "new": "body.strip()"
+    },
+    {
+      "label": "header: a check does not get it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "old": "{header}\n",
+      "new": ""
+    },
+    {
+      "label": "header: the round does not print it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "        out += [header(as_written(chat), _maker_of(pull)), \"```\", \"\"]\n",
+      "new": "        out += [\"```\", \"\"]\n"
+    },
+    {
+      "label": "header: no name for who made it",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": " or \"the chat that made it\"\n",
+      "new": "\n"
+    },
+    {
+      "label": "header: the own name stands before the one who is called",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "To: {other}\\nFrom: {chat}",
+      "new": "From: {chat}\\nTo: {other}"
+    },
+    {
+      "label": "header: the older order hides an answer",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py",
+      "old": "(?:To:.*\\n+From:|From:.*\\n+To:)",
+      "new": "(?:To:.*\\n+From:)"
     }
   ]
 }
