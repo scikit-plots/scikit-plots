@@ -1,5 +1,12 @@
 # Corpus maintenance history
 
+## 2026-12-29 - the MCP server reads a document in the scope of the index, PR 1576
+
+- `MCPCorpusServer.handle_resource` went through the rows of the index by itself and did not apply the security filter. The index has one lookup by ID now, `RetrievalIndex._visible_document`, and it applies the filter.
+- Decided: a document outside the scope is `None`, as an unknown ID, so the answer does not say that it exists. If two documents share an ID, the first one in the scope is given.
+- Looked for the same cause elsewhere: `search`, `query`, the retrievers, `CustomRetrievalIndex`, the search cache and `scikitplot.mcp` apply the filter. The exports of `CorpusBuilder` (`to_mcp_resources`, `to_jsonl` and the like) give every document by design: they are for the owner of the corpus, not for its callers.
+- Evidence: `tests/test__adapters.py`, 16 tests, 7 of them fail without the change; mutation spec `corpus_retriever_security_scope.json` 12/12; Python 3.9 and 3.13.
+
 ## 2026-12-29 - signs of the fonts Symbol and Wingdings in office files, PR 1575
 
 - `OfficeReader` took the letter of a run and did not look at its font. In the font Symbol the letter `m` draws μ, so 10 μg read as 10 mg; a sign put in as `w:sym` was lost, and a ticked cell in Wingdings read as `ü`. Word, PowerPoint, Excel and OpenDocument all had the fault, by one cause. `as_drawn` in `_symbol_fonts.py` gives the sign now, with the tables that came with RTF.

@@ -712,16 +712,19 @@ class MCPCorpusServer:
     def handle_resource(self, doc_id: str) -> dict[str, Any] | None:
         """Handle an MCP ``resources/read`` request.
 
+        Parameters
+        ----------
+        doc_id : str
+            The ``doc_id`` of the document.
+
         Returns
         -------
         dict[str, Any] or None
-            MCP resource, or ``None`` if not found.
+            MCP resource, or ``None`` if the index has no such document in the
+            scope of its ``security_filter``, as for :meth:`handle_search`.
         """
-        for doc in self.index._documents:
-            if getattr(doc, "doc_id", None) == doc_id:
-                resources = to_mcp_resources([doc])
-                return resources[0] if resources else None
-        return None
+        doc = self.index._visible_document(doc_id)
+        return None if doc is None else to_mcp_resources([doc])[0]
 
     def list_tools(self) -> list[dict[str, Any]]:
         """Return MCP tool definitions for this server.

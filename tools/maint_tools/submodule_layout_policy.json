@@ -239,7 +239,6 @@
       "tests-init"
     ],
     "scikitplot/corpus": [
-      "tests-file:_adapters.py",
       "tests-file:_archive_handler.py",
       "tests-file:_backends.py",
       "tests-file:_base.py",

@@ -953,6 +953,28 @@ class RetrievalIndex:
             return None
         return self._rows(self._security_filter.expression)
 
+    def _visible_document(self, doc_id: str) -> Any | None:
+        """Return the first document with this ID in the scope, or ``None``.
+
+        Parameters
+        ----------
+        doc_id : str
+            The ``doc_id`` of the document.
+
+        Returns
+        -------
+        CorpusDocument or None
+            ``None`` for an unknown ID and for a document that the security
+            filter does not admit, so a caller cannot tell them apart.
+        """
+        scope = self._security_filter
+        for doc in self._documents:
+            if getattr(doc, "doc_id", None) == doc_id and (
+                scope is None or scope.expression.matches(doc)
+            ):
+                return doc
+        return None
+
     def search(
         self,
         query: str,

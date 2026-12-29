@@ -181,10 +181,12 @@ A :class:`SecurityFilter` is bound to the index when it is built
 (``RetrievalIndex(security_filter=...)``, ``CustomRetrievalIndex``, or
 ``BuilderConfig(security_filter=...)`` for every index a builder builds) and
 AND-ed with every query's filter, on ``search`` and on the vector seam
-``query``: a caller can narrow what it sees, never widen it. Keyword (BM25)
-statistics are computed over the scope only, so documents outside it cannot
-change a score, and a response reports the scope by its ``label``, not its
-expression. ``n_documents`` still counts every indexed document.
+``query``: a caller can narrow what it sees, never widen it. The retrievers and
+:class:`MCPCorpusServer` use the same scope, also where a client reads one
+document by its ID. Keyword (BM25) statistics are computed over the scope only,
+so documents outside it cannot change a score, and a response reports the scope
+by its ``label``, not its expression. ``n_documents`` still counts every indexed
+document.
 ``RuntimeCorpus`` and the MCP corpus factory do not take a scope yet. :func:`filter_to_dict` and :func:`filter_from_dict` carry a filter
 through JSON (an MCP tool call, an agent's tool arguments); reading refuses
 unknown operators, keys and fields, non-scalar values, strings over 4096
