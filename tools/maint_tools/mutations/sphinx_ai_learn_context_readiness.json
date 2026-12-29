@@ -58,6 +58,18 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
    "old": "host.indexOf(':') !== -1 && (host === '::1' || host.startsWith('fe80:') || /^f[cd][0-9a-f]*:/i.test(host))",
    "new": "host === '::1' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')"
+  },
+  {
+   "label": "an address gives a prompt",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "      // The address of a form gives a kind and a record of this site.\n",
+   "new": "      if(promptInput&&params.get('prompt'))promptInput.value=params.get('prompt');\n"
+  },
+  {
+   "label": "an address gives a web address to a form that is no source",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "      // The address of a form gives a kind and a record of this site.\n",
+   "new": "      if(urlInput&&params.get('url'))urlInput.value=params.get('url');\n"
   }
  ]
 }

@@ -157,8 +157,7 @@
         const candidates=mode?records(mode):[...records('topic'),...records('source')];
         const node=candidates.find(item=>item.value===id);if(node){node.checked=true;if(mode)setActive(mode);render();}
       }
-      if(urlInput&&params.get('url'))urlInput.value=params.get('url');
-      if(promptInput&&params.get('prompt'))promptInput.value=params.get('prompt');
+      // The address of a form gives a kind and a record of this site.
       render();
     }
     function singleId(kind){return selectedIds(kind)[0]||'';}

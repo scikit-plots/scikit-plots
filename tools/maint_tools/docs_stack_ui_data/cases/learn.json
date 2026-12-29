@@ -361,7 +361,9 @@
    "id": "learn.the-box-is-not-in-a-copied-page",
    "title": "Copy page leaves out what the author has not published",
    "kind": "failure",
-   "sites": ["learn"],
+   "sites": [
+    "learn"
+   ],
    "effect": "model",
    "why": "Copy page, and a question about the page, took the private wish along.",
    "steps": [
@@ -1782,6 +1784,27 @@
     "click | link: Create a topic",
     "holds | css: [data-record-brief] | What is a volcano?",
     "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.address-of-a-form",
+   "title": "A form takes a kind and a record from its address, and a source its web address",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | new topic, by a link with more",
+    "fill | label: Creation brief… | Explain gradient descent",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1",
+    "sent-text | chat | Explain gradient descent",
+    "not-sent-text | chat | kite",
+    "open | new source, by a link with its address",
+    "see | css: [data-generation-context-url]",
+    "holds | css: [data-generation-context-url] | https://example.org/kite"
    ]
   },
   {

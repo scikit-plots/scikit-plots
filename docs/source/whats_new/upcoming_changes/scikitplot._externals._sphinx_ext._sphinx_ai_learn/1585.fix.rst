@@ -1,0 +1,2 @@
+- A form takes only a kind and a record of the site from its address, and the brief that was typed into *Explore a topic*. The form for a source
+  takes its web address, too.
