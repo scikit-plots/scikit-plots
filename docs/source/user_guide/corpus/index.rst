@@ -263,6 +263,8 @@ Which surface should I use?
      - :class:`BackendPolicy`
    * - Reuse one typed policy family across runtime/reader/builder seams
      - :class:`CorpusPolicyBundle` (:ref:`corpus-fluent-policies`)
+   * - Limit what the clients of a served corpus may see
+     - :class:`AccessPolicy` (:ref:`corpus-access-policy`)
    * - Control transfer TLS/SSRF/size/retry budgets
      - :class:`DownloadPolicy` (:ref:`corpus-downloads-network`)
    * - Add a private/local ASR implementation

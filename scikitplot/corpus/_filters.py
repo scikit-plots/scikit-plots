@@ -809,6 +809,41 @@ def validate_filter(expression: Any) -> Filter:
     return filter_from_dict(data)
 
 
+def _constant(expression: Filter) -> bool | None:
+    """Return whether an expression admits everything or nothing by its form.
+
+    Returns
+    -------
+    bool or None
+        ``True`` if it admits every document (an empty ``And``, ``NotIn`` with
+        no value), ``False`` if none, ``None`` if that depends on the document.
+        Only what follows from an empty list is found.
+    """
+    if isinstance(expression, Not):
+        inner = _constant(expression.clause)
+        return None if inner is None else not inner
+    if isinstance(expression, (In, NotIn)):
+        return None if expression.values else isinstance(expression, NotIn)
+    if isinstance(expression, (And, Or)):
+        parts = {_constant(clause) for clause in expression.clauses}
+        neutral = isinstance(expression, And)
+        if (not neutral) in parts:
+            return not neutral
+        return neutral if parts <= {neutral} else None
+    return None
+
+
+def _empty_operator(expression: Filter) -> str | None:
+    """Return ``"and"`` or ``"or"`` if one without a clause is in the tree."""
+    if isinstance(expression, Not):
+        return _empty_operator(expression.clause)
+    if not isinstance(expression, (And, Or)):
+        return None
+    if not expression.clauses:
+        return "and" if isinstance(expression, And) else "or"
+    return next(filter(None, map(_empty_operator, expression.clauses)), None)
+
+
 @dataclasses.dataclass(frozen=True)
 class SecurityFilter:
     """

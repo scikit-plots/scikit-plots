@@ -1,0 +1,10 @@
+- :class:`~scikitplot.corpus.AccessPolicy` sets what the clients of a
+  :class:`~scikitplot.corpus.MCPCorpusServer` may see: the fields of a document,
+  its text, reading by ID, the match modes, and the largest number of results
+  and characters.
+  There are five presets, from light to strict: ``open``, ``relaxed``,
+  ``standard``, ``strict`` and ``locked``. Every single value can be changed, in
+  Python or in a configuration file. ``open`` is the default and changes nothing.
+  :class:`~scikitplot.corpus.AccessPolicyTemplate` makes one policy for each user
+  from one configuration, and ``MCPCorpusServer.restricted()`` applies it. A
+  policy never opens what the ``security_filter`` of the index hides.

@@ -38,7 +38,9 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Iterator, Sequence
+from typing import Any, Iterator, Mapping, Sequence
+
+from ._access import AccessPolicy, access_policy
 
 logger = logging.getLogger(__name__)
 
@@ -66,11 +68,12 @@ __all__ = [  # noqa: RUF022
 # =====================================================================
 
 
-def _doc_metadata(doc: Any) -> dict[str, Any]:
+def _doc_metadata(doc: Any, policy: AccessPolicy | None = None) -> dict[str, Any]:
     """Build a flat metadata dict from a ``CorpusDocument``.
 
     Includes all non-None first-class fields plus the ``metadata``
-    dict.  Embedding is excluded (binary, not serialisable).
+    dict.  Embedding is excluded (binary, not serialisable).  With a
+    *policy*, only the fields that it allows.
     """
     meta: dict[str, Any] = {}
 
@@ -131,12 +134,13 @@ def _doc_metadata(doc: Any) -> dict[str, Any]:
 
     # Merge the open-ended metadata dict (lower priority)
     extra = getattr(doc, "metadata", None)
+    own = {}
     if extra and isinstance(extra, dict):
-        for k, v in extra.items():
-            if k not in meta:
-                meta[k] = v
-
-    return meta
+        own = {k: v for k, v in extra.items() if k not in meta}
+    if policy is not None:
+        meta = {k: v for k, v in meta.items() if policy.allows_field(k)}
+        own = {k: v for k, v in own.items() if policy.allows_field(f"metadata.{k}")}
+    return {**meta, **own}
 
 
 def _get_text(doc: Any) -> str:
@@ -299,26 +303,67 @@ def to_mcp_resources(
     .. [1] Model Context Protocol specification,
        https://modelcontextprotocol.io/
     """
-    resources = []
-    for doc in documents:
-        doc_id = getattr(doc, "doc_id", "unknown")
-        text = _get_text(doc)
-        meta = _doc_metadata(doc)
+    return [_mcp_resource(doc, uri_prefix, AccessPolicy.open()) for doc in documents]
 
-        resources.append(
-            {
-                "uri": f"{uri_prefix}{doc_id}",
-                "name": meta.get(
-                    "source_title",
-                    meta.get("input_path", doc_id),
-                ),
-                "mimeType": "text/plain",
-                "text": text,
-                "metadata": meta,
-            }
-        )
 
-    return resources
+def _shown_text(doc: Any, meta: dict[str, Any], policy: AccessPolicy) -> tuple:
+    """Return the text that *policy* allows, and whether it was cut."""
+    if not policy.allow_text:
+        return _shown_name(doc, meta), False
+    text = _get_text(doc)
+    limit = policy.max_text_chars
+    if limit is None or not text or len(text) <= limit:
+        return text, False
+    return text[:limit], True
+
+
+def _shown_name(doc: Any, meta: dict[str, Any]) -> Any:
+    """Return the title of a document, else its file name, else its ID."""
+    fallback = meta.get("input_path", getattr(doc, "doc_id", "unknown"))
+    return meta.get("source_title", fallback)
+
+
+def _mcp_resource(doc: Any, uri_prefix: str, policy: AccessPolicy) -> dict[str, Any]:
+    """Return one document as an MCP resource, as far as *policy* allows."""
+    meta = _doc_metadata(doc, policy)
+    name = _shown_name(doc, meta)
+    text, cut = _shown_text(doc, meta, policy)
+    if cut:
+        meta["truncated"] = True
+    return {
+        "uri": f"{uri_prefix}{getattr(doc, 'doc_id', 'unknown')}",
+        "name": name,
+        "mimeType": "text/plain",
+        "text": text,
+        "metadata": meta,
+    }
+
+
+def _refused(message: str) -> dict[str, Any]:
+    """Return the MCP answer to a request that is not carried out."""
+    return {"content": [{"type": "text", "text": message}], "isError": True}
+
+
+def _listed(modes: list[str]) -> str:
+    """Return the match modes as words of a sentence."""
+    if len(modes) == 1:
+        return f"the {modes[0]} match mode"
+    comma = "," if len(modes) > 2 else ""  # noqa: PLR2004
+    return f"{', '.join(modes[:-1])}{comma} and {modes[-1]} match modes"
+
+
+def _mcp_content(doc: Any, policy: AccessPolicy) -> dict[str, Any]:
+    """Return one search result as MCP content, as far as *policy* allows."""
+    meta = _doc_metadata(doc, policy)
+    text, cut = _shown_text(doc, meta, policy)
+    annotations = {
+        key: meta.get(key)
+        for key in ("doc_id", "input_path", "source_title", "chunk_index", "score")
+        if policy.allows_field(key)
+    }
+    if cut:
+        annotations["truncated"] = True
+    return {"type": "text", "text": text, "annotations": annotations}
 
 
 def to_mcp_tool_result(
@@ -353,26 +398,9 @@ def to_mcp_tool_result(
             results = builder.search(query)
             return to_mcp_tool_result([r.doc for r in results])
     """
-    content = []
-    for doc in documents:
-        text = _get_text(doc)
-        meta = _doc_metadata(doc)
-        content.append(
-            {
-                "type": "text",
-                "text": text,
-                "annotations": {
-                    "doc_id": meta.get("doc_id"),
-                    "input_path": meta.get("input_path"),
-                    "source_title": meta.get("source_title"),
-                    "chunk_index": meta.get("chunk_index"),
-                    "score": meta.get("score"),
-                },
-            }
-        )
-
+    policy = AccessPolicy.open()
     return {
-        "content": content,
+        "content": [_mcp_content(doc, policy) for doc in documents],
         "isError": is_error,
     }
 
@@ -625,12 +653,27 @@ class MCPCorpusServer:
 
     Parameters
     ----------
-    index : RetrievalIndex
-        A built similarity index.
+    index : RetrievalIndex or CustomRetrievalIndex
+        A built similarity index.  An index class of your own must extend one
+        of the two: a document is read by its ID only through their lookup,
+        because it applies the ``security_filter``.
     embedding_fn : Callable[[str], list[float]] or None, optional
         Function to embed query text.
     server_name : str, optional
         Name of the MCP server.
+    policy : AccessPolicy, str, mapping or None, optional
+        What a client may see, and how much of it: a policy, the name of a
+        preset (``"open"``, ``"relaxed"``, ``"standard"``, ``"strict"``,
+        ``"locked"``) or its configuration.  ``None`` is ``"open"``.
+
+    Raises
+    ------
+    ValueError
+        If the policy needs a scope, and neither it nor the index has one.
+
+    See Also
+    --------
+    AccessPolicy : The settings and the presets.
 
     Notes
     -----
@@ -663,6 +706,8 @@ class MCPCorpusServer:
         index: Any,
         embedding_fn: Any = None,
         server_name: str = "corpus-search",
+        *,
+        policy: AccessPolicy | str | Mapping[str, Any] | None = None,
     ) -> None:
         """Initialise the MCP server adapter.
 
@@ -676,26 +721,90 @@ class MCPCorpusServer:
         server_name : str, optional
             MCP server name returned in ``list_tools`` responses.
             Default: ``"corpus-search"``.
+        policy : AccessPolicy, str, mapping or None, optional
+            What a client may see, and how much of it.  Default: ``None``,
+            the preset ``"open"``.
         """
         self.index = index
         self.embedding_fn = embedding_fn
         self.server_name = server_name
+        self._policy = access_policy(policy)
+        if self._policy._lacks_scope(getattr(index, "security_filter", None)):
+            raise ValueError(
+                f"the access policy {self._policy.name!r} needs a scope that does not "
+                "admit every document: give the policy a scope, or the index a "
+                "security_filter"
+            )
+
+    @property
+    def policy(self) -> AccessPolicy:
+        """What a client may see, and how much of it (read-only)."""
+        return self._policy
+
+    def restricted(
+        self, policy: AccessPolicy | str | Mapping[str, Any]
+    ) -> MCPCorpusServer:
+        """Return a server on the same index with a stricter policy.
+
+        Parameters
+        ----------
+        policy : AccessPolicy, str or mapping
+            Policy of one user.  It is combined with the policy of this
+            server, so it can take rights away and never give any.
+
+        Returns
+        -------
+        MCPCorpusServer
+            The index is shared, not copied, so one server per request is
+            cheap.
+        """
+        return MCPCorpusServer(
+            self.index,
+            self.embedding_fn,
+            self.server_name,
+            policy=self._policy.combine(access_policy(policy)),
+        )
 
     def handle_search(
         self,
         query: str,
         *,
         top_k: int = 10,
-        match_mode: str = "hybrid",
+        match_mode: str | None = None,
     ) -> dict[str, Any]:
         """Handle an MCP ``tools/call`` request.
+
+        Parameters
+        ----------
+        query : str
+            The question.
+        top_k : int, optional
+            Number of results, at most ``policy.max_results``.
+        match_mode : str or None, optional
+            ``"strict"``, ``"keyword"``, ``"semantic"`` or ``"hybrid"``.
+            ``None`` is ``"hybrid"``, or the first one that the policy allows.
 
         Returns
         -------
         dict[str, Any]
-            MCP tool result.
+            MCP tool result.  ``isError`` is ``True`` for a question that is
+            longer than the policy allows, or a match mode that it does not
+            allow.
         """
         from ._similarity import RetrievalConfig  # noqa: PLC0415
+
+        policy = self._policy
+        limit = policy.max_query_chars
+        if limit is not None and len(query) > limit:
+            return _refused(f"The query is longer than {limit} characters.")
+        if match_mode is None:
+            match_mode = policy._default_match_mode()
+        if not policy.allows_match_mode(match_mode):
+            offered = ", ".join(policy._offered_match_modes())
+            return _refused(f"This match mode is not allowed. Use one of: {offered}.")
+        most = policy.max_results
+        if most is not None:
+            top_k = min(top_k, most)
 
         qe = None
         if self.embedding_fn is not None:
@@ -706,8 +815,12 @@ class MCPCorpusServer:
             query,
             config=cfg,
             query_embedding=qe,
+            **({} if policy.scope is None else {"filter": policy.scope}),
         )
-        return to_mcp_tool_result([r.doc for r in results])
+        return {
+            "content": [_mcp_content(r.doc, policy) for r in list(results)[:most]],
+            "isError": False,
+        }
 
     def handle_resource(self, doc_id: str) -> dict[str, Any] | None:
         """Handle an MCP ``resources/read`` request.
@@ -720,11 +833,14 @@ class MCPCorpusServer:
         Returns
         -------
         dict[str, Any] or None
-            MCP resource, or ``None`` if the index has no such document in the
-            scope of its ``security_filter``, as for :meth:`handle_search`.
+            MCP resource, or ``None`` if there is no such document in the
+            scope, as for :meth:`handle_search`, or the policy allows no
+            reading by ID.
         """
-        doc = self.index._visible_document(doc_id)
-        return None if doc is None else to_mcp_resources([doc])[0]
+        if not self._policy.allow_read_by_id:
+            return None
+        doc = self.index._visible_document(doc_id, self._policy.scope)
+        return None if doc is None else _mcp_resource(doc, "corpus://", self._policy)
 
     def list_tools(self) -> list[dict[str, Any]]:
         """Return MCP tool definitions for this server.
@@ -732,37 +848,37 @@ class MCPCorpusServer:
         Returns
         -------
         list[dict]
-            Tool schemas compatible with MCP ``tools/list``.
+            Tool schemas compatible with MCP ``tools/list``.  They name the
+            limits of the policy.
         """
+        modes = self._policy._offered_match_modes()
+        query: dict[str, Any] = {"type": "string", "description": "Search query text"}
+        top_k: dict[str, Any] = {
+            "type": "integer",
+            "description": "Max results",
+            "default": 10,
+        }
+        if self._policy.max_query_chars is not None:
+            query["maxLength"] = self._policy.max_query_chars
+        if self._policy.max_results is not None:
+            top_k["maximum"] = self._policy.max_results
+            top_k["default"] = min(top_k["default"], self._policy.max_results)
         return [
             {
                 "name": "corpus_search",
                 "description": (
                     "Search the corpus for relevant documents. "
-                    "Supports strict, keyword, semantic, and "
-                    "hybrid match modes."
+                    f"Supports {_listed(modes)}."
                 ),
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "query": {
-                            "type": "string",
-                            "description": "Search query text",
-                        },
-                        "top_k": {
-                            "type": "integer",
-                            "description": "Max results",
-                            "default": 10,
-                        },
+                        "query": query,
+                        "top_k": top_k,
                         "match_mode": {
                             "type": "string",
-                            "enum": [
-                                "strict",
-                                "keyword",
-                                "semantic",
-                                "hybrid",
-                            ],
-                            "default": "hybrid",
+                            "enum": modes,
+                            "default": self._policy._default_match_mode(),
                         },
                     },
                     "required": ["query"],

@@ -1,0 +1,506 @@
+{
+ "package": "corpus",
+ "with": [
+  "_distributions",
+  "lean",
+  "logging"
+ ],
+ "test_paths": [
+  "tests/test__access.py",
+  "tests/test__adapters.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "a bool passes as a limit",
+   "file": "_access.py",
+   "old": "    if isinstance(value, bool) or not isinstance(value, int):\n",
+   "new": "    if not isinstance(value, int):\n"
+  },
+  {
+   "label": "a limit of zero passes",
+   "file": "_access.py",
+   "old": "    if value < 1:\n",
+   "new": "    if value < 0:\n"
+  },
+  {
+   "label": "a text passes as a flag",
+   "file": "_access.py",
+   "old": "            if not isinstance(getattr(self, key), bool):\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "the text can be named as a field",
+   "file": "_access.py",
+   "old": "    if texts:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "one name is read letter by letter",
+   "file": "_access.py",
+   "old": "    if isinstance(value, (str, bytes, Mapping)) or not isinstance(value, Iterable):\n",
+   "new": "    if not isinstance(value, Iterable):\n"
+  },
+  {
+   "label": "the ID can be hidden",
+   "file": "_access.py",
+   "old": "        if \"doc_id\" in self.deny_fields:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "an unknown setting is not named",
+   "file": "_access.py",
+   "old": "        if unknown:\n            raise ValueError(\n                f\"unknown AccessPolicy",
+   "new": "        if False:\n            raise ValueError(\n                f\"unknown AccessPolicy"
+  },
+  {
+   "label": "a changed preset keeps its name",
+   "file": "_access.py",
+   "old": "        return dataclasses.replace(changed, name=f\"{self.name}+custom\")\n",
+   "new": "        return changed\n"
+  },
+  {
+   "label": "relaxed shows the file name",
+   "file": "_access.py",
+   "old": "            name=\"relaxed\",\n            deny_fields=(\"input_path\",),\n",
+   "new": "            name=\"relaxed\",\n"
+  },
+  {
+   "label": "standard shows the file name of any origin",
+   "file": "_access.py",
+   "old": "            allow_fields=_CITATION_FIELDS,\n            deny_fields=(\"input_path\",),\n",
+   "new": "            allow_fields=_CITATION_FIELDS | {\"input_path\"},\n"
+  },
+  {
+   "label": "strict needs no scope",
+   "file": "_access.py",
+   "old": "            require_scope=True,\n",
+   "new": "            require_scope=False,\n"
+  },
+  {
+   "label": "strict allows reading by ID",
+   "file": "_access.py",
+   "old": "            allow_read_by_id=False,\n",
+   "new": "            allow_read_by_id=True,\n"
+  },
+  {
+   "label": "locked gives the text",
+   "file": "_access.py",
+   "old": "name=\"locked\", allow_text=False)",
+   "new": "name=\"locked\", allow_text=True)"
+  },
+  {
+   "label": "combine: the larger limit wins",
+   "file": "_access.py",
+   "old": "min(values) if values",
+   "new": "max(values) if values"
+  },
+  {
+   "label": "combine: one scope is lost",
+   "file": "_access.py",
+   "old": "            scopes = [And(*scopes)]\n",
+   "new": "            scopes = scopes[:1]\n"
+  },
+  {
+   "label": "combine: a scope of one side is lost",
+   "file": "_access.py",
+   "old": "            scope=scopes[0] if scopes else None,\n",
+   "new": "            scope=scopes[0] if len(scopes) == 1 and self.scope else None,\n"
+  },
+  {
+   "label": "combine: the need for a scope is lost",
+   "file": "_access.py",
+   "old": "require_scope=self.require_scope or other.require_scope",
+   "new": "require_scope=self.require_scope and other.require_scope"
+  },
+  {
+   "label": "combine: the fields of one side are enough",
+   "file": "_access.py",
+   "old": "frozenset.intersection(*allowed)",
+   "new": "frozenset.union(*allowed)"
+  },
+  {
+   "label": "combine: a denied field is lost",
+   "file": "_access.py",
+   "old": "deny_fields=self.deny_fields | other.deny_fields",
+   "new": "deny_fields=self.deny_fields & other.deny_fields"
+  },
+  {
+   "label": "combine: the text of one side is enough",
+   "file": "_access.py",
+   "old": "self.allow_text and other.allow_text",
+   "new": "self.allow_text or other.allow_text"
+  },
+  {
+   "label": "combine: reading by ID of one side is enough",
+   "file": "_access.py",
+   "old": "self.allow_read_by_id and other.allow_read_by_id",
+   "new": "self.allow_read_by_id or other.allow_read_by_id"
+  },
+  {
+   "label": "a metadata key with a denied name is shown",
+   "file": "_access.py",
+   "old": " or field.split(\".\", 1)[-1] in self.deny_fields:",
+   "new": ":"
+  },
+  {
+   "label": "a denied field is shown if it is allowed too",
+   "file": "_access.py",
+   "old": "        if field in self.deny_fields or",
+   "new": "        if self.allow_fields is None and field in self.deny_fields or"
+  },
+  {
+   "label": "an ID is hidden by the list of fields",
+   "file": "_access.py",
+   "old": "        if field == \"doc_id\":\n            return True\n",
+   "new": ""
+  },
+  {
+   "label": "template: a parameter stands for the meaning",
+   "file": "_access.py",
+   "old": "    if key in _FIXED_KEYS:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "template: a dollar sign without a name passes",
+   "file": "_access.py",
+   "old": "    if match is None:\n        raise ValueError(\n",
+   "new": "    if match is None:\n        return None\n        raise ValueError(\n"
+  },
+  {
+   "label": "template: two dollar signs stay two",
+   "file": "_access.py",
+   "old": "        return node[1:] if node.startswith(\"$$\") else node\n",
+   "new": "        return node\n"
+  },
+  {
+   "label": "template: a missing value passes",
+   "file": "_access.py",
+   "old": "        if missing or unknown:\n",
+   "new": "        if unknown:\n"
+  },
+  {
+   "label": "template: an unknown value passes",
+   "file": "_access.py",
+   "old": "        if missing or unknown:\n",
+   "new": "        if missing:\n"
+  },
+  {
+   "label": "template: None is a value",
+   "file": "_access.py",
+   "old": "    if value is None:\n        raise ValueError(f\"{where}: None is no value\")\n",
+   "new": ""
+  },
+  {
+   "label": "template: it follows its configuration",
+   "file": "_access.py",
+   "old": "copy.deepcopy(dict(config))",
+   "new": "config"
+  },
+  {
+   "label": "template: it is not checked early",
+   "file": "_access.py",
+   "old": "        AccessPolicy.from_config(_filled(config, note))\n",
+   "new": "        _filled(config, note)\n"
+  },
+  {
+   "label": "fields: the policy is not asked for the document's own",
+   "file": "_adapters.py",
+   "old": "        meta = {k: v for k, v in meta.items() if policy.allows_field(k)}\n",
+   "new": ""
+  },
+  {
+   "label": "fields: the policy is not asked for the metadata",
+   "file": "_adapters.py",
+   "old": "        own = {k: v for k, v in own.items() if policy.allows_field(f\"metadata.{k}\")}\n",
+   "new": ""
+  },
+  {
+   "label": "fields: a metadata key passes as a field",
+   "file": "_adapters.py",
+   "old": "policy.allows_field(f\"metadata.{k}\")",
+   "new": "policy.allows_field(k)"
+  },
+  {
+   "label": "fields: a hidden one stands as None",
+   "file": "_adapters.py",
+   "old": "        if policy.allows_field(key)\n    }\n",
+   "new": "    }\n"
+  },
+  {
+   "label": "text: given although it is not allowed",
+   "file": "_adapters.py",
+   "old": "    if not policy.allow_text:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "text: one character too many",
+   "file": "_adapters.py",
+   "old": "    return text[:limit], True\n",
+   "new": "    return text[: limit + 1], True\n"
+  },
+  {
+   "label": "text: a text of just the limit counts as cut",
+   "file": "_adapters.py",
+   "old": "len(text) <= limit",
+   "new": "len(text) < limit"
+  },
+  {
+   "label": "text: the cut is not said for a resource",
+   "file": "_adapters.py",
+   "old": "        meta[\"truncated\"] = True\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "text: the cut is not said for a result",
+   "file": "_adapters.py",
+   "old": "        annotations[\"truncated\"] = True\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "server: a restricted one takes the new policy alone",
+   "file": "_adapters.py",
+   "old": "policy=self._policy.combine(access_policy(policy))",
+   "new": "policy=access_policy(policy)"
+  },
+  {
+   "label": "server: a long question is asked",
+   "file": "_adapters.py",
+   "old": "        if limit is not None and len(query) > limit:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "server: a question of just the limit is refused",
+   "file": "_adapters.py",
+   "old": "len(query) > limit:",
+   "new": "len(query) >= limit:"
+  },
+  {
+   "label": "server: more results than allowed are asked for",
+   "file": "_adapters.py",
+   "old": "            top_k = min(top_k, most)\n",
+   "new": "            top_k = max(top_k, most)\n"
+  },
+  {
+   "label": "server: a scorer passes the number of results",
+   "file": "_adapters.py",
+   "old": "list(results)[:most]",
+   "new": "list(results)"
+  },
+  {
+   "label": "server: the search is not in the scope",
+   "file": "_adapters.py",
+   "old": "            **({} if policy.scope is None else {\"filter\": policy.scope}),\n",
+   "new": ""
+  },
+  {
+   "label": "server: reading by ID is always allowed",
+   "file": "_adapters.py",
+   "old": "        if not self._policy.allow_read_by_id:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "server: reading by ID is not in the scope",
+   "file": "_adapters.py",
+   "old": "_visible_document(doc_id, self._policy.scope)",
+   "new": "_visible_document(doc_id)"
+  },
+  {
+   "label": "server: the tool does not name the largest number",
+   "file": "_adapters.py",
+   "old": "            top_k[\"maximum\"] = self._policy.max_results\n",
+   "new": ""
+  },
+  {
+   "label": "server: the tool offers more than it gives",
+   "file": "_adapters.py",
+   "old": "min(top_k[\"default\"], self._policy.max_results)",
+   "new": "top_k[\"default\"]"
+  },
+  {
+   "label": "server: the tool does not name the longest question",
+   "file": "_adapters.py",
+   "old": "            query[\"maxLength\"] = self._policy.max_query_chars\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "index: the filter of the caller is lost",
+   "file": "_similarity/_similarity.py",
+   "old": "        expression = self._effective_filter(filter)\n        for doc in",
+   "new": "        expression = self._effective_filter(None)\n        for doc in"
+  },
+  {
+   "label": "custom index: the filter of the caller is lost",
+   "file": "_custom_hooks.py",
+   "old": "_visible_document(doc_id, filter)",
+   "new": "_visible_document(doc_id)"
+  },
+  {
+   "label": "builder: the policy is lost",
+   "file": "_corpus_builder.py",
+   "old": "            policy=policy,\n",
+   "new": "            policy=None,\n"
+  },
+  {
+   "label": "scope: the need for one is not looked at",
+   "file": "_access.py",
+   "old": "        if not self.require_scope:\n            return False\n",
+   "new": "        if True:\n            return False\n"
+  },
+  {
+   "label": "scope: every policy needs one",
+   "file": "_access.py",
+   "old": "        if not self.require_scope:\n            return False\n",
+   "new": ""
+  },
+  {
+   "label": "scope: the filter of the index does not count",
+   "file": "_access.py",
+   "old": "for e in (self.scope, bound))",
+   "new": "for e in (self.scope,))"
+  },
+  {
+   "label": "scope: that of the policy does not count",
+   "file": "_access.py",
+   "old": "for e in (self.scope, bound))",
+   "new": "for e in (bound,))"
+  },
+  {
+   "label": "scope: one that admits everything counts",
+   "file": "_access.py",
+   "old": "e is None or _constant(e) is True for e",
+   "new": "e is None for e"
+  },
+  {
+   "label": "scope: one that admits nothing does not count",
+   "file": "_access.py",
+   "old": "_constant(e) is True for e",
+   "new": "_constant(e) is not None for e"
+  },
+  {
+   "label": "scope: an empty operator passes",
+   "file": "_access.py",
+   "old": "    if empty:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "constant: not is not turned",
+   "file": "_filters.py",
+   "old": "        return None if inner is None else not inner\n",
+   "new": "        return inner\n"
+  },
+  {
+   "label": "constant: an empty in admits everything",
+   "file": "_filters.py",
+   "old": "else isinstance(expression, NotIn)",
+   "new": "else True"
+  },
+  {
+   "label": "constant: an empty not_in admits nothing",
+   "file": "_filters.py",
+   "old": "else isinstance(expression, NotIn)",
+   "new": "else False"
+  },
+  {
+   "label": "constant: and works like or",
+   "file": "_filters.py",
+   "old": "        neutral = isinstance(expression, And)\n",
+   "new": "        neutral = isinstance(expression, Or)\n"
+  },
+  {
+   "label": "constant: one free part of or is not enough",
+   "file": "_filters.py",
+   "old": "        if (not neutral) in parts:\n            return not neutral\n",
+   "new": ""
+  },
+  {
+   "label": "constant: a clause that depends is forgotten",
+   "file": "_filters.py",
+   "old": "return neutral if parts <= {neutral} else None",
+   "new": "return neutral"
+  },
+  {
+   "label": "empty operator: not looked for under not",
+   "file": "_filters.py",
+   "old": "        return _empty_operator(expression.clause)\n",
+   "new": "        return None\n"
+  },
+  {
+   "label": "empty operator: not looked for in a clause",
+   "file": "_filters.py",
+   "old": "    return next(filter(None, map(_empty_operator, expression.clauses)), None)\n",
+   "new": "    return None\n"
+  },
+  {
+   "label": "modes: an unknown one passes",
+   "file": "_access.py",
+   "old": "    if unknown:\n        raise ValueError(\n            f\"{where}: unknown match",
+   "new": "    if False:\n        raise ValueError(\n            f\"{where}: unknown match"
+  },
+  {
+   "label": "modes: an empty list passes",
+   "file": "_access.py",
+   "old": "    if not names:\n        raise",
+   "new": "    if False:\n        raise"
+  },
+  {
+   "label": "modes: strict finds parts of words",
+   "file": "_access.py",
+   "old": "            allow_match_modes=(\"keyword\", \"semantic\", \"hybrid\"),\n",
+   "new": ""
+  },
+  {
+   "label": "modes: those of one side are enough",
+   "file": "_access.py",
+   "old": "frozenset.intersection(*modes) if",
+   "new": "frozenset.union(*modes) if"
+  },
+  {
+   "label": "modes: the default is not allowed",
+   "file": "_access.py",
+   "old": "return \"hybrid\" if \"hybrid\" in offered else offered[0]",
+   "new": "return \"hybrid\""
+  },
+  {
+   "label": "modes: the default of the open server changes",
+   "file": "_access.py",
+   "old": "return \"hybrid\" if \"hybrid\" in offered else offered[0]",
+   "new": "return offered[0]"
+  },
+  {
+   "label": "modes: a forbidden one is searched",
+   "file": "_adapters.py",
+   "old": "        if not policy.allows_match_mode(match_mode):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "modes: the tool offers a forbidden one",
+   "file": "_adapters.py",
+   "old": "\"enum\": modes,",
+   "new": "\"enum\": [\"strict\", \"keyword\", \"semantic\", \"hybrid\"],"
+  },
+  {
+   "label": "modes: the tool describes a forbidden one",
+   "file": "_adapters.py",
+   "old": "f\"Supports {_listed(modes)}.\"",
+   "new": "\"Supports strict, keyword, semantic, and hybrid match modes.\""
+  },
+  {
+   "label": "template: a parameter for modes is no list",
+   "file": "_access.py",
+   "old": "(\"values\", *_NAME_SETS) else text",
+   "new": "(\"values\", *_FIELD_SETS) else text"
+  },
+  {
+   "label": "modes: one without a hash stops the server",
+   "file": "_access.py",
+   "old": "mode in tuple(self.allow_match_modes)",
+   "new": "mode in self.allow_match_modes"
+  }
+ ]
+}

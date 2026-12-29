@@ -204,6 +204,115 @@ than 256 nodes (filter cost grows with nodes times documents).
     filter_to_dict(And(Eq("collection_id", "public"), query_filter))["op"]  # 'and'
     # index.build(documents); index.search("...", filter=query_filter)
 
+.. _corpus-access-policy:
+
+What a client may see
+---------------------
+
+A security filter decides which documents a query reaches. An
+:class:`AccessPolicy` decides what the clients of one :class:`MCPCorpusServer`
+get of them, and how much. Choose one of five presets. Each is stricter than the
+one before:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 34 18 12 24
+
+   * - Preset
+     - Fields of a document
+     - Text
+     - Read by ID
+     - Results, characters of a question
+   * - ``open``
+     - all
+     - all
+     - yes
+     - no limit
+   * - ``relaxed``
+     - all but the name of the file
+     - all
+     - yes
+     - 100, 10,000
+   * - ``standard``
+     - only those to cite a document, no metadata
+     - 8,000 characters
+     - yes
+     - 50, 2,000
+   * - ``strict``
+     - title and page
+     - 2,000 characters
+     - no
+     - 10, 1,000
+   * - ``locked``
+     - title and page
+     - none
+     - no
+     - 10, 1,000
+
+``open`` is the default, so choose another one before you serve people whom you
+do not know. ``strict`` and ``locked`` need a scope: if neither the policy nor
+the index has one, the server is not made. A scope that admits every document,
+because a list in it is empty, does not count.
+
+``strict`` and ``locked`` also leave out the match mode ``"strict"``, which finds
+parts of words: with it a client could guess a hidden text letter by letter.
+Whole words can still be guessed in every preset, because a search tells whether
+a document has a word. So do not serve a document whose words are secret, not
+even with ``locked``. ``allow_match_modes`` changes the list. A
+``custom_scorer_fn`` of a :class:`CustomRetrievalIndex` decides alone what fits,
+so the list does not reach it. If a text is secret, your scorer must not find
+parts of words either.
+
+Change any single value, in Python or in a configuration file:
+
+.. code-block:: python
+
+    from scikitplot.corpus import AccessPolicy, Eq
+
+    policy = AccessPolicy.standard().with_overrides(
+        scope=Eq("collection_id", "public"), max_results=20
+    )
+    same = AccessPolicy.from_config({
+        "preset": "standard",
+        "scope": {"op": "eq", "field": "collection_id", "value": "public"},
+        "max_results": 20,
+    })
+    # server = builder.to_mcp_server(policy=policy)
+
+``allow_fields`` and ``deny_fields`` take names of fields, and
+``"metadata.<key>"`` for one key of the metadata. A denied field stays hidden if
+another setting allows it. ``None`` takes a limit away. A wrong name is an error,
+because a misspelt ``deny_fields`` would hide nothing.
+
+**One policy for each user.** :class:`AccessPolicyTemplate` is a configuration
+with parameters. ``"$teams"`` stands for the value of ``teams``:
+
+.. code-block:: python
+
+    from scikitplot.corpus import AccessPolicyTemplate
+
+    template = AccessPolicyTemplate({
+        "preset": "strict",
+        "scope": {"op": "in", "field": "collection_id", "values": "$teams"},
+    })
+    policy = template.bind(teams=["red", "blue"])
+    # answer = server.restricted(policy).handle_search(query)
+
+:meth:`MCPCorpusServer.restricted` shares the index and combines both policies,
+so a user can lose rights and never win any. A parameter without a value is an
+error. An empty list is a value: with ``"in"`` no document fits, with
+``"not_in"`` every one does, so write scopes with ``"in"``. ``strict`` and
+``locked`` refuse such a ``"not_in"``.
+
+What a policy does not do:
+
+* It does not check who a user is. Your program does that, and takes the values
+  for the template from its own login, never from the request.
+* It never opens what the ``security_filter`` of the index hides.
+* Its limits hold for one request. Count the requests in your program.
+* The ID of a document is always given. By default it is a hash and holds no
+  name.
+
 Levenshtein facade
 ------------------
 
