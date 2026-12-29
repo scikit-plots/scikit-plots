@@ -3,9 +3,10 @@
 ## 2026-12-29 - the MCP server reads a document in the scope of the index, PR 1576
 
 - `MCPCorpusServer.handle_resource` went through the rows of the index by itself and did not apply the security filter. The index has one lookup by ID now, `RetrievalIndex._visible_document`, and it applies the filter. With a `CustomRetrievalIndex` the old way stopped with an `AttributeError`; that works now.
+- `CustomRetrievalIndex` names its `security_filter` now. `CorpusIndexRetriever.get` in `scikitplot.mcp` asks the index for it, and without an answer it took the scope for empty.
 - Decided: a document outside the scope is `None`, as an unknown ID, so the answer does not say that it exists. If two documents share an ID, the first one in the scope is given.
 - Looked for the same cause elsewhere: `search`, `query`, the retrievers, `CustomRetrievalIndex`, the search cache and `scikitplot.mcp` apply the filter. The exports of `CorpusBuilder` (`to_mcp_resources`, `to_jsonl` and the like) give every document by design: they are for the owner of the corpus, not for its callers.
-- Evidence: `tests/test__adapters.py`, 27 tests, 18 of them fail without the change; mutation spec `corpus_retriever_security_scope.json` 13/13; Python 3.9 and 3.13.
+- Evidence: `tests/test__adapters.py`, 29 tests, 19 of them fail without the change, and one more in the tests of `scikitplot.mcp`; mutation spec `corpus_retriever_security_scope.json` 14/14; Python 3.9 and 3.13.
 
 ## 2026-12-29 - signs of the fonts Symbol and Wingdings in office files, PR 1575
 

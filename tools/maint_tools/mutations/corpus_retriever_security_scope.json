@@ -94,6 +94,12 @@
    "file": "_custom_hooks.py",
    "old": "        return self._inner._visible_document(doc_id)\n",
    "new": "        return next(\n            (d for d in self._inner._documents if d.doc_id == doc_id), None\n        )\n"
+  },
+  {
+   "label": "custom index: the scope is not named",
+   "file": "_custom_hooks.py",
+   "old": "        return self._inner.security_filter\n",
+   "new": "        return None\n"
   }
  ]
 }

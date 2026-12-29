@@ -1847,6 +1847,11 @@ class CustomRetrievalIndex:
         return self._inner._visible_document(doc_id)
 
     @property
+    def security_filter(self) -> Any:
+        """The scope every query is restricted to, or ``None`` (read-only)."""
+        return self._inner.security_filter
+
+    @property
     def n_documents(self) -> int:
         """Number of indexed documents."""
         return self._inner.n_documents

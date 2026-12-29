@@ -83,3 +83,11 @@ def test_scope_holds_after_the_index_is_built_again():
     server = _server(PUBLIC)
     server.index.build([_Doc("a", "private", "quantum, now hidden")])
     assert server.handle_resource("a") is None
+
+
+@pytest.mark.parametrize("make", [RetrievalIndex, CustomRetrievalIndex])
+def test_an_index_names_its_scope(make):
+    # scikitplot.mcp asks the index for it before it gives a document by its ID.
+    scope = SecurityFilter(PUBLIC)
+    assert make(security_filter=scope).security_filter is scope
+    assert make().security_filter is None
