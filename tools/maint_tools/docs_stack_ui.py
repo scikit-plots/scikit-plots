@@ -1014,7 +1014,8 @@ class Reader:
         request = route.request
         service = next((name for name, path in SERVICES.items() if path and path in request.url), "")
         writes = request.method not in ("GET", "HEAD", "OPTIONS")
-        self.asked.append(request.url)
+        if self._asked_by_the_site(request):
+            self.asked.append(request.url)
         if writes:
             self.requests.append((service or "other", request.url, request.post_data or ""))
         host = re.sub(r"^https?://|[:/].*$", "", request.url)
@@ -1044,6 +1045,23 @@ class Reader:
             self.blocked.append(request.url)
             return route.abort("blockedbyclient")
         return route.continue_()
+
+    def _asked_by_the_site(self, request):
+        """
+        Whether a page of the site asked for this, and not the page of another host inside it.
+
+        A player is a page of another host. Loading it, or loading it again, is asked by the
+        site. What the player asks for afterwards is its own matter, and changes without notice.
+        """
+        try:
+            frame = request.frame
+            if request.is_navigation_request():
+                frame = frame.parent_frame
+            while frame and not frame.url.startswith("http"):  # an empty frame belongs to the page around it
+                frame = frame.parent_frame
+        except Exception:  # noqa: BLE001 - a new tab has no frame yet, and a worker never has one
+            return True
+        return frame is None or re.sub(r"^https?://|[:/].*$", "", frame.url) == self.host
 
     @staticmethod
     def _opens_a_page(request):
@@ -1337,9 +1355,10 @@ class Reader:
 
     def do_fetched(self, text, number):
         self.page.wait_for_timeout(400)
-        found = sum(text in url for url in self.asked)
-        if found != int(number):
-            raise Failed(f"{found} address(es) with {text!r} were fetched, not {number}")
+        found = [url for url in self.asked if text in url]
+        if len(found) != int(number):
+            named = "".join(f"\n          {url[:200]}" for url in found[:20])
+            raise Failed(f"{len(found)} address(es) with {text!r} were fetched, not {number}{named}")
 
     def do_play(self, target):
         # The button of a recording is at its left end, that of a film in the middle.

@@ -22,6 +22,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "maint_tools" / "docs_stack_ui.py"
@@ -255,8 +256,48 @@ class Asked(unittest.TestCase):
         reader.page = type("Page", (), {"wait_for_timeout": lambda self, _time: None})()
         reader.asked = ["http://a/topic.js?v=1", "http://b/embed/1", "http://b/embed/1"]
         reader.do_fetched("/embed/", "2")
-        with self.assertRaisesRegex(UI.Failed, "2 address"):
+        with self.assertRaisesRegex(UI.Failed, r"2 address.*not 0\n +http://b/embed/1\n +http://b/embed/1$"):
             reader.do_fetched("/embed/", "0")
+
+    def test_only_what_the_site_asks_for_is_counted(self):
+        """The player page of YouTube asks for an address with /embed/ by itself, once for each player."""
+        def frame(url, parent=None):
+            return SimpleNamespace(url=url, parent_frame=parent)
+
+        def asked(where, opens):
+            return SimpleNamespace(frame=where, is_navigation_request=lambda: opens)
+
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.host = "127.0.0.1"
+        page = frame("http://127.0.0.1:8900/videos.html")
+        player, empty = frame("https://player.example/embed/1", page), frame("about:blank", page)
+        for name, request, counts in (
+            ("the page itself", asked(frame("about:blank"), True), True),
+            ("a script of the page", asked(page, False), True),
+            ("the player", asked(player, True), True),
+            ("the player for the first time", asked(empty, True), True),
+            ("a script in an empty frame", asked(empty, False), True),
+            ("what the player asks for", asked(player, False), False),
+            ("a frame in the player", asked(frame("about:blank", player), True), False),
+            ("a script in an empty frame of the player", asked(frame("about:blank", player), False), False),
+            ("a host that only begins alike", asked(frame("http://127.0.0.1.example/", page), False), False),
+            ("a worker, which has no frame", object(), True),
+        ):
+            with self.subTest(name):
+                self.assertIs(reader._asked_by_the_site(request), counts)
+
+    def test_every_request_goes_on_and_only_those_of_the_site_are_kept(self):
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.host, reader.asked, reader.answers, reader.live = "127.0.0.1", [], {}, False
+        page = SimpleNamespace(url="http://127.0.0.1:8900/", parent_frame=None)
+        player, went_on = SimpleNamespace(url="https://player.example/embed/1", parent_frame=page), []
+        for url, frame, opens in (
+            ("https://player.example/embed/1", player, True), ("https://player.example/embed/own", player, False),
+        ):
+            request = SimpleNamespace(url=url, method="GET", frame=frame, is_navigation_request=lambda opens=opens: opens)
+            reader._route(SimpleNamespace(request=request, continue_=lambda url=url: went_on.append(url)))
+        self.assertEqual(reader.asked, ["https://player.example/embed/1"])
+        self.assertEqual(went_on, ["https://player.example/embed/1", "https://player.example/embed/own"])
 
 
 class Stops(unittest.TestCase):
