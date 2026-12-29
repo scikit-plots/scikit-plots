@@ -69,6 +69,9 @@ nothing from a page or a model that runs as a script, and no page wider than the
 `run --gaps` lists the controls that no case presses. Run all cases for it. A new button appears
 there until somebody writes a case for it. The nightly run ends with this list.
 
+**A red night opens one issue** with the cases that failed. The next night updates it, and a green
+one closes it. Write what you find in a comment: the text above the comments is replaced.
+
 Several computers can share the work: `run --part 2/6 --json > 2.json` does every sixth case, and
 `report 1.json 2.json … --gaps` puts the reports together.
 

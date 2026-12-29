@@ -1,0 +1,3 @@
+- The nightly browser test of the documentation sites tells a red night in one
+  GitHub issue. The next night updates it, and a green night closes it. The new
+  ``tools/maint_tools/night_issue.py`` does this for any scheduled workflow.

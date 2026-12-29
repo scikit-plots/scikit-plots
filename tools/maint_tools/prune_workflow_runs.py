@@ -60,8 +60,8 @@ PAGE_SIZE = 100
 EVIDENCE = "ci_codecov_test_coverage.yml"
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
-#: ``request(method, url) -> (status, parsed JSON or None)``.
-Request = Callable[[str, str], "tuple[int, Any]"]
+#: ``request(method, url, data=None) -> (status, parsed JSON or None)``; *data* is sent as JSON.
+Request = Callable[..., "tuple[int, Any]"]
 
 
 class PruneError(Exception):
@@ -331,10 +331,11 @@ def proofs(runs: Iterable[dict], heads: Iterable[str]) -> set[int]:
 def http_request(token: str) -> Request:
     """Return a :data:`Request` that calls the GitHub API with *token*."""
 
-    def request(method: str, url: str) -> tuple[int, Any]:
+    def request(method: str, url: str, data: Any = None) -> tuple[int, Any]:
         call = urllib.request.Request(  # noqa: S310 - fixed https API host
             url,
             method=method,
+            data=None if data is None else json.dumps(data).encode(),
             headers={
                 "Accept": "application/vnd.github+json",
                 "Authorization": f"Bearer {token}",
