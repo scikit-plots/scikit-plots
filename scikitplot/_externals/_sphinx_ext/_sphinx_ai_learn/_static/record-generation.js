@@ -54,8 +54,9 @@
     ui()?.bindPublicationCredit?.(root,{storageKey:`learn-publication-credit:v1:${data.site_id||'default'}:record:${kind}`});
     const params=new URLSearchParams(location.search),attachment={subject_id:String(params.get('subject')||'').slice(0,64),section_id:String(params.get('section')||'').slice(0,64)};
     // Explore a topic found nothing: the question, or the address of the source, comes along behind the #.
+    // Each goes only into a field that the reader sees: the brief of every form, the address of a source.
     const brought=new URLSearchParams(String(location.hash||'').slice(1));
-    for(const [name,selector,most] of [['idea','[data-record-brief]',600],['address','[data-generation-context-url]',2048]]){
+    for(const [name,selector,most] of [['idea','[data-record-brief]',600],...(kind==='source'?[['address','[data-generation-context-url]',2048]]:[])]){
       const field=one(root,selector),value=String(brought.get(name)||'').slice(0,most);
       if(field&&value&&!field.value){field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));}
     }

@@ -244,8 +244,10 @@ Only on this computer: `many`, the template with forty-two topics and without an
 | new open problem |  | [learn-ai/open-problems/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/open-problems/new.html) | [learn-ai/open-problems/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/open-problems/new.html) |
 | new skill |  | [learn-ai/skills/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/skills/new.html) | [learn-ai/skills/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/skills/new.html) |
 | new source |  | [learn-ai/sources/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/sources/new.html) | [learn-ai/sources/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/sources/new.html) |
+| new source, by a link with its address |  | local build only | local build only |
 | new topic |  | [learn-ai/topics/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topics/new.html) | [learn-ai/topics/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topics/new.html) |
 | new topic prompt |  | [learn-ai/topic-prompts/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topic-prompts/new.html) | [learn-ai/topic-prompts/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topic-prompts/new.html) |
+| new topic, by a link with more |  | local build only | local build only |
 | new video |  | [learn-ai/videos/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/videos/new.html) | [learn-ai/videos/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/videos/new.html) |
 | new whiteboard |  | [learn-ai/whiteboards/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/whiteboards/new.html) | [learn-ai/whiteboards/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/whiteboards/new.html) |
 | own words | local build only |  | local build only |

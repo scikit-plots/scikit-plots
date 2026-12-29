@@ -170,6 +170,27 @@ def test_the_record_studio_accepts_names_starting_fc_or_fd():
     assert "cleanPublicReferenceUrl" in record
 
 
+
+def test_an_address_gives_a_kind_and_a_record():
+    """What a page of this site links to is a kind and a record. What is sent, the reader has written."""
+    rows = "".join(f'<input type="checkbox" value="topic-{name}" data-generation-context-record data-context-kind="topic">' for name in "ab")
+    html = ('<form><div data-generation-context-picker data-generation-context-policy="composable">'
+            f'{rows}<input data-generation-context-url><textarea data-generation-context-prompt></textarea></div></form>')
+    code = ((STATIC.parent / "tests" / "_page.js").read_text(encoding="utf-8") + f"""
+const page = new Page({json.dumps(html)}), {{document}} = page, fs = require('node:fs');
+const window = {{document, addEventListener() {{}}, location: {{href: 'https://learn.test/', origin: 'https://learn.test'}}}};
+window.window = window;
+const world = require('node:vm').createContext(Object.assign(window, {{console, URL, URLSearchParams, CustomEvent: page.Event}}));
+for (const file of process.argv.slice(2)) require('node:vm').runInContext(fs.readFileSync(file, 'utf8'), world, {{filename: file}});
+const chooser = window.AI_LEARN_CONTEXT_API.get(document);
+chooser.applyQuery(new URLSearchParams('mode=topic&id=topic-b&prompt=A+kite&url=https://example.org/kite'));
+process.stdout.write(JSON.stringify(chooser.snapshot()));""")
+    done = subprocess.run([NODE, "-", str(STATIC / "generation-ui.js"), str(STATIC / "generation-context.js")],
+                          input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {"policy": "composable", "active": "topic", "topic_ids": ["topic-b"], "source_ids": [], "url": "", "prompt": ""}
+
+
 def test_the_templates_declare_the_rules():
     context = (TEMPLATES / "generation-context.html").read_text(encoding="utf-8")
     assert 'data-generation-context-required="{{ context_required|join(\' \') }}"' in context

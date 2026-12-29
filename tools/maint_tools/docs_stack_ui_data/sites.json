@@ -57,7 +57,9 @@
     "completed": "learn-ai/collections/completed/index.html",
     "a part that is switched off": "!learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html#learn-topic-bayesian-regression-feynman-explanation",
     "a source": "!learn-ai/sources/20260919T120000Z-a58332b7aae5fc80/index.html",
-    "an open problem": "!learn-ai/open-problems/20260919T122000Z-4df3d6bb87aa6b49/index.html"
+    "an open problem": "!learn-ai/open-problems/20260919T122000Z-4df3d6bb87aa6b49/index.html",
+    "new topic, by a link with more": "!learn-ai/topics/new.html?prompt=A%20kite&url=https%3A%2F%2Fexample.org%2Fkite#address=https%3A%2F%2Fexample.org%2Fkite",
+    "new source, by a link with its address": "!learn-ai/sources/new.html#address=https%3A%2F%2Fexample.org%2Fkite"
    }
   },
   "learn": {
@@ -100,7 +102,9 @@
     "collections": "learn-ai/collections/index.html",
     "completed": "learn-ai/collections/completed/index.html",
     "a source": "!learn-ai/sources/20260919T120000Z-a58332b7aae5fc80/index.html",
-    "an open problem": "!learn-ai/open-problems/20260919T122000Z-4df3d6bb87aa6b49/index.html"
+    "an open problem": "!learn-ai/open-problems/20260919T122000Z-4df3d6bb87aa6b49/index.html",
+    "new topic, by a link with more": "!learn-ai/topics/new.html?prompt=A%20kite&url=https%3A%2F%2Fexample.org%2Fkite#address=https%3A%2F%2Fexample.org%2Fkite",
+    "new source, by a link with its address": "!learn-ai/sources/new.html#address=https%3A%2F%2Fexample.org%2Fkite"
    }
   },
   "many": {

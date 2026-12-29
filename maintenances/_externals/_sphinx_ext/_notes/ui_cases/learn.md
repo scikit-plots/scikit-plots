@@ -1305,6 +1305,23 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.address-of-a-form</code> (edge) A form takes a kind and a record from its address, and a source its web address</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic, by a link with more*
+2. Type into the field **Creation brief…**: `Explain gradient descent`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → 1 request(s) went to the chat service since the page was opened
+6. → what went to the chat service contains `Explain gradient descent`
+7. → what went to the chat service does not contain `kite`
+8. Open the page *new source, by a link with its address*
+9. → `[data-generation-context-url]` is visible
+10. → `[data-generation-context-url]` holds `https://example.org/kite`
+
+</details>
+
 <details><summary><code>learn.explore-empty</code> (edge) An empty field is refused, and Escape closes the list of questions</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
