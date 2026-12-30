@@ -114,6 +114,7 @@ TEXT = "Owls hunt at night. They hear well.\n\n- Barn owl\n- Snowy owl"
     ("```text\na\n```\n\nThen it flies.\n\n```\nb\n```", "Then it flies", "```text\na\n```\n\nThen it flies.\n\n```\nb\n```"),
     ("```md\nA\n```\n\nOr so.\n\n```md\nB\n```", "Or so", "```md\nA\n```\n\nOr so.\n\n```md\nB\n```"),
     ("Run this:\n\n```sh\nowl\n```", "Run this", "Run this:\n\n```sh\nowl\n```"),
+    ("```md\n# A\n```\n\nOr so.\n\n```md\n# B\n```", "Or so", "```md\n# A\n```\n\nOr so.\n\n```md\n# B\n```"),
     # A fence around a text that has code in it.
     ("```\n# Owls\n\n```sh\nowl\n```\n\nThey fly.\n```", "Owls", "```sh\nowl\n```\n\nThey fly."),
     ("```markdown\n# Owls\n\n```\nowl\n```\n\nThey fly.\n```", "Owls", "```\nowl\n```\n\nThey fly."),
