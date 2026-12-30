@@ -1,94 +1,56 @@
-{# Shared AI Learn context chooser. Policies:
-   - composable: Topics/Sources/URL/Prompt can be combined; catalog records are multi-select.
-   - exclusive: one active context type; Topic/Source record pickers are single-select.
-   Readiness (generation-context.js, readiness()): each tab shows ready, required, invalid
-   (URL), needed (one of a group) or nothing (optional).
-   - context_url_required / context_prompt_required: that type is needed on its own.
-   - context_one_of: types of which one is needed (composable), e.g. 'topic source prompt'.
-   - context_also: a selector for fields in the same form that also satisfy context_one_of.
-   - exclusive policy: the selected type is needed.
-#}
-{% set context_scope = context_scope|default(generation_kind|default('generation')) %}
-{% set context_policy = context_policy|default('exclusive') %}
-{% set context_topics = context_topics|default(topics|default([])) %}
-{% set context_sources = context_sources|default(sources|default([])) %}
-{% set context_default_tab = context_default_tab|default('topic') %}
-{% set context_url_label = context_url_label|default('Public reference URL') %}
-{% set context_url_help = context_url_help|default('The URL is treated as untrusted reference context. This page does not fetch it.') %}
-{% set context_url_placeholder = context_url_placeholder|default('https://example.org/resource') %}
-{% set context_prompt_label = context_prompt_label|default('Prompt') %}
-{% set context_prompt_help = context_prompt_help|default('Use Prompt when you want to provide your own context.') %}
-{% set context_prompt_placeholder = context_prompt_placeholder|default('Describe what you want to create.') %}
-{% set context_prompt_rows = context_prompt_rows|default(5) %}
-{% set context_input_type = 'checkbox' if context_policy == 'composable' else 'radio' %}
-{% set context_record_name = context_scope ~ '-context-record' %}
-<div class="learn-generation-context-picker"
-     data-generation-context-picker
-     data-generation-context-scope="{{ context_scope|e }}"
-     data-generation-context-policy="{{ context_policy|e }}"
-     data-generation-context-default="{{ context_default_tab|e }}"
-     {% set context_required = (['url'] if context_url_required|default(false) else []) + (['prompt'] if context_prompt_required|default(false) else []) %}
-     {% if context_required %}data-generation-context-required="{{ context_required|join(' ') }}"{% endif %}
-     {% if context_one_of|default('') %}data-generation-context-one-of="{{ context_one_of|e }}"{% endif %}
-     {% if context_also|default('') %}data-generation-context-also="{{ context_also|e }}"{% endif %}>
-  <div class="learn-generation-context-tabs" role="tablist" aria-label="Context type">
-    {% for key, label in [('topic','Topic'),('source','Source'),('url','URL'),('prompt','Prompt')] %}
-    <button type="button" role="tab" id="learn-context-{{ context_scope|e }}-{{ key }}-tab" aria-controls="learn-context-{{ context_scope|e }}-{{ key }}-panel" data-generation-context-tab="{{ key }}" aria-selected="{{ 'true' if key == context_default_tab else 'false' }}" tabindex="{{ '0' if key == context_default_tab else '-1' }}">
-      <span>{{ label }}</span><span class="learn-sr-only" data-generation-context-tab-state="{{ key }}"></span><span class="learn-generation-context-tab-count" data-generation-context-tab-count="{{ key }}" aria-hidden="true" hidden></span>
-    </button>
-    {% endfor %}
-  </div>
-
-  <div class="learn-generation-context-summary" data-generation-context-summary role="status" aria-live="polite">
-    <span class="learn-generation-context-summary-count" data-generation-context-summary-count>0</span>
-    <span data-generation-context-summary-text>{{ 'Combine one or more context items.' if context_policy == 'composable' else 'Choose one context type.' }}</span>
-  </div>
-
-  <div class="learn-generation-context" data-generation-context-panels>
-    <section id="learn-context-{{ context_scope|e }}-topic-panel" aria-labelledby="learn-context-{{ context_scope|e }}-topic-tab" data-generation-context-panel="topic" role="tabpanel">
-      <label class="learn-generation-field">Learn Topic
-        <input type="search" data-generation-context-filter="topic" autocomplete="off" placeholder="Filter topics" aria-label="Filter Learn Topics">
-        <small>{{ context_topic_help|default('Choose trusted Learn Topic context.')|e }}</small>
-      </label>
-      <div class="learn-generation-context-list" data-generation-context-list="topic" {% if context_policy == 'composable' %}aria-label="Learn Topics; multiple selections allowed"{% else %}aria-label="Learn Topics; choose one"{% endif %}>
-        {% for row in context_topics %}
-        <label data-generation-context-row data-context-kind="topic" data-search="{{ (row.title ~ ' ' ~ row.summary ~ ' ' ~ row.domains|default([])|join(' '))|lower|e }}">
-          <input type="{{ context_input_type }}" name="{{ context_record_name|e }}" value="{{ row.id|e }}" data-generation-context-record data-context-kind="topic">
-          <span><strong dir="auto">{{ row.title|e }}</strong>{% if row.summary %}<small dir="auto">{{ row.summary[:150]|e }}</small>{% endif %}</span>
-        </label>
-        {% endfor %}
-      </div>
-      <p class="learn-generation-context-empty" data-generation-context-empty="topic" hidden>No matching Topics.</p>
-    </section>
-
-    <section id="learn-context-{{ context_scope|e }}-source-panel" aria-labelledby="learn-context-{{ context_scope|e }}-source-tab" data-generation-context-panel="source" role="tabpanel" hidden>
-      <label class="learn-generation-field">Learn Source
-        <input type="search" data-generation-context-filter="source" autocomplete="off" placeholder="Filter sources" aria-label="Filter Learn Sources">
-        <small>{{ context_source_help|default('Choose canonical Source context when provenance matters.')|e }}</small>
-      </label>
-      <div class="learn-generation-context-list" data-generation-context-list="source" {% if context_policy == 'composable' %}aria-label="Learn Sources; multiple selections allowed"{% else %}aria-label="Learn Sources; choose one"{% endif %}>
-        {% for row in context_sources %}
-        <label data-generation-context-row data-context-kind="source" data-search="{{ (row.title ~ ' ' ~ row.summary ~ ' ' ~ row.domains|default([])|join(' '))|lower|e }}">
-          <input type="{{ context_input_type }}" name="{{ context_record_name|e }}" value="{{ row.id|e }}" data-generation-context-record data-context-kind="source">
-          <span><strong dir="auto">{{ row.title|e }}</strong>{% if row.summary %}<small dir="auto">{{ row.summary[:150]|e }}</small>{% endif %}</span>
-        </label>
-        {% endfor %}
-      </div>
-      <p class="learn-generation-context-empty" data-generation-context-empty="source" hidden>No matching Sources.</p>
-    </section>
-
-    <section id="learn-context-{{ context_scope|e }}-url-panel" aria-labelledby="learn-context-{{ context_scope|e }}-url-tab" data-generation-context-panel="url" role="tabpanel" hidden>
-      <label class="learn-generation-field">{{ context_url_label|e }}{% if context_url_required|default(false) %} <span class="learn-generation-required">Required</span>{% endif %}
-        <input type="url" data-generation-context-url inputmode="url" autocomplete="url" maxlength="2048" placeholder="{{ context_url_placeholder|e }}" {% if context_url_required|default(false) %}aria-required="true"{% endif %}>
-        <small>{{ context_url_help|e }}</small>
-      </label>
-    </section>
-
-    <section id="learn-context-{{ context_scope|e }}-prompt-panel" aria-labelledby="learn-context-{{ context_scope|e }}-prompt-tab" data-generation-context-panel="prompt" role="tabpanel" hidden>
-      <label class="learn-generation-field">{{ context_prompt_label|e }}{% if context_prompt_required|default(false) %} <span class="learn-generation-required">Required</span>{% endif %}
-        <textarea data-generation-context-prompt rows="{{ context_prompt_rows }}" maxlength="12000" placeholder="{{ context_prompt_placeholder|e }}" {% if context_prompt_required|default(false) %}aria-required="true"{% endif %}></textarea>
-        <small>{{ context_prompt_help|e }}</small>
-      </label>
-    </section>
-  </div>
+{# What it is about. A medium is made from one thing: a topic, a source, an address, a text, or only the wish of the
+   reader. An entry can have any number of them, and a source needs its address and its text.
+   Readiness (generation-context.js, readiness()): each tab shows ready, required, invalid (address), needed (one of a
+   group) or nothing (optional). #}
+{% import "learn/form-parts.html" as part %}
+{% set many = form.group == 'entry' %}
+{% set from_source = form.key == 'source' %}
+<div data-generation-context-picker
+     data-generation-context-policy="{{ 'composable' if many else 'exclusive' }}" data-generation-context-default="topic"
+     {% if from_source %}data-generation-context-required="url prompt"{% elif many %}data-generation-context-one-of="topic source prompt" data-generation-context-also="[data-form-wish]"{% endif %}>
+{# A medium is about one thing. Words that wait in their field say so. #}
+{% macro idle(kind, act) %}{% if not many %}<p class="learn-form-hint" data-generation-context-idle="{{ kind }}" hidden>Not used now. This form is about one thing only. <button type="button" class="learn-form-link">{{ act }}</button></p>{% endif %}{% endmacro %}
+{% macro address(help) %}
+<label class="learn-form-field">Web address{% if from_source %} <span class="learn-form-required">Required</span>{% endif %}
+<input type="url" data-generation-context-url inputmode="url" autocomplete="url" maxlength="2048" placeholder="https://example.org/page"{% if from_source %} aria-required="true"{% endif %}>
+<small>{{ help }}</small></label>
+{{ idle('url', 'Use this address') }}
+{% endmacro %}
+{% macro words(label, help) %}
+<label class="learn-form-field">{{ label }}{% if from_source %} <span class="learn-form-required">Required</span>{% endif %}
+<textarea data-generation-context-prompt dir="auto" rows="4" data-form-most="{{ form.text_most }}" placeholder="Paste notes, an article or a list."{% if from_source %} aria-required="true"{% endif %}></textarea>
+<small>{{ help }}</small></label>
+{{ idle('prompt', 'Use this text') }}
+{% endmacro %}
+{% macro pick(kind, rows) %}
+<label class="learn-form-field learn-form-find"><span class="learn-sr-only">Find by name</span>
+<input type="search" data-generation-context-filter="{{ kind }}" dir="auto" autocomplete="off" placeholder="Find by name"></label>
+<div class="learn-form-things" data-generation-context-list="{{ kind }}" role="group" aria-label="{{ kind|capitalize }}s">
+{% if not many %}<label data-generation-context-row data-context-kind="{{ kind }}" data-generation-context-none><input type="radio" name="learn-form-about" value="" data-context-kind="{{ kind }}"{% if kind == 'topic' %} checked{% endif %}><span><strong>Only what I write below</strong><small>No topic, no source.</small></span></label>{% endif %}
+{% for row in rows %}
+<label data-generation-context-row data-context-kind="{{ kind }}" data-search="{{ (row.title ~ ' ' ~ row.summary ~ ' ' ~ row.domains|default([])|join(' '))|lower|e }}">
+<input type="{{ 'checkbox' if many else 'radio' }}" name="learn-form-about" value="{{ row.id|e }}" data-generation-context-record data-context-kind="{{ kind }}">
+<span><strong dir="auto">{{ row.title|e }}</strong>{% if row.summary %}<small dir="auto">{{ row.summary[:150]|e }}</small>{% endif %}</span>
+</label>
+{% endfor %}
+</div>
+<p class="learn-form-hint" data-generation-context-empty="{{ kind }}"{% if rows %} hidden{% endif %}>{{ 'None fits. Try another word.' if rows else 'There are none yet.' }}</p>
+{% if rows %}<p class="learn-form-hint">The AI gets its title and its summary.</p>{% endif %}
+{% endmacro %}
+{% if from_source %}{{ address(form.address) }}{{ words('Its text, or your notes', 'The AI gets this text word for word.') }}{% endif %}
+{% call part.line('about', 'Belongs to' if from_source else 'About', 'Optional' if many else 'Choose, or only write what you want', 'Choose') %}
+{% if from_source %}<div data-context-part hidden><label class="learn-form-chip"><input type="checkbox"> <span data-context-part-said dir="auto">Evidence for a part of a record</span></label></div>{% endif %}
+<div class="learn-form-chips learn-form-tabs" role="tablist" aria-label="What it is about">
+{% for key, label in [('topic', 'Topic'), ('source', 'Source')] + ([] if from_source else [('url', 'Web address'), ('prompt', 'Your text')]) %}
+<button type="button" class="learn-form-chip" role="tab" id="learn-form-about-{{ key }}-tab" aria-controls="learn-form-about-{{ key }}" data-generation-context-tab="{{ key }}" aria-selected="{{ 'true' if key == 'topic' else 'false' }}" tabindex="{{ '0' if key == 'topic' else '-1' }}"><span>{{ label }}</span><span class="learn-sr-only" data-generation-context-tab-state="{{ key }}"></span><span class="learn-form-count" data-generation-context-tab-count="{{ key }}" aria-hidden="true" hidden></span></button>
+{% endfor %}
+</div>
+{% for key, rows in [('topic', topics), ('source', sources)] %}
+<div id="learn-form-about-{{ key }}" role="tabpanel" aria-labelledby="learn-form-about-{{ key }}-tab" data-generation-context-panel="{{ key }}"{% if key != 'topic' %} hidden{% endif %}>{{ pick(key, rows) }}</div>
+{% endfor %}
+{% if not from_source %}
+<div id="learn-form-about-url" role="tabpanel" aria-labelledby="learn-form-about-url-tab" data-generation-context-panel="url" hidden>{{ address(form.address) }}</div>
+<div id="learn-form-about-prompt" role="tabpanel" aria-labelledby="learn-form-about-prompt-tab" data-generation-context-panel="prompt" hidden>{{ words('Your text', 'The AI gets this text word for word.') }}</div>
+{% endif %}
+{% endcall %}
 </div>

@@ -1,0 +1,51 @@
+{# The form with which a reader creates something: one for every kind. `form` is a row of _form.py, `form_kinds` the
+   kinds that this site has a page for. create-form.js keeps it; the script of the kind makes the request. #}
+{% import "learn/form-parts.html" as part %}
+{# method="dialog": a press before the scripts are there loads nothing. With another one the browser would load the page again,
+   and the words would be gone. autocomplete="off": what comes back after a reload is up to create-form.js alone. #}
+<form class="learn-form" data-create-form data-form-kind="{{ form.key|e }}" data-form-group="{{ form.group|e }}" method="dialog" autocomplete="off" novalidate>
+<noscript><p class="learn-form-note">This form needs JavaScript. Switch it on{% if form.group == 'entry' %}, or write the entry as a file{% endif %}.</p></noscript>
+{% if form_kinds|default([]) %}
+<details class="learn-form-line learn-form-kinds" data-form-line="kinds">
+{{ part.head(form.group_name, form.name) }}
+<nav class="learn-form-body" aria-label="What to create">
+{% for group in form_kinds %}
+<div class="learn-form-row" role="group" aria-label="{{ group.name|e }}">
+<span class="learn-form-label" aria-hidden="true">{{ group.name|e }}</span>
+<ul class="learn-form-bar">{% for one in group.kinds %}<li><a href="{{ one.href|e }}"{% if one.key == form.key %} aria-current="page"{% endif %}>{{ one.name|e }}</a></li>{% endfor %}</ul>
+</div>
+{% endfor %}
+</nav>
+</details>
+{% endif %}
+{% call part.line('model', 'Model') %}{% if form.needs_model %}{% include "learn/form-model.html" %}{% else %}<p class="learn-form-hint">This site chooses the model.</p>{% endif %}{{ part.service(form, runtime) }}{% endcall %}
+<p class="learn-media-variant" data-media-variant hidden></p>
+<p class="learn-form-left" data-form-left hidden><span data-form-left-said></span>
+<button type="button" class="learn-form-link" data-form-open aria-label="Open what you wrote here before">Open</button>
+<button type="button" class="learn-form-link" data-form-delete aria-label="Delete what you wrote here before">Delete</button></p>
+{% if form.group == 'entry' %}
+<label class="learn-form-field">Title
+<input type="text" data-form-title dir="auto" maxlength="200" autocomplete="off" placeholder="Leave it empty to get one"></label>
+{% endif %}
+{% include "learn/generation-context.html" %}
+{% if form.group == 'media' %}<p class="learn-form-hint" data-form-only hidden>This is about one thing: the last one that you chose for an entry. The others stay in the form of the entry.</p>{% endif %}
+{{ part.wish(form) }}
+{{ part.whom(form.lenses) }}
+{{ part.settings(form) }}
+{# What a press would do, and the button: they stay in sight. #}
+<div class="learn-form-end">
+<div class="learn-form-says">
+<p class="learn-form-state" data-generation-status-message data-state="idle" role="status" aria-live="polite" aria-atomic="true">Write what you want, or choose what it is about.</p>
+<button type="button" data-form-undo hidden>Undo</button>
+</div>
+<button type="submit" class="learn-form-main" data-generation-submit>{{ form.send|e }}</button>
+</div>
+<div class="learn-form-after">
+<div class="learn-form-buttons">
+<button type="button" data-generation-copy-request>Copy request</button>
+<button type="button" data-form-clear>Clear</button>
+</div>
+<p class="learn-form-hint" data-studio-status-line role="status">Asking the AI service…</p>
+<p class="learn-form-hint" data-form-kept>Kept in this browser until you clear it.</p>
+</div>
+</form>

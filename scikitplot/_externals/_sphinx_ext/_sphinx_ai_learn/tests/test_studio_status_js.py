@@ -1,8 +1,8 @@
-"""The live studio status (``studio-status.js``), run in Node.
+"""What the AI service can do now (``studio-status.js``), run in Node on the real forms.
 
-The real ``generation-ui.js`` and, for the publish button, the real
-``record-generation.js`` run beside it on a small stand-in page, so these tests
-cover the shared request, the texts a reader sees and the button's state.
+The real ``generation-ui.js`` and, for the publish button, the real ``record-generation.js``
+run beside it, so these tests cover the shared request, the texts a reader sees and the
+button's state.
 """
 
 from __future__ import annotations
@@ -14,47 +14,27 @@ from pathlib import Path
 
 import pytest
 
+from .._form import KINDS, form_kind
+
+jinja2 = pytest.importorskip("jinja2")
 NODE = shutil.which("node")
-PACKAGE = Path(__file__).resolve().parents[1]
-STATIC, TEMPLATES = PACKAGE / "_static", PACKAGE / "_templates" / "learn"
+HERE = Path(__file__).resolve().parent
 needs_node = pytest.mark.skipif(NODE is None, reason="needs Node.js")
 
 HARNESS = r"""
 const fs = require('node:fs'), vm = require('node:vm');
-const dir = process.argv[1], scenario = JSON.parse(process.argv[2]);
-const requests = [], timers = [], confirms = [], windowListeners = {};
-function node(extra) {
-  const listeners = {};
-  return Object.assign({dataset: {}, classList: {toggle() {}}, textContent: '', title: '', hidden: false, disabled: false,
-    style: {}, value: '', querySelector: () => null, querySelectorAll: () => [],
-    getAttribute: () => null, setAttribute() {}, removeAttribute() {}, replaceChildren() {},
-    addEventListener(name, f) { (listeners[name] = listeners[name] || []).push(f); },
-    fire: async (name, event) => { for (const f of listeners[name] || []) await f(event || {}); },
-    dispatchEvent(event) { (listeners[event.type] || []).forEach(f => f(event));
-      if (event.bubbles && this.bubblesTo) this.bubblesTo.dispatchEvent(event); return true; }}, extra);
-}
-const chip = () => { const strong = node(); return node({strong, querySelector: s => s === 'strong' ? strong : null}); };
-const chips = {mode: chip(), generation: chip(), publication: chip()};
-const line = node(), button = node(), target = node(), pubStatus = node();
-const root = node({dataset: {recordKind: 'topic'}});
-const list = node({bubblesTo: root,
-  dataset: {studioPublishes: String(scenario.publishes !== false), studioFeature: scenario.feature || 'chat',
-            studioRuntime: scenario.runtime || 'endpoint'},
-  parentElement: {querySelector: s => s === '[data-studio-status-line]' ? line : null},
-  querySelector: s => { const m = /data-studio-(\w+)\]/.exec(s); return (m && chips[m[1]]) || null; }});
-const data = node({textContent: JSON.stringify({site_id: 's', revision: 'tree-0123456789abcdef', topics: [], sources: []})});
-const save = node(), words = node(), box = node({querySelector: s => ({'[data-publication-target]': target, '[data-publication-send]': button, '[data-publication-save]': save, '[data-publication-recipe]': node(), '[data-publication-instruction]': node({querySelector: q => q === 'input' ? node() : words})})[s] || null});
-root.querySelector = s => ({'[data-studio-status]': list, '[data-record-publish]': button,
-  '[data-publication-box]': box, '[data-record-publication-status]': pubStatus,
-  '.learn-record-generation-data': data})[s] || null;
-const models = []; let model = scenario.model === undefined ? 'openai/gpt-x' : scenario.model;
+const dir = process.argv[2], page = new Page(html), {document} = page;
+const requests = [], timers = [], confirms = [], heard = {}, one = selector => document.querySelector(selector);
+const root = one('.learn-generation-shell'), line = one('[data-studio-status-line]'), button = one('[data-record-publish]');
+one('[data-studio-status]').dataset.studioRuntime = scenario.runtime || 'endpoint';
+const models = []; let model = scenario.model === undefined ? 'openai/gpt-x' : scenario.model, calls = 0;
 const endpointApi = {resolveEndpoint: f => scenario.base ? scenario.base + ({publication: '/v1/learn', chat: '/v1/chat/completions'}[f] || '/v1/' + f) : '',
   getActiveProfile: () => 'site', getProfile: () => scenario.profile || {base: scenario.base},
   onProfileChange: f => { endpointApi.changed = f; return () => {}; }};
 const modelApi = {getState: () => ({active: model ? {id: model, model} : null}), onChange: f => { models.push(f); return () => {}; }};
-const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.length; }, clearTimeout() {},
-  addEventListener(n, f) { (windowListeners[n] = windowListeners[n] || []).push(f); }, removeEventListener() {}, dispatchEvent() {},
-  tell: name => (windowListeners[name] || []).forEach(f => f({type: name})),
+const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.length; }, clearTimeout() {}, MutationObserver: page.MutationObserver,
+  addEventListener(n, f) { (heard[n] ||= []).push(f); }, removeEventListener() {}, dispatchEvent() {},
+  tell: name => (heard[name] || []).forEach(f => f({type: name})),
   location: {href: 'https://site.example/', origin: 'https://site.example'},
   confirm: text => { confirms.push(text); return scenario.confirm !== false; }};
 if (!scenario.late) { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi; }
@@ -63,52 +43,62 @@ const draft = {contract: 'learn.record-creation-draft.v1', kind: 'topic', title:
 const store = {'learn-record-result:v1:s:topic:old': JSON.stringify(draft)};
 for (const [name, value] of Object.entries({getItem: key => store[key] ?? null, setItem(key, value) { store[key] = value; }, removeItem(key) { delete store[key]; }}))
   Object.defineProperty(store, name, {value});
-const fetchFake = (url, init) => {
-  const method = (init && init.method) || 'GET';
+const answerTo = (url, init) => {
+  const method = init?.method || 'GET';
   requests.push(method + ' ' + url);
-  if (method === 'POST') doc.activeElement = doc.body;  // The button is off by now, and a browser takes the keyboard from it.
+  if (method === 'POST') document.activeElement = document.body;  // The button is off by now, and a browser takes the keyboard from it.
   const key = url.endsWith('/v1/learn') ? (method === 'POST' ? 'post' : 'learn') : 'caps';
   const answer = scenario[key];
   if (answer === undefined || answer === 'offline') return Promise.reject(new TypeError('Failed to fetch'));
   return Promise.resolve(new Response(JSON.stringify(answer.body), {status: answer.status || 200, headers: {'Content-Type': 'application/json'}}));
 };
-for (const one of [button, save]) one.focus = () => { doc.activeElement = one; };
-class Event_ { constructor(type, init) { this.type = type; this.bubbles = !!(init && init.bubbles); } }
-let drafts = null;
-const doc = {body: {}, querySelectorAll: s => s === '[data-studio-status]' ? [list] : (s === '[data-record-generation]' && scenario.record ? [root] : []),
-  querySelector: () => null, addEventListener() {}, removeEventListener() {}, createElement: () => node({append() {}, focus() {}})};
-const ctx = {window, document: doc, console, URL, URLSearchParams, Map, Set, Promise, Date, JSON, Object, Array, String, Number, Boolean,
-  RegExp, Error, AbortController, TextDecoder, TextEncoder, Response, Headers, Blob, setTimeout, clearTimeout, fetch: fetchFake,
-  CustomEvent: Event_, localStorage: store, location: {search: ''}, navigator: {onLine: true}};
+const fetch = (url, init) => { calls += 1; return answerTo(String(url), init).finally(() => { calls -= 1; }); };
+const ctx = {window, document, console, URL, URLSearchParams, Date, AbortController, TextDecoder, TextEncoder, Response, Headers, Blob, setTimeout, clearTimeout, fetch, crypto: globalThis.crypto,
+  Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, localStorage: store, location: {search: ''}, navigator: {onLine: true}};
 ctx.globalThis = ctx; window.localStorage = store;
 vm.createContext(ctx);
-const load = name => vm.runInContext(fs.readFileSync(dir + '/' + name, 'utf8'), ctx);
-const settle = () => new Promise(r => setTimeout(r, 15));
+const load = name => vm.runInContext(fs.readFileSync(`${dir}/${name}.js`, 'utf8'), ctx), wait = ms => new Promise(done => setTimeout(done, ms));
+const settle = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 60; i += 1) { await wait(4); quiet = calls ? 0 : quiet + 1; } };
 const now = () => window.AI_LEARN_STUDIO_STATUS.generation(root) || {};
-const snap = () => Object.assign({line: line.textContent, button: button.disabled, target: target.textContent, can: now().can, renderer: now().renderer?.id || ''},
-  ...Object.entries(chips).map(([k, c]) => ({[k]: [c.strong.textContent, c.dataset.state || '']})));
+const chip = name => { const node = one(`[data-studio-${name}]`); return [node?.querySelector('strong').textContent, node?.dataset.state]; };
+const snap = () => ({line: line.textContent, button: button?.disabled, target: one('[data-publication-target]')?.textContent, can: now().can, renderer: now().renderer?.id || '',
+  mode: chip('mode'), generation: chip('generation'), publication: chip('publication')});
+const saying = () => one('[data-generation-status-message]').textContent;
 (async () => {
-  load('generation-ui.js'); load('text-generation-ui.js'); load('publication-box.js'); load('studio-status.js'); if (scenario.record) {
-    load('draft-store.js'); const open = window.AI_LEARN_DRAFTS.open;
-    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); load('record-generation.js'); }
+  ['generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
+  if (scenario.record) {
+    load('draft-store'); const open = window.AI_LEARN_DRAFTS.open;
+    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); load('record-generation'); }
   const out = {first: snap()};
-  await settle(); out.settled = snap();
+  await settle(); out.settled = snap(); out.says = saying();
   if (scenario.late) {
     if (scenario.late === 'arrives') { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi;
-      (windowListeners['ai-assistant-model-api-ready'] || []).forEach(f => f()); }
+      (heard['ai-assistant-model-api-ready'] || []).forEach(f => f()); }
     else { ctx.Date.now = () => 1e15; timers.filter(t => t.ms === 8000).forEach(t => t.f()); }
     await settle(); out.late = snap();
   }
   if (scenario.nextModel !== undefined) { model = scenario.nextModel; const n = requests.length; models.forEach(f => f({})); out.changed = snap(); out.extra = requests.length - n; }
-  if (scenario.click) { doc.activeElement = button; const done = button.fire('click'); if (scenario.learnAfter) scenario.learn = scenario.learnAfter; await done; await settle(); out.clicked = snap(); out.pubStatus = pubStatus.textContent; }
+  if (scenario.click) { document.activeElement = button; if (scenario.click === 'gray') button.dispatchEvent(new page.Event('click', {bubbles: true})); else button.click(); if (scenario.learnAfter) scenario.learn = scenario.learnAfter; await settle(); out.clicked = snap(); out.pubStatus = one('[data-record-publication-status]').textContent; }
   for (const [name, change] of scenario.then || []) { Object.assign(scenario, change); ctx.navigator.onLine = name !== 'offline';
-    const n = requests.length; window.tell(name); await settle(); out[name] = {...snap(), asked: requests.slice(n)}; }
+    const n = requests.length; window.tell(name); if (!scenario.quick) await settle(); out[name] = {...snap(), asked: requests.slice(n)}; }
+  if (scenario.quick) { await settle(); out.last = snap(); }
   if (drafts) out.drafts = drafts.rows().map(row => [row.title, row.state, row.message]);
-  out.keyboard = doc.activeElement === button ? 'publish' : doc.activeElement === save ? 'save' : 'elsewhere';
+  const at = document.activeElement;
+  out.keyboard = at === button ? 'publish' : at === one('[data-publication-save]') ? 'save' : 'elsewhere';
   out.requests = requests; out.confirms = confirms;
   process.stdout.write(JSON.stringify(out));
 })().catch(e => { console.error(e); process.exit(1); });
 """
+
+
+def page(kind):
+    """The form of one kind, written by the real templates."""
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
+    form = form_kind(kind)
+    payload = json.dumps({"site_id": "s", "revision": "tree-0123456789abcdef", "topics": [], "sources": [], "made": []})
+    return env.get_template(f"learn/{'record' if form['group'] == 'entry' else 'media'}-generation.html").render(
+        form=form, payload=payload, site_id="s", revision="r", runtime="", topics=[], sources=[])
+
 
 BASE = "https://proxy.example"
 
@@ -131,9 +121,12 @@ OFF = {"body": {"contract": "learn.publication-capability.v2", "site_id": "s", "
                 "ready": False, "reason": "site-publication-off"}}
 
 
-def run(**scenario):
-    done = subprocess.run([NODE, "-e", HARNESS, str(STATIC), json.dumps(scenario)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+def run(feature="chat", **scenario):
+    """A page whose form needs `feature`, and what happens on it."""
+    kind = next(kind for kind in ("topic", *KINDS) if form_kind(kind)["feature"] == feature)
+    code = (HERE / "_page.js").read_text(encoding="utf-8") + f"const html = {json.dumps(page(kind))}, scenario = {json.dumps(scenario)};" + HARNESS
+    done = subprocess.run([NODE, "-", str(HERE.parent / "_static")],
+                          input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
@@ -271,6 +264,7 @@ def test_a_page_without_an_endpoint_is_offline_and_sends_nothing():
     for state in ("first", "settled", "late"):  # at once: there is nothing to wait for
         assert out[state]["mode"] == ["Offline", "off"]
         assert out[state]["publication"] == ["Offline", "off"]
+    assert out["settled"]["line"] == "This site has no AI service."
     assert out["requests"] == []
 
 
@@ -327,7 +321,7 @@ def media(state="live", modality="audio", backend="maker"):
     ],
 )
 def test_a_media_studio_says_what_it_can_make(feature, answer, chip, can, text):
-    out = run(base=BASE, caps=answer, learn=learn(), publishes=False, feature=feature)
+    out = run(base=BASE, caps=answer, learn=learn(), feature=feature)
     assert out["settled"]["generation"] == chip
     assert out["settled"]["can"] is can
     assert text in out["settled"]["line"]
@@ -337,7 +331,7 @@ def test_a_media_studio_says_what_it_can_make(feature, answer, chip, can, text):
 
 @needs_node
 def test_a_media_studio_can_make_nothing_before_the_service_answered():
-    out = run(base=BASE, caps=media(), publishes=False, feature="audio")
+    out = run(base=BASE, caps=media(), feature="audio")
     assert out["first"]["can"] is False
     assert out["settled"]["renderer"] == "maker"
 
@@ -345,18 +339,18 @@ def test_a_media_studio_can_make_nothing_before_the_service_answered():
 @needs_node
 @pytest.mark.parametrize("feature", ["audio", "video", "document"])
 def test_an_address_that_the_owner_chose_is_used_as_it_is(feature):
-    out = run(base=BASE, caps="offline", publishes=False, feature=feature, profile={"base": BASE, feature: "https://other.example/make"})
+    out = run(base=BASE, caps="offline", feature=feature, profile={"base": BASE, feature: "https://other.example/make"})
     assert out["settled"]["generation"] == ["Ready", "ready"]
     assert "a service that this site's owner chose" in out["settled"]["line"]
     assert out["requests"] == []
     # The address that belongs to the service anyway is no choice of the owner.
-    out = run(base=BASE, caps="offline", publishes=False, feature=feature, profile={"base": f"{BASE}/", feature: f"{BASE}/v1/{feature}/"})
+    out = run(base=BASE, caps="offline", feature=feature, profile={"base": f"{BASE}/", feature: f"{BASE}/v1/{feature}/"})
     assert out["settled"]["generation"] == ["Unavailable", "off"]
 
 
 @needs_node
 def test_a_picture_needs_the_name_of_its_renderer_which_only_the_service_tells():
-    out = run(base=BASE, caps="offline", publishes=False, feature="image", profile={"base": BASE, "image": "https://other.example/make"})
+    out = run(base=BASE, caps="offline", feature="image", profile={"base": BASE, "image": "https://other.example/make"})
     assert out["settled"]["can"] is False
     assert out["requests"] == [f"GET {BASE}/"]
 
@@ -387,8 +381,10 @@ def test_a_test_receipt_does_not_mark_the_draft_as_sent():
 
 
 @needs_node
-def test_a_site_that_cannot_publish_disables_the_button_and_sends_nothing():
-    out = run(base=BASE, caps=caps(), learn=OFF, record=True, click=True)
+@pytest.mark.parametrize("click", [True, "gray"])
+def test_a_site_that_cannot_publish_disables_the_button_and_sends_nothing(click):
+    """Nobody can press the gray button. A script can, and nothing is sent then either."""
+    out = run(base=BASE, caps=caps(), learn=OFF, record=True, click=click)
     assert out["settled"]["button"] is True
     assert "turned off for this site" in out["settled"]["target"]
     assert "Save the file: the owner of the site" in out["settled"]["target"]
@@ -452,6 +448,14 @@ def test_the_head_notices_that_the_connection_is_gone_and_that_it_is_back():
 
 
 @needs_node
+def test_a_connection_that_is_back_at_once_is_noticed_too():
+    """The question that was asked without a connection still waits then. Its failure says nothing about now."""
+    gone, back = {"caps": "offline", "learn": "offline"}, {"caps": caps(), "learn": learn()}
+    out = run(base=BASE, caps=caps(), learn=learn(), quick=True, then=[["offline", gone], ["online", back]])
+    assert (out["last"]["mode"], out["last"]["generation"], out["last"]["can"]) == (["Online", "ready"], ["Ready", "ready"], True)
+
+
+@needs_node
 def test_a_service_on_this_computer_works_without_a_connection():
     local = "http://127.0.0.1:8000"
     out = run(base=local, caps=caps(), learn=learn(), then=[["offline", {}]])
@@ -473,10 +477,10 @@ def test_the_head_asks_again_after_a_request_without_an_answer():
 # --- the pages ------------------------------------------------------------------
 
 
-def test_all_nine_studios_share_the_status_header():
-    header = (TEMPLATES / "generation-studio-header.html").read_text(encoding="utf-8")
-    for mark in ("status ", "mode ", "generation ", "publication "):
-        assert header.count(f"data-studio-{mark}") == 1, mark
-    for name in ("record", "media"):  # record serves five kinds, media four
-        text = (TEMPLATES / f"{name}-generation.html").read_text(encoding="utf-8")
-        assert '{% include "learn/generation-studio-header.html" %}' in text, name
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_form_says_what_the_service_can_do_and_only_an_entry_goes_to_a_repository(kind):
+    html = page(kind)
+    for mark in ("status ", "mode ", "generation "):
+        assert html.count(f"data-studio-{mark}") == 1, mark
+    assert html.count("data-studio-publication ") == (KINDS[kind]["group"] == "entry")
+    assert html.count("data-studio-status-line") == 1

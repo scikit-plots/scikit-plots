@@ -148,13 +148,13 @@
     {
       "label": "nobody hears why nothing was sent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
-      "old": "if (gap) { say(gap[0], 'warning');",
+      "old": "if (gap) { say(`Nothing was sent. ${gap[0]}`, 'warning');",
       "new": "if (gap) {"
     },
     {
       "label": "the keyboard stays at the button",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
-      "old": "one(root, gap[1])?.focus(); return; }",
+      "old": "sheet.show(gap[1]); return; }",
       "new": "return; }"
     },
     {
@@ -180,12 +180,6 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
       "old": ".replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, ' ')",
       "new": ""
-    },
-    {
-      "label": "a choice that is gone empties the field",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
-      "old": "(!field.options || [...field.options].some(option => option.value === value))",
-      "new": "true"
     },
     {
       "label": "any type of link is shown",

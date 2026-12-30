@@ -41,10 +41,10 @@
    "new": "    \"answer.js\": (\n"
   },
   {
-   "label": "a studio comes without its choice of readers",
+   "label": "a medium comes without its form",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_scripts.py",
-   "old": "(\"media-generation.js\", \"lens-selection.js\")",
-   "new": "(\"media-generation.js\",)"
+   "old": "    \"media-generation.js\": (\n        \"create-form.js\",\n",
+   "new": "    \"media-generation.js\": (\n"
   },
   {
    "label": "a site without an endpoint gets its script",

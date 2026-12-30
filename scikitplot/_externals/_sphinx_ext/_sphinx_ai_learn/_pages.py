@@ -27,6 +27,7 @@ from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
 from .._sphinx_collection.show_more import way_of
+from ._form import GROUPS, KINDS, form_kind, section_form
 from ._generation import (
     byline,
     compact_feedback_count,
@@ -65,23 +66,6 @@ from ._text import (
 
 TEMPLATES = Path(__file__).parent / "_templates"
 
-# One renderer-owned registry defines the nine AI Learn creation studios.  The
-# same entries power the shared studio navigation and generation-route lookup so
-# visible labels cannot drift away from link targets.
-STUDIO_DEFINITIONS = (
-    ("topic", "Topics", "topics/new"),
-    ("source", "Sources", "sources/new"),
-    ("problem", "Open Problems", "open-problems/new"),
-    ("whiteboard", "Whiteboards", "whiteboards/new"),
-    ("video", "Videos", "videos/new"),
-    ("audio", "Audio", "audios/new"),
-    ("document", "Documents", "documents/new"),
-    ("skill", "Skills", "skills/new"),
-    ("topic-prompt", "Topic Prompts", "topic-prompts/new"),
-)
-_STUDIO_LEAF_BY_KIND = {kind: leaf for kind, _label, leaf in STUDIO_DEFINITIONS}
-
-
 #: Where all media of a kind are, and the name of that list.
 _MEDIA_LISTS = {
     "video": ("videos", "All videos"),
@@ -111,14 +95,6 @@ _MEDIA_STUDIO_FIELDS = {
 }
 
 
-def _studio_navigation():
-    """Return the safe relative navigation model used by every new.html studio."""
-    return tuple(
-        {"kind": kind, "label": label, "href": "../" + leaf + ".html"}
-        for kind, label, leaf in STUDIO_DEFINITIONS
-    )
-
-
 def safe_json(value):
     return (
         json.dumps(value, ensure_ascii=True)
@@ -128,9 +104,8 @@ def safe_json(value):
 
 
 def render(translator, template, context):
-    # Studio navigation and quick-feedback presentation are renderer policy, not
-    # authored/canonical content. Inject both centrally so HTML-only config can
-    # change without being frozen into persisted doctrees.
+    # How a reader rates a text is a setting of the site and no content, so a page gets it when it
+    # is written: a changed setting needs no page to be read again.
     app = getattr(translator.builder, "app", None)
     buttons_ratings = getattr(app, "_ai_learn_buttons_ratings", None) or {
         "left_button_rating": "left",
@@ -138,7 +113,6 @@ def render(translator, template, context):
     }
     merged = {
         **context,
-        "studio_nav": _studio_navigation(),
         "ai_learn_buttons_ratings": dict(buttons_ratings),
     }
     return translator.builder.templates.render("learn/" + template, merged)
@@ -168,6 +142,7 @@ def visit_marker(translator, node):
             "page-data.html",
             {
                 "payload": safe_json(payload),
+                "form": section_form(),
                 "has_desk": any(
                     section.get("generation", {}).get("mode") == "chat"
                     for section in payload["sections"]
@@ -694,7 +669,7 @@ class MediaGenerationDirective(SphinxDirective):
             )
         ]
         context = {
-            "generation_kind": kind,
+            "form": form_kind(kind),
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
             "runtime": self.config.ai_learn_runtime,
@@ -716,7 +691,7 @@ class RecordGenerationDirective(SphinxDirective):
 
     def run(self):
         kind = self.arguments[0]
-        if kind not in {"topic", "source", "problem", "skill", "topic-prompt"}:
+        if KINDS.get(kind, {}).get("group") != "entry":
             raise self.error(
                 "ai-record-generation requires topic, source, problem, skill, or topic-prompt"
             )
@@ -743,7 +718,7 @@ class RecordGenerationDirective(SphinxDirective):
             key=lambda row: row["title"].casefold(),
         )
         context = {
-            "creation_kind": kind,
+            "form": form_kind(kind),
             "runtime": self.config.ai_learn_runtime,
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
@@ -757,6 +732,13 @@ class RecordGenerationDirective(SphinxDirective):
                     "revision": self.env.app._ai_learn_catalog["revision"],
                     "topics": topics,
                     "sources": sources,
+                    # A source can be evidence for a part of any other record, too.
+                    "others": [
+                        {"id": row["id"], "title": row["title"]}
+                        for row in catalog.values()
+                        if kind == "source"
+                        and row["kind"] not in {"topic", "source", "skill"}
+                    ],
                 }
             ),
         }
@@ -1387,9 +1369,24 @@ def library_links(app, docname):
     return links
 
 
+def _form_kinds(app, docname):
+    """Return what a reader can create on this site, in its two groups. A kind without a page is left out."""
+    groups = []
+    for group, words in GROUPS.items():
+        kinds = [
+            {"key": kind, "name": row["name"], "href": href}
+            for kind, row in KINDS.items()
+            if row["group"] == group
+            and (href := _generation_href(app, docname, kind)) != "#"
+        ]
+        if kinds:
+            groups.append({"name": words["name"], "kinds": kinds})
+    return groups
+
+
 def _generation_href(app, docname, kind, **params):
     """Resolve one allowlisted generation page with bounded query context."""
-    leaf = _STUDIO_LEAF_BY_KIND.get(kind)
+    leaf = KINDS.get(kind, {}).get("page")
     if not leaf:
         return "#"
     target = app.config.ai_learn_content_root + "/" + leaf
@@ -1565,6 +1562,8 @@ def resolve(  # ruff: ignore[too-many-branches]
                     **target,
                     "href": record_href(app, docname, target),
                 }
+        if item.get("media_generator") or item.get("record_generator"):
+            ctx["form_kinds"] = _form_kinds(app, docname)
         if item.get("media_generator"):
             for group in ("topics", "sources", "made"):
                 ctx[group] = [

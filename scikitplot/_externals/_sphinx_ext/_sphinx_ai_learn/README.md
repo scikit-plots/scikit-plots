@@ -77,15 +77,15 @@ with that they offer *Research*, and the page of the record asks.
 
 ### What a studio says about itself
 
-`_static/studio-status.js` fills the status chips in every studio's header from
-the service's own answers, never from the page's settings alone:
+`_static/studio-status.js` says it in one sentence below the buttons of every form, and in three words in its line
+*Model*. It asks the service, and never trusts the settings of the page alone:
 
-| Chip | Studios | Values |
+| Word | Forms | Values |
 |---|---|---|
-| Mode | all nine | Online, Local (a service on this computer), Offline (no endpoint), Unreachable |
-| Generation | Topic, Source, Open Problem, Skill, Topic Prompt, Document | Ready, Test model, Model not listed, Unavailable, Unknown |
-| Generation | Audio, Whiteboard, Video | Ready, Test only, Not available |
-| Publishes to | Topic, Source, Open Problem, Skill, Topic Prompt | the repository, Test only, Not ready, Off for this site, Site not registered, Unknown |
+| Service | all nine | Online, Local (a service on this computer), Offline (no endpoint), Unreachable |
+| It makes this | Topic, Source, Open Problem, Skill, Topic Prompt, Document | Ready, Test model, Model not listed, Unavailable, Unknown |
+| It makes this | Audio, Whiteboard, Video | Ready, Test only, Not available |
+| Drafts go to | Topic, Source, Open Problem, Skill, Topic Prompt | the repository, Test only, Not ready, Off for this site, Site not registered, Unknown |
 
 "Ready" means the service lists the selected model as live; it does not promise
 that the next request is within its quota. "Unknown" never disables anything:
@@ -96,7 +96,7 @@ never taken for the real thing.
 When a request gets no answer, `runtimeFetch` in `_static/generation-ui.js` finds out why, because a browser
 has one bare error for all of it. It asks the service again, without what the reader sent, and names one of
 five reasons in the words of the AI Assistant: the connection broke, the reader is offline, the service does
-not answer, it does not allow this site, or the page is opened from disk. The chips are read again at the
+not answer, it does not allow this site, or the page is opened from disk. The words are read again at the
 same moment, and when the connection goes or comes back. The form stays as it is.
 
 A document whose end is missing is kept, and the studio says so beside it, also after a reload. The service
@@ -617,42 +617,71 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
 
 There is one box and one list for all kinds; do not add a second controller or a list for one kind.
 
-### Shared generation context chooser
+### The form for everything that a reader creates
 
-Step 1 context selection is one shared component: `learn/generation-context.html`
-plus `generation-context.js`. Every creation studio uses the same four visible
-context types: **Topic**, **Source**, **URL**, and **Prompt**. Tabs switch the
-inspector; the tab itself is not a selected context. The summary and tab badges
-remain the authoritative visible audit of what is active.
+One form makes all nine kinds: an open problem, a source, a topic, a topic prompt, a skill, a whiteboard, a video, audio and
+a document. Whoever knows one of them knows all of them.
 
-The component has two explicit policies because visual parity must not disguise
-different provider contracts:
+| In the form | What it is |
+|---|---|
+| **Entry**, **Media** | the nine kinds, each a link to its form. On a phone they are one line |
+| **Model** | which model answers, for every form in the same place near the top. It opens in its place, and says where a draft goes |
+| **Title** | of an entry, optional |
+| **About** | a topic, a source, a web address, or a text of the reader. An entry can be about many things, a medium about one: the one that was chosen or typed last. Words that wait stay in their field, which says so and has a button to use them. A source needs its address and its text, so both stand in the open. *Add evidence* on the page of a record brings the part that the source is for: a tick says which, and the request and the draft name it only as long as it is on |
+| **What do you want?** | the words of the reader. They are enough: nothing else has to be chosen. A small button adds a ready sentence, and takes it away again |
+| **For whom**, **Settings** | one line each. It says what is chosen, and opens in its place |
+| **Generate …** | the only button that sends; Enter in a field does not. It stays in sight, and the sentence above it says what a press would do, before the press |
+| **Copy request**, **Clear**, **Undo** | nothing is sent, and nothing is lost |
+| **You wrote something here …**, **Open**, **Delete** | only when there is something. See below |
 
-- `composable` — Topic, Source, Open Problem, Skill, and Topic Prompt creation may
-  combine zero or more Learn Topics, zero or more canonical Sources, an optional
-  URL, and Prompt/notes. Topic/Source rows are checkboxes. Multi-selection is
-  available but not globally required. Source creation is the exception: the
-  user must supply a real source URL plus Source notes/excerpt; custom validation
-  owns that requirement so a required field on a hidden tab never traps browser
-  focus.
-- `exclusive` — Video, Audio, Document, and Whiteboard generation keep exactly
-  one active context type because their current provider requests encode one
-  `mode`. Topic/Source rows are radio buttons. Activating another context type
-  changes which branch is sent; selecting a Source clears a selected Topic and
-  vice versa. Do not introduce context arrays into those provider requests until
-  the provider contract explicitly supports them.
+The browser keeps the form while the reader types:
 
-Primary grounding deliberately stays narrow: Learn Topics and canonical Sources
-are selectable catalog context. Open Problems, Skills, Topic Prompts, Videos,
-Audio, Documents, and Whiteboards are outputs/workflows/related artifacts, not
-additional first-class context tabs. This prevents a visually convenient chooser
-from creating unclear provenance semantics.
+- Each tab has a form of its own. It goes along from a video to a document, and is there after a reload.
+- What was written at another time or in another tab is offered above the fields ("You wrote something here on December 28.
+  Open") and never put in by itself: the wish for one subject is not the wish for the next one, and a request costs money.
+  Twenty forms with words are kept, and five that only have a thing that was chosen, so a link never pushes out words. Before
+  a new form takes the place of the oldest one, the line below the buttons says it. *Open* goes from one to the next, and *Delete* takes the one away that is offered.
+- From an entry to a medium goes the last thing that was chosen, and the form says that the others stay behind. A text or an
+  address that waits in a field is never written over: when both forms have one, they are two forms.
+- A link to a form about a topic begins a new one, and so does *Use these settings* of an earlier result. What stood in the
+  form is offered then.
+- For whom, and the settings of each kind, stay as they were chosen last.
+- *Clear* empties this form. **Undo** brings back what *Clear* and *Delete* took away, press after press, until the page is left.
+- Two tabs with the same form, as after *Duplicate tab*, show the same. No tab takes the words of another one away.
+- A browser that keeps nothing is named below the buttons.
 
-`window.AI_LEARN_CONTEXT_API` is the sole browser state API for this component.
-Studio controllers consume `snapshot()`, `restore()`, `activeType()`,
-`selectedIds()`/`singleId()`, `url()`, and `prompt()` rather than owning duplicate
-context DOM logic. The component is responsive, uses proper tab/tabpanel ARIA
-relationships, and reports selection counts/active context in a live status.
+A section of a page has the same form in small, behind **Options**: it is about this section, so it asks for less.
+
+The form is plain. A site can color its ground with one line in its own CSS, and the number says how strong the color is:
+
+```css
+:root { --learn-form-tint: 11%; }
+```
+
+The color is the main color of the theme, in light and dark. The fields and the button that sends keep the ground of the page, so
+every word can be read as before.
+
+**For developers.** Each part has one owner:
+
+| File | What it does |
+|---|---|
+| `_form.py` | the table: the kinds, their words and settings, and the choices of the readers |
+| `create-form.html`, `form-parts.html`, `generation-context.html`, `form-model.html` | draw the form of any row of the table |
+| `create-form.js` (`AI_LEARN_FORM`) | `answers()` reads and writes the fields. `bind()` keeps the form, clears it, takes that back, and says what a press would do |
+| `generation-context.js` (`AI_LEARN_CONTEXT_API`) | what the form is about: `snapshot()`, `restore()`, `chosen()`, `selectId()` |
+| `media-generation.js`, `record-generation.js`, `section-generation.js` | make the request from the answers, and show what comes back |
+
+A script of a kind never reads a field. It gets the answers, with the same names for every kind: `title`, `wish`, `standard`,
+`whom`, `set` and `about`. So a new look of the form changes no request, and a test holds every request letter by letter
+(`tools/maint_tools/docs_stack_ui_data/requests/learn-requests.json`).
+
+*One more kind* needs a row in `KINDS` of `_form.py`, and somebody who sends it: a medium an entry in `KINDS` of
+`media-generation.js` and its directive in `_pages.py`, an entry its schema in `record-generation.js`. The tests of
+`test__form.py` hold for the new row by themselves. *Another word* is a change in the table alone. A key or a value never
+changes, because published records and the drafts of readers hold them; only the words around it do.
+
+What a request can be about stays small on purpose: topics and sources of the site, an address and a text. An address is
+passed on as text, and the page never opens it. A medium takes one thing, because its service takes one.
 
 These are source/template contracts. Do not patch generated HTML to alter them.
 
@@ -673,40 +702,6 @@ second time and require zero changes.
 The integration suite requires Sphinx plus the documentation theme/extensions
 from the docs environment. It verifies real source discovery, warnings, routes,
 and HTML rendering.
-
-## Multi-select AI lens visibility
-
-Audience, Purpose, Supporting skills, and Role lenses are one shared UI contract.
-The canonical template is `learn/ai-lens-profile.html`; record creation and
-in-place section generation must include that component rather
-than maintaining separate checkbox grids.
-
-Each group exposes a compact live selection summary (`N selected` plus up to two
-visible labels and `+N more`). Audience and Purpose are marked required and show
-an attention state when empty. A profile-level summary reports the total number
-of selections across active lens groups. The visible preview stays compact on
-small screens while the live region's accessible label contains the complete
-selected-label list.
-
-`lens-selection.js` counts the choices when the page is ready and again after each
-change, also in a profile that comes later. `restoreLensProfile()` tells it when a
-script has changed the choices.
-
-All creation studios share the same numbered steps:
-
-1. **Choose context**
-2. **Shape the draft** for Topic/Source/Open Problem/Skill/Topic Prompt creation,
-   or **Shape the explanation** for Video/Audio/Document/Whiteboard generation
-3. **Choose AI lenses**
-4. **Output settings** for a Document, a Whiteboard and a Video
-
-The media studios write the lens profile into the text of the request. Do not add
-`lenses` keys to provider requests merely for symmetry. Nothing that the reader
-wrote is cut without a word: a text above the limit of the service is not sent, and
-the page says how many characters are too many.
-
-The shaping preset buttons remain additive guidance rather than selections. They
-must not be counted as lens selections.
 
 ## Where media files are kept
 
@@ -762,38 +757,18 @@ python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli copy \
 checkout and no key. The rules behind all this, the limits of each platform and what the receipt holds are in
 `maintenances/_externals/_sphinx_ext/_notes/STORAGE.md`.
 
-## Unified generation studio architecture
+## How a text or a medium is made
 
-Creation and nested AI generation now share one interaction vocabulary without
-pretending that every provider has the same execution contract.
+The model is chosen once for the whole site. `form-model.html` shows the choice of the AI Assistant, and
+`generation-ui.js` keeps every place in step that shows it, with one subscription. A script reads the chosen model with
+`assistantModelSnapshot()`.
 
-`STUDIO_DEFINITIONS` in `_pages.py` is the renderer-owned registry for all nine
-creation studios, in this visible order: Topics, Sources, Open Problems,
-Whiteboards, Videos, Audio, Documents, Skills, Topic Prompts. The registry owns
-both the shared studio navigation model and generation-route lookup. Do not add a
-second route/label list to templates or JavaScript.
-
-All nine `new.html` studios include `generation-studio-header.html`, which owns
-the AI Learn Studio hero and the shared `generation-studio-nav.html`. The nav is
-a grid rather than a hard-coded row count: five columns on wide studio shells,
-three at the medium container breakpoint, two on phone-width containers, and one
-only on very narrow containers. Labels may wrap inside their cell; horizontal
-scrolling is not the navigation contract.
-
-Generation authority is one shared Assistant contract. `generation-authority.html`
-and the global authority manager in `generation-ui.js` own model configuration,
-quick model switching, effort/readout state, and synchronization. A studio reads
-the chosen model with `assistantModelSnapshot()`. One model API subscription updates every
-visible authority picker, including hidden nested generation panels; do not create
-one subscription per section.
-
-The desk of a section (`section-desk.html`: the request, the form to edit a draft, the
+The desk of a section (`section-desk.html`: its form, the form to edit a draft, the
 way to a pull request) is in a page once, as a `<template>`. `section-generation.js`
 gives a section a copy when somebody opens it, with names that are unique in the page.
 Do not put a form into `section-end.html`: a topic has more than 20 sections.
 
-In-place section generation uses the shared
-Generation authority, lens helpers, and **text-generation workflow kernel**.
+A section is made by the shared **text-generation workflow kernel**.
 `text-generation-ui.js::createWorkflow()` owns the mechanics that must not drift:
 profile validation, canonical request normalization, request-copy behavior,
 abort/cancel handling, bounded runtime execution, serialized run/publication busy
@@ -812,12 +787,7 @@ What becomes public, the name and **Open pull request** by
 `publication-box.html` with `publication-box.js`, for new records as well. A draft leaves the browser only
 as `AI_LEARN_PUBLICATION_BOX.bind(root, {...}).ready()` returns it, as a pull request or as a file, or `why` it cannot:
 the wish for the model stays unless its author ticked it. Build the request to a model with `contextOf(parts)`, which says
-which records fit into it and in which state, and note them as `context_ids` and `context_marks`. The visible private-generation lifecycle is rendered by
-`generation-private-flow.html` with the shared vocabulary **Choose context →
-Generate draft → Review → Handoff**.
-`setFlowStage()` is the single lifecycle state helper. Workflow/skill/agent
-metadata remains separate request metadata; it must not masquerade as a second
-model-authority picker.
+which records fit into it and in which state, and note them as `context_ids` and `context_marks`.
 
 **Private drafts.** `draft-store.js` keeps every result of the nine studios and of a
 section as an entry of its own (`learn.local-draft.v1`) in the
@@ -845,13 +815,13 @@ Action wording follows one operation vocabulary:
 
 - a section, the overview of a page too: **Generate Now** makes this section with one press, **Regenerate Now** below a draft;
   **Options** opens its settings, and the line below says what the AI gets;
-- creation studios: **Generate Now**, **Save form**, **Copy request**.
+- the form of an entry or a medium: **Generate draft**, **Generate video** and so on, **Copy request**, **Clear**. The page of a record has
+  *Create*, which goes to that form and sends nothing.
 
-The four media studios are one template (`media-generation.html`) and one script
+The four media are one template (`media-generation.html`) and one script
 (`media-generation.js`). What differs between them is an entry of `KINDS` in that
 script: what the request holds, whether the result comes at once or from a job, and
-the words for a sample of a test service. A new medium is a new entry there, a line
-in `STUDIO_DEFINITIONS` and its words in the template. Keep the request of each
+the words for a sample of a test service. Keep the request of each
 service in its entry; the form, the list, the drafts and the jobs are shared.
 
 `generation-ui.js` owns the requests of all studios. They are bounded in bytes and

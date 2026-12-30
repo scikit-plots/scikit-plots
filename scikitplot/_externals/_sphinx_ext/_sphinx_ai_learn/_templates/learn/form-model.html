@@ -1,0 +1,41 @@
+{# Which model answers. The chat of the site and every form share the choice (generation-ui.js). #}
+<div class="learn-form-model" data-generation-authority-scope>
+  <div class="learn-generation-authority-picker"
+       data-generation-authority-picker
+       data-generation-authority-kind="assistant"
+       data-generation-authority-managed="shared">
+    <button type="button"
+            class="learn-generation-authority-main"
+            data-generation-authority-open
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-label="Choose a model"
+            title="Open the models of the AI Assistant">
+      <span class="learn-generation-authority-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="2" x2="9" y2="4"></line><line x1="15" y1="2" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="22"></line><line x1="15" y1="20" x2="15" y2="22"></line><line x1="2" y1="9" x2="4" y2="9"></line><line x1="2" y1="15" x2="4" y2="15"></line><line x1="20" y1="9" x2="22" y2="9"></line><line x1="20" y1="15" x2="22" y2="15"></line></svg>
+      </span>
+      <span class="learn-generation-authority-label" data-generation-authority-label>Looking for models…</span>
+      <span class="learn-generation-authority-badge" data-generation-authority-badge>Default</span>
+      <span class="learn-generation-authority-chevron" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </span>
+    </button>
+    <button type="button"
+            class="learn-generation-authority-more"
+            data-generation-authority-more
+            aria-label="Try a different model"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="learn-form-models"
+            title="More model options">
+      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div id="learn-form-models"
+         class="learn-generation-authority-menu"
+         data-generation-authority-menu
+         role="menu"
+         aria-label="Try a different model"
+         hidden></div>
+  </div>
+  <p class="learn-form-hint" data-generation-authority-status>Asking this site which models it offers…</p>
+</div>

@@ -1,0 +1,86 @@
+{# The parts of a form, for every kind and for one section of a page. A line says what is chosen, and opens in its place. #}
+{% macro head(label, said='', verb='Change') %}
+<summary><span class="learn-form-label">{{ label|e }}</span><span class="learn-form-said" data-form-said>{{ said|e }}</span><span class="learn-form-verb"><span data-form-verb>{{ verb|e }}</span><span>Done</span></span></summary>
+{% endmacro %}
+
+{% macro line(key, label, said='', verb='Change') %}
+<details class="learn-form-line" data-form-line="{{ key|e }}">
+{{ head(label, said, verb) }}
+<div class="learn-form-body">{{ caller() }}</div>
+</details>
+{% endmacro %}
+
+{# One choice: a row of ready values. Exactly one of them is set. With `many` it is one or more, or none where `without`
+   has words for that. The closed line always says a choice that is `named`, and any other one when it was changed. #}
+{% macro chips(label, name, rows, set, many=false, without='', attribute='data-form-setting', hint='', named=false) %}
+<fieldset class="learn-form-choice"{% if without %} data-form-none="{{ without|e }}"{% elif many %} data-form-needed{% endif %}{% if named %} data-form-named{% endif %}>
+<legend class="learn-form-label">{{ label|e }}</legend>
+<div class="learn-form-chips">
+{% for value, words in rows %}
+<label class="learn-form-chip"><input type="{{ 'checkbox' if many else 'radio' }}"{% if not many %} name="{{ name|e }}" value="{{ value|e }}"{% endif %} {{ attribute }}="{{ (value if many else name)|e }}"{% if value in set %} checked{% endif %}> <span>{{ words|e }}</span></label>
+{% endfor %}
+</div>
+{% if hint %}<p class="learn-form-hint">{{ hint|e }}</p>{% endif %}
+{% if many and not without %}<p class="learn-form-hint" data-form-note role="status"></p>{% endif %}
+</fieldset>
+{% endmacro %}
+
+{% macro wish(form) %}
+<div class="learn-form-wish">
+<label class="learn-form-field">What do you want?
+<textarea data-form-wish dir="auto" rows="3" data-form-most="{{ form.wish_most }}" placeholder="{{ form.ask|e }}"></textarea></label>
+<div class="learn-form-chips" role="group" aria-label="Add to what you want">
+{% for name, words in form.wishes %}<button type="button" class="learn-form-chip" data-form-add="{{ words|e }}" aria-pressed="false"{% if loop.index > 3 %} data-form-late{% endif %}>{{ name|e }}</button>{% endfor %}
+{# A phone shows the first three, so that the button to generate is not a long way down. #}
+{% if form.wishes|length > 3 %}<button type="button" class="learn-form-link" data-form-more>Show {{ form.wishes|length - 3 }} more</button>{% endif %}
+</div>
+<p class="learn-form-hint" data-form-room hidden></p>
+</div>
+{% endmacro %}
+
+{% macro whom(lenses) %}
+{% call line('whom', 'For whom', 'General · Understand') %}
+{% for group in lenses if not group.more %}{{ chips(group.name, '', group['values'], [group['values'][0][0]], many=true, without=group.without, named=true, attribute='data-form-' ~ group.key) }}{% endfor %}
+<details class="learn-form-more"><summary><span>More choices</span><span>Fewer choices</span></summary>
+{% for group in lenses if group.more %}{{ chips(group.name, '', group['values'], [group['values'][0][0]], many=true, without=group.without, attribute='data-form-' ~ group.key) }}{% endfor %}
+</details>
+{% endcall %}
+{% endmacro %}
+
+{% macro settings(form) %}
+{% call line('settings', 'Settings') %}
+{% if form.group == 'media' and form.title_field %}
+<label class="learn-form-field">Title
+<input type="text" data-form-title dir="auto" maxlength="200" autocomplete="off" placeholder="Same as the topic"></label>
+{% endif %}
+{% for choice in form.choices %}{{ chips(choice.name, choice.key, choice['values'], [choice.first], hint=choice.hint, named=choice.named) }}{% endfor %}
+{{ ticks(form) }}
+{% endcall %}
+{% endmacro %}
+
+{# What is on or off. The standard text of the site is one of them, and is shown in full. #}
+{% macro ticks(form) %}
+{% if form.ticks or form.standard %}
+<fieldset class="learn-form-choice">
+<legend class="learn-form-label">Also</legend>
+<div class="learn-form-chips">
+{% for tick in form.ticks %}
+<label class="learn-form-chip"><input type="checkbox" data-form-setting="{{ tick.key|e }}" data-form-on="{{ tick.on_words|e }}" data-form-off="{{ tick.off_words|e }}"{% if tick.on %} checked{% endif %}> <span>{{ tick.name|e }}</span></label>
+{% endfor %}
+{% if form.standard %}
+<label class="learn-form-chip"><input type="checkbox" data-form-standard="{{ form.standard|e }}" data-form-on="with the standard text" data-form-off="without the standard text" checked> <span>Standard text of this site</span></label>
+{% endif %}
+</div>
+{% if form.standard %}<p class="learn-form-hint">Always sent before your own words: “{{ form.standard|e }}”</p>{% endif %}
+</fieldset>
+{% endif %}
+{% endmacro %}
+
+{# What the AI service of the site can do now, and where a draft goes. The sentence below the buttons says the same in words. #}
+{% macro service(form, runtime) %}
+<div class="learn-form-hints" role="list" aria-label="The AI service of this site" data-studio-status data-studio-publishes="{{ 'true' if form.group == 'entry' else 'false' }}" data-studio-feature="{{ form.feature|e }}" data-studio-runtime="{{ runtime|e }}">
+<span role="listitem" data-studio-mode data-state="pending"><span>Service</span> <strong>Checking</strong></span>
+<span role="listitem" data-studio-generation data-state="pending"><span>It makes this</span> <strong>Checking</strong></span>
+{% if form.group == 'entry' %}<span role="listitem" data-studio-publication data-state="pending"><span>Drafts go to</span> <strong>Checking</strong></span>{% endif %}
+</div>
+{% endmacro %}

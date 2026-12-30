@@ -9,7 +9,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from jinja2 import Environment, FileSystemLoader
 
+from _sphinx_ext._sphinx_ai_learn._form import KINDS, form_kind, section_form
 from _sphinx_ext._sphinx_ai_learn._materialize import canonical_record_json_files, load_content_tree
 from _sphinx_ext._sphinx_ai_learn._publication_request_cli import plan_publication_request
 from _sphinx_ext._sphinx_ai_learn._recipe import recipe_of, record_digest, shown_recipe, written_for
@@ -246,17 +248,25 @@ def test_a_choice_that_no_studio_offers_is_no_fact_about_a_text(tree, facts):
         publish(tree, part_draft(tree, **facts), **HERE)
 
 
-def test_the_choices_are_those_of_the_studios():
-    pages = {path.name: path.read_text(encoding="utf-8") for path in TEMPLATES.glob("*.html")}
-    lenses = pages["ai-lens-profile.html"]
-    for name in ("audiences", "purposes", "skills", "roles"):
-        offered = re.findall(rf'data-{{{{ lens_scope\|e }}}}-{name[:-1]}="([a-z-]+)"', lenses)
-        assert tuple(dict.fromkeys(offered)) == RECIPE_CHOICES[name], name
-    fields = [(name, re.findall('value="([a-z-]+)"', options)) for page in pages.values()
-              for name, options in re.findall(r"<select[^>]*data-[a-z-]*(depth|strategy)[^>]*>(.*?)</select>", page, re.S)]
-    assert sorted(name for name, _ in fields if name == "strategy") == ["strategy"]
-    for name, offered in fields:
-        assert offered == list(RECIPE_DEPTHS if name == "depth" else ("balanced", *RECIPE_CHOICES["drafting"][:3])), name
+def test_the_choices_are_those_of_the_forms():
+    """What a form offers for a text is what a published record may say about it, and nothing else."""
+    env = Environment(loader=FileSystemLoader(str(TEMPLATES.parent)), autoescape=False)  # noqa: S701 - as Sphinx does
+    for form in (*(form_kind(kind) for kind, row in KINDS.items() if row["group"] == "entry"), section_form()):
+        html = env.from_string('{% import "learn/form-parts.html" as part %}{{ part.whom(form.lenses) }}{{ part.settings(form) }}').render(form=form)
+        for name in ("audiences", "purposes", "skills", "roles"):
+            offered = tuple(re.findall(rf'data-form-{name[:-1]}="([a-z-]+)"', html))
+            assert set(offered) <= set(RECIPE_CHOICES[name]), (form["key"], name)
+            assert len(offered) == len(set(offered)) > 1, (form["key"], name)
+        assert re.findall('value="([a-z]+)" data-form-setting="depth"', html) == list(RECIPE_DEPTHS)
+        assert re.findall('value="([a-z]+)" data-form-setting="strategy"', html) == ([] if form["key"] == "section" else ["balanced", *RECIPE_CHOICES["drafting"][:3]])
+    # What was offered until December 2026 stands in published records, so none of it may go.
+    assert RECIPE_CHOICES == {
+        "audiences": ("general", "young-learner", "beginner", "student", "practitioner", "decision-maker", "educator", "researcher", "expert"),
+        "purposes": ("understand", "apply", "teach", "compare", "research"),
+        "skills": ("explain", "evidence-audit", "compare", "applications", "gaps", "structure"),
+        "roles": ("explainer", "analyst", "skeptic", "practitioner", "educator", "research-scout"),
+        "drafting": ("structured", "exploratory", "critical", "evidence-gaps", "review-questions"),
+    }
 
 
 def test_the_mark_of_a_record_changes_with_what_a_model_reads_of_it():
@@ -289,11 +299,15 @@ def test_only_what_a_studio_writes_is_a_recipe(bad):
 
 
 READERS = [
-    ({"audiences": ["general"], "purposes": ["understand"], "depth": "balanced"}, "General readers, to understand · balanced"),
+    ({"audiences": ["general"], "purposes": ["understand"], "depth": "balanced"}, "General readers, to understand · some detail"),
+    ({"audiences": ["expert"], "depth": "concise"}, "Experts · little detail"),
+    ({"purposes": ["teach"], "depth": "deep"}, "To teach · much detail"),
     ({"audiences": ["general", "young-learner", "decision-maker"], "purposes": ["compare", "apply"]}, "General readers, young learners and decision makers, to compare and apply"),
     ({"audiences": ["expert", "student"]}, "Experts and students"),
-    ({"purposes": ["teach"], "depth": "deep"}, "To teach · deep"),
-    ({"depth": "deep"}, "deep"),
+    ({"depth": "deep"}, "much detail"),
+    # A record that is already published may hold a value that no form offers any more.
+    ({"depth": "exhaustive"}, "exhaustive"),
+    ({"depth": "constructor"}, "constructor"),
     ({}, ""),
 ]
 

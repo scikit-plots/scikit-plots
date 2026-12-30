@@ -142,6 +142,7 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-25 | The service does not take the text of a file out of a link that a page from before #1462 has made. The sites are kept up to date instead. | this row |
 | 2026-12-27 | The panel steps aside when the keyboard comes to something that it covers. The page does not scroll for it: that freed none of 22 (#1535). | `UI_DESIGN.md`, "The panel" |
 | 2026-12-30 | A page has one overview, made like every other section: one press, this section, nothing else. The media stand in one menu with switches, and one page has all of them. | `UI_DESIGN.md`, "The page of a record in AI Learn" |
+| 2026-12-30 | One form makes all nine kinds, and the same in small makes a section. *For whom*, *Settings* and *Model* are one line each that opens at a press. *Create* opens a form, only *Generate* sends. The kinds have one order. | `UI_DESIGN.md`, "The form that creates something" |
 | 2026-12-30 | Only a topic has media on its page. A source is there to track the real work that a site relies on. | the README of `_sphinx_ai_learn`, "Media" |
 
 ## Not decided yet

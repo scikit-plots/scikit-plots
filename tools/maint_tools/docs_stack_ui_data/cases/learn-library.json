@@ -10,7 +10,10 @@
    "id": "library.saved-everywhere",
    "title": "What a reader marked is counted and found, also after a reload",
    "kind": "normal",
-   "windows": ["desktop", "phone"],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | a topic",
     "click | button: Bookmark",
@@ -109,8 +112,8 @@
    "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | css: [data-generation-library] summary",
     "click | button: Archive",
@@ -140,7 +143,10 @@
    "id": "library.gone-and-back",
    "title": "A saved record that is gone keeps its name and its day, and Undo brings both back",
    "kind": "edge",
-   "windows": ["desktop", "phone"],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | bookmarks",
     "store | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | true",
@@ -190,7 +196,9 @@
    "id": "library.newest-first",
    "title": "The bookmark of today stands above that of yesterday",
    "kind": "normal",
-   "sites": ["many"],
+   "sites": [
+    "many"
+   ],
    "steps": [
     "open | topics",
     "click | css: [data-display-load-more]",
@@ -275,7 +283,9 @@
    "id": "library.right-to-left",
    "title": "A bookmark with a title from right to left is set from right to left",
    "kind": "edge",
-   "sites": ["many"],
+   "sites": [
+    "many"
+   ],
    "steps": [
     "open | topics",
     "click | link: شجرة الزيتون",

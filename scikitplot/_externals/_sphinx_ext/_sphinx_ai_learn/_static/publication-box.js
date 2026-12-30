@@ -19,11 +19,13 @@
   /** Where a draft says how it was made: its provenance, or the draft itself (the overview of a page). */
   const noted = draft => (draft.provenance && typeof draft.provenance === 'object' ? draft.provenance : draft);
 
+  // How much detail a text has, in the words of the forms: DEPTH of _form.py.
+  const DETAIL = {concise: 'little detail', balanced: 'some detail', deep: 'much detail'};
   /** For whom a text was written: `written_for` of _recipe.py. */
   function writtenFor({audiences, purposes, depth}) {
     const readers = list(audiences).map(name => (name === 'general' ? 'general readers' : `${plain(name)}s`)), aims = list(purposes).map(plain);
     const who = [listed(readers), aims.length ? `to ${listed(aims)}` : ''].filter(Boolean).join(', ');
-    return [who.charAt(0).toUpperCase() + who.slice(1), depth].filter(Boolean).join(' · ');
+    return [who.charAt(0).toUpperCase() + who.slice(1), Object.hasOwn(DETAIL, depth) ? DETAIL[depth] : depth].filter(Boolean).join(' · ');
   }
   /** The advanced settings of a new record, except the usual strategy: `_drafting` of _recipe.py. */
   const drafting = ({strategy = 'balanced', surface_evidence_gaps: gaps, include_review_questions: asks} = {}) =>

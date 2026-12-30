@@ -21,6 +21,7 @@ import _learn_site
 from docutils import nodes
 from jinja2 import Environment, FileSystemLoader
 
+from _sphinx_ext._sphinx_ai_learn._form import KINDS, form_kind
 from _sphinx_ext._sphinx_ai_learn._materialize import load_content_tree, _media_directive
 from _sphinx_ext._sphinx_ai_learn._generation import byline, compact_feedback_count, count_votes
 from _sphinx_ext._sphinx_ai_learn._pages import _MEDIA_LISTS, _contents, setup_pages
@@ -35,19 +36,6 @@ from _sphinx_ext._sphinx_ai_learn._scripts import scripts_of
 from _sphinx_ext._sphinx_ai_learn._text import text_html
 
 EXT = _learn_site.STACK_ROOT.parent
-
-STUDIO_NAV = [
-    {'kind':'topic', 'label':'Topics', 'href':'../topics/new.html'},
-    {'kind':'source', 'label':'Sources', 'href':'../sources/new.html'},
-    {'kind':'problem', 'label':'Open Problems', 'href':'../open-problems/new.html'},
-    {'kind':'whiteboard', 'label':'Whiteboards', 'href':'../whiteboards/new.html'},
-    {'kind':'video', 'label':'Videos', 'href':'../videos/new.html'},
-    {'kind':'audio', 'label':'Audio', 'href':'../audios/new.html'},
-    {'kind':'document', 'label':'Documents', 'href':'../documents/new.html'},
-    {'kind':'skill', 'label':'Skills', 'href':'../skills/new.html'},
-    {'kind':'topic-prompt', 'label':'Topic Prompts', 'href':'../topic-prompts/new.html'},
-]
-
 
 def topic():
     return {
@@ -154,9 +142,9 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     assert 'never sent to the AI model' in credit
     # The name stands where the draft is sent, and not among the wishes for the model.
     assert box.index('learn/publication-credit.html') < box.index('Open pull request')
-    for page, run in ((section, 'data-section-ai-run'), (record, 'learn/generation-actions.html')):
+    for page, run in ((section, 'data-section-ai-run'), (record, 'learn/create-form.html')):
         assert page.index(run) < page.index('learn/publication-box.html') and 'publication-credit' not in page
-    # Nothing is published from a media studio, so it does not ask for a name.
+    # Nothing is published from the page of a medium, so it does not ask for a name.
     assert 'publication-credit' not in (templates / 'media-generation.html').read_text(encoding='utf-8')
     assert 'normalizePublicationCredit' in shared and 'bindPublicationCredit' in shared and 'publicationContributor' in shared
     assert shared.index('/[\\u0000-\\u001f\\u007f]/.test(value)') < shared.index("value = value.replace(/\\s+/g, ' ').trim()")
@@ -486,79 +474,14 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
 
 def test_every_medium_can_be_made_from_the_pages_about_it():
     templates = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    assert sorted(_MEDIA_LISTS) == sorted(MEDIA_KINDS)
+    media = [kind for kind, row in KINDS.items() if row['group'] == 'media']
+    assert sorted(_MEDIA_LISTS) == sorted(media)
     source = (templates/'media-actions.html').read_text(encoding="utf-8")
-    for kind in MEDIA_KINDS:
+    for kind in media:
         assert f'{kind}_generation_href' in source, kind
 
 
-MEDIA_KINDS = ('document', 'audio', 'whiteboard', 'video')
-
-
-def media_studio(kind):
-    env = Environment(loader=FileSystemLoader(str(EXT / '_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
-    return env.get_template('learn/media-generation.html').render(
-        generation_kind=kind, runtime='endpoint', payload='{}', topics=[], sources=[], studio_nav=STUDIO_NAV)
-
-
-class Controls(HTMLParser):
-    """The controls of a page: (tag, attributes)."""
-
-    def __init__(self, html):
-        super().__init__()
-        self.found = []
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        if tag in ('input', 'select', 'textarea', 'button', 'a', 'progress'):
-            self.found.append((tag, dict(attrs)))
-
-
-@pytest.mark.parametrize('kind', MEDIA_KINDS)
-def test_a_media_studio_offers_only_what_it_uses(kind):
-    html = media_studio(kind)
-    script = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js').read_text(encoding="utf-8")
-    block = re.search(rf"\n    {kind}: \{{\n.*?\n    \}},\n", script, re.S).group(0)
-    # Each setting of the form changes the request, and the request asks for no other.
-    settings = [attrs['name'] for _tag, attrs in Controls(html).found if 'data-media-setting' in attrs]
-    assert len(settings) == len(set(settings))
-    assert set(settings) == {'instructions', *re.findall(r"\bset\.(\w+)", block)}
-    # A choice with one answer is no choice.
-    assert all(choice.count('<option') > 1 for choice in html.split('<select')[1:])
-    # The text model is offered where it does something.
-    assert ('data-generation-authority-picker' in html) is (kind != 'whiteboard')
-    assert 'Publish' not in html.split('<form', 1)[1]
-
-
-@pytest.mark.parametrize('kind', MEDIA_KINDS)
-def test_a_media_studio_has_every_part_its_script_looks_for(kind):
-    html = media_studio(kind)
-    script = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js').read_text(encoding="utf-8")
-    assert f'data-media-generation="{kind}"' in html
-    for mark in set(re.findall(r"\[(data-[a-z-]+)\]", script)) - {'data-generation-authority-open'}:
-        assert mark in html, mark
-    for name in ('cancel', 'download', 'copy', 'reuse', 'delete'):
-        assert f'data-media-{name}' in html
-    for group in ('audience', 'purpose'):  # the first of them gets the keyboard when none is chosen
-        assert f'data-{kind}-{group}=' in html
-    # One of each, in the order in which a reader uses them.
-    order = ['learn-generation-step-index">1', 'data-generation-shaping=', 'data-generation-lenses=', 'data-generation-advanced=',
-             'data-generation-submit', 'data-generation-status\n', 'data-media-result', 'data-generation-library-grid']
-    assert [html.count(mark) for mark in order] == [1] * len(order)
-    assert sorted(order, key=html.index) == order
-    # Every control has a name.
-    assert all(attrs.get('type') != 'submit' or 'disabled' not in attrs for _tag, attrs in Controls(html).found)
-    for preset in ('Beginner-friendly', 'Technical', 'Examples', 'Intuition', 'Compare', 'Limitations'):
-        assert f'>{preset}</button>' in html
-
-
-def test_the_steps_of_a_studio_are_numbered_without_a_gap():
-    for kind in MEDIA_KINDS:
-        steps = re.findall(r'learn-generation-step-index">(\d)', media_studio(kind))
-        assert steps == [str(n + 1) for n in range(len(steps))], kind
-
-
-def test_nine_studios_share_one_style_that_follows_the_theme():
+def test_the_page_of_a_form_follows_the_theme():
     css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
     shell = re.search(r'\n\.learn-generation-shell \{(.*?)\n\}', css, re.S).group(1)
     assert '--learn-gen-bg:var(--pst-color-background,#fff)' in shell
@@ -567,7 +490,7 @@ def test_nine_studios_share_one_style_that_follows_the_theme():
     assert 'container-name:learn-generation-studio' in shell
     assert 'html[data-theme="dark"] .learn-generation-shell' in css
     for state in ('working', 'success', 'warning', 'error'):
-        assert f'.learn-generation-activity[data-state="{state}"]' in css
+        assert f'.learn-form-state[data-state="{state}"]' in css
 
 
 def test_shared_detail_actions_and_collections_are_kind_agnostic():
@@ -673,7 +596,6 @@ def test_a_section_uses_the_shared_text_generation_workflow():
     assert 'const response=await runRequest(request' in shared
     for primitive in ('copyRequest','generate','cancel','publish','sync'):
         assert primitive in shared
-    assert 'validateLensProfile' in shared
     assert 'submitPublication' in shared
     assert 'captureRunState' in shared
     assert 'text.createWorkflow({' in section
@@ -720,254 +642,40 @@ def test_evidence_review_controls_are_local_non_verifying_and_feed_ai_context():
     assert "verify?.addEventListener" not in section_js
 
 
-def test_shared_generation_context_component_supports_composable_and_exclusive_policies():
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
-    source = (template_root/'learn/generation-context.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    assert 'data-generation-context-picker' in source
-    assert 'Topic' in source and 'Source' in source and 'URL' in source and 'Prompt' in source
-    assert "context_input_type = 'checkbox' if context_policy == 'composable' else 'radio'" in source
-    assert 'data-generation-context-summary' in source and 'data-generation-context-tab-count' in source
-    assert 'aria-controls="learn-context-{{ context_scope|e }}-{{ key }}-panel"' in source
-    assert 'aria-labelledby="learn-context-{{ context_scope|e }}-topic-tab"' in source
-    assert 'aria-required="true"' in source
-    assert '{% if context_url_required|default(false) %}required{% endif %}' not in source
-    assert '{% if context_prompt_required|default(false) %}required{% endif %}' not in source
-    assert "policy=root.dataset.generationContextPolicy==='composable'?'composable':'exclusive'" in js
-    assert 'selectedIds' in js and 'selectId' in js and 'applyQuery' in js
-    assert '.learn-generation-context-tabs' in css and '.learn-generation-context-list' in css
-    assert "generation-context.js" in scripts_of(["media-generation.html"])
-
-def test_record_creation_studios_are_shared_private_and_source_safe():
-    template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/record-generation.html').read_text(encoding="utf-8")
+def test_a_draft_of_an_entry_claims_nothing_that_the_reader_did_not_give():
+    """What the form looks like is tested in ``test__form.py``, and what it keeps in ``test_create_form_js.py``."""
     js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding="utf-8")
     pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    assert 'data-record-generation' in template
-    assert 'Choose context' in template and 'Shape the draft' in template and 'Choose AI lenses' in template
-    assert 'learn/generation-context.html' in template and "context_policy = 'composable'" in template
-    assert 'data-record-generation-form novalidate' in template
-    assert 'learn/generation-authority.html' in template
-    assert "authority_kind = 'assistant'" in template and "authority_managed = 'shared'" in template
-    assert "authority_runtime_label = 'Draft runtime'" in template
-    assert 'data-record-model-open' not in template and 'data-record-model-label' not in template
-    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
-    for creation_kind in (
-        'topic',
-        'source',
-        'problem',
-        'topic-prompt',
-        'skill',
-    ):
-        rendered = env.get_template('learn/record-generation.html').render(
-            creation_kind=creation_kind, payload='{}', site_id='test-site', revision='test-revision', topics=[], sources=[], studio_nav=STUDIO_NAV
-        )
-        assert rendered.count('learn-generation-authority-picker') == 1
-        assert rendered.count('data-generation-authority-open') == 1
-        assert rendered.count('data-generation-authority-more') == 1
-        assert rendered.count('data-generation-authority-menu') == 1
-        assert 'data-generation-authority-kind="assistant"' in rendered
-        assert 'data-generation-authority-managed="shared"' in rendered
-        assert '>Draft runtime</span>' in rendered
-        assert 'data-generation-runtime-authority' in rendered
-        assert 'Try a different model' in rendered
-        assert 'data-generation-authority-context="Drafts stay private in this studio; publication remains a separate reviewed handoff."' in rendered
-        assert rendered.count('data-generation-advanced="record"') == 1
-        advanced_html = rendered.split('data-generation-advanced="record"', 1)[1].split('</details>', 1)[0]
-        assert advanced_html.count('<select') == 1
-        assert advanced_html.count('type="checkbox"') == 2
-        assert f'Advanced {({"topic":"Topic","source":"Source","problem":"Open Problem","topic-prompt":"Topic Prompt","skill":"Skill"})[creation_kind]} options' in rendered
-        order_tokens = ['Choose AI lenses', 'data-generation-advanced="record"', 'learn-generation-authority-picker', 'learn-generation-action-bar']
-        positions = [rendered.index(token) for token in order_tokens]
-        assert positions == sorted(positions)
-        action_html = rendered.split('learn-generation-action-bar', 1)[1].split('</div>', 1)[0]
-        assert 'Generate Now</button>' in action_html and 'disabled' not in action_html
-        assert 'class="learn-generation-form learn-record-generation-form"' in rendered
-        assert rendered.count('data-generation-library ') == 1
-        assert rendered.count('data-generation-library-filter') == 1
-        assert rendered.count('data-generation-library-grid') == 1
-        assert rendered.count('data-generation-library-empty') == 1
-        assert rendered.count('data-generation-library-status') == 1
-        expected_title = {
-            'topic': 'Your Topics',
-            'source': 'Your Sources',
-            'problem': 'Your Open Problems',
-            'topic-prompt': 'Your Topic Prompts',
-            'skill': 'Your Skills',
-        }[creation_kind]
-        assert f'>{expected_title}</h2>' in rendered
-        assert 'Only in this browser' in rendered
-        assert rendered.index('learn-generation-action-bar') < rendered.index('data-generation-library')
-    assert 'learn/generation-library.html' in template
-    assert "bindPrivateLibrary?.(root" in js
-    # The behaviour of the drafts is tested in test_draft_store_js.py.
-    assert "AI_LEARN_DRAFTS.open(" in js
-    context_template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-context.html').read_text(encoding="utf-8")
-    assert 'data-generation-context-record' in context_template
-    assert "context_policy = 'composable'" in template
-    assert rendered.count('data-record-audience=') >= 9 and 'data-record-purpose=' in rendered
-    assert 'data-record-audience="young-learner"' in rendered
-    assert 'data-record-audience="decision-maker"' in rendered
-    assert 'data-record-skill=' in rendered and 'data-record-role=' in rendered
-    assert 'learn/generation-advanced.html' in template
-    assert 'data-record-advanced-strategy' in (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-advanced.html').read_text(encoding="utf-8")
-    assert 'surface_evidence_gaps' in js and 'include_review_questions' in js
-    assert 'Advanced drafting preferences:' in js
-    assert 'The Chat generation runtime is not configured for the active endpoint profile.' in js
-    assert 'submit.disabled=!!controller||!current.model' not in js
-    assert 'Nothing here writes to the published catalog' in template
-    source_rendered = env.get_template('learn/record-generation.html').render(creation_kind='source', payload='{}', site_id='test-site', revision='test-revision', topics=[], sources=[], studio_nav=STUDIO_NAV)
-    assert 'must not invent source metadata' in source_rendered
-    assert "kind==='source'&&!sourceUrl()" in js
-    assert "kind==='source'&&!prompt" in js
-    assert 'The browser does not fetch the source URL for the model.' in js
-    assert 'A URL alone is reference metadata and does not count as generation content.' in js
-    assert 'Source notes / excerpt' in template
-    assert 'Do NOT return or invent a URL' in js
-    assert 'requires_metadata_review=true' in js
-    assert 'suggested_attachment' in js and 'review_required:true' in js
-    assert 'learn.record-creation-draft.v1' in js and 'learn.topic-prompt-draft.v1' in js
-    # One public-HTTPS rule for every studio: the record studio uses the shared
-    # check (port 443 only; private IPv6 only when the host is an IPv6 address).
-    assert "const publicUrl=" not in js
+    assert 'app.add_directive("ai-record-generation", RecordGenerationDirective)' in pages
+    assert "Do NOT return or invent a URL" in js and "requires_metadata_review=true" in js
+    assert "The AI does not open the address." in js
+    assert "Do not invent citations, quotations, URLs, source access" in js
+    assert "suggested_attachment" in js and "review_required:true" in js
+    assert "learn.record-creation-draft.v1" in js and "learn.topic-prompt-draft.v1" in js
+    # One public-HTTPS rule for every form: port 443 only, and private IPv6 only when the host is an IPv6 address.
     assert "ui()?.cleanPublicReferenceUrl?.(contextApi()?.url?.()||'')" in js
     ui_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
     assert "url.hash || (url.port && url.port !== '443')" in ui_js
     assert "host.indexOf(':') !== -1 && (host === '::1' || host.startsWith('fe80:') || /^f[cd][0-9a-f]*:/i.test(host))" in ui_js
-    assert 'CSS.escape' not in js
-    assert 'app.add_directive("ai-record-generation", RecordGenerationDirective)' in pages
-    assert "record-generation.js" in scripts_of(["record-generation.html"])
-    assert 'data-record-cancel' in template
-    assert 'learn-record-result:v1:' in js
-    assert 'renderGenerated()' in js
-    assert "controller?.abort()" in js
-    assert "one(root,'[data-generation-runtime-authority]')" in js
-    assert "label?'Chat · '+label:'Chat-backed · Ready'" in js and "'Unavailable'" in js
-    assert 'data-record-model-open' not in js and 'data-record-model-label' not in js
-    assert 'endpointApi().onProfileChange' not in js  # subscription is guarded through the local api variable
-    assert "typeof api.onProfileChange==='function'" in js
+    # The behaviour of the drafts is tested in test_draft_store_js.py.
+    assert "AI_LEARN_DRAFTS.open(" in js and "bindPrivateLibrary?.(root" in js
 
 
-def test_ai_lens_selection_summary_is_shared_live_and_mobile_compact():
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
-    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-    partial = (template_root/'learn/ai-lens-profile.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/lens-selection.js').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    for scope, variant in [
-        ('record', 'record'),
-        ('section-ai', 'section'),
-        ('video', 'media'),
-    ]:
-        rendered = env.get_template('learn/ai-lens-profile.html').render(lens_scope=scope, lens_variant=variant)
-        assert rendered.count('data-ai-lens-group=') == 4
-        assert rendered.count('data-ai-choice-summary') == 4
-        assert rendered.count('data-ai-choice-count') == 4
-        assert rendered.count('data-ai-choice-preview') == 4
-        assert rendered.count('data-ai-lens-required="true"') == 2
-        assert 'data-ai-lens-profile-summary' in rendered
-    assert 'data-{{ lens_scope|e }}-audience' in partial
-    assert 'Combined into the media instructions' in env.get_template('learn/ai-lens-profile.html').render(lens_scope='video', lens_variant='media')
-    assert "slice(0, 2)" in js and "+ ' more'" in js
-    assert "data-ai-lens-required" in js and "required-empty" in js
-    assert "summary.setAttribute('aria-label'" in js and "labels.join(', ')" in js
-    # Also for a desk that is put into the page later.
-    assert "document.addEventListener('change'" in js
-    assert '.learn-ai-choice-summary' in css and '.learn-ai-choice-preview' in css
-    assert '@media(max-width:520px)' in css
-    assert "lens-selection.js" in scripts_of(["record-generation.html"])
-
-
-def test_inline_generation_supports_multi_audience_purpose_skill_and_role_lenses():
-    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
-    template = env.get_template('learn/ai-lens-profile.html').render(lens_scope='section-ai', lens_variant='section')
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js').read_text(encoding="utf-8")
-    assert template.count('data-section-ai-audience=') >= 9
-    assert template.count('data-section-ai-purpose=') >= 5
-    assert template.count('data-section-ai-skill=') >= 5
-    assert template.count('data-section-ai-role=') >= 6
-    assert 'One model request, not separate autonomous agents' in template
-    assert 'Skill mix:' in js and 'combined instructional lenses in one model request' in js
-    assert 'fetch(' not in js and 'chatEndpoint' not in js and 'extractReply' not in js
-
-
-def test_all_nine_creation_studios_share_one_registry_header_and_responsive_navigation():
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
-    nav_source = (template_root/'learn/generation-studio-nav.html').read_text(encoding="utf-8")
-    header_source = (template_root/'learn/generation-studio-header.html').read_text(encoding="utf-8")
-    record_source = (template_root/'learn/record-generation.html').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-
-    assert 'STUDIO_DEFINITIONS = (' in pages
-    assert '_STUDIO_LEAF_BY_KIND = {kind: leaf' in pages
-    assert 'for kind, label, leaf in STUDIO_DEFINITIONS' in pages
-    assert '"studio_nav": _studio_navigation()' in pages
-    assert '"ai_learn_buttons_ratings": dict(buttons_ratings)' in pages
-    assert '_STUDIO_LEAF_BY_KIND.get(kind)' in pages
-    assert 'learn-generation-modality-nav' not in nav_source
-    assert 'learn-generation-studio-nav' in nav_source
-    assert 'for studio in studio_nav' in nav_source
-    assert 'learn/generation-studio-nav.html' in header_source
-    assert 'learn/generation-studio-header.html' in record_source
-    assert 'learn/generation-studio-header.html' in (template_root/'learn/media-generation.html').read_text(encoding="utf-8")
-
-    expected_labels = [row['label'] for row in STUDIO_NAV]
-    expected_hrefs = [row['href'] for row in STUDIO_NAV]
-    nav = env.get_template('learn/generation-studio-nav.html')
-    for current in [row['kind'] for row in STUDIO_NAV]:
-        rendered = nav.render(studio_nav=STUDIO_NAV, generation_kind=current)
-        assert rendered.count('<a ') == 9
-        assert rendered.count('aria-current="page"') == 1
-        for label, href in zip(expected_labels, expected_hrefs):
-            assert f'href="{href}"' in rendered
-            assert f'>{label}</a>' in rendered
-
-    assert 'grid-template-columns:repeat(5,minmax(0,1fr))' in css
-    assert 'box-sizing:border-box' in css
-    assert '@container learn-generation-studio (max-width:42rem)' in css
-    assert 'grid-template-columns:repeat(3,minmax(0,1fr))' in css
-    assert '@container learn-generation-studio (max-width:28rem)' in css
-    assert 'grid-template-columns:repeat(2,minmax(0,1fr))' in css
-    assert '@container learn-generation-studio (max-width:20rem)' in css
-    assert '.learn-generation-studio-nav { grid-template-columns:1fr; }' in css
-    assert '.learn-generation-modality-nav' not in css
-
-
-def test_nested_and_studio_generation_share_authority_lenses_and_private_flow_primitives():
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
-    section = (template_root/'learn/section-desk.html').read_text(encoding="utf-8")
-    lifecycle = (template_root/'learn/generation-private-flow.html').read_text(encoding="utf-8")
-    ui = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-
-    assert 'learn/generation-authority.html' in section
-    assert "authority_kind = 'assistant'" in section
-    assert "authority_managed = 'shared'" in section
-    assert 'learn/generation-private-flow.html' in section
-    assert 'learn/ai-lens-profile.html' in section
-    assert 'Choose context' in lifecycle
-    assert 'Generate draft' in lifecycle
-    assert '>Review<' in lifecycle
-    assert '>Handoff<' in lifecycle
-    assert 'function setFlowStage(' in ui and 'setFlowStage: setFlowStage' in ui
+def test_a_form_and_a_section_share_the_choice_of_the_model_with_the_chat():
+    root = EXT/'_sphinx_ext/_sphinx_ai_learn'
+    for name in ('create-form.html', 'section-desk.html'):
+        assert 'learn/form-model.html' in (root/'_templates/learn'/name).read_text(encoding="utf-8"), name
+    model = (root/'_templates/learn/form-model.html').read_text(encoding="utf-8")
+    assert 'data-generation-authority-kind="assistant"' in model and 'data-generation-authority-managed="shared"' in model
+    ui = (root/'_static/generation-ui.js').read_text(encoding="utf-8")
     assert "assistantAuthorityUnsubscribe = current.onChange(syncAssistantAuthorities)" in ui
     assert ui.count('current.onChange(syncAssistantAuthorities)') == 1
-    assert 'syncAssistantAuthorities(typeof current.getState' in ui
-    assert '.learn-section-ai-authority' not in css
-    assert '@container learn-user-library (max-width:24rem) { .learn-section-ai-flow { grid-template-columns:1fr; } }' in css
-
-    for filename in (
-        'media-generation.js',
-        'record-generation.js',
-        'section-generation.js',
-    ):
-        controller = (EXT/f'_sphinx_ext/_sphinx_ai_learn/_static/{filename}').read_text(encoding="utf-8")
-        assert 'AI_ASSISTANT_MODEL_API' not in controller
-    assert 'assistantModelSnapshot' in (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js').read_text(encoding="utf-8")
+    # Only the shared script asks the chat which model it is, and only the shared script sends.
+    for name in ('media-generation.js', 'record-generation.js', 'section-generation.js', 'create-form.js'):
+        script = (root/'_static'/name).read_text(encoding="utf-8")
+        assert not re.search(r"AI_ASSISTANT_MODEL_API|(?<![.\w])fetch\(|chatEndpoint\s*=|extractReply", script), name
+    section = (root/'_static/section-generation.js').read_text(encoding="utf-8")
+    assert 'Skill mix:' in section and 'combined instructional lenses in one model request' in section
 
 
 def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
@@ -985,7 +693,7 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
         assert 'data-publication-box data-ai-assistant-skip hidden' in box and box.count(f'data-{scope}-publish disabled>Open pull request') == 1
         assert f'data-{scope}-publication-status' in box and f'data-{scope}-publication-link hidden' in box
         assert ('data-record-metadata-reviewed' in box) is bool(review) and 'data-publication-save>Save as file' in box
-    assert "if creation_kind == 'source' else ''" in record
+    assert "if form.key == 'source' else ''" in record
     assert 'function submitPublication' in shared
     assert "resolveEndpoint('publication')" in shared
     assert "credentials:'omit'" in shared
@@ -1022,14 +730,14 @@ def test_every_studio_uses_one_bounded_redirect_safe_transport():
 
 def test_record_generation_freezes_request_provenance_and_requires_durable_local_result():
     js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding="utf-8")
-    assert 'runProfile=profile()' in js and 'runAdvanced=advanced()' in js
+    assert '{title:runTitle,profile:runProfile,advanced:runAdvanced,brief:runBrief}=snapshot()' in js
     assert 'runGiven=given()' in js
     assert 'runSourceUrl=sourceUrl()' in js
     assert 'profile:runProfile,advanced:runAdvanced,context_ids:runGiven.ids' in js
-    assert 'sanitizeDraft(kind,parsed,runSourceUrl)' in js
+    assert 'sanitizeDraft(kind,runTitle?{...parsed,title:runTitle}:parsed,runSourceUrl)' in js
     assert 'if(controller||publishing)' in js
     assert 'submit.disabled=!!controller||publishing' in js
-    assert 'publishing=false;syncPublication();syncAuthority()' in js
+    assert 'publishing=false;syncPublication();syncBusy()' in js
 
 
 def test_a_page_that_the_browser_keeps_for_the_way_back_is_not_taken_apart():
@@ -1037,7 +745,7 @@ def test_a_page_that_the_browser_keeps_for_the_way_back_is_not_taken_apart():
     shared = (static/'generation-ui.js').read_text(encoding="utf-8")
     assert 'function onPageDispose(callback)' in shared
     assert 'event && event.persisted === true' in shared
-    for name in ('generation-ui.js', 'media-generation.js', 'record-generation.js'):
+    for name in ('generation-ui.js', 'media-generation.js'):
         source = (static/name).read_text(encoding="utf-8")
         assert 'onPageDispose' in source, name
         assert not re.search(r"pagehide[^\n]{0,160}once\s*:\s*true", source), name
@@ -1144,7 +852,7 @@ LINKS = dict.fromkeys(('bookmarks_href', 'collections_href', 'video_generation_h
     ('skill-group', {'skills': [PROMPT]}, ['title']),
     ('versions', {'title': 'All versions', 'record': OLIVE, 'versions': 1, 'pages': 1, 'rows': []}, ['title']),
     ('evidence-review', {'spec': OLIVE, 'citations': [OLIVE]}, ['title', 'title']),
-    ('generation-context', {'topics': [OLIVE], 'sources': [OLIVE]}, ['title', 'summary', 'title', 'summary']),
+    ('generation-context', {'form': form_kind('video'), 'topics': [OLIVE], 'sources': [OLIVE]}, ['title', 'summary', 'title', 'summary']),
     ('explorer-row', {'item': OLIVE, 'details': [{'field': 'publisher', 'label': 'Publisher'}]}, ['title', 'summary', 'publisher']),
 ])
 def test_the_letters_of_a_text_say_where_it_starts(name, given, texts):
@@ -1192,7 +900,7 @@ def test_the_letters_decide_where_sphinx_and_the_scripts_write_a_text():
     assert {'.learn-page :is(h1,h2,h3)', 'h1:has(+.learn-prompt-detail-page)'} <= set(re.split(r',\s*(?![^(]*\))', rule.strip()))
     written = ''.join(path.read_text(encoding='utf-8') for path in [*static.glob('*.js'), *(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn').glob('*.html')])
     names = re.findall(r'\.(learn-[\w-]+)|\[(data-[\w-]+)\]', rule)
-    assert len(names) == 15
+    assert len(names) == 16
     assert [name for pair in names for name in pair if name and name not in written] == []
     assert '.skplt-learn-ai :is(h2, h3, p, a) { unicode-bidi: plaintext; }' in (static/'ai-learn.css').read_text(encoding='utf-8')
 

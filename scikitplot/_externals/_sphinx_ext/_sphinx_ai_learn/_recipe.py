@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 
+from ._form import DEPTH
 from ._generation import noted
 from ._schema import (
     RECIPE_CHOICES,
@@ -32,6 +33,9 @@ from ._schema import (
     canonical_bytes,
     checked_recipe,
 )
+
+#: How much detail a text has, in the words of the forms.
+_DETAIL = {key: words.lower() for key, words in DEPTH["values"]}
 
 
 def record_digest(record):
@@ -181,7 +185,7 @@ def written_for(recipe):
     Returns
     -------
     str
-        For example "General readers and beginners, to understand · balanced".
+        For example "General readers and beginners, to understand · some detail".
 
     Examples
     --------
@@ -196,8 +200,9 @@ def written_for(recipe):
     who = ", ".join(
         part for part in (_listed(readers), aims and "to " + _listed(aims)) if part
     )
+    depth = recipe.get("depth")
     return " · ".join(
-        part for part in (who[:1].upper() + who[1:], recipe.get("depth")) if part
+        part for part in (who[:1].upper() + who[1:], _DETAIL.get(depth, depth)) if part
     )
 
 

@@ -17,6 +17,8 @@ CSS = re.sub(
     flags=re.DOTALL,
 )
 SHARED = ("--learn-line", "--learn-soft", "--learn-accent")
+#: What a site can set in its own CSS. The file only says what holds without it.
+OPTIONS = {"--learn-form-tint": "0%"}
 
 
 def _rules():
@@ -53,7 +55,24 @@ def test_no_part_defines_the_shared_colors_again():
 def test_every_color_that_is_used_is_defined():
     used = set(re.findall(r"var\((--learn-[\w-]+)", CSS))
     assert used, "the file uses variables"
-    assert sorted(name for name in used if not _where(name)) == []
+    assert sorted(name for name in used if not _where(name)) == sorted(OPTIONS)
+
+
+def test_an_option_of_a_site_says_everywhere_what_holds_without_it():
+    """It is defined nowhere: whatever a site writes would have to win against that."""
+    for name, value in OPTIONS.items():
+        assert set(re.findall(rf"var\({name}([^)]*)\)", CSS)) == {f",{value}"}, name
+
+
+def test_the_ground_of_a_form_is_plain_and_a_site_can_color_it():
+    grounds = [body for selector, body in _rules() if selector == ".learn-form" and "background:" in body]
+    assert len(grounds) == 1
+    # Both colored corners take the number, so with 0% nothing is painted, on any page and in light and dark.
+    assert re.sub(r"\s", "", grounds[0]) == (
+        "background:linear-gradient(135deg,"
+        "color-mix(insrgb,var(--learn-accent)var(--learn-form-tint,0%),transparent),transparent52%,"
+        "color-mix(insrgb,var(--pst-color-text-muted,#5a6573)var(--learn-form-tint,0%),transparent));"
+    )
 
 
 def test_the_badge_of_a_draft_has_a_background_outside_its_section():

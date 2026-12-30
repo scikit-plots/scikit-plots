@@ -44,10 +44,10 @@ MARKS = {
     "data-skill-toggle": "topic.js",
     "data-enhanced": "topic.js",
     "data-media-generation": "media-generation.js",
-    "data-record-generation-form": "record-generation.js",
+    "data-record-generation": "record-generation.js",
+    "data-create-form": "create-form.js",
     "data-generation-context-picker": "generation-context.js",
     "data-studio-status-line": "studio-status.js",
-    "data-ai-lens-profile-summary": "lens-selection.js",
     "data-publication-box": "publication-box.js",
 }
 #: Templates that stand on the page of a record and on no other: page.html, page-data.html and what they hold.
@@ -127,7 +127,7 @@ def test_the_page_of_a_record_comes_with_the_scripts_that_look_for_it():
     held = "".join((TEMPLATES / name).read_text(encoding="utf-8") for start in OF_A_RECORD for name in with_its_includes(start))
     wanted = {script for mark, script in MARKS.items() if re.search(rf"\s{mark}\b(?!-)", held)}
     wanted |= {name for name in S.SCRIPTS if "[data-learn-page]" in code_of(name)}
-    assert {"explore.js", "section-generation.js", "publication-box.js", "lens-selection.js", "rating.js", "answer.js"} <= wanted
+    assert {"explore.js", "section-generation.js", "publication-box.js", "rating.js", "answer.js"} <= wanted
     assert wanted <= set(S.scripts_of([S.RECORD]))
 
 

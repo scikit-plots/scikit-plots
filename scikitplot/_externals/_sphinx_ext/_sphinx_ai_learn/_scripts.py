@@ -54,6 +54,8 @@ SCRIPTS = {
     "text-generation-ui.js": 607,
     "draft-store.js": 607,
     "publication-box.js": 608,
+    # Before the scripts that read a form: of a section, of a medium, of an entry.
+    "create-form.js": 608,
     "evidence-review.js": 608,
     "section-generation.js": 609,
     "explore.js": 610,
@@ -68,7 +70,6 @@ SCRIPTS = {
     "answer.js": 616,
     "questions.js": 617,
     "record-generation.js": 619,
-    "lens-selection.js": 620,
     "models-page.js": 621,
 }
 
@@ -88,6 +89,7 @@ NEEDS = {
     "generation-context.js": ("generation-ui.js",),
     "generation-ui.js": (RUNTIME,),
     "media-generation.js": (
+        "create-form.js",
         "generation-context.js",
         "generation-ui.js",
         "draft-store.js",
@@ -104,13 +106,14 @@ NEEDS = {
     "rating.js": ("generation-ui.js", "studio-status.js"),
     "record-generation.js": (
         *_MODEL,
-        RUNTIME,
+        "create-form.js",
         "generation-context.js",
         "publication-box.js",
         "studio-status.js",
     ),
     "section-generation.js": (
         *_MODEL,
+        "create-form.js",
         "evidence-review.js",
         "publication-box.js",
         "text.js",
@@ -134,7 +137,6 @@ PARTS = {
         "answer.js",
         "questions.js",
         "rating.js",
-        "lens-selection.js",
     ),
     "audio-player.html": (),
     "card.html": (),
@@ -148,7 +150,7 @@ PARTS = {
     "media-card-start.html": (),
     "media-group.html": ("topic.js",),
     "media-library.html": ("topic.js",),
-    "media-generation.html": ("media-generation.js", "lens-selection.js"),
+    "media-generation.html": ("media-generation.js",),
     "original-source.html": (),
     "overview.html": ("topic.js",),
     "picture-start.html": (),
@@ -157,7 +159,7 @@ PARTS = {
     "prompt-group.html": ("topic.js",),
     # explorer.js goes on with a long list of cards, too.
     "prompt-library-start.html": ("topic.js", "explorer.js"),
-    "record-generation.html": ("record-generation.js", "lens-selection.js"),
+    "record-generation.html": ("record-generation.js",),
     "search-box.html": ("explore.js",),
     "section-start.html": ("topic.js",),
     "skill-card-start.html": ("topic.js",),
