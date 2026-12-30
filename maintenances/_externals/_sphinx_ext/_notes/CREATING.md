@@ -60,10 +60,10 @@ and not yet the truth.
 
 | # | Rule | Why | State |
 |---|---|---|---|
-| 1 | A new entry begins with its overview, and with nothing else. | A short text is quick to read, to correct and to throw away. A whole page of guesses is not. | Planned: `studios-hide-the-main-action.md` |
-| 2 | A model is asked for a plain text, never for a data format. | Every model can write a text. One wrong comma in a data format loses the whole answer. | Planned: `a-paid-answer-can-be-lost.md` |
-| 3 | An answer that came is shown, whatever it looks like. | Somebody waited and perhaps paid for it. | Planned: `a-paid-answer-can-be-lost.md` |
-| 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph, links from the title. | It costs nothing and invents nothing. A model invents addresses. | Planned: `studios-hide-the-main-action.md` |
+| 1 | A new entry begins with its overview, and with nothing else. | A short text is quick to read, to correct and to throw away. A whole page of guesses is not. | Held by `learn.entry-draft-is-read-and-changed` |
+| 2 | A model is asked for a plain text, never for a data format. | Every model can write a text. One wrong comma in a data format loses the whole answer. | Held by `test_entry_draft_js.py` |
+| 3 | An answer that came is shown, whatever it looks like. | Somebody waited and perhaps paid for it. | Held by `test_entry_draft_js.py` |
+| 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph. | It costs nothing and invents nothing. A model invents. | Held by `test_entry_draft_js.py` |
 | 5 | A press says before what it sends, and one press sends one request. | Consent, and no surprise on the bill. | Held by `learn.section-line` |
 | 6 | An address never sends. Opened, shared or loaded again, it fills in a form or shows what is there. | A link can come from anybody. | Held by `test_answer_js.py` |
 | 7 | What a part needs is said before the press, not after it. | A button that cannot work is a trap. | Held by `test_record_generation_js.py` |
@@ -84,11 +84,13 @@ and not yet the truth.
 
 An answer goes through these steps, in this order. The first one that fits ends the way:
 
-1. It was cut at the length limit: say so, show it, and offer more room.
-2. It is one JSON object, alone or with words around it: read it as a draft, as models answered until 2026.
-3. It is a text: the first heading is the title. A title that the reader typed wins. Without both, the first sentence is the title.
+1. It was cut at the length limit, or is longer than a draft may be: say so, show all of it, and send it only after somebody repaired it.
+2. It is one JSON object and nothing else: read it as a draft, as models answered until 2026. With words around it, it is an example.
+3. It is a text: a `# Title` in the first line, or behind one line of words, is the title. A title that the reader typed wins. Without both, the first sentence is the title.
 4. It is empty: say so. The form stays as it is.
 
+Every word of a text stays in the draft, also a greeting: only a reader can know what belongs to it. What is surely no text (notes that a
+model wrote to itself, fields of data without a place) stands below the draft, and the page says so.
 Nothing is repaired by guessing, and no second request goes out by itself.
 
 ## Sources
@@ -128,7 +130,7 @@ The reader enters **one** thing, and the page recognizes what it is. The order m
 ### Add a kind of thing that a reader can create
 
 1. One row in `KINDS` (`_form.py`), at the place where it stands in the order. `test__form.py` holds the order.
-2. The words of its request in `record-generation.js`, a plain text as above.
+2. The words of its request in `entry-draft.js`, a plain text as above.
 3. The part that its overview belongs to, `SUMMARY_SECTION` in `_registry.py`.
 4. What may be published of it, `_publication.py`: every field has a limit, and an unknown one is refused.
 5. Its case in `docs_stack_ui_data/cases/`, and its request in `docs_stack_ui_data/requests/`.

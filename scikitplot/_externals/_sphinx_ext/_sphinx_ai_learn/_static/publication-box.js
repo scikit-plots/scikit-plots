@@ -159,8 +159,8 @@
     /** The draft as it leaves the browser. The instruction stays, unless its author said otherwise. */
     function sent(draft) {
       const {instructions, guidance, ...rest} = draft;
-      // The number of the call belongs to the account that paid.
-      const {instructions: brief, request_id: call, instruction_edited: edited, ...facts} = noted(rest), instruction = instructionOf(draft);
+      // The number of the call belongs to the account that paid. What a model wrote beside its answer is no part of the draft.
+      const {instructions: brief, request_id: call, instruction_edited: edited, aside, ...facts} = noted(rest), instruction = instructionOf(draft);
       if (typeof facts.model === 'string') facts.model = modelName(facts.model);
       if (tick?.checked && instruction) Object.assign(facts, {public_instruction: instruction}, edited === true ? {instruction_edited: true} : {});
       return rest.provenance ? {...rest, provenance: facts} : facts;

@@ -38,7 +38,7 @@ const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.len
   location: {href: 'https://site.example/', origin: 'https://site.example'},
   confirm: text => { confirms.push(text); return scenario.confirm !== false; }};
 if (!scenario.late) { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi; }
-const draft = {contract: 'learn.record-creation-draft.v1', kind: 'topic', title: 'T', provenance: {generated_at: '2026-12-22T00:00:00.000Z'}};
+const draft = {contract: 'learn.record-creation-draft.v1', kind: 'topic', title: 'T', summary: 'S.', provenance: {generated_at: '2026-12-22T00:00:00.000Z'}};
 // The draft was kept by an earlier version of the studio; there is no database here.
 const store = {'learn-record-result:v1:s:topic:old': JSON.stringify(draft)};
 for (const [name, value] of Object.entries({getItem: key => store[key] ?? null, setItem(key, value) { store[key] = value; }, removeItem(key) { delete store[key]; }}))
@@ -68,7 +68,7 @@ const saying = () => one('[data-generation-status-message]').textContent;
   ['generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
   if (scenario.record) {
     load('draft-store'); const open = window.AI_LEARN_DRAFTS.open;
-    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); load('record-generation'); }
+    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); for (const name of ['text', 'entry-draft', 'record-generation']) load(name); }
   const out = {first: snap()};
   await settle(); out.settled = snap(); out.says = saying();
   if (scenario.late) {

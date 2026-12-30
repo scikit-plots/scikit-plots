@@ -37,7 +37,7 @@
     return [['code', 0, [lines.slice(at + 1, end).join('\n').replace(/\n+$/, '')]], end + 1];
   }
   function heading(lines, at) {
-    const words = HEADING.exec(lines[at])?.[1].trimEnd().replace(/#+$/, '').trimEnd();
+    const words = HEADING.exec(lines[at])?.[1].trimEnd().replace(/(?<!#)#+$/, '').trimEnd();
     return words ? [['heading', 0, [words]], at + 1] : null;
   }
   /** A row with too few cells is filled up. One with too many keeps the rest, bars and all, in its last cell. */

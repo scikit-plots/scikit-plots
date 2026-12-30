@@ -771,7 +771,7 @@ PAGE_SCRIPTS = {
                "rating.js", "studio-status.js", "answer.js", "questions.js"],
     "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "create-form.js", "generation-context.js", "studio-status.js",
               "media-generation.js"],
-    "learn-ai/topics/new": [*_WRITES, "create-form.js", "generation-context.js", "studio-status.js", "record-generation.js"],
+    "learn-ai/topics/new": ["text.js", *_WRITES, "create-form.js", "generation-context.js", "studio-status.js", "entry-draft.js", "record-generation.js"],
     "models": ["endpoint-runtime.js", "models-page.js"],
     "hub": ["text.js", "ai-learn.js"],
 }

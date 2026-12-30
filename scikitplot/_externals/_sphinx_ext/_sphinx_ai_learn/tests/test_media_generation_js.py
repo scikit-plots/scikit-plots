@@ -71,7 +71,7 @@ async function open(kind, {about = ['topic', 't1'], tab = 'A', revision, search 
   let now = 0;
   const storage = all => ({getItem: k => all[k] ?? null, setItem: (k, v) => { all[k] = String(v); }, removeItem: k => { delete all[k]; }}), localStorage = storage(store_), sessionStorage = storage(tabs[tab] ??= {});
   const ctx = {window, document, localStorage, sessionStorage, location, navigator: {clipboard: {writeText: async text => { copied.push(text); }}}, console, crypto: globalThis.crypto,
-    performance: {getEntriesByType: () => [{type: how}]}, URL, URLSearchParams, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, Date: Clock, BroadcastChannel,
+    performance: {getEntriesByType: () => [{type: how}]}, URL, URLSearchParams, Blob, Response, AbortController, DOMException, TextDecoder, TextEncoder, TypeError, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, Date: Clock, BroadcastChannel,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
     setTimeout: (f, ms) => timers.push({f, at: now + ms}), clearTimeout: id => { if (timers[id - 1]) timers[id - 1].f = null; },
     fetch: async (url, init = {}) => { const entry = {url: String(url), method: init.method || 'GET', headers: init.headers || {}, body: init.body ? JSON.parse(init.body) : null}; log.push(entry);

@@ -37,7 +37,7 @@ def page(kind, topics=TOPICS):
 
 def run(story, setup=WRITER, topics=TOPICS):
     pages = json.dumps({kind: page(kind, topics) for kind in ENTRIES})
-    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text-generation-ui', 'draft-store', 'publication-box', 'record-generation'")
+    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text', 'text-generation-ui', 'draft-store', 'publication-box', 'entry-draft', 'record-generation'")
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + harness + setup + "\n(async () => { const out = await (async () => {" + story +
             "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
@@ -107,7 +107,8 @@ def test_a_draft_keeps_how_it_was_made(kind):
       p.one('[data-form-role="skeptic"]').click(); await p.press(); const [row] = entries(); return {{says: p.says(), draft: row.draft, model: row.model, posts: log.filter(entry => entry.method === 'POST').length}};
     """)
     made = out["draft"]["provenance"]
-    assert out["says"] == "AI draft ready for review. Nothing was written to the published catalog. It is saved in this browser."
+    # The answer has the fields of every kind, so some have no place in this one.
+    assert out["says"] == "AI draft ready for review. Nothing was written to the published catalog. The model also wrote something that is not in the draft. It stands below it. It is saved in this browser."
     assert (out["draft"]["title"], out["model"], out["posts"]) == ("About owls", "lab/small", 1)
     assert made["profile"] == {"audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer", "skeptic"], "depth": "deep"}
     assert made["advanced"] == {"strategy": "critical", "surface_evidence_gaps": True, "include_review_questions": False}
@@ -186,11 +187,151 @@ def test_a_form_of_an_earlier_version_is_offered():
     assert out == ["You saved a form here on December 20, 2024. Open Delete", ["Owls", "In short.", "concise", "critical", False, True, "My notes"], "Expert · Teach", ["Step size", "Adım büyüklüğü", "A paper", "My notes"]]
 
 
-@pytest.mark.parametrize(("answer", "says"), [
-    ("'no JSON'", "Unable to generate draft: The AI returned invalid draft JSON. Try again or copy the request for inspection."),
-    ("JSON.stringify({summary: 'No title.'})", "Unable to generate draft: Generated draft is missing a title."),
-    ("JSON.stringify([1])", "Unable to generate draft: The AI draft must be a JSON object."),
-])
-def test_an_answer_that_is_no_draft_leaves_the_form_as_it_was(answer, says):
-    out = run(f"service = async () => reply({{choices: [{{message: {{content: {answer}}}, finish_reason: 'stop'}}]}}); const p = await open('topic'); p.set('wish', 'Mine'); await p.press(); return [p.says(), p.get('wish'), entries().length, p.busy()];")
-    assert out == [says, "Mine", 0, False]
+ANSWER = "const answer = (content, finish = 'stop') => { service = async () => reply({choices: [{message: {content}, finish_reason: finish}]}); };"
+READY = "AI draft ready for review. Nothing was written to the published catalog. It is saved in this browser."
+
+
+@pytest.mark.parametrize("kind", ENTRIES)
+def test_an_answer_in_plain_words_is_a_draft(kind):
+    """The service that a new site starts with answers in words. So the first press on *Generate draft* always failed."""
+    out = run(ANSWER + f"""
+      const p = await open('{kind}', {{about: ['address', 'https://example.org/a']}}); p.about('text', 'Notes.'); p.set('wish', 'Owls'); answer('# Owls\\n\\nThey **hunt** at night.\\n\\n- <img src=x>'); await p.press();
+      const says = p.says(), shown = p.one('[data-record-result-preview]'); p.page.press('[data-record-copy-result]'); await tick();
+      return {{says, title: p.page.words('[data-record-result-title]'), shown: p.page.words('[data-record-result-preview]'), bold: shown.querySelectorAll('strong').length, img: shown.querySelectorAll('img').length, copied: copied[0], kept: entries().length, asked: log.at(-1).body.user_message}};
+    """)
+    assert (out["says"], out["title"], out["bold"], out["img"], out["kept"]) == (READY, "Owls", int(kind not in ("topic-prompt", "skill")), 0, 1)
+    assert "They hunt at night." in out["shown"]
+    assert "{" not in out["shown"]
+    # The sentence that says what a skill is for is a line of a list, so it has no marks.
+    assert out["copied"].replace("**", "").startswith("# Owls\n\n" + ("## What it is for\n\n" if out["bold"] == 0 else "") + "They hunt at night.")
+    assert "JSON only" not in out["asked"]
+
+
+def test_an_answer_without_words_leaves_the_form_as_it_was():
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Mine'); answer('  '); await p.press(); return [p.says(), p.get('wish'), entries().length, p.busy()];")
+    assert out == ["Unable to generate draft: The AI runtime returned no text.", "Mine", 0, False]
+
+
+EDIT = """
+  const fields = () => p.page.document.querySelectorAll('[data-record-edit-part]'), form = p.one('[data-record-edit]'), shown = () => p.page.words('[data-record-result-preview]');
+  const write = async (title, ...values) => { p.page.press('[data-record-edit-open]'); if (title !== null) form.elements.title.value = title; values.forEach((value, n) => { fields()[n].value = value; }); form.requestSubmit(); await tick(); };
+"""
+
+
+def test_an_answer_without_its_end_is_kept_and_cannot_be_sent_before_somebody_completed_it():
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt at', 'length'); await p.press(); const says = [p.says()];
+      p.page.press('[data-publication-save]'); await tick(); says.push(p.page.words('[data-publication-box] [role=status]'));
+      await write(null, 'They hunt at night.'); says.push(p.says(), shown()); p.page.press('[data-publication-save]'); await tick(); return {says, rows: entries().map(row => [row.cut, row.draft.summary, row.draft.provenance.authorship]), saved: p.page.words('[data-publication-box] [role=status]')};
+    """)
+    assert out["says"][0].startswith("The answer stopped at the length limit. Its end is missing. Complete it with Edit, or choose “Much detail”")
+    assert out["says"][1].startswith("This draft is not sent. Its end is missing.")
+    assert out["says"][2:] == ["Your changes are saved in this browser.", "They hunt at night."]
+    assert out["rows"] == [[False, "They hunt at night.", "ai-assisted"]]
+    assert out["saved"].startswith("Saved as ")
+
+
+def test_a_draft_is_changed_in_plain_fields():
+    out = run(ANSWER + "const p = await open('skill'); p.set('wish', 'x');" + EDIT + """
+      answer('# Check\\n\\nChecks a claim.\\n\\n1. Read it.'); await p.press(); const says = [], first = p.page.words('[data-record-result-kicker]');
+      await write(null); says.push(p.says()); await write('Check it', 'Checks one claim.', ''); says.push(p.says(), form.hidden);
+      fields()[1].value = '1. Read it.\\n2. Ask.'; form.requestSubmit(); await tick(); says.push(p.says(), form.hidden);
+      const [row] = entries(); return {says, first, last: p.page.words('[data-record-result-kicker]'), draft: [row.draft.title, row.draft.description, row.draft.instruction, row.title], count: entries().length};
+    """)
+    assert out["says"] == ["Nothing was changed.", "“Instruction” is empty. Write it first.", False, "Your changes are saved in this browser.", True]
+    assert (out["first"], out["last"], out["count"]) == ("Private AI draft", "Your edited AI draft", 1)
+    assert out["draft"] == ["Check it", "Checks one claim.", "1. Read it.\n2. Ask.", "Check it"]
+
+
+def test_an_open_edit_is_never_lost():
+    """Its words are saved nowhere. So nothing replaces it but its own buttons."""
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); p.page.press('[data-record-edit-open]'); fields()[0].value = 'Mine'; const says = [], before = log.length;
+      const list = p.one('[data-generation-library-grid]'), named = text => list.querySelectorAll('button').find(node => node.textContent === text);
+      for (const act of [() => p.press(), () => named('Open').click(), () => named('Delete…').click()]) { await act(); await tick(); says.push([p.says(), fields()[0].value, form.hidden]); }
+      const away = p.one('[data-record-result-actions]').hidden;
+      p.page.press('[data-publication-save]'); await tick(); says.push(p.page.words('[data-publication-box] [role=status]'));
+      const sent = log.length - before; p.page.press('[data-record-edit-cancel]'); await tick(); return {says, sent, away, back: !p.one('[data-record-result-actions]').hidden, shown: shown(), hidden: form.hidden, count: entries().length};
+    """)
+    assert out["says"] == [["Save or cancel your edit first.", "Mine", False]] * 3 + ["Save or cancel your edit first."]
+    assert (out["away"], out["back"]) == (True, True)
+    assert (out["sent"], out["shown"], out["hidden"], out["count"]) == (0, "They hunt.", True, 1)
+
+
+@pytest.mark.parametrize("deleted", [True, False])
+def test_an_edit_whose_draft_changed_in_another_tab_becomes_a_draft_of_its_own(deleted):
+    act = "other.page.press('[data-record-discard]');" if deleted else "other.page.press('[data-record-edit-open]'); other.one('[data-record-edit-part]').value = 'Theirs.'; other.one('[data-record-edit]').requestSubmit();"
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); p.page.press('[data-record-edit-open]'); fields()[0].value = 'Mine.';
+      const other = await open('topic', {tab: 'B'}); """ + act + """ await tick(); const left = entries().length, open_ = !form.hidden;
+      form.requestSubmit(); await tick(); return {left, open_, says: p.says(), rows: entries().map(row => row.draft.sections[0].body).sort(), shown: shown()};
+    """)
+    assert (out["left"], out["open_"], out["rows"], out["shown"]) == (0 if deleted else 1, True, ["Mine."] if deleted else ["Mine.", "Theirs."], "Mine.")
+    assert out["says"].startswith("The draft was changed or deleted in another tab")
+
+
+def test_an_answer_that_is_too_long_is_kept_and_cannot_be_sent():
+    """It was asked for and perhaps paid for. So the reader sees it, and shortens it."""
+    out = run(ANSWER + "const p = await open('skill'); p.set('wish', 'x');" + EDIT + """
+      answer('# Check\\n\\nChecks a claim.\\n\\n' + 'x'.repeat(16799)); await p.press(); const says = [p.says()], kept = entries()[0].draft.instruction.length, seen = shown().length > 16799;
+      p.page.press('[data-publication-save]'); await tick(); says.push(p.page.words('[data-publication-box] [role=status]'));
+      await write(null, 'Checks a claim.', 'x'.repeat(16500)); says.push(p.says(), fields()[1].value.length, form.hidden);
+      fields()[1].value = 'Read it.'; form.requestSubmit(); await tick(); p.page.press('[data-publication-save]'); await tick(); says.push(p.page.words('[data-publication-box] [role=status]').slice(0, 9)); return {says, kept, seen, limits: fields().map(field => field.getAttribute('maxlength'))};
+    """)
+    long = "“Instruction” is 799 characters too long. Change it with Edit."
+    assert out["says"][:2] == [f"The draft is here, but it cannot be sent yet. {long} It is saved in this browser.", f"This draft is not sent. {long}"]
+    # Nothing that somebody pastes is cut: the page says by how much it is too long.
+    assert out["says"][2:] == ["“Instruction” is 500 characters too long.", 16500, False, "Saved as "]
+    assert (out["kept"], out["seen"], out["limits"]) == (16799, True, [None, None])
+
+
+def test_what_came_with_an_answer_is_said_at_once():
+    """That it is not sent is tested with the box that sends (``test_section_generation_js.py``)."""
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      const box = p.one('[data-record-aside]'), all = [], look = async (wish, text) => { answer(text); p.set('wish', wish); await p.press(); all.push([p.says(), p.page.words('[data-record-result-title]'), shown(), box.hidden ? '' : p.one('[data-record-aside-text]').textContent]); };
+      await look('a', '<think>They want owls.</think>\\n# Owls\\n\\nThey hunt.'); await look('b', 'Here is the overview:\\n\\n# Owls\\n\\nThey hunt.'); await look('c', '# Owls\\n\\nThey hear.'); return all;
+    """)
+    ready, kept = "AI draft ready for review. Nothing was written to the published catalog.", "It is saved in this browser."
+    assert out == [
+        [f"{ready} The model also wrote something that is not in the draft. It stands below it. {kept}", "Owls", "They hunt.", "They want owls."],
+        [f"{ready} Its first or last words can be a greeting of the model: look whether they belong to the text. {kept}", "Owls", "Here is the overview: They hunt.", ""],
+        [f"{ready} {kept}", "Owls", "They hear.", ""],
+    ]
+
+
+def test_a_cancelled_edit_of_a_deleted_draft_says_so():
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); p.page.press('[data-record-edit-open]'); const other = await open('topic', {tab: 'B'}); other.page.press('[data-record-discard]'); await tick();
+      p.page.press('[data-record-edit-cancel]'); await tick(); return [p.says(), p.one('[data-record-result]').hidden, p.at('[data-generation-library-filter]')];
+    """)
+    assert out == ["This draft was deleted in another tab.", True, True]
+
+
+def test_the_browser_asks_before_an_edit_is_lost():
+    """Only words that are saved nowhere are worth a question."""
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      const asks = () => { let stopped = false; (p.heard.beforeunload || []).forEach(act => act({preventDefault() { stopped = true; }})); return stopped; };
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); const all = [asks()]; p.page.press('[data-record-edit-open]'); all.push(asks()); fields()[0].value = 'Mine.'; all.push(asks());
+      fields()[0].value = 'They hunt.'; form.elements.title.value = 'Barn owls'; all.push(asks()); form.requestSubmit(); await tick(); all.push(asks());
+      p.page.press('[data-record-edit-open]'); fields()[0].value = 'Mine.'; p.page.press('[data-record-edit-cancel]'); all.push(asks()); return all;
+    """)
+    assert out == [False, False, True, True, False, False]
+
+
+def test_after_a_cancelled_edit_the_text_of_the_other_tab_is_shown():
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); p.page.press('[data-record-edit-open]'); const other = await open('topic', {tab: 'B'});
+      other.page.press('[data-record-edit-open]'); other.one('[data-record-edit-part]').value = 'Theirs.'; other.one('[data-record-edit]').requestSubmit(); await tick();
+      p.page.press('[data-record-edit-cancel]'); await tick(); const seen = shown(); await write(null, 'Mine.'); return [seen, shown(), entries().length];
+    """)
+    assert out == ["Theirs.", "Mine.", 1]
+
+
+def test_another_version_is_one_press_and_the_first_one_stays():
+    out = run(ANSWER + """const p = await open('topic'); p.set('wish', 'Owls'); answer('# Owls\\n\\nThey hunt.'); await p.press(); answer('# Owls\\n\\nThey hear.'); p.page.press('[data-record-another]'); await tick();
+      const both = entries().length; p.set('wish', ''); p.about('topic', 't1'); p.page.press('[data-record-another]'); await tick(); const refused = p.says(); p.set('wish', 'Owls'); p.about('topic', 't1'); await p.press();
+      return {both, refused, says: p.says(), count: entries().length, posts: log.filter(row => row.method === 'POST').length};""")
+    assert (out["both"], out["count"], out["posts"]) == (2, 2, 2)
+    assert out["refused"].startswith("Nothing was sent.")
+    # The wish for another version ended with that press.
+    assert out["says"] == "You already made this with the same settings."

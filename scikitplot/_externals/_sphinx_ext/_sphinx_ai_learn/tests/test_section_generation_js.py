@@ -443,7 +443,7 @@ def test_the_box_shows_each_public_fact_and_nothing_else_goes_along():
     """The box is made from the draft as it leaves the browser."""
     out = run("""
       const t = await tab(); await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN);
-      const row = drafts()[0]; row.draft.provenance = {...row.draft.provenance, model: '/home/ada/models/small-7b.gguf', request_id: 'call-1', own_notes: true};
+      const row = drafts()[0]; row.draft.provenance = {...row.draft.provenance, model: '/home/ada/models/small-7b.gguf', request_id: 'call-1', own_notes: true, aside: 'Here is it.'};
       const later = await tab(); await later.press('pitfalls', OPEN); await later.press('pitfalls', '[data-publication-save]');
       return [later.says('pitfalls', '[data-publication-recipe]'), JSON.parse(await saved[0].text()).draft.provenance, drafts()[0].draft.provenance.model];
     """)
@@ -452,6 +452,7 @@ def test_the_box_shows_each_public_fact_and_nothing_else_goes_along():
     assert "Model small-7b.gguf, 20" in box
     assert "ada" not in json.dumps(facts)
     assert "request_id" not in facts
+    assert "aside" not in facts
     assert kept == "/home/ada/models/small-7b.gguf"
     assert facts["own_notes"] is True
     assert "your own notes, which are not published" in box

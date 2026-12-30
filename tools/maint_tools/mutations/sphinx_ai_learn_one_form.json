@@ -980,8 +980,8 @@
   {
    "label": "the title of the model replaces the typed one",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "runTitle?{...parsed,title:runTitle}:parsed",
-   "new": "parsed"
+   "old": "{title:runTitle,url:runSourceUrl}",
+   "new": "{url:runSourceUrl}"
   },
   {
    "label": "a source without an address is sent",

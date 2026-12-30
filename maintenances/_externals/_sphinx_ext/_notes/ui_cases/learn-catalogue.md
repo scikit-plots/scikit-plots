@@ -449,7 +449,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 1. Open the page *topics*
 2. Press the link **شجرة الزيتون**
 3. → `[data-section=summary]` says `شجرة دائمة الخضرة`
-4. → the text of `[data-section=summary] .learn-section-content > p` begins at its right side (left or right)
+4. → the text of `[data-section=summary] .learn-prose > p` begins at its right side (left or right)
 
 </details>
 

@@ -6,9 +6,25 @@
   <div class="learn-form-buttons" data-record-generation-job-actions hidden><button type="button" data-record-cancel>Stop</button></div>
 
   <section class="learn-generation-card learn-record-result" data-record-result hidden>
-    <div class="learn-section-ai-heading"><div><p class="learn-kicker">Private AI draft</p><h3 data-record-result-title>Generated draft</h3></div><span class="learn-section-ai-badge">Review required</span></div>
-    <pre class="learn-record-result-preview" data-record-result-preview data-ai-assistant-skip></pre>
-    <div class="learn-actions"><button type="button" data-record-copy-result>Copy draft JSON</button><button type="button" data-record-discard>Delete draft…</button></div>
+    <div class="learn-section-ai-heading"><div><p class="learn-kicker" data-record-result-kicker>Private AI draft</p><h3 data-record-result-title dir="auto">Generated draft</h3></div><span class="learn-section-ai-badge">Review required</span></div>
+    <div class="learn-record-result-preview learn-prose" data-record-result-preview data-ai-assistant-skip dir="auto"></div>
+    <form class="learn-edit" data-record-edit data-ai-assistant-skip hidden>
+      <label>Title<input name="title" dir="auto" required></label>
+      <div data-record-edit-parts></div>
+      <p>Only the draft in this browser changes. A published page stays as it is.</p>
+      <div class="learn-actions"><button type="submit">Save changes</button><button type="button" data-record-edit-cancel>Cancel</button></div>
+    </form>
+    <details class="learn-record-aside" data-record-aside data-ai-assistant-skip hidden>
+      <summary>What the model also wrote</summary>
+      <p>This came with the answer and is no part of its text, such as notes that a model writes to itself. It is not in the draft, and it is not sent.</p>
+      <pre data-record-aside-text dir="auto"></pre>
+    </details>
+    <div data-record-result-actions>
+    {% if form.key in ('topic', 'source', 'problem') %}
+    <p class="learn-form-hint">This is the overview. When it is published, each other part has its own <em>Generate Now</em> on that page.</p>
+    {% endif %}
+    <div class="learn-actions"><button type="button" data-record-edit-open>Edit</button><button type="button" data-record-another>Make another version</button><button type="button" data-record-copy-result>Copy text</button><button type="button" data-record-discard>Delete draft…</button></div>
+    </div>
     {% set publication_scope = 'record' %}
     {% set publication_noun = 'draft' %}
     {% set publication_review = 'I reviewed the Source URL, metadata, and supplied notes for repository handoff.' if form.key == 'source' else '' %}

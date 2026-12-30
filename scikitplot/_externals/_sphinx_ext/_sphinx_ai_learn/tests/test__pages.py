@@ -647,11 +647,12 @@ def test_a_draft_of_an_entry_claims_nothing_that_the_reader_did_not_give():
     js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding="utf-8")
     pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
     assert 'app.add_directive("ai-record-generation", RecordGenerationDirective)' in pages
-    assert "Do NOT return or invent a URL" in js and "requires_metadata_review=true" in js
+    draft_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js').read_text(encoding="utf-8")
+    assert "Do not state an author, a publisher, a date or a number that is not in it." in draft_js and "requires_metadata_review: true" in draft_js
     assert "The AI does not open the address." in js
     assert "Do not invent citations, quotations, URLs, source access" in js
     assert "suggested_attachment" in js and "review_required:true" in js
-    assert "learn.record-creation-draft.v1" in js and "learn.topic-prompt-draft.v1" in js
+    assert "learn.record-creation-draft.v1" in draft_js and "learn.topic-prompt-draft.v1" in draft_js
     # One public-HTTPS rule for every form: port 443 only, and private IPv6 only when the host is an IPv6 address.
     assert "ui()?.cleanPublicReferenceUrl?.(contextApi()?.url?.()||'')" in js
     ui_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
@@ -734,7 +735,7 @@ def test_record_generation_freezes_request_provenance_and_requires_durable_local
     assert 'runGiven=given()' in js
     assert 'runSourceUrl=sourceUrl()' in js
     assert 'profile:runProfile,advanced:runAdvanced,context_ids:runGiven.ids' in js
-    assert 'sanitizeDraft(kind,runTitle?{...parsed,title:runTitle}:parsed,runSourceUrl)' in js
+    assert 'entry().read(kind,response.reply,{title:runTitle,url:runSourceUrl})' in js
     assert 'if(controller||publishing)' in js
     assert 'submit.disabled=!!controller||publishing' in js
     assert 'publishing=false;syncPublication();syncBusy()' in js

@@ -659,7 +659,18 @@ html[data-theme="dark"] .learn-evidence-review-row,body[data-theme="dark"] .lear
 .learn-evidence-review-status { margin:.7rem 0 0; padding:.6rem .7rem; border-left:3px solid var(--learn-accent); background:color-mix(in srgb,var(--learn-accent) 5%,transparent); }
 
 .learn-record-result { margin-top:1rem!important; }
-.learn-record-result-preview { max-height:30rem; overflow:auto; padding:.9rem; border:1px solid var(--learn-line); border-radius:9px; background:var(--pst-color-surface,#f5f7f9); white-space:pre-wrap; overflow-wrap:anywhere; }
+.learn-record-result-preview { padding:.9rem 1rem; border:1px solid var(--learn-line); border-radius:9px; background:var(--pst-color-surface,#f5f7f9); overflow-wrap:anywhere; }
+.learn-record-result-preview[hidden] { display:none; }
+.learn-record-result :is(h3,.learn-form-hint) { margin-top:.5rem; }
+.learn-record-result [data-record-result-actions] { margin:.8rem 0; }
+:where(.learn-record-result .learn-actions) button { min-height:44px; padding:.5rem 1.15rem; border:1px solid var(--learn-line); border-radius:8px; background:var(--pst-color-background,#fff); color:inherit; font:inherit; font-size:.95rem; cursor:pointer; }
+:where(.learn-record-result .learn-actions) button:hover { border-color:var(--learn-accent); }
+.learn-record-aside { margin:.8rem 0 0; }
+.learn-record-aside summary { min-height:44px; padding:.6rem 0; cursor:pointer; }
+.learn-record-aside pre { max-height:14rem; overflow:auto; margin:.5rem 0 0; padding:.8rem 1rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.learn-record-result .learn-edit { margin-top:.5rem; }
+.learn-record-result-preview > :first-child { margin-top:0; }
+.learn-record-result-preview > :last-child { margin-bottom:0; }
 .learn-generation-authority-main { width:100%; display:flex; align-items:center; gap:.65rem; text-align:left; }
 .learn-generation-authority-icon { display:grid; place-items:center; width:2rem; height:2rem; border-radius:8px; background:color-mix(in srgb,var(--learn-accent) 10%,transparent); color:var(--learn-accent); font-weight:800; }
 @media(max-width:800px) { .learn-evidence-review-row { grid-template-columns:1fr; } }

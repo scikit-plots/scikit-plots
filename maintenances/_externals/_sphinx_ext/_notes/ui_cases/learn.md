@@ -49,12 +49,44 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
-6. Press the button **Copy draft JSON**
+6. Press the button **Copy text**
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Save as file**
 9. → a file named `.*json` was saved
 10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
+
+</details>
+
+<details><summary><code>learn.entry-draft-is-read-and-changed</code> (normal) The answer of a model is shown as a page shows it, changed in plain fields, and made once more</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
+4. → `[data-record-result-preview]` says `A model learns with it by small steps.`
+5. → there are 3 of `[data-record-result-preview] ol > li`
+6. → `[data-record-result]` says `each other part has its own Generate Now on that page`
+7. Press `[data-record-edit-open]`
+8. → `[data-record-result-preview]` is not visible
+9. Type into `[data-record-edit] [name=title]`: `Small steps`
+10. Type into `[data-record-edit-part]`: `It goes down.`
+11. → `[data-record-another]` is not visible
+12. Press the button **Generate draft**
+13. → `[data-generation-status-message]` says `Save or cancel your edit first.`
+14. → 1 request(s) went to the chat service since the page was opened
+15. Press the button **Save changes**
+16. → `[data-record-result-title]` says `Small steps`
+17. → `[data-record-result-preview]` says `It goes down.`
+18. → `[data-record-result-kicker]` says `YOUR EDITED AI DRAFT`
+19. Reload the page
+20. → `[data-record-result-title]` says `Small steps`
+21. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+22. Press `[data-record-another]`
+23. → `[data-record-result-title]` says `Gradient descent, draft`
+24. → 2 request(s) went to the chat service since the page was opened
+25. → `[data-generation-library-status]` says `2 topic drafts`
 
 </details>
 
@@ -67,7 +99,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
-6. Press the button **Copy draft JSON**
+6. Press the button **Copy text**
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Save as file**
 9. → a file named `.*json` was saved
@@ -85,7 +117,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
-6. Press the button **Copy draft JSON**
+6. Press the button **Copy text**
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Save as file**
 9. → a file named `.*json` was saved
@@ -103,7 +135,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
-6. Press the button **Copy draft JSON**
+6. Press the button **Copy text**
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Save as file**
 9. → a file named `.*json` was saved
@@ -228,7 +260,8 @@ A wish can hold something private, and it went to the public pull request servic
 12. → what went to the publication service does not contain `my sister`
 13. → `[data-publication-instruction-late]` is visible
 14. Press `[data-publication-instruction] input`
-15. → `[data-record-result-preview]` says `my sister`
+15. Press the button **Open pull request**
+16. → what went to the publication service contains `my sister`
 
 </details>
 
@@ -1257,6 +1290,45 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 3. → 0 request(s) went to the chat service since the page was opened
 4. → `[data-generation-status-message]` says `Nothing was sent. Write what you want, or choose what it is about.`
 5. → the keyboard is in `[data-form-wish]`
+
+</details>
+
+<details><summary><code>learn.entry-draft-with-words-around-it</code> (edge) A model that chats around its answer, and one that writes too much: nothing is lost</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient descent sample:fenced`
+3. Press the button **Generate draft**
+4. → `[data-record-result-title]` says `Gradient descent, draft`
+5. → there are 3 of `[data-record-result-preview] ol > li`
+6. → there are 0 of `[data-record-result-preview] pre`
+7. → `[data-record-result-preview]` says `Let me know if you want more.`
+8. → `[data-generation-status-message]` says `Its first or last words can be a greeting of the model`
+9. → `[data-record-aside]` is not visible
+10. Type into the field **What do you want?…**: `Explain gradient descent sample:notes`
+11. Press the button **Generate draft**
+12. → `[data-generation-status-message]` says `The model also wrote something that is not in the draft.`
+13. → `[data-record-result-preview]` does not say `The user wants`
+14. Press `[data-record-aside] > summary`
+15. → `[data-record-aside-text]` says `The user wants gradient descent.`
+16. Type into `[data-form-title]`: `Which way`
+17. Type into the field **What do you want?…**: `Explain gradient descent sample:example`
+18. Press the button **Generate draft**
+19. → `[data-record-result-title]` says `Which way`
+20. → `[data-record-result-preview]` says `This old text is wrong:`
+21. → `[data-record-result-preview] pre` says `It goes up.`
+22. → `[data-record-result-preview]` says `It goes down.`
+23. → `[data-record-aside]` is not visible
+24. Type into `[data-form-title]`: `Too much`
+25. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+26. Press the button **Generate draft**
+27. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
+28. → `[data-record-aside]` is not visible
+29. Press the button **Save as file**
+30. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
+31. Reload the page
+32. → `[data-generation-library-status]` says `4 topic drafts`
 
 </details>
 

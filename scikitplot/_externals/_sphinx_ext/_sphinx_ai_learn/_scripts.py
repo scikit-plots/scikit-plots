@@ -69,6 +69,8 @@ SCRIPTS = {
     "media-generation.js": 615,
     "answer.js": 616,
     "questions.js": 617,
+    # What an entry is asked for and how the answer is read; before the script of its form.
+    "entry-draft.js": 618,
     "record-generation.js": 619,
     "models-page.js": 621,
 }
@@ -85,6 +87,7 @@ NEEDS = {
         "text-generation-ui.js",
         "draft-store.js",
     ),
+    "entry-draft.js": ("text.js",),
     "explore.js": ("draft-store.js",),
     "generation-context.js": ("generation-ui.js",),
     "generation-ui.js": (RUNTIME,),
@@ -106,6 +109,8 @@ NEEDS = {
     "rating.js": ("generation-ui.js", "studio-status.js"),
     "record-generation.js": (
         *_MODEL,
+        "text.js",
+        "entry-draft.js",
         "create-form.js",
         "generation-context.js",
         "publication-box.js",
