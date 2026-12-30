@@ -182,7 +182,7 @@
     const aside = at > 0 ? text(lines.slice(0, at).join('\n')) : '', rest = lines.slice(at + 1).join('\n');
     // The reader's own title stays. Another one that the model wrote is a part of its text.
     const keeps = at >= 0 && typed && !same(title, typed), body = at < 0 ? value : text(keeps ? `${lines[at]}\n${rest}` : rest);
-    return body ? {title: typed || title || nameOf(body), body, aside, after: keeps ? text(rest) : body} : {title: typed || title, body: value, aside: '', after: value};
+    return body ? {title: title || nameOf(body), body, aside, after: keeps ? text(rest) : body} : {title, body: value, aside: '', after: value};
   }
 
   function parsed(value) {

@@ -132,8 +132,8 @@
   {
    "label": "the title that was typed is lost",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "return body ? {title: typed || title || nameOf(body), body,",
-   "new": "return body ? {title: title || nameOf(body), body,"
+   "old": "const title = typed || head.title || ",
+   "new": "const title = head.title || "
   },
   {
    "label": "the title is said twice",
