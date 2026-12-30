@@ -38,20 +38,24 @@ SPECS = [
 ]
 
 
-def page(revision="r1"):
-    """The part of a topic page that holds its sections, written by the real templates."""
+def page(revision="r1", *, more=(), evidence=False):
+    """The part of a topic page that holds its sections, written by the real templates.
+
+    The record can have `more` sections. With `evidence` each part has the panel of its references.
+    """
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     listed = [{"id": spec["id"], "title": spec["title"], "anchor": spec["id"], "level": 2} for spec in SPECS]
     html = [env.get_template("learn/toc.html").render(learn_sections=listed, learn_subject=SUBJECT), '<div class="learn-page" data-learn-page>']
     for spec, content in zip(SPECS, SUBJECT["sections"]):
         body = content["body"]
-        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#"}
+        books = [{**citation, "title": "A Book", "url": "https://example.com/book"} for citation in content["citations"]] if evidence else []
+        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#", "citations": books}
         html += [f"<section><h2>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></h2>",
                  env.get_template("learn/section-start.html").render(**context),
                  f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>'
                  + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
-    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
+    payload = {"site_id": "site", "revision": revision, "subject": {**SUBJECT, "sections": [*SUBJECT["sections"], *more]}, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
     html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"]
     return "".join(html)
 
@@ -104,7 +108,8 @@ CAPABILITY = {"contract": "learn.publication-capability.v2", "site_id": "s", "en
 
 
 def run(story):
-    pages = json.dumps({"r1": page(), "r2": page("r2")})
+    long = [{"id": f"part-{n}", "title": f"Part {n}", "body": "x" * 5000, "citations": []} for n in range(9)]
+    pages = json.dumps({"r1": page(), "r2": page("r2"), "evidence": page(evidence=True), "long": page(more=long)})
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + HARNESS + "(async () => { const out = await (async () => {" + story +
             "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")],
@@ -136,16 +141,34 @@ def test_one_press_makes_one_section_and_says_before_what_the_ai_gets():
       const gets = t.says('summary', GETS); await t.press('summary', OPEN); await t.press('summary', GO); const folded = t.find('summary', '[data-section-ai-settings]').hidden;
       return {before, made, page, settings, twice, gets, folded, said: sent.map(row => /The other published sections/.test(row.body.context.page_text))};
     """)
-    assert out["before"] == ["The AI gets: only this section · 1 linked record · for general · to understand · balanced · Small",
-                             "The AI gets: only this section · 1 reference · 1 linked record · for general · to understand · balanced · Small"]
+    assert out["before"] == ["The AI gets: only this section · 1 linked record · for general readers, to understand · balanced · Small",
+                             "The AI gets: only this section · 1 reference · 1 linked record · for general readers, to understand · balanced · Small"]
     assert out["made"] == [{"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}, "", 1]
     assert "Target section: Summary" in out["page"]
     assert (out["settings"], out["folded"]) == (True, True)
     # The same request again costs money again, so it is asked first.
     assert out["twice"] == [1, "You already made this with the same settings."]
     # The other sections are read only when the reader says so. This one is the only section with a text.
-    assert "all sections of this page" in out["gets"]
+    assert out["gets"] == out["before"][0]
     assert out["said"] == [False]
+
+
+def test_the_line_counts_what_is_really_in_the_request():
+    """The reader changes what the AI gets in three places, and the line follows each of them at once."""
+    out = run("""
+      const GETS = '[data-section-gets]', PARTS = '[data-section-ai-parts]', said = [], t = await tab({revision: 'evidence'}), look = page => said.push(page.says('pitfalls', GETS).split(' · for ')[0]);
+      look(t); await t.press('pitfalls', '[data-verify]'); await t.press('pitfalls', '[data-evidence-clear-context]'); look(t); await t.press('pitfalls', GO); await t.press('pitfalls', '[data-evidence-select-all]'); look(t);
+      await t.press('pitfalls', OPEN); await t.press('pitfalls', PARTS); look(t); await t.press('pitfalls', '[data-section-ai-audience="expert"]'); const readers = t.says('pitfalls', GETS); await t.press('pitfalls', RUN);
+      // The desk of a draft has the settings that made it, so the tick is there already.
+      const long = await tab({revision: 'long'}); await long.press('pitfalls', OPEN); look(long); await long.press('pitfalls', RUN);
+      return {said, readers, sent: sent.map(({body: {context: {page_text: text}}}) => [/A Book/.test(text), /The published text/.test(text), text.length, /Related catalog records/.test(text)])};
+    """)
+    alone, linked = "The AI gets: only this section", "1 linked record"
+    assert out["said"] == [f"{alone} · 1 reference · {linked}", f"{alone} · {linked}", f"{alone} · 1 reference · {linked}", f"The AI gets: this section · 1 other section · 1 reference · {linked}",
+                           "The AI gets: this section · 8 other sections · 1 reference · the end is left out, because it is too long"]
+    assert out["readers"].endswith(" · for general readers and experts, to understand · balanced · Small")
+    assert [row[:2] for row in out["sent"]] == [[False, False], [True, True], [True, True]]
+    assert out["sent"][2][2:] == [32000, False]
 
 
 def test_the_other_sections_go_along_only_when_the_reader_wants_it():
@@ -455,9 +478,11 @@ def test_a_record_that_did_not_fit_into_the_request_is_not_named():
     code = "const window = {dispatchEvent() {}}; class CustomEvent {} " + (HERE.parent / "_static/text-generation-ui.js").read_text(encoding="utf-8")
     code += """
     const {contextOf} = window.AI_LEARN_TEXT_GENERATION_API;
-    process.stdout.write(JSON.stringify([contextOf([{line: 'abc', id: 'a', mark: 'm'}, {line: 'defg'}, {line: 'h', id: 'b', mark: 'n'}, {line: 'i', id: 'a'}], 11), contextOf([{line: 'abc', id: 'a'}, {line: 'defg', id: 'b'}], 5), contextOf([])]));"""
+    process.stdout.write(JSON.stringify([contextOf([{line: 'abc', id: 'a', mark: 'm'}, {line: 'defg', kind: 'note'}, {line: 'h', id: 'b', mark: 'n', kind: 'note'}, {line: 'i', id: 'a'}], 11), contextOf([{line: 'abc', id: 'a'}, {line: 'defg', id: 'b'}], 5),
+      contextOf([{line: 'a', kind: 'note'}, {line: 'b', kind: 'note'}], 4), contextOf([])]));"""
     done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}}, {"text": "abc\n\n", "ids": ["a"], "marks": {}}, {"text": "", "ids": [], "marks": {}}]
+    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}, "fits": {"note": 1}, "cut": True}, {"text": "abc\n\n", "ids": ["a"], "marks": {}, "fits": {}, "cut": True},
+                                       {"text": "a\n\nb", "ids": [], "marks": {}, "fits": {"note": 2}, "cut": False}, {"text": "", "ids": [], "marks": {}, "fits": {}, "cut": False}]
 
 
 def test_the_file_holds_what_the_pull_request_would_hold():

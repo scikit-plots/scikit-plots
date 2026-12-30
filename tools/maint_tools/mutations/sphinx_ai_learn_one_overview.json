@@ -30,10 +30,10 @@
    "new": "    if(true){"
   },
   {
-   "label": "the line does not say that all sections are read",
+   "label": "the line does not say that other sections are read",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-   "old": "desk?.others() ? 'all sections of this page' : 'only this section'",
-   "new": "'only this section'"
+   "old": "section, built.body, desk?.others())",
+   "new": "section, built.body)"
   },
   {
    "label": "a draft forgets that it read the other sections",
@@ -142,6 +142,24 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
    "old": "toggleAttr:'data-media-toggle'",
    "new": "toggleAttr:'data-media-toggles'"
+  },
+  {
+   "label": "the line does not follow the choice of references",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "for (const act of ['change', 'click']) section.addEventListener(act, tellGets);",
+   "new": ""
+  },
+  {
+   "label": "a text that is cut is not told",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "cut:text.length>limit}",
+   "new": "cut:false}"
+  },
+  {
+   "label": "a part that did not fit is counted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "if(at<limit){if(id){ids.add(id);if(mark)marks[id]=mark;}if(kind)fits[kind]=(fits[kind]||0)+1;}",
+   "new": "if(at<limit){if(id){ids.add(id);if(mark)marks[id]=mark;}}if(kind)fits[kind]=(fits[kind]||0)+1;"
   }
  ]
 }

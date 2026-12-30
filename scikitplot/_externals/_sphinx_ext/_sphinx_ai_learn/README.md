@@ -325,7 +325,7 @@ topics, open problems, sources and media (`section-start.html`, `section-end.htm
    are no documents, so an old text is in no search, and a page is as long with a thousand versions as with six.
 6. **What can be done**, in sight: *Generate Now*, *Options*, *Review sources* or *Add evidence*, and for a medium
    its studio and the list of all media of its kind. *Generate Now* makes this part with one press and nothing else;
-   the line below it says what the AI gets. *Options* opens the settings, where the reader can let the AI read the
+   the line below it says what the AI gets, counted in the request itself. *Options* opens the settings, where the reader can let the AI read the
    other sections as well. Without a service they open by themselves, because the request can be copied there.
 
 **The first part carries what belongs to the whole page** (`_head()` and `_page_facts()` in `_pages.py`): the reading

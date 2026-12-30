@@ -798,7 +798,7 @@ Two buttons wrote the same overview from different requests, and one of them rea
 1. Open the page *a topic*
 2. Press `[data-section=summary] [data-options]`
 3. Press `[data-section=summary] [data-section-ai-parts]`
-4. → `[data-section=summary] [data-section-gets]` says `all sections of this page`
+4. → `[data-section=summary] [data-section-gets]` says `other sections`
 5. Press `[data-section=summary] [data-section-ai-run]`
 6. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
 7. → what went to the chat service contains `Practical considerations`

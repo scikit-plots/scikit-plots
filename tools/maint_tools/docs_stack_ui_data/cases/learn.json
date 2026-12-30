@@ -1682,7 +1682,7 @@
     "open | a topic",
     "click | css: [data-section=summary] [data-options]",
     "click | css: [data-section=summary] [data-section-ai-parts]",
-    "says | css: [data-section=summary] [data-section-gets] | all sections of this page",
+    "says | css: [data-section=summary] [data-section-gets] | other sections",
     "click | css: [data-section=summary] [data-section-ai-run]",
     "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
     "sent-text | chat | Practical considerations"

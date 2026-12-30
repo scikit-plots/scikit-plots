@@ -32,8 +32,8 @@
     const sourceRows=Array.isArray(data.evidence_sources)?data.evidence_sources:[],sourceMap=new Map(sourceRows.map(row=>[row.id,row]));
     const rawSections=Array.isArray(subject.sections)?subject.sections:[];
     const raw=rawSections.find(row=>row&&row.id===spec.id)||null;
-    // What the model is given, and which record each part is from.
-    const parts=[],add=(line,row={})=>{if(line)parts.push({line,id:row.id,mark:row.mark});};
+    // What the model is given, which record each part is from, and what the page calls such a part.
+    const parts=[],add=(line,row={},kind='')=>{if(line)parts.push({line,id:row.id,mark:row.mark,kind});};
     add('Record kind: '+String(subject.kind||''),{id:subject.id});
     for(const line of [
       'Record title: '+String(subject.title||''),
@@ -57,7 +57,7 @@
           if(row.url)bits.push('URL reference: '+row.url);
           if(item.assessment&&item.assessment!=='not-reviewed')bits.push('Human review assessment: '+item.assessment);
           if(item.note)bits.push('Human review note (untrusted commentary): '+String(item.note).slice(0,1000));
-          add(bits.join('\n'),row);
+          add(bits.join('\n'),row,'reference');
         });
       }
     }else{
@@ -65,20 +65,20 @@
       const sources=[...citationIds].map(id=>sourceMap.get(id)||byId.get(id)).filter(Boolean).slice(0,12);
       if(sources.length){
         add('Attached Source catalog context (references only; do not claim to have opened external URLs):');
-        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row);});
+        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row,'reference');});
       }
     }
     if(others){
       const written=rawSections.filter(row=>row&&row.id!==spec.id&&String(row.body||'').trim()).slice(0,20);
       if(written.length){
         add('The other published sections of this page (context only):');
-        for(const row of written)add(`## ${row.title||row.id}\n${String(row.body).slice(0,5000)}`);
+        for(const row of written)add(`## ${row.title||row.id}\n${String(row.body).slice(0,5000)}`,{},'other section');
       }
     }
     const related=(Array.isArray(subject.related)?subject.related:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,8);
     if(related.length){
       add('Related catalog records:');
-      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row));
+      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row,'linked record'));
     }
     if(raw&&Array.isArray(raw.citations)&&raw.citations.length){
       add('Target-section citation locators: '+raw.citations.map(c=>String(c.locator||'')).filter(Boolean).join(' | '));
@@ -205,16 +205,13 @@
       return false;
     }
 
-    /** What one press sends, in words. It says the same as the request, because both read the same settings. */
+    /** What one press sends, in words. They are counted in the request itself, so nothing else can be in it. */
     function tellGets() {
       if (!gets) return;
-      const {audiences, purposes, depth} = desk ? desk.profile() : {audiences: ['general'], purposes: ['understand'], depth: 'balanced'};
-      const chosen = window.AI_LEARN_EVIDENCE_API?.contextFor?.(section.closest('[data-learn-page]'), id);
-      const named = new Set(((subject.sections || []).find(row => row.id === id)?.citations || []).map(row => row.source_id));
-      const sources = Array.isArray(chosen) ? chosen.length : named.size, linked = (subject.related || []).filter(other => (data.records || []).some(row => row.id === other)).slice(0, 8).length;
-      const some = (count, name) => count ? `${count} ${name}${count === 1 ? '' : 's'}` : '';
-      gets.textContent = 'The AI gets: ' + [desk?.others() ? 'all sections of this page' : 'only this section', some(sources, 'reference'), some(linked, 'linked record'),
-        `for ${audiences.join(', ')}`, `to ${purposes.join(', ')}`, depth, text.activeModel().label].filter(Boolean).join(' · ');
+      const readers = box.writtenFor(desk ? desk.profile() : {audiences: ['general'], purposes: ['understand'], depth: 'balanced'});
+      const {fits, cut} = contextFor(data, spec, section, built.body, desk?.others()), some = name => fits[name] ? `${fits[name]} ${name}${fits[name] === 1 ? '' : 's'}` : '';
+      gets.textContent = 'The AI gets: ' + [fits['other section'] ? 'this section' : 'only this section', ...['other section', 'reference', 'linked record'].map(some), cut ? 'the end is left out, because it is too long' : '',
+        `for ${readers.charAt(0).toLowerCase()}${readers.slice(1)}`, text.activeModel().label].filter(Boolean).join(' · ');
       gets.hidden = false;
     }
 
@@ -316,7 +313,6 @@
       field('copy').addEventListener('click', () => workflow.copyRequest());
       field('publish').addEventListener('click', () => workflow.publish());
       field('close').addEventListener('click', () => { fold(true); panel.hidden = !draft && !workflow.isRunning(); optionsButton.focus(); });
-      settings.addEventListener('change', tellGets);
       /** The settings are folded or open. What was set stays either way. */
       function fold(closed) {
         settings.hidden = closed;
@@ -424,6 +420,8 @@
       box.scrollIntoView({block: 'nearest'});
       one(box, 'input, button').focus({preventScroll: true});
     });
+    // A setting, a tick and the choice of references stand in this card. Their own scripts hear of them first.
+    for (const act of ['change', 'click']) section.addEventListener(act, tellGets);
     text.followModel(tellGets);
     editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
     discardButton.addEventListener('click', async () => {
