@@ -1,0 +1,1064 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__form.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_create_form_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a tick is read as its value",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (field.type === 'checkbox') set[field.dataset.formSetting] = field.checked;",
+   "new": "if (field.type === 'checkbox') set[field.dataset.formSetting] = true;"
+  },
+  {
+   "label": "a value that is not offered empties the choice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "else if (settings.some(other => other.dataset.formSetting === name && other.value === value)) field.checked = field.value === value;",
+   "new": "else field.checked = field.value === value;"
+  },
+  {
+   "label": "a group that needs a choice loses it when the given one is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(inputs[0]?.closest('[data-form-needed]') && !inputs.some(input => wanted.includes(key(input, name))))",
+   "new": "false"
+  },
+  {
+   "label": "what it is about is not written back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (next.about) context?.restore(next.about);\n",
+   "new": ""
+  },
+  {
+   "label": "the lines name everything that is set",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "return box?.hasAttribute('data-form-named') || !same(now.whom[group], first.whom[group]) ? inputs",
+   "new": "return true ? inputs"
+  },
+  {
+   "label": "no task is not said",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "|| box?.dataset.formNone : '';",
+   "new": ": '';"
+  },
+  {
+   "label": "a choice that is always named is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(field.closest('[data-form-named]') || field.value !== first.set[field.dataset.formSetting])",
+   "new": "(field.value !== first.set[field.dataset.formSetting])"
+  },
+  {
+   "label": "a tick that was changed is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(field.checked === field.defaultChecked ? '' : field.dataset[field.checked ? 'formOn' : 'formOff'])",
+   "new": "''"
+  },
+  {
+   "label": "a tick says the opposite",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "field.dataset[field.checked ? 'formOn' : 'formOff']",
+   "new": "field.dataset[field.checked ? 'formOff' : 'formOn']"
+  },
+  {
+   "label": "only the first of many things is counted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "things.length > 1 ? `${things[0]} and ${things.length - 1} more` : things[0]",
+   "new": "things[0]"
+  },
+  {
+   "label": "a wish alone is not said in the line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(context.policy === 'exclusive' && now.wish.trim() ? 'Only what you write below' : where.dataset.formEmpty)",
+   "new": "where.dataset.formEmpty"
+  },
+  {
+   "label": "the line says Choose although something is chosen",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "things.length ? 'Change' : 'Choose'",
+   "new": "'Choose'"
+  },
+  {
+   "label": "another model is not said in its line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    if (model && window.MutationObserver) new MutationObserver(tell).observe(model, {childList: true, characterData: true, subtree: true});\n",
+   "new": ""
+  },
+  {
+   "label": "a sentence that is there is not marked",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "add.setAttribute('aria-pressed', String(now.wish.includes(add.dataset.formAdd)))",
+   "new": "add.setAttribute('aria-pressed', 'false')"
+  },
+  {
+   "label": "the room is not said before the end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "used <= most * 0.8",
+   "new": "used <= most"
+  },
+  {
+   "label": "one character too many is not seen",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (by > 0) return {field, by};",
+   "new": "if (by > 1) return {field, by};"
+  },
+  {
+   "label": "the tab around a field stays closed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (tab) context?.setActive(tab.dataset.generationContextPanel);\n",
+   "new": ""
+  },
+  {
+   "label": "the line around a field stays closed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "place = place.parentElement.closest('details')) place.open = true;",
+   "new": "place = place.parentElement.closest('details')) place.open = place.open;"
+  },
+  {
+   "label": "the second press adds the sentence once more",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "wish.value = at < 0 ? [",
+   "new": "wish.value = true ? ["
+  },
+  {
+   "label": "a space stays behind",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "before.slice(0, at).replace(/ $/, '')",
+   "new": "before.slice(0, at)"
+  },
+  {
+   "label": "a space stays before the first word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": ".replace(at ? '' : /^ /, '')",
+   "new": ""
+  },
+  {
+   "label": "all spaces of the reader are made one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "before.slice(at + sentence.length).replace(at ? '' : /^ /, '')",
+   "new": "before.slice(at + sentence.length).replace(/ {2,}/g, ' ')"
+  },
+  {
+   "label": "the sentence runs into the words before it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "before.trimEnd().replace(/[\\p{L}\\p{M}\\p{N}]$/u, '$&.')",
+   "new": "before.trimEnd()"
+  },
+  {
+   "label": "a sentence that has an end gets another one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "/[\\p{L}\\p{M}\\p{N}]$/u",
+   "new": "/$/u"
+  },
+  {
+   "label": "the press on a sentence is not kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      wish.dispatchEvent(new Event('input', {bubbles: true}));\n",
+   "new": ""
+  },
+  {
+   "label": "the other sentences of a phone stay hidden",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      more.parentElement.setAttribute('data-form-all', '');\n",
+   "new": ""
+  },
+  {
+   "label": "the keyboard stays at a button that is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      one(root, '[data-form-late]').focus();\n",
+   "new": ""
+  },
+  {
+   "label": "the last reader can be taken away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (empty) event.target.checked = true;\n",
+   "new": ""
+  },
+  {
+   "label": "nobody hears why a tick came back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "empty ? 'One of them stays chosen. Choose another one first.' : ''",
+   "new": "''"
+  },
+  {
+   "label": "a medium takes the first thing of an entry",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "['topic', 'source'].find(name => name === chosen.kind) || ",
+   "new": ""
+  },
+  {
+   "label": "an entry does not begin with what a medium was about",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "group === 'media' ? oneOf(others) : manyOf(others)",
+   "new": "group === 'media' ? oneOf(others) : own"
+  },
+  {
+   "label": "an entry forgets its own things for those of a medium",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "|| (group === 'entry' && isAbout(own));",
+   "new": ";"
+  },
+  {
+   "label": "the settings of the other kinds are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "table(old.set) : {...table(old.set), [kind]: setOf(now)}",
+   "new": "table(old.set) : {[kind]: setOf(now)}"
+  },
+  {
+   "label": "the last readers do not come along",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "whom: from.whom || old.whom, set, standard}",
+   "new": "whom: from.whom, set, standard}"
+  },
+  {
+   "label": "a form comes back with the settings of another one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "table(table(from.set)[kind] || table(old.set)[kind])",
+   "new": "table(table(old.set)[kind])"
+  },
+  {
+   "label": "a tab forgets its form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      try { sessionStorage.setItem(name, id); }",
+   "new": "      try { void id; }"
+  },
+  {
+   "label": "a page stores what it only shows",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "still = field => Boolean(mine.id) && is(field)",
+   "new": "still = field => false && is(field)"
+  },
+  {
+   "label": "the form of another tab is thrown away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "}, ...forms.filter(row => row !== mine)].filter(begun)",
+   "new": "}].filter(begun)"
+  },
+  {
+   "label": "a form that was emptied takes the room of another one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "}, ...forms.filter(row => row !== mine)].filter(begun)",
+   "new": "}, ...forms.filter(row => row !== mine)]"
+  },
+  {
+   "label": "a change of a setting alone is stored although nothing was changed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (Object.keys(now).every(is)) return true;\n",
+   "new": ""
+  },
+  {
+   "label": "nobody hears that something was left",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      left.hidden = !row;\n",
+   "new": "      left.hidden = true;\n"
+  },
+  {
+   "label": "the line stays when nothing is left",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      left.hidden = !row;\n",
+   "new": "      left.hidden = false;\n"
+  },
+  {
+   "label": "only the newest form can be reached",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "next = list[(at + 1) % list.length]",
+   "new": "next = list.find(row => row.id !== me)"
+  },
+  {
+   "label": "the form of this tab is offered to it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "return next && next !== list[at] ? next : null;",
+   "new": "return next || null;"
+  },
+  {
+   "label": "a form is said to be of today",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (date.toDateString() === now.toDateString()) return 'today';",
+   "new": "return 'today';"
+  },
+  {
+   "label": "a day of another year is said without it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "date.getFullYear() === now.getFullYear() ? {} : {year: 'numeric'}",
+   "new": "{}"
+  },
+  {
+   "label": "any number of forms is kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "let most = Math.min(forms.length, MOST_FORMS)",
+   "new": "let most = forms.length"
+  },
+  {
+   "label": "the form of this tab goes when there is no room for all",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "most >= Math.min(forms.length, 1); most -= 1",
+   "new": "most >= 0; most -= 1"
+  },
+  {
+   "label": "without room for all nothing is kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "most >= Math.min(forms.length, 1); most -= 1",
+   "new": "most >= MOST_FORMS; most -= 1"
+  },
+  {
+   "label": "a browser that refuses is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "done ? 'Kept in this browser until you clear it.' : ",
+   "new": "true ? 'Kept in this browser until you clear it.' : "
+  },
+  {
+   "label": "a huge text is stored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (raw.length <= MOST_KEPT) { localStorage",
+   "new": "if (raw) { localStorage"
+  },
+  {
+   "label": "every letter is stored at once",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "setTimeout(keep, 250)",
+   "new": "setTimeout(keep, 1)"
+  },
+  {
+   "label": "the last letters are lost when the reader leaves",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    window.addEventListener('pagehide', flush);\n",
+   "new": ""
+  },
+  {
+   "label": "the last letters are lost when the window is hidden",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (document.visibilityState === 'hidden') flush();",
+   "new": ""
+  },
+  {
+   "label": "a reload fills the form in again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (me && ['reload', 'back_forward'].includes(how)) return;\n",
+   "new": ""
+  },
+  {
+   "label": "a browser that keeps nothing loses the link at a reload",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (me && ['reload', 'back_forward'].includes(how)) return;",
+   "new": "if (['reload', 'back_forward'].includes(how)) return;"
+  },
+  {
+   "label": "a page that was loaded in advance ignores its link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (me && ['reload', 'back_forward'].includes(how)) return;",
+   "new": "if (how !== 'navigate') return;"
+  },
+  {
+   "label": "the wish for the last subject goes along",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      const was = fields.read();\n      fields.write(NOTHING);\n",
+   "new": "      const was = fields.read();\n"
+  },
+  {
+   "label": "a link that brings nothing empties the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "{ fields.write(was); rest(); return; }",
+   "new": "{ rest(); return; }"
+  },
+  {
+   "label": "a link to what it is about begins another form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (!brought || (!now.wish && same(things(now.about), things(was.about)))) {",
+   "new": "if (!brought) {"
+  },
+  {
+   "label": "a question that comes along is thrown away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(!now.wish && same(things(now.about), things(was.about)))",
+   "new": "same(things(now.about), things(was.about))"
+  },
+  {
+   "label": "the settings of a result are mixed with the words of the reader",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "fields.write({...NOTHING, ...answers}); begin();",
+   "new": "fields.write(answers); begin();"
+  },
+  {
+   "label": "the answer of the service wipes away what just happened",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (state() === 'idle' && !news) rest();",
+   "new": "if (state() === 'idle') rest();"
+  },
+  {
+   "label": "an earlier form is not offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "const list = [...rows(kept()), ...earlier()], at",
+   "new": "const list = [...rows(kept())], at"
+  },
+  {
+   "label": "clear wipes away the message of what is being made",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (state() !== 'working') say(words);",
+   "new": "say(words);"
+  },
+  {
+   "label": "what was left is put in by itself",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "row = rows(old).find(row => row.id === me);\n      put(row, old);",
+   "new": "row = rows(old).find(row => row.id === me) || rows(old)[0];\n      put(row, old);"
+  },
+  {
+   "label": "all tabs share one form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "mine = forms.find(row => row.id === me) || {}, still = field => Boolean(mine.id) && is(field);\n      const id = me || newId()",
+   "new": "mine = forms[0] || {}, still = field => Boolean(mine.id) && is(field);\n      const id = mine.id || newId()"
+  },
+  {
+   "label": "what could not be stored counts as stored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (done) { hold(id, when); if (elsewhere) again(); }\n",
+   "new": "      hold(id, when); if (done && elsewhere) again();\n"
+  },
+  {
+   "label": "a page that heard nothing writes old readers over the new ones",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "whom: still('whom') ? mine.whom : now.whom,",
+   "new": "whom: now.whom,"
+  },
+  {
+   "label": "a page that heard nothing writes old settings over the new ones",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "set: still('set') && still('standard') && table(mine.set)[kind] ? mine.set : {...table(mine.set), [kind]: setOf(now)},",
+   "new": "set: {...table(mine.set), [kind]: setOf(now)},"
+  },
+  {
+   "label": "the settings that a form was made with are not kept with it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "still('standard') && table(mine.set)[kind] ? mine.set",
+   "new": "still('standard') ? mine.set"
+  },
+  {
+   "label": "what another page changed is not shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "{ hold(id, when); if (elsewhere) again(); }",
+   "new": "hold(id, when);"
+  },
+  {
+   "label": "nobody hears what another tab does",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    window.addEventListener('storage', event => { if (event.key === name) catchUp(); });\n",
+   "new": ""
+  },
+  {
+   "label": "anything in the store of the browser changes the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (event.key === name) catchUp();",
+   "new": "catchUp();"
+  },
+  {
+   "label": "a message is written over although nothing changed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (!row || text(row.at) === at) { offer(); return; }",
+   "new": "if (!row) { offer(); return; }"
+  },
+  {
+   "label": "what is typed at the same time is written over",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (timer) keep();\n      again();\n",
+   "new": "      again();\n"
+  },
+  {
+   "label": "a page from the memory of the browser shows old words",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "window.addEventListener('pageshow', () => {\n",
+   "new": "window.addEventListener('pageshow', () => {\n      return;\n"
+  },
+  {
+   "label": "a page from the memory of the browser has the form of before",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (id && id !== me) { me = id; again(); } else catchUp();",
+   "new": "catchUp();"
+  },
+  {
+   "label": "a page from the memory of the browser loses its words when the tab forgot them",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (id && id !== me) {",
+   "new": "if (id !== me) {"
+  },
+  {
+   "label": "words that another tab threw out are gone when they make room",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "&& !rows(kept()).some(row => row.id === me)) { known",
+   "new": "&& false) { known"
+  },
+  {
+   "label": "words that make room change the habits of the reader",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "row.id === me)) { known = habits(known); keep(); }",
+   "new": "row.id === me)) { known = {}; keep(); }"
+  },
+  {
+   "label": "a press on an untouched form stores it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (begun({...now, about: {[group]: now.about}}) && !rows",
+   "new": "if (!rows"
+  },
+  {
+   "label": "open takes the words of now away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (event.detail > 1) return;\n      aside();\n",
+   "new": "      if (event.detail > 1) return;\n"
+  },
+  {
+   "label": "open makes a copy",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (row.id) hold(row.id, text(row.at)); else if (begin()) forgetBefore();",
+   "new": "if (begin()) forgetBefore();"
+  },
+  {
+   "label": "open does not know when it was stored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (row.id) hold(row.id, text(row.at));",
+   "new": "if (row.id) hold(row.id);"
+  },
+  {
+   "label": "a double click opens the form after the next one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (event.detail > 1) return;\n      aside();\n",
+   "new": "      aside();\n"
+  },
+  {
+   "label": "the keyboard is nowhere after open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    function goOn() { offer(); if (left.hidden) about?.focus(); }",
+   "new": "    function goOn() { offer(); }"
+  },
+  {
+   "label": "the settings of a result take the form of the reader away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "function take(answers, said) { aside(); fields",
+   "new": "function take(answers, said) { fields"
+  },
+  {
+   "label": "a link writes over the form that was there",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    function begin() { me = ''; known",
+   "new": "    function begin() { known"
+  },
+  {
+   "label": "a link changes the habits of the reader",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "me = ''; known = habits(known); const done",
+   "new": "me = ''; known = {}; const done"
+  },
+  {
+   "label": "a double click deletes two forms",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (event.detail > 1) return;\n      const row = another(), old",
+   "new": "      const row = another(), old"
+  },
+  {
+   "label": "delete takes the form of this tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "forms: rows(old).filter(other => other.id !== row.id)}); else forgetBefore();",
+   "new": "forms: rows(old).slice(1)}); else forgetBefore();"
+  },
+  {
+   "label": "delete leaves an earlier form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "other.id !== row.id)}); else forgetBefore();",
+   "new": "other.id !== row.id)});"
+  },
+  {
+   "label": "undo does not bring back what was deleted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "{...row, id: free(row.id, forms)}, ...forms.filter(other => other.id !== me)]",
+   "new": "...forms.filter(other => other.id !== me)]"
+  },
+  {
+   "label": "what comes back takes the place of the form of this tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "forms: [...forms.filter(other => other.id === me), {...row, id: free(row.id, forms)}, ...forms.filter(other => other.id !== me)]",
+   "new": "forms: [{...row, id: free(row.id, forms)}, ...forms]"
+  },
+  {
+   "label": "what comes back is not offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "          offer(); report('It is back.');",
+   "new": "          report('It is back.');"
+  },
+  {
+   "label": "the keyboard is lost after a form is back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "report('It is back.'); openLeft.focus();",
+   "new": "report('It is back.');"
+  },
+  {
+   "label": "what comes back takes the place of something newer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(id && id !== me && !forms.some(row => row.id === id) ? id : newId())",
+   "new": "(id && id !== me ? id : newId())"
+  },
+  {
+   "label": "a tab does not find its form again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(id && id !== me && !forms.some(row => row.id === id) ? id : newId())",
+   "new": "newId()"
+  },
+  {
+   "label": "what comes back takes the place of the empty form of this tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "(id && id !== me && !forms",
+   "new": "(id && !forms"
+  },
+  {
+   "label": "clear forgets the last letters",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      aside();\n      const old = kept(), row = rows(old).find(other => other.id === me), was",
+   "new": "      const old = kept(), row = rows(old).find(other => other.id === me), was"
+  },
+  {
+   "label": "clear empties nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "fields.write({...fields.first, ...NOTHING}); hold(newId());",
+   "new": "hold(newId());"
+  },
+  {
+   "label": "clear leaves the settings",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "fields.write({...fields.first, ...NOTHING}); hold(newId());",
+   "new": "fields.write(NOTHING); hold(newId());"
+  },
+  {
+   "label": "clear leaves the settings for the next form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "set: {...table(old.set), [kind]: setOf(known)}, forms: rows(old).filter(other => other !== row)});",
+   "new": "set: table(old.set), forms: rows(old).filter(other => other !== row)});"
+  },
+  {
+   "label": "clear leaves the form in the browser",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "forms: rows(old).filter(other => other !== row)});",
+   "new": "forms: rows(old)});"
+  },
+  {
+   "label": "clear takes the forms of the other tabs",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "forms: rows(old).filter(other => other !== row)});",
+   "new": "forms: []});"
+  },
+  {
+   "label": "a second press on clear counts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (!row && same(was.answers, fields.first)) report(",
+   "new": "if (false) report("
+  },
+  {
+   "label": "clear on a medium leaves the things of the entry",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (!row && same(was.answers, fields.first)) report(",
+   "new": "if (same(was.answers, fields.first)) report("
+  },
+  {
+   "label": "the way back is not named after a second press",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "report(steps.length ? 'The form is empty. Press Undo to get it back.' : 'The form is empty already.');",
+   "new": "report('The form is empty already.');"
+  },
+  {
+   "label": "the keyboard is lost after clear",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      offer(); fields.show('[data-form-wish]');\n    });\n    undo?",
+   "new": "      offer();\n    });\n    undo?"
+  },
+  {
+   "label": "undo forgets the last letters",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      aside();\n      const step = steps.pop();",
+   "new": "      const step = steps.pop();"
+  },
+  {
+   "label": "undo begins with the first press",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "const step = steps.pop();",
+   "new": "const step = steps.shift();"
+  },
+  {
+   "label": "undo stays where there is nothing to undo",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      undo.hidden = !steps.length;\n",
+   "new": ""
+  },
+  {
+   "label": "undo goes after one press although there is more",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      undo.hidden = !steps.length;\n",
+   "new": "      undo.hidden = true;\n"
+  },
+  {
+   "label": "undo shows the form and does not store it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "forms: row ? [{...row, id}, ...forms] : forms});",
+   "new": "forms});"
+  },
+  {
+   "label": "what was typed after clear is lost with undo",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "forms: row ? [{...row, id}, ...forms] : forms});",
+   "new": "forms: row ? [{...row, id}] : forms});"
+  },
+  {
+   "label": "undo forgets the readers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "store({whom: old.whom, set:",
+   "new": "store({whom: now.whom, set:"
+  },
+  {
+   "label": "undo forgets the settings",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "set: {...table(now.set), [kind]: table(old.set)[kind]}, forms: row",
+   "new": "set: table(now.set), forms: row"
+  },
+  {
+   "label": "undo stores the form and does not show it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "          fields.write(was.answers); hold(id, was.at);\n",
+   "new": "          hold(id, was.at);\n"
+  },
+  {
+   "label": "the keyboard is lost after undo",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "report('Everything is back.'); fields.show('[data-form-wish]');",
+   "new": "report('Everything is back.');"
+  },
+  {
+   "label": "an earlier form is offered for ever",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "else if (begin()) forgetBefore();",
+   "new": "else begin();"
+  },
+  {
+   "label": "an earlier form is forgotten although there is no room for it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "else if (begin()) forgetBefore();",
+   "new": "else { begin(); forgetBefore(); }"
+  },
+  {
+   "label": "enter in a field sends the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      event.preventDefault();\n      if (['checkbox', 'radio'].includes(field.type) && !event.repeat) field.click();",
+   "new": "      if (['checkbox', 'radio'].includes(field.type) && !event.repeat) field.click();"
+  },
+  {
+   "label": "enter on a tick sends the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "|| field.tagName !== 'INPUT') return;",
+   "new": "|| field.tagName !== 'INPUT' || ['checkbox', 'radio'].includes(field.type)) return;"
+  },
+  {
+   "label": "enter begins no new line in the wish",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": " || field.tagName !== 'INPUT') return;",
+   "new": ") return;"
+  },
+  {
+   "label": "enter on a tick does nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "&& !event.repeat) field.click();",
+   "new": "&& !event.repeat) field.focus();"
+  },
+  {
+   "label": "a key that is held down ticks again and again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": " && !event.repeat) field.click();",
+   "new": ") field.click();"
+  },
+  {
+   "label": "a line that a press opens stays behind the main button",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (line.open) line.scrollIntoView(",
+   "new": "if (false) line.scrollIntoView("
+  },
+  {
+   "label": "a line that is closed moves the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (line.open) line.scrollIntoView(",
+   "new": "line.scrollIntoView("
+  },
+  {
+   "label": "the page moves although the reader wants little motion",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "? 'auto' : 'smooth'",
+   "new": "? 'smooth' : 'smooth'"
+  },
+  {
+   "label": "spaces that are not sent are counted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "used = now.wish.trim().length",
+   "new": "used = now.wish.length"
+  },
+  {
+   "label": "a screen reader says the same at every letter",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (sentence.textContent !== words) sentence",
+   "new": "sentence"
+  },
+  {
+   "label": "a message of what is being made is written over",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      if (state() === 'working') return;\n",
+   "new": ""
+  },
+  {
+   "label": "the same is said twice below the buttons",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "service.hidden = Boolean(why) && (!gap || gap.startsWith(why))",
+   "new": "service.hidden = false"
+  },
+  {
+   "label": "the reason why nothing works is said twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "service.hidden = Boolean(why) && (!gap || gap.startsWith(why))",
+   "new": "service.hidden = Boolean(why) && !gap"
+  },
+  {
+   "label": "the service is not named while something else is missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "service.hidden = Boolean(why) && (!gap || gap.startsWith(why))",
+   "new": "service.hidden = Boolean(why)"
+  },
+  {
+   "label": "the kinds fill a phone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "kinds.open = Boolean(wide?.matches)",
+   "new": "kinds.open = true"
+  },
+  {
+   "label": "the 21st thing is left out without a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "      if(many>0)return[",
+   "new": "      if(false)return["
+  },
+  {
+   "label": "what is too long for a request is cut without a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "      if(cut)return[",
+   "new": "      if(false)return["
+  },
+  {
+   "label": "twenty things are too many",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "const many=selectedContext().length-MOST_THINGS",
+   "new": "const many=selectedContext().length+1-MOST_THINGS"
+  },
+  {
+   "label": "the title of the model replaces the typed one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "runTitle?{...parsed,title:runTitle}:parsed",
+   "new": "parsed"
+  },
+  {
+   "label": "a source without an address is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "      if(kind==='source'&&!rawUrl)return['A source needs its address. Enter it.',url];\n",
+   "new": ""
+  },
+  {
+   "label": "a source without a text is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "      if(kind==='source'&&!notes)return['The AI does not open the address. Enter the text of the source, or your notes.','[data-generation-context-prompt]'];\n",
+   "new": ""
+  },
+  {
+   "label": "an address that does not work is left out silently",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "      if(rawUrl&&!sourceUrl())return",
+   "new": "      if(false)return"
+  },
+  {
+   "label": "an entry that is too long is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "      if(long)return[",
+   "new": "      if(false)return["
+  },
+  {
+   "label": "a missing model is named where the service is missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "return['This site has no AI service. Copy the request, and use it with any AI.','[data-generation-copy-request]',true];\n      if(!model().model)return['No model is chosen. Choose a model.','[data-generation-authority-open]'];",
+   "new": "return[model().model?'This site has no AI service. Copy the request, and use it with any AI.':'No model is chosen. Choose a model.','[data-generation-copy-request]',true];\n      if(!model().model)return['No model is chosen. Choose a model.','[data-generation-authority-open]'];"
+  },
+  {
+   "label": "without a service nothing can be copied",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "return gap&&!(copying&&gap[2])?gap:null;",
+   "new": "return gap;"
+  },
+  {
+   "label": "the keyboard stays at the button of an entry",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "'warning');sheet.show(gap[1]);return;}",
+   "new": "'warning');return;}"
+  },
+  {
+   "label": "a question that found nothing does not come along",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "['idea','[data-form-wish]',600],",
+   "new": ""
+  },
+  {
+   "label": "an address comes into every form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "...(kind==='source'?[['address','[data-generation-context-url]',2048]]:[])",
+   "new": "['address','[data-generation-context-url]',2048]"
+  },
+  {
+   "label": "the depth of an earlier form is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "set:{...(depth?{depth}:{}),...(old.advanced||{})}",
+   "new": "set:{...(old.advanced||{})}"
+  },
+  {
+   "label": "a draft forgets how it was drafted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "profile:runProfile,advanced:runAdvanced,context_ids:",
+   "new": "profile:runProfile,context_ids:"
+  },
+  {
+   "label": "there is a form for everything",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_form.py",
+   "old": "    if kind not in KINDS:\n        raise ValueError(f\"AI Learn: there is no form for {kind!r}\")\n    row = KINDS[kind]\n",
+   "new": "    row = KINDS.get(kind, KINDS[\"topic\"])\n"
+  },
+  {
+   "label": "a medium offers the task that only an entry has",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_form.py",
+   "old": "if group == \"entry\" or value[0] not in _ENTRY_ONLY",
+   "new": "if True"
+  },
+  {
+   "label": "an entry says that it goes without a task",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_form.py",
+   "old": "row[\"without\"] if group == \"media\" else \"\"",
+   "new": "row[\"without\"]"
+  },
+  {
+   "label": "one ready sentence is part of another",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_form.py",
+   "old": "(\"Simple words\", \"Use simple words.\"),",
+   "new": "(\"Simple words\", \"Use simple words. Use the exact words of the subject.\"),"
+  },
+  {
+   "label": "the main button is gray",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/create-form.html",
+   "old": "<button type=\"submit\" class=\"learn-form-main\" data-generation-submit>",
+   "new": "<button type=\"submit\" class=\"learn-form-main\" data-generation-submit disabled>"
+  },
+  {
+   "label": "a press before the scripts are there loads the page again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/create-form.html",
+   "old": " method=\"dialog\" autocomplete",
+   "new": " autocomplete"
+  },
+  {
+   "label": "the browser puts old words into the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/create-form.html",
+   "old": " autocomplete=\"off\" novalidate",
+   "new": " novalidate"
+  },
+  {
+   "label": "a second button sends",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/create-form.html",
+   "old": "<button type=\"button\" data-form-clear>",
+   "new": "<button data-form-clear>"
+  },
+  {
+   "label": "the form does not say where the reader is",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/create-form.html",
+   "old": " aria-current=\"page\"",
+   "new": ""
+  },
+  {
+   "label": "the standard text is not shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/form-parts.html",
+   "old": "Always sent before your own words: “{{ form.standard|e }}”",
+   "new": "Always sent before your own words."
+  },
+  {
+   "label": "two values of a choice are set",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/form-parts.html",
+   "old": "{% if value in set %} checked{% endif %}",
+   "new": " checked"
+  },
+  {
+   "label": "the fields of a source are hidden in the tabs",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-context.html",
+   "old": "{% if from_source %}{{ address(",
+   "new": "{% if false %}{{ address("
+  },
+  {
+   "label": "a kind without a page is offered",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "            and (href := _generation_href(app, docname, kind)) != \"#\"\n",
+   "new": "            and (href := _generation_href(app, docname, kind))\n"
+  },
+  {
+   "label": "what is typed from right to left begins at the wrong side",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/form-parts.html",
+   "old": "<textarea data-form-wish dir=\"auto\"",
+   "new": "<textarea data-form-wish"
+  },
+  {
+   "label": "a wish alone is not enough for a medium",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "return wish ? {type: 'prompt', value: wish,",
+   "new": "return false ? {type: 'prompt', value: wish,"
+  },
+  {
+   "label": "a wish that is what it is about is sent twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "about.alone ? '' : wish]",
+   "new": "wish]"
+  },
+  {
+   "label": "the standard text cannot be taken away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "[answers.standard ? always : '',",
+   "new": "[always,"
+  },
+  {
+   "label": "an address alone is sent to a model that does not open it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (about.type === 'url' && !kind.opens && !clean(sheet.read().wish)) return",
+   "new": "if (false) return"
+  },
+  {
+   "label": "a result of an earlier version loses its readers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "const {context: about, lenses: whom, instructions,",
+   "new": "const {context: about, lenses, whom, instructions,"
+  },
+  {
+   "label": "the standard text of an earlier form becomes a wish",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "const standard = Boolean(always) && words.startsWith(always);",
+   "new": "const standard = false;"
+  },
+  {
+   "label": "the page does not say that the service is away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "function away() { const now = service.generation(root); return now && !now.can && now.state !== 'pending' ? now.detail : ''; }",
+   "new": "function away() { return ''; }"
+  },
+  {
+   "label": "a service that has not answered yet counts as away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "&& now.state !== 'pending' ? now.detail",
+   "new": "? now.detail"
+  }
+ ]
+}

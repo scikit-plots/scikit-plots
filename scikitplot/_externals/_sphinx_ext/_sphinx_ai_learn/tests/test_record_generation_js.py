@@ -1,0 +1,151 @@
+"""Making a topic, a source, an open problem, a skill or a topic prompt (``record-generation.js``), run in Node on the real templates.
+
+The page, the disk and the AI service are those of ``test_media_generation_js.py``. The requests are held letter by letter in
+``tools/maint_tools/docs_stack_ui_data/cases/learn-requests.json``, and sending a draft is tested in ``test_studio_status_js.py``.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+
+import pytest
+
+from .._form import KINDS, form_kind
+from .test_draft_store_js import BROWSER
+from .test_media_generation_js import HARNESS, HERE, NODE, SOURCES, TOPICS, jinja2
+
+pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+
+ENTRIES = [kind for kind, row in KINDS.items() if row["group"] == "entry"]
+#: An answer of the model that every kind takes.
+WRITER = """
+const written = {title: 'About owls', summary: 'They hunt at night.', description: 'What it does.', instruction: 'Ask first.', domains: ['Birds!'], sections: [{id: 'summary', title: 'Summary', body: 'They fly.'}]};
+service = async () => reply({choices: [{message: {content: JSON.stringify(written)}, finish_reason: 'stop'}]});
+"""
+
+
+def page(kind, topics=TOPICS):
+    """The page of one kind, written by the real templates."""
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
+    rows = [{"kind": group, "mark": "0" * 16, **row} for group, records in (("topic", topics), ("source", SOURCES)) for row in records]
+    payload = {"site_id": "site", "revision": "r1", "topics": rows[:len(topics)], "sources": rows[len(topics):]}
+    return env.get_template("learn/record-generation.html").render(
+        form=form_kind(kind), site_id="site", revision="r1", runtime="https://ai.example", topics=topics, sources=SOURCES, payload=json.dumps(payload))
+
+
+def run(story, setup=WRITER, topics=TOPICS):
+    pages = json.dumps({kind: page(kind, topics) for kind in ENTRIES})
+    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text-generation-ui', 'draft-store', 'publication-box', 'record-generation'")
+    code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + harness + setup + "\n(async () => { const out = await (async () => {" + story +
+            "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
+    done = subprocess.run([NODE, "-", str(HERE.parent / "_static")], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+EMPTY = "Write what you want, or choose what it is about."
+ADDRESS = "This address does not work here. Use a public one that begins with https, without a password and without a part after #."
+
+
+@pytest.mark.parametrize(
+    ("kind", "change", "text", "focus"),
+    [
+        *((kind, "", EMPTY, "[data-form-wish]") for kind in ENTRIES if kind != "source"),
+        ("topic", "p.about('address', 'https://example.org/a')", "The AI does not open the address. Write what you want, or choose something more.", "[data-form-wish]"),
+        ("topic", "p.set('wish', 'x'); p.about('address', 'http://example.org/a')", ADDRESS, "[data-generation-context-url]"),
+        ("source", "", "A source needs its address. Enter it.", "[data-generation-context-url]"),
+        ("source", "p.about('address', 'https://user:key@example.org/')", ADDRESS, "[data-generation-context-url]"),
+        ("source", "p.about('address', 'https://example.org/a')", "The AI does not open the address. Enter the text of the source, or your notes.", "[data-generation-context-prompt]"),
+        ("skill", "p.set('wish', 'x'.repeat(6001))", "This is 1 character too long. Shorten what you wrote.", "[data-form-wish]"),
+        ("problem", "p.about('text', 'x'.repeat(13500))", "This is 1,500 characters too long. Shorten what you wrote.", "[data-generation-context-prompt]"),
+    ],
+)
+def test_what_is_missing_is_said_before_the_press_and_after_it(kind, change, text, focus):
+    """The keyboard goes to the field that has to change, and the line around it opens."""
+    out = run(f"const p = await open('{kind}', {{about: []}}); {change}; const before = p.says(); await p.press(); return [before, p.says(), log.length, entries().length, p.at({json.dumps(focus)})];")
+    assert out == [text, f"Nothing was sent. {text}", 0, 0, True]
+
+
+def test_without_a_service_or_a_model_the_reason_is_named_and_the_request_can_be_copied():
+    out = run("""
+      const p = await open('topic', {model: ''}), model = p.says(); await p.press(); const first = [model, p.at('[data-generation-authority-open]')];
+      const q = await open('topic', {model: '', chat: ''}), none = q.says(); await q.press(); const second = [none, q.at('[data-generation-copy-request]')];
+      q.page.press('[data-generation-copy-request]'); await tick(); return {first, second, says: q.says(), copied: JSON.parse(copied[0]).contract, sent: log.length};
+    """)
+    assert out["first"] == ["No model is chosen. Choose a model.", True]
+    assert out["second"] == ["This site has no AI service. Copy the request, and use it with any AI.", True]
+    assert (out["says"], out["copied"], out["sent"]) == ("The request is copied. Nothing was sent. Paste it into any AI.", "scikitplot-chat-v1", 0)
+
+
+def test_more_things_than_a_request_can_take_are_named_and_never_left_out_silently():
+    """The line above the button says what the AI gets. Twenty things go along, and 32,000 characters."""
+    rows = [{"id": f"m{n}", "title": f"Topic number {n}", "summary": "word " * 200} for n in range(30)]
+    out = run("""
+      const p = await open('topic', {about: []}), pick = n => p.about('topic', `m${n}`), said = [p.says()]; for (let n = 0; n < 20; n += 1) pick(n); said.push(p.says()); pick(20); said.push(p.says()); pick(21); said.push(p.says()); await p.press(); said.push(p.says(), p.at('[data-generation-context-tab="topic"]'));
+      p.page.press('[data-generation-copy-request]'); await tick(); said.push(p.says()); pick(20); pick(21); p.about('text', 'x'.repeat(12000)); said.push(p.says()); return {said, sent: log.length, copied: copied.length};
+    """, topics=rows)
+    ready = "Ready: one request. Press “Generate draft”. Nothing is published."
+    assert out["said"][:3] == [EMPTY, ready, "The AI takes 20 topics and sources at once. Take 1 of them away."]
+    assert out["said"][3:7] == ["The AI takes 20 topics and sources at once. Take 2 of them away.", "Nothing was sent. The AI takes 20 topics and sources at once. Take 2 of them away.", True, "Nothing was copied. The AI takes 20 topics and sources at once. Take 2 of them away."]
+    assert re.fullmatch(r"This is [1-9][\d,]* characters too long for one request\. Shorten your text, or take a topic or a source away\.", out["said"][7])
+    assert (out["sent"], out["copied"]) == (0, 0)
+
+
+def test_a_title_that_was_typed_stays():
+    """The field says that an empty one gets a title. So one that is there is not replaced, and a draft of a topic that exists becomes a version of it."""
+    out = run("const p = await open('topic'); p.set('title', '  Barn owl '); await p.press(); p.set('title', ''); await p.press(); return entries().map(row => [row.title, row.draft.title]);")
+    assert out == [["Barn owl", "Barn owl"], ["About owls", "About owls"]]
+
+
+@pytest.mark.parametrize("kind", ENTRIES)
+def test_a_draft_keeps_how_it_was_made(kind):
+    """The settings go into the draft, so that a review can tell them, and what the reader pasted is named and not shown."""
+    out = run(f"""
+      const p = await open('{kind}', {{about: ['topic', 't1']}}); p.about('address', 'https://example.org/a'); p.about('text', 'My notes.'); p.set('wish', 'Be brief.'); p.set('depth', 'deep'); p.set('strategy', 'critical'); p.set('include_review_questions', false);
+      p.one('[data-form-role="skeptic"]').click(); await p.press(); const [row] = entries(); return {{says: p.says(), draft: row.draft, model: row.model, posts: log.filter(entry => entry.method === 'POST').length}};
+    """)
+    made = out["draft"]["provenance"]
+    assert out["says"] == "AI draft ready for review. Nothing was written to the published catalog. It is saved in this browser."
+    assert (out["draft"]["title"], out["model"], out["posts"]) == ("About owls", "lab/small", 1)
+    assert made["profile"] == {"audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer", "skeptic"], "depth": "deep"}
+    assert made["advanced"] == {"strategy": "critical", "surface_evidence_gaps": True, "include_review_questions": False}
+    assert (made["instructions"], made["own_notes"], made["context_ids"]) == ("Be brief.", True, ["t1"])
+    assert "My notes." not in json.dumps(out["draft"])
+
+
+def test_a_question_that_found_nothing_comes_along_into_a_field_that_the_reader_sees():
+    """*Explore a topic* gives it behind the #, which no server gets. An address goes only into the form of a source."""
+    out = run("""
+      const hash = '#idea=How+do+owls+see%3F&address=https%3A%2F%2Fexample.org%2Fowl', t = await open('topic', {about: [], hash}); t.close(); const s = await open('source', {about: [], hash});
+      const long = await open('topic', {about: [], hash: '#idea=' + 'x'.repeat(5000)}); return [[s.get('wish'), s.get('address'), s.says()], [t.get('wish'), t.get('address')], long.get('wish').length, log.length];
+    """)
+    assert out == [["How do owls see?", "https://example.org/owl", "Filled in from the page you came from."], ["How do owls see?", ""], 600, 0]
+
+
+def test_a_source_that_is_added_as_evidence_says_where_it_belongs():
+    out = run("""
+      const p = await open('source', {about: ['address', 'https://example.org/a'], search: '?subject=t1&section=summary'}); p.about('text', 'Its text.'); await p.press(); const gone = await open('source', {about: [], search: '?subject=t9&section=summary'});
+      return {to: entries()[0].draft.suggested_attachment, asked: /This source may belong to: Step size · section summary/.test(log[0].body.context.page_text), url: entries()[0].draft.url, gone: gone.says()};
+    """)
+    assert out == {"to": {"subject_id": "t1", "section_id": "summary", "review_required": True}, "asked": True, "url": "https://example.org/a", "gone": out["gone"]}
+
+
+def test_a_form_of_an_earlier_version_is_offered():
+    out = run("""
+      const NAME = 'learn-record-studio:v3:site:topic'; store_[NAME] = JSON.stringify({saved_at: '2024-12-20T12:00:00.000Z', state: {title: 'Owls', brief: 'In short.', profile: {audiences: ['expert'], purposes: ['teach'], skills: [], roles: ['gone'], depth: 'concise'},
+        advanced: {strategy: 'critical', surface_evidence_gaps: false, include_review_questions: true}, context: {active: 'prompt', topic_ids: ['t1', 't2'], source_ids: ['s1'], url: '', prompt: 'My notes'}}});
+      const p = await open('topic', {about: []}), line = p.page.words('[data-form-left]'); p.page.press('[data-form-open]'); const read = ['title', 'wish', 'depth', 'strategy', 'surface_evidence_gaps', 'include_review_questions', 'text'].map(p.get); return [line, read, p.line('whom'), p.context.chosen()];
+    """)
+    assert out == ["You saved a form here on December 20, 2024. Open Delete", ["Owls", "In short.", "concise", "critical", False, True, "My notes"], "Expert · Teach", ["Step size", "Adım büyüklüğü", "A paper", "My notes"]]
+
+
+@pytest.mark.parametrize(("answer", "says"), [
+    ("'no JSON'", "Unable to generate draft: The AI returned invalid draft JSON. Try again or copy the request for inspection."),
+    ("JSON.stringify({summary: 'No title.'})", "Unable to generate draft: Generated draft is missing a title."),
+    ("JSON.stringify([1])", "Unable to generate draft: The AI draft must be a JSON object."),
+])
+def test_an_answer_that_is_no_draft_leaves_the_form_as_it_was(answer, says):
+    out = run(f"service = async () => reply({{choices: [{{message: {{content: {answer}}}, finish_reason: 'stop'}}]}}); const p = await open('topic'); p.set('wish', 'Mine'); await p.press(); return [p.says(), p.get('wish'), entries().length, p.busy()];")
+    assert out == [says, "Mine", 0, False]

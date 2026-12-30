@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_learn: the studios bury their one action and speak in internal terms"
+title: "_sphinx_ai_learn: what the AI made is shown as raw data, and the same is asked again"
 status: open
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn"
@@ -10,137 +10,88 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_learn: the studios bury their one action and speak in internal terms
+# _sphinx_ai_learn: what the AI made is shown as raw data, and the same is asked again
 
 ## Summary
 
-Priority 2. A studio needs one sentence from the reader and one button. It
-shows about 45 controls first, uses words only its authors know, and presents
-the result as raw JSON that cannot be edited.
+Priority 2. A reader can now ask for anything in one short form (#1377, #1586 and the pull request that made the one
+form). What comes back did not keep up: a draft of an entry is raw JSON that cannot be edited, the box below it still
+speaks in terms of its authors, and a video, a recording and a picture of one topic are three times the same work.
 
 ## Why it matters
 
-A newcomer cannot tell what is required, what the choices change, or what
-happens after generating. An expert must scroll past all of it every time.
+A newcomer gets a result that looks like an error message. Who wants to change one sentence of it has to generate it
+again, which costs money, or edit JSON.
 
 ## Current evidence
 
-- On a 390 px phone the page is 5,295 px tall and "Generate Now" starts at
-  4,333 px: more than five screens down. Before it: a nine-item menu, three
-  chips, four context tabs, 25 lens checkboxes, a model box and a credit field.
-- The nine-item studio menu is shown in full above every form.
-- Words on the page: "Generation authority", "Draft runtime", "Shared Assistant",
-  "handoff", "lenses", "receipt", "catalog mutation", "deterministic-wav", and on
-  a section "learn.section-generation.v2", "learning-section-agent".
-- "Refresh" is always disabled in the five text studios; the reason is only in
-  a tooltip, which touch and keyboard users never see. So is the reason for every
-  other disabled button.
-- The result of a text studio is a JSON block. It cannot be edited there, while a
-  section draft can. "Copy draft JSON", "Download handoff", "Discard draft" and
-  "Open pull request" use the browser's unstyled buttons: `topic.css` has no rule
-  for `.learn-actions button` in a result.
-- Publishing asks through the browser's own `confirm()` box.
-- Media studios require a Topic although the instructions alone would do.
-- One question, four forms (2026-12-29, `main` da356280, the site `learn` of `docs_stack_ui.py build`,
-  all eleven forms used in Chrome). What a reader is asked is nearly the same everywhere. Its order,
-  words and buttons are not:
+Used in Chrome on the site `learn` of `docs_stack_ui.py build`, 1280 px and 390 px wide.
 
-  | | Media studios (4) | Record studios (5) | AI Overview | A section |
-  |---|---|---|---|---|
-  | Order | about, wish, audience, settings, model | about, wish, audience, settings, model | model, about, audience, wish | model, audience, wish |
-  | The wish is called | Generation instructions | Creation brief | Additional guidance | Additional guidance |
-  | The model is called | Model | Generation authority | Generation authority | Generation authority |
-  | Depth | missing | there | there | there |
-  | Buttons | Generate Now, Save form, Copy request | the same | Generate AI Overview, Copy request, Close | Generate Now, Copy request, Close |
-  | Main button | filled, square | filled, square | outlined, round | outlined, round |
-  | Its place, 1280 px wide | 2,410 to 2,640 px down | 2,570 to 2,610 px | 1,680 px | 1,410 px |
-  | Its place, 390 px wide | 3,770 to 4,060 px down | 3,850 to 4,080 px | 3,380 px | 2,950 px |
-  | Controls before it | 55 to 58 | 51 to 53 | 32 | 29 |
+- **The result of an entry is a JSON block.** It cannot be edited there, while the draft of a section can. *Copy draft JSON*
+  is the first button.
+- **Words that only authors know** stand in the box below a result and in the messages after a press: "handoff", "receipt",
+  "catalog", "stub mode", "invalid draft JSON", and below a section "learn.section-generation.v2", "learning-section-agent".
+- **Publishing asks through the browser's own `confirm()` box.**
+- **The same is asked again.** *Compare* is a ready sentence, a purpose and a task. *Practitioner* and *Educator* are readers and
+  roles.
+- **One topic, three media, three forms.** The wish and the topic go along by themselves now; the press does not.
+- **Only ready values.** A reader cannot ask for 90 seconds, for "my daughter, 9 years" or for another language.
+- A wish that was typed for a section is gone after a reload. The forms of entries and media keep it.
 
-- Repaired with #1586: the overview is a section like every other one, so three of these four forms are left.
-  *Generate Now* on the page of a record does one thing, it makes its section; the settings of a section are folded
-  behind *Options*. A medium has *Create*, which goes to its form.
-- A wish that was typed is gone after a reload in all forms, unless **Save form** was pressed. A section has
-  no such button. From the page of a topic to **Create Video** the topic comes along, a wish does not.
-- The same is asked again: *Compare* is a chip, a purpose and a skill, *Practitioner* and *Educator* are
-  an audience and a role.
-- A video, a recording and a picture of the same topic need the same form three times.
+## Repaired
+
+| What | Where |
+|---|---|
+| Four media with one form | #1377 |
+| The overview is a section like every other one, and its settings are folded | #1586 |
+| One form for all nine kinds and for a section: one order, one table of words, one button that stays in sight, everything kept | the pull request that has this note |
+
+On a phone of 390 px the page of a new video was 5,241 px high, and its button stood at 4,202 px below 53 controls. Now it is
+1,926 px high, and the button is in sight as it opens (the site `learn` of `docs_stack_ui.py build`, 2026-12-30).
 
 ## Root cause / current understanding
 
-Verified: each pull request added a panel, and the template prints all of them at
-the same level. Presentation follows the internal data flow instead of the
-reader's task.
+Verified: the page shows what the service returns, the JSON of a draft, because the first version was made for checking that
+data. `record-generation.js` puts it into a `<pre>`. A section got an editor of its own, and nothing shares it.
 
-The forms differ because three templates put them together, each with a script of its own:
-`media-generation`, `record-generation`, and `section-desk` with `section-generation.js`. They
-share the small parts, such as the choice of the audience and of the model. Nothing shares the
-frame: the order, the words, the buttons, the state.
-#1377 made one form of the four media studios, and #1586 made the overview a section. That step was
-never made for the other two.
+The ready values are lists that are checked at both ends (`_form.py`, the schema of a recipe), so a value of one's own has no place yet.
 
 ## Expected behavior
 
-One layout for all nine studios, and the same parts, smaller, on a Topic page:
-
-1. **Say what you want**: one text box with two or three examples to start from,
-   and **Generate** directly below it. That is the whole required path, visible
-   without scrolling on a phone.
-2. **One status sentence** in plain words: what will answer, whether it costs a
-   real request, where a draft can be published. Chips only when something needs
-   attention.
-3. **Options**: one collapsed line that states the current choice ("For
-   beginners · balanced · no extra sources") and opens the context, audience,
-   depth and model controls. The last choice is remembered.
-4. **How this works**: a collapsed guide per studio in small separate parts (what
-   you get; what to write; which model answers; what happens to your text; how it is
-   published; when something fails), each one openable alone. Dismissed once, it
-   stays closed.
-5. **Result**: readable, with *Edit*, *Compare with another version*, *Copy*,
-   *Download* and one main action, *Propose for publication*. JSON is under
-   "Technical details".
-6. **Buttons** share one component with clear ranks (main, secondary, quiet,
-   dangerous), a busy state and a visible reason when disabled. *Discard* offers
-   undo instead of asking first.
-
-Every present setting stays available; nothing is removed for experts.
+1. **Result**: a page that reads like the page it will be, with *Edit*, *Copy*, *Download* and one main action, *Send for
+   review*. JSON is one of the ways to save it.
+2. **Values of one's own** beside the ready ones: a length in seconds or minutes, a reader, a purpose, a language.
+3. **Several media with one press**, each a job of its own, and one that fails does not stop the others.
+4. The words of the box and of the messages come from the table of the forms, `_form.py`.
+5. *Discard* offers undo instead of asking first.
 
 ## Affected paths and ownership
 
-`_templates/learn/*generation*`, `ai-lens-profile.html`, `section-desk.html`,
-`_static/topic.css`, `_static/generation-ui.js` and the studio scripts.
+`_templates/learn/record-generation.html`, `publication-box.html`, `_static/record-generation.js`, `publication-box.js`, `_form.py`.
 
 ## Constraints and non-goals
 
-- Works without JavaScript as far as reading goes, in light and dark, and with each
-  theme the template offers.
-- No new front-end framework or build step.
-- The live status from #1276 (see the audit index) is the base of point 2.
+- A new look changes no request: `docs_stack_ui_data/requests/learn-requests.json` holds them letter by letter.
+- No guide for each form, as this note asked before: a form that needs one is too hard. Each field says beside itself what it does.
+- Works in light and dark, and with each theme the template offers. No new front-end framework or build step.
+- What a reader wrote for the model becomes public only after a tick (`UI_DESIGN.md`, "Before a draft is sent").
 
 ## Edge cases to cover
 
-320 px to 2560 px, 200 % text zoom, keyboard only, screen reader, long titles and
-right-to-left text, reduced motion, no endpoint (offline), 1 and 1,000 Topics in the
-context picker.
-
-## Proposed direction
-
-1. Buttons, result view and editing (text studios).
-2. The short path and collapsed options (all nine).
-3. "How this works" content for each studio.
-4. The same components on Topic pages.
+A draft of an earlier version, a draft whose end is missing, two tabs that edit one draft, a text from right to left, a title that is
+longer than the line, no service, no room in the browser.
 
 ## Verification / acceptance criteria
 
-- On a 390 x 844 phone the text box and Generate are visible without scrolling.
-- A first draft needs one text entry and one press.
-- No word from the list above is on a page outside "Technical details".
-- Every disabled control has its reason as visible text.
-- axe reports no violation on the nine studios in light and dark.
+- A draft of a topic can be read and changed without seeing JSON.
+- No word from the list above is on a page.
+- 90 seconds can be asked for, and the service gets it.
+- One press makes a video and a document of one topic, and either can fail alone.
+- axe reports nothing new on the nine forms, in light and dark.
 
 ## Documentation impact
 
-The studio descriptions in the template's guide.
+The README of the extension, "The form for everything that a reader creates".
 
 ## Release-note promotion
 

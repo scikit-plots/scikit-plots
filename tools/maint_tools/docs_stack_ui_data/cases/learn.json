@@ -44,6 +44,7 @@
    "steps": [
     "open | new topic",
     "says | css: [data-studio-status-line] | Drafts are written by",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: writer · Empty AI…",
     "says | css: [data-studio-status-line] | from Empty AI",
@@ -56,9 +57,10 @@
    "kind": "edge",
    "steps": [
     "open | new topic",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "sent | chat | 0",
-    "says | css: [data-generation-status-message] | brief"
+    "says | css: [data-generation-status-message] | Nothing was sent. Write what you want, or choose what it is about.",
+    "focus-in | css: [data-form-wish]"
    ]
   },
   {
@@ -72,8 +74,8 @@
    ],
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
     "click | button: Copy draft JSON",
@@ -94,8 +96,8 @@
    ],
    "steps": [
     "open | new open problem",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
     "click | button: Copy draft JSON",
@@ -116,8 +118,8 @@
    ],
    "steps": [
     "open | new skill",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
     "click | button: Copy draft JSON",
@@ -138,8 +140,8 @@
    ],
    "steps": [
     "open | new topic prompt",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
     "click | button: Copy draft JSON",
@@ -157,11 +159,10 @@
    "effect": "model",
    "steps": [
     "open | new source",
-    "fill | label: Original source URL… | https://example.org/paper",
-    "click | tab: Prompt…",
+    "fill | label: Web address… | https://example.org/paper",
     "fill | css: [data-generation-context-prompt] | The abstract of the paper.",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft"
    ]
   },
@@ -172,8 +173,8 @@
    "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "double-click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "double-click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1"
    ]
@@ -185,16 +186,16 @@
    "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "see | text: You already made this",
     "sent | chat | 1",
     "click | button: Open it",
     "not-see | button: Open it",
     "says | css: [data-record-result] | Gradient descent, draft",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "click | button: Make another version",
     "says | css: [data-generation-library] | Version 2 with these settings",
     "says | css: [data-generation-library] | Version 1 with these settings",
@@ -215,11 +216,11 @@
    ],
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
-    "fill | label: Creation brief… | Explain something else",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain something else",
+    "click | button: Generate draft",
     "says | css: [data-generation-library-status] | 2 topic drafts",
     "click | css: [data-generation-library-id]:last-child button:has-text('Open')",
     "says | css: [data-record-result] | Gradient descent, draft",
@@ -253,8 +254,8 @@
    "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "reload",
     "says | css: [data-record-result] | Gradient descent, draft"
@@ -267,8 +268,8 @@
    "effect": "publish",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | Publication queued",
@@ -283,14 +284,15 @@
    "effect": "publish",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "fill | css: [data-publication-credit] | sample:refuse",
     "click | button: Open pull request",
     "says | css: [data-record-publication-status] | Publication failed; this draft is still local.",
     "disabled | button: Open pull request",
     "focus-in | button: Save as file",
+    "click | css: [data-form-line=model] > summary",
     "says | css: [data-studio-status] | Refused",
     "says | css: [data-record-result] | Gradient descent, draft"
    ]
@@ -308,12 +310,12 @@
    "steps": [
     "open | a topic",
     "click | css: [data-section=summary] [data-options]",
-    "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
+    "fill | css: [data-section=summary] [data-form-wish] | For my sister Ada",
     "not-see | css: [data-section=summary] [data-publication-box]",
     "click | css: [data-section=summary] [data-section-ai-run]",
     "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
     "says | css: [data-section=summary] [data-publication-recipe] | Bayesian Regression",
-    "says | css: [data-section=summary] [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-section=summary] [data-publication-recipe] | General readers, to understand · some detail",
     "says | css: [data-section=summary] [data-publication-instruction] | For my sister Ada",
     "readable | css: [data-section=summary] [data-publication-box]",
     "click | css: [data-section=summary] [data-section-ai-publish]",
@@ -341,10 +343,10 @@
    "effect": "publish",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain it to my sister Ada",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain it to my sister Ada",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
-    "says | css: [data-publication-recipe] | General readers, to understand · balanced",
+    "says | css: [data-publication-recipe] | General readers, to understand · some detail",
     "says | css: [data-publication-recipe] | evidence gaps",
     "says | css: [data-publication-instruction] | Explain it to my sister Ada",
     "not-says | css: [data-record-result-preview] | my sister",
@@ -369,7 +371,7 @@
    "steps": [
     "open | a topic",
     "click | css: [data-section=summary] [data-options]",
-    "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
+    "fill | css: [data-section=summary] [data-form-wish] | For my sister Ada",
     "click | css: [data-section=summary] [data-section-ai-run]",
     "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
     "says | css: [data-section=summary] [data-publication-instruction] | For my sister Ada",
@@ -414,10 +416,11 @@
    "effect": "model",
    "steps": [
     "open | new topic",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: demo/broke…",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "says | css: [data-generation-status-message] | could not answer",
     "sent | chat | 2"
@@ -431,14 +434,15 @@
    "steps": [
     "open | new topic",
     "wait | 1",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: writer · Empty AI…",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-generation-status-message] | credit",
     "says | css: [data-generation-status-message] | is selected now",
     "sent | chat | 1",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft"
    ]
   },
@@ -449,10 +453,11 @@
    "effect": "model",
    "steps": [
     "open | new topic",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: demo/short…",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "wait | 2",
     "says | css: [data-generation-status-message] | The answer stopped at the length limit"
    ]
@@ -464,10 +469,11 @@
    "effect": "model",
    "steps": [
     "open | new topic",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: demo/thinker…",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "wait | 2",
     "says | css: [data-generation-status-message] | used the whole length limit for thinking"
    ]
@@ -479,11 +485,11 @@
    "steps": [
     "open | new topic",
     "answer | chat | offline",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "wait | 1.5",
     "not-see | css: [data-record-result]",
-    "holds | label: Creation brief… | Explain gradient descent"
+    "holds | label: What do you want?… | Explain gradient descent"
    ]
   },
   {
@@ -497,13 +503,14 @@
    "steps": [
     "open | new topic",
     "answer | chat | offline",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-generation-status-message] | The connection broke before an answer came. Your request may have arrived.",
     "not-says | css: [data-generation-status-message] | Failed to fetch",
+    "focus-in | button: Generate draft",
+    "click | css: [data-form-line=model] > summary",
     "says | css: [data-studio-status] | Ready",
-    "holds | label: Creation brief… | Explain gradient descent",
-    "focus-in | button: Generate Now"
+    "holds | label: What do you want?… | Explain gradient descent"
    ]
   },
   {
@@ -516,20 +523,21 @@
    ],
    "steps": [
     "open | new topic",
+    "click | css: [data-form-line=model] > summary",
     "says | css: [data-studio-status] | Ready",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
     "answer | any | offline",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "says | css: [data-generation-status-message] | The AI service does not answer. It may still be starting.",
     "says | css: [data-studio-status] | Unreachable",
     "not-says | css: [data-studio-status] | Ready",
-    "holds | label: Creation brief… | Explain gradient descent",
-    "focus-in | button: Generate Now",
+    "holds | label: What do you want?… | Explain gradient descent",
+    "focus-in | button: Generate draft",
     "answer-normally",
     "connection | off",
     "connection | on",
     "says | css: [data-studio-status] | Ready",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft"
    ]
   },
@@ -543,13 +551,13 @@
    ],
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
     "answer | any | silent",
-    "click | button: Generate Now",
+    "click | button: Generate draft",
     "click | css: [data-record-cancel]",
     "says | css: [data-generation-status-message] | Generation cancelled.",
-    "holds | label: Creation brief… | Explain gradient descent",
-    "focus-in | button: Generate Now"
+    "holds | label: What do you want?… | Explain gradient descent",
+    "focus-in | button: Generate draft"
    ]
   },
   {
@@ -560,12 +568,13 @@
     "open | new document",
     "answer | any | refused",
     "reload",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-status-message] | not open to this site. Nothing was sent.",
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-generation-status-message] | its owner has to add 127.0.0.1"
    ]
   },
@@ -576,10 +585,11 @@
    "effect": "model",
    "steps": [
     "open | new topic",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: demo/hostile…",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | End of the answer.",
     "count | css: [data-record-result] iframe | 0",
     "count | css: [data-record-result] img | 0",
@@ -593,11 +603,10 @@
    "effect": "model",
    "steps": [
     "open | new source",
-    "fill | label: Original source URL… | javascript:window.__canary=1",
-    "click | tab: Prompt…",
+    "fill | label: Web address… | javascript:window.__canary=1",
     "fill | css: [data-generation-context-prompt] | Notes.",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "wait | 1.5",
     "sent | chat | 0"
    ]
@@ -611,13 +620,13 @@
     "store | learn-record-result:v1:learn-hub:topic:old | {\"title\":\"<img src=x onerror=window.__canary=1>\",\"sections\":\"no list\"}",
     "store | learn-record-result:v1:scikit-plots:topic:old | {\"title\":\"<img src=x onerror=window.__canary=1>\",\"sections\":\"no list\"}",
     "reload",
-    "enabled | button: Generate Now",
+    "enabled | button: Generate draft",
     "says | css: [data-generation-library-status] | 0 topic drafts"
    ]
   },
   {
    "id": "learn.whiteboard-needs-topic",
-   "title": "The whiteboard studio says what is missing and goes there",
+   "title": "An empty form says what is missing and goes there; a wish alone is enough",
    "kind": "edge",
    "windows": [
     "desktop",
@@ -626,14 +635,19 @@
    "steps": [
     "open | new whiteboard",
     "says | css: [data-studio-status-line] | you get a sample picture, not a whiteboard",
-    "click | button: Generate Now",
-    "says | css: [data-generation-status-message] | Choose a topic.",
-    "focus-in | css: [data-generation-context-filter=topic]",
-    "click | tab: Prompt",
-    "click | button: Generate Now",
-    "says | css: [data-generation-status-message] | Write a prompt.",
-    "focus-in | css: [data-generation-context-prompt]",
-    "sent | pictures | 0"
+    "click | button: Generate whiteboard",
+    "says | css: [data-generation-status-message] | Nothing was sent. Write what you want, or choose what it is about.",
+    "focus-in | css: [data-form-wish]",
+    "click | css: [data-form-line=about] > summary",
+    "click | tab: Your text",
+    "click | button: Generate whiteboard",
+    "says | css: [data-generation-status-message] | Nothing was sent. Write what you want, or choose what it is about.",
+    "sent | pictures | 0",
+    "fill | css: [data-form-wish] | How a tree grows from a seed",
+    "says | css: [data-generation-status-message] | Ready: one request.",
+    "click | button: Generate whiteboard",
+    "says | css: [data-generation-status-message] | The whiteboard is ready.",
+    "sent | pictures | 1"
    ]
   },
   {
@@ -647,8 +661,9 @@
    ],
    "steps": [
     "open | new whiteboard",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate whiteboard",
     "says | css: [data-generation-status-message] | The whiteboard is ready. It is saved in this browser.",
     "see | css: [data-media-view] img",
     "says | css: [data-media-result] | This is a sample picture, not a whiteboard.",
@@ -667,8 +682,9 @@
    ],
    "steps": [
     "open | new audio",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate audio",
     "says | css: [data-generation-status-message] | You can leave this page and come back within an hour.",
     "open | new document",
     "open | new audio",
@@ -690,14 +706,16 @@
    ],
    "steps": [
     "open | new document",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
+    "click | css: [data-form-line=settings] > summary",
     "fill | label: Title | Notes for my class",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-status-message] | The document is ready. It is saved in this browser.",
     "reload",
     "says | css: [data-media-result] | Notes for my class",
     "says | css: [data-media-view] | of the test model.",
-    "holds | label: Title | Notes for my class",
+    "says | css: [data-form-line=settings] [data-form-said] | “Notes for my class”",
     "click | button: Copy text",
     "copied | of the test model.",
     "click | button: Download",
@@ -711,9 +729,10 @@
    "steps": [
     "open | new video",
     "says | css: [data-studio-status-line] | This site does not make videos yet.",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
-    "says | css: [data-generation-status-message] | Nothing was sent. You can save the form or copy the request.",
+    "click | button: Generate video",
+    "says | css: [data-generation-status-message] | This site does not make videos yet. Nothing was sent. You can copy the request.",
     "sent | videos | 0",
     "click | button: Copy request",
     "copied | learn.video-generation-request.v1"
@@ -726,15 +745,16 @@
    "effect": "model",
    "steps": [
     "open | new whiteboard",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate whiteboard",
     "see | css: [data-media-view] img",
-    "click | button: Generate Now",
+    "click | button: Generate whiteboard",
     "says | css: [data-generation-status-message] | You already made this with the same settings.",
     "sent | pictures | 1",
     "click | button: Open it",
     "focus-in | css: [data-media-title]",
-    "click | button: Generate Now",
+    "click | button: Generate whiteboard",
     "click | button: Make another version",
     "says | css: [data-media-result] | Version 2 with these settings",
     "sent | pictures | 2",
@@ -748,13 +768,15 @@
    "effect": "model",
    "steps": [
     "open | new document",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
+    "click | css: [data-form-line=settings] > summary",
     "fill | label: Title | First",
-    "choose | css: [name=format] | Plain text (.txt)",
-    "click | button: Generate Now",
+    "click | css: [data-form-setting=format][value='text']",
+    "click | button: Generate document",
     "says | css: [data-media-result] | Plain text",
     "fill | label: Title | Second",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-media-result] | Second",
     "click | button: Open First",
     "says | css: [data-media-result] | First",
@@ -770,8 +792,9 @@
    "effect": "model",
    "steps": [
     "open | new document",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-library-status] | 1 document shown",
     "click | css: [data-media-delete]",
     "not-see | css: [data-media-result]",
@@ -792,16 +815,17 @@
    ],
    "steps": [
     "open | new whiteboard",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
     "answer | pictures | silent",
-    "click | button: Generate Now",
+    "click | button: Generate whiteboard",
     "says | css: [data-media-result] | Working",
-    "click | button: Cancel",
+    "click | button: Stop",
     "says | css: [data-generation-status-message] | It was cancelled. The form is unchanged.",
     "not-see | css: [data-media-result]",
-    "focus-in | button: Generate Now",
+    "focus-in | button: Generate whiteboard",
     "answer-normally",
-    "click | button: Generate Now",
+    "click | button: Generate whiteboard",
     "see | css: [data-media-view] img"
    ]
   },
@@ -816,10 +840,12 @@
    ],
    "steps": [
     "open | new document",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: demo/short…",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-status-message] | The document stopped at the length limit, so its end is missing. It is saved in this browser.",
     "says | css: [data-media-view] | of the test model.",
     "reload",
@@ -834,13 +860,15 @@
    "effect": "model",
    "steps": [
     "open | new document",
+    "click | css: [data-form-line=model] > summary",
     "click | button: Try a different model",
     "click | menuitem: demo/thinker…",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-status-message] | used the whole length limit for thinking and wrote no text. Choose another model.",
     "not-see | css: [data-media-result]",
-    "focus-in | button: Generate Now"
+    "focus-in | button: Generate document"
    ]
   },
   {
@@ -850,17 +878,19 @@
    "effect": "model",
    "steps": [
     "open | new document",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-media-result] | Bayesian Regression",
+    "click | css: [data-form-line=settings] > summary",
     "fill | label: Title | Second try",
     "answer | documents | 503",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-status-message] | The document was not made: HTTP 503 from the test.",
     "says | css: [data-media-result] | Bayesian Regression",
     "holds | label: Title | Second try",
     "answer-normally",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-media-result] | Second try"
    ]
   },
@@ -871,12 +901,13 @@
    "effect": "model",
    "steps": [
     "open | new audio",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
     "answer | speech | lost",
-    "click | button: Generate Now",
+    "click | button: Generate audio",
     "says | css: [data-generation-status-message] | The audio was not made",
     "answer-normally",
-    "click | button: Generate Now",
+    "click | button: Generate audio",
     "see | css: [data-media-view] audio",
     "says | css: [data-generation-library-status] | 1 audio shown"
    ]
@@ -890,8 +921,9 @@
     "open | new document",
     "refuse-storage",
     "reload",
+    "click | css: [data-form-line=about] > summary",
     "click | radio: Bayesian Regression…",
-    "click | button: Generate Now",
+    "click | button: Generate document",
     "says | css: [data-generation-status-message] | This browser did not save it. Copy or download it before you leave the page.",
     "says | css: [data-media-result] | Not saved: gone when you leave this page",
     "click | button: Download",
@@ -907,11 +939,12 @@
    ],
    "steps": [
     "open | new audio",
-    "reachable | link: Documents",
+    "click | css: [data-form-line=kinds] > summary",
+    "reachable | link: Document",
     "see | button: Copy request",
-    "whole | css: .learn-generation-action-bar button",
+    "whole | css: .learn-form-end button:not([hidden])",
     "open | new whiteboard",
-    "whole | css: .learn-generation-action-bar button"
+    "whole | css: .learn-form-end button:not([hidden])"
    ]
   },
   {
@@ -1067,15 +1100,321 @@
   },
   {
    "id": "learn.save-form",
-   "title": "Save an unfinished form and find it again",
+   "title": "An unfinished form is there again after a reload, without a press",
    "kind": "normal",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Save form",
-    "says | css: [data-generation-status-message] | The form is saved in this browser only.",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "says | css: [data-form-kept] | Kept in this browser until you clear it.",
     "reload",
-    "holds | label: Creation brief… | Explain gradient descent"
+    "holds | label: What do you want?… | Explain gradient descent"
+   ]
+  },
+  {
+   "id": "learn.form-goes-along",
+   "title": "A wish goes from one form to the next, is there after a reload, and Clear has a way back",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new video",
+    "fill | css: [data-form-wish] | With a story about a garden",
+    "click | css: [data-form-line=whom] > summary",
+    "click | css: [data-form-audience=beginner]",
+    "says | css: [data-form-line=whom] [data-form-said] | General, Beginner · Understand",
+    "click-if | css: [data-form-line=kinds] > summary",
+    "click | css: [data-form-line=kinds] a[href*=documents]",
+    "says | css: h1 | Create a Document",
+    "holds | css: [data-form-wish] | With a story about a garden",
+    "says | css: [data-form-line=whom] [data-form-said] | General, Beginner · Understand",
+    "reload",
+    "holds | css: [data-form-wish] | With a story about a garden",
+    "click | button: Clear",
+    "says | css: [data-generation-status-message] | The form is empty again. Press Undo to get it back.",
+    "focus-in | css: [data-form-wish]",
+    "says | css: [data-form-line=whom] [data-form-said] | General · Understand",
+    "reachable | button: Undo",
+    "click | button: Undo",
+    "holds | css: [data-form-wish] | With a story about a garden",
+    "sent | documents | 0"
+   ]
+  },
+  {
+   "id": "learn.form-button-in-sight",
+   "title": "The button that sends stays in sight while a line is open, and nothing that floats over the page covers it",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new video",
+    "reachable | button: Generate video",
+    "reachable | css: [data-generation-status-message]",
+    "click | css: [data-form-line=whom] > summary",
+    "click | css: .learn-form-more > summary",
+    "reachable | button: Generate video",
+    "reachable | css: [data-generation-status-message]",
+    "readable | css: [data-create-form]",
+    "pressable | css: [data-create-form] button | 24x24",
+    "whole | css: [data-create-form] button",
+    "scroll | css: .bd-header | 400",
+    "scroll | css: .bd-header | -150",
+    "not-see | css: #pst-back-to-top",
+    "open | new source",
+    "reachable | button: Generate draft",
+    "reachable | css: [data-generation-status-message]"
+   ]
+  },
+  {
+   "id": "learn.form-by-keyboard",
+   "title": "The whole form with the keyboard alone",
+   "kind": "normal",
+   "steps": [
+    "open | new topic",
+    "click | css: [data-form-title]",
+    "press | Tab",
+    "focus-in | css: [data-form-line=about] > summary",
+    "press | Enter",
+    "press | Tab",
+    "focus-in | tab: Topic…",
+    "press | ArrowRight",
+    "focus-in | tab: Source…",
+    "press | Shift+Tab",
+    "press | Enter",
+    "press | Tab",
+    "focus-in | css: [data-form-wish]",
+    "press | Tab",
+    "press | Space",
+    "holds | css: [data-form-wish] | Show examples from real life.",
+    "press | Space",
+    "see | css: [data-form-wish]:placeholder-shown",
+    "click | css: [data-form-wish]",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "focus-in | button: Open points",
+    "reachable | button: Open points",
+    "press | Tab",
+    "focus-in | css: [data-form-line=whom] > summary",
+    "reachable | css: [data-form-line=whom] > summary",
+    "press | Enter",
+    "press | Tab",
+    "focus-in | css: [data-form-audience=general]",
+    "reachable | css: [data-form-audience=general]",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "focus-in | css: [data-form-purpose=understand]",
+    "reachable | css: [data-form-purpose=understand]",
+    "press | Shift+Tab",
+    "reachable | css: [data-form-audience=expert]",
+    "press | Space",
+    "says | css: [data-form-line=whom] [data-form-said] | General, Expert · Understand"
+   ]
+  },
+  {
+   "id": "learn.form-from-a-page",
+   "title": "A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away",
+   "kind": "edge",
+   "steps": [
+    "open | new video",
+    "click | css: [data-form-line=about] > summary",
+    "click | radio: Gaussian Processes…",
+    "fill | css: [data-form-wish] | My own words",
+    "wait | 0.5",
+    "open | a topic",
+    "click | css: [data-section=video] a.learn-primary",
+    "says | css: [data-form-line=about] [data-form-said] | Bayesian Regression",
+    "see | css: [data-form-wish]:placeholder-shown",
+    "says | css: [data-generation-status-message] | Filled in from the page you came from.",
+    "says | css: [data-form-left] | You wrote something here today.",
+    "reload",
+    "says | css: [data-form-line=about] [data-form-said] | Bayesian Regression",
+    "see | css: [data-form-wish]:placeholder-shown",
+    "reachable | button: Open what you wrote here before",
+    "click | button: Open what you wrote here before",
+    "says | css: [data-form-line=about] [data-form-said] | Gaussian Processes",
+    "holds | css: [data-form-wish] | My own words",
+    "sent | videos | 0"
+   ]
+  },
+  {
+   "id": "learn.form-left",
+   "title": "What was left is offered, never put in by itself, and can be opened or deleted with a way back",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new video",
+    "fill | css: [data-form-wish] | First plan",
+    "wait | 0.5",
+    "other-tab | new document",
+    "see | css: [data-form-wish]:placeholder-shown",
+    "says | css: [data-form-left] | You wrote something here today.",
+    "pressable | button: Open what you wrote here before | 24x24",
+    "pressable | button: Delete what you wrote here before | 24x24",
+    "fill | css: [data-form-wish] | Second plan",
+    "wait | 0.5",
+    "switch-tab",
+    "reload",
+    "holds | css: [data-form-wish] | First plan",
+    "says | css: [data-form-left] | You wrote something here today.",
+    "click | button: Open what you wrote here before",
+    "holds | css: [data-form-wish] | Second plan",
+    "focus-in | button: Open what you wrote here before",
+    "click | button: Open what you wrote here before",
+    "holds | css: [data-form-wish] | First plan",
+    "click | button: Clear",
+    "see | css: [data-form-wish]:placeholder-shown",
+    "says | css: [data-form-left] | You wrote something here today.",
+    "click | button: Undo",
+    "holds | css: [data-form-wish] | First plan",
+    "focus-in | css: [data-form-wish]",
+    "click | button: Delete what you wrote here before",
+    "not-see | button: Delete what you wrote here before",
+    "says | css: [data-generation-status-message] | Deleted. Press Undo to get it back.",
+    "holds | css: [data-form-wish] | First plan",
+    "focus-in | css: [data-form-line=about] > summary",
+    "click | button: Undo",
+    "focus-in | button: Open what you wrote here before",
+    "click | button: Open what you wrote here before",
+    "holds | css: [data-form-wish] | Second plan"
+   ]
+  },
+  {
+   "id": "learn.form-two-tabs",
+   "title": "Two tabs with the same form show the same, without a reload",
+   "kind": "edge",
+   "steps": [
+    "open | new video",
+    "fill | css: [data-form-wish] | First plan",
+    "wait | 0.5",
+    "other-tab | new document",
+    "click | button: Open what you wrote here before",
+    "holds | css: [data-form-wish] | First plan",
+    "fill | css: [data-form-wish] | First plan, and more",
+    "wait | 0.5",
+    "switch-tab",
+    "holds | css: [data-form-wish] | First plan, and more",
+    "not-see | button: Open what you wrote here before",
+    "click | button: Clear",
+    "switch-tab",
+    "holds | css: [data-form-wish] | First plan, and more",
+    "fill | css: [data-form-wish] | Another plan",
+    "wait | 0.5",
+    "switch-tab",
+    "see | css: [data-form-wish]:placeholder-shown",
+    "says | css: [data-form-left] | You wrote something here today.",
+    "click | button: Undo",
+    "holds | css: [data-form-wish] | First plan, and more",
+    "click | button: Open what you wrote here before",
+    "holds | css: [data-form-wish] | Another plan"
+   ]
+  },
+  {
+   "id": "learn.form-not-kept",
+   "title": "A browser that keeps nothing: the form says so and still works",
+   "kind": "failure",
+   "steps": [
+    "open | new document",
+    "no-room | learn-form",
+    "reload",
+    "fill | css: [data-form-wish] | Three rules for a clean notebook",
+    "says | css: [data-form-kept] | This browser does not keep the form. Stay on this page until you are done.",
+    "click | button: Generate document",
+    "says | css: [data-generation-status-message] | The document is ready."
+   ]
+  },
+  {
+   "id": "learn.form-line-in-sight",
+   "title": "What a press opens comes into sight, also from a line that stands just above the main button",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new video",
+    "click | css: [data-form-line=whom] > summary",
+    "reachable | css: [data-form-purpose=research]",
+    "reachable | css: [data-form-line=whom] > summary",
+    "click | css: .learn-form-more > summary",
+    "reachable | css: [data-form-role=research-scout]",
+    "click | css: [data-form-line=whom] > summary",
+    "click | css: [data-form-line=settings] > summary",
+    "reachable | css: [data-form-setting=branding]",
+    "reachable | css: [data-form-line=settings] > summary",
+    "click | css: [data-form-line=settings] > summary",
+    "click | css: [data-form-line=model] > summary",
+    "reachable | css: [data-studio-generation]",
+    "reachable | button: Generate video"
+   ]
+  },
+  {
+   "id": "learn.form-one-thing",
+   "title": "A medium is about one thing: what is marked is used, and a text that waits says so",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | css: [data-form-line=about] > summary",
+    "click | tab: Your text…",
+    "fill | css: [data-generation-context-prompt] | A dovetail holds against a pull.",
+    "not-see | button: Use this text",
+    "click | tab: Topic…",
+    "click | radio: Gaussian Processes…",
+    "says | css: [data-form-line=about] [data-form-said] | Gaussian Processes",
+    "click | tab: Your text…",
+    "says | css: [data-generation-context-idle=prompt] | Not used now. This form is about one thing only.",
+    "pressable | button: Use this text | 24x24",
+    "click | button: Use this text",
+    "not-see | button: Use this text",
+    "focus-in | css: [data-generation-context-prompt]",
+    "says | css: [data-form-line=about] [data-form-said] | A dovetail holds against a pull.",
+    "click | tab: Topic…",
+    "see | css: [data-generation-context-panel=topic] [data-generation-context-none] input:checked",
+    "click | button: Generate document",
+    "sent | documents | 1",
+    "sent-text | documents | A dovetail holds against a pull.",
+    "not-sent-text | documents | Gaussian"
+   ]
+  },
+  {
+   "id": "learn.form-enter",
+   "title": "Enter in a field or on a tick sends nothing",
+   "kind": "edge",
+   "steps": [
+    "open | new document",
+    "fill | css: [data-form-wish] | Three rules for a clean notebook",
+    "click | css: [data-form-line=settings] > summary",
+    "fill | css: [data-form-title] | Rules",
+    "click | css: [data-form-title]",
+    "press | Enter",
+    "click | css: [data-form-setting=include_glossary]",
+    "says | css: [data-form-line=settings] [data-form-said] | hard words explained",
+    "press | Enter",
+    "not-says | css: [data-form-line=settings] [data-form-said] | hard words explained",
+    "press | Enter",
+    "says | css: [data-form-line=settings] [data-form-said] | hard words explained",
+    "wait | 0.5",
+    "sent | documents | 0",
+    "click | button: Generate document",
+    "sent | documents | 1"
    ]
   },
   {
@@ -1084,7 +1423,7 @@
    "kind": "normal",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
     "click | css: [data-generation-copy-request]",
     "copied | Explain gradient descent to a beginner",
     "sent | chat | 0"
@@ -1097,10 +1436,12 @@
    "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | css: [data-record-audience=young-learner]",
-    "click | css: [data-record-role=skeptic]",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | css: [data-form-line=whom] > summary",
+    "click | css: [data-form-audience=young-learner]",
+    "click | css: .learn-form-more > summary",
+    "click | css: [data-form-role=skeptic]",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent-text | chat | young",
     "sent-text | chat | kept"
@@ -1113,8 +1454,8 @@
    "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | css: [data-generation-library] summary",
     "click | button: Archive",
@@ -1130,8 +1471,9 @@
    "kind": "normal",
    "steps": [
     "open | new topic",
-    "click | link: Whiteboards",
-    "address | learn-ai/whiteboards"
+    "click | css: [data-form-line=kinds] a[href*=whiteboards]",
+    "address | learn-ai/whiteboards/new",
+    "says | css: h1 | Create a Whiteboard"
    ]
   },
   {
@@ -1501,7 +1843,7 @@
    "steps": [
     "open | a topic",
     "click | css: [data-options]",
-    "fill | css: [data-section-ai-instructions] | sample:table",
+    "fill | css: [data-form-wish] | sample:table",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
     "count | css: .learn-section[data-state=ai-draft] .learn-table td | 2",
@@ -1525,7 +1867,7 @@
     "open | a topic",
     "count | css: [data-section-ai-panel] | 0",
     "click | css: [data-section=summary] [data-options]",
-    "says | css: [data-section=summary] h4 | Generate Overview",
+    "see | css: [data-section=summary] [data-section-ai-settings]",
     "click | css: [data-section=glossary] [data-options]",
     "count | css: [data-section-ai-panel] | 2",
     "click | css: [data-section=summary] [data-section-ai-run]",
@@ -1616,6 +1958,7 @@
    "steps": [
     "open | a topic",
     "click | css: [data-options]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [data-form-line=model] > summary",
     "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
     "click | menuitem: demo/short…",
     "click | css: [data-section-ai-run]",
@@ -1681,6 +2024,7 @@
    "steps": [
     "open | a topic",
     "click | css: [data-section=summary] [data-options]",
+    "click | css: [data-section=summary] [data-form-line=about] > summary",
     "click | css: [data-section=summary] [data-section-ai-parts]",
     "says | css: [data-section=summary] [data-section-gets] | other sections",
     "click | css: [data-section=summary] [data-section-ai-run]",
@@ -1741,6 +2085,8 @@
    "steps": [
     "open | a source",
     "click | css: [data-section=document] a.learn-primary",
+    "says | css: [data-form-line=about] [data-form-said] | Gaussian Processes",
+    "click | css: [data-form-line=about] > summary",
     "see | css: [data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)"
    ]
   },
@@ -1769,8 +2115,8 @@
    "why": "Drafts become pull requests in a public repository.",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "fill | css: [data-publication-credit] | @TOKEN@",
     "click | button: Open pull request",
@@ -1860,7 +2206,7 @@
     "says | css: [data-topic-search] | No record has “volcano”",
     "sent | chat | 0",
     "click | link: Create a topic",
-    "holds | css: [data-record-brief] | What is a volcano?",
+    "holds | css: [data-form-wish] | What is a volcano?",
     "sent | chat | 0"
    ]
   },
@@ -1874,13 +2220,14 @@
    ],
    "steps": [
     "open | new topic, by a link with more",
-    "fill | label: Creation brief… | Explain gradient descent",
-    "click | button: Generate Now",
+    "fill | label: What do you want?… | Explain gradient descent",
+    "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
     "sent-text | chat | Explain gradient descent",
     "not-sent-text | chat | kite",
     "open | new source, by a link with its address",
+    "click | css: [data-form-line=about] > summary",
     "see | css: [data-generation-context-url]",
     "holds | css: [data-generation-context-url] | https://example.org/kite"
    ]
@@ -1959,7 +2306,7 @@
     "count | css: .learn-topic-row | 0",
     "reachable | link: Create a topic",
     "click | link: Create a topic",
-    "holds | css: [data-record-brief] | What is a volcano?"
+    "holds | css: [data-form-wish] | What is a volcano?"
    ]
   },
   {
@@ -1979,6 +2326,7 @@
     "fill | searchbox: Explore sources | https://trees.example/oak",
     "says | css: [data-explorer-status] | This address is not one of the sources yet.",
     "click | link: Create a source",
+    "click | css: [data-form-line=about] > summary",
     "holds | css: [data-generation-context-url] | https://trees.example/oak"
    ]
   },
@@ -2126,6 +2474,7 @@
    "steps": [
     "open | a topic",
     "click | css: [data-section=continue-learning] [data-options]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [data-form-line=model] > summary",
     "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
     "click | menuitem: demo/hostile…",
     "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",

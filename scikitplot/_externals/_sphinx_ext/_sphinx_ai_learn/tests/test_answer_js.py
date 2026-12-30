@@ -11,6 +11,7 @@ import subprocess
 
 import pytest
 
+from .._form import section_form
 from .test_section_generation_js import BROWSER, CHAT, HERE, NODE, jinja2
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
@@ -30,7 +31,7 @@ def page():
     payload = {"site_id": "site", "revision": "r1", "subject": SUBJECT, "sections": [spec], "records": [], "evidence_sources": SOURCES}
     return "".join(['<div class="learn-page" data-learn-page><section id="next"><h2>Continue Learning</h2>', env.get_template("learn/section-start.html").render(**context),
                     '<div class="learn-section-content" id="content-topic-step-continue-learning"><div class="learn-prose"><p>Read on.</p><ul><li><p>One?</p></li><li><p>Two?</p></li></ul></div></div>',
-                    env.get_template("learn/section-end.html").render(**context), "</section>", env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"])
+                    env.get_template("learn/section-end.html").render(**context), "</section>", env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True, form=section_form()), "</div>"])
 
 
 HARNESS = r"""

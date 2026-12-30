@@ -1,10 +1,9 @@
 /* Live studio status: what this page can do now, and where a draft would go.
  *
- * Every creation studio's header holds one [data-studio-status] list with a
- * Mode and a Generation chip, and a status line in plain words. A text studio
- * (data-studio-publishes="true": Topic, Source, Open Problem, Skill, Topic
- * Prompt) also says where a draft is published. What a media studio makes
- * (document, audio, whiteboard, video) stays in the browser.
+ * Every form holds one [data-studio-status] list, in its line "Model", and a sentence
+ * in plain words below its buttons. The form of an entry (data-studio-publishes="true":
+ * Topic, Source, Open Problem, Skill, Topic Prompt) also says where a draft is
+ * published. A medium (document, audio, whiteboard, video) stays in the browser.
  *
  * Facts come from the proxy only: its capability document (shared request,
  * see discoverCapabilities) and GET /v1/learn, which answers for the calling
@@ -45,7 +44,7 @@
   /** Where generation runs. reachable: true, false, or null while unknown. */
   function describeMode(endpoint, reachable) {
     if (!endpoint) {
-      return describe('off', 'Offline', 'No AI endpoint is configured on this page, so it cannot generate or publish.');
+      return describe('off', 'Offline', 'This site has no AI service.');
     }
     var host = hostOf(endpoint);
     var place = isLoopback(host) ? 'Local' : 'Online';
@@ -132,7 +131,7 @@
     function result(state, label, detail, canPublish, repository) {
       return describe(state, label, detail, {canPublish: canPublish, repository: repository || ''});
     }
-    if (status === 'offline') return result('off', 'Offline', 'Publishing needs an AI endpoint.', false);
+    if (status === 'offline') return result('off', 'Offline', 'Without an AI service nothing can be published from here.', false);
     if (status === 'pending') return Object.assign(result('pending', 'Checking', 'Checking where this site publishes.', null), {waiting: true});
     if (status === 'unreachable' || !doc || doc.contract !== CAPABILITY_CONTRACT || typeof doc.enabled !== 'boolean') {
       return result('pending', 'Unknown', 'The AI service did not say where this site publishes.', null);
@@ -211,7 +210,8 @@
   function bind(list) {
     var publishes = list.dataset.studioPublishes === 'true';
     var feature = list.dataset.studioFeature || 'chat';
-    var line = list.parentElement ? list.parentElement.querySelector('[data-studio-status-line]') : null;
+    var page = list.closest('.learn-generation-shell') || list.parentElement;
+    var line = page ? page.querySelector('[data-studio-status-line]') : null;
     var serial = 0, started = Date.now(), unsubscribe = [], waitTimer = 0;
     var facts = {endpoint: '', waiting: true, reachable: null, entry: null, renderer: null, own: false, publication: describePublication('pending')};
     var media = feature !== 'document' && Object.prototype.hasOwnProperty.call(MEDIA, feature);
@@ -229,7 +229,7 @@
       if (publication) paint(list, 'publication', publication);
       // One plain sentence per fact; the mode alone when nothing else works.
       var text = mode.state === 'ready'
-        ? generation.detail + ' ' + (publication ? publication.detail : 'What you make stays in this browser.') : mode.detail;
+        ? generation.detail + (publication ? ' ' + publication.detail : '') : mode.detail;
       if (line && line.textContent !== text) line.textContent = text;
       list._aiLearnGeneration = Object.assign({}, generation, {
         endpoint: facts.endpoint, renderer: facts.renderer,
@@ -241,7 +241,9 @@
     }
 
     list._aiLearnRefresh = refresh;
-    function refresh() {
+    /** The connection is back. What was asked without it may still wait for an answer that cannot come. */
+    function back() { refresh(true); }
+    function refresh(fresh) {
       var current = ++serial;
       facts.endpoint = resolve(feature);
       facts.waiting = !endpointApi() && list.dataset.studioRuntime !== 'none' && Date.now() - started < AUTHORITY_WAIT_MS;
@@ -251,7 +253,7 @@
       render();
       if (!facts.endpoint || !ui()) return Promise.resolve(list._aiLearnGeneration);
       if (facts.own) { facts.reachable = true; render(); return Promise.resolve(list._aiLearnGeneration); }
-      var known = ui().discoverCapabilities(facts.endpoint, {label: 'Studio status', fresh: navigator.onLine === false}).then(function (packet) {
+      var known = ui().discoverCapabilities(facts.endpoint, {label: 'Studio status', fresh: fresh === true || navigator.onLine === false}).then(function (packet) {
         if (current !== serial) return;
         facts.reachable = true;
         facts.entry = ui().catalogEntry(packet.body, media ? feature : 'text');
@@ -288,13 +290,15 @@
     if (facts.waiting) waitTimer = window.setTimeout(function () { if (!endpointApi()) refresh(); }, AUTHORITY_WAIT_MS);
     window.addEventListener('ai-assistant-model-api-ready', connect);
     // 'ai-learn-no-answer': a request of this page got none (generation-ui.js).
-    ['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener(name, refresh); });
+    window.addEventListener('online', back);
+    ['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener(name, refresh); });
     if (ui() && typeof ui().onPageDispose === 'function') {
       ui().onPageDispose(function () {
         serial += 1;
         window.clearTimeout(waitTimer);
         window.removeEventListener('ai-assistant-model-api-ready', connect);
-        ['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.removeEventListener(name, refresh); });
+        window.removeEventListener('online', back);
+        ['offline', 'ai-learn-no-answer'].forEach(function (name) { window.removeEventListener(name, refresh); });
         unsubscribe.splice(0).forEach(function (stop) { try { stop(); } catch (_) {} });
       });
     }

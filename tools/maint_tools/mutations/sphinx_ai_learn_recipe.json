@@ -415,9 +415,9 @@
       "new": "\"notes\": False"
     },
     {
-      "label": "an audience of the studio is refused",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
-      "old": "        \"decision-maker\",\n",
+      "label": "an audience of a form is refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_form.py",
+      "old": "            (\"decision-maker\", \"Decision maker\"),\n",
       "new": ""
     },
     {
@@ -665,6 +665,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
       "old": "publication.box.tell(workflowMessage(messages,'publishing',",
       "new": "void (workflowMessage(messages,'publishing',"
+    },
+    {
+      "label": "a page says the key of the detail and not its words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "_DETAIL.get(depth, depth)",
+      "new": "depth"
+    },
+    {
+      "label": "a page loses a detail that no form offers any more",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_recipe.py",
+      "old": "_DETAIL.get(depth, depth)",
+      "new": "_DETAIL.get(depth)"
+    },
+    {
+      "label": "the box says another detail than the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "balanced: 'some detail'",
+      "new": "balanced: 'balanced'"
+    },
+    {
+      "label": "the box reads a word that every object has",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+      "old": "Object.hasOwn(DETAIL, depth) ? DETAIL[depth] : depth",
+      "new": "DETAIL[depth] || depth"
     }
   ]
 }

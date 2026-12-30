@@ -152,8 +152,8 @@
   {
    "label": "a text that is cut is not told",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
-   "old": "cut:text.length>limit}",
-   "new": "cut:false}"
+   "old": "cut:Math.max(0,text.length-limit)}",
+   "new": "cut:0}"
   },
   {
    "label": "a part that did not fit is counted",

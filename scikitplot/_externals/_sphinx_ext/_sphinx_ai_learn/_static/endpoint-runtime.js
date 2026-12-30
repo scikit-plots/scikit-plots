@@ -207,7 +207,6 @@
   }
 
   var modelApi = Object.freeze({
-    authorityName: 'the site AI endpoint',
     listModels: function () { return models(); },
     getState: function () { return state(); },
     selectModel: function (id) {

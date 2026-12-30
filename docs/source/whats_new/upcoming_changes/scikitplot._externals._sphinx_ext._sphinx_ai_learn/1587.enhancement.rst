@@ -1,0 +1,5 @@
+- One form makes everything that a reader of AI Learn can create, and the same in small makes a section. Write what you want and press
+  *Generate*: a topic is not needed any more for a video, and everything else has an answer already. *Model*, near the top,
+  *For whom* and *Settings* are one line each, which opens at a press. The button stays in sight, and a sentence says before the press what it would do. The
+  browser keeps the form: a wish goes along from a video to a document and is there after a reload. What was left at another time is
+  offered, and never put in by itself. *Clear* and *Delete* have an *Undo*. The words are plain, and stand in one table, ``_form.py``.

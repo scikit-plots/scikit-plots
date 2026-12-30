@@ -32,10 +32,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 1. Open the page *new topic*
 2. → `[data-studio-status-line]` says `Drafts are written by`
-3. Press the button **Try a different model**
-4. Press the menuitem **writer · Empty AI…**
-5. → `[data-studio-status-line]` says `from Empty AI`
-6. → `[data-studio-status-line]` does not say `does not list`
+3. Press `[data-form-line=model] > summary`
+4. Press the button **Try a different model**
+5. Press the menuitem **writer · Empty AI…**
+6. → `[data-studio-status-line]` says `from Empty AI`
+7. → `[data-studio-status-line]` does not say `does not list`
 
 </details>
 
@@ -44,8 +45,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
@@ -62,8 +63,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new open problem*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
@@ -80,8 +81,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new skill*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
@@ -98,8 +99,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic prompt*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
 6. Press the button **Copy draft JSON**
@@ -116,12 +117,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new source*
-2. Type into the field **Original source URL…**: `https://example.org/paper`
-3. Press the tab **Prompt…**
-4. Type into `[data-generation-context-prompt]`: `The abstract of the paper.`
-5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-6. Press the button **Generate Now**
-7. → `[data-record-result]` says `Gradient descent, draft`
+2. Type into the field **Web address…**: `https://example.org/paper`
+3. Type into `[data-generation-context-prompt]`: `The abstract of the paper.`
+4. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+5. Press the button **Generate draft**
+6. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 
@@ -130,11 +130,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
-5. Type into the field **Creation brief…**: `Explain something else`
-6. Press the button **Generate Now**
+5. Type into the field **What do you want?…**: `Explain something else`
+6. Press the button **Generate draft**
 7. → `[data-generation-library-status]` says `2 topic drafts`
 8. Press `[data-generation-library-id]:last-child button:has-text('Open')`
 9. → `[data-record-result]` says `Gradient descent, draft`
@@ -152,8 +152,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Reload the page
 6. → `[data-record-result]` says `Gradient descent, draft`
@@ -165,8 +165,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Press the button **Open pull request**
 6. → `[data-record-publication-status]` says `Publication queued`
@@ -183,12 +183,12 @@ A wish can hold something private, and it went to the public pull request servic
 
 1. Open the page *a topic*
 2. Press `[data-section=summary] [data-options]`
-3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
+3. Type into `[data-section=summary] [data-form-wish]`: `For my sister Ada`
 4. → `[data-section=summary] [data-publication-box]` is not visible
 5. Press `[data-section=summary] [data-section-ai-run]`
 6. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
 7. → `[data-section=summary] [data-publication-recipe]` says `Bayesian Regression`
-8. → `[data-section=summary] [data-publication-recipe]` says `General readers, to understand · balanced`
+8. → `[data-section=summary] [data-publication-recipe]` says `General readers, to understand · some detail`
 9. → `[data-section=summary] [data-publication-instruction]` says `For my sister Ada`
 10. → every text in `[data-section=summary] [data-publication-box]` stands out from its ground (contrast 4.5, large text 3)
 11. Press `[data-section=summary] [data-section-ai-publish]`
@@ -215,10 +215,10 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain it to my sister Ada`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain it to my sister Ada`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
-5. → `[data-publication-recipe]` says `General readers, to understand · balanced`
+5. → `[data-publication-recipe]` says `General readers, to understand · some detail`
 6. → `[data-publication-recipe]` says `evidence gaps`
 7. → `[data-publication-instruction]` says `Explain it to my sister Ada`
 8. → `[data-record-result-preview]` does not say `my sister`
@@ -237,13 +237,14 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new whiteboard*
-2. Press the radio **Bayesian Regression…**
-3. Press the button **Generate Now**
-4. → `[data-generation-status-message]` says `The whiteboard is ready. It is saved in this browser.`
-5. → `[data-media-view] img` is visible
-6. → `[data-media-result]` says `This is a sample picture, not a whiteboard.`
-7. Press the button **Download**
-8. → a file named `bayesian-regression.png` was saved
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate whiteboard**
+5. → `[data-generation-status-message]` says `The whiteboard is ready. It is saved in this browser.`
+6. → `[data-media-view] img` is visible
+7. → `[data-media-result]` says `This is a sample picture, not a whiteboard.`
+8. Press the button **Download**
+9. → a file named `bayesian-regression.png` was saved
 
 </details>
 
@@ -252,16 +253,17 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new audio*
-2. Press the radio **Bayesian Regression…**
-3. Press the button **Generate Now**
-4. → `[data-generation-status-message]` says `You can leave this page and come back within an hour.`
-5. Open the page *new document*
-6. Open the page *new audio*
-7. → `[data-media-result]` says `Bayesian Regression`
-8. → `[data-media-view] audio` is visible
-9. → `[data-generation-library-status]` says `1 audio shown`
-10. Press the button **Download**
-11. → a file named `bayesian-regression.wav` was saved
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate audio**
+5. → `[data-generation-status-message]` says `You can leave this page and come back within an hour.`
+6. Open the page *new document*
+7. Open the page *new audio*
+8. → `[data-media-result]` says `Bayesian Regression`
+9. → `[data-media-view] audio` is visible
+10. → `[data-generation-library-status]` says `1 audio shown`
+11. Press the button **Download**
+12. → a file named `bayesian-regression.wav` was saved
 
 </details>
 
@@ -270,18 +272,20 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new document*
-2. Press the radio **Bayesian Regression…**
-3. Type into the field **Title**: `Notes for my class`
-4. Press the button **Generate Now**
-5. → `[data-generation-status-message]` says `The document is ready. It is saved in this browser.`
-6. Reload the page
-7. → `[data-media-result]` says `Notes for my class`
-8. → `[data-media-view]` says `of the test model.`
-9. → the field **Title** holds `Notes for my class`
-10. Press the button **Copy text**
-11. → the clipboard holds `of the test model.`
-12. Press the button **Download**
-13. → a file named `notes-for-my-class.md` was saved
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press `[data-form-line=settings] > summary`
+5. Type into the field **Title**: `Notes for my class`
+6. Press the button **Generate document**
+7. → `[data-generation-status-message]` says `The document is ready. It is saved in this browser.`
+8. Reload the page
+9. → `[data-media-result]` says `Notes for my class`
+10. → `[data-media-view]` says `of the test model.`
+11. → `[data-form-line=settings] [data-form-said]` says `“Notes for my class”`
+12. Press the button **Copy text**
+13. → the clipboard holds `of the test model.`
+14. Press the button **Download**
+15. → a file named `notes-for-my-class.md` was saved
 
 </details>
 
@@ -290,19 +294,21 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new document*
-2. Press the radio **Bayesian Regression…**
-3. Type into the field **Title**: `First`
-4. Choose `Plain text (.txt)` in `[name=format]`
-5. Press the button **Generate Now**
-6. → `[data-media-result]` says `Plain text`
-7. Type into the field **Title**: `Second`
-8. Press the button **Generate Now**
-9. → `[data-media-result]` says `Second`
-10. Press the button **Open First**
-11. → `[data-media-result]` says `First`
-12. Press the button **Use these settings**
-13. → the field **Title** holds `First`
-14. → `[data-generation-status-message]` says `The form holds the settings of`
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press `[data-form-line=settings] > summary`
+5. Type into the field **Title**: `First`
+6. Press `[data-form-setting=format][value='text']`
+7. Press the button **Generate document**
+8. → `[data-media-result]` says `Plain text`
+9. Type into the field **Title**: `Second`
+10. Press the button **Generate document**
+11. → `[data-media-result]` says `Second`
+12. Press the button **Open First**
+13. → `[data-media-result]` says `First`
+14. Press the button **Use these settings**
+15. → the field **Title** holds `First`
+16. → `[data-generation-status-message]` says `The form holds the settings of`
 
 </details>
 
@@ -311,15 +317,16 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new document*
-2. Press the radio **Bayesian Regression…**
-3. Press the button **Generate Now**
-4. → `[data-generation-library-status]` says `1 document shown`
-5. Press `[data-media-delete]`
-6. → `[data-media-result]` is not visible
-7. → `[data-generation-library-status]` says `0 documents`
-8. → the keyboard is in `[data-generation-library-filter]`
-9. Reload the page
-10. → `[data-generation-library-status]` says `0 documents`
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate document**
+5. → `[data-generation-library-status]` says `1 document shown`
+6. Press `[data-media-delete]`
+7. → `[data-media-result]` is not visible
+8. → `[data-generation-library-status]` says `0 documents`
+9. → the keyboard is in `[data-generation-library-filter]`
+10. Reload the page
+11. → `[data-generation-library-status]` says `0 documents`
 
 </details>
 
@@ -387,16 +394,184 @@ A wish can hold something private, and it went to the public pull request servic
 
 </details>
 
-<details><summary><code>learn.save-form</code> (normal) Save an unfinished form and find it again</summary>
+<details><summary><code>learn.save-form</code> (normal) An unfinished form is there again after a reload, without a press</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Save form**
-4. → `[data-generation-status-message]` says `The form is saved in this browser only.`
-5. Reload the page
-6. → the field **Creation brief…** holds `Explain gradient descent`
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. → `[data-form-kept]` says `Kept in this browser until you clear it.`
+4. Reload the page
+5. → the field **What do you want?…** holds `Explain gradient descent`
+
+</details>
+
+<details><summary><code>learn.form-goes-along</code> (normal) A wish goes from one form to the next, is there after a reload, and Clear has a way back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new video*
+2. Type into `[data-form-wish]`: `With a story about a garden`
+3. Press `[data-form-line=whom] > summary`
+4. Press `[data-form-audience=beginner]`
+5. → `[data-form-line=whom] [data-form-said]` says `General, Beginner · Understand`
+6. Press `[data-form-line=kinds] > summary` if it is shown
+7. Press `[data-form-line=kinds] a[href*=documents]`
+8. → `h1` says `Create a Document`
+9. → `[data-form-wish]` holds `With a story about a garden`
+10. → `[data-form-line=whom] [data-form-said]` says `General, Beginner · Understand`
+11. Reload the page
+12. → `[data-form-wish]` holds `With a story about a garden`
+13. Press the button **Clear**
+14. → `[data-generation-status-message]` says `The form is empty again. Press Undo to get it back.`
+15. → the keyboard is in `[data-form-wish]`
+16. → `[data-form-line=whom] [data-form-said]` says `General · Understand`
+17. → the button **Undo** is inside the window and nothing covers it
+18. Press the button **Undo**
+19. → `[data-form-wish]` holds `With a story about a garden`
+20. → 0 request(s) went to the documents service since the page was opened
+
+</details>
+
+<details><summary><code>learn.form-button-in-sight</code> (normal) The button that sends stays in sight while a line is open, and nothing that floats over the page covers it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new video*
+2. → the button **Generate video** is inside the window and nothing covers it
+3. → `[data-generation-status-message]` is inside the window and nothing covers it
+4. Press `[data-form-line=whom] > summary`
+5. Press `.learn-form-more > summary`
+6. → the button **Generate video** is inside the window and nothing covers it
+7. → `[data-generation-status-message]` is inside the window and nothing covers it
+8. → every text in `[data-create-form]` stands out from its ground (contrast 4.5, large text 3)
+9. → a finger hits each `[data-create-form] button` on an area of at least 24x24 px, and never the button beside it
+10. → the text of `[data-create-form] button` is not cut off
+11. Turn the wheel over `.bd-header` by 400 px (less than 0: up)
+12. Turn the wheel over `.bd-header` by -150 px (less than 0: up)
+13. → `#pst-back-to-top` is not visible
+14. Open the page *new source*
+15. → the button **Generate draft** is inside the window and nothing covers it
+16. → `[data-generation-status-message]` is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.form-by-keyboard</code> (normal) The whole form with the keyboard alone</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Press `[data-form-title]`
+3. Press the key `Tab`
+4. → the keyboard is in `[data-form-line=about] > summary`
+5. Press the key `Enter`
+6. Press the key `Tab`
+7. → the keyboard is in the tab **Topic…**
+8. Press the key `ArrowRight`
+9. → the keyboard is in the tab **Source…**
+10. Press the key `Shift+Tab`
+11. Press the key `Enter`
+12. Press the key `Tab`
+13. → the keyboard is in `[data-form-wish]`
+14. Press the key `Tab`
+15. Press the key `Space`
+16. → `[data-form-wish]` holds `Show examples from real life.`
+17. Press the key `Space`
+18. → `[data-form-wish]:placeholder-shown` is visible
+19. Press `[data-form-wish]`
+20. Press the key `Tab`
+21. Press the key `Tab`
+22. Press the key `Tab`
+23. Press the key `Tab`
+24. Press the key `Tab`
+25. Press the key `Tab`
+26. Press the key `Tab`
+27. → the keyboard is in the button **Open points**
+28. → the button **Open points** is inside the window and nothing covers it
+29. Press the key `Tab`
+30. → the keyboard is in `[data-form-line=whom] > summary`
+31. → `[data-form-line=whom] > summary` is inside the window and nothing covers it
+32. Press the key `Enter`
+33. Press the key `Tab`
+34. → the keyboard is in `[data-form-audience=general]`
+35. → `[data-form-audience=general]` is inside the window and nothing covers it
+36. Press the key `Tab`
+37. Press the key `Tab`
+38. Press the key `Tab`
+39. Press the key `Tab`
+40. Press the key `Tab`
+41. Press the key `Tab`
+42. Press the key `Tab`
+43. Press the key `Tab`
+44. Press the key `Tab`
+45. → the keyboard is in `[data-form-purpose=understand]`
+46. → `[data-form-purpose=understand]` is inside the window and nothing covers it
+47. Press the key `Shift+Tab`
+48. → `[data-form-audience=expert]` is inside the window and nothing covers it
+49. Press the key `Space`
+50. → `[data-form-line=whom] [data-form-said]` says `General, Expert · Understand`
+
+</details>
+
+<details><summary><code>learn.form-left</code> (normal) What was left is offered, never put in by itself, and can be opened or deleted with a way back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new video*
+2. Type into `[data-form-wish]`: `First plan`
+3. Wait 0.5 s
+4. Open new document in another tab and go on there
+5. → `[data-form-wish]:placeholder-shown` is visible
+6. → `[data-form-left]` says `You wrote something here today.`
+7. → a finger hits each the button **Open what you wrote here before** on an area of at least 24x24 px, and never the button beside it
+8. → a finger hits each the button **Delete what you wrote here before** on an area of at least 24x24 px, and never the button beside it
+9. Type into `[data-form-wish]`: `Second plan`
+10. Wait 0.5 s
+11. Go to the tab that was in front before
+12. Reload the page
+13. → `[data-form-wish]` holds `First plan`
+14. → `[data-form-left]` says `You wrote something here today.`
+15. Press the button **Open what you wrote here before**
+16. → `[data-form-wish]` holds `Second plan`
+17. → the keyboard is in the button **Open what you wrote here before**
+18. Press the button **Open what you wrote here before**
+19. → `[data-form-wish]` holds `First plan`
+20. Press the button **Clear**
+21. → `[data-form-wish]:placeholder-shown` is visible
+22. → `[data-form-left]` says `You wrote something here today.`
+23. Press the button **Undo**
+24. → `[data-form-wish]` holds `First plan`
+25. → the keyboard is in `[data-form-wish]`
+26. Press the button **Delete what you wrote here before**
+27. → the button **Delete what you wrote here before** is not visible
+28. → `[data-generation-status-message]` says `Deleted. Press Undo to get it back.`
+29. → `[data-form-wish]` holds `First plan`
+30. → the keyboard is in `[data-form-line=about] > summary`
+31. Press the button **Undo**
+32. → the keyboard is in the button **Open what you wrote here before**
+33. Press the button **Open what you wrote here before**
+34. → `[data-form-wish]` holds `Second plan`
+
+</details>
+
+<details><summary><code>learn.form-line-in-sight</code> (normal) What a press opens comes into sight, also from a line that stands just above the main button</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new video*
+2. Press `[data-form-line=whom] > summary`
+3. → `[data-form-purpose=research]` is inside the window and nothing covers it
+4. → `[data-form-line=whom] > summary` is inside the window and nothing covers it
+5. Press `.learn-form-more > summary`
+6. → `[data-form-role=research-scout]` is inside the window and nothing covers it
+7. Press `[data-form-line=whom] > summary`
+8. Press `[data-form-line=settings] > summary`
+9. → `[data-form-setting=branding]` is inside the window and nothing covers it
+10. → `[data-form-line=settings] > summary` is inside the window and nothing covers it
+11. Press `[data-form-line=settings] > summary`
+12. Press `[data-form-line=model] > summary`
+13. → `[data-studio-generation]` is inside the window and nothing covers it
+14. → the button **Generate video** is inside the window and nothing covers it
 
 </details>
 
@@ -405,7 +580,7 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
 3. Press `[data-generation-copy-request]`
 4. → the clipboard holds `Explain gradient descent to a beginner`
 5. → 0 request(s) went to the chat service since the page was opened
@@ -417,13 +592,15 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press `[data-record-audience=young-learner]`
-4. Press `[data-record-role=skeptic]`
-5. Press the button **Generate Now**
-6. → `[data-record-result]` says `Gradient descent, draft`
-7. → what went to the chat service contains `young`
-8. → what went to the chat service contains `kept`
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press `[data-form-line=whom] > summary`
+4. Press `[data-form-audience=young-learner]`
+5. Press `.learn-form-more > summary`
+6. Press `[data-form-role=skeptic]`
+7. Press the button **Generate draft**
+8. → `[data-record-result]` says `Gradient descent, draft`
+9. → what went to the chat service contains `young`
+10. → what went to the chat service contains `kept`
 
 </details>
 
@@ -432,8 +609,8 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Press `[data-generation-library] summary`
 6. Press the button **Archive**
@@ -449,8 +626,9 @@ A wish can hold something private, and it went to the public pull request servic
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *new topic*
-2. Press the link **Whiteboards**
-3. → the address contains `learn-ai/whiteboards`
+2. Press `[data-form-line=kinds] a[href*=whiteboards]`
+3. → the address contains `learn-ai/whiteboards/new`
+4. → `h1` says `Create a Whiteboard`
 
 </details>
 
@@ -718,7 +896,7 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. Press `[data-options]`
-3. Type into `[data-section-ai-instructions]`: `sample:table`
+3. Type into `[data-form-wish]`: `sample:table`
 4. Press `[data-section-ai-run]`
 5. → `[data-section-ai-status]` says `AI draft ready`
 6. → there are 2 of `.learn-section[data-state=ai-draft] .learn-table td`
@@ -737,7 +915,7 @@ YouTube keeps the videos; the catalog holds their numbers.
 1. Open the page *a topic*
 2. → there are 0 of `[data-section-ai-panel]`
 3. Press `[data-section=summary] [data-options]`
-4. → `[data-section=summary] h4` says `Generate Overview`
+4. → `[data-section=summary] [data-section-ai-settings]` is visible
 5. Press `[data-section=glossary] [data-options]`
 6. → there are 2 of `[data-section-ai-panel]`
 7. Press `[data-section=summary] [data-section-ai-run]`
@@ -797,11 +975,12 @@ Two buttons wrote the same overview from different requests, and one of them rea
 
 1. Open the page *a topic*
 2. Press `[data-section=summary] [data-options]`
-3. Press `[data-section=summary] [data-section-ai-parts]`
-4. → `[data-section=summary] [data-section-gets]` says `other sections`
-5. Press `[data-section=summary] [data-section-ai-run]`
-6. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
-7. → what went to the chat service contains `Practical considerations`
+3. Press `[data-section=summary] [data-form-line=about] > summary`
+4. Press `[data-section=summary] [data-section-ai-parts]`
+5. → `[data-section=summary] [data-section-gets]` says `other sections`
+6. Press `[data-section=summary] [data-section-ai-run]`
+7. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+8. → what went to the chat service contains `Practical considerations`
 
 </details>
 
@@ -849,7 +1028,9 @@ Two buttons wrote the same overview from different requests, and one of them rea
 
 1. Open the page *a source*
 2. Press `[data-section=document] a.learn-primary`
-3. → `[data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)` is visible
+3. → `[data-form-line=about] [data-form-said]` says `Gaussian Processes`
+4. Press `[data-form-line=about] > summary`
+5. → `[data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)` is visible
 
 </details>
 
@@ -1072,9 +1253,10 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *new topic*
-2. Press the button **Generate Now**
+2. Press the button **Generate draft**
 3. → 0 request(s) went to the chat service since the page was opened
-4. → `[data-generation-status-message]` says `brief`
+4. → `[data-generation-status-message]` says `Nothing was sent. Write what you want, or choose what it is about.`
+5. → the keyboard is in `[data-form-wish]`
 
 </details>
 
@@ -1083,8 +1265,8 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now** twice, quickly
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft** twice, quickly
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
 
@@ -1095,16 +1277,16 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
-5. Press the button **Generate Now**
+5. Press the button **Generate draft**
 6. → “You already made this” is visible
 7. → 1 request(s) went to the chat service since the page was opened
 8. Press the button **Open it**
 9. → the button **Open it** is not visible
 10. → `[data-record-result]` says `Gradient descent, draft`
-11. Press the button **Generate Now**
+11. Press the button **Generate draft**
 12. Press the button **Make another version**
 13. → `[data-generation-library]` says `Version 2 with these settings`
 14. → `[data-generation-library]` says `Version 1 with these settings`
@@ -1130,20 +1312,25 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 
 </details>
 
-<details><summary><code>learn.whiteboard-needs-topic</code> (edge) The whiteboard studio says what is missing and goes there</summary>
+<details><summary><code>learn.whiteboard-needs-topic</code> (edge) An empty form says what is missing and goes there; a wish alone is enough</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *new whiteboard*
 2. → `[data-studio-status-line]` says `you get a sample picture, not a whiteboard`
-3. Press the button **Generate Now**
-4. → `[data-generation-status-message]` says `Choose a topic.`
-5. → the keyboard is in `[data-generation-context-filter=topic]`
-6. Press the tab **Prompt**
-7. Press the button **Generate Now**
-8. → `[data-generation-status-message]` says `Write a prompt.`
-9. → the keyboard is in `[data-generation-context-prompt]`
+3. Press the button **Generate whiteboard**
+4. → `[data-generation-status-message]` says `Nothing was sent. Write what you want, or choose what it is about.`
+5. → the keyboard is in `[data-form-wish]`
+6. Press `[data-form-line=about] > summary`
+7. Press the tab **Your text**
+8. Press the button **Generate whiteboard**
+9. → `[data-generation-status-message]` says `Nothing was sent. Write what you want, or choose what it is about.`
 10. → 0 request(s) went to the pictures service since the page was opened
+11. Type into `[data-form-wish]`: `How a tree grows from a seed`
+12. → `[data-generation-status-message]` says `Ready: one request.`
+13. Press the button **Generate whiteboard**
+14. → `[data-generation-status-message]` says `The whiteboard is ready.`
+15. → 1 request(s) went to the pictures service since the page was opened
 
 </details>
 
@@ -1153,12 +1340,13 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 
 1. Open the page *new video*
 2. → `[data-studio-status-line]` says `This site does not make videos yet.`
-3. Press the radio **Bayesian Regression…**
-4. Press the button **Generate Now**
-5. → `[data-generation-status-message]` says `Nothing was sent. You can save the form or copy the request.`
-6. → 0 request(s) went to the videos service since the page was opened
-7. Press the button **Copy request**
-8. → the clipboard holds `learn.video-generation-request.v1`
+3. Press `[data-form-line=about] > summary`
+4. Press the radio **Bayesian Regression…**
+5. Press the button **Generate video**
+6. → `[data-generation-status-message]` says `This site does not make videos yet. Nothing was sent. You can copy the request.`
+7. → 0 request(s) went to the videos service since the page was opened
+8. Press the button **Copy request**
+9. → the clipboard holds `learn.video-generation-request.v1`
 
 </details>
 
@@ -1167,19 +1355,20 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new whiteboard*
-2. Press the radio **Bayesian Regression…**
-3. Press the button **Generate Now**
-4. → `[data-media-view] img` is visible
-5. Press the button **Generate Now**
-6. → `[data-generation-status-message]` says `You already made this with the same settings.`
-7. → 1 request(s) went to the pictures service since the page was opened
-8. Press the button **Open it**
-9. → the keyboard is in `[data-media-title]`
-10. Press the button **Generate Now**
-11. Press the button **Make another version**
-12. → `[data-media-result]` says `Version 2 with these settings`
-13. → 2 request(s) went to the pictures service since the page was opened
-14. → `[data-generation-library-status]` says `2 whiteboards`
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate whiteboard**
+5. → `[data-media-view] img` is visible
+6. Press the button **Generate whiteboard**
+7. → `[data-generation-status-message]` says `You already made this with the same settings.`
+8. → 1 request(s) went to the pictures service since the page was opened
+9. Press the button **Open it**
+10. → the keyboard is in `[data-media-title]`
+11. Press the button **Generate whiteboard**
+12. Press the button **Make another version**
+13. → `[data-media-result]` says `Version 2 with these settings`
+14. → 2 request(s) went to the pictures service since the page was opened
+15. → `[data-generation-library-status]` says `2 whiteboards`
 
 </details>
 
@@ -1188,17 +1377,18 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new whiteboard*
-2. Press the radio **Bayesian Regression…**
-3. Let the pictures service answer `silent`
-4. Press the button **Generate Now**
-5. → `[data-media-result]` says `Working`
-6. Press the button **Cancel**
-7. → `[data-generation-status-message]` says `It was cancelled. The form is unchanged.`
-8. → `[data-media-result]` is not visible
-9. → the keyboard is in the button **Generate Now**
-10. Let every service answer normally again
-11. Press the button **Generate Now**
-12. → `[data-media-view] img` is visible
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Let the pictures service answer `silent`
+5. Press the button **Generate whiteboard**
+6. → `[data-media-result]` says `Working`
+7. Press the button **Stop**
+8. → `[data-generation-status-message]` says `It was cancelled. The form is unchanged.`
+9. → `[data-media-result]` is not visible
+10. → the keyboard is in the button **Generate whiteboard**
+11. Let every service answer normally again
+12. Press the button **Generate whiteboard**
+13. → `[data-media-view] img` is visible
 
 </details>
 
@@ -1207,11 +1397,12 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 `_sphinx_ai_learn` · sites: template, learn · windows: phone · effect: none
 
 1. Open the page *new audio*
-2. → the link **Documents** is inside the window and nothing covers it
-3. → the button **Copy request** is visible
-4. → the text of `.learn-generation-action-bar button` is not cut off
-5. Open the page *new whiteboard*
-6. → the text of `.learn-generation-action-bar button` is not cut off
+2. Press `[data-form-line=kinds] > summary`
+3. → the link **Document** is inside the window and nothing covers it
+4. → the button **Copy request** is visible
+5. → the text of `.learn-form-end button:not([hidden])` is not cut off
+6. Open the page *new whiteboard*
+7. → the text of `.learn-form-end button:not([hidden])` is not cut off
 
 </details>
 
@@ -1248,6 +1439,113 @@ The public template has no AI service.
 6. Press `[data-section=summary] [data-rating-more]`
 7. → the button **Very good (+4)** is visible
 8. → `[data-section=summary] [data-rating-status]` says `Nothing was sent.`
+
+</details>
+
+<details><summary><code>learn.form-from-a-page</code> (edge) A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new video*
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Gaussian Processes…**
+4. Type into `[data-form-wish]`: `My own words`
+5. Wait 0.5 s
+6. Open the page *a topic*
+7. Press `[data-section=video] a.learn-primary`
+8. → `[data-form-line=about] [data-form-said]` says `Bayesian Regression`
+9. → `[data-form-wish]:placeholder-shown` is visible
+10. → `[data-generation-status-message]` says `Filled in from the page you came from.`
+11. → `[data-form-left]` says `You wrote something here today.`
+12. Reload the page
+13. → `[data-form-line=about] [data-form-said]` says `Bayesian Regression`
+14. → `[data-form-wish]:placeholder-shown` is visible
+15. → the button **Open what you wrote here before** is inside the window and nothing covers it
+16. Press the button **Open what you wrote here before**
+17. → `[data-form-line=about] [data-form-said]` says `Gaussian Processes`
+18. → `[data-form-wish]` holds `My own words`
+19. → 0 request(s) went to the videos service since the page was opened
+
+</details>
+
+<details><summary><code>learn.form-two-tabs</code> (edge) Two tabs with the same form show the same, without a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new video*
+2. Type into `[data-form-wish]`: `First plan`
+3. Wait 0.5 s
+4. Open new document in another tab and go on there
+5. Press the button **Open what you wrote here before**
+6. → `[data-form-wish]` holds `First plan`
+7. Type into `[data-form-wish]`: `First plan, and more`
+8. Wait 0.5 s
+9. Go to the tab that was in front before
+10. → `[data-form-wish]` holds `First plan, and more`
+11. → the button **Open what you wrote here before** is not visible
+12. Press the button **Clear**
+13. Go to the tab that was in front before
+14. → `[data-form-wish]` holds `First plan, and more`
+15. Type into `[data-form-wish]`: `Another plan`
+16. Wait 0.5 s
+17. Go to the tab that was in front before
+18. → `[data-form-wish]:placeholder-shown` is visible
+19. → `[data-form-left]` says `You wrote something here today.`
+20. Press the button **Undo**
+21. → `[data-form-wish]` holds `First plan, and more`
+22. Press the button **Open what you wrote here before**
+23. → `[data-form-wish]` holds `Another plan`
+
+</details>
+
+<details><summary><code>learn.form-one-thing</code> (edge) A medium is about one thing: what is marked is used, and a text that waits says so</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press `[data-form-line=about] > summary`
+3. Press the tab **Your text…**
+4. Type into `[data-generation-context-prompt]`: `A dovetail holds against a pull.`
+5. → the button **Use this text** is not visible
+6. Press the tab **Topic…**
+7. Press the radio **Gaussian Processes…**
+8. → `[data-form-line=about] [data-form-said]` says `Gaussian Processes`
+9. Press the tab **Your text…**
+10. → `[data-generation-context-idle=prompt]` says `Not used now. This form is about one thing only.`
+11. → a finger hits each the button **Use this text** on an area of at least 24x24 px, and never the button beside it
+12. Press the button **Use this text**
+13. → the button **Use this text** is not visible
+14. → the keyboard is in `[data-generation-context-prompt]`
+15. → `[data-form-line=about] [data-form-said]` says `A dovetail holds against a pull.`
+16. Press the tab **Topic…**
+17. → `[data-generation-context-panel=topic] [data-generation-context-none] input:checked` is visible
+18. Press the button **Generate document**
+19. → 1 request(s) went to the documents service since the page was opened
+20. → what went to the documents service contains `A dovetail holds against a pull.`
+21. → what went to the documents service does not contain `Gaussian`
+
+</details>
+
+<details><summary><code>learn.form-enter</code> (edge) Enter in a field or on a tick sends nothing</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new document*
+2. Type into `[data-form-wish]`: `Three rules for a clean notebook`
+3. Press `[data-form-line=settings] > summary`
+4. Type into `[data-form-title]`: `Rules`
+5. Press `[data-form-title]`
+6. Press the key `Enter`
+7. Press `[data-form-setting=include_glossary]`
+8. → `[data-form-line=settings] [data-form-said]` says `hard words explained`
+9. Press the key `Enter`
+10. → `[data-form-line=settings] [data-form-said]` does not say `hard words explained`
+11. Press the key `Enter`
+12. → `[data-form-line=settings] [data-form-said]` says `hard words explained`
+13. Wait 0.5 s
+14. → 0 request(s) went to the documents service since the page was opened
+15. Press the button **Generate document**
+16. → 1 request(s) went to the documents service since the page was opened
 
 </details>
 
@@ -1363,7 +1661,7 @@ The public template has no AI service.
 6. → `[data-topic-search]` says `No record has “volcano”`
 7. → 0 request(s) went to the chat service since the page was opened
 8. Press the link **Create a topic**
-9. → `[data-record-brief]` holds `What is a volcano?`
+9. → `[data-form-wish]` holds `What is a volcano?`
 10. → 0 request(s) went to the chat service since the page was opened
 
 </details>
@@ -1373,15 +1671,16 @@ The public template has no AI service.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic, by a link with more*
-2. Type into the field **Creation brief…**: `Explain gradient descent`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. → 1 request(s) went to the chat service since the page was opened
 6. → what went to the chat service contains `Explain gradient descent`
 7. → what went to the chat service does not contain `kite`
 8. Open the page *new source, by a link with its address*
-9. → `[data-generation-context-url]` is visible
-10. → `[data-generation-context-url]` holds `https://example.org/kite`
+9. Press `[data-form-line=about] > summary`
+10. → `[data-generation-context-url]` is visible
+11. → `[data-generation-context-url]` holds `https://example.org/kite`
 
 </details>
 
@@ -1423,7 +1722,7 @@ The public template has no AI service.
 4. → there are 0 of `.learn-topic-row`
 5. → the link **Create a topic** is inside the window and nothing covers it
 6. Press the link **Create a topic**
-7. → `[data-record-brief]` holds `What is a volcano?`
+7. → `[data-form-wish]` holds `What is a volcano?`
 
 </details>
 
@@ -1440,7 +1739,8 @@ Nobody describes a source a second time because its address says stable instead 
 5. Type into the searchbox **Explore sources**: `https://trees.example/oak`
 6. → `[data-explorer-status]` says `This address is not one of the sources yet.`
 7. Press the link **Create a source**
-8. → `[data-generation-context-url]` holds `https://trees.example/oak`
+8. Press `[data-form-line=about] > summary`
+9. → `[data-generation-context-url]` holds `https://trees.example/oak`
 
 </details>
 
@@ -1464,16 +1764,17 @@ The public template has no AI service.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Type into `[data-publication-credit]`: `sample:refuse`
 6. Press the button **Open pull request**
 7. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
 8. → the button **Open pull request** cannot be used
 9. → the keyboard is in the button **Save as file**
-10. → `[data-studio-status]` says `Refused`
-11. → `[data-record-result]` says `Gradient descent, draft`
+10. Press `[data-form-line=model] > summary`
+11. → `[data-studio-status]` says `Refused`
+12. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 
@@ -1485,7 +1786,7 @@ Copy page, and a question about the page, took the private wish along.
 
 1. Open the page *a topic*
 2. Press `[data-section=summary] [data-options]`
-3. Type into `[data-section=summary] [data-section-ai-instructions]`: `For my sister Ada`
+3. Type into `[data-section=summary] [data-form-wish]`: `For my sister Ada`
 4. Press `[data-section=summary] [data-section-ai-run]`
 5. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
 6. → `[data-section=summary] [data-publication-instruction]` says `For my sister Ada`
@@ -1525,13 +1826,14 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Press the button **Try a different model**
-3. Press the menuitem **demo/broke…**
-4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-5. Press the button **Generate Now**
-6. → `[data-record-result]` says `Gradient descent, draft`
-7. → `[data-generation-status-message]` says `could not answer`
-8. → 2 request(s) went to the chat service since the page was opened
+2. Press `[data-form-line=model] > summary`
+3. Press the button **Try a different model**
+4. Press the menuitem **demo/broke…**
+5. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate draft**
+7. → `[data-record-result]` says `Gradient descent, draft`
+8. → `[data-generation-status-message]` says `could not answer`
+9. → 2 request(s) went to the chat service since the page was opened
 
 </details>
 
@@ -1541,15 +1843,16 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 1. Open the page *new topic*
 2. Wait 1 s
-3. Press the button **Try a different model**
-4. Press the menuitem **writer · Empty AI…**
-5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-6. Press the button **Generate Now**
-7. → `[data-generation-status-message]` says `credit`
-8. → `[data-generation-status-message]` says `is selected now`
-9. → 1 request(s) went to the chat service since the page was opened
-10. Press the button **Generate Now**
-11. → `[data-record-result]` says `Gradient descent, draft`
+3. Press `[data-form-line=model] > summary`
+4. Press the button **Try a different model**
+5. Press the menuitem **writer · Empty AI…**
+6. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+7. Press the button **Generate draft**
+8. → `[data-generation-status-message]` says `credit`
+9. → `[data-generation-status-message]` says `is selected now`
+10. → 1 request(s) went to the chat service since the page was opened
+11. Press the button **Generate draft**
+12. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 
@@ -1558,12 +1861,13 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Press the button **Try a different model**
-3. Press the menuitem **demo/short…**
-4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-5. Press the button **Generate Now**
-6. Wait 2 s
-7. → `[data-generation-status-message]` says `The answer stopped at the length limit`
+2. Press `[data-form-line=model] > summary`
+3. Press the button **Try a different model**
+4. Press the menuitem **demo/short…**
+5. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate draft**
+7. Wait 2 s
+8. → `[data-generation-status-message]` says `The answer stopped at the length limit`
 
 </details>
 
@@ -1572,12 +1876,13 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Press the button **Try a different model**
-3. Press the menuitem **demo/thinker…**
-4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-5. Press the button **Generate Now**
-6. Wait 2 s
-7. → `[data-generation-status-message]` says `used the whole length limit for thinking`
+2. Press `[data-form-line=model] > summary`
+3. Press the button **Try a different model**
+4. Press the menuitem **demo/thinker…**
+5. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate draft**
+7. Wait 2 s
+8. → `[data-generation-status-message]` says `used the whole length limit for thinking`
 
 </details>
 
@@ -1587,11 +1892,11 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 1. Open the page *new topic*
 2. Let the chat service answer `offline`
-3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-4. Press the button **Generate Now**
+3. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+4. Press the button **Generate draft**
 5. Wait 1.5 s
 6. → `[data-record-result]` is not visible
-7. → the field **Creation brief…** holds `Explain gradient descent`
+7. → the field **What do you want?…** holds `Explain gradient descent`
 
 </details>
 
@@ -1601,13 +1906,14 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 1. Open the page *new topic*
 2. Let the chat service answer `offline`
-3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-4. Press the button **Generate Now**
+3. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+4. Press the button **Generate draft**
 5. → `[data-generation-status-message]` says `The connection broke before an answer came. Your request may have arrived.`
 6. → `[data-generation-status-message]` does not say `Failed to fetch`
-7. → `[data-studio-status]` says `Ready`
-8. → the field **Creation brief…** holds `Explain gradient descent`
-9. → the keyboard is in the button **Generate Now**
+7. → the keyboard is in the button **Generate draft**
+8. Press `[data-form-line=model] > summary`
+9. → `[data-studio-status]` says `Ready`
+10. → the field **What do you want?…** holds `Explain gradient descent`
 
 </details>
 
@@ -1616,21 +1922,22 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *new topic*
-2. → `[data-studio-status]` says `Ready`
-3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-4. Let the any service answer `offline`
-5. Press the button **Generate Now**
-6. → `[data-generation-status-message]` says `The AI service does not answer. It may still be starting.`
-7. → `[data-studio-status]` says `Unreachable`
-8. → `[data-studio-status]` does not say `Ready`
-9. → the field **Creation brief…** holds `Explain gradient descent`
-10. → the keyboard is in the button **Generate Now**
-11. Let every service answer normally again
-12. Switch the internet connection off
-13. Switch the internet connection on
-14. → `[data-studio-status]` says `Ready`
-15. Press the button **Generate Now**
-16. → `[data-record-result]` says `Gradient descent, draft`
+2. Press `[data-form-line=model] > summary`
+3. → `[data-studio-status]` says `Ready`
+4. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+5. Let the any service answer `offline`
+6. Press the button **Generate draft**
+7. → `[data-generation-status-message]` says `The AI service does not answer. It may still be starting.`
+8. → `[data-studio-status]` says `Unreachable`
+9. → `[data-studio-status]` does not say `Ready`
+10. → the field **What do you want?…** holds `Explain gradient descent`
+11. → the keyboard is in the button **Generate draft**
+12. Let every service answer normally again
+13. Switch the internet connection off
+14. Switch the internet connection on
+15. → `[data-studio-status]` says `Ready`
+16. Press the button **Generate draft**
+17. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 
@@ -1639,13 +1946,13 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
 3. Let the any service answer `silent`
-4. Press the button **Generate Now**
+4. Press the button **Generate draft**
 5. Press `[data-record-cancel]`
 6. → `[data-generation-status-message]` says `Generation cancelled.`
-7. → the field **Creation brief…** holds `Explain gradient descent`
-8. → the keyboard is in the button **Generate Now**
+7. → the field **What do you want?…** holds `Explain gradient descent`
+8. → the keyboard is in the button **Generate draft**
 
 </details>
 
@@ -1656,13 +1963,14 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 1. Open the page *new document*
 2. Let the any service answer `refused`
 3. Reload the page
-4. Press the radio **Bayesian Regression…**
-5. Press the button **Generate Now**
-6. → `[data-generation-status-message]` says `not open to this site. Nothing was sent.`
-7. Open the page *new topic*
-8. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-9. Press the button **Generate Now**
-10. → `[data-generation-status-message]` says `its owner has to add 127.0.0.1`
+4. Press `[data-form-line=about] > summary`
+5. Press the radio **Bayesian Regression…**
+6. Press the button **Generate document**
+7. → `[data-generation-status-message]` says `not open to this site. Nothing was sent.`
+8. Open the page *new topic*
+9. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+10. Press the button **Generate draft**
+11. → `[data-generation-status-message]` says `its owner has to add 127.0.0.1`
 
 </details>
 
@@ -1671,15 +1979,17 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new document*
-2. Press the button **Try a different model**
-3. Press the menuitem **demo/short…**
-4. Press the radio **Bayesian Regression…**
-5. Press the button **Generate Now**
-6. → `[data-generation-status-message]` says `The document stopped at the length limit, so its end is missing. It is saved in this browser.`
-7. → `[data-media-view]` says `of the test model.`
-8. Reload the page
-9. → `[data-media-state]` says `Its end is missing`
-10. → `[data-generation-library]` says `Its end is missing`
+2. Press `[data-form-line=model] > summary`
+3. Press the button **Try a different model**
+4. Press the menuitem **demo/short…**
+5. Press `[data-form-line=about] > summary`
+6. Press the radio **Bayesian Regression…**
+7. Press the button **Generate document**
+8. → `[data-generation-status-message]` says `The document stopped at the length limit, so its end is missing. It is saved in this browser.`
+9. → `[data-media-view]` says `of the test model.`
+10. Reload the page
+11. → `[data-media-state]` says `Its end is missing`
+12. → `[data-generation-library]` says `Its end is missing`
 
 </details>
 
@@ -1688,13 +1998,15 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new document*
-2. Press the button **Try a different model**
-3. Press the menuitem **demo/thinker…**
-4. Press the radio **Bayesian Regression…**
-5. Press the button **Generate Now**
-6. → `[data-generation-status-message]` says `used the whole length limit for thinking and wrote no text. Choose another model.`
-7. → `[data-media-result]` is not visible
-8. → the keyboard is in the button **Generate Now**
+2. Press `[data-form-line=model] > summary`
+3. Press the button **Try a different model**
+4. Press the menuitem **demo/thinker…**
+5. Press `[data-form-line=about] > summary`
+6. Press the radio **Bayesian Regression…**
+7. Press the button **Generate document**
+8. → `[data-generation-status-message]` says `used the whole length limit for thinking and wrote no text. Choose another model.`
+9. → `[data-media-result]` is not visible
+10. → the keyboard is in the button **Generate document**
 
 </details>
 
@@ -1703,18 +2015,20 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new document*
-2. Press the radio **Bayesian Regression…**
-3. Press the button **Generate Now**
-4. → `[data-media-result]` says `Bayesian Regression`
-5. Type into the field **Title**: `Second try`
-6. Let the documents service answer `503`
-7. Press the button **Generate Now**
-8. → `[data-generation-status-message]` says `The document was not made: HTTP 503 from the test.`
-9. → `[data-media-result]` says `Bayesian Regression`
-10. → the field **Title** holds `Second try`
-11. Let every service answer normally again
-12. Press the button **Generate Now**
-13. → `[data-media-result]` says `Second try`
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate document**
+5. → `[data-media-result]` says `Bayesian Regression`
+6. Press `[data-form-line=settings] > summary`
+7. Type into the field **Title**: `Second try`
+8. Let the documents service answer `503`
+9. Press the button **Generate document**
+10. → `[data-generation-status-message]` says `The document was not made: HTTP 503 from the test.`
+11. → `[data-media-result]` says `Bayesian Regression`
+12. → the field **Title** holds `Second try`
+13. Let every service answer normally again
+14. Press the button **Generate document**
+15. → `[data-media-result]` says `Second try`
 
 </details>
 
@@ -1723,14 +2037,15 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new audio*
-2. Press the radio **Bayesian Regression…**
-3. Let the speech service answer `lost`
-4. Press the button **Generate Now**
-5. → `[data-generation-status-message]` says `The audio was not made`
-6. Let every service answer normally again
-7. Press the button **Generate Now**
-8. → `[data-media-view] audio` is visible
-9. → `[data-generation-library-status]` says `1 audio shown`
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Let the speech service answer `lost`
+5. Press the button **Generate audio**
+6. → `[data-generation-status-message]` says `The audio was not made`
+7. Let every service answer normally again
+8. Press the button **Generate audio**
+9. → `[data-media-view] audio` is visible
+10. → `[data-generation-library-status]` says `1 audio shown`
 
 </details>
 
@@ -1741,12 +2056,13 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 1. Open the page *new document*
 2. Let the browser refuse its database from now on, as some private windows do
 3. Reload the page
-4. Press the radio **Bayesian Regression…**
-5. Press the button **Generate Now**
-6. → `[data-generation-status-message]` says `This browser did not save it. Copy or download it before you leave the page.`
-7. → `[data-media-result]` says `Not saved: gone when you leave this page`
-8. Press the button **Download**
-9. → a file named `bayesian-regression.md` was saved
+4. Press `[data-form-line=about] > summary`
+5. Press the radio **Bayesian Regression…**
+6. Press the button **Generate document**
+7. → `[data-generation-status-message]` says `This browser did not save it. Copy or download it before you leave the page.`
+8. → `[data-media-result]` says `Not saved: gone when you leave this page`
+9. Press the button **Download**
+10. → a file named `bayesian-regression.md` was saved
 
 </details>
 
@@ -1782,24 +2098,39 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 </details>
 
+<details><summary><code>learn.form-not-kept</code> (failure) A browser that keeps nothing: the form says so and still works</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new document*
+2. Let the browser refuse to store entries that begin with `learn-form` from the next page on, as when it is full
+3. Reload the page
+4. Type into `[data-form-wish]`: `Three rules for a clean notebook`
+5. → `[data-form-kept]` says `This browser does not keep the form. Stay on this page until you are done.`
+6. Press the button **Generate document**
+7. → `[data-generation-status-message]` says `The document is ready.`
+
+</details>
+
 <details><summary><code>learn.section-cut</code> (failure) A section whose end is missing is not published until the reader completes it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
 2. Press `[data-options]`
-3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
-4. Press the menuitem **demo/short…**
-5. Press `[data-section-ai-run]`
-6. → `[data-section-ai-status]` says `its end is missing`
-7. → `.learn-drafts-shown` says `the end is missing`
-8. Press `[data-section-ai-publish]`
-9. → `[data-section-ai-status]` says `This draft is not sent`
-10. → 0 request(s) went to the publication service since the page was opened
-11. Press the button **Edit section**
-12. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
-13. Press the button **Save changes**
-14. → `.learn-drafts-shown` does not say `the end is missing`
+3. Press `[data-section-ai-panel]:not([hidden]) [data-form-line=model] > summary`
+4. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
+5. Press the menuitem **demo/short…**
+6. Press `[data-section-ai-run]`
+7. → `[data-section-ai-status]` says `its end is missing`
+8. → `.learn-drafts-shown` says `the end is missing`
+9. Press `[data-section-ai-publish]`
+10. → `[data-section-ai-status]` says `This draft is not sent`
+11. → 0 request(s) went to the publication service since the page was opened
+12. Press the button **Edit section**
+13. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
+14. Press the button **Save changes**
+15. → `.learn-drafts-shown` does not say `the end is missing`
 
 </details>
 
@@ -1841,14 +2172,15 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Press the button **Try a different model**
-3. Press the menuitem **demo/hostile…**
-4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-5. Press the button **Generate Now**
-6. → `[data-record-result]` says `End of the answer.`
-7. → there are 0 of `[data-record-result] iframe`
-8. → there are 0 of `[data-record-result] img`
-9. → there are 0 of `[data-record-result] a[href^='javascript']`
+2. Press `[data-form-line=model] > summary`
+3. Press the button **Try a different model**
+4. Press the menuitem **demo/hostile…**
+5. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate draft**
+7. → `[data-record-result]` says `End of the answer.`
+8. → there are 0 of `[data-record-result] iframe`
+9. → there are 0 of `[data-record-result] img`
+10. → there are 0 of `[data-record-result] a[href^='javascript']`
 
 </details>
 
@@ -1857,13 +2189,12 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new source*
-2. Type into the field **Original source URL…**: `javascript:window.__canary=1`
-3. Press the tab **Prompt…**
-4. Type into `[data-generation-context-prompt]`: `Notes.`
-5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-6. Press the button **Generate Now**
-7. Wait 1.5 s
-8. → 0 request(s) went to the chat service since the page was opened
+2. Type into the field **Web address…**: `javascript:window.__canary=1`
+3. Type into `[data-generation-context-prompt]`: `Notes.`
+4. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+5. Press the button **Generate draft**
+6. Wait 1.5 s
+7. → 0 request(s) went to the chat service since the page was opened
 
 </details>
 
@@ -1875,7 +2206,7 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 2. Put `{"title":"<img src=x onerror=window.__canary=1>","sections":"no list"}` into the browser storage entry `learn-record-result:v1:learn-hub:topic:old` (`name…`: into every entry that begins so; there must be one)
 3. Put `{"title":"<img src=x onerror=window.__canary=1>","sections":"no list"}` into the browser storage entry `learn-record-result:v1:scikit-plots:topic:old` (`name…`: into every entry that begins so; there must be one)
 4. Reload the page
-5. → the button **Generate Now** can be used
+5. → the button **Generate draft** can be used
 6. → `[data-generation-library-status]` says `0 topic drafts`
 
 </details>
@@ -1887,8 +2218,8 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 Drafts become pull requests in a public repository.
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Type into `[data-publication-credit]`: `@TOKEN@`
 6. Press the button **Open pull request**
@@ -1917,11 +2248,12 @@ Drafts become pull requests in a public repository.
 
 1. Open the page *a topic*
 2. Press `[data-section=continue-learning] [data-options]`
-3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
-4. Press the menuitem **demo/hostile…**
-5. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
-6. → `.learn-answer-turn` says `End of the answer.`
-7. → there are 0 of `.learn-answer-turn img`
-8. → there are 0 of `.learn-answer-turn a`
+3. Press `[data-section-ai-panel]:not([hidden]) [data-form-line=model] > summary`
+4. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
+5. Press the menuitem **demo/hostile…**
+6. Press `[data-section=continue-learning] :nth-match(.learn-question, 2)`
+7. → `.learn-answer-turn` says `End of the answer.`
+8. → there are 0 of `.learn-answer-turn img`
+9. → there are 0 of `.learn-answer-turn a`
 
 </details>

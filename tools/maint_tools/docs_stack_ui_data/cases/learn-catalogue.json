@@ -142,7 +142,7 @@
     "click | css: .learn-page-facts .learn-how > summary",
     "says | css: .learn-page-facts .learn-how | Oak (topic)",
     "says | css: .learn-page-facts .learn-how | topic-gone",
-    "says | css: .learn-page-facts .learn-how | General readers, to understand · balanced",
+    "says | css: .learn-page-facts .learn-how | General readers, to understand · some detail",
     "click | css: [data-section=summary] .learn-how > summary",
     "says | css: [data-section=summary] .learn-how | Walnut (this topic, text of 2026-10-12)",
     "says | css: [data-section=summary] .learn-how | General readers and young learners",
@@ -233,7 +233,7 @@
     "fill | searchbox: Explore topics | Which owl lives here?",
     "says | css: [data-explorer-status] | No topic is about “Which owl lives here?” yet.",
     "click | link: Create a topic",
-    "holds | css: [data-record-brief] | Which owl lives here?"
+    "holds | css: [data-form-wish] | Which owl lives here?"
    ]
   },
   {
@@ -471,6 +471,23 @@
     "click | css: [data-display-load-more]",
     "says | css: section#topics | شجرة الزيتون",
     "see | css: .learn-topic-row p:dir(rtl)"
+   ]
+  },
+  {
+   "id": "catalogue.right-to-left-form",
+   "title": "A form about a record with a title from right to left, found by its name among forty-two",
+   "kind": "edge",
+   "sites": ["many"],
+   "steps": [
+    "open | new video",
+    "click | css: [data-form-line=about] > summary",
+    "fill | css: [data-generation-context-filter=topic] | زيتون",
+    "count | css: [data-generation-context-list=topic] label:not([hidden]) | 1",
+    "click | radio: شجرة الزيتون…",
+    "says | css: [data-form-line=about] [data-form-said] | شجرة الزيتون",
+    "fill | css: [data-generation-context-filter=topic] | no such tree",
+    "see | css: [data-generation-context-empty=topic]",
+    "says | css: [data-form-line=about] [data-form-said] | شجرة الزيتون"
    ]
   },
   {

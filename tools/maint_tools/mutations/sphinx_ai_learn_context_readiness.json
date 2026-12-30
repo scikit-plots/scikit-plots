@@ -24,10 +24,10 @@
    "new": ""
   },
   {
-   "label": "a brief does not satisfy the group",
+   "label": "a wish does not satisfy the group",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
-   "old": "const groupSatisfied=!oneOf.length||Boolean(input?.alsoFilled)||oneOf.some(filled);",
-   "new": "const groupSatisfied=!oneOf.length||oneOf.some(filled);"
+   "old": "!oneOf.length||Boolean(input?.alsoFilled)||oneOf.some(filled);",
+   "new": "!oneOf.length||oneOf.some(filled);"
   },
   {
    "label": "exclusive policy looks at every type",
@@ -38,7 +38,7 @@
   {
    "label": "exclusive policy does not require the selected type",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
-   "old": "const required=new Set(policy==='exclusive'?[active]:words(input?.required));",
+   "old": "const required=new Set(policy==='exclusive'?(active?[active]:[]):words(input?.required));",
    "new": "const required=new Set(policy==='exclusive'?[]:words(input?.required));"
   },
   {
@@ -70,6 +70,102 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
    "old": "      // The address of a form gives a kind and a record of this site.\n",
    "new": "      if(urlInput&&params.get('url'))urlInput.value=params.get('url');\n"
+  },
+  {
+   "label": "a medium that is about nothing is ready",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "policy==='exclusive'?Boolean(active||input?.alsoFilled)",
+   "new": "policy==='exclusive'?true"
+  },
+  {
+   "label": "a wish alone is not enough for a medium",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "policy==='exclusive'?Boolean(active||input?.alsoFilled)",
+   "new": "policy==='exclusive'?Boolean(active)"
+  },
+  {
+   "label": "a look into a tab chooses it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "      view=kind;\n",
+   "new": "      view=kind;used=kind;\n"
+  },
+  {
+   "label": "what was chosen last does not count",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "if(single)use(input.value?kind:'');",
+   "new": "if(single&&!used)use(input.value?kind:'');"
+  },
+  {
+   "label": "a text that is typed does not count",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "if(single&&(count(kind)||used===kind))use(kind);",
+   "new": "if(single&&used===kind)use(kind);"
+  },
+  {
+   "label": "a thing that is gone is still what it is about",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "used=count(kind)?kind:'';",
+   "new": "used=kind;"
+  },
+  {
+   "label": "a medium that was kept with two things is about both",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "for(const other of ['topic','source'])if(other!==used)records(other)",
+   "new": "for(const other of [])if(other!==used)records(other)"
+  },
+  {
+   "label": "an address chooses a record that is not there",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "return Boolean(kind)&&selectId(kind,id);",
+   "new": "return true;"
+  },
+  {
+   "label": "nobody is told that a record was chosen",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "setActive(kind);changed();return true;",
+   "new": "setActive(kind);return true;"
+  },
+  {
+   "label": "words that wait are not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "if(idle)idle.hidden=!n||used===kind;",
+   "new": "if(idle)idle.hidden=true;"
+  },
+  {
+   "label": "words that are used are named as waiting",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "if(idle)idle.hidden=!n||used===kind;",
+   "new": "if(idle)idle.hidden=!n;"
+  },
+  {
+   "label": "words that go change what it is about",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "if(single&&(count(kind)||used===kind))use(kind);",
+   "new": "if(single)use(kind);"
+  },
+  {
+   "label": "the button does not use the words that wait",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "input.focus();use(kind);changed();",
+   "new": "input.focus();changed();"
+  },
+  {
+   "label": "the keyboard goes with the button",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "input.focus();use(kind);changed();",
+   "new": "use(kind);changed();"
+  },
+  {
+   "label": "the row for nothing is marked in a list that is closed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "node.dataset.contextKind===(view==='source'?'source':'topic')",
+   "new": "node.dataset.contextKind==='topic'"
+  },
+  {
+   "label": "only what I write below uses the words that wait",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "if(single)use(input.value?kind:'');",
+   "new": "if(single)use(input.value?kind:TYPES.find(name=>count(name))||'');"
   }
  ]
 }

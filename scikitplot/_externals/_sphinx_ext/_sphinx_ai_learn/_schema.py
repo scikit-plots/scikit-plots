@@ -49,6 +49,7 @@ FEEDBACK_EVENT_ID_PATTERN = re.compile(r"feedback-[0-9a-f]{48}\Z")
 # global JSON-file ceiling.  This still supports four-digit community counts
 # while preventing one hot generation from monopolizing build memory/files.
 MAX_REVIEWED_FEEDBACK_EVENTS = 4096
+from ._form import DEPTH, LENSES, STRATEGY
 from ._registry import TOPIC_SECTIONS_AFTER_INTERACTIONS, TOPIC_SECTIONS_BEFORE_PROMPTS
 from ._stores import KINDS as KINDS_OF_FILES
 from ._stores import StoreError, split_path
@@ -267,47 +268,19 @@ def checked_provenance(value, where):
     }
 
 
-#: The lists of choices that a studio offers for a text (ai-lens-profile.html and the
-#: advanced settings of a new record). `_recipe.recipe_of` takes no other, because a page
-#: shows them as facts. A record that is already published may hold one that is gone.
+#: The choices that a form offers for a text (``_form.py``). `_recipe.recipe_of` takes no other,
+#: because a page shows them as facts. A record that is already published may hold one that is gone.
 RECIPE_CHOICES = {
-    "audiences": (
-        "general",
-        "young-learner",
-        "beginner",
-        "student",
-        "practitioner",
-        "decision-maker",
-        "educator",
-        "researcher",
-        "expert",
-    ),
-    "purposes": ("understand", "apply", "teach", "compare", "research"),
-    "skills": (
-        "explain",
-        "evidence-audit",
-        "compare",
-        "applications",
-        "gaps",
-        "structure",
-    ),
-    "roles": (
-        "explainer",
-        "analyst",
-        "skeptic",
-        "practitioner",
-        "educator",
-        "research-scout",
-    ),
+    **{
+        f"{group['key']}s": tuple(key for key, _ in group["values"]) for group in LENSES
+    },
     "drafting": (
-        "structured",
-        "exploratory",
-        "critical",
+        *(key for key, _ in STRATEGY["values"] if key != STRATEGY["first"]),
         "evidence-gaps",
         "review-questions",
     ),
 }
-RECIPE_DEPTHS = ("concise", "balanced", "deep")
+RECIPE_DEPTHS = tuple(key for key, _ in DEPTH["values"])
 _MAX_CHOICES = 12
 MAX_RECIPE_RECORDS = 64
 

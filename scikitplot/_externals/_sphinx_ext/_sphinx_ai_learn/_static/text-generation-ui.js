@@ -43,18 +43,18 @@
   }
   /**
    * Join what a model is given. `ids` are the records of it that still fit: a draft names them as what it was made from. `marks` say in which state.
-   * `fits` counts the parts of each `kind` that are in it, and `cut` tells that its end is missing: so a page can say what the model gets.
+   * `fits` counts the parts of each `kind` that are in it, and `cut` the characters at its end that are not: so a page can say what the model gets.
    */
   function contextOf(parts,limit=32000){
     let at=0;const ids=new Set(),marks={},fits={};
     for(const {line,id,mark,kind} of parts){if(at<limit){if(id){ids.add(id);if(mark)marks[id]=mark;}if(kind)fits[kind]=(fits[kind]||0)+1;}at+=line.length+2;}
     const text=parts.map(part=>part.line).join('\n\n');
-    return{text:text.slice(0,limit),ids:[...ids],marks,fits,cut:text.length>limit};
+    return{text:text.slice(0,limit),ids:[...ids],marks,fits,cut:Math.max(0,text.length-limit)};
   }
   async function runRequest(input,{signal,model:knownModel,onSwitch}={}){
     const endpoint=chatEndpoint(),request=canonicalRequest(input);
     if(!endpoint)throw new Error('The active Assistant profile has no chat endpoint.');
-    if(!request.model)throw new Error('Select an Assistant model before generating.');
+    if(!request.model)throw new Error('Nothing was sent. No model is chosen. Choose a model.');
     const transport=generationUi()?.fetchJson,ask=generationUi()?.askModel;
     if(typeof transport!=='function'||typeof ask!=='function')throw new Error('Shared AI Learn runtime transport is unavailable.');
     const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch);
@@ -63,7 +63,7 @@
     request.model=answer.model;
     const now=activeModel(),model=[knownModel,now].find(m=>m&&m.model===answer.model)||{model:answer.model,label:answer.model,effort:null};
     const reply=extractReply(payload),cut=wasCut(payload);
-    if(!reply)throw new Error(cut?'The model used the whole length limit for thinking and wrote no text. Choose another model, less effort, or “Deep” for more room.':'The AI runtime returned no text.');
+    if(!reply)throw new Error(cut?'The model used the whole length limit for thinking and wrote no text. Choose another model, less effort, or “Much detail” for more room.':'The AI runtime returned no text.');
     return{reply,cut,payload,request,model,endpoint,note:answer.note};
   }
   async function run({userMessage,pageText,pageDescriptor,maxTokens=1400,signal,onSwitch}){
@@ -87,10 +87,10 @@
     let controller=null,running=false,publishing=false;
 
     const status=(value,state='idle')=>{if(typeof options.status==='function')options.status(String(value||''),state);};
-    const stage=value=>{if(value&&typeof options.stage==='function')options.stage(value);};
     const currentDraft=()=>typeof options.getDraft==='function'?options.getDraft():null;
     const readProfile=()=>typeof options.readProfile==='function'?options.readProfile():{};
-    const validateProfile=profile=>generationUi()?.validateLensProfile?.(profile)||'';
+    // What is missing or too long, in words, or nothing.
+    const refused=()=>typeof options.refuse==='function'?String(options.refuse()||''):'';
 
     function sync(){
       const draft=currentDraft();
@@ -108,11 +108,11 @@
     }
 
     async function copyRequest(){
-      const profile=readProfile(),profileError=validateProfile(profile);
-      if(profileError){status(profileError,'warning');return false;}
+      const profile=readProfile(),why=refused();
+      if(why){status(why,'warning');return false;}
       let request;
       try{request=requestFor(profile);}catch(error){status(String(error?.message||error),'error');return false;}
-      if(options.requireModel!==false&&!request.model){status(workflowMessage(messages,'copyModelMissing','Select an Assistant model before copying the generation request.'),'warning');return false;}
+      if(options.requireModel!==false&&!request.model){status(workflowMessage(messages,'copyModelMissing','Nothing was copied. No model is chosen. Choose a model.'),'warning');return false;}
       try{await navigator.clipboard.writeText(JSON.stringify(request,null,2));status(workflowMessage(messages,'copySuccess','Generation request copied. No network request was sent.'),'success');return true;}
       catch{status(workflowMessage(messages,'copyFailure','Clipboard is unavailable. The draft settings remain editable.'),'warning');return false;}
     }
@@ -121,14 +121,14 @@
     // options.draftId: the entry that is shown.
     async function generate(another=false){
       if(running||publishing)return false;
-      const profile=readProfile(),profileError=validateProfile(profile);
-      if(profileError){status(profileError,'warning');return false;}
+      const profile=readProfile(),why=refused();
+      if(why){status(why,'warning');return false;}
       let request,startState;
       try{
         startState=typeof options.captureRunState==='function'?options.captureRunState({profile}):undefined;
         request=requestFor(profile,startState);
       }catch(error){status(String(error?.message||error),'error');return false;}
-      if(options.requireModel!==false&&!request.model){status(workflowMessage(messages,'generateModelMissing','Select an Assistant model before generating.'),'warning');return false;}
+      if(options.requireModel!==false&&!request.model){status(workflowMessage(messages,'generateModelMissing','Nothing was sent. No model is chosen. Choose a model.'),'warning');return false;}
       const wanted=JSON.stringify(request);
       if(options.drafts){
         await options.drafts.ready;if(running||publishing)return false;
@@ -138,7 +138,7 @@
       }
       if(typeof runRequest!=='function'){status(workflowMessage(messages,'runtimeUnavailable','AI generation runtime helpers are unavailable on this page.'),'warning');return false;}
       controller=typeof AbortController==='function'?new AbortController():null;
-      running=true;sync();stage(options.generatingStage||'draft');
+      running=true;sync();
       status(workflowMessage(messages,'generating','Generating a private AI draft…',{request,profile,model:activeModel()}),'working');
       try{
         const response=await runRequest(request,{signal:controller?.signal,onSwitch:(why,next)=>status(`${why} Asking ${next}…`,'working')});
@@ -147,8 +147,7 @@
         if(response.reply.length>maxChars)throw new Error(workflowMessage(messages,'oversize',`Generated text exceeds the ${maxChars.toLocaleString()}-character draft limit.`,{response,request,profile}));
         const context={response,request,profile,startState,wanted,cut:response.cut};
         const draft=typeof options.createDraft==='function'?await options.createDraft(context):response.reply;
-        const kept=typeof options.saveDraft==='function'?await options.saveDraft(draft,context):null,lost=kept?.stored===false,cut=response.cut?workflowMessage(messages,'cut','The answer stopped at the length limit, so its end is missing. Choose “Deep” for more room, or ask for less, and generate again.'):'';
-        stage(options.generatedStage||'review');
+        const kept=typeof options.saveDraft==='function'?await options.saveDraft(draft,context):null,lost=kept?.stored===false,cut=response.cut?workflowMessage(messages,'cut','The answer stopped at the length limit, so its end is missing. Choose “Much detail” for more room, or ask for less, and generate again.'):'';
         status([cut||workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),lost?window.AI_LEARN_DRAFTS.notStored(kept):'',response.note].filter(Boolean).join(' '),lost||cut?'warning':'success');
         try{if(typeof options.onGenerated==='function')await options.onGenerated({...context,draft});}catch{}
         return true;
@@ -188,7 +187,6 @@
         if(shown())publication.box.show(draft,sentId);
         if(pubStatus&&shown())pubStatus.textContent=answer;
         if(pubLink&&shown())ui?.appendPublicationReceiptLink?.(pubLink,receipt);
-        stage(options.publishedStage||'handoff');
         status(workflowMessage(messages,'published',receipt.mode==='stub'?'Publication validated in stub mode; no GitHub write occurred.':'Draft queued for repository validation and human review.',{draft,receipt}),'success');
         try{if(typeof options.onPublished==='function')await options.onPublished({draft,receipt});}catch{}
         return true;

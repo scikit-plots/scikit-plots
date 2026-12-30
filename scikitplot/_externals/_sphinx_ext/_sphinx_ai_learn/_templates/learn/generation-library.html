@@ -1,10 +1,7 @@
-{# What the reader made in this studio; bindPrivateLibrary (generation-ui.js) fills it. #}
-<section class="learn-generation-library" data-generation-library aria-labelledby="learn-your-{{ generation_kind|e }}-title">
+{# What the reader made with this form; bindPrivateLibrary (generation-ui.js) fills it. #}
+<section class="learn-generation-library" data-generation-library aria-labelledby="learn-what-you-made">
   <div class="learn-generation-library-heading">
-    <div>
-      <p class="learn-kicker">Only in this browser</p>
-      <h2 id="learn-your-{{ generation_kind|e }}-title">{{ library_title|e }}</h2>
-    </div>
+    <h2 id="learn-what-you-made">What you made</h2>
     <div class="learn-generation-library-tools">
       <label>Show
         <select data-generation-library-filter>
@@ -17,9 +14,8 @@
   </div>
   <div class="learn-generation-library-grid" data-generation-library-grid></div>
   <div class="learn-library-empty learn-generation-library-empty" data-generation-library-empty>
-    <p><strong>{{ library_empty_title|e }}</strong></p>
-    <p>{{ library_empty_help|default('Everything you make stays here until you delete it.')|e }}</p>
+    <p>You have no {{ form.made_many|e }} yet. What you make is listed here, only in this browser.</p>
   </div>
-  <p class="learn-meta learn-generation-library-status" data-generation-library-status role="status" aria-live="polite">0 {{ library_plural|e }} shown from this browser.</p>
+  <p class="learn-meta learn-generation-library-status" data-generation-library-status role="status" aria-live="polite">0 {{ form.made_many|e }} shown from this browser.</p>
   <p class="learn-meta">Your browser may delete what a site stored after some weeks without a visit. Save or download what you want to keep.</p>
 </section>

@@ -226,16 +226,16 @@
    "new": "link.textContent = value;"
   },
   {
-   "label": "a topic that a studio offers: its letters do not decide",
+   "label": "a topic or a source that a form offers: its letters do not decide",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-context.html",
-   "old": "data-context-kind=\"topic\">\n          <span><strong dir=\"auto\">",
-   "new": "data-context-kind=\"topic\">\n          <span><strong>"
+   "old": "<span><strong dir=\"auto\">{{ row.title|e }}</strong>",
+   "new": "<span><strong>{{ row.title|e }}</strong>"
   },
   {
-   "label": "a source that a studio offers: its letters do not decide",
+   "label": "the summary of a topic that a form offers: its letters do not decide",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-context.html",
-   "old": "data-context-kind=\"source\">\n          <span><strong dir=\"auto\">",
-   "new": "data-context-kind=\"source\">\n          <span><strong>"
+   "old": "<small dir=\"auto\">{{ row.summary[:150]|e }}</small>",
+   "new": "<small>{{ row.summary[:150]|e }}</small>"
   }
  ]
 }

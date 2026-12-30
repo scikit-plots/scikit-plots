@@ -90,7 +90,7 @@ const more = new El('button', {'data-generation-authority-more': ''});
 const menu = new El('div', {'data-generation-authority-menu': '', id: 'learn-assistant-authority-menu'});
 menu.hidden = true;
 picker.append(open, more, menu);
-const status = new El('p', {'data-generation-authority-status': '', 'data-generation-authority-context': ''});
+const status = new El('p', {'data-generation-authority-status': ''});
 scope.append(picker, status);
 
 const winListeners = {};
@@ -108,7 +108,7 @@ const window = {
 };
 if (scenario.dialogApi) {
   window.AI_ASSISTANT_MODEL_API = {
-    authorityName: 'AI Assistant', listModels: () => [], getState: () => null,
+    listModels: () => [], getState: () => null,
     selectModel: () => false, openPicker: () => true, onChange: () => () => {},
   };
 }
@@ -163,16 +163,17 @@ def test_discovered_models_enable_the_picker_and_can_be_chosen(order):
     out = run(config=config(), packet=CATALOG, order=order)
     # Before discovery answers there is nothing to choose.
     assert out["before"]["more"] is False and out["before"]["open"] is False
-    assert "No models are listed" in out["before"]["status"]
+    assert out["before"]["status"] == "No model is listed yet. They come when the AI service answers."
+    assert out["before"]["label"] == "No model yet"
     # When it answers, both buttons work: no dialog, so the main button opens the menu.
     after = out["after"]
     assert after["open"] is True and after["more"] is True
     assert after["haspopup"] == "menu"
     assert after["items"] == ["org/cheap-a", "org/cheap-b"]
     assert after["label"] == "org/cheap-a"
-    assert "Choose a model from the menu" in after["status"]
+    assert after["status"] == "Every form of this site uses the same model."
     assert out["chosen"]["label"] == "org/cheap-b"
-    assert "Model changed to org/cheap-b" in out["chosen"]["status"]
+    assert out["chosen"]["status"] == "org/cheap-b answers from now on, on every page of this site."
     assert out["menuHidden"] is True
 
 
@@ -187,18 +188,18 @@ def test_an_unreachable_proxy_without_site_models_says_why():
     out = run(config=config(), fail=True)
     for snap in (out["before"], out["after"]):
         assert snap["open"] is False and snap["more"] is False
-        assert "No models are listed by the site AI endpoint yet" in snap["status"]
+        assert snap["status"] == "No model is listed yet. They come when the AI service answers."
     assert out["chosen"] is None
 
 
 def test_no_authority_on_the_page_stays_disabled():
     out = run()
     assert out["after"]["open"] is False and out["after"]["more"] is False
-    assert "model discovery is unavailable" in out["after"]["status"]
+    assert out["after"]["status"] == "This page cannot list the models of this site."
 
 
 def test_an_authority_with_its_own_dialog_keeps_it():
     out = run(dialogApi=True)
     assert out["after"]["open"] is True and out["after"]["more"] is False
     assert out["after"]["haspopup"] == "dialog"
-    assert "Open Model Configuration" in out["after"]["status"]
+    assert out["after"]["status"] == "The chat of this site uses the same model."

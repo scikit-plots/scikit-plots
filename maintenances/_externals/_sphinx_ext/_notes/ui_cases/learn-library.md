@@ -51,8 +51,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Press `[data-generation-library] summary`
 6. Press the button **Archive**
