@@ -146,7 +146,16 @@
     "videos": "learn-ai/videos/index.html",
     "whiteboards": "learn-ai/whiteboards/index.html",
     "a topic with files": "learn-ai/topics/20261001T080000Z-c44ebb8e6eb34ea7/index.html",
-    "a lost recording": "learn-ai/audios/20261002T080000Z-e27d68ab0b8833c0/index.html"
+    "a lost recording": "learn-ai/audios/20261002T080000Z-e27d68ab0b8833c0/index.html",
+    "new topic": "learn-ai/topics/new.html",
+    "new source": "learn-ai/sources/new.html",
+    "new open problem": "learn-ai/open-problems/new.html",
+    "new skill": "learn-ai/skills/new.html",
+    "new topic prompt": "learn-ai/topic-prompts/new.html",
+    "new whiteboard": "learn-ai/whiteboards/new.html",
+    "new video": "learn-ai/videos/new.html",
+    "new audio": "learn-ai/audios/new.html",
+    "new document": "learn-ai/documents/new.html"
    }
   }
  },

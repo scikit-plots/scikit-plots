@@ -26,6 +26,7 @@ Usage
     python tools/maint_tools/docs_stack_ui.py build OUT --template ../sphinx-ai-learn-template
     python tools/maint_tools/docs_stack_ui.py run --html OUT   # everything, on this computer
     python tools/maint_tools/docs_stack_ui.py run --html OUT --case feedback --show
+    python tools/maint_tools/docs_stack_ui.py run --html OUT --case requests. --keep  # what forms send
     python tools/maint_tools/docs_stack_ui.py run --live main  # the public site, safely
     python tools/maint_tools/docs_stack_ui.py run --html OUT --part 2/6 --json > 2.json
     python tools/maint_tools/docs_stack_ui.py report 1.json 2.json --gaps
@@ -49,6 +50,8 @@ it in ``hosts``; only ``localhost`` and the reserved ``example.*`` names are
 allowed there. Besides its own expectations every case checks what must always
 hold (:meth:`Reader.always`): no script error, no request to an unknown host,
 no script planted by hostile content, and no page wider than the window.
+``sent-as-kept`` and ``copied-as-kept`` compare a request letter by letter with
+the one in ``requests/``; ``run --keep`` writes these files (:func:`keep`).
 Playwright is imported only by ``run``; ``check`` and ``guide`` need the
 standard library alone.
 """
@@ -72,6 +75,7 @@ import urllib.request
 from contextlib import suppress
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,8 +87,11 @@ GUIDE = Path("maintenances/_externals/_sphinx_ext/_notes/UI_TESTING.md")
 CASE_GUIDES = GUIDE.parent / "ui_cases"
 CONTRACT = "docs-stack.ui-cases.v1"
 REPORT = "docs-stack.ui-report.v1"
+REQUESTS = "docs-stack.ui-requests.v1"
 #: What a reader types as a server of their own: this computer, or a name that belongs to nobody (RFC 2606).
 _TYPED = re.compile(r"localhost|[a-z0-9-]+\.example\.(com|net|org)")
+#: Digits that are drawn anew for each request, or that change with the content of the site.
+_DIGITS = re.compile(r"[0-9a-f]{16,}")
 KINDS = ("normal", "edge", "failure", "hostile")
 EFFECTS = ("none", "browser", "model", "publish")
 SITE_PORT, PROXY_PORT, PROVIDER_PORT = 8900, 8901, 9201
@@ -139,8 +146,10 @@ VERBS = {
     "sent": (2, 2, "→ {1} request(s) went to {0} since the page was opened"),
     "sent-text": (2, 2, "→ what went to {0} contains `{1}`"),
     "not-sent-text": (2, 2, "→ what went to {0} does not contain `{1}`"),
+    "sent-as-kept": (2, 2, "→ what went to {0} last is the kept request *{1}*, letter by letter"),
     "fetched": (2, 2, "→ the page fetched {1} address(es) with `{0}` since it was opened"),
     "comes-from": (2, 2, "→ {0} plays or is shown, and comes from an address with `{1}`"),
+    "copied-as-kept": (1, 1, "→ the clipboard holds the kept request *{0}*, letter by letter"),
     "copied": (1, 1, "→ the clipboard holds `{0}`"),
     "not-copied": (1, 1, "→ the clipboard holds something, and `{0}` is not in it"),
     "downloaded": (1, 1, "→ a file named `{0}` was saved"),
@@ -349,6 +358,8 @@ _SPEECH = """(kind) => {
 }"""
 #: Services whose use costs the site a request to a model.
 _MODEL_SERVICES = ("chat", "documents", "pictures", "speech", "videos")
+#: Verbs whose last argument names a kept request, in the file of ``requests/`` that is called as the file of the case.
+_KEPT = ("sent-as-kept", "copied-as-kept")
 #: Hosts a page may talk to besides the site and its proxy.
 KNOWN_HOSTS = (
     "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
@@ -388,7 +399,7 @@ def split_step(step):
     low, high, _text = VERBS[verb]
     if not low <= len(rest) <= high:
         raise UIError(f"{verb!r} takes {low} argument(s), got {len(rest)}: {step!r}")
-    if verb in ("sent", "sent-text", "not-sent-text", "answer") and rest[0] not in SERVICES:
+    if verb in ("sent", "sent-text", "not-sent-text", "sent-as-kept", "answer") and rest[0] not in SERVICES:
         raise UIError(f"unknown service {rest[0]!r} in {step!r}; one of {', '.join(SERVICES)}")
     if verb == "answer" and rest[1] not in ANSWERS and not re.fullmatch(r"[45]\d\d", rest[1]):
         raise UIError(f"{step!r}: answer is a 4xx/5xx status or one of {', '.join(ANSWERS)}")
@@ -454,12 +465,14 @@ def load(data=DATA, root=ROOT):
     problems, cases, seen = [], [], {}
     for path in sorted((data / "cases").glob("*.json")):
         doc = json.loads(path.read_text(encoding="utf-8"))
+        requests = kept_requests(data / "requests" / path.name)
         if doc.get("contract") != CONTRACT:
             problems.append(f"{path.name}: contract is not {CONTRACT}")
             continue
         for row in doc["cases"]:
             case = {"extension": doc["extension"], "effect": "none", "windows": ["desktop"],
-                    "sites": doc.get("sites", []), "known": "", "hosts": [], **row, "file": path.name}
+                    "sites": doc.get("sites", []), "known": "", "hosts": [], **row, "file": path.name,
+                    "requests": requests}
             problems += [f"{path.name}: {case.get('id', '?')}: {text}"
                          for text in _case_problems(case, sites, root)]
             if case.get("id") in seen:
@@ -542,6 +555,123 @@ def select(cases, *, site="", words=(), kinds=()):
         if all(word.lower() in text for word in words):
             out.append(case)
     return out
+
+
+# -- What a form sends ---------------------------------------------------------
+
+
+def kept(text):
+    """
+    Return a request in the form in which it is kept.
+
+    Parameters
+    ----------
+    text : str
+        JSON, as a page sent or copied it.
+
+    Returns
+    -------
+    object
+        The same, except two things. A text of several lines is the list of its
+        lines, so that a person can read a difference. A row of 16 or more
+        hexadecimal digits only says how many they are, because it is drawn anew
+        for each request, or changes with the content of the site.
+    """
+    def plain(value):
+        if isinstance(value, dict):
+            return {name: plain(one) for name, one in value.items()}
+        if isinstance(value, list):
+            return [plain(one) for one in value]
+        if not isinstance(value, str):
+            return value
+        value = _DIGITS.sub(lambda found: f"<{len(found[0])} digits>", value)
+        return {"lines": value.split("\n")} if "\n" in value else value
+
+    return plain(json.loads(text))
+
+
+def difference(old, new, place="the request"):
+    """
+    Say where two requests differ first, and how.
+
+    Parameters
+    ----------
+    old, new : object
+        As :func:`kept` returns them; ``...`` for one that is not there.
+    place : str
+        Where in the request they stand.
+
+    Returns
+    -------
+    str
+        One line; empty when they are the same.
+    """
+    if isinstance(old, dict) and isinstance(new, dict):
+        rows = [(name, old.get(name, ...), new.get(name, ...)) for name in {**old, **new}]
+    elif isinstance(old, list) and isinstance(new, list):
+        rows = [(number, *pair) for number, pair in enumerate(zip_longest(old, new, fillvalue=...), 1)]
+    else:
+        def shown(value):
+            return "nothing" if value is ... else json.dumps(value, ensure_ascii=False)[:200]
+
+        same = type(old) is type(new) and old == new
+        return "" if same else f"{place} is {shown(new)}, and {shown(old)} is kept"
+    return next(filter(None, (difference(was, now, f"{place} > {name}") for name, was, now in rows)), "")
+
+
+def kept_requests(path):
+    """Read the requests kept for one file of cases, by their names; none when there is no such file."""
+    return json.loads(path.read_text(encoding="utf-8"))["requests"] if path.is_file() else {}
+
+
+def asked_for(cases):
+    """Return the names of the kept requests that the cases compare with, by file, each once and in their order."""
+    out = {}
+    for case in cases:
+        for verb, rest in map(split_step, case["steps"]):
+            if verb in _KEPT:
+                out.setdefault(case["file"], {})[rest[-1]] = case["id"]
+    return out
+
+
+def unkept(cases, data=DATA):
+    """Return what is wrong with the kept requests: one is missing, or no case asks for it."""
+    asked, there = asked_for(cases), {path.name: kept_requests(path) for path in (data / "requests").glob("*.json")}
+    out = [f"requests/{file}: {name!r} is missing; write it with 'run --html OUT --case {case} --keep'"
+           for file, names in asked.items() for name, case in names.items() if name not in there.get(file, {})]
+    return out + [f"requests/{file}: no case of cases/{file} asks for {name!r}"
+                  for file, names in sorted(there.items()) for name in names if name not in asked.get(file, {})]
+
+
+def keep(seen, cases, data=DATA):
+    """
+    Write down the requests that a run saw.
+
+    Parameters
+    ----------
+    seen : dict of dict
+        Requests by the file of their cases and their name, as a run with
+        ``--keep`` collects them.
+    cases : list of dict
+        All cases. A request that none of them asks for any more is dropped.
+    data : pathlib.Path
+
+    Returns
+    -------
+    list of pathlib.Path
+        The files that changed.
+    """
+    changed = []
+    for file, names in asked_for(cases).items():
+        path = data / "requests" / file
+        old = kept_requests(path)
+        both = {**old, **seen.get(file, {})}
+        new = {name: both[name] for name in names if name in both}
+        if new != old:
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(json.dumps({"contract": REQUESTS, "requests": new}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            changed.append(path)
+    return changed
 
 
 # -- The guide -----------------------------------------------------------------
@@ -984,10 +1114,15 @@ class Reader:
         Effects this run may have.
     live : bool
         Whether the site is public.
+    requests : dict, optional
+        The kept requests by their names, as :func:`kept` returns them.
+    keep : bool, default False
+        Whether a request that is not there is added, instead of a failure.
     """
 
-    def __init__(self, context, base, pages, allow, live):
+    def __init__(self, context, base, pages, allow, live, requests=None, keep=False):
         self.context, self.base, self.pages, self.allow, self.live = context, base, pages, allow, live
+        self.kept, self.keep = {} if requests is None else requests, keep
         self.host = re.sub(r"^https?://|[:/].*$", "", base)
         self.errors, self.dialogs, self.requests, self.blocked, self.files = [], [], [], [], []
         self.asked = []
@@ -1353,6 +1488,27 @@ class Reader:
         if any(text in body for body in self._bodies(service)):
             raise Failed(f"{text!r} was sent to {service}")
 
+    def _as_kept(self, name, read):
+        """Compare the text that *read* gives with the kept request *name*."""
+        def now():
+            text = read()
+            return kept(text) if text.startswith("{") else f"no request, but {text[:80]!r}"
+
+        if self.keep and name not in self.kept:
+            self.page.wait_for_timeout(600)
+            if not read().startswith("{"):
+                raise Failed(f"there is no request to keep as {name!r}")
+            self.kept[name] = now()
+        if name not in self.kept:
+            raise Failed(f"no request is kept as {name!r}; write it with --keep")
+        self._until(lambda: not difference(self.kept[name], now()), lambda: difference(self.kept[name], now()))
+
+    def do_sent_as_kept(self, service, name):
+        self._as_kept(name, lambda: next(iter(self._bodies(service)[-1:]), ""))
+
+    def do_copied_as_kept(self, name):
+        self._as_kept(name, lambda: self.page.evaluate("() => navigator.clipboard.readText()"))
+
     def do_fetched(self, text, number):
         self.page.wait_for_timeout(400)
         found = [url for url in self.asked if text in url]
@@ -1495,7 +1651,7 @@ class Reader:
         return out
 
 
-def perform(browser, case, base, site, *, window, allow, live, shots=None):
+def perform(browser, case, base, site, *, window, allow, live, shots=None, seen=None):
     """
     Perform one case in a new, empty browser profile.
 
@@ -1511,7 +1667,9 @@ def perform(browser, case, base, site, *, window, allow, live, shots=None):
         options.update(is_mobile=True, has_touch=True)
     context = browser.new_context(**options)
     context.grant_permissions(["clipboard-read", "clipboard-write"])
-    reader, started, problem = Reader(context, base, site["pages"], allow, live), time.monotonic(), ""
+    requests = case["requests"] if seen is None else seen.setdefault(case["file"], {})
+    reader = Reader(context, base, site["pages"], allow, live, requests, seen is not None)
+    started, problem = time.monotonic(), ""
     try:
         for number, line in enumerate(case["steps"], 1):
             try:
@@ -1598,13 +1756,13 @@ def run(sites, cases, args):
         raise UIError(f"{args.html} holds no built site; run 'build' first")
     if args.shots:
         Path(args.shots).mkdir(parents=True, exist_ok=True)
-    rows, todo = [], plan(sites, cases, names, args)
+    rows, todo, seen = [], plan(sites, cases, names, args), {} if args.keep else None
 
     def visit(name, base, before=lambda: None):
         for case, window in [(case, window) for site, case, window in todo if site == name]:
             before()
             row = {"site": name, **perform(browser, case, base, sites["sites"][name], window=window, allow=allow,
-                                           live=bool(args.live), shots=args.shots)}
+                                           live=bool(args.live), shots=args.shots, seen=seen)}
             rows.append(row)
             print(as_text(row), file=sys.stderr if args.json else sys.stdout, flush=True)  # noqa: T201
 
@@ -1623,6 +1781,8 @@ def run(sites, cases, args):
                     server.shutdown()
                     server.server_close()
         browser.close()
+    for path in keep(seen, cases) if args.keep else ():
+        print(f"requests/{path.name} changed: read the difference before you commit it", file=sys.stderr)  # noqa: T201
     return rows
 
 
@@ -1710,6 +1870,8 @@ def main(argv=None):
     go.add_argument("--part", type=part, default=(1, 1), metavar="K/N",
                     help="only the K-th of N parts, for N computers at once")
     go.add_argument("--gaps", action="store_true", help="list the controls no case uses; run all cases for this")
+    go.add_argument("--keep", action="store_true",
+                    help="keep the requests of these cases as they are sent now; read the difference before you commit it")
     go.add_argument("--json", action="store_true", help="print the report as JSON, and the progress on standard error")
     told = commands.add_parser("report", help="join the JSON reports of several parts")
     told.add_argument("files", nargs="+", type=Path)
@@ -1734,12 +1896,17 @@ def main(argv=None):
             elif old:
                 raise UIError("\n".join(f"{path.relative_to(ROOT).as_posix()} is out of date" for path in old)
                               + "\nrun: python tools/maint_tools/docs_stack_ui.py guide")
+            wrong = unkept(cases)
+            if wrong and args.command == "check":
+                raise UIError("\n".join(wrong))
             print(f"docs stack UI cases: PASS ({len(cases)} cases, {len(sites['sites'])} sites)")  # noqa: T201
             return 0
         if args.command == "run":
             public = [name for name, row in sites["sites"].items() if row["url"]]
             if args.live and args.live not in public:
                 raise UIError(f"no public site {args.live!r}; one of {', '.join(public)}")
+            if args.live and args.keep:
+                raise UIError("--keep needs --html: a public site changes with its content")
             rows = run(sites, cases, args)
         else:
             rows, problems = joined(args.files)

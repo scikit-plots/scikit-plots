@@ -13,7 +13,8 @@ there: the newest topic, a category that no other topic has (``poisonous``), and
 title from right to left. The text of the topic *Maple* has 120 versions. Two videos and two whiteboards make the other kinds of
 lists; one title is a word wider than a phone. The videos belong to the topic *Yew*.
 
-*stores* has an inventory as the text of its topic. It keeps its files outside the site, as ``ai_learn_media_store`` allows. The
+*stores* has an inventory as the text of its topic, and one source. Both stand in this file, so what a form sends about them
+stays the same when the template changes. It keeps its files outside the site, as ``ai_learn_media_store`` allows. The
 first place of its recordings and its picture does not exist, so they can come only
 from the copy; one recording is nowhere.
 
@@ -162,14 +163,18 @@ def stored_files():
 
 
 def stored(folder):
-    """Give the site at *folder* one topic, and keep the files of its records elsewhere."""
+    """Give the site at *folder* one topic and one source, and keep the files of its records elsewhere."""
     clear(folder)
     path_of = importlib.import_module("scikitplot._externals._sphinx_ext._sphinx_ai_learn._stores").file_path
     titles = {"audio-knock": "Knock on wood", "audio-lost": "A lost recording", "video-saw": "Sawing", "document-plank": "How to cut a plank",
               "whiteboard-grain": "The grain"}
     rows = [{"kind": "topic", "id": "topic-wood", "title": "Wood", "summary": "What it is good for.", "created_at": "2026-10-01T08:00:00Z",
-             "domains": ["trees"], "related": [], "sections": [
-                 {"id": "stock", "title": "Stock", "body": STOCK, "citations": [], "links": [], "contributors": ["Anonymous"]}]}]
+             "domains": ["trees"], "related": ["source-joints"], "sections": [
+                 {"id": "stock", "title": "Stock", "body": STOCK, "citations": [{"source_id": "source-joints", "locator": "page 3"}], "links": [],
+                  "contributors": ["Anonymous"]}]},
+            {"kind": "source", "id": "source-joints", "title": "Wood joints", "summary": "How two pieces hold without a nail.",
+             "created_at": "2026-10-01T07:00:00Z", "domains": ["trees"], "related": [], "url": "https://example.org/joints", "sections": [
+                 {"id": "key-points", "title": "Key points", "body": "A dovetail holds against a pull.", "citations": [], "links": []}]}]
     for name, (ending, data) in stored_files().items():
         kind = name.partition("-")[0]
         path = path_of({"whiteboard": "image"}.get(kind, kind), hashlib.sha256(data).hexdigest(), ending)

@@ -93,6 +93,72 @@
       "file": "tools/maint_tools/docs_stack_ui.py",
       "old": "not {number}{named}",
       "new": "not {number}"
+    },
+    {
+      "label": "kept: a changed kind of value is not seen",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "same = type(old) is type(new) and old == new",
+      "new": "same = old == new"
+    },
+    {
+      "label": "kept: a line that is gone at the end is not seen",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "enumerate(zip_longest(old, new, fillvalue=...), 1)",
+      "new": "enumerate(zip(old, new), 1)"
+    },
+    {
+      "label": "kept: a new name in a request is not seen",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "for name in {**old, **new}]",
+      "new": "for name in old]"
+    },
+    {
+      "label": "kept: a number that is new each time counts",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "        value = _DIGITS.sub(lambda found: f\"<{len(found[0])} digits>\", value)\n",
+      "new": ""
+    },
+    {
+      "label": "kept: the first request counts, not the last",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "next(iter(self._bodies(service)[-1:]), \"\")",
+      "new": "next(iter(self._bodies(service)), \"\")"
+    },
+    {
+      "label": "kept: a normal run adds what is missing",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "if self.keep and name not in self.kept:",
+      "new": "if name not in self.kept:"
+    },
+    {
+      "label": "kept: something that is no request is kept",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "if not read().startswith(\"{\"):",
+      "new": "if False:"
+    },
+    {
+      "label": "kept: a request that no case asks for stays",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "new = {name: both[name] for name in names if name in both}",
+      "new": "new = both"
+    },
+    {
+      "label": "kept: a run of one case drops the requests of the others",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "both = {**old, **seen.get(file, {})}",
+      "new": "both = {**seen.get(file, {})}"
+    },
+    {
+      "label": "kept: a public site can be kept",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "if args.live and args.keep:",
+      "new": "if False:"
+    },
+    {
+      "label": "kept: a missing request passes the check",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "if wrong and args.command == \"check\":",
+      "new": "if False:"
     }
   ]
 }
