@@ -139,6 +139,7 @@ def test_any_text_becomes_a_draft(reply, title, body):
 
 @pytest.mark.parametrize(("reply", "aside"), [
     (f"<think>\nThe user wants owls.\n\n# No\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls.\n\n# No"),
+    (f"The user wants owls. I begin now.</think>\n\n# Owls\n\n{TEXT}", "The user wants owls. I begin now."),
     # Some services take the first mark away.
     (f"The user wants owls.\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls."),
     (f"---\ntitle: Owls\nlicense: MIT\n---\n\n{TEXT}", "license: MIT"),
@@ -188,6 +189,9 @@ def test_an_example_in_json_stays_without_a_typed_title_too():
     text = 'An entry looks so:\n\n```json\n{"title": "Owls", "summary": "They hunt."}\n```\n\nThat is all.'
     out = whole(text)
     assert (out["draft"]["title"], out["draft"]["sections"][0]["body"], out["aside"]) == ("That is all", text, "")
+    assert read('Here it is:\n{"title": "Owls", "summary": "They hunt."}')["title"] == "Here it is"
+    # Marks that are no JSON belong to the title.
+    assert read("Owls [[Owl]] and {x} hunt at night. They see.")["title"] == "Owls [[Owl]] and {x} hunt at night"
     alone = '```json\n{"name": "Barn owl"}\n```'
     assert read(alone, title="Data")["sections"][0]["body"] == alone
 
@@ -195,6 +199,31 @@ def test_an_example_in_json_stays_without_a_typed_title_too():
 def test_two_blocks_at_both_ends_do_not_turn_around():
     text = "```markdown\n# Owls are blind\n```\n\nThis heading is wrong.\n\n```\n# Owls see well\n```"
     assert read(text, title="Owl eyes")["sections"][0]["body"] == text
+
+
+INSIDE = "Owls hunt at night.\n\n```\nowl --hunt\n```\n\nThey sleep by day."
+
+
+@pytest.mark.parametrize(("reply", "title", "body"), [
+    (f"```markdown\n{INSIDE}\n```", "Owls", INSIDE),
+    (f"```markdown\n# Owls\n\n{INSIDE}\n```", "Owls", INSIDE),
+    (f"```markdown\n{INSIDE}\n```", "", INSIDE),
+    (f"```\n{INSIDE}\n```", "Owls", INSIDE),
+    (f"````markdown\n{INSIDE}\n````", "Owls", INSIDE),
+    ("````markdown\nOwls hunt.\n```\nowl\n```\nThey sleep.\n````", "Owls", "Owls hunt.\n```\nowl\n```\nThey sleep."),
+    (f"~~~markdown\n{INSIDE}\n~~~", "Owls", INSIDE),
+    # The answer stopped behind the block.
+    (f"```markdown\n{INSIDE}", "Owls", INSIDE),
+    # Two blocks at both ends stay, however they are written.
+    *((text, title, text) for title in ("Owls", "") for text in (
+        "```markdown\nThey are blind\n```\n\nThis is wrong.\n\n```\nThey see\n```", "```markdown\nThey are blind\n\n```\nThis is wrong.\n\n```\nThey see\n```",
+        "```markdown\nThey are blind\n```\nThis is wrong.\n```\nThey see\n```", "````markdown\nThey are blind\n````\n\nThis is wrong.\n\n````\nThey see\n````", "```markdown\n# Blind\n```\n\nThis is wrong.\n\n```\n# See\n```")),
+])
+def test_a_block_without_a_name_inside_of_a_fence_does_not_turn_around(reply, title, body):
+    """The sentences would be code, and the code a sentence, and nothing on the page would say so."""
+    draft = read(reply, title=title)
+    assert draft["sections"][0]["body"] == body
+    assert draft["title"] == (title or ("Owls hunt at night" if body == INSIDE else "This is wrong"))
 
 
 def test_a_greeting_before_a_fence_that_stays_is_named():
@@ -326,6 +355,7 @@ def test_what_has_no_place_in_a_draft_stands_beside_it():
     ("topic", {"summary": "They hunt.", "related_questions": ["Why?", {"question": "How do they hear?"}]}, {"related_questions": [{"question": "How do they hear?"}]}),
     ("topic", {"summary": "They hunt. " + "x" * 2000, "sections": [{"id": "summary", "body": "Short."}]}, {"summary": "They hunt. " + "x" * 2000}),
     ("topic", {"summary": ["They hunt."], "sections": [{"id": "food", "body": "Mice."}]}, {"summary": ["They hunt."]}),
+    ("topic", {"summary": "They hunt.", "sections": [{"title": {"en": "Food"}, "body": "Mice."}]}, {"sections": [{"title": {"en": "Food"}}]}),
     ("problem", {"summary": "Why?", "status": "solved"}, {"status": "solved"}),
     ("problem", {"summary": "Why?", "status": "open", "kind": "problem"}, None),
     ("skill", {"instruction": "Read it.", "description": ["Checks", "a claim"]}, {"description": ["Checks", "a claim"]}),

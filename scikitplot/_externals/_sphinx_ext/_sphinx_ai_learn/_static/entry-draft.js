@@ -87,7 +87,7 @@
 
   /** A title for a text without one: its first sentence, without the point at its end. */
   function nameOf(body) {
-    const line = (summaryOf(body) || body.split('\n').find(row => /[\p{L}\p{N}]/u.test(row) && !FENCE.test(row)) || body.split('\n').find(row => row.trim()) || '').slice(0, SUMMARY);
+    const line = (summaryOf(body) || body.split('\n').find(row => /[\p{L}\p{N}]/u.test(row) && !FENCE.test(row)) || body.split('\n').find(row => row.trim()) || '').slice(0, SUMMARY).replace(/(\S)\s*(?:\{\s*"|\[\s*\{)[^]*$/, '$1');
     const [end = line.length] = ends(line);
     return short(line.slice(0, end).trim().replace(/(?<![.])[.。:：]$/, ''), 120);
   }
@@ -110,8 +110,12 @@
    *
    * A fence is around the answer when nothing stands outside of it, or when it begins with the title that was asked for. Every other
    * one is an example in the text and stays: what a model shows as wrong must not become the page. With a typed title none was asked
-   * for. The blocks of code inside have to be whole: "code, a sentence, code" is two blocks. A block without a name can only be told from
-   * the end of the fence when the fence begins with such a title. A fence can lack its end, as in an answer that stopped.
+   * for. The blocks of code inside have to be whole: "code, a sentence, code" is two blocks. A fence can lack its end, as in an answer
+   * that stopped.
+   *
+   * A mark without a name can open a block or end one, and the lines beside it say which: one that opens has an empty line before it and
+   * code behind it, one that ends has code before it and an empty line behind it. Where they do not say it, a fence that begins with the
+   * title that was asked for is around the answer, and every other one stays as it is. A shorter mark than the first one ends nothing.
    */
   function unfenced(value, typed, kind) {
     const lines = value.split('\n'), first = lines.findIndex(line => FENCE.test(line)), kept = {value, around: false};
@@ -123,10 +127,14 @@
     /** How the blocks between two lines stand: '' when all are whole, else what the last open one is. null: they do not fit. */
     const inside = (from, to) => {
       let open = '';
-      for (const line of lines.slice(from, to)) {
-        const found = FENCE.exec(line);
-        if (!found) continue;
-        if (found[2]) { if (open) return null; open = 'named'; } else if (open) open = ''; else if (isMarkdown && isAnswer) open = 'plain'; else return null;
+      for (let at = from; at < (to ?? lines.length); at += 1) {
+        const found = FENCE.exec(lines[at]);
+        if (!found || found[1][0] !== mark[0] || found[1].length < mark.length) continue;
+        const before = Boolean(lines[at - 1].trim()), behind = Boolean(lines[at + 1]?.trim()), opens = !before && behind, ends = before && !behind;
+        if (found[2]) { if (open) return null; open = 'named'; continue; }
+        if (open) { if (open === 'plain' && opens) return null; open = ''; continue; }
+        if (ends || !(opens || (isMarkdown && isAnswer))) return null;
+        open = 'plain';
       }
       return open;
     };
@@ -143,6 +151,9 @@
   function thought(value) {
     const found = /^<(?:think|thinking|reasoning)>([^]*?)<\/(?:think|thinking|reasoning)>([^]*)$/i.exec(value) || /^([^]*?)\n[ \t]*<\/(?:think|thinking)>[ \t]*\n([^]*)$/i.exec(value);
     // Alone in its line, and not inside of a block of code: a text can speak about this mark.
+    // In the line of the last note it is an end when the title follows at once.
+    const inLine = !found && !/<think/i.test(value) && /^([^]*?)<\/(?:think|thinking)>[ \t]*\n\s*([^]*)$/i.exec(value);
+    if (inLine && titleIn(inLine[2].split('\n')[0]) && inLine[1].split('\n').filter(line => FENCE.test(line)).length % 2 === 0) return {value: text(inLine[2]), aside: text(inLine[1])};
     const isEnd = found && text(found[2]) && (value[0] === '<' || !(/<think/i.test(value) || found[1].split('\n').filter(line => FENCE.test(line)).length % 2));
     return isEnd ? {value: text(found[2]), aside: text(found[1])} : {value, aside: ''};
   }
@@ -232,7 +243,7 @@
       while (used.has(id)) id = `${id.slice(0, 60)}-${used.size + 1}`;
       used.add(id);
       const more = Object.entries(row).filter(([key, item]) => !['id', 'title', bodyKey(row)].includes(key) && item && String(item).trim());
-      if (more.length || text(row.title).length > MOST.title) odd.push({title: row.title, ...Object.fromEntries(more)});
+      if (more.length || text(row.title).length > MOST.title || (typeof row.title !== 'string' && isSaid(row.title))) odd.push({title: row.title, ...Object.fromEntries(more)});
       sections.push({id, title: text(row.title).slice(0, MOST.title) || `Section ${sections.length + 1}`, body: bodyOf(row)});
     }
     const [id, heading] = OVERVIEW[kind], summary = sentences(text(value.summary), 2000);
