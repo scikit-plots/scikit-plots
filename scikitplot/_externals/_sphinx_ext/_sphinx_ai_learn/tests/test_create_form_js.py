@@ -40,13 +40,16 @@ HARNESS = r"""
 const fs = require('node:fs'), vm = require('node:vm'), dir = process.argv[2], stored = {}, tabs = {}, NAME = 'learn-form:v1:site';
 const wait = ms => new Promise(done => setTimeout(done, ms));
 let refuses = false;
+// A test can stop the clock: a computer stores more than once in one millisecond.
+let clock = 0;
+class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock || Date.now()])); } static now() { return clock || Date.now(); } }
 /* A page of one kind. `tab`: where. `how`: how the browser came to it. `link`: what the address asks for. */
 async function open(kind, {tab = 'A', how = 'navigate', link = '', saved = null, missing = () => '', away = () => '', wide = true} = {}) {
   const page = new Page(pages[kind]), {document} = page, heard = {}, one = selector => document.querySelector(selector), all = selector => document.querySelectorAll(selector), said = [];
   const localStorage = {getItem: k => stored[k] ?? null, setItem: (k, v) => { if (refuses === 'throws') throw new Error('full'); if (!refuses) stored[k] = String(v); }, removeItem: k => { delete stored[k]; }};
   const session = tabs[tab] ??= {}, sessionStorage = {getItem: k => session[k] ?? null, setItem: (k, v) => { if (refuses === 'throws') throw new Error('refused'); if (!refuses) session[k] = String(v); }};
   const window = {addEventListener(n, f) { (heard[n] ||= []).push(f); }, removeEventListener() {}, location: {href: 'https://site.example/new.html', origin: 'https://site.example'}, matchMedia: () => ({matches: wide, addEventListener(_, f) { heard.width = f; }}), MutationObserver: page.MutationObserver};
-  const ctx = {window, document, localStorage, sessionStorage, console, URL, URLSearchParams, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, performance: {getEntriesByType: () => [{type: how}]}, setTimeout, clearTimeout};
+  const ctx = {Date: Clock, window, document, localStorage, sessionStorage, console, URL, URLSearchParams, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, performance: {getEntriesByType: () => [{type: how}]}, setTimeout, clearTimeout};
   ctx.globalThis = ctx; vm.createContext(ctx); for (const name of ['generation-ui', 'generation-context', 'create-form']) vm.runInContext(fs.readFileSync(`${dir}/${name}.js`, 'utf8'), ctx);
   const root = one('.learn-generation-shell'), context = window.AI_LEARN_CONTEXT_API.get(root);
   let before = saved;
@@ -140,10 +143,11 @@ def test_two_pages_of_one_tab_do_not_take_each_others_words_away():
     assert out == {"old": "First.", "kept": [1, "Second.", ["t1"], "Second."], "back": ["Second.", ["Apples"]]}
 
 
-def test_the_same_form_in_two_tabs_shows_the_same():
+@pytest.mark.parametrize("clock", ["0", "Date.now()", "Date.UTC(2020, 0, 1)"], ids=["runs", "stands-still", "was-set-back"])
+def test_the_same_form_in_two_tabs_shows_the_same(clock):
     """A browser that duplicates a tab copies what it knows, so both have the same form. What one changes is there in the other one."""
-    out = run("""
-      const a = await open('video'); a.ask('One'); await wait(300); tabs.B = {...tabs.A}; const b = await open('audio', {tab: 'B'}), first = b.wish(); a.ask('One and more'); await wait(300); b.elsewhere('another-entry'); const other = b.wish(); b.elsewhere(); const second = b.wish();
+    out = run(f"const later = () => {{ clock = {clock}; }};" + """
+      const a = await open('video'); a.ask('One'); await wait(300); later(); tabs.B = {...tabs.A}; const b = await open('audio', {tab: 'B'}), first = b.wish(); a.ask('One and more'); await wait(300); b.elsewhere('another-entry'); const other = b.wish(); b.elsewhere(); const second = b.wish();
       // Somebody types in one window while the other one has just stored something: both stay.
       b.ask('Two'); a.topic('t1'); a.leave(); b.elsewhere(); a.elsewhere(); const both = [b.wish(), b.context.chosen(), a.wish(), a.context.chosen(), a.rows().length];
       // Nothing changed for this form: the last message stays.

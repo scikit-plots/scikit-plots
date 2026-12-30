@@ -443,6 +443,12 @@
    "new": "still('standard') ? mine.set"
   },
   {
+   "label": "two changes in one millisecond are one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "Math.max(Date.now(), (Date.parse(mine.at) || 0) + 1)",
+   "new": "Date.now()"
+  },
+  {
    "label": "what another page changed is not shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
    "old": "{ hold(id, when); if (elsewhere) again(); }",

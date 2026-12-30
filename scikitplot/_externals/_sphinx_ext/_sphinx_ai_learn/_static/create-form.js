@@ -253,8 +253,9 @@
       clearTimeout(timer); timer = 0;
       const now = fields.read(), is = field => same(now[field], known[field]);
       if (Object.keys(now).every(is)) return true;
+      // `when` is later than what it replaces: other pages see a change by its time, and two can come in one millisecond.
       const old = kept(), forms = rows(old), mine = forms.find(row => row.id === me) || {}, still = field => Boolean(mine.id) && is(field);
-      const id = me || newId(), when = new Date().toISOString(), elsewhere = Boolean(mine.id) && text(mine.at) !== at;
+      const id = me || newId(), when = new Date(Math.max(Date.now(), (Date.parse(mine.at) || 0) + 1)).toISOString(), elsewhere = Boolean(mine.id) && text(mine.at) !== at;
       const done = store({
         whom: is('whom') && old.whom ? old.whom : now.whom,
         set: is('set') && is('standard') ? table(old.set) : {...table(old.set), [kind]: setOf(now)},
