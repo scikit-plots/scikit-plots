@@ -108,7 +108,7 @@
   }
 
   /** An answer that is one JSON object, as sites with an instruction of their own can ask for it, or null. */
-  function objectIn(value, kind) {
+  function wholeObject(value, kind) {
     if (value[0] !== '{') return null;
     let found;
     try { found = JSON.parse(value); } catch { return null; }
@@ -151,7 +151,7 @@
   function read(kind, reply, {title = '', url = ''} = {}) {
     const typed = text(title).slice(0, MOST.title), value = unfenced(text(reply));
     if (!value) throw new Error('The answer has no text.');
-    const found = objectIn(value, kind), made = found ? fromObject(kind, found, typed) : fromText(kind, value, typed);
+    const found = wholeObject(value, kind), made = found ? fromObject(kind, found, typed) : fromText(kind, value, typed);
     const draft = {contract: CONTRACT[kind] || RECORD, kind, ...made, title: short(made.title, MOST.title) || nameOf(made.instruction || made.sections[0].body)};
     if (kind === 'source') Object.assign(draft, {url, metadata_questions: draft.metadata_questions || [], requires_metadata_review: true});
     if (kind === 'problem') draft.status = 'open';

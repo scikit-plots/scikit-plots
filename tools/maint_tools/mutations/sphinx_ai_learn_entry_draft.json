@@ -71,7 +71,7 @@
   {
    "label": "an answer in JSON is words",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "const found = objectIn(value, kind), made",
+   "old": "const found = wholeObject(value, kind), made",
    "new": "const found = null, made"
   },
   {
