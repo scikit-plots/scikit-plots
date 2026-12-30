@@ -120,8 +120,18 @@ def first_generation(subject, section, provenance):
 
 
 def project_section_v1_generation(subject, section):
-    """Project one current ``learn.section.v1`` section into generation history."""
-    return first_generation(subject, section, {"authorship": "legacy-import"})
+    """
+    Project one current ``learn.section.v1`` section into generation history.
+
+    Its number is made without what the record says about itself, so a vote for the text
+    still finds it. The entry says who wrote the text, as far as the record tells it.
+    """
+    generation = first_generation(subject, section, {"authorship": "legacy-import"})
+    if generation and subject.get("provenance"):
+        generation["provenance"] = copy.deepcopy(subject["provenance"])
+        if not section.get("contributors") and subject.get("authors"):
+            generation["contributors"] = list(subject["authors"])
+    return generation
 
 
 def section_generation_id(subject, section):

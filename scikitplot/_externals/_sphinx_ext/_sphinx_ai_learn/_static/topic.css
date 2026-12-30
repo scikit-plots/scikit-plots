@@ -79,6 +79,9 @@
 .learn-edit textarea { resize:vertical; min-height:6rem; }
 .learn-message { position:sticky; bottom:.8rem; padding:.7rem; border-radius:8px; background:var(--learn-soft); font-size:.85rem; }
 .learn-message:empty { display:none; }
+/* What a reader made on a page that has no part for it any more. */
+.learn-old-overview { margin:1rem 0; padding:.7rem .9rem; border:1px solid var(--learn-accent); border-radius:10px; }
+.learn-old-overview summary { min-height:1.5rem; cursor:pointer; }
 /* Sphinx writes these headings and texts, and the scripts write these titles, summaries and questions. They have no `dir` of their own:
    the letters of each text say where it starts. A template says it itself, with dir="auto" or <bdi>. */
 .learn-page :is(h1,h2,h3),.learn-section-content :is(p,li),h1:has(+.learn-prompt-detail-page),

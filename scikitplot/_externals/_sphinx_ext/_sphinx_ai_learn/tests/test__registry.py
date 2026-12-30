@@ -64,3 +64,5 @@ def test_a_part_asks_only_for_what_a_reader_can_give(kind):
 def test_only_a_topic_has_media_on_its_page(kind):
     """A source is there to track the real work that a site relies on."""
     assert not {"media", "media-group"} & {spec["kind"] for spec in detail_sections(record(kind=kind))}
+    # An author can call a text of their own "video". It stays a text.
+    assert [spec["kind"] for spec in detail_sections(record("video", "whiteboard", kind=kind)) if spec["id"] in {"video", "whiteboard"}] == ["text", "text"]
