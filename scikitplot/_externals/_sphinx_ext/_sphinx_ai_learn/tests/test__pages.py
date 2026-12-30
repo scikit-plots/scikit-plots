@@ -260,7 +260,7 @@ def test_everything_that_can_be_done_with_a_part_is_in_sight():
     assert below_a_text(spec={"id": "references", "title": "References", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "Add evidence", "It comes from the medium."]
     films = {"spec": {"id": "video", "title": "Video", "kind": "media", "generation": nothing}, "studio": {"make": "../videos/new.html", "all": "../videos/index.html", "name": "All videos"}}
     # A film is no text that needs a source, and its studio is one press away.
-    assert below_a_text(**films)[1] == ["Create Another", "All videos"]
+    assert below_a_text(**films)[1] == ["Create Another Video", "All videos"]
     assert below_a_text(**films, filled=False)[1] == ["Create Video", "All videos"]
     # A site without a studio or a list of films offers neither.
     films["studio"] = {"make": "#", "all": "#", "name": "All videos"}

@@ -11,7 +11,7 @@
 {% set ratable = generation_id|default('') %}
 {% if ratable or versions|default(0) > 1 %}{% include "learn/rating.html" %}{% endif %}
 <div class="learn-actions learn-primary-actions">
-{% if studio.make|default('#') != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">{{ 'Create Another' if filled else 'Create ' ~ spec.id|capitalize }}</a>{% endif %}
+{% if studio.make|default('#') != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">{{ 'Create Another' if filled else 'Create' }} {{ spec.id|capitalize }}</a>{% endif %}
 {% if studio.all|default('#') != '#' %}<a class="learn-button" href="{{ studio.all|e }}">{{ studio.name|e }}</a>{% endif %}
 {% if writable %}<button type="button" class="learn-primary" data-generate data-enhanced hidden>Generate Now</button>
 <button type="button" data-options aria-expanded="false" data-enhanced hidden>Options</button>{% endif %}

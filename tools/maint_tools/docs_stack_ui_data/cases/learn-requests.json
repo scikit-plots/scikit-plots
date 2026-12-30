@@ -13,7 +13,7 @@
    "why": "No server of the tests makes videos, so only the copy of the request can be compared.",
    "steps": [
     "open | a topic with files",
-    "click | link: Generate Video",
+    "click | link: Create Another Video",
     "click | css: [data-generation-copy-request]",
     "copied-as-kept | video, as it opens"
    ]
@@ -70,7 +70,7 @@
    "effect": "model",
    "steps": [
     "open | a topic with files",
-    "click | link: Generate Audio",
+    "click | link: Create Another Audio",
     "click | css: [data-generation-copy-request]",
     "copied-as-kept | audio, as it opens",
     "click | css: [data-generation-submit]",
@@ -129,7 +129,7 @@
    "effect": "model",
    "steps": [
     "open | a topic with files",
-    "click | link: Generate Whiteboard",
+    "click | link: Create Another Whiteboard",
     "click | css: [data-generation-copy-request]",
     "copied-as-kept | whiteboard, as it opens",
     "click | css: [data-generation-submit]",
@@ -189,7 +189,7 @@
    "effect": "model",
    "steps": [
     "open | a topic with files",
-    "click | link: Generate Document",
+    "click | link: Create Another Document",
     "click | css: [data-generation-copy-request]",
     "copied-as-kept | document, as it opens",
     "click | css: [data-generation-submit]",
@@ -582,71 +582,70 @@
   },
   {
    "id": "requests.overview-as-it-opens",
-   "title": "What the form for the overview of a topic sends when nothing was changed",
+   "title": "What one press sends for the overview of a topic when nothing was changed",
    "kind": "normal",
    "effect": "model",
    "steps": [
     "open | a topic with files",
-    "click | css: [data-overview-generate]",
-    "click | css: [data-overview-copy-request]",
-    "copied-as-kept | overview, as it opens",
-    "click | css: [data-overview-run]",
-    "sent-as-kept | chat | overview, as it opens"
+    "click | css: .learn-section[data-section=summary] [data-generate]",
+    "sent-as-kept | chat | overview, as it opens",
+    "click | css: .learn-section[data-section=summary] [data-options]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-copy]",
+    "copied-as-kept | overview, as it opens"
    ]
   },
   {
    "id": "requests.overview-all-changed",
-   "title": "What the form for the overview of a topic sends when every choice was changed, and again after its draft brought the choices back",
+   "title": "What is sent for the overview of a topic when every choice was changed and the other sections go along, and again after its draft brought the choices back",
    "kind": "normal",
    "effect": "model",
    "steps": [
     "open | a topic with files",
-    "click | css: [data-overview-generate]",
-    "click | css: [data-overview-context=related]",
-    "click | css: [data-overview-source=source-joints]",
-    "click | css: [data-overview-audience=student]",
-    "click | css: [data-overview-audience=general]",
-    "click | css: [data-overview-purpose=teach]",
-    "click | css: [data-overview-purpose=understand]",
-    "click | css: [data-overview-skill=gaps]",
-    "click | css: [data-overview-skill=explain]",
-    "click | css: [data-overview-role=skeptic]",
-    "click | css: [data-overview-role=explainer]",
-    "choose | css: [data-overview-depth] | Deep",
-    "fill | css: [data-overview-instructions] | Say which joint holds best.",
-    "click | css: [data-overview-copy-request]",
+    "click | css: .learn-section[data-section=summary] [data-options]",
+    "click | css: [data-section-ai-parts]",
+    "click | css: [data-section-ai-audience=student]",
+    "click | css: [data-section-ai-audience=general]",
+    "click | css: [data-section-ai-purpose=teach]",
+    "click | css: [data-section-ai-purpose=understand]",
+    "click | css: [data-section-ai-skill=gaps]",
+    "click | css: [data-section-ai-skill=explain]",
+    "click | css: [data-section-ai-role=skeptic]",
+    "click | css: [data-section-ai-role=explainer]",
+    "choose | css: [data-section-ai-depth] | Deep",
+    "fill | css: [data-section-ai-instructions] | Say which joint holds best.",
+    "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-copy]",
     "copied-as-kept | overview, all changed",
-    "click | css: [data-overview-run]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-run]",
     "sent-as-kept | chat | overview, all changed",
     "wait | 1",
     "reload",
-    "click | css: [data-overview-generate]",
-    "click | css: [data-overview-copy-request]",
+    "click | css: .learn-section[data-section=summary] [data-options]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-copy]",
     "copied-as-kept | overview, all changed"
    ]
   },
   {
    "id": "requests.part-as-it-opens",
-   "title": "What the form for one part of a topic sends when nothing was changed",
+   "title": "What one press sends for one part of a topic when nothing was changed",
    "kind": "normal",
    "effect": "model",
    "steps": [
     "open | a topic with files",
     "click | css: .learn-section[data-section=stock] [data-generate]",
+    "sent-as-kept | chat | part, as it opens",
+    "click | css: .learn-section[data-section=stock] [data-options]",
     "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-copy]",
-    "copied-as-kept | part, as it opens",
-    "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-run]",
-    "sent-as-kept | chat | part, as it opens"
+    "copied-as-kept | part, as it opens"
    ]
   },
   {
    "id": "requests.part-all-changed",
-   "title": "What the form for one part of a topic sends when every choice was changed, and again after its draft brought the choices back",
+   "title": "What is sent for one part of a topic when every choice was changed, and again after its draft brought the choices back",
    "kind": "normal",
    "effect": "model",
    "steps": [
     "open | a topic with files",
-    "click | css: .learn-section[data-section=stock] [data-generate]",
+    "click | css: .learn-section[data-section=stock] [data-options]",
     "click | css: [data-section-ai-audience=student]",
     "click | css: [data-section-ai-audience=general]",
     "click | css: [data-section-ai-purpose=teach]",
@@ -663,7 +662,7 @@
     "sent-as-kept | chat | part, all changed",
     "wait | 1",
     "reload",
-    "click | css: .learn-section[data-section=stock] [data-generate]",
+    "click | css: .learn-section[data-section=stock] [data-options]",
     "click | css: [data-section-ai-panel]:not([hidden]) [data-section-ai-copy]",
     "copied-as-kept | part, all changed"
    ]
