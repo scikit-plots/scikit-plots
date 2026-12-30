@@ -62,6 +62,7 @@ One pull request each, in this order. The rules are in [`CREATING.md`](CREATING.
 | 5 | add a book, a paper by its number, or a page | `a-source-is-only-a-web-address.md` |
 | 6 | add what came out of work on a problem | `an-open-problem-is-a-dead-end.md`, point 4 |
 | 7 | make a site about films, a store or plants: own words, facts, named links, a table of many entries, "5 of 12" | `one-template-for-any-subject-domain.md`, phases 0, 1 and 2, points 9 to 13 |
+| 8 | read and write in the language of the site: first the texts of the model, then the words of the pages | `the-pages-speak-only-english.md` |
 
 ## Plan: lists, library, videos (2026-12-23)
 
