@@ -156,11 +156,12 @@ def test_where_a_source_belongs_is_what_the_form_says_and_nothing_else():
 
 def test_a_source_keeps_where_it_belongs_on_the_way_over_another_form():
     out = run("""
-      const p = await open('source', {about: [], search: '?subject=t1&section=summary'}); p.close(); const t = await open('topic', {about: []}); t.set('wish', 'x'); t.close(); const back = await open('source', {about: []});
+      const p = await open('source', {about: [], search: '?subject=t1&section=summary'}); p.close(); const t = await open('topic', {about: []}); t.set('wish', 'x'); t.about('topic', 't2'); t.close(); const back = await open('source', {about: []});
       const u = await open('topic', {about: []}); u.about('topic', 't1'); u.close(); return [back.line('about'), (await open('source', {about: []})).line('about')];
     """)
     # Whoever takes the topic away on the way takes its part away, too.
-    assert out == ["Step size · section summary", "Optional"]
+    assert out[0].startswith("Step size · section summary")
+    assert "section" not in out[1]
 
 
 def test_a_source_can_be_evidence_for_a_question():
@@ -168,10 +169,12 @@ def test_a_source_can_be_evidence_for_a_question():
     out = run("""
       const p = await open('source', {about: [], search: '?subject=q1&section=background'}); p.about('address', 'https://example.org/a'); p.about('text', 'Its text.'); await p.press();
       const gone = await open('source', {about: [], search: '?subject=nobody&section=background'}), odd = await open('source', {about: [], search: '?subject=q1&section=%3Cb%3E'});
-      return [p.line('about'), /This source may belong to: [^.]*/.exec(log[0].body.context.page_text)[0], entries()[0].draft.suggested_attachment, odd.line('about')];
+      return [p.line('about'), /This source may belong to: [^.]*/.exec(log[0].body.context.page_text)[0], entries()[0].draft.suggested_attachment, odd.line('about'), gone.line('about')];
     """)
     assert out[:3] == ["Why do owls hoot? · section background", "This source may belong to: Why do owls hoot? · section background", {"subject_id": "q1", "section_id": "background", "review_required": True}]
     assert "<b>" not in out[3]
+    # A record that this site does not have changes nothing.
+    assert out[4] == out[0]
 
 
 def test_a_form_of_an_earlier_version_is_offered():

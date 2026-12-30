@@ -253,6 +253,16 @@ def test_a_form_that_only_a_link_filled_in_never_takes_the_place_of_words():
     assert out == {"wishes": ["Wish zero"], "all": 6, "note": "Kept in this browser until you clear it."}
 
 
+def test_a_form_without_words_goes_first_when_the_browser_is_full():
+    """It is newer than the one with words, and there is room for all but one."""
+    out = run("""
+      const old = await open('topic', {tab: 'A'}); old.ask('Old words'); old.leave(); const bare = await open('document', {tab: 'B', link: 'mode=topic&id=t1'}); bare.leave();
+      const p = await open('document', {tab: 'C'}); p.ask('x'.repeat(1000)); p.leave(); const room = 1.5 * 1024 * 1024 - stored[NAME].length;
+      p.ask('x'.repeat(1000 + room + 50)); p.leave(); return p.rows().map(row => row.wish.slice(0, 9));
+    """)
+    assert out == ["x" * 9, "Old words"]
+
+
 def test_very_long_forms_go_one_by_one_when_the_browser_is_full():
     out = run("""
       for (const tab of 'ABCDEFG') { const p = await open('document', {tab}); p.ask(tab + '\u0001'.repeat(50000)); p.leave(); } const p = await open('document', {tab: 'H'}); return [p.rows().map(row => row.wish[0]).join(''), p.one('[data-form-kept]').textContent];
