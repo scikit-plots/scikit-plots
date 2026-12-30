@@ -40,7 +40,7 @@ def test_a_site_names_its_search_pages_in_its_order():
     ({"A": "https:///{title}"}, "must begin with https://"),
     ({"A": "https://{title}.example.org/"}, "must begin with https://"),
     ({"A": "https://example.org\\@evil.example/{title}"}, "must begin with https://"),
-    ({"A": "https://[::1/{title}"}, "no address"),
+    ({"A": "https://[::1/{title}"}, "must begin with https://"),
     ({"A": "https://user:key@example.org/{title}"}, "user name"),
 ])
 def test_what_is_wrong_is_named(value, says):

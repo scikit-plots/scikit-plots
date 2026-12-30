@@ -51,7 +51,10 @@ def check_searches(value):
         With the name of the entry and what to change.
     """
     if not isinstance(value, dict):
-        raise ValueError('give a name and an address for each: {"Name": "https://..."}')
+        # One kind of error for each wrong setting: the caller names the setting.
+        raise ValueError(  # ruff: ignore[type-check-without-type-error]
+            'give a name and an address for each: {"Name": "https://..."}'
+        )
     if len(value) > MOST:
         raise ValueError(f"names {len(value)} search pages, and {MOST} is the most")
     rows = []
@@ -80,11 +83,15 @@ def _wrong(url):
         return f"the address needs {PLACE} once, and no other braces"
     try:
         parts = urlsplit(url)
-        host = parts.hostname
     except ValueError:
-        return "this is no address"
+        parts = urlsplit("")
     # A title in the name of the server would choose where the reader goes.
-    if parts.scheme != "https" or not host or PLACE in parts.netloc or "\\" in url:
+    if (
+        parts.scheme != "https"
+        or not parts.hostname
+        or PLACE in parts.netloc
+        or "\\" in url
+    ):
         return f"the address must begin with https:// and a server, and {PLACE} comes after it"
     if "@" in parts.netloc:
         return "the address must not have a user name or a password"
@@ -100,6 +107,7 @@ def search_links(rows, title):
     rows : list of dict
         What :func:`check_searches` returned.
     title : str
+        The title of a page or of a draft, in any language.
 
     Returns
     -------

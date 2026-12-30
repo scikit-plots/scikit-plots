@@ -20,8 +20,8 @@
   {
    "label": "a site cannot be a script",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
-   "old": "if parts.scheme != \"https\" or not host",
-   "new": "if not host"
+   "old": "if parts.scheme != \"https\" or not parts.hostname",
+   "new": "if not parts.hostname"
   },
   {
    "label": "a title chooses the server",
