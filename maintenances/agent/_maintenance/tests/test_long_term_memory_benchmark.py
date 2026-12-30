@@ -7,6 +7,7 @@ Run: ``python -B maintenances/agent/_maintenance/tests/test_long_term_memory_ben
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -14,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4]
 TOOL = ROOT / "maintenances/agent/_maintenance/tools/long_term_memory_benchmark.py"
@@ -62,6 +64,14 @@ class LongTermMemoryBenchmarkTest(unittest.TestCase):
         for row in rows:
             for name in ("first_read_ms", "recall_ms", "remember_ms"):
                 self.assertGreater(row[name], 0)
+
+    def test_a_short_time_is_not_rounded_to_nothing(self):
+        spec = importlib.util.spec_from_file_location("benchmark", TOOL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        # One call takes 0.02 milliseconds, as on a fast computer.
+        with mock.patch.object(module.time, "perf_counter", side_effect=[1.0, 1.00002]):
+            self.assertEqual(module._milliseconds(lambda: None, 1), 0.02)
 
     def test_kill_loses_no_confirmed_record(self):
         done = self.run_tool("kill", "--rounds", "2", "--json")
