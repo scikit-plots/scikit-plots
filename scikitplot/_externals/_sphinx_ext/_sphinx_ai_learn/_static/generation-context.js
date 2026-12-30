@@ -69,6 +69,10 @@
     const oneOfKinds=words(root.dataset.generationContextOneOf);
     const scopeForm=root.closest?.('form')||document;
     const alsoInputs=root.dataset.generationContextAlso?all(scopeForm,root.dataset.generationContextAlso):[];
+    // A source can be evidence for one part of a record: "Add evidence" on its page brings that. `part` says which, and the row
+    // of a source shows it with a tick. Every other form of an entry only keeps it.
+    const partRow=one(root,'[data-context-part]'),partTick=one(partRow,'input');
+    let part=null,titles=new Map();
     const validUrl=raw=>Boolean(window.AI_LEARN_GENERATION_UI?.cleanPublicReferenceUrl?.(raw));
 
     function records(kind){return all(root,`[data-generation-context-record][data-context-kind="${kind}"]`);}
@@ -99,11 +103,21 @@
       all(root,'[data-generation-context-none] input').forEach(node=>{node.checked=node.dataset.contextKind===(view==='source'?'source':'topic');});
     }
 
-    /** What it is about, in the words of the page: titles, an address, the beginning of a text. */
+    /** Where a source belongs, or null: {subject_id, section_id, title}. */
+    function belongs(){return part&&partRow&&partTick.checked?{...part,title:titles.get(part.subject_id)}:null;}
+    function setPart(next){
+      const subject=String(next?.subject_id||''),section=String(next?.section_id||''),known=!partRow||titles.has(subject);
+      part=subject&&known&&/^[a-z0-9-]{0,64}$/.test(section)?{subject_id:subject,section_id:section}:null;
+      if(!partRow)return;
+      partTick.checked=partRow.toggleAttribute('hidden',!part)===false;
+      one(partRow,'[data-context-part-said]').textContent=part?`Evidence for ${titles.get(subject)}${section?` · section ${section}`:''}`:'';
+    }
+    /** What it is about, in the words of the page: titles, an address, the beginning of a text. A source does not belong to its own address and text. */
     function chosen(){
-      const titles=kind=>records(kind).filter(node=>node.checked&&node.value).map(node=>clean(one(node.closest('label'),'strong')?.textContent));
-      const said={topic:()=>titles('topic'),source:()=>titles('source'),url:()=>[value('url')],prompt:()=>{const text=value('prompt').replace(/\s+/g,' ');return [text.length>60?`${text.slice(0,60).trimEnd()}…`:text];}};
-      return (policy==='exclusive'?[used]:TYPES).filter(kind=>kind&&count(kind)).flatMap(kind=>said[kind]()).filter(Boolean);
+      const names=kind=>records(kind).filter(node=>node.checked&&node.value).map(node=>clean(one(node.closest('label'),'strong')?.textContent));
+      const said={topic:()=>names('topic'),source:()=>names('source'),url:()=>[value('url')],prompt:()=>{const text=value('prompt').replace(/\s+/g,' ');return [text.length>60?`${text.slice(0,60).trimEnd()}…`:text];}};
+      const place=belongs(),things=(policy==='exclusive'?[used]:partRow?['topic','source']:TYPES).filter(kind=>kind&&count(kind)).flatMap(kind=>said[kind]()).filter(Boolean);
+      return place?[`${place.title}${place.section_id?` · section ${place.section_id}`:''}`,...things.filter(title=>title!==place.title)]:things;
     }
     function state(){
       return readiness({policy,active:policy==='exclusive'?used:view,counts:{topic:count('topic'),source:count('source'),url:count('url'),prompt:count('prompt')},
@@ -140,7 +154,7 @@
     }
 
     function snapshot(){
-      return {policy,active:policy==='exclusive'?used:view,topic_ids:selectedIds('topic'),source_ids:selectedIds('source'),url:clean(urlInput?.value),prompt:clean(promptInput?.value),...(last&&selectedIds(last.kind).includes(last.id)?{last}:{})};
+      return {policy,active:policy==='exclusive'?used:view,topic_ids:selectedIds('topic'),source_ids:selectedIds('source'),url:clean(urlInput?.value),prompt:clean(promptInput?.value),...(part&&(!partRow||partTick.checked)?{part}:{}),...(last&&selectedIds(last.kind).includes(last.id)?{last}:{})};
     }
     function restore(state){
       if(!state||typeof state!=='object')return;
@@ -148,6 +162,7 @@
       const sourceIds=new Set(Array.isArray(state.source_ids)?state.source_ids:state.source_id?[state.source_id]:[]);
       records('topic').forEach(node=>node.checked=topicIds.has(node.value));
       records('source').forEach(node=>node.checked=sourceIds.has(node.value));
+      setPart(state.part);
       last=state.last&&typeof state.last==='object'?{kind:String(state.last.kind||''),id:String(state.last.id||'')}:null;
       if(urlInput&&typeof state.url==='string')urlInput.value=state.url;
       else if(urlInput&&typeof state.source_url==='string')urlInput.value=state.source_url;
@@ -164,7 +179,9 @@
       const mode=params.get('mode'),id=params.get('id')||params.get('subject')||'';
       if(!id||!(mode==='topic'||mode==='source'||(!mode&&policy==='composable')))return false;
       const kind=(mode?[mode]:['topic','source']).find(name=>records(name).some(node=>node.value===id));
-      return Boolean(kind)&&selectId(kind,id);
+      if(!mode&&partRow)setPart({subject_id:id,section_id:params.get('section')});
+      if(!kind){if(part&&partRow)changed();return Boolean(part&&partRow);}
+      return selectId(kind,id);
     }
     function singleId(kind){return selectedIds(kind)[0]||'';}
     function selectId(kind,id){
@@ -184,6 +201,8 @@
     all(root,'[data-generation-context-list] input').forEach(input=>input.addEventListener('change',()=>{
       const kind=input.dataset.contextKind;
       if(input.checked&&input.value)last={kind,id:input.value};
+      // A source that is not about this record any more is no evidence for a part of it.
+      if(!input.checked&&part?.subject_id===input.value){if(partRow)partTick.checked=false;else part=null;}
       if(single)use(input.value?kind:'');
       changed();
     }));
@@ -192,6 +211,7 @@
       input?.addEventListener('input',()=>{if(single&&(count(kind)||used===kind))use(kind);changed();});
       one(root,`[data-generation-context-idle="${kind}"] button`)?.addEventListener('click',()=>{input.focus();use(kind);changed();});
     }
+    partTick?.addEventListener('change',changed);
     alsoInputs.forEach(input=>input.addEventListener('input',render));
     all(root,'[data-generation-context-filter]').forEach(filter=>filter.addEventListener('input',()=>{
       const kind=filter.dataset.generationContextFilter,q=clean(filter.value).toLowerCase();let visible=0;
@@ -199,7 +219,9 @@
       const empty=one(root,`[data-generation-context-empty="${kind}"]`);if(empty)empty.hidden=visible!==0;
     }));
 
-    const api={policy,activeType:()=>policy==='exclusive'?used:view,setActive,selectedIds,singleId,selectId,chosen,url:()=>clean(urlInput?.value),prompt:()=>clean(promptInput?.value),snapshot,restore,applyQuery,render,readiness:state};
+    /** The records that a source can be evidence for: rows of {id, title}. */
+    function subjects(rows){titles=new Map(rows.map(row=>[String(row.id),clean(row.title)]));}
+    const api={policy,belongs,subjects,activeType:()=>policy==='exclusive'?used:view,setActive,selectedIds,singleId,selectId,chosen,url:()=>clean(urlInput?.value),prompt:()=>clean(promptInput?.value),snapshot,restore,applyQuery,render,readiness:state};
     root._aiLearnContext=api;setActive(view);return api;
   }
   function get(root){const picker=root?.matches?.('[data-generation-context-picker]')?root:one(root,'[data-generation-context-picker]');return picker?bind(picker):null;}

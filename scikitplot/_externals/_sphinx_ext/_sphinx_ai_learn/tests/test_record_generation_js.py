@@ -30,7 +30,7 @@ def page(kind, topics=TOPICS):
     """The page of one kind, written by the real templates."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     rows = [{"kind": group, "mark": "0" * 16, **row} for group, records in (("topic", topics), ("source", SOURCES)) for row in records]
-    payload = {"site_id": "site", "revision": "r1", "topics": rows[:len(topics)], "sources": rows[len(topics):]}
+    payload = {"site_id": "site", "revision": "r1", "topics": rows[:len(topics)], "sources": rows[len(topics):], "others": [{"id": "q1", "title": "Why do owls hoot?"}] if kind == "source" else []}
     return env.get_template("learn/record-generation.html").render(
         form=form_kind(kind), site_id="site", revision="r1", runtime="https://ai.example", topics=topics, sources=SOURCES, payload=json.dumps(payload))
 
@@ -130,6 +130,48 @@ def test_a_source_that_is_added_as_evidence_says_where_it_belongs():
       return {to: entries()[0].draft.suggested_attachment, asked: /This source may belong to: Step size · section summary/.test(log[0].body.context.page_text), url: entries()[0].draft.url, gone: gone.says()};
     """)
     assert out == {"to": {"subject_id": "t1", "section_id": "summary", "review_required": True}, "asked": True, "url": "https://example.org/a", "gone": out["gone"]}
+
+
+def test_where_a_source_belongs_is_what_the_form_says_and_nothing_else():
+    """*Add evidence* brings it, the form shows it with a tick, and the request and the draft name just that."""
+    out = run("""
+      const LINK = '?subject=t1&section=summary', row = p => (p.one('[data-context-part]').hidden ? '' : p.one('[data-context-part-said]').textContent), all = [];
+      const make = async p => { p.about('address', 'https://example.org/' + log.length); p.about('text', 'Its text ' + log.length); const before = log.length; await p.press();
+        const draft = entries().find(entry => entry.draft.url.endsWith(`/${before}`)).draft; all.push([row(p), p.line('about'), /This source may belong to: [^.]*/.exec(log[before].body.context.page_text)?.[0] ?? '', draft.suggested_attachment?.section_id ?? '']); };
+      await make(await open('source', {about: [], search: LINK}));
+      // Cleared: another source follows.
+      const b = await open('source', {about: [], search: LINK}); b.page.press('[data-form-clear]'); await make(b);
+      // The reader takes the topic away, or the tick.
+      const c = await open('source', {about: [], search: LINK}); c.about('topic', 't1'); await make(c);
+      const d = await open('source', {about: [], search: LINK}); d.one('[data-context-part] input').click(); await make(d);
+      return all;
+    """)
+    said = "This source may belong to: Step size · section summary"
+    assert out[0][2:] == [said, "summary"]
+    assert "Step size · section summary" in out[0][0]
+    assert out[0][1] == "Step size · section summary"
+    assert [row[2:] for row in out[1:]] == [["", ""]] * 3
+    assert "section" not in "".join(row[1] for row in out[1:])
+
+
+def test_a_source_keeps_where_it_belongs_on_the_way_over_another_form():
+    out = run("""
+      const p = await open('source', {about: [], search: '?subject=t1&section=summary'}); p.close(); const t = await open('topic', {about: []}); t.set('wish', 'x'); t.close(); const back = await open('source', {about: []});
+      const u = await open('topic', {about: []}); u.about('topic', 't1'); u.close(); return [back.line('about'), (await open('source', {about: []})).line('about')];
+    """)
+    # Whoever takes the topic away on the way takes its part away, too.
+    assert out == ["Step size · section summary", "Optional"]
+
+
+def test_a_source_can_be_evidence_for_a_question():
+    """An open problem is in no list of the form, so the tick is all that says it."""
+    out = run("""
+      const p = await open('source', {about: [], search: '?subject=q1&section=background'}); p.about('address', 'https://example.org/a'); p.about('text', 'Its text.'); await p.press();
+      const gone = await open('source', {about: [], search: '?subject=nobody&section=background'}), odd = await open('source', {about: [], search: '?subject=q1&section=%3Cb%3E'});
+      return [p.line('about'), /This source may belong to: [^.]*/.exec(log[0].body.context.page_text)[0], entries()[0].draft.suggested_attachment, odd.line('about')];
+    """)
+    assert out[:3] == ["Why do owls hoot? · section background", "This source may belong to: Why do owls hoot? · section background", {"subject_id": "q1", "section_id": "background", "review_required": True}]
+    assert "<b>" not in out[3]
 
 
 def test_a_form_of_an_earlier_version_is_offered():

@@ -39,6 +39,7 @@
 {% endmacro %}
 {% if from_source %}{{ address(form.address) }}{{ words('Its text, or your notes', 'The AI gets this text word for word.') }}{% endif %}
 {% call part.line('about', 'Belongs to' if from_source else 'About', 'Optional' if many else 'Choose, or only write what you want', 'Choose') %}
+{% if from_source %}<div data-context-part hidden><label class="learn-form-chip"><input type="checkbox"> <span data-context-part-said dir="auto"></span></label></div>{% endif %}
 <div class="learn-form-chips learn-form-tabs" role="tablist" aria-label="What it is about">
 {% for key, label in [('topic', 'Topic'), ('source', 'Source')] + ([] if from_source else [('url', 'Web address'), ('prompt', 'Your text')]) %}
 <button type="button" class="learn-form-chip" role="tab" id="learn-form-about-{{ key }}-tab" aria-controls="learn-form-about-{{ key }}" data-generation-context-tab="{{ key }}" aria-selected="{{ 'true' if key == 'topic' else 'false' }}" tabindex="{{ '0' if key == 'topic' else '-1' }}"><span>{{ label }}</span><span class="learn-sr-only" data-generation-context-tab-state="{{ key }}"></span><span class="learn-form-count" data-generation-context-tab-count="{{ key }}" aria-hidden="true" hidden></span></button>

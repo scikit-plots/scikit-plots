@@ -853,13 +853,13 @@ details.learn-form-kinds { margin:0 0 1.2rem; border:0; }
 
 /* What a press would do, and the main button, stay in sight while the form is longer than the window. The button is the last line and stands
    at the left, because "Ask AI" has the corner at the right. */
-.learn-form-end { position:sticky; z-index:3; bottom:0; margin:0 -1.5rem; padding:.8rem 1.5rem; border-top:1px solid var(--learn-line); background:var(--pst-color-background,#fff); }
+.learn-form-end { position:sticky; z-index:3; bottom:0; margin:0 -1.5rem; padding:.8rem 1.5rem; border-top:1px solid var(--learn-line); background:var(--pst-color-background,#fff); text-align:left; }
 /* What the keyboard comes to is scrolled into sight above it, and so is a line that a press opens. */
 .learn-form>:not(.learn-form-end,.learn-form-after) :is(summary,button,a,input,textarea,select),[data-create-form] :is(.learn-form-line,.learn-form-more) { scroll-margin-bottom:9rem; }
 /* "Back to top" of the theme comes when the reader scrolls up, and lies over the main button of a phone: a press on "Generate"
    would go to the top. The page of a form is two windows long and can do without it. */
 body:has(.learn-form-end) #pst-back-to-top { display:none !important; }
-.learn-form-says { display:flex; align-items:center; gap:.6rem; margin:0 0 .7rem; }
+.learn-form-says { text-align:start; display:flex; align-items:center; gap:.6rem; margin:0 0 .7rem; }
 .learn-form-after { padding:.2rem 0 1.1rem; }
 .learn-form-after>p { margin:.5rem 0 0; }
 .learn-form-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }

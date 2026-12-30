@@ -28,6 +28,7 @@
 <input type="text" data-form-title dir="auto" maxlength="200" autocomplete="off" placeholder="Leave it empty to get one"></label>
 {% endif %}
 {% include "learn/generation-context.html" %}
+{% if form.group == 'media' %}<p class="learn-form-hint" data-form-only hidden>This is about one thing: the last one that you chose for an entry. The others stay in the form of the entry.</p>{% endif %}
 {{ part.wish(form) }}
 {{ part.whom(form.lenses) }}
 {{ part.settings(form) }}

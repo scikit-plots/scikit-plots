@@ -732,6 +732,13 @@ class RecordGenerationDirective(SphinxDirective):
                     "revision": self.env.app._ai_learn_catalog["revision"],
                     "topics": topics,
                     "sources": sources,
+                    # A source can be evidence for a part of any other record, too.
+                    "others": [
+                        {"id": row["id"], "title": row["title"]}
+                        for row in catalog.values()
+                        if kind == "source"
+                        and row["kind"] not in {"topic", "source", "skill"}
+                    ],
                 }
             ),
         }

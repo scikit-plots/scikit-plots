@@ -228,16 +228,36 @@ def test_several_forms_that_were_left_come_one_after_the_other():
     assert out == {"seen": ["Newest.", "Older.", "Oldest.", "Newest."], "order": ["Mine now.", "Older.", "Oldest."], "line": "You wrote something here today."}
 
 
-def test_the_oldest_forms_go_when_there_is_no_room_and_never_the_one_of_this_tab():
+def test_the_oldest_forms_go_when_there_is_no_room_and_the_page_says_so_before():
     out = run("""
-      for (let i = 1; i <= 7; i += 1) { const p = await open('video', {tab: String(i)}); p.ask(`Wish ${i}`); await wait(300); }
-      const many = (await open('video')).rows().map(row => row.wish); const p = await open('document', {tab: 'x'}); p.ask('\u0001'.repeat(50000)); await wait(300); return {many, now: p.rows().map(row => row.wish.length), note: p.one('[data-form-kept]').textContent};
+      const notes = []; let first;
+      for (let i = 1; i <= 21; i += 1) { const p = await open('video', {tab: String(i)}); first ||= p; const before = p.one('[data-form-kept]').textContent; p.ask(`Wish ${i}`); p.leave(); if ([1, 20, 21].includes(i)) notes.push(before, p.one('[data-form-kept]').textContent); }
+      first.elsewhere(); const lost = [first.wish(), first.one('[data-form-kept]').textContent]; const kept = first.rows().map(row => row.wish);
+      first.ask('Wish 1, again'); first.leave(); return {notes, kept, lost, after: [first.rows()[0].wish, first.rows().length]};
     """)
-    assert out == {"many": ["Wish 7", "Wish 6", "Wish 5", "Wish 4", "Wish 3"], "now": [50000, 6, 6, 6, 6], "note": "Kept in this browser until you clear it."}
+    calm, tight = "Kept in this browser until you clear it.", "Kept in this browser. There is room for 20 forms at most: a new one can push the oldest one out."
+    # The page says it before the first letter of the form that is one too many.
+    assert out["notes"] == [calm, calm, calm, tight, tight, "Kept in this browser. There was no room for all forms, so the oldest one is gone."]
+    assert out["kept"] == [f"Wish {number}" for number in range(21, 1, -1)]
+    # The page whose form went still has the words, and does not say that they are kept.
+    assert out["lost"] == ["Wish 1", "Not kept any more: another page deleted it, or needed the room. It is kept again as soon as you change something."]
+    assert out["after"] == ["Wish 1, again", 20]
+
+
+def test_a_form_that_only_a_link_filled_in_never_takes_the_place_of_words():
     out = run("""
-      for (const tab of ['A', 'B']) { const p = await open('document', {tab}); p.ask('\u0001'.repeat(50000)); await wait(300); } const p = await open('document', {tab: 'C'}); return p.rows().length;
+      const a = await open('topic'); a.ask('Wish zero'); a.leave();
+      for (let i = 0; i < 9; i += 1) { const p = await open('document', {link: `mode=topic&id=t${i % 2 + 1}`}); p.leave(); }
+      const z = await open('document'); return {wishes: z.rows().map(row => row.wish).filter(Boolean), all: z.rows().length, note: z.one('[data-form-kept]').textContent};
     """)
-    assert out == 1  # both together are larger than an entry may be
+    assert out == {"wishes": ["Wish zero"], "all": 6, "note": "Kept in this browser until you clear it."}
+
+
+def test_very_long_forms_go_one_by_one_when_the_browser_is_full():
+    out = run("""
+      for (const tab of 'ABCDEFG') { const p = await open('document', {tab}); p.ask(tab + '\u0001'.repeat(50000)); p.leave(); } const p = await open('document', {tab: 'H'}); return [p.rows().map(row => row.wish[0]).join(''), p.one('[data-form-kept]').textContent];
+    """)
+    assert out[0] == "GFEDC"  # five of them have room
 
 
 @pytest.mark.parametrize(("at", "said"), [("new Date().toISOString()", "today"), ("'gone'", "before"), ("undefined", "before"), ("new Date(new Date().getFullYear(), new Date().getMonth() < 6 ? 11 : 0, 28, 12).toISOString()", "on (January|December) 28"),
@@ -477,7 +497,7 @@ def test_spaces_at_the_ends_are_not_counted_because_they_are_not_sent():
 
 
 def test_a_text_that_is_larger_than_any_form_is_not_kept_and_the_reader_is_told():
-    assert run("const p = await open('video'); p.ask('ab'); await wait(300); p.ask('\\u0001'.repeat(70000)); await wait(300); return [p.mine().wish, p.one('[data-form-kept]').textContent.slice(0, 40)];") == ["ab", "This browser does not keep the form. Sta"]
+    assert run("const p = await open('video'); p.ask('ab'); await wait(300); p.ask('\\u0001'.repeat(300000)); await wait(300); return [p.mine().wish, p.one('[data-form-kept]').textContent.slice(0, 40)];") == ["ab", "This browser does not keep the form. Sta"]
 
 
 def test_what_a_press_would_do_is_said_all_the_time():
@@ -642,3 +662,33 @@ def test_the_settings_of_a_section_are_read_and_written_and_not_kept_here():
                                            "whom": {"audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer"]}}
     assert (out["now"]["wish"], out["now"]["set"], out["now"]["whom"]["audiences"]) == ("Short.", {"depth": "deep"}, ["expert"])
     assert out["stored"] == []
+
+
+def test_a_text_that_waits_in_a_medium_is_there_after_a_way_over_an_entry():
+    """Only the last choice comes along. What waits in a field of the medium stays there."""
+    out = run("""
+      const text = '[data-generation-context-prompt]', d = await open('document'); d.type(text, 'A long text of mine.'); d.topic('t1'); d.leave();
+      const t = await open('topic'); t.topic('t2'); t.leave();
+      const back = await open('document'), seen = [back.one(text).value, back.context.chosen()]; back.press('[data-generation-context-tab="source"]'); back.press('[data-generation-context-record][value="s1"]'); back.leave();
+      const again = await open('document'); return {seen, then: [again.one(text).value, again.context.chosen()], forms: again.rows().length};
+    """)
+    assert out == {"seen": ["A long text of mine.", ["דבורים"]], "then": ["A long text of mine.", ["A Book"]], "forms": 1}
+
+
+def test_words_for_one_field_from_two_forms_stay_both():
+    """The text of an entry comes into the field where a text of the medium waits. That one is a form of its own then, once."""
+    out = run("""
+      const text = '[data-generation-context-prompt]', d = await open('document'); d.type(text, 'Of the document.'); d.leave();
+      const t = await open('topic'); t.type(text, 'Of the topic.'); t.leave();
+      const back = await open('document'), seen = [back.one(text).value, back.left(), back.rows().length]; back.leave(); const twice = (await open('document')).rows().length;
+      back.reopen(); return {seen, twice, spare: back.one(text).value, entry: (t.rows().find(row => row.about.entry)).about.entry.prompt};
+    """)
+    assert out == {"seen": ["Of the topic.", "You wrote something here today.", 2], "twice": 2, "spare": "Of the document.", "entry": "Of the topic."}
+
+
+def test_a_medium_says_that_it_takes_one_of_many_things():
+    out = run("""
+      const only = p => !p.one('[data-form-only]').hidden, t = await open('topic'); t.topic('t1'); t.leave(); const one = only(await open('video')); t.topic('t2'); t.leave();
+      const v = await open('video'), many = [only(v), v.context.chosen()]; v.topic('t1'); v.leave(); return {one, many, chosen: only(v), later: only(await open('video')), entry: (await open('topic')).context.chosen()};
+    """)
+    assert out == {"one": False, "many": [True, ["דבורים"]], "chosen": False, "later": False, "entry": ["Apples", "דבורים"]}

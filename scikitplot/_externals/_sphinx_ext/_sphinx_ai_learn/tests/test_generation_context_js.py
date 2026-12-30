@@ -302,4 +302,4 @@ def test_each_form_declares_its_own_rule(kind):
     assert ('data-generation-context-required="url prompt"' in html) == (kind == "source") == ("Required</span>" in html)
     assert ('data-generation-context-one-of="topic source prompt"' in html) == (not media and kind != "source") == ('data-generation-context-also="[data-form-wish]"' in html)
     assert html.count("data-generation-context-none") == (2 if media else 0)
-    assert html.count('type="radio"') == (5 if media else 0) and html.count('type="checkbox"') == (0 if media else 3)
+    assert html.count('type="radio"') == (5 if media else 0) and html.count('type="checkbox"') == (0 if media else 4 if kind == "source" else 3)

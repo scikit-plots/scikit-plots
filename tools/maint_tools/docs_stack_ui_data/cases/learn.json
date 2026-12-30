@@ -1226,6 +1226,54 @@
    ]
   },
   {
+   "id": "learn.form-evidence",
+   "title": "Add evidence: the form of a source says which part it is for, and forgets it when it is cleared",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: :nth-match(a[href*='sources/new.html?subject='], 1)",
+    "says | css: [data-form-line=about] [data-form-said] | Bayesian Regression · section ",
+    "click | css: [data-form-line=about] > summary",
+    "see | css: [data-context-part] input:checked",
+    "says | css: [data-context-part] | Evidence for Bayesian Regression · section ",
+    "click | button: Clear",
+    "says | css: [data-form-line=about] [data-form-said] | Optional",
+    "open | an open problem",
+    "click | css: :nth-match(a[href*='sources/new.html?subject='], 1)",
+    "says | css: [data-form-line=about] [data-form-said] | · section ",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.form-waiting-text",
+   "title": "A text that waits in the form of a medium is there after a way over a topic",
+   "kind": "edge",
+   "steps": [
+    "open | new document",
+    "click | css: [data-form-line=about] > summary",
+    "click | css: [data-generation-context-tab=prompt]",
+    "fill | css: [data-generation-context-prompt] | A long text of mine.",
+    "click | css: [data-generation-context-tab=topic]",
+    "click | radio: Gaussian Processes…",
+    "wait | 0.5",
+    "open | new topic",
+    "click | css: [data-form-line=about] > summary",
+    "click | checkbox: Bayesian Regression…",
+    "wait | 0.5",
+    "open | new document",
+    "says | css: [data-form-line=about] [data-form-said] | Bayesian Regression",
+    "see | css: [data-form-only]",
+    "click | css: [data-form-line=about] > summary",
+    "click | css: [data-generation-context-tab=prompt]",
+    "holds | css: [data-generation-context-prompt] | A long text of mine.",
+    "see | css: [data-generation-context-idle=prompt]"
+   ]
+  },
+  {
    "id": "learn.form-from-a-page",
    "title": "A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away",
    "kind": "edge",

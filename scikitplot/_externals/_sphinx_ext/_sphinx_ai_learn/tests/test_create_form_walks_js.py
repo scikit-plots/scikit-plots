@@ -25,20 +25,23 @@ const random = most => { seed = (seed * 1664525 + 1013904223) % 4294967296; retu
 const KINDS = Object.keys(pages).filter(kind => kind !== 'section'), P = {}, kindOf = {A: 'video', B: 'topic'}, steps = {A: [], B: []}, log = [];
 // Every word is typed once. `may`: words that may be missing now. `gone`: words that must be missing.
 const typed = new Set(), may = new Set(), gone = new Set();
-const forms = () => JSON.parse(stored[NAME] ?? '{}').forms ?? [], wordsOf = form => [form?.wish, form?.title].filter(Boolean), kept = () => forms().flatMap(wordsOf);
-const shown = page => [page.wish(), page.one('[data-form-title]')?.value].filter(Boolean), theOther = tab => (tab === 'A' ? 'B' : 'A');
+const forms = () => JSON.parse(stored[NAME] ?? '{}').forms ?? [], TEXT = '[data-generation-context-prompt]', wordsOf = form => [form?.wish, form?.title, ...Object.values(form?.about ?? {}).map(about => about?.prompt)].filter(Boolean), kept = () => forms().flatMap(wordsOf);
+const shown = page => [page.wish(), page.one('[data-form-title]')?.value, page.one(TEXT)?.value].filter(Boolean), theOther = tab => (tab === 'A' ? 'B' : 'A');
 const must = (holds, what) => { if (!holds) throw new Error(`walk ${walk}: ${what}\n${log.slice(-15).join('\n')}`); };
 // Everything that the page shows is kept, so nothing may change when it is loaded again.
 const safe = page => shown(page).every(word => kept().includes(word));
 const settle = () => { P[here].leave(); P[theOther(here)].elsewhere(); };
 async function load(tab, how) { P[tab].leave(); steps[tab] = []; P[tab] = await open(kindOf[tab], {tab, ...how}); return P[tab]; }
-function thrownOut(words, tab) {
+// `all`: also words that were typed over in one place, and that the form still had in another one. Undo brings them, too.
+function thrownOut(words, tab, all = words) {
   for (const word of words) { may.add(word); if (!kept().includes(word) && !shown(P[theOther(tab)]).includes(word)) gone.add(word); }
-  steps[tab].push(words);
+  steps[tab].push({words, all});
 }
 const ACTS = {
-  wish(page) { for (const word of shown(page).slice(0, page.wish() ? 1 : 0)) may.add(word); const word = random(4) ? `w${count += 1}` : ''; page.ask(word); if (word) typed.add(word); return word; },
+  wish(page) { if (page.wish()) may.add(page.wish()); const word = random(4) ? `w${count += 1}` : ''; page.ask(word); if (word) typed.add(word); return word; },
   title(page) { const field = page.one('[data-form-title]'); if (!field) return null; if (field.value) may.add(field.value); page.type('[data-form-title]', `T${count += 1}`); typed.add(`T${count}`); return `T${count}`; },
+  // It waits in its field when a medium is about something else, and an entry can bring another one for the same field.
+  text(page) { const field = page.one(TEXT); if (field.value) may.add(field.value); page.type(TEXT, `X${count += 1}`); typed.add(`X${count}`); return `X${count}`; },
   topic(page) { const id = pick(['t1', 't2']); page.topic(id); return id; },
   setting(page) { const field = pick(page.all('[data-form-setting]')); page.set(field.dataset.formSetting, field.type === 'radio' ? field.value : undefined); return field.dataset.formSetting; },
   reader(page) { page.press('[data-form-audience="expert"]'); return ''; },
@@ -52,7 +55,7 @@ const ACTS = {
   clear(page, tab) {
     // The title of an entry waits while the tab is on a medium.
     const mine = page.mine(), words = [...new Set([...shown(page), ...wordsOf(mine).filter(word => !may.has(word))])]; page.press('[data-form-clear]'); must(!shown(page).length && !forms().some(form => form.id === mine?.id), `clear left ${shown(page)}`);
-    if (page.says().startsWith('The form is empty again')) thrownOut(words, tab); return words;
+    if (page.says().startsWith('The form is empty again')) thrownOut(words, tab, [...words, ...wordsOf(mine)]); return words;
   },
   remove(page, tab) {
     if (!page.left()) return null;
@@ -61,7 +64,7 @@ const ACTS = {
   },
   undo(page, tab) {
     must(page.undo() === steps[tab].length > 0, 'Undo is there for nothing, or is missing'); if (!page.undo()) return null;
-    const words = steps[tab].pop(), room = forms().length < 5; page.press('[data-form-undo]'); for (const word of words) { gone.delete(word); must(!room || kept().includes(word), `undo did not bring ${word} back`); } return words;
+    const {words, all} = steps[tab].pop(), room = forms().length < 20; page.press('[data-form-undo]'); for (const word of all) gone.delete(word); for (const word of words) { must(!room || kept().includes(word), `undo did not bring ${word} back`); } return words;
   },
   open(page) { if (!page.left()) return null; page.reopen(); return shown(page); },
   result(page) { page.sheet.take({wish: `w${count += 1}`}, 'Filled in from a result.'); typed.add(`w${count}`); return `w${count}`; },
@@ -70,18 +73,18 @@ const ACTS = {
 };
 for (const tab of ['A', 'B']) P[tab] = await open(kindOf[tab], {tab});
 for (let step = 0; step < 40; step += 1) {
-  const tab = pick(['A', 'A', 'B']), act = pick(['wish', 'wish', 'wish', 'wish', 'title', 'topic', 'setting', 'reader', 'reload', 'back', 'kind', 'link', 'clear', 'clear', 'remove', 'remove', 'undo', 'undo', 'undo', 'open', 'open', 'result', 'twin']);
+  const tab = pick(['A', 'A', 'B']), act = pick(['wish', 'wish', 'wish', 'wish', 'title', 'text', 'text', 'topic', 'topic', 'setting', 'reader', 'reload', 'back', 'kind', 'link', 'clear', 'clear', 'remove', 'remove', 'undo', 'undo', 'undo', 'open', 'open', 'result', 'twin']);
   // Whoever goes to the other tab leaves this one.
   if (tab !== here) { settle(); here = tab; }
-  const full = forms().length > 4, what = await ACTS[act](P[tab], tab);
+  const what = await ACTS[act](P[tab], tab);
   if (what === null) continue;
   log.push(`${tab} ${act} ${what}`);
   // Sometimes the next press comes before the form was stored.
   if (random(10) < 3) continue;
   settle();
   const all = forms(), words = kept();
-  must(all.length <= 5 && new Set(all.map(form => form.id)).size === all.length, `the forms are ${all.map(form => form.id)}`);
-  for (const word of typed) if (!words.includes(word)) { if (full || all.length > 4) may.add(word); must(may.has(word), `${word} is lost`); }
+  must(all.length <= 25 && new Set(all.map(form => form.id)).size === all.length, `the forms are ${all.map(form => form.id)}`);
+  for (const word of typed) if (!words.includes(word)) must(may.has(word), `${word} is lost`);
   for (const word of words) must(!gone.has(word), `${word} is there again`);
   for (const page of Object.values(P)) must(!page.mine() || page.mine().wish === page.wish(), `a page shows ${page.wish()}, and ${page.mine()?.wish} is kept`);
 }

@@ -116,8 +116,8 @@
   {
    "label": "an address chooses a record that is not there",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
-   "old": "return Boolean(kind)&&selectId(kind,id);",
-   "new": "return true;"
+   "old": "if(!kind){if(part&&partRow)changed();return Boolean(part&&partRow);}",
+   "new": "if(!kind)return true;"
   },
   {
    "label": "nobody is told that a record was chosen",

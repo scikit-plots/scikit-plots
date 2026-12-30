@@ -627,7 +627,7 @@ a document. Whoever knows one of them knows all of them.
 | **Entry**, **Media** | the nine kinds, each a link to its form. On a phone they are one line |
 | **Model** | which model answers, for every form in the same place near the top. It opens in its place, and says where a draft goes |
 | **Title** | of an entry, optional |
-| **About** | a topic, a source, a web address, or a text of the reader. An entry can be about many things, a medium about one: the one that was chosen or typed last. Words that wait stay in their field, which says so and has a button to use them. A source needs its address and its text, so both stand in the open |
+| **About** | a topic, a source, a web address, or a text of the reader. An entry can be about many things, a medium about one: the one that was chosen or typed last. Words that wait stay in their field, which says so and has a button to use them. A source needs its address and its text, so both stand in the open. *Add evidence* on the page of a record brings the part that the source is for: a tick says which, and the request and the draft name it only as long as it is on |
 | **What do you want?** | the words of the reader. They are enough: nothing else has to be chosen. A small button adds a ready sentence, and takes it away again |
 | **For whom**, **Settings** | one line each. It says what is chosen, and opens in its place |
 | **Generate …** | the only button that sends; Enter in a field does not. It stays in sight, and the sentence above it says what a press would do, before the press |
@@ -639,7 +639,10 @@ The browser keeps the form while the reader types:
 - Each tab has a form of its own. It goes along from a video to a document, and is there after a reload.
 - What was written at another time or in another tab is offered above the fields ("You wrote something here on December 28.
   Open") and never put in by itself: the wish for one subject is not the wish for the next one, and a request costs money.
-  Five forms are kept. *Open* goes from one to the next, and *Delete* takes the one away that is offered.
+  Twenty forms with words are kept, and five that only have a thing that was chosen, so a link never pushes out words. Before
+  a new form takes the place of the oldest one, the line below the buttons says it. *Open* goes from one to the next, and *Delete* takes the one away that is offered.
+- From an entry to a medium goes the last thing that was chosen, and the form says that the others stay behind. A text or an
+  address that waits in a field is never written over: when both forms have one, they are two forms.
 - A link to a form about a topic begins a new one, and so does *Use these settings* of an earlier result. What stood in the
   form is offered then.
 - For whom, and the settings of each kind, stay as they were chosen last.

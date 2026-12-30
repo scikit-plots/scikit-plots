@@ -25,7 +25,7 @@
   'use strict';
   const LENSES = {audiences: 'audience', purposes: 'purpose', skills: 'skill', roles: 'role'};
   // The longest text of a form has 48,000 characters, and each may need several as JSON.
-  const MOST_KEPT = 384 * 1024, MOST_FORMS = 5;
+  const MOST_KEPT = 1.5 * 1024 * 1024, MOST_FORMS = 20, MOST_BARE = 5;
   const one = (root, selector) => root?.querySelector?.(selector) || null;
   const all = (root, selector) => root?.querySelectorAll ? [...root.querySelectorAll(selector)] : [];
   const table = value => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
@@ -169,13 +169,18 @@
     const is = kind => single.active === kind, ids = kind => (is(kind) && Array.isArray(single[`${kind}_ids`]) ? single[`${kind}_ids`] : []);
     return {policy: 'composable', active: is('source') ? 'source' : 'topic', topic_ids: ids('topic'), source_ids: ids('source'), url: is('url') ? text(single.url) : '', prompt: is('prompt') ? text(single.prompt) : ''};
   }
-  const isAbout = about => Boolean(about && (about.topic_ids?.length || about.source_ids?.length || text(about.url).trim() || text(about.prompt).trim()));
+  const isAbout = about => Boolean(about && (about.topic_ids?.length || about.source_ids?.length || about.part || text(about.url).trim() || text(about.prompt).trim()));
 
   const NOTHING = {title: '', wish: '', about: {active: '', topic_ids: [], source_ids: [], url: '', prompt: ''}};
   /** Whether a kept form has words of the reader, or a thing that was chosen. Settings alone are not worth an offer. */
   function begun(row) {
     const {title, wish, about} = table(row), {entry, media} = table(about);
     return Boolean(text(title).trim() || text(wish).trim() || isAbout(entry) || isAbout(media));
+  }
+  /** Whether a kept form has words of the reader. A link alone can choose a thing. */
+  function written(row) {
+    const {title, wish, about} = table(row);
+    return [title, wish, ...Object.values(table(about)).flatMap(one => [table(one).url, table(one).prompt])].some(words => text(words).trim());
   }
   const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const setOf = ({set, standard}) => ({...set, ...(typeof standard === 'boolean' ? {standard} : {})});
@@ -202,7 +207,7 @@
     const form = one(root, '[data-create-form]') || root, fields = answers(form, context);
     const kind = form.dataset.formKind, group = form.dataset.formGroup, other = group === 'entry' ? 'media' : 'entry', name = `learn-form:v1:${site}`;
     const sentence = one(form, '[data-generation-status-message]'), state = () => sentence?.dataset.state;
-    const undo = one(form, '[data-form-undo]'), clear = one(form, '[data-form-clear]'), note = one(form, '[data-form-kept]'), left = one(form, '[data-form-left]');
+    const undo = one(form, '[data-form-undo]'), clear = one(form, '[data-form-clear]'), note = one(form, '[data-form-kept]'), left = one(form, '[data-form-left]'), only = one(form, '[data-form-only]');
     const kinds = one(form, '[data-form-line="kinds"]'), main = one(form, '[data-generation-submit]');
     // `me`: the form of this tab, or '' as long as it has none. `at` and `known`: when it was stored last, as far as this page
     // knows, and its answers then. `news`: the sentence tells what just happened, and stays until the reader changes something.
@@ -233,13 +238,31 @@
       try { const raw = localStorage.getItem(name); return raw && raw.length <= MOST_KEPT ? table(JSON.parse(raw)) : {}; } catch { return {}; }
     }
     const rows = old => (Array.isArray(old.forms) ? old.forms : []).filter(row => text(table(row).id) && begun(row));
-    /** False when this browser does not store it. When there is no room for all forms, the oldest ones go. */
+    /** The forms that have room: the newest ones with words, and a few that only have a thing that was chosen. */
+    function roomFor(forms) {
+      let bare = 0, most = 0;
+      return forms.filter(row => (written(row) ? (most += 1) <= MOST_FORMS : (bare += 1) <= MOST_BARE));
+    }
+    /**
+     * False when this browser does not store it. When there is no room for all, one that has no words goes first, then the oldest
+     * one. `gone` counts the forms with words that went.
+     */
+    let gone = 0;
     function store({forms, ...rest}) {
-      for (let most = Math.min(forms.length, MOST_FORMS); most >= Math.min(forms.length, 1); most -= 1) {
-        const raw = JSON.stringify({...rest, forms: forms.slice(0, most)});
-        try { if (raw.length <= MOST_KEPT) { localStorage.setItem(name, raw); return localStorage.getItem(name) === raw; } } catch { /* It is full: once more with one form less. */ }
+      let kept = roomFor(forms);
+      for (;;) {
+        const raw = JSON.stringify({...rest, forms: kept});
+        try {
+          if (raw.length <= MOST_KEPT) {
+            localStorage.setItem(name, raw);
+            gone = forms.filter(written).length - kept.filter(written).length;
+            return localStorage.getItem(name) === raw;
+          }
+        } catch { /* It is full: once more with one form less. */ }
+        const least = kept.map(written).lastIndexOf(false);
+        if (kept.length < 2) return false;
+        kept = kept.filter((_, at) => at !== (least > 0 ? least : kept.length - 1));
       }
-      return false;
     }
     const habits = ({whom, set, standard}) => ({whom, set, standard});
     const ofThisTab = () => { try { return text(sessionStorage.getItem(name)); } catch { return ''; } };
@@ -248,6 +271,12 @@
       me = id; at = when; known = fields.read();
       try { sessionStorage.setItem(name, id); } catch { /* The next page begins with an empty form, and offers this one. */ }
     }
+    const remark = words => { if (note && note.textContent !== words) note.textContent = words; };
+    /** Whether the next form may push the oldest one out. */
+    function tight() {
+      try { return rows(kept()).filter(written).length >= MOST_FORMS || localStorage.getItem(name)?.length > MOST_KEPT * 0.8; } catch { return false; }
+    }
+    const resting = () => (tight() ? `Kept in this browser. There is room for ${MOST_FORMS} forms at most: a new one can push the oldest one out.` : 'Kept in this browser until you clear it.');
     /** Store what was changed here, and take over what another page changed meanwhile. False when this browser does not store it. */
     function keep() {
       clearTimeout(timer); timer = 0;
@@ -265,8 +294,9 @@
           set: still('set') && still('standard') && table(mine.set)[kind] ? mine.set : {...table(mine.set), [kind]: setOf(now)},
         }, ...forms.filter(row => row !== mine)].filter(begun),
       });
-      if (done) { hold(id, when); if (elsewhere) again(); }
-      if (note) note.textContent = done ? 'Kept in this browser until you clear it.' : 'This browser does not keep the form. Stay on this page until you are done.';
+      if (done) { hold(id, when); if (elsewhere) again(); else tellOne(); }
+      remark(!done ? 'This browser does not keep the form. Stay on this page until you are done.'
+        : gone ? 'Kept in this browser. There was no room for all forms, so the oldest one is gone.' : resting());
       return done;
     }
     const soon = () => { clearTimeout(timer); timer = setTimeout(keep, 250); };
@@ -277,12 +307,31 @@
       if (begun({...now, about: {[group]: now.about}}) && !rows(kept()).some(row => row.id === me)) { known = habits(known); keep(); }
     }
 
+    /**
+     * What a form is about here. An entry can be about many things and a medium about one, so the last choice goes along. Words that
+     * wait in the fields of a medium stay there. When the entry brings other words for the same field, the old ones are a `spare`
+     * form of their own, so nothing is written over.
+     */
+    function aboutHere(row) {
+      const about = table(table(row).about), own = table(about[group]), others = table(about[other]);
+      if (about.last === group || !isAbout(others) || (group === 'entry' && isAbout(own))) return {about: own};
+      if (group === 'entry') return {about: manyOf(others)};
+      const next = oneOf(others), clash = ['url', 'prompt'].some(field => text(own[field]).trim() && text(next[field]).trim() && text(own[field]) !== text(next[field]));
+      return {about: {...next, url: next.url || text(own.url), prompt: next.prompt || text(own.prompt)}, spare: clash ? own : null};
+    }
+    /** Make room for the words that would be written over. True when there was something to do. */
+    function spareWords(row) {
+      const {about, spare} = aboutHere(row);
+      if (!spare) return false;
+      const old = kept();
+      return store({...old, forms: rows(old).flatMap(one => (one.id !== row.id ? [one]
+        : [{...one, about: {...one.about, [group]: about, last: group}}, {id: newId(), at: one.at, title: '', wish: '', about: {[group]: spare, last: group}}]))});
+    }
     /** Put a kept form into the fields, or an empty one. Its readers and settings are its own, else the last ones. */
     function put(row, old) {
-      const from = table(row), about = table(from.about), own = table(about[group]), others = table(about[other]);
+      const from = table(row);
       const {standard = fields.first.standard, ...set} = table(table(from.set)[kind] || table(old.set)[kind]);
-      const mine = about.last === group || !isAbout(others) || (group === 'entry' && isAbout(own));
-      fields.write({title: text(from.title), wish: text(from.wish), about: {...NOTHING.about, ...(mine ? own : group === 'media' ? oneOf(others) : manyOf(others))}, whom: from.whom || old.whom, set, standard});
+      fields.write({title: text(from.title), wish: text(from.wish), about: {...NOTHING.about, ...aboutHere(row).about}, whom: from.whom || old.whom, set, standard});
     }
     /** The form that an earlier version saved: a list of one or none, without an id. */
     function earlier() {
@@ -294,8 +343,15 @@
       const list = [...rows(kept()), ...earlier()], at = list.findIndex(row => me && row.id === me), next = list[(at + 1) % list.length];
       return next && next !== list[at] ? next : null;
     }
+    /** A medium takes one of the things that an entry is about, and says so as long as nothing else is chosen here. */
+    function tellOne() {
+      const about = table(rows(kept()).find(row => row.id === me)?.about), {topic_ids: topics, source_ids: sources, url, prompt} = table(about.entry);
+      const many = [...(topics || []), ...(sources || []), text(url).trim(), text(prompt).trim()].filter(Boolean).length;
+      if (only) only.hidden = about.last !== 'entry' || many < 2;
+    }
     function offer() {
       const row = another();
+      tellOne();
       if (!left) return;
       left.hidden = !row;
       if (row) one(left, '[data-form-left-said]').textContent = `You ${row.id ? 'wrote something' : 'saved a form'} here ${day(row.at)}.`;
@@ -307,18 +363,20 @@
 
     /** The form of this tab, as it was kept. */
     function again() {
-      const old = kept(), row = rows(old).find(row => row.id === me);
+      let old = kept(), row = rows(old).find(row => row.id === me);
+      if (row && spareWords(row)) { old = kept(); row = rows(old).find(row => row.id === me); }
       put(row, old);
-      at = text(row?.at); known = fields.read(); offer(); rest();
+      at = text(row?.at); known = fields.read(); offer(); rest(); remark(resting());
     }
     /** Another page may have changed something. The same form shows the same everywhere, so nobody goes on with old words. */
     function catchUp() {
       const row = rows(kept()).find(row => row.id === me);
+      if (!row && at && begun({...known, about: {[group]: known.about}})) remark('Not kept any more: another page deleted it, or needed the room. It is kept again as soon as you change something.');
       if (!row || text(row.at) === at) { offer(); return; }
       if (timer) keep();
       again();
     }
-    const things = ({topic_ids, source_ids, url, prompt}) => [topic_ids, source_ids, url, prompt];
+    const things = ({topic_ids, source_ids, url, prompt, part = null}) => [topic_ids, source_ids, url, prompt, part];
     /** The page is opened. `bring` fills in what a link brought, and tells whether it did. */
     function start(bring = () => false) {
       me = ofThisTab(); again();
@@ -364,7 +422,8 @@
     openLeft?.addEventListener('click', event => {
       if (event.detail > 1) return;
       aside();
-      const row = another();
+      let row = another();
+      if (row?.id && spareWords(row)) row = rows(kept()).find(one => one.id === row.id);
       if (row) {
         put(row, kept());
         if (row.id) hold(row.id, text(row.at)); else if (begin()) forgetBefore();

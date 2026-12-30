@@ -1441,6 +1441,50 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.form-evidence</code> (edge) Add evidence: the form of a source says which part it is for, and forgets it when it is cleared</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press `:nth-match(a[href*='sources/new.html?subject='], 1)`
+3. → `[data-form-line=about] [data-form-said]` says `Bayesian Regression · section`
+4. Press `[data-form-line=about] > summary`
+5. → `[data-context-part] input:checked` is visible
+6. → `[data-context-part]` says `Evidence for Bayesian Regression · section`
+7. Press the button **Clear**
+8. → `[data-form-line=about] [data-form-said]` says `Optional`
+9. Open the page *an open problem*
+10. Press `:nth-match(a[href*='sources/new.html?subject='], 1)`
+11. → `[data-form-line=about] [data-form-said]` says `· section`
+12. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.form-waiting-text</code> (edge) A text that waits in the form of a medium is there after a way over a topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new document*
+2. Press `[data-form-line=about] > summary`
+3. Press `[data-generation-context-tab=prompt]`
+4. Type into `[data-generation-context-prompt]`: `A long text of mine.`
+5. Press `[data-generation-context-tab=topic]`
+6. Press the radio **Gaussian Processes…**
+7. Wait 0.5 s
+8. Open the page *new topic*
+9. Press `[data-form-line=about] > summary`
+10. Press the checkbox **Bayesian Regression…**
+11. Wait 0.5 s
+12. Open the page *new document*
+13. → `[data-form-line=about] [data-form-said]` says `Bayesian Regression`
+14. → `[data-form-only]` is visible
+15. Press `[data-form-line=about] > summary`
+16. Press `[data-generation-context-tab=prompt]`
+17. → `[data-generation-context-prompt]` holds `A long text of mine.`
+18. → `[data-generation-context-idle=prompt]` is visible
+
+</details>
+
 <details><summary><code>learn.form-from-a-page</code> (edge) A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
