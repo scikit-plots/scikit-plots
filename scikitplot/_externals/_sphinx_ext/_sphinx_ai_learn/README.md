@@ -729,7 +729,8 @@ model invents addresses:
   they are", "nothing about this yet" and "could not be read" are different sentences. It stands only below a draft.
 - *Search for* leads to the search pages that the site names in `ai_learn_look_further`, in their order. The address is `https`, and
   `{title}` stands in it once, behind the name of the server. A wrong one stops the build and says what to change. At most twelve.
-- Nothing is built in: a site about films needs other pages than one about papers. Without a choice there are no such links.
+- Nothing is built in: a site about films needs other pages than one about papers, and a German site the German page of an encyclopedia. A
+  title in any script goes along whole. Without a choice there are no such links.
 - Another site hears of a title only when somebody presses its link, and then it gets the title and no page address.
 
 *Edit* has a field for the title and one for each text. *Make another version* sends the form once more, and the first draft stays. *Copy
