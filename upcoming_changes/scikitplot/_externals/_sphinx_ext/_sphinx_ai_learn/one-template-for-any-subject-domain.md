@@ -147,6 +147,31 @@ Design rules:
    Everything also works offline (the AI Learn note on drafts and
    publication, rule 8).
 
+### What a catalogue needs besides (2026-12-30)
+
+The maintainer asked that the template also serves catalogues and wikis: films, series, books, figures of a story, animals, plants, parts of
+a store. Rules 1 to 8 hold. What such a site needs was compared with what a record can hold today, and these points are missing:
+
+9. **Other names.** A thing has a name and any number of others: a first title, a short form, a number, the name in another language.
+   Search, the check for a double and `_join.py` know all of them. Today only the title counts.
+10. **Links with a meaning.** `related` is a list without a reason. A pack names the kinds of links with a word for each end ("follows",
+    "is followed by"), which kinds of things they join, and whether there can be several. A link is written once, at one end, and shown at
+    both. A build refuses a link to nothing and says which record has it.
+11. **Facts can be used.** A list shows them as columns, sorts and filters by them, and compares two things side by side. The catalog of the
+    browser holds only the facts that a list needs.
+12. **Many at once.** A table (CSV or JSON) becomes records: each row has a key of its own, so the same table again changes nothing, and a
+    changed row is a change of that record. A dry run says first what is new, changed, the same or wrong, row by row. A wrong row stops
+    nothing else, and nothing is written before a yes.
+13. **How far am I.** A mark has the words of the pack ("Seen", "Planned", "Checked"), and where a thing has a length, a count: "5 of 12".
+    A reader can take all marks along as a file, and put them into another browser without a double.
+14. **Closed parts.** An author marks a part or a fact as "gives away the story". It is closed on the page and absent from lists, search,
+    previews and what a model gets for a short text.
+15. **Rights.** Facts, texts and pictures that come from somebody else name where they are from and under which license. A pack can ask for
+    it. Without one, a picture is a link and no copy.
+
+They change the order below only in one point: 9 and 10 belong to phase 1, because a pack without links cannot describe a catalogue. 11 goes
+with phase 2, 12 with phase 4, 13 with phase 5.
+
 ## Affected paths and ownership
 
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/`: `_schema.py`,
@@ -185,6 +210,11 @@ Design rules:
   rebuilds stay bounded).
 - The 33rd generation of a section (step 4f of the publication note).
 - Right-to-left and non-Latin vocabularies in packs.
+- Two things with one name (a film and its new version, a plant and a figure): the year or the kind tells them apart, in the address too.
+- A link that goes round: a part of itself, or three things that follow each other in a circle.
+- A figure with 400 links, a series with 1,200 episodes: a list with "Show more", never one page of 1,200 rows.
+- A table with a column that nobody knows, a row twice, a key that was given to another thing last year.
+- A mark on a thing that has more episodes today than when it was marked.
 
 ## Proposed direction
 
@@ -227,6 +257,8 @@ re-made section does not replace the reader's draft.
 - A section re-generated with another model shows its parent and context
   revisions, and both generations remain.
 - A changed local source file flags the sections generated from it.
+- A table of 5,000 rows is read twice: the second time changes no file. Time and memory are measured and stand in this note.
+- A site about films, one about a store and one about a course are built from three packs in the tests, and no word of one is on another.
 - Each phase: tests fail on the previous tree, mutations fail them, suites
   pass with warnings as errors; the offline path gives identical output.
 

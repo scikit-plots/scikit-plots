@@ -4,6 +4,35 @@ Read this page before you change a form, a request to a model, a draft, a source
 page comes to be, what each step promises to the reader, and how you add a new kind of thing. [`DESIGN.md`](DESIGN.md) says why,
 [`UI_DESIGN.md`](UI_DESIGN.md) how it looks, [`AI_LEARN.md`](AI_LEARN.md) where the code is.
 
+## The idea
+
+When no rule below answers a question, these sentences do.
+
+- **Begin small, stay whole.** One sentence and a title are a complete entry. Everything else can come tomorrow, by somebody else.
+- **The site knows no subject.** A film, a plant, a spare part, a chapter, a check list and a proof are the same five blocks.
+- **People decide, a model helps.** It writes a first version of a text. It decides no fact, no link and nothing that becomes public.
+- **What is known, what is thought and what is missing look different.** A gap is no fault. A hidden gap is one.
+- **Mine and ours are two places.** What I mark is mine and stays with me. What we publish was seen by a person.
+- **It is still there in ten years.** Plain files, open forms, no service that must live on.
+
+### Five blocks for every subject
+
+| Block | What it is | A film | A spare part | A lesson |
+|---|---|---|---|---|
+| **Thing** | one entry with a name, its other names and a short text | the film, also by its first title | the pump, also by its number | the lesson |
+| **Facts** | short values that can be sorted and compared: a number with a unit, a day, a choice, a list | year, minutes, country | how many, where, last check | level, minutes |
+| **Links with a meaning** | from one thing to another, read from both ends | "plays in", "follows" | "belongs to", "replaces" | "needs first" |
+| **Texts** | overview and parts, with versions and sources | what it is about, how it was made | how to change it | explanation, exercises |
+| **My marks** | in my browser: status, how far, my own note | seen, "5 of 12" | checked today | done |
+
+Today a site has things, texts and a part of the marks. Facts, named links and "how far" are planned:
+`one-template-for-any-subject-domain.md`.
+
+- A **fact** comes from a person or a source and names it. A model may propose one, and the proposal is marked until somebody took it.
+- Something that nobody would look up alone is a fact of another thing, not an entry: an episode, a screw, an exercise.
+- A picture or a text of somebody else needs a license, and the entry names it. A fact is free, a description is not.
+- What gives away the end of a story is closed until the reader opens it, and it is in no list, no search result and no short text.
+
 ## The path
 
 ```text
