@@ -60,10 +60,10 @@ and not yet the truth.
 
 | # | Rule | Why | State |
 |---|---|---|---|
-| 1 | A new entry begins with its overview, and with nothing else. | A short text is quick to read, to correct and to throw away. A whole page of guesses is not. | Planned: `studios-hide-the-main-action.md` |
-| 2 | A model is asked for a plain text, never for a data format. | Every model can write a text. One wrong comma in a data format loses the whole answer. | Planned: `a-paid-answer-can-be-lost.md` |
-| 3 | An answer that came is shown, whatever it looks like. | Somebody waited and perhaps paid for it. | Planned: `a-paid-answer-can-be-lost.md` |
-| 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph, links from the title. | It costs nothing and invents nothing. A model invents addresses. | Planned: `studios-hide-the-main-action.md` |
+| 1 | A new entry begins with its overview, and with nothing else. | A short text is quick to read, to correct and to throw away. A whole page of guesses is not. | Held by `learn.entry-draft-is-read-and-changed` |
+| 2 | A model is asked for a plain text, never for a data format. | Every model can write a text. One wrong comma in a data format loses the whole answer. | Held by `test_entry_draft_js.py` |
+| 3 | An answer that came is shown, whatever it looks like. | Somebody waited and perhaps paid for it. | Held by `test_entry_draft_js.py` |
+| 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph. | It costs nothing and invents nothing. A model invents. | Held by `test_entry_draft_js.py` |
 | 5 | A press says before what it sends, and one press sends one request. | Consent, and no surprise on the bill. | Held by `learn.section-line` |
 | 6 | An address never sends. Opened, shared or loaded again, it fills in a form or shows what is there. | A link can come from anybody. | Held by `test_answer_js.py` |
 | 7 | What a part needs is said before the press, not after it. | A button that cannot work is a trap. | Held by `test_record_generation_js.py` |
@@ -85,8 +85,8 @@ and not yet the truth.
 An answer goes through these steps, in this order. The first one that fits ends the way:
 
 1. It was cut at the length limit: say so, show it, and offer more room.
-2. It is one JSON object, alone or with words around it: read it as a draft, as models answered until 2026.
-3. It is a text: the first heading is the title. A title that the reader typed wins. Without both, the first sentence is the title.
+2. It is one JSON object and nothing else: read it as a draft, as models answered until 2026.
+3. It is a text: a heading in the first three lines is the title. A title that the reader typed wins. Without both, the first sentence is the title.
 4. It is empty: say so. The form stays as it is.
 
 Nothing is repaired by guessing, and no second request goes out by itself.

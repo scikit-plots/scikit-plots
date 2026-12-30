@@ -55,7 +55,7 @@ One pull request each, in this order. The rules are in [`CREATING.md`](CREATING.
 
 | Step | What a reader can do after it | Note, in `_sphinx_ai_learn/` |
 |---|---|---|
-| 1 | get an overview from every model, read it, change it, and never lose an answer | `studios-hide-the-main-action.md`, point 1; `a-paid-answer-can-be-lost.md`, point 3 |
+| 1 | *done*: get an overview from every model, read it, change it, and never lose an answer. Still open: links to look further, made by the page | `studios-hide-the-main-action.md`, point 1 |
 | 2 | write the other parts of a draft one by one, before it is sent | `studios-hide-the-main-action.md`, point 1 |
 | 3 | start an open problem or a topic from the page that it is about | `a-topic-does-not-lead-to-its-open-problems.md` |
 | 4 | go from one problem to the next, and see where a source raises it | `an-open-problem-is-a-dead-end.md`, points 1 to 3 |

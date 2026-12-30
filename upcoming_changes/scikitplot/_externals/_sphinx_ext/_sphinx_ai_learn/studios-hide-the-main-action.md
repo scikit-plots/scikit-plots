@@ -52,7 +52,8 @@ Verified: the words were written for the people who checked the first version. T
 
 ## Expected behavior
 
-1. **Result**: one main action, *Send for review*. JSON is one of the ways to save it.
+1. **Result**: one main action, *Send for review*. JSON is one of the ways to save it. The other parts of the page can be written there one
+   by one, and links to look further are made from the title (`UI_DESIGN.md`, "The draft of an entry").
 2. **Values of one's own** beside the ready ones: a length in seconds or minutes, a reader, a purpose, a language.
 3. **Several media with one press**, each a job of its own, and one that fails does not stop the others.
 4. The words of the box and of the messages come from the table of the forms, `_form.py`.

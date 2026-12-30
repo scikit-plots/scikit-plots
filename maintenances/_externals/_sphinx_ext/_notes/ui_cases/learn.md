@@ -85,7 +85,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 21. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
 22. Press `[data-record-another]`
 23. → `[data-record-result-title]` says `Gradient descent, draft`
-24. → 1 request(s) went to the chat service since the page was opened
+24. → 2 request(s) went to the chat service since the page was opened
 25. → `[data-generation-library-status]` says `2 topic drafts`
 
 </details>

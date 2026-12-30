@@ -119,7 +119,7 @@
     "fill | label: What do you want?… | Explain gradient descent to a beginner",
     "click | css: [data-record-another]",
     "says | css: [data-record-result-title] | Gradient descent, draft",
-    "sent | chat | 1",
+    "sent | chat | 2",
     "says | css: [data-generation-library-status] | 2 topic drafts"
    ]
   },
