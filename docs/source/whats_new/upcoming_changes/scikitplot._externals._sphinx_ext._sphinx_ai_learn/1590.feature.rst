@@ -1,0 +1,2 @@
+- A record can have a line of its own below the title of its page: ``lead`` in its ``index.json``, for every kind of record. It is empty from the
+  start, and then nothing changes.

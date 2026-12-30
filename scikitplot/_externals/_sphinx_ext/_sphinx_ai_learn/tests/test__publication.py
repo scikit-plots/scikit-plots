@@ -1464,3 +1464,17 @@ def test_feedback_accepts_stale_page_revision_when_generation_identity_still_exi
     missing["generation_id"] = "generation-does-not-exist"
     with pytest.raises(LearnValidationError, match="generation does not exist"):
         plan_publication_request(root, missing)
+
+
+@pytest.mark.parametrize("kind", ["topic", "problem", "source"])
+def test_a_new_record_has_an_empty_line_below_its_title(kind):
+    """Whoever wants one sees where it stands. No draft can fill it."""
+    draft = {key: value for key, value in topic_draft().items() if kind == "topic" or key not in {"evidence_gaps", "related_questions"}}
+    draft["kind"] = kind
+    given = {"record_id": "a-record", "created_at": "2026-09-24T00:00:00Z"}
+    if kind == "source":
+        draft.update(url="https://example.com/owls", requires_metadata_review=True)
+        given["metadata_reviewed"] = True
+    assert record_from_draft(draft, **given)["lead"] == ""
+    with pytest.raises(LearnValidationError, match="unexpected fields: lead"):
+        record_from_draft({**draft, "lead": "From a draft."}, **given)

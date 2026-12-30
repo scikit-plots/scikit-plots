@@ -1194,6 +1194,8 @@ def test_the_letters_decide_where_sphinx_and_the_scripts_write_a_text():
     names = re.findall(r'\.(learn-[\w-]+)|\[(data-[\w-]+)\]', rule)
     assert len(names) == 15
     assert [name for pair in names for name in pair if name and name not in written] == []
+    # Sphinx writes this one, so its own rule says it.
+    assert re.search(r'\.learn-lead \{[^}]*unicode-bidi:plaintext', css)
     assert '.skplt-learn-ai :is(h2, h3, p, a) { unicode-bidi: plaintext; }' in (static/'ai-learn.css').read_text(encoding='utf-8')
 
 

@@ -305,6 +305,24 @@ record kind + ID. A title edit therefore does not move the public route.
 
 `learn.record.v2` has `add_toctree`, default `false`.
 
+### A line below the title
+
+A record can have one line of its own below the title of its page, above the first part:
+
+```json
+{
+  "record": {
+    "title": "Bayesian Regression",
+    "lead": "Read this first if you need to know how sure a prediction is."
+  }
+}
+```
+
+`lead` is `""` from the start, and then the page begins with its first part. A new record has the empty field, so it is
+in sight. It is one line of at most 500 characters, with the marks for code, bold and italic, for
+every kind of record. It is no copy of `summary`: that one is the text of the lists, and stands in the overview until
+somebody has written it. Use `lead` for what neither of them says. The form and the AI never write it.
+
 ### The page of a record
 
 Every part of a record has a heading and a card, also a part that nobody has written yet. This holds for

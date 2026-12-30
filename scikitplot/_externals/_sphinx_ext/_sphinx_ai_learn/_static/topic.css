@@ -60,6 +60,8 @@
 .learn-publication-box input::placeholder { color:var(--pst-color-text-muted,#596573); opacity:1; }
 .learn-publication-box q { display:block; max-height:9rem; margin-top:.25rem; overflow:auto; font-weight:400; white-space:pre-line; overflow-wrap:anywhere; }
 .learn-primary-actions+.learn-meta { margin-top:.8rem; }
+/* The line of the author below the title. */
+.learn-lead { margin:.4rem 0 1.4rem; font-size:1.1rem; line-height:1.5; color:var(--pst-color-text-muted,#596573); unicode-bidi:plaintext; }
 .learn-original { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .8rem; }
 .learn-original .learn-meta { margin:0; }
 /* A draft stands in the place of the text, and only its reader sees it. What belongs to the published text goes. */
