@@ -78,12 +78,6 @@
    "new": ""
   },
   {
-   "label": "a dollar in a title is a command",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
-   "old": "url.replace('{title}', () => words)",
-   "new": "url.replace('{title}', words)"
-  },
-  {
    "label": "another site learns the page",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
    "old": "node.rel = 'noopener noreferrer';",

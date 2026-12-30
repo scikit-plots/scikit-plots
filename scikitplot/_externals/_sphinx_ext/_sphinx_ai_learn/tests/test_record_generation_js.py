@@ -356,10 +356,10 @@ LOOK = ANSWER + r"""
 
 def test_below_a_draft_stand_the_records_about_it_and_the_searches_of_the_site():
     out = run(LOOK + r"""
-      const p = await opened('topic'), before = p.one('[data-look-further]').hidden; records = [row('a', 'Barn owls'), row('b', 'Gradient descent'), row('c', 'Owls at night', {kind: 'problem'}), row('d', 'Owls', {href: 'javascript:x'}), row('e', 'ÖWLS', {kind: 'source'})];
-      await make(p, 'x', 'Owls'); const first = look(p); await make(p, 'y', 'Tensors & more'); const second = look(p);
+      const p = await opened('topic'), before = p.one('[data-look-further]').hidden; records = [row('a', 'Barn owls', {summary: 'Owls and owls.'}), row('b', 'Gradient descent'), row('c', 'Owls at night', {kind: 'problem'}), row('d', 'Owls', {href: 'javascript:x'}), row('e', 'ÖWLS', {kind: 'source', parts: [['Text', 'word '.repeat(4000)]]})];
+      await make(p, 'x', 'Owls'); const first = look(p); await make(p, 'y', 'Tensors & graphs, kernels, moons and owls'); const second = look(p);
       p.page.press('[data-record-edit-open]'); p.one('[data-record-edit]').elements.title.value = 'Descent'; p.one('[data-record-edit]').requestSubmit(); await tick(); const edited = look(p);
-      p.page.press('[data-record-discard]'); await tick(); return {before, first, second, edited, after: p.one('[data-record-result]').hidden, read, sent: log.filter(entry => /films|birds/.test(entry.url)).length};
+      p.page.press('[data-record-discard]'); await tick(); return {before, first, second, edited, after: p.one('[data-look-further]').hidden, read, sent: log.filter(entry => /films|birds/.test(entry.url)).length};
     """)
     films, birds = "https://films.example/?q=", "https://birds.example/"
     safe = ["_blank", "noopener noreferrer"]
@@ -368,7 +368,7 @@ def test_below_a_draft_stand_the_records_about_it_and_the_searches_of_the_site()
     assert out["first"]["links"] == [
         ["ÖWLS", "https://site.example/learn/e.html", "", ""], ["Barn owls", "https://site.example/learn/a.html", "", ""], ["Owls at night", "https://site.example/learn/c.html", "", ""],
         ["Films ↗", films + "Owls", *safe], ["Birds ↗", birds + "Owls", *safe], ["Add it as a source", "sources/new.html", "", ""]]
-    assert (out["second"]["here"], out["second"]["links"][0][1]) == ("nothing about this yet.", films + "Tensors%20%26%20more")
+    assert (out["second"]["here"], out["second"]["links"][0][1]) == ("nothing about this yet.", films + "Tensors%20%26%20graphs%2C%20kernels%2C%20moons%20and%20owls")
     # A changed title changes the links.
     assert (out["edited"]["here"], out["edited"]["links"][1][1]) == ("Gradient descent", films + "Descent")
     # The records are read once, and no search page hears of a title before a press.

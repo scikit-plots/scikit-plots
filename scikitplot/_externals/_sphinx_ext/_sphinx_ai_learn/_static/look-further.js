@@ -13,7 +13,7 @@
   /** The same address as search_links() in _searches.py: encodeURIComponent leaves five signs as they are, Python does not. */
   function links(rows, title) {
     const words = encodeURIComponent(title.replace(/\p{Surrogate}/gu, '')).replace(/[!'()*]/g, sign => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`);
-    return rows.map(({name, url}) => ({name, href: url.replace('{title}', () => words)}));
+    return rows.map(({name, url}) => ({name, href: url.replace('{title}', words)}));
   }
   function linkTo(text, href, away) {
     const node = document.createElement('a'), words = document.createElement('bdi');
