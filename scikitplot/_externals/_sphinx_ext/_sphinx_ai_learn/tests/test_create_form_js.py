@@ -528,6 +528,14 @@ def test_a_link_to_what_the_form_is_about_already_changes_nothing():
     assert out == ["With a story.", ["Apples"], 1, None, "Ready: one request. Press “Generate video”. Nothing is published."]
 
 
+@pytest.mark.parametrize("kind", ["whiteboard", "video", "audio", "document"])
+def test_a_medium_can_begin_from_a_source_although_its_page_has_no_media(kind):
+    out = run(f"const p = await open('{kind}', {{link: 'mode=source&id=s1'}}); return [p.context.chosen(), p.line('about'), p.says()];")
+    assert out[0] == ["A Book"]
+    assert "A Book" in out[1]
+    assert out[2] == "Filled in from the page you came from."
+
+
 @pytest.mark.parametrize("how", ["navigate", "prerender", None, "reload"])
 def test_a_link_works_in_every_browser(how):
     """One loads the page before the press, one does not say how the reader came, and one that keeps nothing has only the address after a reload."""
