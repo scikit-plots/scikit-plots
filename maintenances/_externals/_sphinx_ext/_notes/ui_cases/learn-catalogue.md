@@ -108,7 +108,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 4. Press `.learn-page-facts .learn-how > summary`
 5. → `.learn-page-facts .learn-how` says `Oak (topic)`
 6. → `.learn-page-facts .learn-how` says `topic-gone`
-7. → `.learn-page-facts .learn-how` says `General readers, to understand · balanced`
+7. → `.learn-page-facts .learn-how` says `General readers, to understand · some detail`
 8. Press `[data-section=summary] .learn-how > summary`
 9. → `[data-section=summary] .learn-how` says `Walnut (this topic, text of 2026-10-12)`
 10. → `[data-section=summary] .learn-how` says `General readers and young learners`
@@ -356,7 +356,7 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 3. Type into the searchbox **Explore topics**: `Which owl lives here?`
 4. → `[data-explorer-status]` says `No topic is about “Which owl lives here?” yet.`
 5. Press the link **Create a topic**
-6. → `[data-record-brief]` holds `Which owl lives here?`
+6. → `[data-form-wish]` holds `Which owl lives here?`
 
 </details>
 
@@ -423,6 +423,22 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 2. Press `[data-display-load-more]`
 3. → `section#topics` says `شجرة الزيتون`
 4. → `.learn-topic-row p:dir(rtl)` is visible
+
+</details>
+
+<details><summary><code>catalogue.right-to-left-form</code> (edge) A form about a record with a title from right to left, found by its name among forty-two</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
+
+1. Open the page *new video*
+2. Press `[data-form-line=about] > summary`
+3. Type into `[data-generation-context-filter=topic]`: `زيتون`
+4. → there are 1 of `[data-generation-context-list=topic] label:not([hidden])`
+5. Press the radio **شجرة الزيتون…**
+6. → `[data-form-line=about] [data-form-said]` says `شجرة الزيتون`
+7. Type into `[data-generation-context-filter=topic]`: `no such tree`
+8. → `[data-generation-context-empty=topic]` is visible
+9. → `[data-form-line=about] [data-form-said]` says `شجرة الزيتون`
 
 </details>
 

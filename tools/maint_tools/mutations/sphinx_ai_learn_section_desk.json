@@ -56,16 +56,16 @@
       "new": ""
     },
     {
-      "label": "the settings of a draft are forgotten",
+      "label": "the wish of a draft is forgotten",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "        if (draft.instructions) instructions.value = draft.instructions;\n",
-      "new": ""
+      "old": "sheet.write({...(draft.instructions ? {wish: draft.instructions} : {}), set:",
+      "new": "sheet.write({set:"
     },
     {
       "label": "the depth of a draft is forgotten",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "        if ([...depth.options].some(option => option.value === p.depth)) depth.value = p.depth;\n",
-      "new": ""
+      "old": "set: {depth: p.depth}, whom: {",
+      "new": "set: {}, whom: {"
     },
     {
       "label": "a cut draft counts as complete",
@@ -88,8 +88,8 @@
     {
       "label": "the instructions of the published text are lost",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');",
-      "new": "instructions.value = '';"
+      "old": "      sheet.write({wish: String((subject.sections || []).find(row => row.id === id)?.instructions || '')});\n",
+      "new": ""
     },
     {
       "label": "an empty section still says that nobody wrote it",

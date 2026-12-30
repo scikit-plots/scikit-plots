@@ -11,8 +11,9 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 
 | # | Note, under `upcoming_changes/scikitplot/_externals/_sphinx_ext/` | In one line |
 |---|---|---|
+| 1 | `_sphinx_ai_learn/a-paid-answer-can-be-lost.md` | the 201st draft, a reload while a text is written, and an answer with words around its JSON are paid for and gone |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4c-4h | a text for other readers takes the place of the published one, and the same text again opens another pull request; nobody learns what became of a sent draft |
-| 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
+| 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | what the AI made is raw JSON that nobody can edit; only ready values; three media of one topic need three presses |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
 | 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |

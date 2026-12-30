@@ -36,8 +36,9 @@ code to become anything else.
 - `_schema.py` `DOMAINS`: eight fixed machine-learning and data domains
   (configurable only through the Sphinx value `ai_learn_domains`, which
   `site.toml` does not expose).
-- `_templates/learn/ai-lens-profile.html`: audiences, purposes, skills and
-  role lenses are literal HTML (Young learner, Skeptical reviewer, ...).
+- `_form.py`: the readers, purposes, tasks and roles, the ready sentences and
+  every word of the forms are one table in the code (`LENSES`, `WISHES`,
+  `KINDS`). A site cannot change them yet.
 - `_registry.py` `TOPIC_SECTIONS_BEFORE_PROMPTS` /
   `TOPIC_SECTIONS_AFTER_INTERACTIONS`: the Topic page structure (Summary,
   Topic to Video, Open Problems, Continue Learning, ...) is code.

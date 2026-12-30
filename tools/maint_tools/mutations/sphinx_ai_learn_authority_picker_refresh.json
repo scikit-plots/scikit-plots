@@ -38,7 +38,7 @@
     {
       "label": "empty authority not explained",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-      "old": "      else announce('No models are listed by ' + authority() + ' yet; they appear here once it answers.');",
+      "old": "      else announce('No model is listed yet. They come when the AI service answers.');",
       "new": "      else announce('');"
     }
   ]

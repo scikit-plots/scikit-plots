@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from .._form import section_form
 from .test_draft_store_js import BROWSER
 
 jinja2 = pytest.importorskip("jinja2")
@@ -56,13 +57,13 @@ def page(revision="r1", *, more=(), evidence=False):
                  + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
     payload = {"site_id": "site", "revision": revision, "subject": {**SUBJECT, "sections": [*SUBJECT["sections"], *more]}, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
-    html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"]
+    html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True, form=section_form()), "</div>"]
     return "".join(html)
 
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], asked = [], stored = {};
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'section-generation', 'topic', 'lens-selection', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0, number = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -77,13 +78,13 @@ async function tab({revision = 'r1', confirm = () => true, service: there = true
   const page = new Page(pages[revision]), {document} = page, heard = {};
   // As in a browser, its own names are what is stored.
   const localStorage = new Proxy({getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }}, {ownKeys: () => Object.keys(stored), getOwnPropertyDescriptor: (own, k) => ({enumerable: k in stored, configurable: true, value: stored[k]})});
-  const window = {
+  const window = {MutationObserver: page.MutationObserver,
     AI_ASSISTANT_MODEL_API: {getState: () => ({active: {id: 'lab/small', model: 'lab/small', label: 'Small'}}), listModels: () => [], onChange() {}},
     AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => there ? 'https://ai.example/v1/chat/completions' : ''},
     addEventListener(type, f) { (heard[type] ||= []).push(f); }, removeEventListener() {}, dispatchEvent() {},
     confirm: text => { asked.push(text); return confirm(text); }, setTimeout, clearTimeout, location: {href: 'https://site.example/topic.html'},
   };
-  const ctx = {window, document, localStorage, navigator: {}, console, crypto: globalThis.crypto, location: window.location, Event: page.Event, CustomEvent: page.CustomEvent, HTMLImageElement: class {},
+  const ctx = {window, document, localStorage, navigator: {}, console, crypto: globalThis.crypto, location: window.location, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, HTMLImageElement: class {},
     URL: Address, Blob, Response, AbortController, DOMException, TextDecoder, TextEncoder, Promise, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
     fetch: async (url, init) => { if (!init.body) return where(); const body = JSON.parse(init.body); sent.push({url: String(url), body}); calls += 1; try { return await service(body, String(url)); } finally { calls -= 1; } }};
@@ -100,6 +101,7 @@ async function tab({revision = 'r1', confirm = () => true, service: there = true
   };
 }
 const drafts = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
+const line = name => `[data-form-line="${name}"] > summary`, said = name => `${line(name)} [data-form-said]`, WISH = '[data-form-wish]', DEEP = '[data-form-setting="depth"][value="deep"]';
 const RUN = '[data-section-ai-run]', OPEN = '[data-options]', GO = '[data-generate]', EDIT = '[data-edit]', SAVE = '[data-ai-edit] [type=submit]';
 """
 
@@ -120,15 +122,15 @@ def run(story):
 
 def test_a_page_has_one_desk_and_a_section_gets_its_own_when_it_is_opened():
     out = run("""
-      const t = await tab(), desks = () => t.count('[data-section-ai-panel]'), before = desks(); await t.press('summary', OPEN); const first = [desks(), t.says('summary', 'h4'), t.document.activeElement === t.find('summary', '[data-section-ai-instructions]')];
+      const t = await tab(), desks = () => t.count('[data-section-ai-panel]'), before = desks(); await t.press('summary', OPEN); const first = [desks(), t.says('summary', '[data-section-ai-title]'), t.document.activeElement === t.find('summary', WISH)];
       await t.press('pitfalls', OPEN); await t.press('pitfalls', '[data-section-ai-close]'); await t.press('pitfalls', OPEN);
       const ids = t.document.querySelectorAll('[id]').map(node => node.id), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
       const missing = t.document.querySelectorAll('[aria-controls]').map(node => node.getAttribute('aria-controls')).filter(id => !ids.includes(id));
-      return {before, first, after: desks(), twice, missing, hints: ['summary', 'pitfalls'].map(id => t.find(id, '[data-section-ai-instructions]').value),
-        model: t.says('summary', '[data-generation-authority-label]'), lens: t.says('summary', '[data-ai-lens-profile-count]'), video: t.count('[data-section="video"] [data-generate]')};
+      return {before, first, after: desks(), twice, missing, hints: ['summary', 'pitfalls'].map(id => t.find(id, WISH).value),
+        model: t.says('summary', said('model')), whom: t.says('summary', said('whom')), settings: t.says('summary', said('settings')), video: t.count('[data-section="video"] [data-generate]')};
     """)
     assert out == {"before": 0, "first": [1, "Generate Summary", True], "after": 2, "twice": [], "missing": [], "hints": ["Be brief.", ""],
-                   "model": "Small", "lens": "4 selections", "video": 0}
+                   "model": "Small", "whom": "General · Understand", "settings": "Some detail", "video": 0}
 
 
 def test_one_press_makes_one_section_and_says_before_what_the_ai_gets():
@@ -141,8 +143,8 @@ def test_one_press_makes_one_section_and_says_before_what_the_ai_gets():
       const gets = t.says('summary', GETS); await t.press('summary', OPEN); await t.press('summary', GO); const folded = t.find('summary', '[data-section-ai-settings]').hidden;
       return {before, made, page, settings, twice, gets, folded, said: sent.map(row => /The other published sections/.test(row.body.context.page_text))};
     """)
-    assert out["before"] == ["The AI gets: only this section · 1 linked record · for general readers, to understand · balanced · Small",
-                             "The AI gets: only this section · 1 reference · 1 linked record · for general readers, to understand · balanced · Small"]
+    assert out["before"] == ["The AI gets: only this section · 1 linked record · for general readers, to understand · some detail · Small",
+                             "The AI gets: only this section · 1 reference · 1 linked record · for general readers, to understand · some detail · Small"]
     assert out["made"] == [{"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}, "", 1]
     assert "Target section: Summary" in out["page"]
     assert (out["settings"], out["folded"]) == (True, True)
@@ -158,7 +160,7 @@ def test_the_line_counts_what_is_really_in_the_request():
     out = run("""
       const GETS = '[data-section-gets]', PARTS = '[data-section-ai-parts]', said = [], t = await tab({revision: 'evidence'}), look = page => said.push(page.says('pitfalls', GETS).split(' · for ')[0]);
       look(t); await t.press('pitfalls', '[data-verify]'); await t.press('pitfalls', '[data-evidence-clear-context]'); look(t); await t.press('pitfalls', GO); await t.press('pitfalls', '[data-evidence-select-all]'); look(t);
-      await t.press('pitfalls', OPEN); await t.press('pitfalls', PARTS); look(t); await t.press('pitfalls', '[data-section-ai-audience="expert"]'); const readers = t.says('pitfalls', GETS); await t.press('pitfalls', RUN);
+      await t.press('pitfalls', OPEN); await t.press('pitfalls', line('about')); await t.press('pitfalls', PARTS); look(t); await t.press('pitfalls', line('whom')); await t.press('pitfalls', '[data-form-audience="expert"]'); const readers = t.says('pitfalls', GETS); await t.press('pitfalls', RUN);
       // The desk of a draft has the settings that made it, so the tick is there already.
       const long = await tab({revision: 'long'}); await long.press('pitfalls', OPEN); look(long); await long.press('pitfalls', RUN);
       return {said, readers, sent: sent.map(({body: {context: {page_text: text}}}) => [/A Book/.test(text), /The published text/.test(text), text.length, /Related catalog records/.test(text)])};
@@ -166,7 +168,7 @@ def test_the_line_counts_what_is_really_in_the_request():
     alone, linked = "The AI gets: only this section", "1 linked record"
     assert out["said"] == [f"{alone} · 1 reference · {linked}", f"{alone} · {linked}", f"{alone} · 1 reference · {linked}", f"The AI gets: this section · 1 other section · 1 reference · {linked}",
                            "The AI gets: this section · 8 other sections · 1 reference · the end is left out, because it is too long"]
-    assert out["readers"].endswith(" · for general readers and experts, to understand · balanced · Small")
+    assert out["readers"].endswith(" · for general readers and experts, to understand · some detail · Small")
     assert [row[:2] for row in out["sent"]] == [[False, False], [True, True], [True, True]]
     assert out["sent"][2][2:] == [32000, False]
 
@@ -211,10 +213,10 @@ def test_drafts_of_the_old_overview_come_into_the_first_section_once():
 def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted():
     out = run("""
       const buttons = page => ['[data-edit]', '[data-discard-ai]'].map(part => page.find('summary', part).hidden);
-      const t = await tab(), published = t.shown('summary'), none = buttons(t); await t.press('summary', OPEN); t.type('summary', '[data-section-ai-instructions]', 'Use a story.'); t.type('summary', '[data-section-ai-depth]', 'deep');
-      t.find('summary', '[data-section-ai-audience="expert"]').click(); await t.press('summary', RUN); const made = t.shown('summary'), says = t.says('summary');
+      const t = await tab(), published = t.shown('summary'), none = buttons(t); await t.press('summary', OPEN); t.type('summary', WISH, 'Use a story.'); t.find('summary', DEEP).click();
+      t.find('summary', '[data-form-audience="expert"]').click(); await t.press('summary', RUN); const made = t.shown('summary'), says = t.says('summary');
       const later = await tab(), again = later.shown('summary'), desks = later.count('[data-section-ai-panel]'); await later.press('summary', OPEN);
-      const form = [later.says('summary'), later.find('summary', '[data-section-ai-instructions]').value, later.find('summary', '[data-section-ai-depth]').value, later.says('summary', '[data-ai-lens-profile-count]')];
+      const form = [later.says('summary'), later.find('summary', WISH).value, later.find('summary', DEEP).checked, later.says('summary', said('whom'))];
       const told = later.says('summary', '[data-review]'), both = buttons(later); await later.press('summary', '[data-discard-ai]'); const row = sent[0].body;
       return {published, made, says, again, desks, form, told, buttons: [none, both, buttons(later)], gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', GO), later.says('summary', '[data-review]')],
         request: [row.model, row.max_tokens, /Use a story/.test(row.user_message), /expert/.test(row.user_message), /The published text/.test(row.context.page_text)]};
@@ -224,7 +226,7 @@ def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted()
     assert out["says"] == "AI draft ready for review. Edit or regenerate it; published catalog text is unchanged."
     # The draft is there after a reload; its desk only when the reader wants it, with the settings that made the draft.
     assert out["desks"] == 0
-    assert out["form"] == ["One draft of this section is in this browser.", "Use a story.", "deep", "5 selections"]
+    assert out["form"] == ["One draft of this section is in this browser.", "Use a story.", True, "General, Expert · Understand"]
     assert out["told"].startswith("lab/small · ")
     assert out["told"].endswith(" · Only in this browser. The published text is unchanged.")
     # A draft can be edited and deleted, a published text can not.
@@ -322,7 +324,7 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
       const send = async () => { await t.press('pitfalls', '[data-section-ai-publish]'); return sent[sent.length - 1].body.draft; };
       await t.press('pitfalls', OPEN); const before = box().hidden;
       await t.press('pitfalls', RUN); const plain = [box().hidden, asks().hidden, t.says('pitfalls', '[data-publication-recipe]')], given = sent[0].body.context.page_text, first = await send(), later = [t.find('pitfalls', '[data-publication-instruction-late]').hidden];
-      t.type('pitfalls', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('pitfalls', RUN); const quote = t.says('pitfalls', '[data-publication-instruction-text]'), ticked = tick().checked; later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden); const silent = await send(); later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden);
+      t.type('pitfalls', WISH, 'For my son Ada.'); await t.press('pitfalls', RUN); const quote = t.says('pitfalls', '[data-publication-instruction-text]'), ticked = tick().checked; later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden); const silent = await send(); later.push(t.find('pitfalls', '[data-publication-instruction-late]').hidden);
       tick().checked = true; const open = await send(), stays = tick().checked;
       await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'For Ada, who is ill.'); await t.press('pitfalls', SAVE);
       return {before, plain, given, first, quote, ticked, silent, open, stays, later, asked, described: [tick().getAttribute('aria-describedby'), t.find('pitfalls', '[data-publication-instruction-text]').id], edited: [tick().checked, t.says('pitfalls', '[data-publication-recipe]')], kept: drafts().map(row => row.draft.instructions)};
@@ -331,7 +333,7 @@ def test_the_author_sees_what_becomes_public_and_only_that_is_sent():
     hidden, no_question, rows = out["plain"]
     assert (hidden, no_question) == (False, True)
     assert rows.startswith("Model lab/small, 20")
-    assert rows.endswith("Made from Step size · A Book · Loss Written for General readers, to understand · balanced Skills and roles explain · explainer")
+    assert rows.endswith("Made from Step size · A Book · Loss Written for General readers, to understand · some detail Skills and roles explain · explainer")
     # A draft names each record that the model was given, and no other.
     assert out["first"]["provenance"]["context_ids"] == ["topic-step", "source-book", "topic-loss"]
     assert out["first"]["provenance"]["context_marks"] == {"topic-loss": "a" * 16}
@@ -425,7 +427,7 @@ def test_a_name_from_a_table_loses_its_tab_and_a_long_one_is_refused_in_words():
 def test_an_instruction_that_was_changed_later_is_not_told_as_the_one_the_model_got():
     out = run("""
       const NOTE = '[data-publication-instruction-edited]', TICK = '[data-publication-instruction] input', file = async () => { await t.press('pitfalls', '[data-publication-save]'); return JSON.parse(await saved.at(-1).text()).draft.provenance; };
-      const t = await tab(); await t.press('pitfalls', OPEN); t.type('pitfalls', '[data-section-ai-instructions]', 'Say that pandas is slow.'); await t.press('pitfalls', RUN);
+      const t = await tab(); await t.press('pitfalls', OPEN); t.type('pitfalls', WISH, 'Say that pandas is slow.'); await t.press('pitfalls', RUN);
       t.find('pitfalls', TICK).checked = true; const notes = [t.find('pitfalls', NOTE).hidden], first = await file();
       await t.press('pitfalls', EDIT); t.type('pitfalls', '[name=instructions]', 'Be fair to every library.'); await t.press('pitfalls', SAVE); notes.push(t.find('pitfalls', NOTE).hidden);
       const silent = await file(); t.find('pitfalls', TICK).checked = true; const told = await file();
@@ -481,8 +483,8 @@ def test_a_record_that_did_not_fit_into_the_request_is_not_named():
     process.stdout.write(JSON.stringify([contextOf([{line: 'abc', id: 'a', mark: 'm'}, {line: 'defg', kind: 'note'}, {line: 'h', id: 'b', mark: 'n', kind: 'note'}, {line: 'i', id: 'a'}], 11), contextOf([{line: 'abc', id: 'a'}, {line: 'defg', id: 'b'}], 5),
       contextOf([{line: 'a', kind: 'note'}, {line: 'b', kind: 'note'}], 4), contextOf([])]));"""
     done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}, "fits": {"note": 1}, "cut": True}, {"text": "abc\n\n", "ids": ["a"], "marks": {}, "fits": {}, "cut": True},
-                                       {"text": "a\n\nb", "ids": [], "marks": {}, "fits": {"note": 2}, "cut": False}, {"text": "", "ids": [], "marks": {}, "fits": {}, "cut": False}]
+    assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}, "fits": {"note": 1}, "cut": 4}, {"text": "abc\n\n", "ids": ["a"], "marks": {}, "fits": {}, "cut": 4},
+                                       {"text": "a\n\nb", "ids": [], "marks": {}, "fits": {"note": 2}, "cut": 0}, {"text": "", "ids": [], "marks": {}, "fits": {}, "cut": 0}]
 
 
 def test_the_file_holds_what_the_pull_request_would_hold():
@@ -491,7 +493,7 @@ def test_the_file_holds_what_the_pull_request_would_hold():
       const t = await tab(), SAVE_FILE = '[data-publication-save]';
       const whole = service; service = async () => answer('Half a sent', 'length');
       await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', SAVE_FILE); const cut = [t.says('summary', '[data-section-ai-publication-status]'), saved.length]; service = whole;
-      t.type('summary', '[data-section-ai-instructions]', 'For my son Ada.'); await t.press('summary', RUN);
+      t.type('summary', WISH, 'For my son Ada.'); await t.press('summary', RUN);
       t.type('summary', '[data-publication-credit]', 'Bo'); await t.press('summary', SAVE_FILE); const says = t.says('summary', '[data-section-ai-publication-status]');
       await t.press('summary', '[data-section-ai-publish]'); const online = sent[sent.length - 1].body;
       t.find('summary', '[data-publication-instruction] input').checked = true; await t.press('summary', SAVE_FILE);
@@ -522,7 +524,7 @@ def test_the_box_names_the_place_where_this_site_publishes(capability, says, can
       let asks = 0; const capability = {json.dumps(capability)};
       if (capability) where = () => {{ asks += 1; return reply(capability); }};
       const t = await tab(); await t.press('summary', OPEN); const early = asks; await t.press('summary', RUN);
-      t.type('summary', '[data-section-ai-instructions]', 'Shorter.'); await t.press('summary', RUN); await tick(); const texts = drafts().length;
+      t.type('summary', WISH, 'Shorter.'); await t.press('summary', RUN); await tick(); const texts = drafts().length;
       const later = await tab(); await later.press('summary', EDIT); await tick();
       const button = t.find('summary', '[data-section-ai-publish]'), sentBefore = sent.length, asksBefore = asks;
       if (!button.disabled) await t.press('summary', '[data-section-ai-publish]');
@@ -550,8 +552,8 @@ def test_a_reader_with_a_keyboard_stays_at_the_button_when_it_fails():
       let publishes = {contract: 'learn.publication-capability.v2', site_id: 's', enabled: true, mode: 'github', ready: true, repository: 'lab/owls'}; where = () => reply(publishes);
       await t.press('summary', OPEN); service = async () => { lose(); throw new TypeError('Failed to fetch'); };
       await t.press('summary', RUN); const failed = [t.says('summary'), at(RUN)];
-      service = async () => { t.find('summary', '[data-section-ai-instructions]').focus(); return reply({}, 503); };
-      await t.press('summary', RUN); const elsewhere = at('[data-section-ai-instructions]');
+      service = async () => { t.find('summary', WISH).focus(); return reply({}, 503); };
+      await t.press('summary', RUN); const elsewhere = at(WISH);
       service = async () => { lose(); return answer('A text.'); }; await t.press('summary', RUN); const made = at(RUN);
       service = async () => { lose(); throw new TypeError('Failed to fetch'); }; await t.press('summary', SEND); const lost = at(SEND);
       // GitHub refuses: that way is closed, so the keyboard goes to the other one.

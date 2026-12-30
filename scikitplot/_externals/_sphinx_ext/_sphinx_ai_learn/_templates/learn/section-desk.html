@@ -1,71 +1,33 @@
 {# The desk of a section: edit a draft, ask for a new one, hand it over. It is in a page once;
    section-generation.js gives a section a copy when somebody opens it. #}
+{% import "learn/form-parts.html" as part %}
 <template data-section-desk>
 <form class="learn-edit" data-ai-edit hidden>
-<label>Draft heading<input aria-label="Draft heading" name="title" maxlength="200" required></label>
-<label>AI draft text <textarea aria-label="AI draft text" name="body" maxlength="50000" rows="10"></textarea></label>
-<label>Generation instructions<textarea aria-label="Generation instructions" name="instructions" maxlength="4000" rows="4"></textarea></label>
+<label>Draft heading<input aria-label="Draft heading" name="title" dir="auto" maxlength="200" required></label>
+<label>AI draft text <textarea aria-label="AI draft text" name="body" dir="auto" maxlength="50000" rows="10"></textarea></label>
+<label>Generation instructions<textarea aria-label="Generation instructions" name="instructions" dir="auto" maxlength="4000" rows="4"></textarea></label>
 <p>Editing is available only for this browser's AI draft. Saving changes marks the draft AI-assisted; published catalog text remains unchanged.</p>
 <div class="learn-actions"><button type="submit">Save changes</button><button type="button" data-cancel-edit>Cancel</button></div>
 </form>
 <div class="learn-section-ai" data-section-ai-panel hidden>
   {# "Generate Now" of the part sends at once, so these settings stay folded until somebody presses "Options". #}
-  <div data-section-ai-settings id="learn-section-ai-settings" hidden>
-  <div class="learn-section-ai-heading">
-    <div>
-      <p class="learn-kicker">AI draft workflow</p>
-      <h4 data-section-ai-title></h4>
-    </div>
-    <span class="learn-section-ai-badge">Private draft</span>
-  </div>
-  <p class="learn-section-ai-intro">Create a source-grounded AI draft without changing published catalog text. Review the result before export or any separate publication workflow.</p>
-  {% set flow_scope = 'section-ai' %}
-  {% set flow_aria_label = 'AI section draft lifecycle' %}
-  {% set flow_context_detail = 'Catalog + Sources' %}
-  {% set flow_draft_detail = 'Private generation' %}
-  {% set flow_review_detail = 'Human judgment' %}
-  {% set flow_final_stage = 'export' %}
-  {% set flow_handoff_detail = 'Pull request or file' %}
-  {% include "learn/generation-private-flow.html" %}
-  {% set generation_kind = 'section' %}
-  {% set authority_id = 'section' %}
-  {% set authority_embedded = true %}
-  {% set authority_title = 'Generation authority' %}
-  {% set authority_help = 'The shared AI Assistant model creates this private section draft; publication remains separate.' %}
-  {% set authority_kind = 'assistant' %}
-  {% set authority_managed = 'shared' %}
-  {% set authority_initial_label = 'Discovering…' %}
-  {% set authority_initial_badge = 'Default' %}
-  {% set authority_open_label = 'Model Configuration' %}
-  {% set authority_open_title = 'Open AI Assistant model configuration' %}
-  {% set authority_more_label = 'Try a different model' %}
-  {% set authority_more_title = 'More model options' %}
-  {% set authority_runtime_label = 'Chat runtime' %}
-  {% set authority_runtime_initial = 'Shared Assistant' %}
-  {% set authority_context = 'This section draft remains browser-local until an explicit review/export workflow.' %}
-  {% set authority_status = 'Checking shared Assistant model authority…' %}
-  {% include "learn/generation-authority.html" %}
-  <fieldset class="learn-ai-context-composer">
-    <legend>What the AI reads <small>This section, its references and the linked records.</small></legend>
-    <label><input type="checkbox" data-section-ai-parts> The other sections of this page, too</label>
-  </fieldset>
-  {% set lens_scope = 'section-ai' %}
-  {% set lens_variant = 'section' %}
-  {% include "learn/ai-lens-profile.html" %}
-  <label class="learn-generation-field">Depth
-    <select name="ai-depth" data-section-ai-depth><option value="concise">Concise</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option></select>
-  </label>
-  <label class="learn-section-ai-instructions">Additional guidance
-    <textarea name="generation-instructions" data-section-ai-instructions maxlength="4000" rows="4"></textarea>
-  </label>
-  <p class="learn-meta">Catalog context and attached Source metadata are sent only to the configured Assistant endpoint. URLs are references; this browser does not fetch them for the model.</p>
-  <div class="learn-actions learn-section-ai-actions">
-    <button type="button" class="learn-primary" data-section-ai-run>Generate Now</button>
+  <div class="learn-form" data-section-ai-settings id="learn-section-ai-settings" hidden>
+  <h3 class="learn-form-title" data-section-ai-title></h3>
+  {% call part.line('model', 'Model') %}{% include "learn/form-model.html" %}{% endcall %}
+  {% call part.line('about', 'About', 'Only this section') %}
+  <div class="learn-form-chips"><label class="learn-form-chip"><input type="checkbox" data-section-ai-parts> <span>The other sections of this page</span></label></div>
+  <p class="learn-form-hint">This section, its references and the linked records always go along. <em>Review sources</em> leaves a reference out.</p>
+  {% endcall %}
+  {{ part.wish(form) }}
+  {{ part.whom(form.lenses) }}
+  {{ part.settings(form) }}
+  <div class="learn-form-buttons">
+    <button type="button" class="learn-form-main" data-section-ai-run>Generate Now</button>
     <button type="button" data-section-ai-copy>Copy request</button>
     <button type="button" data-section-ai-close>Close</button>
   </div>
   </div>
-  <div class="learn-actions"><button type="button" data-section-ai-cancel hidden>Cancel</button></div>
+  <div class="learn-actions"><button type="button" data-section-ai-cancel hidden>Stop</button></div>
   <p class="learn-section-ai-status" data-section-ai-status role="status" aria-live="polite" aria-atomic="true">Ready to create a private AI draft.</p>
   {% set publication_scope = 'section-ai' %}
   {% include "learn/publication-box.html" %}

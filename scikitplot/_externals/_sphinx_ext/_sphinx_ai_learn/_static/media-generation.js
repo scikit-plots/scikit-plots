@@ -1,8 +1,7 @@
-/* The studios for documents, audio, whiteboards and videos.
+/* What documents, audio, whiteboards and videos need besides their form (create-form.js).
  *
- * One script for all four: the form, the request, the result and the list of all
- * earlier results. A kind (KINDS) only says what its request holds and what comes
- * back.
+ * One script for all four: the request, the result and the list of all earlier
+ * results. A kind (KINDS) only says what its request holds and what comes back.
  *
  * A result costs the site money and the reader time, so each one is an entry of
  * the reader's drafts (draft-store.js): the file, the settings and who made it.
@@ -13,9 +12,9 @@
  */
 (() => {
   'use strict';
-  const ui = window.AI_LEARN_GENERATION_UI, store = window.AI_LEARN_DRAFTS, service = window.AI_LEARN_STUDIO_STATUS;
+  const ui = window.AI_LEARN_GENERATION_UI, store = window.AI_LEARN_DRAFTS, service = window.AI_LEARN_STUDIO_STATUS, forms = window.AI_LEARN_FORM;
   const roots = document.querySelectorAll('[data-media-generation]');
-  if (!roots.length || !ui || !store || !service) return;
+  if (!roots.length || !ui || !store || !service || !forms) return;
 
   const MIB = 1024 * 1024, SERVICE = 'The AI service', MAKING = 'making';
   const TYPES = {
@@ -27,10 +26,9 @@
     grounding: 'Reading the sources', outline: 'Building the outline', script: 'Writing the script', visuals: 'Making the pictures',
     rendering: 'Rendering', verifying: 'Checking', publishing: 'Uploading',
   };
-  const NEEDS = {
-    topic: 'Choose a topic.', source: 'Choose a source.', prompt: 'Write a prompt.',
-    url: 'Enter a public HTTPS address, without a user name, a password or a # part.',
-  };
+  const EMPTY = 'Write what you want, or choose what it is about.';
+  const ADDRESS = 'This address does not work here. Use a public one that begins with https, without a password and without a part after #.';
+  const ONLY_ADDRESS = 'The AI does not open the address. Write what you want, or choose something else.';
   const when = (...pairs) => pairs.filter(([condition]) => condition).map(([, line]) => line);
   const post = (body, {accept = 'application/json', headers = {}, signal = null} = {}) => ({
     method: 'POST', headers: {'Content-Type': 'application/json', Accept: accept, ...headers}, body: JSON.stringify(body), signal,
@@ -41,6 +39,7 @@
   /* What each studio asks for and gets.
    *
    * limit     how many characters the service takes as `text`
+   * opens     the service may open a web address by itself
    * request   the request in the words of the service
    * fresh     what each new request needs besides: names that nothing else has
    * make      sends it and returns {file, by, note, cut}, for what is made at once
@@ -118,7 +117,7 @@
       },
     },
     video: {
-      feature: 'video', name: 'video', names: 'videos', limit: 4000, promptLimit: 6000, optional: true,
+      feature: 'video', name: 'video', names: 'videos', limit: 4000, promptLimit: 6000, opens: true,
       sample: 'This was a test: no video was made.', stays: 'You can leave this page and come back later.',
       request: ({text, title, set, subject, data, derived}) => ({
         contract: 'learn.video-generation-request.v1',
@@ -175,12 +174,16 @@
     const kind = KINDS[root.dataset.mediaGeneration];
     let data = null;
     try { data = JSON.parse(one(root, '[data-media-payload]').textContent); } catch { return; }
-    const form = one(root, 'form'), submit = one(root, '[data-generation-submit]'), context = window.AI_LEARN_CONTEXT_API?.get(root);
+    const form = one(root, '[data-create-form]'), submit = one(root, '[data-generation-submit]'), context = window.AI_LEARN_CONTEXT_API?.get(root);
     const card = one(root, '[data-media-result]'), view = one(root, '[data-media-view]'), bar = one(root, '[data-media-progress]');
     if (!kind || !form || !submit || !context || !card) return;
-    const activity = ui.bindGenerationStatus(root), say = (text, state = 'idle') => activity?.set(state, text);
-    const fields = [...form.querySelectorAll('[data-media-setting]')];
-    const site = data.site_id || 'default', scope = root.dataset.mediaGeneration;
+    const site = data.site_id || 'default', scope = root.dataset.mediaGeneration, earlierForm = `learn-${scope}:v2:${site}:draft`;
+    const always = one(form, '[data-form-standard]')?.dataset.formStandard || '';
+    const sheet = forms.bind(root, {
+      site, context, missing: () => missing()?.[0] || '', away,
+      before() { try { const {saved_at: at, state} = JSON.parse(localStorage.getItem(earlierForm)), old = asAnswers(state); return old && {...old, at}; } catch { return null; } },
+      forgetBefore() { try { localStorage.removeItem(earlierForm); } catch { /* It stays, and is offered again. */ } },
+    }), {say} = sheet;
     const drafts = store.open(`${site}:${scope}`), rows = () => drafts.rows();
     const waiting = new Map(), unanswered = new Map();
     // `making`: what is made at once, until it is there. No later page could go on with it, so it is not stored.
@@ -188,26 +191,19 @@
     const find = id => (id === MAKING ? making?.row : rows().find(row => row.id === id)) || null;
 
     // The form.
-    function settings() {
-      const set = {context: context.snapshot(), lenses: ui.readLensProfile(root, scope)};
-      for (const field of fields) set[field.name] = field.type === 'checkbox' ? field.checked : field.value;
-      return set;
+    /** Why the service cannot make it now, or nothing. An answer that is still on its way is no reason. */
+    function away() { const now = service.generation(root); return now && !now.can && now.state !== 'pending' ? now.detail : ''; }
+    /** The settings of a result, or of a form that was saved until December 2026, as the answers of today. */
+    function asAnswers(old) {
+      if (!old || typeof old !== 'object' || old.whom) return old || null;
+      const {context: about, lenses: whom, instructions, document_title: title, ...set} = old, words = String(instructions || '');
+      const standard = Boolean(always) && words.startsWith(always);
+      return {about, whom, title: String(title || ''), standard, wish: standard ? words.slice(always.length).trim() : words, set};
     }
-    function restore(set) {
-      if (!set || typeof set !== 'object') return;
-      context.restore(set.context || {});
-      ui.restoreLensProfile(root, scope, set.lenses);
-      for (const field of fields) {
-        const value = set[field.name];
-        if (field.type === 'checkbox') { if (typeof value === 'boolean') field.checked = value; }
-        // A choice that this version of the page does not offer keeps its default.
-        else if (typeof value === 'string' && (!field.options || [...field.options].some(option => option.value === value))) field.value = value;
-        field.dispatchEvent(new Event('input', {bubbles: true}));
-      }
-    }
-    /** What it is about: the chosen topic or source, the address or the prompt; null while nothing is chosen. */
-    function subject() {
+    /** What it is about: the chosen topic or source, the address or the text of the reader, or only the wish; null while the form is empty. */
+    function subject(wish = clean(sheet.read().wish)) {
       const type = context.activeType();
+      if (!type) return wish ? {type: 'prompt', value: wish, title: start(oneLine(wish), 80), about: `Prompt: ${wish}`, alone: true} : null;
       if (type === 'prompt' || type === 'url') {
         const value = type === 'prompt' ? clean(context.prompt()) : ui.cleanPublicReferenceUrl(context.url());
         return value ? {type, value, title: type === 'prompt' ? start(oneLine(value), 80) : new URL(value).hostname,
@@ -219,28 +215,29 @@
     }
     /** The first thing that is missing or too long, and the field to change. */
     function missing() {
-      const type = context.activeType(), lens = ui.validateLensProfile(settings().lenses), instructions = form.elements.instructions;
-      if (!subject()) return [NEEDS[type], type === 'url' || type === 'prompt' ? `[data-generation-context-${type}]` : `[data-generation-context-filter="${type}"]`];
-      if (!kind.optional && !instructions.value.trim()) return ['Write what you want in “Shape the explanation”.', '[name="instructions"]'];
-      if (lens) return [lens, `input[data-${scope}-${/Audience/.test(lens) ? 'audience' : 'purpose'}]`];
-      if (kind.writes && !ui.assistantModelSnapshot()) return ['Choose a model first.', '[data-generation-authority-open]'];
+      const about = subject(), long = sheet.over(), url = '[data-generation-context-url]', wish = '[data-form-wish]';
+      if (!about) return context.activeType() === 'url' ? [ADDRESS, url] : [EMPTY, wish];
+      if (about.type === 'url' && !kind.opens && !clean(sheet.read().wish)) return [ONLY_ADDRESS, wish];
+      if (long) return [tooLong(long.by), long.field];
+      // Where the service cannot write at all, that is the reason to name.
+      if (kind.writes && !ui.assistantModelSnapshot() && !away()) return ['No model is chosen. Choose a model.', '[data-generation-authority-open]'];
       const {over} = order(service.generation(root));
-      return over > 0 ? [`This is ${over.toLocaleString()} characters too long for the service. Shorten ${type === 'prompt' ? 'the prompt or ' : ''}the instructions.`,
-        type === 'prompt' ? '[data-generation-context-prompt]' : '[name="instructions"]'] : null;
+      return over > 0 ? [tooLong(over), about.type === 'prompt' && !about.alone ? '[data-generation-context-prompt]' : wish] : null;
     }
+    const tooLong = by => `This is ${by.toLocaleString('en')} character${by === 1 ? '' : 's'} too long. Shorten what you wrote.`;
     /** The request, and all of it that decides the result: the same again is the same result again. */
     function order(now) {
-      const set = settings(), about = subject(), model = ui.assistantModelSnapshot();
-      const wishes = [ui.withLensGuidance(clean(set.instructions), set.lenses), ...(kind.advice ? kind.advice(set) : [])].join('\n');
+      const answers = sheet.read(), wish = clean(answers.wish), about = subject(wish), model = ui.assistantModelSnapshot(), set = {...answers.set, document_title: answers.title};
+      const says = [answers.standard ? always : '', about.alone ? '' : wish].filter(Boolean).join(' ');
+      const wishes = [ui.withLensGuidance(says, answers.whom), ...(kind.advice ? kind.advice(set) : [])].join('\n');
       const text = kind.asks ? `${about.about}\n\n${kind.asks}: ${wishes}` : wishes;
       const over = Math.max(text.length - kind.limit, about.type === 'prompt' && kind.promptLimit ? about.value.length - kind.promptLimit : 0);
-      const title = oneLine(set.document_title || '') || about.title;
+      const title = oneLine(answers.title) || about.title;
       const request = kind.request({text, title, set, now, subject: about, data, derived, model: String(model?.model || '')});
-      return {request, title, over, settings: set, key: JSON.stringify([madeBy(now), {...request, provenance: undefined}])};
+      return {request, title, over, settings: answers, key: JSON.stringify([madeBy(now), {...request, provenance: undefined}])};
     }
-    const actions = ui.bindRequestActions(root, {
-      storageKey: `learn-${scope}:v2:${site}:draft`, snapshot: settings, restore, announce: say,
-      buildRequest: () => subject() ? {...order(service.generation(root)).request, ...kind.fresh?.()} : null, validateRequest: () => missing()?.[0] || '',
+    ui.bindCopyRequest(root, {
+      announce: say, buildRequest: () => subject() ? {...order(service.generation(root)).request, ...kind.fresh?.()} : null, validateRequest: () => { const gap = missing(); return gap ? `Nothing was copied. ${gap[0]}` : ''; },
     });
 
     // One result at a time is open; every other one is in the list.
@@ -395,18 +392,18 @@
     async function generate(another) {
       if (busy) return;
       const gap = missing();
-      if (gap) { say(gap[0], 'warning'); one(root, gap[1])?.focus(); return; }
+      if (gap) { say(`Nothing was sent. ${gap[0]}`, 'warning'); sheet.show(gap[1]); return; }
       busy = true; submit.setAttribute('aria-disabled', 'true'); again.hide();
       const before = openId;
       try {
         await drafts.ready;
         let now = service.generation(root);
         if (!now?.can) { say('Asking the AI service…', 'working'); now = await service.refresh(root); }
-        if (!now?.can) { say(`${now?.detail || 'The AI service does not answer.'} Nothing was sent. You can save the form or copy the request.`, 'warning'); return; }
+        if (!now?.can) { say(`${now?.detail || 'The AI service does not answer.'} Nothing was sent. You can copy the request.`, 'warning'); return; }
         const wanted = order(now), same = another ? null : drafts.same(wanted.key);
         if (same) { say(same.state === 'running' ? 'This is being made already.' : 'You already made this with the same settings.', 'warning'); again.ask(same); return; }
         say(`Making the ${kind.name}…`, 'working');
-        actions?.saveDraft(true);
+        sheet.keep();
         const about = {sample: now.state === 'test'}, entry = {title: wanted.title, request: wanted.key, model: madeBy(now), base_revision: data.revision};
         if (kind.job) await startJob(wanted, now, entry, about); else await makeNow(wanted, now, entry, about);
       } catch (error) {
@@ -454,8 +451,8 @@
     one(card, '[data-media-delete]').addEventListener('click', () => remove(openId));
     one(card, '[data-media-reuse]').addEventListener('click', () => {
       const row = find(openId);
-      restore(row?.draft.settings); form.scrollIntoView({block: 'start'}); submit.focus({preventScroll: true});
-      say(`The form holds the settings of “${row?.title}” again.`);
+      sheet.take(asAnswers(row?.draft.settings), `The form holds the settings of “${row?.title}” again.`);
+      form.scrollIntoView({block: 'start'}); submit.focus({preventScroll: true});
     });
     one(card, '[data-media-copy]').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(await find(openId).file.text()); say('The text is copied.', 'success'); } catch { say('This browser does not let the page copy. Download the file instead.', 'warning'); }
@@ -467,16 +464,13 @@
     });
 
     // The page is opened: the form as it was, then what the address asks for, then the drafts.
-    actions?.loadDraft();
     const params = new URLSearchParams(location.search), earlier = params.get('from') === scope && data.made.find(row => row.id === params.get('id'));
-    context.applyQuery(params);
     if (earlier) {
       const note = one(root, '[data-media-variant]'), a = document.createElement('a');
       derived = earlier.id; a.href = earlier.href; a.textContent = earlier.title;
       note.append('A new version of ', a, '.'); note.hidden = false;
-      const about = ['topic', 'source'].find(type => (earlier.related || []).some(id => context.selectId(type, id)));
-      if (!about) context.setActive('prompt');
     }
+    sheet.start(() => (earlier ? ['topic', 'source'].some(type => (earlier.related || []).some(id => context.selectId(type, id))) : context.applyQuery(params)));
     drafts.onChange(() => { library?.render(); if (openId && !find(openId)) openId = ''; render(); follow(); });
     drafts.ready.then(() => {
       if (!openId) open(rows().find(row => row.state === 'running')?.id || rows().find(row => row.state === 'draft')?.id || '');

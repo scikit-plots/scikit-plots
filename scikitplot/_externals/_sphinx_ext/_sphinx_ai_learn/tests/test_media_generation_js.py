@@ -1,10 +1,9 @@
-"""The studios for documents, audio, whiteboards and videos (``media-generation.js``), run in Node.
+"""Making a document, audio, a whiteboard or a video (``media-generation.js``), run in Node on the real templates.
 
-The real ``generation-ui.js`` and ``draft-store.js`` run beside it on a small
-stand-in page. The disk is shared by all pages of a test, time passes only when a
-test says so, and the AI service is a function of the test, so a reload, a lost
-answer or a service that forgets a job can be told exactly. How the studios look
-and feel is tested in a real browser
+``_page.js`` is the page, with the real form (``create-form.js``) and the real picker of a topic
+(``generation-context.js``). The disk is shared by all pages of a test, time passes only when a test
+says so, and the AI service is a function of the test, so a reload, a lost answer or a service that
+forgets a job can be told exactly. How the pages look and feel is tested in a real browser
 (``tools/maint_tools/docs_stack_ui_data/cases/learn.json``).
 """
 
@@ -17,94 +16,109 @@ from pathlib import Path
 
 import pytest
 
+from .._form import KINDS, form_kind
 from .test_draft_store_js import BROWSER
 
-STATIC = Path(__file__).resolve().parents[1] / "_static"
+jinja2 = pytest.importorskip("jinja2")
+HERE = Path(__file__).resolve().parent
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 
-HARNESS = BROWSER + r"""
-const dir = process.argv[1], AI = 'https://ai.example', log = [], files = [], asked = [];
-const scripts = ['generation-ui.js', 'draft-store.js', 'media-generation.js'].map(name => fs.readFileSync(dir + '/' + name, 'utf8'));
+TOPICS = [
+    {"id": "t1", "title": "Step size", "summary": "How far a model moves.", "domains": ["optimization"], "related": ["s1"]},
+    {"id": "t2", "title": "Adım büyüklüğü"},
+]
+SOURCES = [
+    {"id": "s1", "title": "A paper", "summary": "Proof.", "publisher": "ACM", "format": "paper", "url": "https://doi.example/1"},
+    {"id": "s2", "title": "Another paper"},
+]
+MEDIA = [kind for kind, row in KINDS.items() if row["group"] == "media"]
+
+
+def page(kind):
+    """The page of one kind, written by the real templates."""
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
+    made = [{"id": "w1", "title": "Old board", "related": ["x", "t1"], "href": "../old/index.html"}]
+    payload = {"site_id": "site", "revision": "r1", "topics": TOPICS, "sources": SOURCES, "made": made}
+    return env.get_template("learn/media-generation.html").render(
+        form=form_kind(kind), site_id="site", runtime="https://ai.example", topics=TOPICS, sources=SOURCES, payload=json.dumps(payload))
+
+
+HARNESS = r"""
+const dir = process.argv[2], AI = 'https://ai.example', log = [], files = [], asked = [], copied = [];
+const scripts = ['generation-ui', 'generation-context', 'create-form', 'draft-store', 'media-generation'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0;
 // Wait until nothing happens any more; a service that never answers is waited for a moment only.
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 60; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200, type = 'application/json') => new Response(body instanceof Uint8Array ? body : JSON.stringify(body), {status, headers: {'Content-Type': type}});
 // The AI service. A test changes what it answers.
 let service = async () => reply({}, 404);
-const TOPIC = {id: 't1', title: 'Step size', summary: 'How far a model moves.', domains: ['optimization'], related: ['s1']};
-const SOURCE = {id: 's1', title: 'A paper', summary: 'Proof.', publisher: 'ACM', format: 'paper', url: 'https://doi.example/1'};
-class El {
-  constructor(tag) { Object.assign(this, {tagName: tag.toUpperCase(), dataset: {}, attributes: {}, kids: [], on: {}, found: new Map(), textContent: '', value: '', hidden: false, className: ''}); }
-  // Part of the template: the same selector finds the same element.
-  querySelector(s) { if (!this.found.has(s)) this.found.set(s, Object.assign(new El('div'), {parent: this})); return this.found.get(s); }
-  querySelectorAll(s) { return /:checked/.test(s) ? [{getAttribute: () => 'general'}] : []; }
-  addEventListener(name, f) { (this.on[name] = this.on[name] || []).push(f); } removeEventListener() {}
-  dispatchEvent(e) { for (const f of this.on[e.type] || []) f(e); return true; }
-  setAttribute(n, v) { this.attributes[n] = String(v); } removeAttribute(n) { delete this.attributes[n]; if (n === 'href') delete this.href; } getAttribute(n) { return this.attributes[n] ?? null; }
-  append(...nodes) { for (const n of nodes) { if (n instanceof El) { n.remove(); n.parent = this; } this.kids.push(n); } }
-  insertBefore(n, at) { n.remove(); n.parent = this; this.kids.splice(at ? this.kids.indexOf(at) : this.kids.length, 0, n); }
-  replaceChildren(...nodes) { this.kids = []; this.append(...nodes); } before() {}
-  remove() { if (this.parent) this.parent.kids = this.parent.kids.filter(k => k !== this); this.parent = null; }
-  get firstElementChild() { return this.kids[0] || null; } get nextElementSibling() { return this.parent.kids[this.parent.kids.indexOf(this) + 1] || null; }
-  focus() { this.page.activeElement = this; } scrollIntoView() {} closest() { let at = this; while (at && !at.hidden) at = at.parent; return at || null; }
-  click() { if (this.tagName === 'A') files.push(this.download); (this.on.click || []).forEach(f => f({})); }
-  // Text of an element made by a script.
-  get words() { return this.hidden ? '' : [this.textContent, ...this.kids.map(k => k instanceof El ? k.words : String(k))].filter(Boolean).join(' '); }
-}
-function page(kind, more = {}) {
-  const timers = [], body = new El('body'), root = new El('section'), form = root.querySelector('form'), card = root.querySelector('[data-media-result]');
-  const document = {body, activeElement: body, querySelectorAll: s => s === '[data-media-generation]' ? [root] : [], querySelector: () => null, addEventListener() {}, removeEventListener() {},
-    createElement: tag => Object.assign(new El(tag), {page: document}), createTextNode: text => text};
-  for (const s of ['[data-generation-submit]', '[data-generation-library-filter]', '[name="instructions"]', '[data-generation-context-filter="topic"]', '[data-generation-context-prompt]']) root.querySelector(s).page = document;
-  card.querySelector('[data-media-title]').page = document;
-  root.dataset.mediaGeneration = kind;
-  root.querySelector('[data-media-payload]').textContent = JSON.stringify({site_id: 'site', revision: more.revision || 'r1', topics: [TOPIC, {id: 't2', title: 'Adım büyüklüğü'}], sources: [SOURCE, {id: 's2', title: 'Another paper'}], made: [{id: 'w1', title: 'Old board', related: ['x', 't1'], href: '../old/index.html'}]});
-  const field = (name, value, options) => Object.assign(new El('input'), {name, value, ...(options ? {options: options.map(v => ({value: v}))} : {}), ...(typeof value === 'boolean' ? {type: 'checkbox', checked: value} : {})});
-  const fields = [field('instructions', kind === 'video' ? '' : 'Be brief.'), ...({
-    document: [field('document_title', ''), field('format', 'markdown', ['markdown', 'rst', 'text']), field('structure', 'auto', ['auto', 'outline']), field('include_glossary', false)],
-    whiteboard: [field('size', '1536x1024', ['1536x1024']), field('quality', 'auto', ['auto', 'high']), field('number_flow', false)],
-    audio: [field('pacing', 'auto', ['auto', 'concise'])], video: [field('style', 'explainer', ['explainer']), field('captions', true)]}[kind])];
-  form.elements = Object.fromEntries(fields.map(f => [f.name, f])); form.querySelectorAll = () => fields;
-  const chosen = {active: 'topic', id: 't1', prompt: '', url: '', ...more.context};
-  const context = {activeType: () => chosen.active, singleId: () => chosen.id, prompt: () => chosen.prompt, url: () => chosen.url, snapshot: () => ({...chosen}), restore: s => Object.assign(chosen, s),
-    applyQuery() {}, setActive: t => { chosen.active = t; }, selectId: (type, id) => (type === 'topic' && id === 't1') ? (chosen.active = type, chosen.id = id, true) : false};
-  const renderer = {id: 'maker', model: 'maker-1', ...more.renderer}, state = {can: true, state: 'ready', detail: 'No service.', endpoint: AI + '/v1/' + ({whiteboard: 'image'}[kind] || kind), renderer: kind === 'document' ? null : renderer, ...more.service};
-  const heard = {}, window = {AI_LEARN_CONTEXT_API: {get: () => context}, AI_LEARN_STUDIO_STATUS: {generation: () => state, refresh: async () => more.later ? Object.assign(state, more.later) : state},
-    AI_ASSISTANT_MODEL_API: {getState: () => ({active: {id: 'lab/small', model: 'lab/small'}})}, location: {href: 'https://site.example/new.html'},
-    addEventListener(n, f) { (heard[n] = heard[n] || []).push(f); }, removeEventListener(n, f) { heard[n] = (heard[n] || []).filter(g => g !== f); }, dispatchEvent() {}, confirm: text => { asked.push(text); return true; }};
-  const localStorage = {getItem: k => store_[k] ?? null, setItem: (k, v) => { store_[k] = v; }, removeItem: k => { delete store_[k]; }};
-  const ctx = {window, document, localStorage, location: {href: 'https://site.example/new.html?x=1', origin: 'https://site.example', pathname: '/new.html', search: more.search || ''}, navigator: {}, console, crypto: globalThis.crypto,
-    URL, URLSearchParams, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Event: class { constructor(type) { this.type = type; } }, CustomEvent: class { constructor(type) { this.type = type; } }, Date: Clock, BroadcastChannel,
+const store_ = {}, tabs = {};
+/* A page of one kind. `about`: what it is about, [type, id or text], and [] for nothing. `tab`: where it is opened. */
+async function open(kind, {about = ['topic', 't1'], tab = 'A', revision, search = '', hash = '', renderer, later: after, service: known, model = 'lab/small', chat = `${AI}/v1/chat/completions`, again: how = 'navigate'} = {}) {
+  const page = new Page(pages[kind]), {document} = page, one = s => document.querySelector(s), timers = [], heard = {}, root = one('.learn-generation-shell');
+  if (revision) { const data = one('[data-media-payload]'); data.textContent = JSON.stringify({...JSON.parse(data.textContent), revision}); }
+  document.addEventListener('click', event => { if (event.target.tagName === 'A' && event.target.download) files.push(event.target.download); });
+  const maker = {id: 'maker', model: 'maker-1', ...renderer};
+  const state = {can: true, state: 'ready', detail: 'No service.', endpoint: `${AI}/v1/${{whiteboard: 'image'}[kind] || kind}`, renderer: kind === 'document' ? null : maker, ...known};
+  const location = {href: 'https://site.example/new.html?x=1', origin: 'https://site.example', pathname: '/new.html', search, hash};
+  const window = {MutationObserver: page.MutationObserver,
+    AI_LEARN_STUDIO_STATUS: {generation: () => state, refresh: async () => after ? Object.assign(state, after) : state},
+    AI_ASSISTANT_MODEL_API: {getState: () => ({active: model ? {id: model, model} : null}), onChange() {}, openPicker: () => true}, AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => chat}, location,
+    addEventListener(n, f) { (heard[n] ||= []).push(f); }, removeEventListener(n, f) { heard[n] = (heard[n] || []).filter(g => g !== f); }, dispatchEvent() {},
+    confirm: text => { asked.push(text); return true; },
+  };
+  let now = 0;
+  const storage = all => ({getItem: k => all[k] ?? null, setItem: (k, v) => { all[k] = String(v); }, removeItem: k => { delete all[k]; }}), localStorage = storage(store_), sessionStorage = storage(tabs[tab] ??= {});
+  const ctx = {window, document, localStorage, sessionStorage, location, navigator: {clipboard: {writeText: async text => { copied.push(text); }}}, console, crypto: globalThis.crypto,
+    performance: {getEntriesByType: () => [{type: how}]}, URL, URLSearchParams, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, Date: Clock, BroadcastChannel,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
-    setTimeout: (f, ms) => timers.push({f, at: now_ + ms}), clearTimeout: id => { if (timers[id - 1]) timers[id - 1].f = null; },
+    setTimeout: (f, ms) => timers.push({f, at: now + ms}), clearTimeout: id => { if (timers[id - 1]) timers[id - 1].f = null; },
     fetch: async (url, init = {}) => { const entry = {url: String(url), method: init.method || 'GET', headers: init.headers || {}, body: init.body ? JSON.parse(init.body) : null}; log.push(entry);
       return new Promise((ok, no) => { init.signal?.addEventListener('abort', () => no(new DOMException('stopped', 'AbortError'))); calls += 1; Promise.resolve(service(entry)).then(ok, no).finally(() => { calls -= 1; }); }); }};
-  ctx.globalThis = ctx; Object.assign(window, {setTimeout: ctx.setTimeout, clearTimeout: ctx.clearTimeout}); let now_ = 0;
+  ctx.globalThis = ctx; Object.assign(window, {setTimeout: ctx.setTimeout, clearTimeout: ctx.clearTimeout});
   vm.createContext(ctx); for (const code of scripts) vm.runInContext(code, ctx);
-  const part = name => card.querySelector('[data-media-' + name + ']'), status = root.querySelector('[data-generation-status]');
-  const me = {root, chosen, fields: form.elements, state, document, heard,
-    press: async () => { form.dispatchEvent({type: 'submit', preventDefault() {}}); await tick(); },
+  const part = name => one(`[data-media-${name}]`), field = name => one({title: '[data-form-title]', wish: '[data-form-wish]', standard: '[data-form-standard]', text: '[data-generation-context-prompt]', address: '[data-generation-context-url]'}[name] || `[data-form-setting="${name}"]`);
+  const context = window.AI_LEARN_CONTEXT_API.get(root), type = (node, value) => { node.value = value; node.dispatchEvent(new page.Event('input', {bubbles: true})); };
+  const me = {page, document, state, heard, one, part, context,
+    /* Choose as a reader does: a setting, a tick, or what stands in a field. */
+    set(name, value) {
+      const node = field(name);
+      if (node.type === 'radio') document.querySelectorAll(`[data-form-setting="${name}"]`).find(one => one.value === value).click();
+      else if (node.type === 'checkbox') { if (node.checked !== value) node.click(); } else type(node, value);
+    },
+    get(name) { const node = field(name); return node.type === 'radio' ? document.querySelectorAll(`[data-form-setting="${name}"]`).find(one => one.checked).value : node.type === 'checkbox' ? node.checked : node.value; },
+    about(kind, value) {
+      if (!kind) one('[data-generation-context-none] input').click();
+      else if (kind === 'topic' || kind === 'source') one(`[data-generation-context-record][data-context-kind="${kind}"][value="${value}"]`).click();
+      else type(field(kind), value);
+    },
+    press: async () => { one('[data-create-form]').requestSubmit(); await tick(); },
     click: async name => { part(name).click(); await tick(); },
     // Time passes: what is due runs, one after the other.
-    pass: async ms => { const end = now_ + ms; for (;;) { const next = timers.filter(t => t.f && t.at <= end).sort((a, b) => a.at - b.at)[0]; if (!next) break; now_ = next.at; const f = next.f; next.f = null; f(); await tick(); } now_ = end; },
+    pass: async ms => { const end = now + ms; for (;;) { const next = timers.filter(t => t.f && t.at <= end).sort((a, b) => a.at - b.at)[0]; if (!next) break; now = next.at; const f = next.f; next.f = null; f(); await tick(); } now = end; },
     close: () => { for (const f of heard.pagehide || []) f({persisted: false}); for (const t of timers) t.f = null; },
-    says: () => status.querySelector('[data-generation-status-message]').textContent, shown: () => card.hidden ? null : [part('title').textContent, part('state').textContent],
-    buttons: () => ['cancel', 'download', 'copy', 'reuse', 'delete', 'link'].filter(n => !part(n).hidden), view: root.querySelector('[data-media-view]'), list: () => root.querySelector('[data-generation-library]').querySelector('[data-generation-library-grid]').kids.map(k => k.words), part};
+    says: () => one('[data-generation-status-message]').textContent, shown: () => part('result').hidden ? null : [part('title').textContent, part('state').textContent],
+    line: name => page.words(`[data-form-line="${name}"] [data-form-said]`), busy: () => one('[data-generation-submit]').hasAttribute('aria-disabled'),
+    // Where the keyboard is, and whether the reader can see it.
+    at: selector => document.activeElement === one(selector),
+    buttons: () => ['cancel', 'download', 'copy', 'reuse', 'delete', 'link'].filter(n => !part(n).hidden), view: part('view'), cards: () => one('[data-generation-library-grid]').children, list: () => me.cards().map(k => k.textContent)};
+  await tick();
+  if (about.length) { me.about(...about); await tick(); }
   return me;
 }
-const store_ = {}, open = async (kind, more) => { const p = page(kind, more); await tick(); return p; };
 const entries = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
 // The other half of ``bindAgain``: the box that asks before the same thing is paid twice.
-const again = p => p.document.activeElement.parent.kids;
+const again = p => p.one('.learn-drafts-again').children;
 """
 
 
 def run(story, *setup):
-    code = HARNESS + "\n".join(setup) + "\n(async () => { const out = await (async () => {" + story + (
-        "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
-    done = subprocess.run([NODE, "-e", code, str(STATIC)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+    pages = json.dumps({kind: page(kind) for kind in MEDIA})
+    code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + HARNESS + "\n".join(setup) + "\n(async () => { const out = await (async () => {" + story +
+            "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
+    done = subprocess.run([NODE, "-", str(HERE.parent / "_static")],
+                          input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
@@ -132,32 +146,32 @@ service = async ({url, method, headers}) => {
 
 def test_a_document_is_kept_with_its_settings_and_survives_a_reload():
     out = run("""
-      const p = await open('document'); p.fields.format.value = 'rst'; p.fields.include_glossary.checked = true; p.fields.document_title.value = ' My  title ';
-      await p.press(); const first = {says: p.says(), shown: p.shown(), buttons: p.buttons(), list: p.list().length, busy: 'aria-disabled' in p.root.querySelector('[data-generation-submit]').attributes, guard: (p.heard.beforeunload || []).length};
-      p.close(); const q = await open('document', {revision: 'r2', context: {id: 't2'}}); const [row] = entries();
-      const later = {shown: q.shown(), text: q.view.kids[0].textContent, row: [row.title, row.state, row.model, row.base_revision, await row.file.text(), row.file.type]};
-      q.fields.format.value = 'markdown'; await q.click('reuse');
-      return {first, later, sent: log[0].body, again: [q.chosen.id, q.fields.format.value, q.fields.include_glossary.checked], requests: log.length};
+      const p = await open('document'); p.set('format', 'rst'); p.set('include_glossary', true); p.set('title', ' My  title '); p.set('wish', 'Be brief.');
+      await p.press(); const first = {says: p.says(), shown: p.shown(), buttons: p.buttons(), list: p.list().length, busy: p.busy(), guard: (p.heard.beforeunload || []).length};
+      p.close(); const q = await open('document', {revision: 'r2', about: ['topic', 't2']}); const [row] = entries();
+      const later = {shown: q.shown(), text: q.view.children[0].textContent, row: [row.title, row.state, row.model, row.base_revision, await row.file.text(), row.file.type]};
+      q.set('format', 'markdown'); q.set('wish', 'Something else.'); await q.click('reuse');
+      return {first, later, sent: log[0].body, again: [q.context.singleId('topic'), q.get('format'), q.get('include_glossary'), q.get('wish')], requests: log.length};
     """, WRITER)
     assert out["first"] == {"says": "The document is ready. It is saved in this browser.", "shown": ["My title", "Only in this browser"],
                             "buttons": ["download", "copy", "reuse", "delete"], "list": 1, "busy": False, "guard": 0}
     assert out["later"] == {"shown": ["My title", "Only in this browser"], "text": "Text 1",
                             "row": ["My title", "draft", "lab/small", "r1", "Text 1", "text/markdown"]}
-    assert out["again"] == ["t1", "rst", True]
+    assert out["again"] == ["t1", "rst", True, "Be brief."]
     assert out["requests"] == 1
     sent = out["sent"]
     assert (sent["title"], sent["format"], sent["selected_model"]) == ("My title", "rst", "lab/small")
-    for words in ("Title: Step size", "Context: How far a model moves.", "Document instructions: Be brief.", "Audience: general",
-                  "Title of the document:", "glossary"):
+    for words in ("Title: Step size", "Context: How far a model moves.", "Document instructions: Create a concise, source-grounded learning document", "next questions. Be brief.",
+                  "Audience: general", "Title of the document:", "glossary"):
         assert words in sent["prompt"]
 
 
 def test_the_same_again_is_asked_before_it_is_paid_twice():
     out = run("""
       const p = await open('document'); await p.press(); await p.press();
-      const box = again(p).map(k => k.textContent), asked_ = {says: p.says(), requests: log.length};
+      const box = again(p).map(node => node.textContent), asked_ = {says: p.says(), requests: log.length};
       again(p)[2].click(); await tick(); const second = p.shown();
-      p.chosen.id = 't2'; await p.press();
+      p.about('topic', 't2'); await p.press();
       return {box, asked_, second, versions: entries().map(r => [r.title, r.version]), requests: log.length};
     """, WRITER)
     assert out["box"][0].startswith("You already made this on")
@@ -170,22 +184,75 @@ def test_the_same_again_is_asked_before_it_is_paid_twice():
 @pytest.mark.parametrize(
     ("kind", "change", "text", "focus"),
     [
-        ("document", "p.chosen.id = ''", "Choose a topic.", '[data-generation-context-filter="topic"]'),
-        ("audio", "p.fields.instructions.value = ' '", "Write what you want in “Shape the explanation”.", '[name="instructions"]'),
-        ("whiteboard", "p.chosen.active = 'prompt'", "Write a prompt.", "[data-generation-context-prompt]"),
-        ("whiteboard", "Object.assign(p.chosen, {active: 'prompt', prompt: 'x'.repeat(12000)})", "characters too long for the service. Shorten the prompt or the instructions.",
-         "[data-generation-context-prompt]"),
-        ("video", "Object.assign(p.chosen, {active: 'prompt', prompt: 'x'.repeat(6001)})", "This is 1 characters too long", "[data-generation-context-prompt]"),
-        ("audio", "Object.assign(p.state, {can: false})", "No service. Nothing was sent. You can save the form or copy the request.", None),
+        ("document", "p.about()", "Nothing was sent. Write what you want, or choose what it is about.", "[data-form-wish]"),
+        ("audio", "p.about('address', 'http://10.0.0.1/a')", "Nothing was sent. This address does not work here. Use a public one that begins with https", "[data-generation-context-url]"),
+        ("audio", "p.about('address', 'https://example.org/a')", "Nothing was sent. The AI does not open the address. Write what you want, or choose something else.", "[data-form-wish]"),
+        ("whiteboard", "p.about('text', 'x'.repeat(12000))", "characters too long. Shorten what you wrote.", "[data-generation-context-prompt]"),
+        ("whiteboard", "p.set('wish', 'x'.repeat(12000))", "characters too long. Shorten what you wrote.", "[data-form-wish]"),
+        ("video", "p.about('text', 'x'.repeat(6001))", "This is 1 character too long. Shorten what you wrote.", "[data-generation-context-prompt]"),
+        ("video", "p.set('wish', 'x'.repeat(4002))", "This is 2 characters too long. Shorten what you wrote.", "[data-form-wish]"),
+        ("audio", "Object.assign(p.state, {can: false})", "No service. Nothing was sent. You can copy the request.", None),
     ],
 )
 def test_what_cannot_work_is_not_sent_and_the_reader_hears_why(kind, change, text, focus):
+    """The keyboard goes to the field that has to change, and the line around it opens."""
     out = run(f"""
       const p = await open('{kind}'); {change}; await p.press();
-      const at = {json.dumps(focus)}; return [p.says(), log.length, entries().length, !at || p.document.activeElement === p.root.querySelector(at)];
+      const at = {json.dumps(focus)}; return [p.says(), log.length, entries().length, !at || p.at(at)];
     """)
     assert text in out[0]
     assert out[1:] == [0, 0, True]
+
+
+def test_without_a_model_a_text_cannot_be_written_and_a_picture_can():
+    assert run("""
+      const p = await open('document', {model: ''}); await p.press(); const text = [p.says(), p.at('[data-generation-authority-open]'), log.length];
+      service = async () => reply(new Uint8Array(9), 200, 'image/png'); const q = await open('whiteboard', {model: ''}); await q.press();
+      const r = await open('audio', {model: '', service: {can: false, detail: 'No AI service here.'}}); return [text, log.length, r.says()];
+    """) == [["Nothing was sent. No model is chosen. Choose a model.", True, 0], 1, "No AI service here. You can copy the request."]
+
+
+@pytest.mark.parametrize(("kind", "field"), [("document", "prompt"), ("whiteboard", "prompt"), ("audio", "text"), ("video", "input")])
+def test_a_wish_alone_is_enough(kind, field):
+    """No topic is needed: the words of the reader are what it is about, and they are sent once."""
+    out = run(f"""
+      const p = await open('{kind}', {{about: []}}); p.set('wish', 'How a tree  grows\\nfrom a seed.'); const line = [p.line('about'), p.says()]; await p.press();
+      return {{line, sent: log[0].body, title: entries()[0]?.title ?? null}};
+    """, "service = async () => reply({error: {message: 'Later.'}}, 503);")
+    assert out["line"] == ["Only what you write below", f"Ready: one request. Press “Generate {kind}”. Nothing is published."]
+    said = json.dumps(out["sent"][field])
+    assert said.count("How a tree") == 1
+    assert "Prompt: How a tree" in said or out["sent"][field] == {"mode": "prompt", "prompt": "How a tree  grows\nfrom a seed."}
+
+
+def test_the_standard_text_of_the_site_goes_along_until_the_reader_takes_it_away():
+    out = run("""
+      const p = await open('audio', {about: []}); p.set('wish', 'Say it simply.'); await p.press(); p.set('standard', false); const line = p.line('settings'); await p.press();
+      return {line, texts: log.filter(row => row.method === 'POST').map(row => row.body.text)};
+    """, SPEAKER)
+    standard = KINDS["audio"]["standard"]
+    assert [text.count(standard) for text in out["texts"]] == [1, 0]
+    assert all("Say it simply." in text for text in out["texts"])
+    assert out["line"] == "Normal speed · without the standard text"
+
+
+def test_the_page_says_before_the_press_what_a_press_would_do():
+    assert run("""
+      const p = await open('whiteboard', {about: []}), said = [p.says()]; p.about('source', 's2'); said.push(p.says(), p.line('about'));
+      const q = await open('video', {service: {can: false, state: 'off', detail: 'This site does not make videos yet.'}}); said.push(q.says());
+      const r = await open('audio', {service: {can: false, state: 'pending', detail: 'Asking.'}}); said.push(r.says()); return [...said, log.length];
+    """) == ["Write what you want, or choose what it is about.", "Ready: one request. Press “Generate whiteboard”. Nothing is published.", "Another paper",
+             "This site does not make videos yet. You can copy the request.", "Ready: one request. Press “Generate audio”. Nothing is published.", 0]
+
+
+def test_the_request_can_be_copied_and_nothing_is_sent():
+    out = run("""
+      const p = await open('document', {about: []}); await p.page.press('[data-generation-copy-request]'); await tick(); const empty = [p.says(), copied.length];
+      p.about('topic', 't1'); p.page.press('[data-generation-copy-request]'); await tick(); return {empty, says: p.says(), copied: JSON.parse(copied[0]), sent: log.length};
+    """)
+    assert out["empty"] == ["Nothing was copied. Write what you want, or choose what it is about.", 0]
+    assert out["says"] == "The request is copied. Nothing was sent. Paste it into any AI."
+    assert (out["copied"]["contract"], out["copied"]["title"], out["sent"]) == ("assistant.document-generation-request.v1", "Step size", 0)
 
 
 def test_a_service_that_was_away_when_the_page_opened_is_asked_again():
@@ -199,7 +266,7 @@ def test_a_job_goes_on_after_the_page_was_closed_and_its_key_is_forgotten():
       const p = await open('audio'); await p.press(); const began = {says: p.says(), shown: p.shown(), buttons: p.buttons(), job: entries()[0].draft.job};
       await p.pass(2000); const stage = p.shown()[1]; p.close(); const before = log.length; await p.pass(60000); const quiet = log.length === before;
       ready = true; const q = await open('audio'); const resumed = q.shown(); await q.pass(2000); const [row] = entries();
-      return {began, stage, quiet, resumed, says: q.says(), shown: q.shown(), player: q.view.kids[0].tagName, buttons: q.buttons(), state: row.state, size: row.file.size, disk: JSON.stringify(row).includes('key-'), posts: log.filter(r => r.method === 'POST').length};
+      return {began, stage, quiet, resumed, says: q.says(), shown: q.shown(), player: q.view.children[0].tagName, buttons: q.buttons(), state: row.state, size: row.file.size, disk: JSON.stringify(row).includes('key-'), posts: log.filter(r => r.method === 'POST').length};
     """, SPEAKER)
     assert out["began"]["job"] == {"id": "j1", "key": "key-j1", "address": "https://ai.example/v1/audio", "stage": "queued", "progress": 0.4}
     assert out["began"]["says"] == "The service is making “Step size”. You can leave this page and come back within an hour."
@@ -230,8 +297,8 @@ def test_a_damaged_job_sends_its_key_nowhere(address):
 def test_an_answer_that_got_lost_is_not_paid_twice():
     out = run("""
       const speak = service; service = async r => { if (r.method === 'GET') return reply({}); await speak(r); throw new TypeError('Failed to fetch'); };
-      const p = await open('audio'); await p.press(); const says = p.says(); p.chosen.id = 't2'; await p.press(); service = speak;
-      p.chosen.id = 't1'; await p.press(); p.chosen.id = 't2'; await p.press(); await p.press(); again(p)[2].click(); await tick();
+      const p = await open('audio'); await p.press(); const says = p.says(); p.about('topic', 't2'); await p.press(); service = speak;
+      p.about('topic', 't1'); await p.press(); p.about('topic', 't2'); await p.press(); await p.press(); again(p)[2].click(); await tick();
       const [a, b, c, d, e] = log.filter(r => r.method === 'POST').map(r => r.headers['Idempotency-Key']);
       return {says, same: [a === c, b === d], other: [a !== b, e !== d], rows: entries().map(r => [r.draft.job.id, r.title, r.version])};
     """, SPEAKER)
@@ -245,7 +312,7 @@ def test_a_document_that_stopped_at_the_limit_is_kept_and_said_to_be_cut():
       let reason = 'length'; service = async () => reply({content: 'Half a sen', mime_type: 'text/markdown', selected_model: 'lab/small', finish_reason: reason});
       const p = await open('document'); await p.press(); const cut = [p.says(), p.shown(), entries()[0].cut, p.buttons()]; p.close();
       const q = await open('document'); const later = [q.shown()[1], q.list()[0]];
-      reason = 'stop'; q.fields.format.value = 'rst'; await q.press();
+      reason = 'stop'; q.set('format', 'rst'); await q.press();
       return {cut, later, whole: [q.says(), q.shown()[1], entries()[1].cut]};
     """)
     end = "Its end is missing: the model reached its length limit."
@@ -316,8 +383,8 @@ def test_a_picture_that_is_being_made_can_be_cancelled():
     out = run("""
       service = async ({url}) => url.endsWith('/cancel') ? reply({}) : new Promise(() => {});
       const p = await open('whiteboard'); await p.press(); const during = [p.shown(), p.buttons(), p.heard.beforeunload.length, entries().length]; await p.press();
-      p.document.activeElement = p.part('cancel'); await p.click('cancel');
-      return {during, after: [p.shown(), p.says(), p.heard.beforeunload.length], focus: p.document.activeElement === p.root.querySelector('[data-generation-submit]'),
+      p.part('cancel').focus(); await p.click('cancel');
+      return {during, after: [p.shown(), p.says(), p.heard.beforeunload.length], focus: p.at('[data-generation-submit]'),
         sent: log.map(r => r.url.slice(AI.length)), token: log[0].body.cancel_token === log[1].body.cancel_token};
     """)
     # A second press while it is being made sends nothing, and leaving the page is asked about.
@@ -329,7 +396,7 @@ def test_every_picture_has_a_name_of_its_own_and_only_a_picture_is_taken():
     out = run("""
       let type = 'image/png'; service = async () => reply(new Uint8Array(9), 200, type);
       const p = await open('whiteboard', {service: {state: 'test'}}); await p.press(); await p.press(); again(p)[2].click(); await tick();
-      const [one, two] = log.map(r => r.body), rows = entries(); type = 'image/svg+xml'; p.chosen.id = 't2'; await p.press(); const refused = [p.says(), entries().length];
+      const [one, two] = log.map(r => r.body), rows = entries(); type = 'image/svg+xml'; p.about('topic', 't2'); await p.press(); const refused = [p.says(), entries().length];
       service = async () => reply({error: {message: 'No picture service.'}}, 404); await p.press();
       return {names: [one.dedupe_key !== two.dedupe_key, /^[0-9a-f]{32}$/.test(one.dedupe_key), /^[0-9a-f]{64}$/.test(one.cancel_token)],
         rest: {...one, dedupe_key: 0, cancel_token: 0, prompt: one.prompt.split('\\n')[0]}, rows: rows.map(r => [r.file.type, r.version, r.draft.result]), refused, why: p.says(), shown: p.shown(), note: p.list()[0]};
@@ -373,7 +440,7 @@ def test_a_video_request_holds_the_topic_with_its_sources_and_no_private_address
 def test_a_finished_video_is_a_link_that_is_safe_to_open(result, shown, buttons, href):
     out = run(f"""
       const p = await open('video'); await p.press(); await p.pass(2000); const stage = p.shown()[1]; answer = film('ready', {{result: {result}, execution: {{renderer: 'cutter'}}}}); await p.pass(5000);
-      return {{stage, shown: p.shown()[1], buttons: p.buttons(), href: p.part('link').href ?? null, meta: p.part('meta').textContent}};
+      return {{stage, shown: p.shown()[1], buttons: p.buttons(), href: p.part('link').getAttribute('href'), meta: p.part('meta').textContent}};
     """, FILM)
     assert out["stage"] == "Working · 50 %"
     assert (out["shown"], out["buttons"], out["href"]) == (shown, buttons, href)
@@ -393,18 +460,18 @@ def test_a_result_that_the_browser_cannot_store_is_shown_and_the_reader_is_told(
 
 def test_a_new_version_of_a_published_one_starts_from_its_topic():
     out = run("""
-      const p = await open('whiteboard', {search: '?from=whiteboard&id=w1', context: {id: ''}}), note = p.root.querySelector('[data-media-variant]');
-      const q = await open('whiteboard', {search: '?from=audio&id=w1', context: {id: ''}});
-      const film_ = await open('video', {search: '?from=video&id=w1'}); await film_.press();
-      return [note.hidden, note.words, note.kids[1].href, p.chosen.id, q.chosen.id, log[0].body.derived_from_video_id];
+      const p = await open('whiteboard', {search: '?from=whiteboard&id=w1', about: []}), note = p.part('variant'); delete store_['learn-form:v1:site'];
+      const q = await open('whiteboard', {search: '?from=audio&id=w1', about: []});
+      const film_ = await open('video', {search: '?from=video&id=w1', about: []}); await film_.press();
+      return [note.hidden, note.textContent, note.querySelector('a').href, p.context.singleId('topic'), q.context.singleId('topic'), log[0].body.derived_from_video_id];
     """, FILM)
-    assert out == [False, "A new version of  Old board .", "../old/index.html", "t1", "", "w1"]
+    assert out == [False, "A new version of Old board.", "../old/index.html", "t1", "", "w1"]
 
 
 def test_pasted_text_and_titles_of_any_language_work():
     out = run("""
-      const p = await open('document', {context: {active: 'prompt', prompt: 'From a PDF\\u000c\\u0002 with\\n\\ntwo parts'}}); await p.press();
-      p.fields.document_title.value = 'Adım büyüklüğü — 学习率 🙂'; await p.press(); await p.click('download'); p.fields.document_title.value = '🙂'; await p.press(); await p.click('download');
+      const p = await open('document', {about: ['text', 'From a PDF\\u000c\\u0002 with\\n\\ntwo parts']}); await p.press();
+      p.set('title', 'Adım büyüklüğü — 学习率 🙂'); await p.press(); await p.click('download'); p.set('title', '🙂'); await p.press(); await p.click('download');
       return {prompt: log[0].body.prompt.slice(0, 37), title: log[0].body.title, files, id: entries()[2].id};
     """, WRITER)
     assert out["prompt"] == "Prompt: From a PDF   with\n\ntwo parts\n"
@@ -412,18 +479,46 @@ def test_pasted_text_and_titles_of_any_language_work():
     assert out["files"] == ["adım-büyüklüğü-学习率.md", f"{out['id']}.md"]
 
 
-def test_a_saved_choice_that_is_gone_keeps_the_default():
-    assert run("""
-      store_['learn-document:v2:site:draft'] = JSON.stringify({version: 1, state: {format: 'pdf', structure: 'outline', include_glossary: 'yes', instructions: 'Mine', context: {id: 't2'}}});
-      const p = await open('document'); return [p.fields.format.value, p.fields.structure.value, p.fields.include_glossary.checked, p.fields.instructions.value, p.chosen.id];
-    """) == ["markdown", "outline", False, "Mine", "t2"]
+def test_a_form_of_an_earlier_version_comes_back_once():
+    """Until December 2026 each kind had a form of its own. It is offered. A choice that is gone keeps the default."""
+    out = run(f"""
+      const NAME = 'learn-document:v2:site:draft', old = {{format: 'pdf', structure: 'outline', include_glossary: 'yes', document_title: 'Mine', lenses: {{audiences: ['expert', 'gone'], purposes: [], skills: ['gaps'], roles: []}}, context: {{active: 'topic', topic_ids: ['t2']}}}};
+      store_[NAME] = JSON.stringify({{version: 1, saved_at: '2024-12-20T12:00:00.000Z', state: {{...old, instructions: {json.dumps(KINDS["document"]["standard"] + " In short.")}}}}});
+      const p = await open('document', {{about: []}}), offered = [p.get('wish'), p.page.words('[data-form-left]')]; p.page.press('[data-form-open]');
+      const first = [p.get('format'), p.get('structure'), p.get('include_glossary'), p.get('title'), p.get('wish'), p.get('standard'), p.context.singleId('topic'), p.line('whom')];
+      p.set('wish', 'Longer.'); p.close(); const q = await open('document', {{about: [], again: 'reload'}}); return {{offered, first, later: [q.get('wish'), q.page.words('[data-form-left]')], gone: !(NAME in store_)}};
+    """)
+    assert out["first"] == ["markdown", "outline", False, "Mine", "In short.", True, "t2", "Expert · Understand · Say what is not known · no role"]
+    assert out["offered"] == ["", "You saved a form here on December 20, 2024. Open Delete"]
+    assert out["later"] == ["Longer.", None]
+    assert out["gone"]
+
+
+@pytest.mark.parametrize("damaged", ["{", "[]", "null", '{"state": 7}', '{"state": {"instructions": 5, "lenses": "all", "context": []}}'])
+def test_a_damaged_form_of_an_earlier_version_leaves_an_empty_one(damaged):
+    assert run(f"""
+      store_['learn-audio:v2:site:draft'] = {json.dumps(damaged)}; const p = await open('audio', {{about: []}}), open_ = p.page.words('[data-form-open]'); if (open_) p.page.press('[data-form-open]'); return [p.get('pacing'), p.get('title') ?? '', p.context.chosen().length, p.busy()];
+    """.replace("p.get('title') ?? ''", "''")) == ["auto", "", 0, False]
+
+
+def test_a_result_of_an_earlier_version_can_be_made_again():
+    """A result keeps the settings that made it, as the page of that time wrote them."""
+    out = run(f"""
+      const p = await open('document'); await p.press(); const [row] = entries();
+      row.draft.settings = {{format: 'text', structure: 'reference', include_glossary: true, document_title: 'Old', instructions: {json.dumps(KINDS["document"]["standard"])}, lenses: {{audiences: ['student'], purposes: ['teach'], skills: [], roles: []}}, context: {{active: 'source', source_ids: ['s1']}}}};
+      p.close(); const q = await open('document', {{about: []}}); q.set('format', 'rst'); q.set('wish', 'Mine'); await q.click('reuse');
+      const seen = [q.get('format'), q.get('structure'), q.get('include_glossary'), q.get('title'), q.get('wish'), q.get('standard'), q.line('about'), q.line('whom'), q.says()];
+      // What stood in the form before is not lost.
+      q.page.press('[data-form-open]'); return [...seen, q.get('format'), q.get('wish')];
+    """, WRITER)
+    assert out == ["text", "reference", True, "Old", "", True, "A paper", "Student · Teach · no task · no role", "The form holds the settings of “Step size” again.", "rst", "Mine"]
 
 
 def test_two_tabs_show_one_job_and_a_card_keeps_its_place_while_it_changes():
     out = run("""
       const p = await open('audio'), q = await open('audio'); await p.press(); const seen = [q.list().length, q.shown()];
-      const grid = q.root.querySelector('[data-generation-library]').querySelector('[data-generation-library-grid]'), card = grid.kids[0]; await q.pass(2000); const same = grid.kids[0] === card, words = card.words;
-      ready = true; await q.pass(5000); const player = q.view.kids[0], end = q.shown(); p.chosen.id = 't2'; await p.press();
-      return {seen, same, stage: words.includes('Speaking · 40 %'), end, playing: q.view.kids[0] === player, made: entries().length, posts: log.filter(r => r.method === 'POST').length};
+      const [card] = q.cards(); await q.pass(2000); const same = q.cards()[0] === card, words = card.textContent;
+      ready = true; await q.pass(5000); const player = q.view.children[0], end = q.shown(); p.about('topic', 't2'); await p.press();
+      return {seen, same, stage: words.includes('Speaking · 40 %'), end, playing: q.view.children[0] === player, made: entries().length, posts: log.filter(r => r.method === 'POST').length};
     """, SPEAKER)
     assert out == {"seen": [1, None], "same": True, "stage": True, "end": ["Step size", "Only in this browser"], "playing": True, "made": 2, "posts": 2}

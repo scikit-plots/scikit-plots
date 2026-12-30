@@ -115,6 +115,30 @@ asks for something else.
 - The reading mark, the bookmark and the facts about a record stand in the first card of every kind of record.
 - A change is compared with the page as it was, side by side, on a desktop and on a phone.
 
+### The form that creates something
+
+**Chosen by the maintainer from pictures on 2026-12-29 and 2026-12-30.** Nine kinds had three forms, each with an order and with
+words of its own, and on a phone the button to generate stood five screens down.
+
+- One form for every kind, and the same in small for a section. Its words and settings are one table, `_form.py`.
+- The way that everybody goes is short: write what you want, press *Generate*. Everything else has an answer already.
+- *Model*, *For whom* and *Settings* are one line each, which opens in its place. The line names what a reader changed, so a
+  closed line hides nothing. The model stands near the top, on every form and on every part of a page.
+- *Create* opens a form, and only *Generate …* sends. Its button names what is made and stays in sight, at the left, because
+  *Ask AI* has the right corner. The sentence above it says before the press what a press would do, or what is missing.
+- The button is never gray before a press. A press on an empty form says what is missing, and puts the keyboard there.
+- What somebody typed goes along from one kind to the next, in one tab, and is there after a reload. What was left at another time
+  is offered, never put in by itself, so that nobody pays for the wish of the last subject.
+- Nothing that was typed is lost by a press: a form that makes room for another one is offered, and *Clear* and *Delete* have an
+  *Undo*. Each of them is about one form, the one that the reader sees or is told about.
+- What does not fit into a request is named before the press. Nothing is cut or left out without a word.
+- A mark means that it is used. A medium is about one thing, so a text that waits says that it is not used, and one press uses it.
+- The standard text of the site is shown word for word, and one tick leaves it out.
+- The words are those of a reader. `test__form.py` knows the words of the programmers and finds them.
+- The form is plain. A site can color its ground with one number in its own CSS, `--learn-form-tint` (the maintainer wants to keep
+  the colored ground of the first studios as an option).
+- The order of the kinds is always the same: open problem, source, topic, topic prompt, skill, then whiteboard, video, audio, document.
+
 ### A video
 
 - A video is the player of its platform, with its picture and title, as the extension that we vendor writes it. A reader

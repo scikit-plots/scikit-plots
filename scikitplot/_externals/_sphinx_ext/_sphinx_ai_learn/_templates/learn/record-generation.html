@@ -1,81 +1,9 @@
-{% set creation_label = {'topic':'Topic','source':'Source','problem':'Open Problem','skill':'Skill','topic-prompt':'Topic Prompt'}[creation_kind] %}
-<section class="learn-generation-shell learn-record-generation" data-record-generation data-record-kind="{{ creation_kind|e }}" data-site-id="{{ site_id|e }}" data-revision="{{ revision|e }}">
+{# The page on which an entry is made: its form, the draft that came back, and all earlier drafts. Its script is record-generation.js. #}
+<section class="learn-generation-shell learn-record-generation" data-record-generation data-generation-kind="{{ form.key|e }}" data-record-kind="{{ form.key|e }}" data-site-id="{{ site_id|e }}" data-revision="{{ revision|e }}">
   <script type="application/json" class="learn-record-generation-data">{{ payload }}</script>
-  {% set generation_kind = creation_kind %}
-  {% set creation_article = 'an' if creation_kind == 'problem' else 'a' %}
-  {% set studio_title = 'Create ' ~ creation_article ~ ' ' ~ creation_label %}
-  {% set studio_description = 'Create a private AI-assisted draft first. Nothing here writes to the published catalog. Context is explicit, evidence-aware, reviewable, and exportable as a handoff.' %}
-  {% include "learn/generation-studio-header.html" %}
-  <form class="learn-generation-form learn-record-generation-form" data-record-generation-form novalidate>
-    <fieldset class="learn-generation-card learn-record-context-fieldset">
-      <legend class="learn-generation-legend"><span class="learn-generation-step-index">1</span><span>Choose context<small>Build a focused context set from Topics, Sources, a reference URL, and your own Prompt/notes.</small></span></legend>
-      {% set context_scope = 'record' %}
-      {% set context_policy = 'composable' %}
-      {% set context_topics = topics %}
-      {% set context_sources = sources %}
-      {% set context_topic_help = 'Select one or more Topics when the draft should connect existing Learn concepts.' %}
-      {% set context_source_help = 'Select one or more canonical Sources when explicit evidence context is useful.' %}
-      {% if creation_kind == 'source' %}
-        {% set context_default_tab = 'url' %}
-        {% set context_url_label = 'Original source URL' %}
-        {% set context_url_required = true %}
-        {% set context_url_help = 'Required. The Source must begin from a real user-supplied public HTTPS URL; the browser does not fetch it for the model.' %}
-        {% set context_prompt_label = 'Source notes / excerpt' %}
-        {% set context_prompt_required = true %}
-        {% set context_prompt_placeholder = 'Paste an abstract, excerpt, metadata notes, or your own notes from the source.' %}
-        {% set context_prompt_help = 'Required generation content. The AI must not invent source metadata or claim the URL was fetched.' %}
-      {% else %}
-        {% set context_default_tab = 'topic' %}
-        {% set context_one_of = 'topic source prompt' %}
-        {% set context_also = '[data-record-brief]' %}
-        {% set context_url_label = 'Reference URL' %}
-        {% set context_url_help = 'Optional public HTTPS reference. A URL is context metadata only unless retrieval is explicitly supported elsewhere.' %}
-        {% set context_prompt_label = 'Prompt / notes' %}
-        {% set context_prompt_placeholder = 'Paste notes, excerpts you are allowed to use, questions, constraints, or the problem you want to explore.' %}
-        {% set context_prompt_help = 'Add your own context. You can combine this with selected Topics and Sources.' %}
-      {% endif %}
-      {% include "learn/generation-context.html" %}
-    </fieldset>
-
-    <fieldset class="learn-generation-card">
-      <legend class="learn-generation-legend"><span class="learn-generation-step-index">2</span><span>Shape the draft<small>Give the AI a bounded goal; generated text remains a private draft.</small></span></legend>
-      <label class="learn-generation-field">Working title <input type="text" data-record-title maxlength="200" placeholder="Optional — AI may propose one"></label>
-      <label class="learn-generation-field">Creation brief<textarea data-record-brief rows="5" maxlength="6000" placeholder="What should this {{ creation_label|lower|e }} accomplish? What should it include or avoid?"></textarea></label>
-    </fieldset>
-
-    <fieldset class="learn-generation-card">
-      <legend class="learn-generation-legend"><span class="learn-generation-step-index">3</span><span>Choose AI lenses<small>Combine audiences, purposes, skills, and role lenses in one transparent model request.</small></span></legend>
-      {% set lens_scope = 'record' %}
-      {% set lens_variant = 'record' %}
-      {% include "learn/ai-lens-profile.html" %}
-      <label class="learn-generation-field">Depth<select data-record-depth><option value="concise">Concise</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option></select></label>
-    </fieldset>
-
-    {% set generation_kind = 'record' %}
-    {% set advanced_record_label = creation_label %}
-    {% include "learn/generation-advanced.html" %}
-
-    {% set generation_kind = 'record' %}
-    {% set authority_title = 'Generation authority' %}
-    {% set authority_help = 'The selected AI Assistant model directly drafts this private handoff through the shared Chat runtime; publication remains a separate reviewed action.' %}
-    {% set authority_kind = 'assistant' %}
-    {% set authority_managed = 'shared' %}
-    {% set authority_initial_label = 'Discovering…' %}
-    {% set authority_initial_badge = 'Default' %}
-    {% set authority_open_label = 'Model Configuration' %}
-    {% set authority_open_title = 'Open AI Assistant model configuration' %}
-    {% set authority_more_label = 'Try a different model' %}
-    {% set authority_more_title = 'More model options' %}
-    {% set authority_runtime_label = 'Draft runtime' %}
-    {% set authority_runtime_initial = 'Checking…' %}
-    {% set authority_context = 'Drafts stay private in this studio; publication remains a separate reviewed handoff.' %}
-    {% set authority_status = 'Checking shared Assistant model and Chat runtime authority…' %}
-    {% include "learn/generation-authority.html" %}
-
-    {% set generation_kind = 'record' %}{% include "learn/generation-actions.html" %}
-    {% set generation_kind = 'record' %}{% set status_initial_message = 'Ready to create a private AI-assisted draft.' %}{% include "learn/generation-status.html" %}
-    <div class="learn-actions learn-record-generation-job-actions" data-record-generation-job-actions hidden><button type="button" data-record-cancel>Cancel generation</button></div>
-  </form>
+  <p class="learn-form-promise">{{ form.promise|e }}</p>
+  {% include "learn/create-form.html" %}
+  <div class="learn-form-buttons" data-record-generation-job-actions hidden><button type="button" data-record-cancel>Stop</button></div>
 
   <section class="learn-generation-card learn-record-result" data-record-result hidden>
     <div class="learn-section-ai-heading"><div><p class="learn-kicker">Private AI draft</p><h3 data-record-result-title>Generated draft</h3></div><span class="learn-section-ai-badge">Review required</span></div>
@@ -83,14 +11,9 @@
     <div class="learn-actions"><button type="button" data-record-copy-result>Copy draft JSON</button><button type="button" data-record-discard>Delete draft…</button></div>
     {% set publication_scope = 'record' %}
     {% set publication_noun = 'draft' %}
-    {% set publication_review = 'I reviewed the Source URL, metadata, and supplied notes for repository handoff.' if creation_kind == 'source' else '' %}
+    {% set publication_review = 'I reviewed the Source URL, metadata, and supplied notes for repository handoff.' if form.key == 'source' else '' %}
     {% include "learn/publication-box.html" %}
   </section>
 
-  {% set generation_kind = creation_kind %}
-  {% set library_title = {'topic':'Your Topics','source':'Your Sources','problem':'Your Open Problems','skill':'Your Skills','topic-prompt':'Your Topic Prompts'}[creation_kind] %}
-  {% set library_plural = {'topic':'topic drafts','source':'source drafts','problem':'open problem drafts','skill':'skill drafts','topic-prompt':'topic prompt drafts'}[creation_kind] %}
-  {% set library_empty_title = 'You have not made ' ~ {'topic':'a topic','source':'a source','problem':'an open problem','skill':'a skill','topic-prompt':'a topic prompt'}[creation_kind] ~ ' in this browser yet.' %}
-  {% set library_empty_help = 'Every draft you generate stays here until you delete it. Open one to read, copy, save or send it for review.' %}
   {% include "learn/generation-library.html" %}
 </section>

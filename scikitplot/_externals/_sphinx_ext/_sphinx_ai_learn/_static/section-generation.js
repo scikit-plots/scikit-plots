@@ -13,7 +13,7 @@
   const WORKFLOW='learn.section-generation.v2';
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
-  const text=window.AI_LEARN_TEXT_GENERATION_API,ui=window.AI_LEARN_GENERATION_UI,kept=window.AI_LEARN_DRAFTS,box=window.AI_LEARN_PUBLICATION_BOX;
+  const text=window.AI_LEARN_TEXT_GENERATION_API,ui=window.AI_LEARN_GENERATION_UI,kept=window.AI_LEARN_DRAFTS,box=window.AI_LEARN_PUBLICATION_BOX,forms=window.AI_LEARN_FORM;
 
   function safeRecord(value){
     if(!value||typeof value!=='object'||value.contract!==DRAFT_CONTRACT)return null;
@@ -210,8 +210,10 @@
       if (!gets) return;
       const readers = box.writtenFor(desk ? desk.profile() : {audiences: ['general'], purposes: ['understand'], depth: 'balanced'});
       const {fits, cut} = contextFor(data, spec, section, built.body, desk?.others()), some = name => fits[name] ? `${fits[name]} ${name}${fits[name] === 1 ? '' : 's'}` : '';
-      gets.textContent = 'The AI gets: ' + [fits['other section'] ? 'this section' : 'only this section', ...['other section', 'reference', 'linked record'].map(some), cut ? 'the end is left out, because it is too long' : '',
-        `for ${readers.charAt(0).toLowerCase()}${readers.slice(1)}`, text.activeModel().label].filter(Boolean).join(' · ');
+      const about = [fits['other section'] ? 'this section' : 'only this section', ...['other section', 'reference', 'linked record'].map(some), cut ? 'the end is left out, because it is too long' : ''].filter(Boolean).join(' · ');
+      gets.textContent = `The AI gets: ${[about, `for ${readers.charAt(0).toLowerCase()}${readers.slice(1)}`, text.activeModel().label].filter(Boolean).join(' · ')}`;
+      const said = one(desk?.settings, '[data-form-line="about"] [data-form-said]');
+      if (said) said.textContent = about.charAt(0).toUpperCase() + about.slice(1);
       gets.hidden = false;
     }
 
@@ -219,12 +221,12 @@
     function makeDesk() {
       const copy = template.content.cloneNode(true), panel = one(copy, '[data-section-ai-panel]'), edit = one(copy, '[data-ai-edit]');
       // These names have to be unique in the page.
-      for (const name of ['id', 'aria-controls']) all(copy, `[${name}]`).forEach(node => node.setAttribute(name, `${node.getAttribute(name)}-${id}`));
-      const field = name => one(panel, `[data-section-ai-${name}]`), run = field('run'), instructions = field('instructions'), depth = field('depth'), settings = field('settings'), parts = field('parts');
+      for (const [name, nodes] of [['id', '[id]'], ['aria-controls', '[aria-controls]'], ['name', 'input[type=radio]']]) all(copy, nodes).forEach(node => node.setAttribute(name, `${node.getAttribute(name)}-${id}`));
+      const field = name => one(panel, `[data-section-ai-${name}]`), run = field('run'), settings = field('settings'), parts = field('parts'), sheet = forms.answers(settings), wish = () => sheet.read().wish.trim();
       const statusNode = field('status'), pubStatus = field('publication-status'), pubLink = field('publication-link'), unsent = pubStatus.textContent;
       const {workflow_id = WORKFLOW, skill = 'record-synthesis', agent = 'learning-section-agent'} = spec.generation;
       field('title').textContent = `Generate ${built.title}`;
-      instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');
+      sheet.write({wish: String((subject.sections || []).find(row => row.id === id)?.instructions || '')});
       // Below the buttons, and above what belongs to the whole page.
       const facts = one(section, '.learn-page-facts');
       if (facts) facts.before(copy); else section.append(copy);
@@ -240,11 +242,10 @@
       ui.bindPublicationCredit(panel, {storageKey: `learn-publication-credit:v1:${site}:${record}:section:${id}`});
 
       const status = (value, state = 'idle') => { statusNode.dataset.state = state; statusNode.textContent = String(value || ''); };
-      const flow = active => ui.setFlowStage(panel, 'section-ai', ['context', 'draft', 'review', 'export'], active);
       function profile() {
-        const {audiences, purposes, skills, roles} = ui.readLensProfile(panel, 'section-ai'), or = (rows, value) => rows.length ? rows : [value];
+        const {whom: {audiences, purposes, skills, roles}, set: {depth}} = sheet.read(), or = (rows, value) => rows.length ? rows : [value];
         return {
-          audience: audiences[0] || 'general', purpose: purposes[0] || 'understand', depth: depth.value,
+          audience: audiences[0] || 'general', purpose: purposes[0] || 'understand', depth,
           audiences: or(audiences, 'general'), purposes: or(purposes, 'understand'), skills: or(skills, 'explain'), roles: or(roles, 'explainer'),
         };
       }
@@ -256,12 +257,10 @@
         pubLink.replaceChildren();
         if (!draft) return;
         const p = draft.provenance, or = (rows, value) => Array.isArray(rows) && rows.length ? rows : [value];
-        if (draft.instructions) instructions.value = draft.instructions;
-        if ([...depth.options].some(option => option.value === p.depth)) depth.value = p.depth;
         parts.checked = p.read_parts === true;
-        ui.restoreLensProfile(panel, 'section-ai', {
+        sheet.write({...(draft.instructions ? {wish: draft.instructions} : {}), set: {depth: p.depth}, whom: {
           audiences: or(p.audiences, p.audience || 'general'), purposes: or(p.purposes, p.purpose || 'understand'), skills: or(p.skills, 'explain'), roles: or(p.roles, 'explainer'),
-        });
+        }});
       }
       const again = kept.bindAgain(statusNode, {
         open(value) { show(value); status('Nothing was sent.'); prose.scrollIntoView({block: 'nearest'}); },
@@ -270,12 +269,13 @@
       const workflow = text.createWorkflow({
         root: panel, runButton: run, cancelButton: field('cancel'), publishButtons: [field('publish')],
         readProfile: profile, getDraft: () => draft, drafts: store, again, draftId: () => openId, maxDraftChars: 50000,
-        status, stage: flow, generatingStage: 'draft', generatedStage: 'review', publishedStage: 'export',
+        status,
+        refuse() { const long = sheet.over(); return long ? `Nothing was sent. This is ${long.by.toLocaleString('en')} character${long.by === 1 ? '' : 's'} too long. Shorten what you wrote.` : ''; },
         // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
         onSync: ({running}) => { editButton.disabled = running; },
-        captureRunState: () => ({instructions: instructions.value.trim(), parts: parts.checked, given: contextFor(data, spec, section, built.body, parts.checked), read: one(section, '[data-rating]')?.dataset.generation || ''}),
+        captureRunState: () => ({instructions: wish(), parts: parts.checked, given: contextFor(data, spec, section, built.body, parts.checked), read: one(section, '[data-rating]')?.dataset.generation || ''}),
         buildRequest: (chosen, start) => ({
-          contract: CHAT_CONTRACT, model: text.activeModel().model, user_message: userMessage(spec, chosen, start?.instructions ?? instructions.value.trim()),
+          contract: CHAT_CONTRACT, model: text.activeModel().model, user_message: userMessage(spec, chosen, start?.instructions ?? wish()),
           context: {page_text: (start?.given ?? contextFor(data, spec, section, built.body, parts.checked)).text, page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
           max_tokens: maxTokens(chosen.depth), stream: false,
         }),
@@ -292,12 +292,10 @@
           statusNode: pubStatus, linkNode: pubLink, box: publicity,
         },
         messages: {
-          copyModelMissing: 'Select an Assistant model before copying the generation request.',
           copyFailure: 'Clipboard is unavailable. The draft settings remain editable.',
-          generateModelMissing: 'Select an Assistant model before generating this section.',
           generating: ({model}) => `Generating a private AI draft with ${model?.label || 'the selected model'}…`,
           oversize: 'The generated section exceeds the 50,000-character draft limit.',
-          cut: 'The answer stopped at the length limit, so its end is missing. Complete it with Edit section, or choose “Deep” for more room and generate again.',
+          cut: 'The answer stopped at the length limit, so its end is missing. Complete it with Edit section, or choose “Much detail” for more room and generate again.',
           generated: 'AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.',
           generateFailed: ({error}) => `Unable to generate this section: ${error?.message || error}`,
           publishMissingDraft: 'Generate or restore this section draft before opening a pull request.',
@@ -363,7 +361,7 @@
 
       const drafts = store.rows().length;
       status(drafts ? `${drafts === 1 ? 'One draft of this section is' : `${drafts} drafts of this section are`} in this browser.` : 'Ready to create a private AI draft.');
-      return {panel, edit, run, workflow, status, flow, follow, startEdit, publicity, profile, fold, settings, others: () => parts.checked};
+      return {panel, edit, run, workflow, status, follow, startEdit, publicity, profile, fold, settings, others: () => parts.checked};
     }
     /** Until 2026-12 the whole page had an overview of its own, for the same place as this section. Its drafts come here, once. */
     async function takeOverview() {
@@ -397,7 +395,6 @@
       const made = openDesk();
       made.panel.hidden = false;
       made.publicity.show(draft, openId);
-      made.flow(draft ? 'review' : 'context');
       return made;
     }
     // One press makes this section, and nothing else. When it cannot be sent, the settings open: there a model is chosen, and the request is copied.
@@ -411,7 +408,7 @@
       if (!mayLeaveEdit()) return;
       const wasHidden = !desk || desk.panel.hidden, {fold, settings, panel} = showDesk(), closed = !wasHidden && !settings.hidden;
       fold(closed);
-      if (!closed) one(panel, '[data-section-ai-instructions]').focus();
+      if (!closed) one(panel, '[data-form-wish]').focus();
     });
     // What becomes public, and the way to a pull request or a file, without the settings.
     publishButton.addEventListener('click', () => {

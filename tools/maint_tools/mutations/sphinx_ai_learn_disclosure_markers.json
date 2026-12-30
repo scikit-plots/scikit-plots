@@ -2,25 +2,32 @@
  "tests": [
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__disclosure_markers.py"
  ],
- "pytest_args": ["-x", "-q", "--noconftest", "-p", "no:randomly", "--rootdir=."],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=."
+ ],
  "mutations": [
   {
-   "label": "chevron not drawn",
+   "label": "a line of a form does not say Change",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
-   "old": ".learn-generation-advanced>summary::after { content:\"\"; ",
-   "new": ".learn-generation-advanced>summary::after { "
+   "old": ".learn-form-line:not([open])>summary>.learn-form-verb>:last-child,",
+   "new": ""
   },
   {
-   "label": "chevron does not turn when open",
+   "label": "a line of a form says Change and Done when it is open",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
-   "old": ".learn-generation-advanced[open]>summary::after { transform:translateY(-.15rem) rotate(45deg); }\n",
+   "old": ".learn-form-line[open]>summary>.learn-form-verb>:first-child,\n",
    "new": ""
   },
   {
    "label": "another flex summary without a marker",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
-   "old": ".learn-generation-advanced-body { display:grid;",
-   "new": ".learn-evidence>summary { display:flex; }\n.learn-generation-advanced-body { display:grid;"
+   "old": ".learn-form-body { padding:.2rem 0 1.1rem; }\n",
+   "new": ".learn-evidence>summary { display:flex; }\n.learn-form-body { padding:.2rem 0 1.1rem; }\n"
   },
   {
    "label": "icon summary rule removed but still listed",

@@ -102,6 +102,7 @@ class Parent {
       this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, item);
       item.parentNode = this;
     }
+    if (nodes.length) this.ownerDocument?.changed?.(this);
     return node;
   }
   append(...nodes) { for (const node of nodes) this.insertBefore(node, null); }
@@ -175,8 +176,13 @@ class Element extends withPlace(Parent) {
   get selectedOptions() { return this.options.filter(node => node.value === this.value).slice(0, 1); }
   get selectedIndex() { return this.options.findIndex(node => node.value === this.value); }
   get text() { return this.textContent.trim(); }
-  get checked() { return this.isChecked ?? this.hasAttribute('checked'); }
-  set checked(on) { this.isChecked = Boolean(on); }
+  get defaultChecked() { return this.hasAttribute('checked'); }
+  get checked() { return this.isChecked ?? this.defaultChecked; }
+  set checked(on) {
+    // Of the radio buttons of one name, one is set.
+    if (on && this.type === 'radio') for (const other of (this.closest('form') || this.ownerDocument).querySelectorAll('input')) if (other.type === 'radio' && other.name === this.name) other.isChecked = false;
+    this.isChecked = Boolean(on);
+  }
   get value() {
     // A value that no option has leaves nothing chosen, as in a browser.
     if (this.tagName === 'SELECT') { const {options} = this; return options.length && options.every(node => node.isSelected === false) ? '' : (options.find(node => node.isSelected) || options.find(node => node.hasAttribute('selected')) || options[0])?.value ?? ''; }
@@ -200,7 +206,10 @@ class Element extends withPlace(Parent) {
   click() {
     if (this.disabled) return;
     if (this.tagName === 'SUMMARY') this.parentNode.open = !this.parentNode.open;
-    if (this.type === 'checkbox' && this.tagName === 'INPUT') { this.checked = !this.checked; this.dispatchEvent(new Event('change', {bubbles: true})); }
+    if (this.tagName === 'INPUT' && (this.type === 'checkbox' || (this.type === 'radio' && !this.checked))) {
+      this.checked = !this.checked;
+      for (const type of ['input', 'change']) this.dispatchEvent(new Event(type, {bubbles: true}));
+    }
     if (this.dispatchEvent(new Event('click', {bubbles: true})) && this.type === 'submit') this.closest('form')?.requestSubmit();
   }
 }
@@ -266,6 +275,16 @@ class Page {
         news.forEach(entry => this.seen.set(entry.target, entry.isIntersecting));
         if (news.length) this.report(news);
       }
+    };
+    // Tells, once all scripts are done, that something was put into a node or below it.
+    const watched = new Set();
+    this.MutationObserver = class {
+      constructor(report) { this.report = report; this.nodes = new Set(); watched.add(this); }
+      observe(node) { this.nodes.add(node); }
+      disconnect() { this.nodes.clear(); }
+    };
+    document.changed = where => {
+      for (const one of watched) if (!one.due && [...one.nodes].some(node => node.contains(where))) { one.due = true; Promise.resolve().then(() => { one.due = false; one.report([]); }); }
     };
     const body = new Element(document, 'body');
     document.append(body);

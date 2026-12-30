@@ -210,6 +210,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
       "old": "can: mode.state === 'ready' && (",
       "new": "can: ("
+    },
+    {
+      "label": "a connection that is back at once is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "fresh: fresh === true || navigator.onLine === false",
+      "new": "fresh: navigator.onLine === false"
     }
   ]
 }

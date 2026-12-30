@@ -59,8 +59,9 @@ def server():
                 data = data[:1]
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            # First: whoever has the last byte may ask at once what was sent.
             self.sent[self.path] = self.sent.get(self.path, 0) + len(data)
+            self.wfile.write(data)
 
         def log_message(self, *args):
             pass

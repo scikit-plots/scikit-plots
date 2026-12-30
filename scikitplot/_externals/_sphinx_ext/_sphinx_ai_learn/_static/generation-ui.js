@@ -1,27 +1,6 @@
 (function () {
   'use strict';
 
-  var roots = document.querySelectorAll('.learn-generation-shell');
-
-  function appendInstruction(field, phrase) {
-    var text = String(field.value || '').trim();
-    var addition = String(phrase || '').trim();
-    if (!addition || text.indexOf(addition) !== -1) return;
-    field.value = text ? text.replace(/[.\s]+$/, '') + '. ' + addition + '.' : addition + '.';
-    field.dispatchEvent(new Event('input', {bubbles:true}));
-    field.focus();
-  }
-
-  function updateCounter(field) {
-    var card = field.closest('.learn-generation-card');
-    var counter = card && card.querySelector('[data-generation-counter]');
-    if (!counter) return;
-    var max = Number(field.getAttribute('maxlength') || 0);
-    var used = String(field.value || '').length;
-    counter.textContent = max ? used.toLocaleString() + ' / ' + max.toLocaleString() : used.toLocaleString() + ' characters';
-  }
-
-
   function cleanPublicReferenceUrl(value) {
     var raw = String(value || '').trim();
     if (!raw) return '';
@@ -75,44 +54,6 @@
     };
   }
 
-  function lensAttribute(scope, group) {
-    var suffix = group === 'audiences' ? 'audience' : group === 'purposes' ? 'purpose' : group === 'skills' ? 'skill' : 'role';
-    return 'data-' + String(scope || '').trim() + '-' + suffix;
-  }
-
-  function readLensProfile(root, scope) {
-    var profile = {audiences:[], purposes:[], skills:[], roles:[]};
-    if (!root || !scope) return profile;
-    Object.keys(profile).forEach(function (group) {
-      var attr = lensAttribute(scope, group);
-      profile[group] = Array.prototype.slice.call(root.querySelectorAll('input[' + attr + ']:checked')).map(function (node) {
-        return String(node.getAttribute(attr) || '').trim();
-      }).filter(Boolean);
-    });
-    return profile;
-  }
-
-  function restoreLensProfile(root, scope, profile) {
-    if (!root || !scope || !profile || typeof profile !== 'object') return;
-    ['audiences','purposes','skills','roles'].forEach(function (group) {
-      if (!Array.isArray(profile[group])) return;
-      var attr = lensAttribute(scope, group);
-      var selected = new Set(profile[group].map(String));
-      root.querySelectorAll('input[' + attr + ']').forEach(function (node) {
-        node.checked = selected.has(String(node.getAttribute(attr) || ''));
-      });
-    });
-    // lens-selection.js counts the choices again.
-    root.querySelectorAll('[data-ai-lens-profile]').forEach(function (node) { node.dispatchEvent(new Event('change', {bubbles:true})); });
-  }
-
-  function validateLensProfile(profile) {
-    profile = profile || {};
-    if (!Array.isArray(profile.audiences) || !profile.audiences.length) return 'Select at least one Audience lens.';
-    if (!Array.isArray(profile.purposes) || !profile.purposes.length) return 'Select at least one Purpose lens.';
-    return '';
-  }
-
   function lensGuidance(profile) {
     profile = profile || {};
     function values(key, fallback) {
@@ -132,52 +73,6 @@
     return [String(text || '').trim(), lensGuidance(profile)].filter(Boolean).join('\n\n');
   }
 
-  function setFlowStage(root, scope, order, active) {
-    if (!root || !scope || !Array.isArray(order) || !order.length) return;
-    var index = order.indexOf(active);
-    if (index < 0) index = 0;
-    var attr = 'data-' + String(scope).trim() + '-stage';
-    root.querySelectorAll('[' + attr + ']').forEach(function (node) {
-      var at = order.indexOf(String(node.getAttribute(attr) || ''));
-      node.dataset.state = at < index ? 'complete' : at === index ? 'current' : 'pending';
-    });
-  }
-
-  function bindGenerationStatus(root, options) {
-    options = options || {};
-    if (!root) return null;
-    var node = root.querySelector('[data-generation-status]');
-    if (!node) return null;
-    if (node._learnGenerationStatus) return node._learnGenerationStatus;
-    var label = node.querySelector('[data-generation-status-label]');
-    var message = node.querySelector('[data-generation-status-message]');
-    var labels = Object.assign({
-      idle:'Ready', working:'Working', success:'Complete', warning:'Attention', error:'Error'
-    }, options.labels || {});
-    var allowed = new Set(['idle','working','success','warning','error']);
-
-    function set(state, text, title) {
-      state = allowed.has(String(state || '')) ? String(state) : 'idle';
-      node.dataset.state = state;
-      if (label) label.textContent = String(title || labels[state] || labels.idle);
-      if (message) message.textContent = String(text || '');
-      return api;
-    }
-    function announce(text, state, title) { return set(state || 'idle', text, title); }
-    var api = {
-      node:node,
-      set:set,
-      announce:announce,
-      idle:function (text, title) { return set('idle', text, title); },
-      working:function (text, title) { return set('working', text, title); },
-      success:function (text, title) { return set('success', text, title); },
-      warning:function (text, title) { return set('warning', text, title); },
-      error:function (text, title) { return set('error', text, title); }
-    };
-    node._learnGenerationStatus = api;
-    return api;
-  }
-
   function pulseAction(button) {
     if (!button) return;
     if (button._learnActionTimer) window.clearTimeout(button._learnActionTimer);
@@ -195,70 +90,23 @@
     return navigator.clipboard.writeText(String(text || ''));
   }
 
-  // The longest text of a studio has 48,000 characters, and each may need several as JSON.
-  var MAX_FORM = 384 * 1024;
-
-  /** "Save form" and "Copy request" of a studio. What a studio made is not in the form (draft-store.js). */
-  function bindRequestActions(root, options) {
-    options = options || {};
-    if (!root || root.dataset.generationActionsBound === 'true') return null;
-    var save = root.querySelector('[data-generation-save-draft]');
-    var copy = root.querySelector('[data-generation-copy-request]');
-    if (!save || !copy) return null;
-    root.dataset.generationActionsBound = 'true';
-    var storageKey = String(options.storageKey || '').trim();
-    var announce = typeof options.announce === 'function' ? options.announce : function () {};
-    var snapshot = typeof options.snapshot === 'function' ? options.snapshot : function () { return {}; };
-    var restore = typeof options.restore === 'function' ? options.restore : function () {};
-    var buildRequest = typeof options.buildRequest === 'function' ? options.buildRequest : function () { return null; };
-    var validateRequest = typeof options.validateRequest === 'function' ? options.validateRequest : function () { return ''; };
-
-    function saveDraft(silent) {
+  /** The button that copies a request: what the form would send, for any other AI. Nothing is sent. */
+  function bindCopyRequest(root, options) {
+    var copy = root && root.querySelector('[data-generation-copy-request]');
+    if (!copy || copy.dataset.bound === 'true') return;
+    copy.dataset.bound = 'true';
+    copy.addEventListener('click', async function () {
+      var error = String(options.validateRequest() || '').trim();
+      if (error) { options.announce(error, 'warning'); return; }
       try {
-        var payload = JSON.stringify({version:1,saved_at:new Date().toISOString(),state:snapshot()});
-        if (payload.length > MAX_FORM) throw new Error('large');
-        localStorage.setItem(storageKey, payload);
-        pulseAction(save);
-        if (!silent) announce('The form is saved in this browser only.', 'success');
-        return true;
-      } catch (_) {
-        if (!silent) announce('This browser did not save the form.', 'warning');
-        return false;
-      }
-    }
-
-    function loadDraft() {
-      try {
-        var raw = localStorage.getItem(storageKey);
-        if (!raw || raw.length > MAX_FORM) return false;
-        var parsed = JSON.parse(raw);
-        if (!parsed || parsed.version !== 1 || !parsed.state || typeof parsed.state !== 'object') return false;
-        restore(parsed.state);
-        root.querySelectorAll('[data-generation-countable]').forEach(updateCounter);
-        return true;
-      } catch (_) { return false; }
-    }
-
-    async function copyRequest() {
-      try {
-        var request = buildRequest();
-        var error = String(validateRequest(request) || '').trim();
-        if (error) { announce(error, 'warning'); return false; }
-        await clipboardWrite(JSON.stringify(request, null, 2));
+        await clipboardWrite(JSON.stringify(options.buildRequest(), null, 2));
         pulseAction(copy);
-        announce('The request is copied. Nothing was sent.', 'success');
-        return true;
+        options.announce('The request is copied. Nothing was sent. Paste it into any AI.', 'success');
       } catch (_) {
-        announce('This browser does not let the page copy.', 'warning');
-        return false;
+        options.announce('This browser does not let the page copy.', 'warning');
       }
-    }
-
-    save.addEventListener('click', function () { saveDraft(false); });
-    copy.addEventListener('click', function () { copyRequest(); });
-    return {saveDraft:saveDraft, loadDraft:loadDraft, copyRequest:copyRequest};
+    });
   }
-
 
   function onPageDispose(callback) {
     if (typeof callback !== 'function') return function () {};
@@ -836,13 +684,8 @@
   window.AI_LEARN_GENERATION_UI = Object.assign({}, window.AI_LEARN_GENERATION_UI || {}, {
     cleanPublicReferenceUrl: cleanPublicReferenceUrl,
     runtimeBase: runtimeBase,
-    setFlowStage: setFlowStage,
-    bindGenerationStatus: bindGenerationStatus,
-    bindRequestActions: bindRequestActions,
+    bindCopyRequest: bindCopyRequest,
     bindPrivateLibrary: bindPrivateLibrary,
-    readLensProfile: readLensProfile,
-    restoreLensProfile: restoreLensProfile,
-    validateLensProfile: validateLensProfile,
     lensGuidance: lensGuidance,
     withLensGuidance: withLensGuidance,
     assistantModelState: assistantModelState,
@@ -893,18 +736,9 @@
     picker.dataset.generationAuthorityBound = 'true';
     var state = assistantAuthorityState;
 
-    var authorityContext = status ? String(status.getAttribute('data-generation-authority-context') || '').trim() : '';
-    function announce(message) {
-      if (!status) return;
-      status.textContent = [String(message || '').trim(), authorityContext].filter(Boolean).join(' ');
-    }
+    function announce(message) { if (status) status.textContent = String(message || ''); }
     function api() { return assistantAuthorityApi(); }
     function models() { return assistantAuthorityModels(); }
-    function authority() {
-      var current = api();
-      var name = current && typeof current.authorityName === 'string' ? current.authorityName.trim() : '';
-      return name || 'AI Assistant';
-    }
     function activeRow() {
       if (state && state.active) return state.active;
       var rows = models();
@@ -923,7 +757,7 @@
       if (!rows.length) {
         var empty = document.createElement('p');
         empty.className = 'learn-meta';
-        empty.textContent = 'No selectable Assistant models are available.';
+        empty.textContent = 'There is no model to choose from.';
         menu.append(empty);
         return;
       }
@@ -954,9 +788,9 @@
           if (current && typeof current.selectModel === 'function' && current.selectModel(id)) {
             closeMenu(true);
             syncAssistantAuthorities(typeof current.getState === 'function' ? current.getState() : null);
-            announce('Model changed to ' + title.textContent + '. This selection is shared with ' + authority() + '.');
+            announce(title.textContent + ' answers from now on, on every page of this site.');
           } else {
-            announce('That model is no longer selectable. Refresh the model list or open Model Configuration.');
+            announce('This model is gone. Choose another one.');
           }
         });
         menu.append(button);
@@ -965,13 +799,14 @@
     function render() {
       var active = activeRow();
       var effort = state && state.effort;
-      var name = active ? String(active.label || active.model || active.id || 'Runtime default') : 'Runtime default';
+      var name = active ? String(active.label || active.model || active.id || 'No model yet') : 'No model yet';
       var effortLabel = effort ? String(effort.label || effort.id || 'Default') : 'Default';
       label.textContent = name;
       badge.textContent = effortLabel;
       badge.dataset.effort = effort && effort.id ? String(effort.id) : 'default';
       open.dataset.modelText = name;
-      open.setAttribute('aria-label', 'Model Configuration — current: ' + name + ', effort: ' + effortLabel);
+      // It begins with the words that are seen, so that who speaks to the computer can say them.
+      open.setAttribute('aria-label', name + ' ' + effortLabel + ', choose a model');
       open.title = name;
       renderMenu();
     }
@@ -994,11 +829,11 @@
         : hasDialog ? 'dialog' : hasMenu ? 'menu' : 'empty';
       if (next === availability) return;
       availability = next;
-      if (next === 'static') announce('Using the first configured AI Assistant model; Model Configuration is unavailable on this page.');
-      else if (next === 'none') announce('AI Assistant model discovery is unavailable on this page; runtime model provenance cannot be changed here.');
-      else if (next === 'dialog') announce('Model selection is synchronized with ' + authority() + '. Open Model Configuration or use the quick model menu to change it.');
-      else if (next === 'menu') announce('Model selection is synchronized with ' + authority() + '. Choose a model from the menu to change it.');
-      else announce('No models are listed by ' + authority() + ' yet; they appear here once it answers.');
+      if (next === 'static') announce('This page cannot change the model.');
+      else if (next === 'none') announce('This page cannot list the models of this site.');
+      else if (next === 'dialog') announce('The chat of this site uses the same model.');
+      else if (next === 'menu') announce('Every form of this site uses the same model.');
+      else announce('No model is listed yet. They come when the AI service answers.');
     }
     function sync(nextState) { state = nextState || null; render(); refreshControls(); }
     function connect() {
@@ -1011,7 +846,7 @@
       var current = api();
       if (current && typeof current.openPicker === 'function' && current.openPicker(open)) {
         closeMenu(false);
-        announce('AI Assistant Model Configuration opened. Changes remain synchronized with this generation request.');
+        announce('Choose a model in the window that opened.');
       } else if (!more.disabled) {
         renderMenu();
         menu.hidden = false;
@@ -1073,23 +908,6 @@
   }
 
   window.AI_LEARN_GENERATION_UI.bindAssistantAuthorities = bindAssistantAuthorities;
-
-  roots.forEach(function (root) {
-    root.querySelectorAll('[data-generation-chip]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var selector = String(button.getAttribute('data-generation-target') || '').trim();
-        var field = selector ? root.querySelector(selector) : null;
-        if (!field || !('value' in field)) return;
-        appendInstruction(field, button.getAttribute('data-generation-chip'));
-      });
-    });
-
-    root.querySelectorAll('[data-generation-countable]').forEach(function (field) {
-      updateCounter(field);
-      field.addEventListener('input', function () { updateCounter(field); });
-    });
-
-  });
 
   bindAssistantAuthorities(document);
   window.addEventListener('ai-assistant-model-api-ready', connectAssistantAuthorityApi);

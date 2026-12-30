@@ -534,7 +534,7 @@ def test_a_page_says_how_its_texts_were_made(tmp_path):
                 for part in whole.findall(html)]
 
     html = page.read_text(encoding="utf-8")
-    book, general = "Hoerl &lt;1970&gt; (source)", ("Written for", "General readers, to understand · balanced")
+    book, general = "Hoerl &lt;1970&gt; (source)", ("Written for", "General readers, to understand · some detail")
     assert made(html) == [
         # The published text, then an earlier one, then the topic as a whole. The first text says nothing.
         [("Made from", "source-gone"), ("Skills and roles", "explain"), ("Instruction", "“Say &lt;b&gt;why&lt;/b&gt;. Briefly.” changed by its author after the text was made"),
@@ -745,11 +745,11 @@ PAGE_SCRIPTS = {
     "search": [],
     "start": ["draft-store.js", "explore.js"],
     "learn-ai/topics/index": ["draft-store.js", "explore.js", "topic.js", "explorer.js"],
-    "record": ["text.js", *_WRITES, "evidence-review.js", "section-generation.js", "explore.js", "topic.js",
-               "rating.js", "studio-status.js", "answer.js", "questions.js", "lens-selection.js"],
-    "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "generation-context.js", "studio-status.js",
-              "media-generation.js", "lens-selection.js"],
-    "learn-ai/topics/new": [*_WRITES, "generation-context.js", "studio-status.js", "record-generation.js", "lens-selection.js"],
+    "record": ["text.js", *_WRITES, "create-form.js", "evidence-review.js", "section-generation.js", "explore.js", "topic.js",
+               "rating.js", "studio-status.js", "answer.js", "questions.js"],
+    "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "create-form.js", "generation-context.js", "studio-status.js",
+              "media-generation.js"],
+    "learn-ai/topics/new": [*_WRITES, "create-form.js", "generation-context.js", "studio-status.js", "record-generation.js"],
     "models": ["endpoint-runtime.js", "models-page.js"],
     "hub": ["text.js", "ai-learn.js"],
 }

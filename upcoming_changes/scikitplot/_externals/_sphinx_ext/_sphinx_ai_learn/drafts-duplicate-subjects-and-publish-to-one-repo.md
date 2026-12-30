@@ -59,11 +59,9 @@ multi-contributor site:
 - `PUBLICATION_LIFECYCLE.md`: sections already carry an append-only
   generations ledger with a reviewed active generation, per-generation
   contributors and feedback. Only `upsert-section` uses it.
-- `_templates/learn/generation-studio-header.html`: the four media studios
-  render a live runtime line and an Endpoint/Generation/Publishing check;
-  the five text studios render a fixed strip that checks nothing. The
-  proxy's `GET /v1/learn` already returns `repository`; no page shows it.
-  After dispatch the page says "queued" and never reports the outcome.
+- `_static/studio-status.js`: every form of an entry names the repository
+  that the proxy's `GET /v1/learn` returns, before anything is sent. After
+  dispatch the page says "queued" and never reports the outcome.
 
 ## Root cause / current understanding
 

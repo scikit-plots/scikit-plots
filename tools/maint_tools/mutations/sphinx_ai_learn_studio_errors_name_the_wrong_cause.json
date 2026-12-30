@@ -176,26 +176,26 @@
     {
       "label": "the head misses the end of the connection",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
-      "new": "['online', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener"
+      "old": "['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
+      "new": "['ai-learn-no-answer'].forEach(function (name) { window.addEventListener"
     },
     {
       "label": "the head misses a request without an answer",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
-      "new": "['online', 'offline'].forEach(function (name) { window.addEventListener"
+      "old": "['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
+      "new": "['offline'].forEach(function (name) { window.addEventListener"
     },
     {
       "label": "the head misses the return of the connection",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "['online', 'offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
-      "new": "['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener"
+      "old": "    window.addEventListener('online', back);\n",
+      "new": ""
     },
     {
       "label": "offline, the head believes what it knew",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": ", fresh: navigator.onLine === false}",
-      "new": "}"
+      "old": "fresh: fresh === true || navigator.onLine === false}",
+      "new": "fresh: fresh === true}"
     },
     {
       "label": "the head does not say that the reader is offline",
