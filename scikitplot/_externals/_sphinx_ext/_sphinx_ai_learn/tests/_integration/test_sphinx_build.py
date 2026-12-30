@@ -651,27 +651,34 @@ def _media_pages(*kinds, root=("media/index",)):
 
 
 @pytest.mark.parametrize("builder", ["html", "dirhtml"])
-def test_a_source_has_the_media_menu_and_one_page_shows_all_media(tmp_path, builder):
+def test_only_a_topic_has_the_media_menu_and_one_page_shows_all_media(tmp_path, builder):
     source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "On ridges.",
               "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
-    film = {"id": "video-ridge", "kind": "video", "title": "Ridges", "summary": "A film.", "url": "https://example.org/film", "created_at": "2026-10-20T12:10:00Z", "domains": [], "related": ["source-hoerl"], "sections": []}
-    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[source, film], files=_media_pages("video", "whiteboard"), builder=builder)
+    topic = {"id": "topic-ridge", "kind": "topic", "title": "Ridge <a>", "summary": "Ridges.", "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": ["source-hoerl"], "sections": []}
+    film = {"id": "video-ridge", "kind": "video", "title": "Ridges", "summary": "A film.", "url": "https://example.org/film", "created_at": "2026-10-20T12:10:00Z", "domains": [], "related": ["source-hoerl", "topic-ridge"], "sections": []}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[source, topic, film], files=_media_pages("video", "whiteboard"), builder=builder)
     # No warning about a list that no page leads to: the page of all media does.
     assert result.returncode == 0, result.stderr
     assert "WARNING" not in result.stderr
-    (path,) = (out / "learn-ai" / "sources").glob("20*/index.html")
-    html = path.read_text(encoding="utf-8")
+    pages = {}
+    for kind in ("sources", "topics"):
+        texts = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / kind).glob("20*/index.html")]
+        (pages[kind],) = (text for text in texts if re.search("<h1>(Hoerl|Ridge) &lt;", text))
+        # The marks of a reader, and what belongs to the record, stand on both.
+        assert [pages[kind].count(mark) for mark in ("data-bookmark", "data-reading", 'class="learn-page-facts"')] == [1, 1, 1], kind
+    # A source is there to track the real work: the way to it, the texts about it, and the topics that use it.
+    assert not re.search("data-media-toggle|View All Media|to Video", pages["sources"])
+    assert 'href="https://example.org/ridge.pdf"' in pages["sources"]
+    html = pages["topics"]
     heads = [re.sub("<.*", "", head) for head in re.findall(r"<h[23]>(.*?)<", html + "<")]
     # Of audio and documents this site has nothing, so nobody is sent to nothing.
-    assert [head for head in heads if head in {"Overview", "Media", "Whiteboard"} or " to " in head] == ["Overview", "Media", "Whiteboard", "Source to Video (Beta)"]
+    assert [head for head in heads if head in {"Overview", "Media", "Whiteboard"} or " to " in head] == ["Overview", "Media", "Whiteboard", "Topic to Video (Beta)"]
     assert re.findall(r'data-media-toggle="(\w+)"', html) == ["whiteboard", "video"]
     menu = html.split("data-media-controls", 1)[1].split("View All Media", 1)[0]
     assert re.findall(r'learn-media-count">([^<]+)<', menu) == ["None yet", "1 here"]
-    # Each medium is made in its studio, and this source is chosen there already.
+    # Each medium is made in its studio, and this topic is chosen there already.
     makes = [address.replace("&amp;", "&") for address in re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Create', html)]
-    assert [address.split("?")[1] for address in makes] == ["mode=source&id=source-hoerl"] * 2
-    # The marks of a reader, and what belongs to the record, stand here as on a topic.
-    assert html.count("data-bookmark") == html.count("data-reading") == html.count('class="learn-page-facts"') == 1
+    assert [address.split("?")[1] for address in makes] == ["mode=topic&id=topic-ridge"] * 2
     library = out / "learn-ai" / "media" / "index.html"
     assert f'href="../../media/{"" if builder == "dirhtml" else "index.html"}">View All Media' in html
     text = library.read_text(encoding="utf-8")

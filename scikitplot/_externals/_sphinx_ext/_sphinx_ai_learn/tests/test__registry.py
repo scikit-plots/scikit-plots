@@ -16,9 +16,6 @@ def record(*written, kind="topic"):
         {"id": identity, "title": identity, "body": "Text.", "citations": [], "links": []} for identity in written]}
 
 
-MEDIA_PARTS = ["page-media", "whiteboard", "video", "audio", "document"]
-
-
 def parts(subject, prompts=PROMPTS, skills=SKILLS):
     return topic_sections(subject, prompts=prompts, skills=skills) if subject["kind"] == "topic" else detail_sections(subject)
 
@@ -52,25 +49,18 @@ def test_no_part_is_lost_or_shown_twice(subject):
 
 
 def test_another_record_keeps_its_own_order():
-    assert order(record("key-points", "notes", "summary", kind="source")) == ["overview", "scope", "key-points", "related", "notes", "summary", *MEDIA_PARTS]
+    assert order(record("key-points", "notes", "summary", kind="source")) == ["overview", "scope", "key-points", "related", "notes", "summary"]
     assert order(record(kind="problem")) == ["statement", "background", "references", "related"]
 
 
 @pytest.mark.parametrize("kind", sorted(DETAIL_SECTIONS))
 def test_a_part_asks_only_for_what_a_reader_can_give(kind):
     for spec in detail_sections(record("notes", kind=kind)):
-        if spec["kind"] == "media-group":  # A menu is never empty.
-            continue
         assert spec["empty_message"], spec["id"]
-        # A medium is generated, too, but in its studio.
-        assert (spec["generation"]["mode"] == "chat" or spec["kind"] == "media") == ("generated" in spec["empty_message"]), spec["id"]
+        assert (spec["generation"]["mode"] == "chat") == ("generated" in spec["empty_message"]), spec["id"]
 
 
-def test_the_media_of_a_source_have_its_name_and_never_take_the_place_of_a_text():
-    specs = {spec["id"]: spec for spec in detail_sections(record(kind="source"))}
-    assert [specs[name]["title"] for name in MEDIA_PARTS] == ["Media", "Whiteboard", "Source to Video (Beta)", "Source to Audio (Beta)", "Source to Document (Beta)"]
-    assert "topic" not in " ".join(specs[name]["empty_message"] + specs[name]["description"] for name in MEDIA_PARTS).lower()
-    # An author can have written a text with such a name before there were media.
-    own = detail_sections(record("video", kind="source"))
-    assert [(spec["title"], spec["kind"]) for spec in own if spec["id"] == "video"] == [("video", "text")]
-    assert MEDIA_PARTS[0] not in {spec["id"] for spec in detail_sections(record(kind="problem"))}
+@pytest.mark.parametrize("kind", ["source", "problem", "video"])
+def test_only_a_topic_has_media_on_its_page(kind):
+    """A source is there to track the real work that a site relies on."""
+    assert not {"media", "media-group"} & {spec["kind"] for spec in detail_sections(record(kind=kind))}
