@@ -1,0 +1,2 @@
+- *Generate draft* reads an answer rightly that stands in a block of code as a whole and has blocks of code inside. Before, the sentences
+  could become code and the code a sentence.
