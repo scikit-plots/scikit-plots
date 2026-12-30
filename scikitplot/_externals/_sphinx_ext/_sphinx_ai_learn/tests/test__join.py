@@ -196,12 +196,12 @@ def test_a_site_without_such_records_is_read_as_before(tmp_path):
 def test_a_draft_with_a_fault_is_named(tmp_path):
     root = write(tmp_path, topic(OLD, text(body="First.")), topic(NEW, text(body="Second.")))
     (path,) = root.glob("topics/20260920T*/summary.json")
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     path.unlink()
     with pytest.raises(LearnValidationError, match=r"record topic-owls is missing section JSON topics/20260920T.*/summary\.json"):
         load_content_tree(root)
     data["section"]["citations"] = 5
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(LearnValidationError, match="section.citations"):
         load_content_tree(root)
 
