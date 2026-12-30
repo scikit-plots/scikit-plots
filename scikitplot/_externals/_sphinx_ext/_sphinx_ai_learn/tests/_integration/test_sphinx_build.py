@@ -655,7 +655,7 @@ def test_a_source_has_the_media_menu_and_one_page_shows_all_media(tmp_path, buil
     # The marks of a reader, and what belongs to the record, stand here as on a topic.
     assert html.count("data-bookmark") == html.count("data-reading") == html.count('class="learn-page-facts"') == 1
     library = out / "learn-ai" / "media" / "index.html"
-    assert f'href="{Path("../../media") / ("" if builder == "dirhtml" else "index.html")}' in html.replace('media/"', 'media"')
+    assert f'href="../../media/{"" if builder == "dirhtml" else "index.html"}">View All Media' in html
     text = library.read_text(encoding="utf-8")
     assert re.findall(r'data-media-toggle="(\w+)"', text) == ["whiteboard", "video"]
     assert "1 on this site" in text
