@@ -1,0 +1,3 @@
+- *Generate draft* asks for the overview of an entry as plain text, so every model can write it, and no answer is lost because of its form.
+  The draft reads like a page and has *Edit*, *Make another version* and *Copy text*. An answer that stopped at the length limit is kept,
+  and is sent only after somebody has completed it. The other parts of a page come one by one from its own page.

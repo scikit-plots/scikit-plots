@@ -58,7 +58,8 @@
   function sentences(value, most) {
     if (value.length <= most) return value;
     let end = 0;
-    for (const found of value.matchAll(END)) {
+    // Only the start is searched: a long row of points would take minutes.
+    for (const found of value.slice(0, most + 60).matchAll(END)) {
       const next = found.index + found[0].length;
       if (next > most) break;
       end = next;
@@ -73,7 +74,7 @@
 
   /** A title for a text without one: its first sentence, without the point at its end. */
   function nameOf(body) {
-    const line = summaryOf(body) || body.split('\n').find(row => row.trim()) || '', [first] = line.matchAll(END);
+    const line = summaryOf(body) || (body.split('\n').find(row => row.trim()) || '').slice(0, SUMMARY), [first] = line.matchAll(END);
     return short((first ? line.slice(0, first.index + first[0].length) : line).trim().replace(/(?<![.])[.。]$/, ''), 120);
   }
 
@@ -98,7 +99,7 @@
       if (/^[ \t]*(?:`{3}|~{3}|\|)/.test(lines[line])) break;
       seen += 1;
       const found = NAMED.exec(lines[line]) || HEADING.exec(lines[line]) || BOLD.exec(lines[line]);
-      const words = found ? plain(found[1].replace(/[ \t]+#+[ \t]*$/, '').replace(/^title[ \t]*:[ \t]*/i, '')).replace(/^["“”']+|["“”']+$/g, '').trim() : '';
+      const words = found && found[1].length <= 2 * MOST.title ? plain(found[1].replace(/[ \t]+#+[ \t]*$/, '').replace(/^title[ \t]*:[ \t]*/i, '')).replace(/^["“”']+|["“”']+$/g, '').trim() : '';
       if (words && words.length <= MOST.title && !PART.test(words) && !/[:：]$/.test(words)) { title = words; at = line; break; }
     }
     // The reader's own title stays. Another one that the model wrote is a part of its text.

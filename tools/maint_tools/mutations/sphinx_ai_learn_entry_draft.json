@@ -205,6 +205,24 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
    "old": "window.AI_LEARN_TEXT.render(preview,entry().text(generated),{heading:'h4'});",
    "new": "preview.textContent=entry().text(generated);"
+  },
+  {
+   "label": "a long row of points stops the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "value.slice(0, most + 60).matchAll(END)",
+   "new": "value.matchAll(END)"
+  },
+  {
+   "label": "a long row of number signs stops the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
+   "old": "replace(/(?<!#)#+$/, '')",
+   "new": "replace(/#+$/, '')"
+  },
+  {
+   "label": "a skill ends with questions of its own",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const extras = (kind, gaps, questions) => (CONTRACT[kind]",
+   "new": "const extras = (kind, gaps, questions) => (kind === 'x'"
   }
  ]
 }

@@ -184,3 +184,11 @@ def test_the_two_ticks_speak_about_the_text_that_is_wanted():
     out = js("return ['topic', 'skill'].map(kind => [[true, true], [true, false], [false, false]].map(ticks => draft.extras(kind, ...ticks)));")
     assert out[0] == ["Say what is uncertain, and which evidence is missing. End with two or three questions that help to go on.", "Say what is uncertain, and which evidence is missing.", ""]
     assert out[1][0] == "The instruction says how to name what is uncertain and which evidence is missing. It asks to end each answer with two or three questions that help to go on."
+
+
+def test_an_answer_cannot_make_the_page_slow():
+    """A row of 49,000 equal signs is one that a stuck model writes. Reading it takes no longer than reading a text."""
+    slow = js("""const now = () => Number(process.hrtime.bigint() / 1000000n), long = sign => sign.repeat(49000);
+      return ['.' , ' ', '`', '*', '#', '\\n', '| ', '- ', '"', '\\n\\n', '。', 'a '].flatMap(sign => ['x' + long(sign) + 'y', '# T' + long(sign) + 'y', '```' + long(sign) + '\\n', '**' + long(sign) + ' y']).map(reply => {
+        const start = now(); caught(() => draft.read('topic', reply)); caught(() => draft.read('skill', reply)); return [now() - start, reply.slice(0, 8)]; }).filter(([ms]) => ms > 1500);""")
+    assert slow == []
