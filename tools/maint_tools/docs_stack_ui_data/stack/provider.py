@@ -3,7 +3,7 @@ A fake AI provider and a fake GitHub for ``docs_stack_ui.py``.
 
 Each model shows one situation a real provider causes::
 
-    demo/writer    a good answer, and a valid draft when JSON is asked for
+    demo/writer    a good answer, and the overview of an entry when a form asks for one
     demo/short     cut off in the middle (``finish_reason: length``)
     demo/thinker   reasoning only, no text
     demo/broke     only at the provider without credit (402)
@@ -193,17 +193,11 @@ def tone(seconds=2, rate=24000):
         return out.getvalue()
 
 
-def draft(text):
-    """Return a draft with the fields of every record kind."""
-    return {
-        "title": text, "summary": f"{text}: how a model learns by small steps.",
-        "domains": ["optimization"], "description": "A reusable prompt.", "status": "open",
-        "instruction": "Explain with sources.", "evidence_needed": ["A measurement"],
-        "sections": [{"id": name, "title": name.title(), "body": f"{text}. **Step size** matters."}
-                     for name in ("idea", "statement", "background")],
-        "evidence_gaps": ["No source yet"], "related_questions": ["What is momentum?"],
-        "metadata_questions": ["Who wrote it?"],
-    }
+def overview(title, asked):
+    """Return the overview of an entry as a real model writes it: words, with a title when *asked* wants one."""
+    text = (f"**{title}** is a way to find the lowest point of a function. A model learns with it by small steps.\n\n"
+            "It matters because the size of a step decides whether it arrives.\n\n1. Look where it goes down.\n2. Take a step.\n3. Look again.")
+    return f"# {title}\n\n{text}" if "The first line is the title" in asked else text
 
 
 def rest_of(asked):
@@ -410,8 +404,8 @@ class Provider(BaseHTTPRequestHandler):
         # The proxy puts the earlier conversation before the question.
         question = asked.rpartition("User question:")[2]
         title = f"Gradient descent, draft {COUNT['answers']}"
-        if "Return JSON only" in asked:
-            text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
+        if "Return only this text: no JSON" in asked and model != "demo/hostile":
+            text = overview(title, asked)
         else:
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
             wanted = re.search(r"Write exactly (\d+) question", asked)

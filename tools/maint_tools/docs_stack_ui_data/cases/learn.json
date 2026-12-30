@@ -78,12 +78,49 @@
     "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
-    "click | button: Copy draft JSON",
+    "click | button: Copy text",
     "copied | Gradient descent, draft",
     "click | button: Save as file",
     "downloaded | .*json",
     "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
+   ]
+  },
+  {
+   "id": "learn.entry-draft-is-read-and-changed",
+   "title": "The answer of a model is shown as a page shows it, changed in plain fields, and made once more",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
+    "says | css: [data-record-result-preview] | A model learns with it by small steps.",
+    "count | css: [data-record-result-preview] ol > li | 3",
+    "says | css: [data-record-result] | each other part has its own Generate Now on that page",
+    "click | css: [data-record-edit-open]",
+    "not-see | css: [data-record-result-preview]",
+    "fill | css: [data-record-edit] [name=title] | Small steps",
+    "fill | css: [data-record-edit-part] | It goes down.",
+    "not-see | css: [data-record-another]",
+    "click | button: Generate draft",
+    "says | css: [data-generation-status-message] | Save or cancel your edit first.",
+    "sent | chat | 1",
+    "click | button: Save changes",
+    "says | css: [data-record-result-title] | Small steps",
+    "says | css: [data-record-result-preview] | It goes down.",
+    "says | css: [data-record-result-kicker] | YOUR EDITED AI DRAFT",
+    "reload",
+    "says | css: [data-record-result-title] | Small steps",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | css: [data-record-another]",
+    "says | css: [data-record-result-title] | Gradient descent, draft",
+    "sent | chat | 1",
+    "says | css: [data-generation-library-status] | 2 topic drafts"
    ]
   },
   {
@@ -100,7 +137,7 @@
     "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
-    "click | button: Copy draft JSON",
+    "click | button: Copy text",
     "copied | Gradient descent, draft",
     "click | button: Save as file",
     "downloaded | .*json",
@@ -122,7 +159,7 @@
     "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
-    "click | button: Copy draft JSON",
+    "click | button: Copy text",
     "copied | Gradient descent, draft",
     "click | button: Save as file",
     "downloaded | .*json",
@@ -144,7 +181,7 @@
     "click | button: Generate draft",
     "says | css: [data-record-result] | Gradient descent, draft",
     "sent | chat | 1",
-    "click | button: Copy draft JSON",
+    "click | button: Copy text",
     "copied | Gradient descent, draft",
     "click | button: Save as file",
     "downloaded | .*json",
@@ -356,7 +393,8 @@
     "not-sent-text | publication | my sister",
     "see | css: [data-publication-instruction-late]",
     "click | css: [data-publication-instruction] input",
-    "says | css: [data-record-result-preview] | my sister"
+    "click | button: Open pull request",
+    "sent-text | publication | my sister"
    ]
   },
   {

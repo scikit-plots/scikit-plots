@@ -691,15 +691,28 @@ every word can be read as before.
 | `create-form.js` (`AI_LEARN_FORM`) | `answers()` reads and writes the fields. `bind()` keeps the form, clears it, takes that back, and says what a press would do |
 | `generation-context.js` (`AI_LEARN_CONTEXT_API`) | what the form is about: `snapshot()`, `restore()`, `chosen()`, `selectId()` |
 | `media-generation.js`, `record-generation.js`, `section-generation.js` | make the request from the answers, and show what comes back |
+| `entry-draft.js` (`AI_LEARN_ENTRY_DRAFT`) | what an entry is asked for, how its answer becomes a draft, and which fields its edit has |
 
 A script of a kind never reads a field. It gets the answers, with the same names for every kind: `title`, `wish`, `standard`,
 `whom`, `set` and `about`. So a new look of the form changes no request, and a test holds every request letter by letter
 (`tools/maint_tools/docs_stack_ui_data/requests/learn-requests.json`).
 
 *One more kind* needs a row in `KINDS` of `_form.py`, and somebody who sends it: a medium an entry in `KINDS` of
-`media-generation.js` and its directive in `_pages.py`, an entry its schema in `record-generation.js`. The tests of
+`media-generation.js` and its directive in `_pages.py`, an entry its words in `entry-draft.js`. The tests of
 `test__form.py` hold for the new row by themselves. *Another word* is a change in the table alone. A key or a value never
 changes, because published records and the drafts of readers hold them; only the words around it do.
+
+**A new entry begins with its overview.** *Generate draft* asks for a plain text: the title in the first line, then the overview (a topic,
+a source, an open problem), or one sentence and the instruction (a topic prompt, a skill). The other parts come later, one by one, with
+*Generate Now* on the page. Nobody asks for a data format, so every model works, and an answer that came is always shown:
+
+- the title is the one that the reader typed, else a heading, a bold line or `Title:` in the first three lines, else the first sentence;
+- the line of the lists is made from the first paragraph, in whole sentences;
+- a fence around the whole answer is taken off, and an answer that is one JSON object is read as before;
+- an answer that stopped at the length limit is kept. It cannot be sent before somebody has completed it with *Edit*.
+
+*Edit* has a field for the title and one for each text. *Make another version* sends the form once more, and the first draft stays. *Copy
+text* gives Markdown; the JSON of a draft is in *Save as file*.
 
 What a request can be about stays small on purpose: topics and sources of the site, an address and a text. An address is
 passed on as text, and the page never opens it. A medium takes one thing, because its service takes one.

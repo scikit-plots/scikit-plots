@@ -1,0 +1,210 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_entry_draft_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "the title that was typed is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "return {title: typed || title || nameOf(body), body};",
+   "new": "return {title: title || nameOf(body), body};"
+  },
+  {
+   "label": "the title is said twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (at >= 0 && (!typed || same(title, typed))) lines.splice(at, 1);",
+   "new": ""
+  },
+  {
+   "label": "a title that the model chose is thrown away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (at >= 0 && (!typed || same(title, typed)))",
+   "new": "if (at >= 0)"
+  },
+  {
+   "label": "a name of a part is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !PART.test(words)",
+   "new": ""
+  },
+  {
+   "label": "a line that opens a list is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !/[:：]$/.test(words)) {",
+   "new": ") {"
+  },
+  {
+   "label": "a comment in code is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      if (/^[ \\t]*(?:`{3}|~{3}|\\|)/.test(lines[line])) break;\n",
+   "new": ""
+  },
+  {
+   "label": "a heading far below is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "seen < 3",
+   "new": "seen < 300"
+  },
+  {
+   "label": "a fence around the answer stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const typed = text(title).slice(0, MOST.title), value = unfenced(text(reply));",
+   "new": "const typed = text(title).slice(0, MOST.title), value = text(reply);"
+  },
+  {
+   "label": "two blocks of code are a fence around the text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "(!language && !inner.split('\\n').some(line => line.trimStart().startsWith(fence)))",
+   "new": "!language"
+  },
+  {
+   "label": "an answer in JSON is words",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const found = objectIn(value, kind), made",
+   "new": "const found = null, made"
+  },
+  {
+   "label": "an object without a text is a draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "    return whole ? found : null;",
+   "new": "    return found;"
+  },
+  {
+   "label": "a sentence is cut in its middle",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "return end ? value.slice(0, end) : short(value, most);",
+   "new": "return short(value, most);"
+  },
+  {
+   "label": "two parts have one identifier",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      while (used.has(id)) id = `${id.slice(0, 60)}-${used.size + 1}`;\n",
+   "new": ""
+  },
+  {
+   "label": "the overview of an answer in JSON is missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "    if (summary && !used.has(id)) sections.unshift({id, title: heading, body: text(value.summary)});\n",
+   "new": ""
+  },
+  {
+   "label": "a long first paragraph of a skill is only its line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "first.length <= 600 && ",
+   "new": ""
+  },
+  {
+   "label": "a text that is too long is kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      if (long > 0) throw",
+   "new": "      if (false) throw"
+  },
+  {
+   "label": "an empty text is kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      if (part.needed && !part.value) throw",
+   "new": "      if (false) throw"
+  },
+  {
+   "label": "a line that somebody wrote is replaced",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (first && draft.summary === summaryOf(first)) next.summary",
+   "new": "if (first) next.summary"
+  },
+  {
+   "label": "the line of the lists does not follow the text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "    if (first && draft.summary === summaryOf(first)) next.summary = summaryOf(next.sections[0].body);\n",
+   "new": ""
+  },
+  {
+   "label": "an edit changes the draft that is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const next = JSON.parse(JSON.stringify(draft)),",
+   "new": "const next = draft,"
+  },
+  {
+   "label": "a model is asked for JSON",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "Return only this text: no JSON, no words",
+   "new": "Return JSON only, no words"
+  },
+  {
+   "label": "an answer without its end counts as whole",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": ",cut:response.cut});",
+   "new": "});"
+  },
+  {
+   "label": "a draft without its end is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": ":isCut()?`This draft is not sent. ${CUT}`:",
+   "new": ":"
+  },
+  {
+   "label": "a draft is sent while it is edited",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "refusal:()=>editing()?'Save or cancel your edit first.':",
+   "new": "refusal:()=>"
+  },
+  {
+   "label": "a new answer takes an open edit away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(!mayLeaveEdit())return;sheet.keep();",
+   "new": "sheet.keep();"
+  },
+  {
+   "label": "another tab takes an open edit away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(!openId||editing())return;",
+   "new": "if(!openId)return;"
+  },
+  {
+   "label": "an edit replaces what another tab wrote",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "drafts.update(openId,{draft:next,was:from})",
+   "new": "drafts.update(openId,{draft:next})"
+  },
+  {
+   "label": "an edit whose draft is gone is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "const row=updated?null:await drafts.add(",
+   "new": "const row=updated?null:await (async()=>({id:'',stored:true}))("
+  },
+  {
+   "label": "nobody sees that a person changed it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "provenance:{...from.provenance,authorship:'ai-assisted',edited_at:",
+   "new": "provenance:{...from.provenance,edited_at:"
+  },
+  {
+   "label": "an edit without a change makes it a text of a person",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(!cut&&next.title===from.title&&entry().text(next)===entry().text(from))",
+   "new": "if(false)"
+  },
+  {
+   "label": "the wish for another version stays after a press that sent nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "event.preventDefault();const wanted=another;another=false;if(publishing)",
+   "new": "event.preventDefault();const wanted=another;if(publishing)"
+  },
+  {
+   "label": "a text is shown without its marks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "window.AI_LEARN_TEXT.render(preview,entry().text(generated),{heading:'h4'});",
+   "new": "preview.textContent=entry().text(generated);"
+  }
+ ]
+}
