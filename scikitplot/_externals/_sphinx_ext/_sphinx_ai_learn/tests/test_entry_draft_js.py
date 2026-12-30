@@ -148,6 +148,8 @@ def test_any_text_becomes_a_draft(reply, title, body):
 def test_what_is_surely_no_text_stands_beside_the_draft(reply, aside):
     draft, said = answer(reply)
     assert (draft["title"], draft["sections"][0]["body"], said) == ("Owls", TEXT, aside)
+    # Alone in its line, the mark needs no title behind it.
+    assert answer(f"The user wants owls.\n</think>\n\n{TEXT}")[1] == "The user wants owls."
 
 
 @pytest.mark.parametrize(("reply", "body"), [
@@ -212,12 +214,15 @@ INSIDE = "Owls hunt at night.\n\n```\nowl --hunt\n```\n\nThey sleep by day."
     (f"````markdown\n{INSIDE}\n````", "Owls", INSIDE),
     ("````markdown\nOwls hunt.\n```\nowl\n```\nThey sleep.\n````", "Owls", "Owls hunt.\n```\nowl\n```\nThey sleep."),
     (f"~~~markdown\n{INSIDE}\n~~~", "Owls", INSIDE),
+    ("```markdown\nOwls hunt.\n~~~\nowl\n~~~\nThey sleep.\n```", "Owls", "Owls hunt.\n~~~\nowl\n~~~\nThey sleep."),
     # The answer stopped behind the block.
     (f"```markdown\n{INSIDE}", "Owls", INSIDE),
     # Two blocks at both ends stay, however they are written.
     *((text, title, text) for title in ("Owls", "") for text in (
         "```markdown\nThey are blind\n```\n\nThis is wrong.\n\n```\nThey see\n```", "```markdown\nThey are blind\n\n```\nThis is wrong.\n\n```\nThey see\n```",
-        "```markdown\nThey are blind\n```\nThis is wrong.\n```\nThey see\n```", "````markdown\nThey are blind\n````\n\nThis is wrong.\n\n````\nThey see\n````", "```markdown\n# Blind\n```\n\nThis is wrong.\n\n```\n# See\n```")),
+        "```markdown\nThey are blind\n```\nThis is wrong.\n```\nThey see\n```", "````markdown\nThey are blind\n````\n\nThis is wrong.\n\n````\nThey see\n````", "```markdown\n# Blind\n```\n\nThis is wrong.\n\n```\n# See\n```",
+        # One of the two marks between them says it, or the name of the second block does.
+        "```markdown\n# Blind\n```\n\nThis is wrong.\n```\n# See\n```", "```markdown\nThey are blind\n```\nThis is wrong.\n```\n\nThey see\n```", "```markdown\n# Blind\n```\nThis is wrong.\n```sh\nsee\n```")),
 ])
 def test_a_block_without_a_name_inside_of_a_fence_does_not_turn_around(reply, title, body):
     """The sentences would be code, and the code a sentence, and nothing on the page would say so."""
