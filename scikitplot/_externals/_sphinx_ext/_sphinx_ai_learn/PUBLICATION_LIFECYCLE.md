@@ -144,6 +144,19 @@ with case, punctuation and spacing ignored. Record IDs are not compared, because
 many are chosen by hand and title-derived IDs are truncated. `as_new_record: true`
 asks for a separate record instead; an explicit `artifact_id` that is taken fails.
 
+### Two drafts of one subject, merged at the same time
+
+The planner cannot know a draft whose pull request is still open. So two people can each create the same subject, and
+both pull requests are right when they are merged. The build joins them (`_join.py`), and nobody has to repair anything:
+
+- Records belong together when kind, identifier and title are the same, for a source kind, identifier and address. One
+  identifier for two different things still stops the build, and the message names both files.
+- The oldest record gives its place, title and age. What it leaves empty comes from the others, and domains, related
+  records and authors of all are kept.
+- Every text stays, as a version of its section. The newest of those that were shown is shown. Votes stay with their text.
+- The build changes no JSON file and says in its output which records it joined. The next publication on the site, about
+  any subject, writes each of them into one folder and removes the other ones.
+
 ### Stale bases replan; conflicts fail
 
 The request names the catalog revision its draft was generated against. The

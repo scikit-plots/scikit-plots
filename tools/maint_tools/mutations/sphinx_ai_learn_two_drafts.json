@@ -1,0 +1,138 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__join.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "one identifier is enough to belong together",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        if not _same(first, record):",
+   "new": "        if False:"
+  },
+  {
+   "label": "a topic and a question are the same",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "    if first[\"kind\"] != other[\"kind\"]:\n        return False\n",
+   "new": ""
+  },
+  {
+   "label": "the address of a source does not count",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "if first[\"kind\"] == \"source\" and first.get(\"url\") and other.get(\"url\"):",
+   "new": "if False:"
+  },
+  {
+   "label": "the newest record gives the place",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        range(len(found)), key=lambda at: (found[at][1][\"created_at\"], found[at][0])\n",
+   "new": "        range(len(found)), key=lambda at: (found[at][1][\"created_at\"], found[at][0]), reverse=True\n"
+  },
+  {
+   "label": "the domains of the others are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "                joined[key] = _added(joined.get(key, []), value)",
+   "new": "                joined.setdefault(key, value)"
+  },
+  {
+   "label": "what the oldest one leaves empty stays empty",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "elif key not in _OWN and not joined.get(key):",
+   "new": "elif False:"
+  },
+  {
+   "label": "the text of the oldest one is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "    active, section = max(\n",
+   "new": "    active, section = min(\n"
+  },
+  {
+   "label": "the versions have the order of the drafts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "sorted(versions.values(), key=lambda row: row[\"created_at\"])",
+   "new": "list(versions.values())"
+  },
+  {
+   "label": "the names of the second one are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "                known[\"contributors\"] = _added(\n                    known.get(\"contributors\", []), row.get(\"contributors\", [])\n                )\n",
+   "new": ""
+  },
+  {
+   "label": "the references of the second one are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "                _complete(known, [(record, row)])\n",
+   "new": ""
+  },
+  {
+   "label": "a review counts for references that came later",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "            target.pop(\"review\", None)\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "the references of a part without a text are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "    _complete(active, [row for row in parts if not _versions(*row)])\n",
+   "new": ""
+  },
+  {
+   "label": "the marks of a text that only one has are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "            join_section(parts) if len(parts) > 1 else _alone(*parts[0], first)",
+   "new": "            join_section(parts) if len(parts) > 1 else copy.deepcopy(parts[0][1])"
+  },
+  {
+   "label": "a missing file is passed over",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "                if data is None:\n                    raise LearnValidationError(\n                        f\"AI Learn: record {identity} is missing",
+   "new": "                if False:\n                    raise LearnValidationError(\n                        f\"AI Learn: record {identity} is missing"
+  },
+  {
+   "label": "a draft is joined before it is checked",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "            record = validate_subject({**record, \"sections\": sections})\n",
+   "new": "            record = {**record, \"sections\": sections}\n"
+  },
+  {
+   "label": "one vote is there twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "                if target in files:\n                    raise",
+   "new": "                if False:\n                    raise"
+  },
+  {
+   "label": "Sphinx watches a vote where it is not",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "            path = str(self.root / self.on_disk(rel))",
+   "new": "            path = str(self.root / rel)"
+  },
+  {
+   "label": "Sphinx watches files that are not there",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "            for rel in sorted(self.files - set(map(self.on_disk, self.feedback_events)))",
+   "new": "            for rel in sorted(set(self.source_digests) - set(self.feedback_events))"
+  },
+  {
+   "label": "the next publication leaves the other folder",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "for rel in tree.files}",
+   "new": "for rel in tree.source_digests if (tree.root / rel).is_file()}"
+  },
+  {
+   "label": "nobody is told that records were joined",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+   "old": "    if tree.joined:\n",
+   "new": "    if False:\n"
+  }
+ ]
+}

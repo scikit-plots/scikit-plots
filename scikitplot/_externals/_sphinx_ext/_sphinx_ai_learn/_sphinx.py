@@ -380,10 +380,16 @@ def _configure(  # ruff: ignore[too-many-branches]
     app._ai_learn_tree_digest = tree.digest
     logger_sphinx.info(
         "AI Learn: materialized %d canonical JSON files into RST (%d changed); revision %s",
-        len(tree.source_digests),
+        len(tree.files),
         len(changed),
         tree.catalog["revision"],
     )
+    if tree.joined:
+        logger_sphinx.info(
+            "AI Learn: shown as one record each, although several folders hold them: %s. "
+            "The next publication writes each into one folder.",
+            ", ".join(tree.joined),
+        )
     _append_unique_config_path(config, "html_static_path", _ASSETS)
     _append_unique_config_path(config, "templates_path", TEMPLATES)
 

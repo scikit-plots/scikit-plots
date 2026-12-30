@@ -352,6 +352,24 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
     assert (out / "by-hand.html").read_text(encoding="utf-8").count('id="its-head"') == 1
 
 
+def test_a_site_that_merged_two_drafts_of_one_topic_is_built(tmp_path):
+    drafts = [{**_topic("Step size"), "id": "topic-b", "created_at": f"2026-09-{day}T12:10:00Z",
+               "sections": [{**_text("summary", "Summary"), "body": f"Of day {day}."}]} for day in (21, 20)]
+    result, source, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=drafts)
+    assert result.returncode == 0, result.stderr
+    assert "several folders hold them: topic-b." in result.stdout
+    # The topic has one page, at the place of the older draft.
+    assert sorted(path.parent.name[:8] for path in (out / "learn-ai" / "topics").glob("*/index.html")) == ["20260919", "20260920"]
+    (page,) = (out / "learn-ai" / "topics").glob("20260920T*/index.html")
+    html = page.read_text(encoding="utf-8")
+    # The newer text is on the page, and the older one is an earlier version of it.
+    assert re.search(r'<div class="learn-prose[^"]*">\s*<p>Of day 21\.</p>', html)
+    assert "Of day 20." in html
+    assert "Of day 20." not in re.search(r'<div class="learn-prose[^"]*">(.*?)</div>', html, re.DOTALL)[1]
+    # The files of both authors are as they were.
+    assert len(list((source / "learn-ai" / "topics").glob("*/index.json"))) == 3
+
+
 def test_another_record_has_the_same_cards_and_a_source_leads_to_its_source(tmp_path):
     source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl 1970", "url": "https://example.org/ridge.pdf?a=1&b=2", "summary": "", "publisher": "Technometrics",
               "format": "paper", "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": ["topic-b"], "sections": [_text("overview", "Overview")]}
