@@ -79,10 +79,10 @@ def one_line(text):
 
 
 def test_the_kinds_stand_in_one_order_everywhere():
-    """The maintainer chose it: a question first, then what is known, then what is written, then the tools."""
-    assert [kind for kind, row in KINDS.items() if row["group"] == "entry"] == ["problem", "source", "topic", "topic-prompt", "skill"]
+    """The maintainer chose it: the page itself first, then what is not known, then what it rests on, then the tools."""
+    assert [kind for kind, row in KINDS.items() if row["group"] == "entry"] == ["topic", "problem", "source", "topic-prompt", "skill"]
     assert [kind for kind, row in KINDS.items() if row["group"] == "media"] == ["whiteboard", "video", "audio", "document"]
-    assert list(KINDS) == ["problem", "source", "topic", "topic-prompt", "skill", "whiteboard", "video", "audio", "document"]
+    assert list(KINDS) == ["topic", "problem", "source", "topic-prompt", "skill", "whiteboard", "video", "audio", "document"]
     assert list(GROUPS) == ["entry", "media"]
 
 
