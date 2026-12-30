@@ -85,7 +85,7 @@ and not yet the truth.
 An answer goes through these steps, in this order. The first one that fits ends the way:
 
 1. It was cut at the length limit, or is longer than a draft may be: say so, show all of it, and send it only after somebody repaired it.
-2. It is one JSON object, alone or with a few words around it: read it as a draft, as models answered until 2026.
+2. It is one JSON object and nothing else: read it as a draft, as models answered until 2026. With words around it, it is an example.
 3. It is a text: a `# Title` in the first line, or behind one line of words, is the title. A title that the reader typed wins. Without both, the first sentence is the title.
 4. It is empty: say so. The form stays as it is.
 

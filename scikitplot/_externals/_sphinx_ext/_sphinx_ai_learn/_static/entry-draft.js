@@ -109,14 +109,16 @@
    * The answer without a fence around it, and whether words stood outside of that fence. They stay in the text, at their place.
    *
    * A fence is around the answer when nothing stands outside of it, or when it begins with the title that was asked for. Every other
-   * one is an example in the text and stays: what a model shows as wrong must not become the page. The blocks of code inside have to
-   * be whole: "code, a sentence, code" is two blocks. A fence can lack its end, as in an answer that stopped.
+   * one is an example in the text and stays: what a model shows as wrong must not become the page. With a typed title none was asked
+   * for. The blocks of code inside have to be whole: "code, a sentence, code" is two blocks. A block without a name can only be told from
+   * the end of the fence when the fence begins with such a title. A fence can lack its end, as in an answer that stopped.
    */
-  function unfenced(value, typed) {
+  function unfenced(value, typed, kind) {
     const lines = value.split('\n'), first = lines.findIndex(line => FENCE.test(line)), kept = {value, around: false};
     if (first < 0 || !isBrief(lines.slice(0, first))) return kept;
     const [, mark, language] = FENCE.exec(lines[first]), isMarkdown = /^(?:markdown|md)$/i.test(language);
     if (!isMarkdown && language && !/^(?:text|txt|plaintext|plain|json)$/i.test(language)) return kept;
+    const title = titleIn(lines.slice(first + 1).find(line => line.trim()) || ''), isAnswer = Boolean(title && !typed);
     const isEnd = line => line.trim().length >= mark.length && [...line.trim()].every(sign => sign === mark[0]);
     /** How the blocks between two lines stand: '' when all are whole, else what the last open one is. null: they do not fit. */
     const inside = (from, to) => {
@@ -124,24 +126,25 @@
       for (const line of lines.slice(from, to)) {
         const found = FENCE.exec(line);
         if (!found) continue;
-        if (found[2]) { if (open) return null; open = 'named'; } else if (open) open = ''; else if (isMarkdown) open = 'plain'; else return null;
+        if (found[2]) { if (open) return null; open = 'named'; } else if (open) open = ''; else if (isMarkdown && isAnswer) open = 'plain'; else return null;
       }
       return open;
     };
     let last = lines.length - 1;
     while (last > first && !isEnd(lines[last])) last -= 1;
     const whole = last > first && inside(first + 1, last) === '' && isBrief(lines.slice(last + 1));
-    const title = titleIn(lines.slice(first + 1).find(line => line.trim()) || ''), isAnswer = title && (!typed || same(title, typed));
     if (!whole && !((isMarkdown && ['', 'named'].includes(inside(first + 1))) || (title && !lines.slice(first + 1).some(line => FENCE.test(line))))) return kept;
     const inner = text(lines.slice(first + 1, whole ? last : undefined).join('\n')), before = text(lines.slice(0, first).join('\n')), after = whole ? text(lines.slice(last + 1).join('\n')) : '';
-    if (!inner || (/^json$/i.test(language) && !parsed(inner)) || ((before || after) && !isAnswer)) return kept;
+    if (!inner || (/^json$/i.test(language) && !isDraft(parsed(inner), kind)) || ((before || after) && !isAnswer)) return {...kept, around: Boolean(before || after)};
     return {value: joined(before, inner, after), around: Boolean(before || after)};
   }
 
   /** The notes that a model wrote to itself before its answer. Some services take their first mark away. Without an answer behind them they are the answer. */
   function thought(value) {
-    const found = /^<(?:think|thinking|reasoning)>([^]*?)<\/(?:think|thinking|reasoning)>([^]*)$/i.exec(value) || (/<think/i.test(value) ? null : /^([^]*?)\n?<\/(?:think|thinking)>[ \t]*\n([^]*)$/i.exec(value));
-    return found && text(found[2]) ? {value: text(found[2]), aside: text(found[1])} : {value, aside: ''};
+    const found = /^<(?:think|thinking|reasoning)>([^]*?)<\/(?:think|thinking|reasoning)>([^]*)$/i.exec(value) || /^([^]*?)\n[ \t]*<\/(?:think|thinking)>[ \t]*\n([^]*)$/i.exec(value);
+    // Alone in its line, and not inside of a block of code: a text can speak about this mark.
+    const isEnd = found && text(found[2]) && (value[0] === '<' || !(/<think/i.test(value) || found[1].split('\n').filter(line => FENCE.test(line)).length % 2));
+    return isEnd ? {value: text(found[2]), aside: text(found[1])} : {value, aside: ''};
   }
   /** The head of a file, between two lines of dashes: "name: ..." and "description: ...". */
   function headed(value) {
@@ -200,27 +203,21 @@
   }
   const bodyKey = row => ['body', 'content', 'text'].find(key => text(row?.[key])), bodyOf = row => text(row?.[bodyKey(row)]);
   const isDraft = (value, kind) => Boolean(value && (CONTRACT[kind] ? text(value.instruction) : text(value.summary) || (Array.isArray(value.sections) && value.sections.some(bodyOf))));
-  /**
-   * An answer in JSON, as a site with an instruction of its own can ask for it: alone, or with a few words and a fence around it. With words
-   * around it, it can be an example of something. So it needs a title and a text, and where the reader typed a title, the same one.
-   */
-  function draftIn(value, kind, typed) {
-    const start = value.indexOf('{'), end = value.lastIndexOf('}') + 1;
-    if (start < 0 || end <= start) return null;
-    const sides = [value.slice(0, start), value.slice(end)].map(side => side.split('\n')), around = sides.map(lines => lines.filter(line => !FENCE.test(line)));
-    if (sides.some((lines, side) => lines.length - around[side].length > 1) || !around.every(isBrief)) return null;
-    const found = parsed(value.slice(start, end)), words = joined(...around.map(lines => lines.join('\n')));
-    if (!isDraft(found, kind) || (words && (!text(found.title) || (typed && !same(text(found.title), typed))))) return null;
-    return {found, aside: words};
-  }
   /** What a draft has no place for goes into `rest`, so that the reader sees it. */
   function fromObject(kind, value, typed) {
     const rest = {}, name = (item, spare) => item.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || spare;
     const known = ['title', 'kind', 'contract', 'status', ...(CONTRACT[kind] ? ['description', 'instruction'] : ['summary', 'domains', 'sections', ...LISTS_OF[kind]])];
-    for (const [key, item] of Object.entries(value)) if (!known.includes(key) && item && String(item).trim()) rest[key] = item;
+    const isSaid = item => (Array.isArray(item) ? item.length > 0 : Boolean(item) && String(item).trim() !== '');
+    for (const [key, item] of Object.entries(value)) if (!known.includes(key) && isSaid(item)) rest[key] = item;
+    // What a known field holds in a form that nobody expects.
+    for (const key of ['title', 'summary', 'description']) if (isSaid(value[key]) && typeof value[key] !== 'string') rest[key] = value[key];
+    if (isSaid(value.sections) && !Array.isArray(value.sections)) rest.sections = value.sections;
+    if (isSaid(value.status) && !(kind === 'problem' && value.status === 'open')) rest.status = value.status;
     const strings = key => {
-      const items = (Array.isArray(value[key]) ? value[key] : text(value[key]).split('\n')).map(item => (typeof item === 'number' ? String(item) : text(item).replace(/\s*\n\s*/g, ' '))).filter(Boolean);
-      if (items.length > 20) rest[key] = items.slice(20);
+      const all = Array.isArray(value[key]) ? value[key] : typeof value[key] === 'string' ? value[key].split('\n') : isSaid(value[key]) ? [value[key]] : [];
+      const plainly = item => (typeof item === 'number' ? String(item) : text(item).replace(/\s*\n\s*/g, ' ')), items = all.map(plainly).filter(Boolean);
+      const left = [...items.slice(20), ...all.filter(item => isSaid(item) && !plainly(item))];
+      if (left.length) rest[key] = left;
       return items.slice(0, 20);
     };
     if (typed && text(value.title) && !same(text(value.title), typed)) rest.title = value.title;
@@ -238,14 +235,15 @@
       if (more.length || text(row.title).length > MOST.title) odd.push({title: row.title, ...Object.fromEntries(more)});
       sections.push({id, title: text(row.title).slice(0, MOST.title) || `Section ${sections.length + 1}`, body: bodyOf(row)});
     }
-    const [id, heading] = OVERVIEW[kind];
+    const [id, heading] = OVERVIEW[kind], summary = sentences(text(value.summary), 2000);
+    if (used.has(id) && summary !== text(value.summary)) rest.summary = value.summary;
     // The overview is the first part of the page, also when the answer had it only as a summary.
     if (text(value.summary) && !used.has(id)) sections.unshift({id, title: heading, body: text(value.summary)});
     const named = strings('domains').map(item => [item, name(item, '')]), domains = named.map(([, id_]) => id_).filter(id_ => /^[a-z]/.test(id_)), strange = named.filter(([, id_]) => !/^[a-z]/.test(id_)).map(([item]) => item);
     if (strange.length) rest.domains = [...strange, ...(rest.domains || [])];
     // A page takes 32 parts.
     if (sections.length > 32 || odd.length) rest.sections = [...sections.splice(32), ...odd];
-    return made({title: typed || text(value.title), summary: sentences(text(value.summary), 2000) || summaryOf(sections[0].body), domains, sections,
+    return made({title: typed || text(value.title), summary: summary || summaryOf(sections[0].body), domains, sections,
       ...Object.fromEntries(LISTS_OF[kind].map(key => [key, strings(key)]))});
   }
   function fromText(kind, value, typed) {
@@ -267,13 +265,14 @@
   }
 
   function read(kind, reply, {title = '', url = ''} = {}) {
-    const typed = text(title).slice(0, MOST.title), notes = thought(text(reply)), answer = unfenced(notes.value, typed);
+    const typed = text(title).slice(0, MOST.title), notes = thought(text(reply)), answer = unfenced(notes.value, typed, kind);
     if (!answer.value) throw new Error('The answer has no text.');
-    const whole = draftIn(answer.value, kind, typed), {aside: inner, ahead = '', ...made} = whole ? fromObject(kind, whole.found, typed) : fromText(kind, answer.value, typed);
+    // JSON is an answer when it stands alone, as a site with an instruction of its own can ask for it. In a text it is an example.
+    const found = parsed(answer.value), isObject = isDraft(found, kind), {aside: inner, ahead = '', ...made} = isObject ? fromObject(kind, found, typed) : fromText(kind, answer.value, typed);
     const draft = {contract: CONTRACT[kind] || RECORD, kind, ...made, title: made.title || nameOf(made.instruction || made.sections[0].body) || 'Untitled'};
     if (kind === 'source') Object.assign(draft, {url, metadata_questions: draft.metadata_questions || [], requires_metadata_review: true});
     if (kind === 'problem') draft.status = 'open';
-    return {draft, aside: joined(notes.aside, whole?.aside, inner), around: !whole && (answer.around || Boolean(ahead))};
+    return {draft, aside: joined(notes.aside, inner), around: !isObject && (answer.around || Boolean(ahead))};
   }
 
   function parts(draft) {

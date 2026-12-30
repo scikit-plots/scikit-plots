@@ -711,7 +711,7 @@ a source, an open problem), or one sentence and the instruction (a topic prompt,
   smaller heading or a short line at the very start, else the first sentence. The name of a part ("What it is") is no title;
 - the line of the lists is made from the first paragraph, in whole sentences;
 - a fence around the whole answer is taken off, also behind a greeting when it begins with the title. Every other block of code is an
-  example in the text and stays, because what a model shows as wrong must not become the page. One JSON object is read as before;
+  example in the text and stays, because what a model shows as wrong must not become the page. An answer that is one JSON object and nothing else is read as before;
 - what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
   sent. The line above the button says so, and also when the first or last words can be a greeting;
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has

@@ -142,12 +142,6 @@
    "new": "open = 'named';"
   },
   {
-   "label": "a plain fence takes a block that nobody can end",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "else if (isMarkdown) open = 'plain'; else return null;",
-   "new": "else open = 'plain';"
-  },
-  {
    "label": "a fence without its end stays",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "if (!whole && !((isMarkdown && ['', 'named'].includes(inside(first + 1))) || ",
@@ -182,12 +176,6 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "found && !/[\"“”„«»]/.test(found[1])",
    "new": "found"
-  },
-  {
-   "label": "a field without a place is lost",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "&& item && String(item).trim()) rest[key] = item;",
-   "new": "&& false) rest[key] = item;"
   },
   {
    "label": "a sentence is cut in its middle",
@@ -352,40 +340,16 @@
    "new": ""
   },
   {
-   "label": "an example with a title of its own takes the place of the text",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "isAnswer = title && (!typed || same(title, typed))",
-   "new": "isAnswer = title"
-  },
-  {
    "label": "the words around a fence are lost",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "return {value: joined(before, inner, after), around",
    "new": "return {value: inner, around"
   },
   {
-   "label": "nobody says that words stood around it",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "around: Boolean(before || after)}",
-   "new": "around: false}"
-  },
-  {
    "label": "nobody says that words stood before the title",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "(answer.around || Boolean(ahead))",
    "new": "answer.around"
-  },
-  {
-   "label": "notes without their first mark are a part of the page",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "/<think/i.test(value) ? null : ",
-   "new": "true ? null : "
-  },
-  {
-   "label": "an example in JSON is the draft",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "if (!isDraft(found, kind) || (words && (!text(found.title) || (typed && !same(text(found.title), typed))))) return null;",
-   "new": "if (!isDraft(found, kind)) return null;"
   },
   {
    "label": "another title in JSON is lost",
@@ -440,6 +404,90 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": " || (title && !lines.slice(first + 1).some(line => FENCE.test(line)))",
    "new": ""
+  },
+  {
+   "label": "an example in JSON is the draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const found = parsed(answer.value),",
+   "new": "const found = parsed(answer.value.slice(answer.value.indexOf('{'), answer.value.lastIndexOf('}') + 1)),"
+  },
+  {
+   "label": "an example with the typed title takes the place of the text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "isAnswer = Boolean(title && !typed);",
+   "new": "isAnswer = Boolean(title);"
+  },
+  {
+   "label": "two blocks at both ends turn around",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "else if (isMarkdown && isAnswer) open = 'plain';",
+   "new": "else if (isMarkdown) open = 'plain';"
+  },
+  {
+   "label": "a greeting before a fence that stays is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "return {...kept, around: Boolean(before || after)};",
+   "new": "return kept;"
+  },
+  {
+   "label": "a text about the mark of notes loses its beginning",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " || found[1].split('\\n').filter(line => FENCE.test(line)).length % 2));",
+   "new": "));"
+  },
+  {
+   "label": "a data block that is no draft loses its form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "!isDraft(parsed(inner), kind)) || ((before",
+   "new": "!parsed(inner)) || ((before"
+  },
+  {
+   "label": "a part in another form is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (isSaid(value.sections) && !Array.isArray(value.sections)) rest.sections = value.sections;",
+   "new": ""
+  },
+  {
+   "label": "a field in another form is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "for (const key of ['title', 'summary', 'description']) if",
+   "new": "for (const key of []) if"
+  },
+  {
+   "label": "a question in another form is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "...all.filter(item => isSaid(item) && !plainly(item))",
+   "new": ""
+  },
+  {
+   "label": "the end of a long summary is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (used.has(id) && summary !== text(value.summary)) rest.summary = value.summary;",
+   "new": ""
+  },
+  {
+   "label": "the status of a problem is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (isSaid(value.status) && !(kind === 'problem' && value.status === 'open')) rest.status = value.status;",
+   "new": ""
+  },
+  {
+   "label": "a field without a place is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (!known.includes(key) && isSaid(item)) rest[key] = item;",
+   "new": "if (false) rest[key] = item;"
+  },
+  {
+   "label": "notes without their first mark are a part of the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " || /^([^]*?)\\n[ \\t]*<\\/(?:think|thinking)>[ \\t]*\\n([^]*)$/i.exec(value);",
+   "new": ";"
+  },
+  {
+   "label": "nobody says that words stood around the fence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "around: Boolean(before || after)};\n  }",
+   "new": "around: false};\n  }"
   }
  ]
 }

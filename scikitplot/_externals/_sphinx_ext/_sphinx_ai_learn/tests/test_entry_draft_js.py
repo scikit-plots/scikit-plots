@@ -166,7 +166,8 @@ def test_words_around_an_answer_stay_and_the_page_says_so(reply, body):
 
 
 EXAMPLES = ["```\nOwls are blind by day.\n```", "~~~\nOwls are blind by day.\n~~~", "```text\nOwls are blind by day.\n```", "```markdown\nOwls are blind by day.\n```", "```markdown\n# My project\n\nWhat it does.\n```", '```json\n{"name": "Barn owl"}\n```',
-            '```json\n{"summary": "Owls are blind by day."}\n```', '```json\n{"title": "Owls", "summary": "They are blind.", "instruction": "Say so."}\n```']
+            '```json\n{"summary": "Owls are blind by day."}\n```', '```json\n{"title": "Owls", "summary": "They are blind.", "instruction": "Say so."}\n```', '```json\n{"title": "Owl eyes", "summary": "They are blind.", "instruction": "Say so."}\n```',
+            '{"title": "Owl eyes", "summary": "They are blind.", "instruction": "Say so."}', "```markdown\n# Owl eyes\n\nThey are blind.\n```", "```markdown\n# Owls are blind\n```\n\nThis heading is wrong.\n\n```\n# Owls see well\n```"]
 
 
 @pytest.mark.parametrize("kind", ["topic", "skill"])
@@ -180,6 +181,30 @@ def test_an_example_never_takes_the_place_of_the_text(kind, example):
         assert out["draft"]["sections"][0]["body"] == text
     else:
         assert f"{out['draft']['description']}\n\n{out['draft']['instruction']}" == text
+
+
+def test_an_example_in_json_stays_without_a_typed_title_too():
+    text = 'An entry looks so:\n\n```json\n{"title": "Owls", "summary": "They hunt."}\n```\n\nThat is all.'
+    out = whole(text)
+    assert (out["draft"]["title"], out["draft"]["sections"][0]["body"], out["aside"]) == ("That is all", text, "")
+    alone = '```json\n{"name": "Barn owl"}\n```'
+    assert read(alone, title="Data")["sections"][0]["body"] == alone
+
+
+def test_two_blocks_at_both_ends_do_not_turn_around():
+    text = "```markdown\n# Owls are blind\n```\n\nThis heading is wrong.\n\n```\n# Owls see well\n```"
+    assert read(text, title="Owl eyes")["sections"][0]["body"] == text
+
+
+def test_a_greeting_before_a_fence_that_stays_is_named():
+    out = whole("Here is the overview:\n\n```markdown\nOwls hunt.\n```", title="Owls")
+    assert (out["around"], "```markdown" in out["draft"]["sections"][0]["body"]) == (True, True)
+    assert whole("```markdown\nOwls hunt.\n```", title="Owls")["around"] is False
+
+
+def test_a_text_about_the_mark_of_notes_keeps_its_beginning():
+    for text in ("Every note of the model ends with </think>\n\nThe answer follows.", "It looks so:\n\n```\nA note\n</think>\n```\n\nThe answer follows."):
+        assert read(text, title="Notes")["sections"][0]["body"] == text
 
 
 @pytest.mark.parametrize("reply", [
@@ -274,9 +299,6 @@ def test_an_answer_in_json_still_works():
     assert (draft["domains"], draft["evidence_gaps"], draft["related_questions"]) == (["birds"], ["No count", "4"], ["none"])
     assert json.loads(aside) == {"domains": ["3"], "sections": [{"id": "x"}]}
     assert len(published(draft)["sections"]) == 5
-    # A few words can stand around it.
-    for around in ("Here it is:\n\n```json\n%s\n```", "Here it is:\n%s"):
-        assert answer(around % json.dumps({"title": "Owls", "summary": "They hunt."}))[1] == "Here it is:"
     # An example in a text stays an example.
     example = '# The format\n\nAn entry looks so:\n\n```json\n{"title": "Owls", "summary": "They hunt."}\n```'
     assert read(example)["title"] == "The format"
@@ -294,11 +316,24 @@ def test_what_has_no_place_in_a_draft_stands_beside_it():
     published(draft)
 
 
-def test_no_word_of_an_answer_in_json_is_lost():
-    sent = {"title": "Night birds", "summary": "They hunt.", "sections": [{"id": "food", "title": "Food", "body": "Mice.", "note": "Not sure."}]}
-    draft, aside = answer(json.dumps(sent), title="Owls")
+@pytest.mark.parametrize(("kind", "sent", "rest"), [
+    ("topic", {"title": "Night birds", "summary": "They hunt.", "sections": [{"id": "food", "title": "Food", "body": "Mice.", "note": "Not sure."}]}, {"title": "Night birds", "sections": [{"title": "Food", "note": "Not sure."}]}),
+    ("topic", {"summary": "They hunt.", "sections": {"Food": "They eat mice."}}, {"sections": {"Food": "They eat mice."}}),
+    ("topic", {"summary": "They hunt.", "sections": "They eat mice."}, {"sections": "They eat mice."}),
+    ("topic", {"summary": "They hunt.", "sections": ["They eat mice."]}, {"sections": ["They eat mice."]}),
+    ("topic", {"summary": "They hunt.", "evidence_gaps": {"a": "No count."}}, {"evidence_gaps": [{"a": "No count."}]}),
+    ("topic", {"summary": "They hunt.", "related_questions": ["Why?", {"question": "How do they hear?"}]}, {"related_questions": [{"question": "How do they hear?"}]}),
+    ("topic", {"summary": "They hunt. " + "x" * 2000, "sections": [{"id": "summary", "body": "Short."}]}, {"summary": "They hunt. " + "x" * 2000}),
+    ("topic", {"summary": ["They hunt."], "sections": [{"id": "food", "body": "Mice."}]}, {"summary": ["They hunt."]}),
+    ("problem", {"summary": "Why?", "status": "solved"}, {"status": "solved"}),
+    ("problem", {"summary": "Why?", "status": "open", "kind": "problem"}, None),
+    ("skill", {"instruction": "Read it.", "description": ["Checks", "a claim"]}, {"description": ["Checks", "a claim"]}),
+])
+def test_no_word_of_an_answer_in_json_is_lost(kind, sent, rest):
+    """What the draft has no place for stands below it, also when a field has a form that nobody expects."""
+    draft, aside = answer(json.dumps(sent), kind, "Owls")
     assert draft["title"] == "Owls"
-    assert json.loads(aside) == {"title": "Night birds", "sections": [{"title": "Food", "note": "Not sure."}]}
+    assert (json.loads(aside) if aside else None) == rest
 
 
 def test_an_answer_that_is_too_long_is_a_draft_that_says_so():
