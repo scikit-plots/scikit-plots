@@ -38,7 +38,7 @@ const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.len
   location: {href: 'https://site.example/', origin: 'https://site.example'},
   confirm: text => { confirms.push(text); return scenario.confirm !== false; }};
 if (!scenario.late) { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi; }
-const draft = {contract: 'learn.record-creation-draft.v1', kind: 'topic', title: 'T', provenance: {generated_at: '2026-12-22T00:00:00.000Z'}};
+const draft = {contract: 'learn.record-creation-draft.v1', kind: 'topic', title: 'T', summary: 'S.', provenance: {generated_at: '2026-12-22T00:00:00.000Z'}};
 // The draft was kept by an earlier version of the studio; there is no database here.
 const store = {'learn-record-result:v1:s:topic:old': JSON.stringify(draft)};
 for (const [name, value] of Object.entries({getItem: key => store[key] ?? null, setItem(key, value) { store[key] = value; }, removeItem(key) { delete store[key]; }}))

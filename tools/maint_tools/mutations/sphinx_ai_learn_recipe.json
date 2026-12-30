@@ -489,8 +489,8 @@
     {
       "label": "the number of the call leaves the browser",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "{instructions: brief, request_id: call, instruction_edited: edited, ...facts}",
-      "new": "{instructions: brief, instruction_edited: edited, ...facts}"
+      "old": "{instructions: brief, request_id: call, instruction_edited: edited, aside, ...facts}",
+      "new": "{instructions: brief, instruction_edited: edited, aside, ...facts}"
     },
     {
       "label": "a home folder is published with the model",

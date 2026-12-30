@@ -36,6 +36,9 @@ in the middle without a word why. Asked for the rest, ``sample:stuck`` only says
 last line again. ``sample:find word`` answers with the
 line of the documentation that holds the word, if it came with the question.
 
+``sample:fenced`` in the wish for a new entry puts words and a code fence around the
+overview, and ``sample:endless`` makes it longer than a page takes.
+
 Asked for the rest of an answer, every model repeats its last line and goes on to
 the end, as real ones do.
 
@@ -406,6 +409,10 @@ class Provider(BaseHTTPRequestHandler):
         title = f"Gradient descent, draft {COUNT['answers']}"
         if "Return only this text: no JSON" in asked and model != "demo/hostile":
             text = overview(title, asked)
+            if "sample:fenced" in asked:
+                text = f"Here is the overview:\n\n```markdown\n{text}\n```\n\nLet me know if you want more."
+            if "sample:endless" in asked:
+                text += "\n\n" + "word " * 10_400
         else:
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
             wanted = re.search(r"Write exactly (\d+) question", asked)

@@ -1293,6 +1293,30 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 
 </details>
 
+<details><summary><code>learn.entry-draft-with-words-around-it</code> (edge) A model that chats around its answer, and one that writes too much: nothing is lost</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient descent sample:fenced`
+3. Press the button **Generate draft**
+4. → `[data-record-result-title]` says `Gradient descent, draft`
+5. → there are 3 of `[data-record-result-preview] ol > li`
+6. → there are 0 of `[data-record-result-preview] pre`
+7. → `[data-record-result-preview]` does not say `Here is the overview`
+8. Press `[data-record-aside] > summary`
+9. → `[data-record-aside-text]` says `Let me know if you want more.`
+10. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+11. Press the button **Generate draft**
+12. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
+13. → `[data-record-aside]` is not visible
+14. Press the button **Save as file**
+15. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
+16. Reload the page
+17. → `[data-generation-library-status]` says `2 topic drafts`
+
+</details>
+
 <details><summary><code>learn.double-click</code> (edge) Two quick presses ask the model once</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model

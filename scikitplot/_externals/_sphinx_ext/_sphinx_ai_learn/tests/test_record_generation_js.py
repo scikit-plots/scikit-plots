@@ -269,6 +269,50 @@ def test_an_edit_whose_draft_changed_in_another_tab_becomes_a_draft_of_its_own(d
     assert out["says"].startswith("The draft was changed or deleted in another tab")
 
 
+def test_an_answer_that_is_too_long_is_kept_and_cannot_be_sent():
+    """It was asked for and perhaps paid for. So the reader sees it, and shortens it."""
+    out = run(ANSWER + "const p = await open('skill'); p.set('wish', 'x');" + EDIT + """
+      answer('# Check\\n\\nChecks a claim.\\n\\n' + 'x'.repeat(16799)); await p.press(); const says = [p.says()], kept = entries()[0].draft.instruction.length, seen = shown().length > 16799;
+      p.page.press('[data-publication-save]'); await tick(); says.push(p.page.words('[data-publication-box] [role=status]'));
+      await write(null, 'Checks a claim.', 'x'.repeat(16500)); says.push(p.says(), fields()[1].value.length, form.hidden);
+      fields()[1].value = 'Read it.'; form.requestSubmit(); await tick(); p.page.press('[data-publication-save]'); await tick(); says.push(p.page.words('[data-publication-box] [role=status]').slice(0, 9)); return {says, kept, seen, limits: fields().map(field => field.getAttribute('maxlength'))};
+    """)
+    long = "“Instruction” is 799 characters too long. Change it with Edit."
+    assert out["says"][:2] == [f"The draft is here, but it cannot be sent yet. {long} It is saved in this browser.", f"This draft is not sent. {long}"]
+    # Nothing that somebody pastes is cut: the page says by how much it is too long.
+    assert out["says"][2:] == ["“Instruction” is 500 characters too long.", 16500, False, "Saved as "]
+    assert (out["kept"], out["seen"], out["limits"]) == (16799, True, [None, None])
+
+
+def test_words_around_an_answer_stand_below_the_draft():
+    """That they are not sent is tested with the box that sends (``test_section_generation_js.py``)."""
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('Here is the overview:\\n\\n```markdown\\n# Owls\\n\\nThey hunt.\\n```'); await p.press(); const box = p.one('[data-record-aside]'), first = [p.page.words('[data-record-result-title]'), shown(), p.one('[data-record-aside-text]').textContent, box.hidden];
+      answer('# Owls\\n\\nThey hear.'); p.set('wish', 'More'); await p.press(); return {first, second: box.hidden};
+    """)
+    assert out == {"first": ["Owls", "They hunt.", "Here is the overview:", False], "second": True}
+
+
+def test_the_browser_asks_before_an_edit_is_lost():
+    """Only words that are saved nowhere are worth a question."""
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      const asks = () => { let stopped = false; (p.heard.beforeunload || []).forEach(act => act({preventDefault() { stopped = true; }})); return stopped; };
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); const all = [asks()]; p.page.press('[data-record-edit-open]'); all.push(asks()); fields()[0].value = 'Mine.'; all.push(asks());
+      fields()[0].value = 'They hunt.'; form.elements.title.value = 'Barn owls'; all.push(asks()); form.requestSubmit(); await tick(); all.push(asks());
+      p.page.press('[data-record-edit-open]'); fields()[0].value = 'Mine.'; p.page.press('[data-record-edit-cancel]'); all.push(asks()); return all;
+    """)
+    assert out == [False, False, True, True, False, False]
+
+
+def test_after_a_cancelled_edit_the_text_of_the_other_tab_is_shown():
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); p.page.press('[data-record-edit-open]'); const other = await open('topic', {tab: 'B'});
+      other.page.press('[data-record-edit-open]'); other.one('[data-record-edit-part]').value = 'Theirs.'; other.one('[data-record-edit]').requestSubmit(); await tick();
+      p.page.press('[data-record-edit-cancel]'); await tick(); const seen = shown(); await write(null, 'Mine.'); return [seen, shown(), entries().length];
+    """)
+    assert out == ["Theirs.", "Mine.", 1]
+
+
 def test_another_version_is_one_press_and_the_first_one_stays():
     out = run(ANSWER + """const p = await open('topic'); p.set('wish', 'Owls'); answer('# Owls\\n\\nThey hunt.'); await p.press(); answer('# Owls\\n\\nThey hear.'); p.page.press('[data-record-another]'); await tick();
       const both = entries().length; p.set('wish', ''); p.about('topic', 't1'); p.page.press('[data-record-another]'); await tick(); const refused = p.says(); p.set('wish', 'Owls'); p.about('topic', 't1'); await p.press();

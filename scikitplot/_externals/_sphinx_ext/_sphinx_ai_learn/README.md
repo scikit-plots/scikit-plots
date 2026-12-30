@@ -706,10 +706,14 @@ changes, because published records and the drafts of readers hold them; only the
 a source, an open problem), or one sentence and the instruction (a topic prompt, a skill). The other parts come later, one by one, with
 *Generate Now* on the page. Nobody asks for a data format, so every model works, and an answer that came is always shown:
 
-- the title is the one that the reader typed, else a heading, a bold line or `Title:` in the first three lines, else the first sentence;
+- the title is the one that the reader typed, else `# Title` or `Title:` in the first line or behind one line of words, else a
+  smaller heading or a short line at the very start, else the first sentence. The name of a part ("What it is") is no title;
 - the line of the lists is made from the first paragraph, in whole sentences;
-- a fence around the whole answer is taken off, and an answer that is one JSON object is read as before;
-- an answer that stopped at the length limit is kept. It cannot be sent before somebody has completed it with *Edit*.
+- a fence around the answer is taken off, and an answer that is one JSON object is read as before;
+- words that stand around the answer, and the notes that a model wrote to itself, stand below the draft as *What the model also wrote*.
+  They are not sent;
+- an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
+  repaired it with *Edit*.
 
 *Edit* has a field for the title and one for each text. *Make another version* sends the form once more, and the first draft stays. *Copy
 text* gives Markdown; the JSON of a draft is in *Save as file*.

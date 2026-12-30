@@ -665,6 +665,9 @@ html[data-theme="dark"] .learn-evidence-review-row,body[data-theme="dark"] .lear
 .learn-record-result [data-record-result-actions] { margin:.8rem 0; }
 :where(.learn-record-result .learn-actions) button { min-height:44px; padding:.5rem 1.15rem; border:1px solid var(--learn-line); border-radius:8px; background:var(--pst-color-background,#fff); color:inherit; font:inherit; font-size:.95rem; cursor:pointer; }
 :where(.learn-record-result .learn-actions) button:hover { border-color:var(--learn-accent); }
+.learn-record-aside { margin:.8rem 0 0; }
+.learn-record-aside summary { min-height:44px; padding:.6rem 0; cursor:pointer; }
+.learn-record-aside pre { max-height:14rem; overflow:auto; margin:.5rem 0 0; padding:.8rem 1rem; white-space:pre-wrap; overflow-wrap:anywhere; }
 .learn-record-result .learn-edit { margin-top:.5rem; }
 .learn-record-result-preview > :first-child { margin-top:0; }
 .learn-record-result-preview > :last-child { margin-bottom:0; }

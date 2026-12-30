@@ -1,7 +1,8 @@
 {
  "tests": [
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_entry_draft_js.py",
-  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py"
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py"
  ],
  "pytest_args": [
   "-x",
@@ -15,87 +16,9 @@
  ],
  "mutations": [
   {
-   "label": "the title that was typed is lost",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "return {title: typed || title || nameOf(body), body};",
-   "new": "return {title: title || nameOf(body), body};"
-  },
-  {
-   "label": "the title is said twice",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "if (at >= 0 && (!typed || same(title, typed))) lines.splice(at, 1);",
-   "new": ""
-  },
-  {
-   "label": "a title that the model chose is thrown away",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "if (at >= 0 && (!typed || same(title, typed)))",
-   "new": "if (at >= 0)"
-  },
-  {
-   "label": "a name of a part is a title",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": " && !PART.test(words)",
-   "new": ""
-  },
-  {
-   "label": "a line that opens a list is a title",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": " && !/[:：]$/.test(words)) {",
-   "new": ") {"
-  },
-  {
-   "label": "a comment in code is a title",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "      if (/^[ \\t]*(?:`{3}|~{3}|\\|)/.test(lines[line])) break;\n",
-   "new": ""
-  },
-  {
-   "label": "a heading far below is a title",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "seen < 3",
-   "new": "seen < 300"
-  },
-  {
-   "label": "a fence around the answer stays",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "const typed = text(title).slice(0, MOST.title), value = unfenced(text(reply));",
-   "new": "const typed = text(title).slice(0, MOST.title), value = text(reply);"
-  },
-  {
-   "label": "two blocks of code are a fence around the text",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "(!language && !inner.split('\\n').some(line => line.trimStart().startsWith(fence)))",
-   "new": "!language"
-  },
-  {
-   "label": "an answer in JSON is words",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "const found = wholeObject(value, kind), made",
-   "new": "const found = null, made"
-  },
-  {
-   "label": "an object without a text is a draft",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "    return whole ? found : null;",
-   "new": "    return found;"
-  },
-  {
-   "label": "a sentence is cut in its middle",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "return end ? value.slice(0, end) : short(value, most);",
-   "new": "return short(value, most);"
-  },
-  {
    "label": "two parts have one identifier",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "      while (used.has(id)) id = `${id.slice(0, 60)}-${used.size + 1}`;\n",
-   "new": ""
-  },
-  {
-   "label": "the overview of an answer in JSON is missing",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "    if (summary && !used.has(id)) sections.unshift({id, title: heading, body: text(value.summary)});\n",
    "new": ""
   },
   {
@@ -103,18 +26,6 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "first.length <= 600 && ",
    "new": ""
-  },
-  {
-   "label": "a text that is too long is kept",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "      if (long > 0) throw",
-   "new": "      if (false) throw"
-  },
-  {
-   "label": "an empty text is kept",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "      if (part.needed && !part.value) throw",
-   "new": "      if (false) throw"
   },
   {
    "label": "a line that somebody wrote is replaced",
@@ -207,12 +118,6 @@
    "new": "preview.textContent=entry().text(generated);"
   },
   {
-   "label": "a long row of points stops the page",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "value.slice(0, most + 60).matchAll(END)",
-   "new": "value.matchAll(END)"
-  },
-  {
    "label": "a long row of number signs stops the page",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text.js",
    "old": "replace(/(?<!#)#+$/, '')",
@@ -223,6 +128,228 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "const extras = (kind, gaps, questions) => (CONTRACT[kind]",
    "new": "const extras = (kind, gaps, questions) => (kind === 'x'"
+  },
+  {
+   "label": "the title that was typed is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "return body ? {title: typed || title || nameOf(body), body,",
+   "new": "return body ? {title: title || nameOf(body), body,"
+  },
+  {
+   "label": "the title is said twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const keeps = at >= 0 && typed && !same(title, typed)",
+   "new": "const keeps = at >= 0"
+  },
+  {
+   "label": "a title that the model chose is thrown away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const keeps = at >= 0 && typed && !same(title, typed)",
+   "new": "const keeps = false"
+  },
+  {
+   "label": "a name of a part is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !PART.test(words)",
+   "new": ""
+  },
+  {
+   "label": "a line that opens a list is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !/[:：]$/.test(words)) {",
+   "new": ") {"
+  },
+  {
+   "label": "a smaller heading behind a sentence is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "!(isFirst && ((size && alone) || isLine))",
+   "new": "!((size && alone) || (isFirst && isLine))"
+  },
+  {
+   "label": "one of several parts is a title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "!(isFirst && ((size && alone) || isLine))",
+   "new": "!(isFirst && (size || isLine))"
+  },
+  {
+   "label": "a short first line is no title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "((size && alone) || isLine)",
+   "new": "(size && alone)"
+  },
+  {
+   "label": "a first sentence is taken as a title out of the text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !/[.!?:;,…。！？：]$/.test(row.trim());",
+   "new": ";"
+  },
+  {
+   "label": "the words before a title are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "const aside = at > 0 ? text(lines.slice(0, at).join('\\n')) : ''",
+   "new": "const aside = ''"
+  },
+  {
+   "label": "the words around a fence are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "aside: joined(lines.slice(0, first).join('\\n'), whole ? lines.slice(last + 1).join('\\n') : '')",
+   "new": "aside: ''"
+  },
+  {
+   "label": "a long text before a fence is only beside the answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "words.length <= 3 && words.join('').length <= 400 && ",
+   "new": ""
+  },
+  {
+   "label": "two blocks of code are a fence around the text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (open) return null; open = 'named';",
+   "new": "open = 'named';"
+  },
+  {
+   "label": "a plain fence takes a block that nobody can end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "else if (isMarkdown) open = 'plain'; else return null;",
+   "new": "else open = 'plain';"
+  },
+  {
+   "label": "a fence without its end stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "if (!whole && !((isMarkdown && ['', 'named'].includes(inside(first + 1))) || ",
+   "new": "if (!whole && !("
+  },
+  {
+   "label": "a plain fence without its end stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " || (begins && !lines.slice(first + 1).some(line => FENCE.test(line)))",
+   "new": ""
+  },
+  {
+   "label": "the notes of a model are a part of the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "notes = thought(text(reply))",
+   "new": "notes = {value: text(reply), aside: ''}"
+  },
+  {
+   "label": "the head of a file is a part of the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "= headed(value), found",
+   "new": "= {value, head: {}, aside: ''}, found"
+  },
+  {
+   "label": "a short form ends a sentence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "SHORT_FORM.test(value.slice(Math.max(0, end - 12), end)) || ",
+   "new": ""
+  },
+  {
+   "label": "a small letter begins a sentence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " || /^\\s+\\p{Ll}/u.test(value.slice(end, end + 8))",
+   "new": ""
+  },
+  {
+   "label": "a quotation in a title loses its signs",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "found && !/[\"“”„«»]/.test(found[1])",
+   "new": "found"
+  },
+  {
+   "label": "words around JSON are no answer",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "|| !around.every(words => isAside(words.split('\\n')))",
+   "new": "|| around.some(text)"
+  },
+  {
+   "label": "a field without a place is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "&& item && String(item).trim()) rest[key] = item;",
+   "new": "&& false) rest[key] = item;"
+  },
+  {
+   "label": "the 33rd part is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "rest.sections = [...sections.splice(32), ...empty]",
+   "new": "rest.sections = (sections.splice(32), empty)"
+  },
+  {
+   "label": "a part whose text has another name is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " || text(row?.content) || text(row?.text)",
+   "new": ""
+  },
+  {
+   "label": "a sentence is cut in its middle",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "return last ? value.slice(0, last) : short(value, most);",
+   "new": "return short(value, most);"
+  },
+  {
+   "label": "a text that is too long is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      if (part.value.length > part.most) return",
+   "new": "      if (false) return"
+  },
+  {
+   "label": "a long line of a list is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      if (long >= 0) return",
+   "new": "      if (false) return"
+  },
+  {
+   "label": "an empty text is kept",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "      if (part.needed && !part.value) return",
+   "new": "      if (false) return"
+  },
+  {
+   "label": "a long row of points stops the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "ends(value.slice(0, most + 60))",
+   "new": "ends(value)"
+  },
+  {
+   "label": "a draft that is too long is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": ":wrong()?wrong():kind",
+   "new": ":kind"
+  },
+  {
+   "label": "a draft that is too long looks ready",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": ":runProblem?`The draft is here",
+   "new": ":false?`The draft is here"
+  },
+  {
+   "label": "the browser never asks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(typed()){event.preventDefault()",
+   "new": "if(false){event.preventDefault()"
+  },
+  {
+   "label": "the browser always asks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "const typed=()=>editing()&&(",
+   "new": "const typed=()=>editing()||("
+  },
+  {
+   "label": "after a cancelled edit the old text stands there",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "edit.hidden=true;openDraft(openId);editButton?.focus();}",
+   "new": "edit.hidden=true;renderGenerated();editButton?.focus();}"
+  },
+  {
+   "label": "the words beside an answer are not shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "aside.hidden=!said;",
+   "new": "aside.hidden=true;"
+  },
+  {
+   "label": "the words beside an answer are sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+   "old": "instruction_edited: edited, aside, ...facts}",
+   "new": "instruction_edited: edited, ...facts}"
   }
  ]
 }

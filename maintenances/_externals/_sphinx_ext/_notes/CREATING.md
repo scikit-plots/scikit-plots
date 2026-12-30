@@ -84,11 +84,12 @@ and not yet the truth.
 
 An answer goes through these steps, in this order. The first one that fits ends the way:
 
-1. It was cut at the length limit: say so, show it, and offer more room.
-2. It is one JSON object and nothing else: read it as a draft, as models answered until 2026.
-3. It is a text: a heading in the first three lines is the title. A title that the reader typed wins. Without both, the first sentence is the title.
+1. It was cut at the length limit, or is longer than a draft may be: say so, show all of it, and send it only after somebody repaired it.
+2. It is one JSON object, alone or with a few words around it: read it as a draft, as models answered until 2026.
+3. It is a text: a `# Title` in the first line, or behind one line of words, is the title. A title that the reader typed wins. Without both, the first sentence is the title.
 4. It is empty: say so. The form stays as it is.
 
+Words around the answer ("Here is the overview:", notes that a model wrote to itself) stand below the draft, and not in it.
 Nothing is repaired by guessing, and no second request goes out by itself.
 
 ## Sources
@@ -128,7 +129,7 @@ The reader enters **one** thing, and the page recognizes what it is. The order m
 ### Add a kind of thing that a reader can create
 
 1. One row in `KINDS` (`_form.py`), at the place where it stands in the order. `test__form.py` holds the order.
-2. The words of its request in `record-generation.js`, a plain text as above.
+2. The words of its request in `entry-draft.js`, a plain text as above.
 3. The part that its overview belongs to, `SUMMARY_SECTION` in `_registry.py`.
 4. What may be published of it, `_publication.py`: every field has a limit, and an unknown one is refused.
 5. Its case in `docs_stack_ui_data/cases/`, and its request in `docs_stack_ui_data/requests/`.

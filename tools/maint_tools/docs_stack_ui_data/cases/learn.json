@@ -124,6 +124,35 @@
    ]
   },
   {
+   "id": "learn.entry-draft-with-words-around-it",
+   "title": "A model that chats around its answer, and one that writes too much: nothing is lost",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "fill | label: What do you want?… | Explain gradient descent sample:fenced",
+    "click | button: Generate draft",
+    "says | css: [data-record-result-title] | Gradient descent, draft",
+    "count | css: [data-record-result-preview] ol > li | 3",
+    "count | css: [data-record-result-preview] pre | 0",
+    "not-says | css: [data-record-result-preview] | Here is the overview",
+    "click | css: [data-record-aside] > summary",
+    "says | css: [data-record-aside-text] | Let me know if you want more.",
+    "fill | label: What do you want?… | Explain gradient descent sample:endless",
+    "click | button: Generate draft",
+    "says | css: [data-generation-status-message] | The draft is here, but it cannot be sent yet. “Overview” is",
+    "not-see | css: [data-record-aside]",
+    "click | button: Save as file",
+    "says | css: [data-publication-box] [role=status] | This draft is not sent. “Overview” is",
+    "reload",
+    "says | css: [data-generation-library-status] | 2 topic drafts"
+   ]
+  },
+  {
    "id": "learn.generate-open-problem",
    "title": "Write an open problem draft, copy it, save it as a file, delete it",
    "kind": "normal",

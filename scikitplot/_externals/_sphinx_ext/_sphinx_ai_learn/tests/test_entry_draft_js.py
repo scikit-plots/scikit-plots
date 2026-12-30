@@ -31,8 +31,17 @@ def js(story, **values):
     return json.loads(done.stdout)
 
 
-def read(reply, kind="topic", title="", url="https://example.org/a"):
-    return js("return draft.read(kind, reply, {title, url});", reply=reply, kind=kind, title=title, url=url)
+def answer(reply, kind="topic", title="", url="https://example.org/a"):
+    """The draft of an answer, and the words that stood around it."""
+    out = js("return draft.read(kind, reply, {title, url});", reply=reply, kind=kind, title=title, url=url)
+    return out["draft"], out["aside"]
+
+
+def read(reply, kind="topic", title=""):
+    """The draft of an answer around which nothing stood."""
+    draft, aside = answer(reply, kind, title)
+    assert aside == ""
+    return draft
 
 
 def published(draft):
@@ -55,8 +64,6 @@ TEXT = "Owls hunt at night. They hear well.\n\n- Barn owl\n- Snowy owl"
     (f"Title: “Owls”\n\n{TEXT}", "Owls", TEXT),
     (f"**Title:** Owls\r\n\r\n{TEXT}", "Owls", TEXT),
     (f"# Title: C#\n\n{TEXT}", "C#", TEXT),
-    # Words before the title stay: nothing of an answer is lost.
-    (f"Here is your overview.\n\n# Owls\n\n{TEXT}", "Owls", f"Here is your overview.\n\n\n{TEXT}"),
     # A fence around all of it.
     (f"```markdown\n# Owls\n\n{TEXT}\n\n```sh\nowl\n```\n```", "Owls", f"{TEXT}\n\n```sh\nowl\n```"),
     (f"```\n# Owls\n\n{TEXT}\n```", "Owls", TEXT),
@@ -72,6 +79,39 @@ TEXT = "Owls hunt at night. They hear well.\n\n- Barn owl\n- Snowy owl"
     ("```\na\n```\n\nThen run it.\n\n```\nb\n```", "Then run it", "```\na\n```\n\nThen run it.\n\n```\nb\n```"),
     # A heading far below is a heading of the text.
     ("Owls hunt.\n\nAt night.\n\nThey hear.\n\n# Food\n\nMice.", "Owls hunt", "Owls hunt.\n\nAt night.\n\nThey hear.\n\n# Food\n\nMice."),
+    # The name of a part is no title, and it stays where it stands.
+    ("Owls hunt at night.\n\n**How they hear**\n\nTheir ears are not level.", "Owls hunt at night", "Owls hunt at night.\n\n**How they hear**\n\nTheir ears are not level."),
+    ("Owls hunt at night.\n\n## Food\n\nMice.", "Owls hunt at night", "Owls hunt at night.\n\n## Food\n\nMice."),
+    ("## What it is\n\nA bird.\n\n## Food\n\nMice.", "A bird", "## What it is\n\nA bird.\n\n## Food\n\nMice."),
+    ("## Barn owls\n\nThey fly.\n\n## Eagle owls\n\nThey sit.", "They fly", "## Barn owls\n\nThey fly.\n\n## Eagle owls\n\nThey sit."),
+    ("**Night**\n\nThey hunt.\n\n**Day**\n\nThey sleep.", "They hunt", "**Night**\n\nThey hunt.\n\n**Day**\n\nThey sleep."),
+    ("## Owls\n\nThey fly.\n\n### Food\n\nMice.", "Owls", "They fly.\n\n### Food\n\nMice."),
+    # A first line without a mark and without an end is a title, too. A list and a sentence are none.
+    (f"Owls\n\n{TEXT}", "Owls", TEXT),
+    ("- Owls\n\nThey fly.", "They fly", "- Owls\n\nThey fly."),
+    ("Owls hunt.\n\nAt night.", "Owls hunt", "Owls hunt.\n\nAt night."),
+    # Marks and signs of a title.
+    ("# **Title:** Owls\n\nThey fly.", "Owls", "They fly."),
+    ("# “Hello” and “goodbye”\n\nTwo words.", "“Hello” and “goodbye”", "Two words."),
+    ("# 'Owls'\n\nThey fly.", "Owls", "They fly."),
+    # Where a sentence ends.
+    ("Dr. Smith counted owls. There were 3.", "Dr. Smith counted owls", "Dr. Smith counted owls. There were 3."),
+    ("Some birds, e.g. owls, hunt at night. Others sleep.", "Some birds, e.g. owls, hunt at night", "Some birds, e.g. owls, hunt at night. Others sleep."),
+    ("J. K. Smith vs. the owls. It ended well.", "J. K. Smith vs. the owls", "J. K. Smith vs. the owls. It ended well."),
+    # Blocks of code that only begin and end a text.
+    ("```text\nowl --hunt\n```\n\nThen it flies.\n\n```text\nowl --sleep\n```", "Then it flies", "```text\nowl --hunt\n```\n\nThen it flies.\n\n```text\nowl --sleep\n```"),
+    ("```text\na\n```\n\nThen it flies.\n\n```\nb\n```", "Then it flies", "```text\na\n```\n\nThen it flies.\n\n```\nb\n```"),
+    ("```md\nA\n```\n\nOr so.\n\n```md\nB\n```", "Or so", "```md\nA\n```\n\nOr so.\n\n```md\nB\n```"),
+    ("Run this:\n\n```sh\nowl\n```", "Run this", "Run this:\n\n```sh\nowl\n```"),
+    # A fence around a text that has code in it.
+    ("```\n# Owls\n\n```sh\nowl\n```\n\nThey fly.\n```", "Owls", "```sh\nowl\n```\n\nThey fly."),
+    ("```markdown\n# Owls\n\n```\nowl\n```\n\nThey fly.\n```", "Owls", "```\nowl\n```\n\nThey fly."),
+    ("````md\n# Owls\n\n```sh\nowl\n```\n````", "Owls", "```sh\nowl\n```"),
+    # The answer stopped, so the fence has no end.
+    ("```markdown\n# Owls\n\nThey hunt at", "Owls", "They hunt at"),
+    ("```markdown\n# Owls\n\n```sh\nowl\n```\n\nThey hu", "Owls", "```sh\nowl\n```\n\nThey hu"),
+    ("```markdown\n# Owls\n\n```sh\now", "Owls", "```sh\now"),
+    ("```\n# Owls\n\nThey hunt at", "Owls", "They hunt at"),
     ("# Baykuşlar\n\nGece avlanır.", "Baykuşlar", "Gece avlanır."),
     ("# 梟\n\n梟は夜に狩りをする。耳がよい。", "梟", "梟は夜に狩りをする。耳がよい。"),
     # Broken JSON, a list and an object without a text are words like others.
@@ -83,6 +123,28 @@ def test_any_text_becomes_a_draft(reply, title, body):
     draft = read(reply)
     assert (draft["title"], [row["body"] for row in draft["sections"]]) == (title, [body])
     assert published(draft)["sections"][0]["body"].strip()
+
+
+@pytest.mark.parametrize(("reply", "aside"), [
+    (f"Here is the overview:\n\n# Owls\n\n{TEXT}", "Here is the overview:"),
+    (f"Here is the overview:\n\n```markdown\n# Owls\n\n{TEXT}\n```", "Here is the overview:"),
+    (f"```markdown\n# Owls\n\n{TEXT}\n```\n\nLet me know if you want more.", "Let me know if you want more."),
+    (f"Sure!\n```\n# Owls\n\n{TEXT}\n```\nIs it good?", "Sure!\n\nIs it good?"),
+    (f"Sure!\n\nTitle: Owls\n\n{TEXT}", "Sure!"),
+    (f"<think>\nThe user wants owls.\n\n# No\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls.\n\n# No"),
+    (f"---\ntitle: Owls\nlicense: MIT\n---\n\n{TEXT}", "license: MIT"),
+    (f"---\nname: owls-page\nlicense: MIT\n---\n\n# Owls\n\n{TEXT}", "license: MIT"),
+])
+def test_words_around_an_answer_are_kept_beside_it(reply, aside):
+    """They are no part of the page, and only the reader can know that. So they are shown, and not dropped."""
+    draft, said = answer(reply)
+    assert (draft["title"], draft["sections"][0]["body"], draft["summary"], said) == ("Owls", TEXT, "Owls hunt at night. They hear well.", aside)
+
+
+def test_what_is_not_around_the_answer_is_a_part_of_it():
+    """Long words, a list or a heading outside of a fence belong to the text, and notes without an answer are the answer."""
+    for reply in ("word " * 100 + "\n\n```markdown\nOwls.\n```", "- One\n\n```markdown\nOwls.\n```", "## Overview\n\n```markdown\nOwls.\n```", "<think>\nOwls.", "<think>Owls.</think>", "---\nOwls fly.\n---\n\nAt night."):
+        assert read(reply)["sections"][0]["body"] == reply.strip()
 
 
 def test_the_title_that_was_typed_stays_and_is_not_said_twice():
@@ -102,7 +164,7 @@ def test_an_overview_is_the_first_part_of_its_page(kind):
 
 
 @pytest.mark.parametrize(("first", "summary"), [
-    ("One. " + "word " * 80 + "end.", "One."),
+    ("One. " + "Word " * 80 + "end.", "One."),
     ("Is it 3.5 m? " + "word " * 80, "Is it 3.5 m?"),
     ("word " * 80, ("word " * 60).strip()[:299].rsplit(" ", 1)[0] + "…"),
     ("夜。" + "梟" * 400 + "。", "夜。"),
@@ -120,7 +182,7 @@ def test_a_long_first_paragraph_gives_whole_sentences(first, summary):
     ("1. Read it.\n2. Ask.", "Read it. Ask.", "1. Read it.\n2. Ask."),
     ("Read it, then ask.", "Read it, then ask.", "Read it, then ask."),
     # A long first paragraph is a part of the instruction.
-    ("Read it. " + "word " * 130 + "\n\nAsk.", "Read it.", "Read it. " + "word " * 130 + "\n\nAsk."),
+    ("Read it. " + "Word " * 130 + "\n\nAsk.", "Read it.", "Read it. " + "Word " * 130 + "\n\nAsk."),
 ])
 def test_a_prompt_and_a_skill_have_a_sentence_and_an_instruction(kind, body, description, instruction):
     draft = read(f"# Check\n\n{body}", kind)
@@ -128,15 +190,31 @@ def test_a_prompt_and_a_skill_have_a_sentence_and_an_instruction(kind, body, des
     assert published(draft)["title"] == "Check"
 
 
+def test_a_greeting_and_a_head_are_no_sentence_about_a_skill():
+    draft, aside = answer("Here is the skill.\n\n# Check\n\nChecks a claim.\n\n1. Read it.", "skill")
+    assert (draft["title"], draft["description"], draft["instruction"], aside) == ("Check", "Checks a claim.", "1. Read it.", "Here is the skill.")
+    head = "---\nname: check-claims\ndescription: \"Checks a claim.\"\n---\n\n"
+    draft = read(head + "# Check claims\n\nFirst read it.\n\nThen ask.", "skill")
+    assert (draft["title"], draft["description"], draft["instruction"]) == ("Check claims", "Checks a claim.", "First read it.\n\nThen ask.")
+    assert read(head + "Read it. Then ask.", "skill")["title"] == "check-claims"
+    # The name of a part is no title of a skill.
+    draft = read("## Purpose\n\nChecks a claim.\n\n## Steps\n\n1. Read it.", "skill")
+    assert (draft["title"], draft["instruction"][:10]) == ("Checks a claim", "## Purpose")
+
+
 def test_an_answer_in_json_still_works():
     """A site can have an instruction of its own that asks for it."""
     whole = {"title": "Owls", "summary": "They hunt.", "domains": ["Birds!", "", 3], "sections": [{"id": "Idea", "title": "", "body": "They fly."}, {"id": "idea", "body": "Again."}, {"id": "x"}, None],
              "evidence_gaps": ["No count", 4], "related_questions": "none"}
-    draft = read("```json\n" + json.dumps(whole) + "\n```")
+    draft, aside = answer("```json\n" + json.dumps(whole) + "\n```")
     assert [(row["id"], row["body"]) for row in draft["sections"]] == [("summary", "They hunt."), ("idea", "They fly."), ("idea-2", "Again.")]
-    assert (draft["domains"], draft["evidence_gaps"], draft["related_questions"]) == (["birds"], ["No count"], [])
-    assert len(published(draft)["sections"]) == 4
-    # It is one only when it is the whole answer: an example in a text stays an example.
+    assert (draft["domains"], draft["evidence_gaps"], draft["related_questions"]) == (["birds"], ["No count", "4"], ["none"])
+    assert json.loads(aside) == {"domains": ["3"], "sections": [{"id": "x"}]}
+    assert len(published(draft)["sections"]) == 5
+    # A few words can stand around it.
+    for around in ("Here it is:\n\n```json\n%s\n```", "Here it is:\n%s"):
+        assert answer(around % json.dumps({"title": "Owls", "summary": "They hunt."}))[1] == "Here it is:"
+    # An example in a text stays an example.
     example = '# The format\n\nAn entry looks so:\n\n```json\n{"title": "Owls", "summary": "They hunt."}\n```'
     assert read(example)["title"] == "The format"
     skill = read(json.dumps({"title": "Check", "instruction": "Read it. Ask."}), "skill")
@@ -144,14 +222,31 @@ def test_an_answer_in_json_still_works():
     assert (skill["description"], skill["instruction"]) == ("Read it. Ask.", "Read it. Ask.")
 
 
-def test_what_cannot_be_kept_is_said():
-    out = js("""return [caught(() => draft.read('topic', ' \\n ')), caught(() => draft.read('topic', '# T\\n\\n' + 'x'.repeat(50010))), caught(() => draft.read('skill', '# T\\n\\nWhy.\\n\\n' + 'x'.repeat(16001)))];""")
-    assert out == ["The answer has no text.", "“Overview” is 10 characters too long.", "“Instruction” is 1 character too long."]
+def test_what_has_no_place_in_a_draft_stands_beside_it():
+    whole = {"title": "Owls", "sections": [{"title": f"P{n}", "content": f"Text {n}."} for n in range(34)], "tone": "calm", "evidence_gaps": [f"G{n}" for n in range(22)]}
+    draft, aside = answer(json.dumps(whole))
+    assert ([row["body"] for row in draft["sections"]], len(draft["evidence_gaps"])) == ([f"Text {n}." for n in range(32)], 20)
+    rest = json.loads(aside)
+    assert (rest["tone"], rest["evidence_gaps"], [row["body"] for row in rest["sections"]]) == ("calm", ["G20", "G21"], ["Text 32.", "Text 33."])
+    published(draft)
+
+
+def test_an_answer_that_is_too_long_is_a_draft_that_says_so():
+    """Somebody waited and perhaps paid for it. It is shown whole, and shortened before it is sent."""
+    out = js("""const made = (kind, reply) => { const {draft: one} = draft.read(kind, reply); return [draft.text(one).length, draft.problem(one)]; };
+      return [caught(() => draft.read('topic', ' \\n ')), made('topic', '# T\\n\\n' + 'x'.repeat(50010)), made('skill', '# T\\n\\nWhy.\\n\\n' + 'x'.repeat(16001)), made('topic', JSON.stringify({title: 'T'.repeat(203), summary: 'S.'})),
+        made('topic', JSON.stringify({title: 'T', summary: 'S.', evidence_gaps: ['ok', 'x'.repeat(802)]})), made('topic', '# T\\n\\nShort.')];""")
+    assert out[0] == "The answer has no text."
+    assert out[1] == [50010, "“Overview” is 10 characters too long."]
+    assert out[2][1] == "“Instruction” is 1 character too long."
+    assert out[3][1] == "“Title” is 3 characters too long."
+    assert out[4][1] == "“Knowledge gaps, line 2” is 2 characters too long."
+    assert out[5][1] == ""
 
 
 def test_a_changed_draft_keeps_the_rest_and_its_line_follows():
     whole = {"title": "Owls", "summary": "They hunt.", "sections": [{"id": "summary", "title": "Summary", "body": "They hunt."}, {"id": "idea", "title": "Idea", "body": "They fly."}], "evidence_gaps": ["A", "B"]}
-    out = js("""const first = draft.read('topic', JSON.stringify(whole)), kept = JSON.stringify(first);
+    out = js("""const first = draft.read('topic', JSON.stringify(whole)).draft, kept = JSON.stringify(first);
       const next = draft.change(first, ' Barn owls ', {'section:0': 'They sleep. By day.', 'section:1': 'They glide.', evidence_gaps: 'A\\n\\n C '});
       const own = draft.change({...first, summary: 'My line.'}, 'Owls', {'section:0': 'New.'});
       return {parts: draft.parts(first).map(part => [part.key, part.label, part.value]), next, own: own.summary, same: kept === JSON.stringify(first), text: draft.text(next),
@@ -173,6 +268,7 @@ def test_a_damaged_draft_shows_what_it_has():
 def test_a_model_is_asked_for_a_text(kind):
     free, typed = js("return [draft.ask(kind), draft.ask(kind, 'Owls')];", kind=kind)
     assert "Return only this text: no JSON" in free
+    assert ("Write only this statement" in free) == (kind == "problem")
     assert ("later, one by one" in free) == (kind in RECORDS)
     assert "The first line is the title" in free
     assert "The title is “Owls”. Do not write it again." in typed
