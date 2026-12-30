@@ -150,6 +150,12 @@ _WISH = "Optional. For example: with a story about house prices."
 #: ``feature``                    what the AI service calls it
 #: ``made_many``                  what the results are called
 KINDS = {
+    "topic": {
+        **_ENTRY,
+        "page": "topics/new",
+        "name": "Topic",
+        "ask": "What should the page explain? What should it leave out?",
+    },
     "problem": {
         **_ENTRY,
         "page": "open-problems/new",
@@ -161,12 +167,6 @@ KINDS = {
         "page": "sources/new",
         "name": "Source",
         "ask": "Optional. For example: which parts matter for a beginner.",
-    },
-    "topic": {
-        **_ENTRY,
-        "page": "topics/new",
-        "name": "Topic",
-        "ask": "What should the page explain? What should it leave out?",
     },
     "topic-prompt": {
         **_ENTRY,

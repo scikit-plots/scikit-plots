@@ -137,7 +137,7 @@ words of its own, and on a phone the button to generate stood five screens down.
 - The words are those of a reader. `test__form.py` knows the words of the programmers and finds them.
 - The form is plain. A site can color its ground with one number in its own CSS, `--learn-form-tint` (the maintainer wants to keep
   the colored ground of the first studios as an option).
-- The order of the kinds is always the same: open problem, source, topic, topic prompt, skill, then whiteboard, video, audio, document.
+- The order of the kinds is always the same: topic, open problem, source, topic prompt, skill, then whiteboard, video, audio, document.
 
 ### A video
 

@@ -1,0 +1,2 @@
+- The form of AI Learn names what a reader can create in the order Topic, Open problem, Source, Topic prompt, Skill: the page itself comes
+  first, as in the side bar of the site.

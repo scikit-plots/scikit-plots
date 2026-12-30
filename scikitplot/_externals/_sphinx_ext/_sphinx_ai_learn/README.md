@@ -640,7 +640,7 @@ There is one box and one list for all kinds; do not add a second controller or a
 
 ### The form for everything that a reader creates
 
-One form makes all nine kinds: an open problem, a source, a topic, a topic prompt, a skill, a whiteboard, a video, audio and
+One form makes all nine kinds: a topic, an open problem, a source, a topic prompt, a skill, a whiteboard, a video, audio and
 a document. Whoever knows one of them knows all of them.
 
 | In the form | What it is |
