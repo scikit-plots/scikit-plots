@@ -17,10 +17,16 @@
  ],
  "mutations": [
   {
-   "label": "a page without a line gets an empty paragraph",
+   "label": "the page of every record asks for a line",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
    "old": "if subject.get(\"lead\") else []),",
    "new": "if True else []),"
+  },
+  {
+   "label": "an empty line is an empty paragraph",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "        if not lead:\n            return []\n",
+   "new": ""
   },
   {
    "label": "nobody sees the line",

@@ -359,8 +359,11 @@ def test_an_author_can_write_a_line_below_the_title(tmp_path, builder):
     leads = {"no-field": {}, "empty": {"lead": ""}, "line": {"lead": "Read **this** first: `<script>alert(1)</script>`"}, "hebrew": {"lead": "דבורים הן חרקים"}}
     topics = [{**base, **more, "id": f"topic-{name}", "created_at": f"2026-10-0{day}T12:10:00Z"} for day, (name, more) in enumerate(leads.items(), 1)]
     paper = {**base, "id": "paper", "kind": "source", "title": "Hoerl", "url": "https://example.org/a.pdf", "created_at": "2026-10-05T12:10:00Z", "lead": "The first paper on it.", "sections": []}
-    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[*topics, paper], builder=builder)
+    # An author can place the line on a page of their own, too. Without a line nothing stands there.
+    own = {"own.rst": b":orphan:\n\nOwn\n===\n\n.. ai-record-lead:: topic-empty\n\n.. ai-record-lead:: paper\n"}
+    result, source, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[*topics, paper], builder=builder, files=own)
     assert result.returncode == 0, result.stderr
+    assert sum("ai-record-lead" in path.read_text(encoding="utf-8") for path in (source / "learn-ai").rglob("*.rst")) == 3
     end = "html" if builder == "html" else "txt"
     pages = {name: next((out / "learn-ai" / folder).glob(f"2026100{day}T*/index.{end}")).read_text(encoding="utf-8")
              for day, (name, folder) in enumerate([*((name, "topics") for name in leads), ("paper", "sources")], 1)}
@@ -369,6 +372,7 @@ def test_an_author_can_write_a_line_below_the_title(tmp_path, builder):
         assert re.search(r"^Step size\n\*+\n+Overview\n", pages["empty"], re.MULTILINE)
         return
     assert [html.count("learn-lead") for html in pages.values()] == [0, 0, 1, 1, 1]
+    assert re.findall('<p class="learn-lead">(.*?)</p>', (out / "own.html").read_text(encoding="utf-8")) == ["The first paper on it."]
     line = re.search(r'</h1>\s*<p class="learn-lead">(.*?)</p>', pages["line"], re.DOTALL)[1]
     assert line.startswith("Read <strong>this</strong> first: <code")
     assert "<script>" not in line
