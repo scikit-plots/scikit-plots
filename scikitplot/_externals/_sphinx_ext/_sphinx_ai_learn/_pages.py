@@ -935,8 +935,10 @@ class MediaGroupDirective(SphinxDirective):
                     {
                         "id": spec["id"],
                         "title": spec["title"],
-                        "count": sum(s["kind"] == spec["id"] for s in linked)
-                        or int(spec["id"] in own),
+                        "count": (
+                            sum(s["kind"] == spec["id"] for s in linked)
+                            or int(spec["id"] in own)
+                        ),
                         "href": "#",
                     }
                     for spec in sections(subject, self.env.app)

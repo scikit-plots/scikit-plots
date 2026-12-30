@@ -176,7 +176,9 @@ def _generation_policy(
                 "social": (
                     "Social/feed sections must come from real linked records, not synthetic posts."
                 ),
-                "media-group": "The menu of the media is a navigation control, not generated content.",
+                "media-group": (
+                    "The menu of the media is a navigation control, not generated content."
+                ),
                 "prompt-group": (
                     "Prompt groups are navigation controls, not generated content."
                 ),
