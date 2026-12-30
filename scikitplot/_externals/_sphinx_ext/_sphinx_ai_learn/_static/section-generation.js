@@ -11,6 +11,7 @@
   const CHAT_CONTRACT='scikitplot-chat-v1';
   const DRAFT_CONTRACT='learn.section-draft.v2';
   const WORKFLOW='learn.section-generation.v2';
+  const NO_SERVICE='This site has no AI service. Copy the request, and use it with any AI.';
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
   const text=window.AI_LEARN_TEXT_GENERATION_API,ui=window.AI_LEARN_GENERATION_UI,kept=window.AI_LEARN_DRAFTS,box=window.AI_LEARN_PUBLICATION_BOX,forms=window.AI_LEARN_FORM;
@@ -106,10 +107,13 @@
     ].filter(Boolean).join('\n\n').slice(0,18000);
   }
 
+  /** The part of a record that holds its overview, for each kind (SUMMARY_SECTION in _registry.py). */
+  const OVERVIEW = {topic: 'summary', problem: 'statement', source: 'overview'}, overviewOf = subject => OVERVIEW[subject?.kind] || 'description';
+
   function maxTokens(depth){return depth==='concise'?700:depth==='deep'?2400:1400;}
 
   /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. */
-  function bindSection(section, spec, {page, data, template, announce, first}) {
+  function bindSection(section, spec, {page, data, template, announce}) {
     const id = String(spec.id), subject = data.subject || {}, revision = String(data.revision || '');
     const content = one(section, '.learn-section-content'), prose = one(content, '.learn-prose'), empty = one(content, '.learn-empty');
     const collapse = one(section, '[data-collapse]'), stateLabel = one(section, '[data-state-label]'), review = one(section, '[data-review]');
@@ -130,6 +134,8 @@
       title: String(spec.title || id), body: String((subject.sections || []).find(item => item.id === id)?.body || '').trim(), nodes: [...prose.childNodes],
       state: section.dataset.state, label: stateLabel.textContent, review: review.textContent,
     };
+    // What the author of the page wrote for the model.
+    const given = String((subject.sections || []).find(row => row.id === id)?.instructions || '');
     const site = String(data.site_id || 'default'), record = String(subject.id || 'record');
     const store = kept.open(`${site}:${record}:section:${id}`);
     let draft = null, openId = '', desk = null;
@@ -184,6 +190,8 @@
       openId = next ? row.id : '';
       draft = next;
       shown(openId);
+      // The next press uses the settings of the draft. So they are there before it, and the line below the buttons says them.
+      if (draft) openDesk();
       render();
       if (!another) return;
       if (draft) expand(true);
@@ -208,13 +216,16 @@
     /** What one press sends, in words. They are counted in the request itself, so nothing else can be in it. */
     function tellGets() {
       if (!gets) return;
+      gets.hidden = false;
+      if (!text.chatEndpoint()) { gets.textContent = NO_SERVICE; return; }
+      const wish = desk ? desk.wish() : given.trim();
       const readers = box.writtenFor(desk ? desk.profile() : {audiences: ['general'], purposes: ['understand'], depth: 'balanced'});
-      const {fits, cut} = contextFor(data, spec, section, built.body, desk?.others()), some = name => fits[name] ? `${fits[name]} ${name}${fits[name] === 1 ? '' : 's'}` : '';
+      const {fits, cut, notes} = contextFor(data, spec, section, built.body, desk?.others()), some = name => fits[name] ? `${fits[name]} ${name}${fits[name] === 1 ? '' : 's'}` : '';
       const about = [fits['other section'] ? 'this section' : 'only this section', ...['other section', 'reference', 'linked record'].map(some), cut ? 'the end is left out, because it is too long' : ''].filter(Boolean).join(' · ');
-      gets.textContent = `The AI gets: ${[about, `for ${readers.charAt(0).toLowerCase()}${readers.slice(1)}`, text.activeModel().label].filter(Boolean).join(' · ')}`;
+      gets.textContent = `The AI gets: ${[about, notes ? 'your review notes' : '', wish ? `the words “${wish.length > 60 ? `${wish.slice(0, 60).trimEnd()}…` : wish}”` : '', `for ${readers.charAt(0).toLowerCase()}${readers.slice(1)}`,
+        ...(desk?.extras() || []), text.activeModel().model ? text.activeModel().label : 'no model is chosen yet'].filter(Boolean).join(' · ')}`;
       const said = one(desk?.settings, '[data-form-line="about"] [data-form-said]');
       if (said) said.textContent = about.charAt(0).toUpperCase() + about.slice(1);
-      gets.hidden = false;
     }
 
     // The desk.
@@ -226,7 +237,7 @@
       const statusNode = field('status'), pubStatus = field('publication-status'), pubLink = field('publication-link'), unsent = pubStatus.textContent;
       const {workflow_id = WORKFLOW, skill = 'record-synthesis', agent = 'learning-section-agent'} = spec.generation;
       field('title').textContent = `Generate ${built.title}`;
-      sheet.write({wish: String((subject.sections || []).find(row => row.id === id)?.instructions || '')});
+      sheet.write({wish: given});
       // Below the buttons, and above what belongs to the whole page.
       const facts = one(section, '.learn-page-facts');
       if (facts) facts.before(copy); else section.append(copy);
@@ -266,8 +277,15 @@
         open(value) { show(value); status('Nothing was sent.'); prose.scrollIntoView({block: 'nearest'}); },
         make: () => workflow.generate(true),
       });
+      /** Tasks and roles that somebody chose besides the usual ones, in the words of the form. */
+      const extras = () => [['skill', 'skills', 'tasks'], ['role', 'roles', 'roles']].map(([name, group, called]) => {
+        const chosen = sheet.read().whom[group];
+        return chosen.length && JSON.stringify(chosen) !== JSON.stringify(sheet.first.whom[group])
+          ? `${called}: ${all(settings, `[data-form-${name}]`).filter(node => node.checked).map(node => node.closest('label').textContent.trim()).join(', ')}` : '';
+      });
       const workflow = text.createWorkflow({
-        root: panel, runButton: run, cancelButton: field('cancel'), publishButtons: [field('publish')],
+        // While the settings are folded, their button cannot take the keyboard.
+        root: panel, runButton: run, mainButton: () => settings.hidden ? generateButton : run, cancelButton: field('cancel'), publishButtons: [field('publish')],
         readProfile: profile, getDraft: () => draft, drafts: store, again, draftId: () => openId, maxDraftChars: 50000,
         status,
         refuse() { const long = sheet.over(); return long ? `Nothing was sent. This is ${long.by.toLocaleString('en')} character${long.by === 1 ? '' : 's'} too long. Shorten what you wrote.` : ''; },
@@ -306,10 +324,18 @@
         },
       });
 
-      run.addEventListener('click', () => workflow.generate());
+      run.addEventListener('click', () => press());
       field('cancel').addEventListener('click', () => workflow.cancel());
       field('copy').addEventListener('click', () => workflow.copyRequest());
       field('publish').addEventListener('click', () => workflow.publish());
+      /** One press. When nothing can be sent, the settings open at the place that helps. */
+      async function press() {
+        if (text.canSend()) { await workflow.generate(); return; }
+        fold(false);
+        if (text.chatEndpoint()) { await workflow.generate(); sheet.show('[data-form-line="model"] > summary'); return; }
+        status(`Nothing was sent. ${NO_SERVICE}`, 'warning');
+        field('copy').focus();
+      }
       field('close').addEventListener('click', () => { fold(true); panel.hidden = !draft && !workflow.isRunning(); optionsButton.focus(); });
       /** The settings are folded or open. What was set stays either way. */
       function fold(closed) {
@@ -361,7 +387,7 @@
 
       const drafts = store.rows().length;
       status(drafts ? `${drafts === 1 ? 'One draft of this section is' : `${drafts} drafts of this section are`} in this browser.` : 'Ready to create a private AI draft.');
-      return {panel, edit, run, workflow, status, follow, startEdit, publicity, profile, fold, settings, others: () => parts.checked};
+      return {panel, edit, run, workflow, status, follow, startEdit, publicity, profile, press, fold, settings, wish, extras, others: () => parts.checked};
     }
     /** Until 2026-12 the whole page had an overview of its own, for the same place as this section. Its drafts come here, once. */
     async function takeOverview() {
@@ -400,9 +426,7 @@
     // One press makes this section, and nothing else. When it cannot be sent, the settings open: there a model is chosen, and the request is copied.
     generateButton.addEventListener('click', async () => {
       if (!mayLeaveEdit()) return;
-      const {workflow, fold} = showDesk();
-      if (!text.canSend()) fold(false);
-      await workflow.generate();
+      await showDesk().press();
     });
     optionsButton.addEventListener('click', () => {
       if (!mayLeaveEdit()) return;
@@ -418,7 +442,7 @@
       one(box, 'input, button').focus({preventScroll: true});
     });
     // A setting, a tick and the choice of references stand in this card. Their own scripts hear of them first.
-    for (const act of ['change', 'click']) section.addEventListener(act, tellGets);
+    for (const act of ['input', 'change', 'click']) section.addEventListener(act, tellGets);
     text.followModel(tellGets);
     editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
     discardButton.addEventListener('click', async () => {
@@ -441,21 +465,41 @@
     store.ready.then(() => store.takeOver(`learn-ai-section:v2:${site}:${record}:`, `:${id}`, value => {
       const old = safeRecord(value);
       return old ? {title: old.title, draft: old, model: old.provenance.model} : null;
-    })).then(() => first ? takeOverview() : 0).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision || !built.body)?.id || ''); });
+    })).then(() => id === overviewOf(subject) ? takeOverview() : 0).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision || !built.body)?.id || ''); });
+  }
+
+  /** An overview that a reader made until 2026-12, on a record without a part for it: it is shown here, and in no other part. */
+  async function offerOldOverview(page, data) {
+    const subject = data.subject || {}, message = one(page, '.learn-message');
+    if (!message || (subject.sections || []).some(row => row.id === overviewOf(subject))) return;
+    const older = kept.open(`${String(data.site_id || 'default')}:${String(subject.id || 'record')}:overview`);
+    await older.ready;
+    for (const row of older.rows()) {
+      const body = String(row.draft?.body || '').trim();
+      if (!body) continue;
+      const box = document.createElement('details'), head = document.createElement('summary'), words = document.createElement('div'), gone = document.createElement('button');
+      box.className = 'learn-old-overview'; words.className = 'learn-prose';
+      head.textContent = 'You made an overview here before. This page has no part for it now.';
+      window.AI_LEARN_TEXT.render(words, body);
+      gone.type = 'button'; gone.textContent = 'Delete it from this browser';
+      gone.addEventListener('click', async () => {
+        if (!window.confirm('Delete this overview from this browser? It cannot be brought back.')) return;
+        if (await older.remove(row.id)) box.remove(); else message.textContent = 'This browser did not delete the overview. Try again.';
+      });
+      box.append(head, words, gone); message.before(box);
+    }
   }
 
   function bindPage(page, data) {
     const message = one(page, '.learn-message'), template = one(page, 'template[data-section-desk]');
     const announce = value => { if (message) message.textContent = String(value || ''); };
     const specs = new Map((Array.isArray(data.sections) ? data.sections : []).map(spec => [spec.id, spec]));
-    let first = true;
     for (const section of all(page, '.learn-section')) {
       const spec = specs.get(section.dataset.section);
       if (!spec) continue;
-      const writable = Boolean(one(section, '[data-generate]'));
-      bindSection(section, spec, {page, data, template, announce, first: first && writable});
-      if (writable) first = false;
+      bindSection(section, spec, {page, data, template, announce});
     }
+    offerOldOverview(page, data);
   }
 
   for (const page of all(document, '[data-learn-page]')) {

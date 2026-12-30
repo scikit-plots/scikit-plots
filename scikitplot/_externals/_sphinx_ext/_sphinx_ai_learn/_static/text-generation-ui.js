@@ -112,7 +112,8 @@
       if(why){status(why,'warning');return false;}
       let request;
       try{request=requestFor(profile);}catch(error){status(String(error?.message||error),'error');return false;}
-      if(options.requireModel!==false&&!request.model){status(workflowMessage(messages,'copyModelMissing','Nothing was copied. No model is chosen. Choose a model.'),'warning');return false;}
+      // Without a service there is no model to choose. The request can go to any AI.
+      if(options.requireModel!==false&&!request.model&&chatEndpoint()){status(workflowMessage(messages,'copyModelMissing','Nothing was copied. No model is chosen. Choose a model.'),'warning');return false;}
       try{await navigator.clipboard.writeText(JSON.stringify(request,null,2));status(workflowMessage(messages,'copySuccess','Generation request copied. No network request was sent.'),'success');return true;}
       catch{status(workflowMessage(messages,'copyFailure','Clipboard is unavailable. The draft settings remain editable.'),'warning');return false;}
     }
@@ -155,7 +156,7 @@
         if(error?.name==='AbortError')status(workflowMessage(messages,'cancelled','Generation cancelled. No draft was changed.'),'warning');
         else status(workflowMessage(messages,'generateFailed','Unable to generate: '+String(error?.message||error),{error,request,profile}),'error');
         return false;
-      }finally{controller=null;running=false;sync();generationUi()?.keepKeyboard?.(runButton);}
+      }finally{controller=null;running=false;sync();generationUi()?.keepKeyboard?.(options.mainButton?.()||runButton);}
     }
 
     function cancel(){if(controller)controller.abort();}

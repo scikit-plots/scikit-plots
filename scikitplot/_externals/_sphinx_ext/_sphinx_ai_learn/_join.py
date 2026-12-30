@@ -45,6 +45,8 @@ _DETAILS = ("alt", "caption", "bytes", "duration_seconds", "made_with")
 _FIXED = ("created_at", "body", "provenance")
 #: Signs that belong to a name when they stand directly behind it: C#, A*.
 _BEHIND = "#*"
+#: What only says how a sign looks, and the marks of a trade name: NFKC would make letters of them.
+_NO_NAME = dict.fromkeys([*range(0xFE00, 0xFE10), ord("™"), ord("℠"), ord("®")])
 #: What a DOI leads to does not depend on its case.
 _DOI = ("doi.org", "dx.doi.org", "www.doi.org")
 
@@ -98,7 +100,8 @@ def title_key(value):
     "bias + variance" are one. Nothing is truncated, so two long titles that share a prefix
     stay different subjects.
     """
-    text = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    text = str(value or "").translate(_NO_NAME)
+    text = unicodedata.normalize("NFKC", text).casefold()
     words = []
     for before, ch in zip(" " + text, text):
         if ch.isalnum() or unicodedata.category(ch) in {"Mn", "Mc", "Me"}:
@@ -224,8 +227,6 @@ def _versions(record, section):
     else:
         only = project_section_v1_generation(record, section)
         versions = [only] if only else []
-        if only and record.get("provenance"):
-            only["provenance"] = copy.deepcopy(record["provenance"])
     for version in versions:
         if (
             record.get("recipe")

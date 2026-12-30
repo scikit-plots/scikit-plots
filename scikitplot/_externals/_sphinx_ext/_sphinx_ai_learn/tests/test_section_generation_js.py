@@ -39,7 +39,7 @@ SPECS = [
 ]
 
 
-def page(revision="r1", *, more=(), evidence=False):
+def page(revision="r1", *, more=(), evidence=False, without=()):
     """The part of a topic page that holds its sections, written by the real templates.
 
     The record can have `more` sections. With `evidence` each part has the panel of its references.
@@ -47,16 +47,17 @@ def page(revision="r1", *, more=(), evidence=False):
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     listed = [{"id": spec["id"], "title": spec["title"], "anchor": spec["id"], "level": 2} for spec in SPECS]
     html = [env.get_template("learn/toc.html").render(learn_sections=listed, learn_subject=SUBJECT), '<div class="learn-page" data-learn-page>']
-    for spec, content in zip(SPECS, SUBJECT["sections"]):
+    parts = [(spec, content) for spec, content in zip(SPECS, SUBJECT["sections"]) if spec["id"] not in without]
+    for spec, content in parts:
         body = content["body"]
-        books = [{**citation, "title": "A Book", "url": "https://example.com/book"} for citation in content["citations"]] if evidence else []
+        books = [{**citation, "title": "A Book", "url": "https://example.com/book"} for citation in content["citations"]] if evidence is True else []
         context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#", "citations": books}
         html += [f"<section><h2>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></h2>",
                  env.get_template("learn/section-start.html").render(**context),
                  f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>'
                  + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
-    payload = {"site_id": "site", "revision": revision, "subject": {**SUBJECT, "sections": [*SUBJECT["sections"], *more]}, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
+    payload = {"site_id": "site", "revision": revision, "subject": {**SUBJECT, "sections": [*(SUBJECT["sections"] if evidence == "part" else (content for _, content in parts)), *more]}, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
     html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True, form=section_form()), "</div>"]
     return "".join(html)
 
@@ -70,16 +71,17 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), {status
 const answer = (text, reason = 'stop') => reply({id: 'answer-1', choices: [{message: {content: text}, finish_reason: reason}]});
 // The AI service. A test changes what it answers.
 let service = async () => answer(`Text ${number += 1}`);
+const stopped = signal => new Promise((yes, no) => signal?.addEventListener('abort', () => no(new DOMException('Stopped', 'AbortError'))));
 // What it says about publishing, asked without a body. Files that the page saves.
 let where = () => { throw new TypeError('Failed to fetch'); };
 const saved = [];
 class Address extends URL { static createObjectURL(blob) { saved.push(blob); return 'blob:x'; } static revokeObjectURL() {} }
-async function tab({revision = 'r1', confirm = () => true, service: there = true} = {}) {
+async function tab({revision = 'r1', confirm = () => true, service: there = true, model = 'lab/small'} = {}) {
   const page = new Page(pages[revision]), {document} = page, heard = {};
   // As in a browser, its own names are what is stored.
   const localStorage = new Proxy({getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }}, {ownKeys: () => Object.keys(stored), getOwnPropertyDescriptor: (own, k) => ({enumerable: k in stored, configurable: true, value: stored[k]})});
   const window = {MutationObserver: page.MutationObserver,
-    AI_ASSISTANT_MODEL_API: {getState: () => ({active: {id: 'lab/small', model: 'lab/small', label: 'Small'}}), listModels: () => [], onChange() {}},
+    AI_ASSISTANT_MODEL_API: {getState: () => ({active: model && {id: model, model, label: 'Small'}}), listModels: () => [], onChange() {}},
     AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => there ? 'https://ai.example/v1/chat/completions' : ''},
     addEventListener(type, f) { (heard[type] ||= []).push(f); }, removeEventListener() {}, dispatchEvent() {},
     confirm: text => { asked.push(text); return confirm(text); }, setTimeout, clearTimeout, location: {href: 'https://site.example/topic.html'},
@@ -87,7 +89,7 @@ async function tab({revision = 'r1', confirm = () => true, service: there = true
   const ctx = {window, document, localStorage, navigator: {}, console, crypto: globalThis.crypto, location: window.location, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, HTMLImageElement: class {},
     URL: Address, Blob, Response, AbortController, DOMException, TextDecoder, TextEncoder, Promise, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
     indexedDB: {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }},
-    fetch: async (url, init) => { if (!init.body) return where(); const body = JSON.parse(init.body); sent.push({url: String(url), body}); calls += 1; try { return await service(body, String(url)); } finally { calls -= 1; } }};
+    fetch: async (url, init) => { if (!init.body) return where(); const body = JSON.parse(init.body); sent.push({url: String(url), body}); calls += 1; try { return await Promise.race([service(body, String(url)), stopped(init.signal)]); } finally { calls -= 1; } }};
   ctx.globalThis = ctx; vm.createContext(ctx); for (const code of scripts) vm.runInContext(code, ctx);
   await tick();
   const inside = (id, part) => `[data-section="${id}"] ${part}`;
@@ -96,7 +98,8 @@ async function tab({revision = 'r1', confirm = () => true, service: there = true
     press: async (id, part) => { page.press(inside(id, part)); await tick(); },
     find: (id, part) => document.querySelector(inside(id, part)), count: selector => document.querySelectorAll(selector).length,
     shown: id => ({text: page.words(inside(id, '.learn-prose')), state: page.words(inside(id, '[data-state-label]')), button: document.querySelector(inside(id, '[data-generate]')).textContent}),
-    says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'),
+    says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'), focus: () => document.activeElement,
+    clipboard: list => { ctx.navigator.clipboard = {writeText: async words => { list.push(words); }}; },
     type: (id, part, value) => { document.querySelector(inside(id, part)).value = value; },
   };
 }
@@ -111,7 +114,9 @@ CAPABILITY = {"contract": "learn.publication-capability.v2", "site_id": "s", "en
 
 def run(story):
     long = [{"id": f"part-{n}", "title": f"Part {n}", "body": "x" * 5000, "citations": []} for n in range(9)]
-    pages = json.dumps({"r1": page(), "r2": page("r2"), "evidence": page(evidence=True), "long": page(more=long)})
+    pages = json.dumps({"r1": page(), "r2": page("r2"), "evidence": page(evidence=True), "long": page(more=long),
+                        # The page of one part, and a topic whose author left the summary out.
+                        "part": page(evidence="part", without=["summary"]), "bare": page(without=["summary"])})
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + HARNESS + "(async () => { const out = await (async () => {" + story +
             "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")],
@@ -143,7 +148,7 @@ def test_one_press_makes_one_section_and_says_before_what_the_ai_gets():
       const gets = t.says('summary', GETS); await t.press('summary', OPEN); await t.press('summary', GO); const folded = t.find('summary', '[data-section-ai-settings]').hidden;
       return {before, made, page, settings, twice, gets, folded, said: sent.map(row => /The other published sections/.test(row.body.context.page_text))};
     """)
-    assert out["before"] == ["The AI gets: only this section · 1 linked record · for general readers, to understand · some detail · Small",
+    assert out["before"] == ["The AI gets: only this section · 1 linked record · the words “Be brief.” · for general readers, to understand · some detail · Small",
                              "The AI gets: only this section · 1 reference · 1 linked record · for general readers, to understand · some detail · Small"]
     assert out["made"] == [{"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}, "", 1]
     assert "Target section: Summary" in out["page"]
@@ -182,12 +187,68 @@ def test_the_other_sections_go_along_only_when_the_reader_wants_it():
     assert out == {"given": [False, True], "kept": [None, True], "back": True}
 
 
-def test_without_a_service_the_settings_open_and_the_request_can_be_copied():
-    out = run("""
-      const t = await tab({service: false}); await t.press('summary', GO);
-      return [t.says('summary'), t.find('summary', '[data-section-ai-settings]').hidden, t.find('summary', '[data-section-ai-copy]').hidden || false, sent.length];
+@pytest.mark.parametrize("model", ["lab/small", ""])
+def test_without_a_service_the_reason_stands_beside_the_button_and_the_request_is_copied(model):
+    out = run(f"const model = '{model}';" + """
+      const t = await tab({service: false, model}), copied = []; t.clipboard(copied); const before = t.says('pitfalls', '[data-section-gets]'); await t.press('pitfalls', GO); const at = t.focus() === t.find('pitfalls', '[data-section-ai-copy]');
+      const said = t.says('pitfalls'); await t.press('pitfalls', '[data-section-ai-copy]'); return {before, open: !t.find('pitfalls', '[data-section-ai-settings]').hidden, at, said, after: t.says('pitfalls'), sent: sent.length, asks: JSON.parse(copied[0]).user_message.includes('“Pitfalls”')};
     """)
-    assert out == ["Unable to generate this section: The active Assistant profile has no chat endpoint.", False, False, 0]
+    reason = "This site has no AI service. Copy the request, and use it with any AI."
+    assert out == {"before": reason, "open": True, "at": True, "said": f"Nothing was sent. {reason}", "after": "Generation request copied. No network request was sent.", "sent": 0, "asks": True}
+
+
+def test_without_a_model_the_settings_open_where_one_is_chosen():
+    out = run("""
+      const copy = async t => { const copied = []; t.clipboard(copied); await t.press('summary', '[data-section-ai-copy]'); return [copied.length, t.says('summary')]; };
+      const t = await tab({model: ''}), told = t.says('summary', '[data-section-gets]'); await t.press('summary', GO); return [told.endsWith('no model is chosen yet'), t.says('summary'), t.focus() === t.find('summary', line('model')) && t.focus().parentElement.open, sent.length, await copy(t)];
+    """)
+    assert out == [True, "Nothing was sent. No model is chosen. Choose a model.", True, 0, [0, "Nothing was copied. No model is chosen. Choose a model."]]
+
+
+def test_the_line_says_the_settings_of_the_draft_before_the_press():
+    """The press uses them, so a line about the usual ones would be wrong."""
+    out = run("""
+      const t = await tab(); await t.press('pitfalls', OPEN); for (const part of ['[data-section-ai-parts]', '[data-form-audience="expert"]', '[data-form-audience="general"]', '[data-form-role="skeptic"]', DEEP]) t.find('pitfalls', part).click();
+      t.type('pitfalls', WISH, 'Be kind.'); await t.press('pitfalls', RUN);
+      const later = await tab(), before = later.says('pitfalls', '[data-section-gets]'), folded = later.find('pitfalls', '[data-section-ai-panel]').hidden; return {before, folded, body: sent[0].body};
+    """)
+    assert out["before"] == "The AI gets: this section · 1 other section · 1 reference · 1 linked record · the words “Be kind.” · for experts, to understand · much detail · roles: A guide, A critic · Small"
+    assert out["folded"] is True
+    assert "domain expert" in out["body"]["user_message"]
+
+
+@pytest.mark.parametrize(("wish", "said"), [("Be brief.", "the words “Be brief.”"), ("x" * 80, f"the words “{'x' * 60}…”")])
+def test_the_line_names_the_words_that_go_along(wish, said):
+    out = run(f"""
+      const t = await tab(), first = t.says('summary', '[data-section-gets]'); await t.press('summary', OPEN); const field = t.find('summary', WISH); field.value = '{wish}'; field.dispatchEvent(new t.page.Event('input', {{bubbles: true}})); await t.press('summary', '[data-section-ai-close]');
+      const typed = t.says('summary', '[data-section-gets]'); field.value = ''; field.dispatchEvent(new t.page.Event('input', {{bubbles: true}})); return [first, typed, t.says('summary', '[data-section-gets]')];
+    """)
+    # The author of this page wrote words for the model too. They are sent, so they are named.
+    assert "the words “Be brief.”" in out[0]
+    assert said in out[1]
+    assert "the words" not in out[2]
+
+
+def test_the_line_names_the_notes_of_a_review():
+    out = run("""
+      const t = await tab({revision: 'evidence'}), line = () => t.says('pitfalls', '[data-section-gets]').includes('your review notes'), before = line();
+      await t.press('pitfalls', '[data-verify]'); const note = t.find('pitfalls', '[data-evidence-note]'); note.value = 'Page 4 only.'; note.dispatchEvent(new t.page.Event('input', {bubbles: true})); note.dispatchEvent(new t.page.Event('change', {bubbles: true}));
+      await t.press('pitfalls', '[data-evidence-save]'); const after = line(); await t.press('pitfalls', GO); return [before, after, sent[0].body.context.page_text.includes('Page 4 only.')];
+    """)
+    assert out == [False, True, True]
+
+
+@pytest.mark.parametrize("how", [
+    pytest.param("t.page.press(inside('[data-section-ai-cancel]')); go(); await tick();", id="stop"),
+    pytest.param("go(); await tick(); await t.press('pitfalls', GO); t.document.querySelectorAll('.learn-drafts-again button')[1].focus(); t.focus().click(); await tick();", id="another-version"),
+])
+def test_the_keyboard_is_at_the_button_again_when_the_settings_are_folded(how):
+    """The button that was pressed goes away, and the one in the folded settings cannot take the keyboard."""
+    out = run(f"""
+      let go; const held = new Promise(done => {{ go = done; }}), inside = part => '[data-section="pitfalls"] ' + part; service = async () => {{ await held; return answer('A text'); }};
+      const t = await tab(); t.page.press(inside(GO)); await wait(60); {how} return [t.focus() === t.find('pitfalls', GO), t.says('pitfalls'), sent.length];
+    """)
+    assert out == ([True, "Generation cancelled. No draft was changed.", 1] if "cancel" in how else [True, "AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.", 2])
 
 
 def test_drafts_of_the_old_overview_come_into_the_first_section_once():
@@ -210,6 +271,28 @@ def test_drafts_of_the_old_overview_come_into_the_first_section_once():
     assert "learn-ai-overview" not in str(out["key"])
 
 
+OLD_ROW = """{contract: 'learn.local-draft.v1', scope: 'site:topic-step:overview', id: 'one', order: 1, state: 'draft', title: 'Overview', request: 'x', base_revision: 'r1', version: 1, message: '', model: 'lab/old',
+        created_at: '2026-12-01T10:00:00Z', draft: {contract: 'learn.page-overview-draft.v1', body: 'An **old** overview.', model: 'lab/old', generated_at: '2026-12-01T10:00:00Z', base_revision: 'r1', guidance: '', depth: 'deep', profile: {}, contexts: []}}"""
+
+
+def test_a_draft_of_the_old_overview_waits_for_its_own_part():
+    """The page of one part is opened first. Its text is not the overview."""
+    out = run(f"await tab(); disk.rows.one = {OLD_ROW};" + """
+      const part = await tab({revision: 'part'}), there = [part.shown('pitfalls').text, part.count('.learn-old-overview'), drafts().map(row => row.scope)]; const whole = await tab(); return [there, whole.shown('summary').text, whole.shown('pitfalls').text];
+    """)
+    assert out == [["", 0, ["site:topic-step:overview"]], "An old overview.", ""]
+
+
+def test_an_old_overview_without_a_part_is_shown_beside_the_others():
+    out = run(f"await tab(); disk.rows.one = {OLD_ROW};" + """
+      const t = await tab({revision: 'bare'}), words = () => t.page.words('.learn-old-overview'), before = [t.shown('pitfalls').text, words()]; t.document.querySelector('.learn-old-overview').open = true; before.push(words()); t.document.querySelector('.learn-old-overview button').click(); await tick(); return {before, after: t.count('.learn-old-overview'), left: drafts().length, asked};
+    """)
+    assert out["before"][0] == ""
+    assert "You made an overview here before." in out["before"][1]
+    assert "An old overview." in out["before"][2]
+    assert (out["after"], out["left"], len(out["asked"])) == (0, 0, 1)
+
+
 def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted():
     out = run("""
       const buttons = page => ['[data-edit]', '[data-discard-ai]'].map(part => page.find('summary', part).hidden);
@@ -224,8 +307,8 @@ def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted()
     assert out["published"] == {"text": "The published text.", "state": "Published", "button": "Generate Now"}
     assert out["made"] == out["again"] == {"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}
     assert out["says"] == "AI draft ready for review. Edit or regenerate it; published catalog text is unchanged."
-    # The draft is there after a reload; its desk only when the reader wants it, with the settings that made the draft.
-    assert out["desks"] == 0
+    # The draft is there after a reload. So are the settings that made it, folded, because the next press uses them.
+    assert out["desks"] == 1
     assert out["form"] == ["One draft of this section is in this browser.", "Use a story.", True, "General, Expert · Understand"]
     assert out["told"].startswith("lab/small · ")
     assert out["told"].endswith(" · Only in this browser. The published text is unchanged.")

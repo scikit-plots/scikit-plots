@@ -976,7 +976,7 @@ def _media_page(records):
     page.parent.mkdir()
     page.write_text(json.dumps({
         "contract": "learn.page.v1", "view": "media-library", "title": "Media", "hide_secondary_sidebar": True,
-        "description": "Whiteboards, videos, audio and documents about the topics of this site.",
+        "description": "Whiteboards, videos, audio and documents of this site.",
     }, indent=2) + "\n", encoding="utf-8")
 
 

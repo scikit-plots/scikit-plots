@@ -84,6 +84,13 @@ _MEDIA_WORDS = {
     "document": ("Documents", "A text to keep, print and hand out."),
 }
 
+#: The names that the headings of parts of a topic had until 2026-12.
+_FORMER_IDS = {
+    "summary": ("topic", "summary"),
+    "audio": ("audio-explanation",),
+    "document": ("document",),
+}
+
 #: What the scripts of a page know of each section.
 _SECTION_FIELDS = ("id", "title", "description", "generation")
 
@@ -863,10 +870,10 @@ class SectionDirective(SphinxDirective):
             "section-end.html",
         )
         root["section_component"] = True
-        if spec["id"] == "summary" and subject["kind"] == "topic":
-            # The headings of these two parts were here until 2026-12.
+        if subject["kind"] == "topic":
+            # Links to the headings that stood here until 2026-12 still lead to these parts.
             document = self.state.document
-            for old in ("topic", "summary"):
+            for old in _FORMER_IDS.get(spec["id"], ()):
                 if old not in document.ids:
                     document.ids[old] = root
                     root["ids"].append(old)
@@ -900,7 +907,7 @@ class SectionDirective(SphinxDirective):
         if not filled:
             if spec["id"] == SUMMARY_SECTION.get(subject["kind"]):
                 # Nobody has written the overview yet: the short text of the lists stands here.
-                paragraphs(text, subject["summary"])
+                paragraphs(prose, subject["summary"])
             text += nodes.paragraph(
                 text=spec.get("empty_message") or spec["description"],
                 classes=["learn-empty"],

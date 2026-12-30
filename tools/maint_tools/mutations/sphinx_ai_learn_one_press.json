@@ -1,0 +1,168 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "the settings of a draft are not there before the press",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "      if (draft) openDesk();\n      render();",
+   "new": "      render();"
+  },
+  {
+   "label": "the line does not name the words of the reader",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "      const wish = desk ? desk.wish() : given.trim();",
+   "new": "      const wish = '';"
+  },
+  {
+   "label": "the line forgets the words of the author",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "desk ? desk.wish() : given.trim();",
+   "new": "desk ? desk.wish() : '';"
+  },
+  {
+   "label": "the line follows only a finished field",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "for (const act of ['input', 'change', 'click'])",
+   "new": "for (const act of ['change', 'click'])"
+  },
+  {
+   "label": "the line does not name the review notes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "notes ? 'your review notes' : ''",
+   "new": "''"
+  },
+  {
+   "label": "the line shows a long wish whole",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "wish.length > 60 ?",
+   "new": "false ?"
+  },
+  {
+   "label": "the line does not name roles and tasks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "        ...(desk?.extras() || []), ",
+   "new": "        "
+  },
+  {
+   "label": "the line names the usual roles too",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": " && JSON.stringify(chosen) !== JSON.stringify(sheet.first.whom[group])",
+   "new": ""
+  },
+  {
+   "label": "a page without a model names one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "text.activeModel().model ? text.activeModel().label : 'no model is chosen yet'",
+   "new": "text.activeModel().label"
+  },
+  {
+   "label": "the line promises a request that no service takes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "      if (!text.chatEndpoint()) { gets.textContent = NO_SERVICE; return; }\n",
+   "new": ""
+  },
+  {
+   "label": "without a service the reason is not said",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "        status(`Nothing was sent. ${NO_SERVICE}`, 'warning');\n",
+   "new": ""
+  },
+  {
+   "label": "without a service the keyboard stays behind",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "        field('copy').focus();\n",
+   "new": ""
+  },
+  {
+   "label": "without a service a press waits for one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "        if (text.chatEndpoint()) { await workflow.generate();",
+   "new": "        if (true) { await workflow.generate();"
+  },
+  {
+   "label": "without a model its line stays closed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": " sheet.show('[data-form-line=\"model\"] > summary');",
+   "new": ""
+  },
+  {
+   "label": "without a service nothing can be copied",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "&&!request.model&&chatEndpoint())",
+   "new": "&&!request.model)"
+  },
+  {
+   "label": "a request without a model is copied",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "if(options.requireModel!==false&&!request.model&&chatEndpoint())",
+   "new": "if(false)"
+  },
+  {
+   "label": "the keyboard goes to a button that nobody sees",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": " mainButton: () => settings.hidden ? generateButton : run,",
+   "new": ""
+  },
+  {
+   "label": "the keyboard leaves the open settings",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "mainButton: () => settings.hidden ? generateButton : run",
+   "new": "mainButton: () => generateButton"
+  },
+  {
+   "label": "an old overview without a part is not shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "    offerOldOverview(page, data);\n",
+   "new": ""
+  },
+  {
+   "label": "an old overview is offered beside its own part",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "if (!message || (subject.sections || []).some(row => row.id === overviewOf(subject))) return;",
+   "new": "if (!message) return;"
+  },
+  {
+   "label": "an old overview is deleted without a question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "        if (!window.confirm('Delete this overview from this browser? It cannot be brought back.')) return;\n",
+   "new": ""
+  },
+  {
+   "label": "the short text of a record stands beside a draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "paragraphs(prose, subject[\"summary\"])",
+   "new": "paragraphs(text, subject[\"summary\"])"
+  },
+  {
+   "label": "the old address of the audio leads nowhere",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "    \"audio\": (\"audio-explanation\",),\n",
+   "new": ""
+  },
+  {
+   "label": "the old address of the document leads nowhere",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "    \"document\": (\"document\",),\n",
+   "new": ""
+  },
+  {
+   "label": "the words of the reader are in a copied page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+   "old": " data-section-gets data-ai-assistant-skip",
+   "new": " data-section-gets"
+  }
+ ]
+}

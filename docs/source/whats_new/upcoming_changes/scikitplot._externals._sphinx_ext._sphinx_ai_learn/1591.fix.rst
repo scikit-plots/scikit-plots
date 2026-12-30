@@ -1,0 +1,5 @@
+- *Generate Now* below a section says before the press everything that it sends: the words and the notes of the reader, and the settings of a
+  draft that is there. A site without an AI service says so, and lets the reader copy the request. A draft of the former page overview goes
+  into the overview and into no other part, the short text of a record no longer stands below a draft, and the former addresses of the audio
+  and of the document of a topic work again. Two drafts of one topic are also joined when a title has a sign such as ❤️ or ™, and their texts go
+  on saying who wrote them.

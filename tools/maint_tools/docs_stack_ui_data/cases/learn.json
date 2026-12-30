@@ -1924,9 +1924,76 @@
     "says | css: [data-section=glossary] [data-section-ai-status] | AI draft ready",
     "sent | chat | 2",
     "reload",
-    "count | css: [data-section-ai-panel] | 0",
     "says | css: [data-section=summary] [data-state-label] | AI draft",
-    "says | css: [data-section=glossary] [data-state-label] | AI draft"
+    "says | css: [data-section=glossary] [data-state-label] | AI draft",
+    "count | css: [data-section-ai-panel] | 0",
+    "not-see | css: [data-section=summary] [data-section-ai-settings]"
+   ]
+  },
+  {
+   "id": "learn.section-line",
+   "title": "The line below the button says the settings of the draft before the press that uses them",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "says | css: [data-section=summary] [data-section-gets] | only this section",
+    "click | css: [data-section=summary] [data-options]",
+    "fill | css: [data-section=summary] [data-form-wish] | Use one example from cooking.",
+    "says | css: [data-section=summary] [data-section-gets] | the words “Use one example from cooking.”",
+    "click | css: [data-section=summary] [data-section-ai-settings] [data-form-line=about] > summary",
+    "click | css: [data-section=summary] [data-section-ai-parts]",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "reload",
+    "says | css: [data-section=summary] [data-state-label] | AI draft",
+    "says | css: [data-section=summary] [data-section-gets] | the words “Use one example from cooking.”",
+    "not-says | css: [data-section=summary] [data-section-gets] | only this section",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.section-no-service",
+   "title": "A site without an AI service: one press says why nothing is sent, and the request can be copied",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "why": "The public template has no AI service.",
+   "steps": [
+    "open | a topic",
+    "says | css: [data-section=summary] [data-section-gets] | This site has no AI service",
+    "click | css: [data-section=summary] [data-generate]",
+    "says | css: [data-section=summary] [data-section-ai-status] | Nothing was sent. This site has no AI service",
+    "focus-in | css: [data-section=summary] [data-section-ai-copy]",
+    "press | Enter",
+    "copied | Target section: "
+   ]
+  },
+  {
+   "id": "learn.section-by-keyboard",
+   "title": "The keyboard stays at the button when a section is made twice",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-generate]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "press | Enter",
+    "see | text: You already made this",
+    "press | Tab",
+    "press | Enter",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "sent | chat | 2",
+    "focus-in | css: [data-section=summary] [data-generate]"
    ]
   },
   {
@@ -2134,7 +2201,7 @@
     "open | a source",
     "see | css: .learn-page-facts",
     "see | css: [data-section=related]",
-    "count | css: [data-media-controls], [data-section=video], [data-section=document] | 0"
+    "count | css: [data-media-controls], [data-section=whiteboard], [data-section=video], [data-section=audio], [data-section=document] | 0"
    ]
   },
   {

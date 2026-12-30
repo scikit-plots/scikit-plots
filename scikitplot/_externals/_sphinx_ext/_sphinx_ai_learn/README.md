@@ -343,14 +343,16 @@ topics, open problems, sources and media (`section-start.html`, `section-end.htm
    are no documents, so an old text is in no search, and a page is as long with a thousand versions as with six.
 6. **What can be done**, in sight: *Generate Now*, *Options*, *Review sources* or *Add evidence*, and for a medium
    its studio and the list of all media of its kind. *Generate Now* makes this part with one press and nothing else;
-   the line below it says what the AI gets, counted in the request itself. *Options* opens the settings, where the reader can let the AI read the
-   other sections as well. Without a service they open by themselves, because the request can be copied there.
+   the line below it says before the press what the AI gets, counted in the request itself: the sections and references, the notes and the
+   words of the reader, the readers and the model. With a draft these are the settings of that draft. *Options* opens the settings, where the
+   reader can let the AI read the other sections as well. Without a service the line says so, and a press opens them at *Copy request*.
 
 **The first part carries what belongs to the whole page** (`_head()` and `_page_facts()` in `_pages.py`): the reading
 mark and the bookmark beside its buttons, and below them the contents, the authors, the references and the search for
 citations. It is so for every kind of record, whatever an author left out. The first part of a topic is its
 *Overview*: its id in the JSON stays `summary`, and the links to the former parts *Topic* and *Summary* lead to it.
-A draft that the former page overview left in a browser is moved into the first part, once.
+A draft that the former page overview left in a browser is moved into the part of the overview, once (`summary`, `statement`,
+`overview` or `description`). A record without this part shows it above its message line, until the reader deletes it.
 
 A source page also has a link to its source below the title.
 
@@ -429,20 +431,21 @@ renderer; this is only a composition/navigation policy.
 
 A page of a topic has one menu for its media (`media-group.html`): Whiteboard, Video, Audio, Document,
 always in this order (`MEDIA` in `_registry.py`). Each row says how many there are and has a switch. What is on has a
-section of its own below the menu. The choice stays in the browser (`learn-media:v1:<site>`) and holds for all pages.
+section of its own below the menu. The choice stays in the browser (`learn-media:v1:<site>`) and holds for the pages of all topics.
 No JSON lists the menu: it comes with the media of a topic. A medium that a site can neither make nor show has no row and
 no section.
 
 `media/index.json` with `"view": "media-library"` is the page of all media: what there is of each, its studio, its
 list, and the same switches. The four lists keep their addresses. They stand below this page in the menu at the side
-unless the first page (`index.json`) lists them itself, so a site can add the page and change its menu later:
+unless the first page (`index.json`) lists them itself, so a site can add the page and change its menu later. The page itself has to
+stand in the first page, in `children` of its `toctree` and in one group of its `design_grid`: without it a build with `-W` stops.
 
 ```json
 {
   "contract": "learn.page.v1",
   "view": "media-library",
   "title": "Media",
-  "description": "Whiteboards, videos, audio and documents about the topics of this site."
+  "description": "Whiteboards, videos, audio and documents of this site."
 }
 ```
 
