@@ -97,7 +97,7 @@ def page(kind):
     form = form_kind(kind)
     payload = json.dumps({"site_id": "s", "revision": "tree-0123456789abcdef", "topics": [], "sources": [], "made": []})
     return env.get_template(f"learn/{'record' if form['group'] == 'entry' else 'media'}-generation.html").render(
-        form=form, payload=payload, site_id="s", revision="r", runtime="", topics=[], sources=[])
+        form=form, payload=payload, site_id="s", revision="r", runtime="", topics=[], sources=[], learn_explore={"records": "", "new": {}})
 
 
 BASE = "https://proxy.example"

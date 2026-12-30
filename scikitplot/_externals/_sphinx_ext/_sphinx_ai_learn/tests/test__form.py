@@ -55,7 +55,7 @@ class Drawn(HTMLParser):
 
 def template(name, **given):
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
-    return env.get_template(f"learn/{name}.html").render(**given)
+    return env.get_template(f"learn/{name}.html").render(**{"learn_explore": {"records": "_static/learn-records.js", "new": {}}, **given})
 
 
 def links():
@@ -285,6 +285,7 @@ def test_a_form_has_every_part_that_its_scripts_look_for(kind):
         "data-form-only": group == "entry",  # an entry leaves nothing behind
         "data-studio-generation": False,
         "data-record-metadata-reviewed": kind != "source",
+        "data-look-further": kind not in ("topic", "source", "problem"),  # a prompt or a skill is found on no search page
         "data-generation-authority-open": kind == "whiteboard", "data-generation-authority-label": kind == "whiteboard",
     }
     assert sorted(mark for mark in looked if mark not in html) == sorted(mark for mark, gone in only.items() if gone and mark in looked)
