@@ -47,7 +47,6 @@ from ._media import (
 from ._recipe import record_digest, shown_recipe
 from ._registry import (
     MEDIA,
-    MEDIA_FROM,
     RELATED_KINDS,
     SOURCE_SECTIONS,
     SUMMARY_SECTION,
@@ -922,15 +921,14 @@ class MediaGroupDirective(SphinxDirective):
 
     def run(self):
         subject = find(self, self.arguments[0])
-        if subject["kind"] not in MEDIA_FROM:
-            raise self.error("ai-page-media requires a topic or source subject")
+        if subject["kind"] != "topic":
+            raise self.error("ai-page-media requires a topic subject")
         linked = related_records(subject, lookup(self))
         own = {row["id"] for row in subject["sections"] if row.get("body")}
         root = component(
             "media-group.html",
             {
                 "subject": subject,
-                "made_from": MEDIA_FROM[subject["kind"]].lower(),
                 "media": [
                     {
                         "id": spec["id"],
