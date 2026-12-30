@@ -51,14 +51,14 @@
     {
       "label": "the author cannot leave a part out",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "if spec[\"id\"] not in empty\n        and (spec[\"id\"] in listed or spec[\"id\"] in brought or spec[\"id\"] in media)",
+      "old": "if spec[\"id\"] not in empty and (spec[\"id\"] in listed or spec[\"id\"] in brought)",
       "new": "if spec[\"id\"] not in empty"
     },
     {
       "label": "a new prompt is not on the page of an old topic",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "(spec[\"id\"] in listed or spec[\"id\"] in brought or spec[\"id\"] in media)",
-      "new": "(spec[\"id\"] in listed or spec[\"id\"] in media)"
+      "old": "(spec[\"id\"] in listed or spec[\"id\"] in brought)",
+      "new": "(spec[\"id\"] in listed)"
     },
     {
       "label": "the texts of the prompts come without their switches",
@@ -69,8 +69,8 @@
     {
       "label": "a list without a switch is shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "spec[\"id\"] not in empty\n        and (",
-      "new": "("
+      "old": "if spec[\"id\"] not in empty and (spec[\"id\"] in listed or",
+      "new": "if (spec[\"id\"] in listed or"
     },
     {
       "label": "a part without a file is included",
