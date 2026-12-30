@@ -499,7 +499,7 @@
     "open | topics",
     "click | link: شجرة الزيتون",
     "says | css: [data-section=summary] | شجرة دائمة الخضرة",
-    "begins | css: [data-section=summary] .learn-section-content > p | right"
+    "begins | css: [data-section=summary] .learn-prose > p | right"
    ]
   },
   {
