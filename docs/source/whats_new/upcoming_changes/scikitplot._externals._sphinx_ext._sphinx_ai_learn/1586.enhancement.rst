@@ -1,6 +1,4 @@
 - A page of AI Learn begins with one *Overview*, and *Generate Now* makes the section in whose card it stands, with one press. A line says
   before what the AI gets, and *Options* opens the settings. Before, *Generate AI Overview* sent the whole page to the model and wrote into
-  the same place as the summary, with drafts in a list of their own. Those drafts are moved into the overview, and old links still work.
-- The media of a page stand in one menu with switches, like the topic prompts, also on the page of a source. A new page, ``media/index``, has
-  all media of a site: a JSON file with ``"view": "media-library"``.
-- Sources and open problems have the reading mark, the bookmark, the contents and the facts that only topics had.
+  the same place as the summary. Its drafts are moved into the overview, and old links still work. Sources and open problems have the
+  reading mark, the bookmark, the contents and the facts that only topics had.
