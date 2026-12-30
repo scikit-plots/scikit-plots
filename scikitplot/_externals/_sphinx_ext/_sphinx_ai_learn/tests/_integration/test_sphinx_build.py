@@ -438,6 +438,28 @@ def test_another_record_has_the_same_cards_and_a_source_leads_to_its_source(tmp_
     assert "learn-related-mobile" not in cards("sources")[0]
 
 
+def test_a_short_text_stands_where_a_draft_replaces_it_and_old_addresses_lead_to_their_parts(tmp_path):
+    entry = {"summary": "Only a short text.", "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
+    subjects = [{**entry, "id": "topic-b", "kind": "topic", "title": "Step size"}, {**entry, "id": "problem-a", "kind": "problem", "title": "An open question"},
+                {**entry, "id": "source-a", "kind": "source", "title": "A paper", "url": "https://example.org/ridge.pdf"},
+                *({"id": f"{kind}-a", "kind": kind, "title": f"First {kind}", "created_at": "2026-09-20T12:10:00Z", "related": ["topic-b"], "sections": [], **MEDIA[kind]} for kind in ("audio", "document"))]
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=subjects, files={f"_static/learn/one.{end}": PIXEL for end in ("mp3", "md")}, extra="html_static_path = ['_static']\n")
+    assert result.returncode == 0, result.stderr
+    pages = {folder: [html for html in (path.read_text(encoding="utf-8") for path in (out / "learn-ai" / folder).glob("*/index.html")) if "Only a short text." in html] for folder in ("topics", "open-problems", "sources")}
+    for folder, (html,) in pages.items():
+        body = html.split('<div class="learn-section"', 1)[1]
+        prose = re.search(r'<div class="learn-prose[^"]*">(.*?)</div>', body, re.DOTALL)[1]
+        assert re.sub("<[^>]+>", "", prose).strip() == "Only a short text.", folder
+        assert body.split('class="learn-empty', 1)[0].count("Only a short text.") == 1, folder
+    (topic,) = pages["topics"]
+    for old, part in (("topic", "summary"), ("summary", "summary"), ("audio-explanation", "audio"), ("document", "document")):
+        assert topic.count(f'id="{old}"') == 1, old
+        assert f'data-section="{part}"' in topic.split(f'id="{old}"', 1)[1].split("</section>", 1)[0], old
+    # The line below the button repeats the words of the reader, so Copy page leaves it out.
+    lines = re.findall(r"<p[^>]* data-section-gets[^>]*>", topic)
+    assert lines and all("data-ai-assistant-skip" in line for line in lines)
+
+
 @pytest.mark.parametrize("builder", ["html", "text"])
 def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path, builder):
     def version(number, body, *citations):

@@ -146,7 +146,8 @@ def test_a_title_and_an_address_are_compared_without_what_makes_no_difference():
     # A sign, a symbol or a vowel can make another name.
     names = ["C", "C++", "C#", "A*", "A", "The ∇ operator", "The ∂ operator", "The operator", "50 % of all", "50 of all", "का", "की"]
     assert len({title_key(name) for name in names}) == len(names)
-    assert title_key("# Owls * life ✓") == title_key("Owls, life!")
+    assert title_key("# Owls * life ✓") == title_key("Owls, life!") == title_key("⚠️ Owls ❤️ life")
+    assert title_key("Python™") == title_key("Python®") == title_key("Python")
     assert title_key("Bias+variance, 50%") == title_key("bias + variance: 50 %")
     # A DOI has no case, and every other address may have one.
     assert normalized_url("https://DOI.org/10.1000/ABC") == normalized_url("https://doi.org/10.1000/abc")
@@ -304,14 +305,14 @@ BY_AI = {"provenance": {"authorship": "ai-generated", "model": "lab/M-9"}, "reci
 
 def test_a_text_without_versions_keeps_its_mark(tmp_path):
     """The record says who wrote it. In a joined record the text says it itself, and votes for it are still found."""
-    alone = write(tmp_path / "alone", topic(OLD, text(body="First."), **BY_AI))
+    alone = write(tmp_path / "alone", topic(OLD, text(body="First."), authors=["Lin"], **BY_AI))
     found, parts = record(alone)
     number = section_generation_id(found, parts["summary"])
-    _, parts = record(write(tmp_path / "both", topic(OLD, text(body="First."), text("food", "Mice."), **BY_AI), topic(NEW, text("habitat", "Woods."))))
+    _, parts = record(write(tmp_path / "both", topic(OLD, text(body="First."), text("food", "Mice."), authors=["Lin"], **BY_AI), topic(NEW, text("habitat", "Woods."))))
     # A part that the other draft does not have at all, too.
     assert [row["provenance"] for row in parts["food"]["generations"]] == [BY_AI["provenance"]]
     (only,) = parts["summary"]["generations"]
-    assert (only["id"], only["provenance"], only["recipe"]) == (number, BY_AI["provenance"], BY_AI["recipe"])
+    assert (only["id"], only["provenance"], only["recipe"], only["contributors"]) == (number, BY_AI["provenance"], BY_AI["recipe"], ["Lin"])
     (other,) = parts["habitat"]["generations"]
     assert "recipe" not in other
     assert other["provenance"] == {"authorship": "legacy-import"}
@@ -435,3 +436,17 @@ def test_the_line_below_the_title_comes_from_the_draft_that_has_one(tmp_path):
     root = write(tmp_path / "two", topic(OLD, lead="First."), topic(NEW, lead="Second."))
     (line,) = load_content_tree(root).joined["topic-owls"]
     assert (record(root)[0]["lead"], line.split(" of ")[0]) == ("First.", "lead")
+
+
+def test_the_planner_keeps_the_mark_of_a_text_without_versions(tmp_path):
+    """Somebody sends a new version of it. The old text goes on saying that an AI wrote it."""
+    root = write(tmp_path, topic(OLD, text(body="First."), authors=["Lin"], **BY_AI))
+    tree = load_content_tree(root)
+    request = {"contract": "learn.publication-request.v1", "action": "publish", "base_revision": tree.catalog["revision"], "subject_id": "topic-owls", "section_id": "summary", "section_title": "Summary",
+               "contributor": {"display_name": "Kim"}, "created_at": NEW, "draft": {"contract": "learn.section-draft.v2", "title": "Summary", "body": "Later."}}
+    for name, raw in plan_publication_request(root, request)["files"].items():
+        (root / name).write_bytes(raw)
+    _, parts = record(root)
+    first, later = parts["summary"]["generations"]
+    assert (first["body"], first["provenance"], first["contributors"]) == ("First.", BY_AI["provenance"], ["Lin"])
+    assert (later["body"], later["contributors"]) == ("Later.", ["Kim"])

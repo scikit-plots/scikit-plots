@@ -88,7 +88,7 @@
     {
       "label": "the instructions of the published text are lost",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "      sheet.write({wish: String((subject.sections || []).find(row => row.id === id)?.instructions || '')});\n",
+      "old": "      sheet.write({wish: given});\n",
       "new": ""
     },
     {

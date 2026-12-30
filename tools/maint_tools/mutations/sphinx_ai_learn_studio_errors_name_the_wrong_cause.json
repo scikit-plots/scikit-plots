@@ -272,7 +272,7 @@
     {
       "label": "a section loses the keyboard after a try",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
-      "old": "generationUi()?.keepKeyboard?.(runButton);",
+      "old": "generationUi()?.keepKeyboard?.(options.mainButton?.()||runButton);",
       "new": ""
     },
     {

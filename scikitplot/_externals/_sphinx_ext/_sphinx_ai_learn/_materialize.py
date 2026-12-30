@@ -2029,7 +2029,7 @@ def canonical_record_json_files(  # ruff: ignore[too-many-branches]
         )
 
     subject = validate_subject(subject)
-    # The menu of the media holds nothing that somebody wrote: a page has it anyway.
+    # The menu of the media holds nothing that somebody wrote: it comes with the media.
     specs = [
         spec
         for spec in _record_specs(subject, prompt_rows, skill_rows)

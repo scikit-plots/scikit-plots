@@ -21,8 +21,8 @@
   {
    "label": "one press opens the settings and sends nothing",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-   "old": "      await workflow.generate();\n    });",
-   "new": "      fold(false);\n    });"
+   "old": "      await showDesk().press();\n",
+   "new": "      showDesk().fold(false);\n"
   },
   {
    "label": "the other sections always go along",
@@ -45,20 +45,20 @@
   {
    "label": "without a service the settings stay closed",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-   "old": "if (!text.canSend()) fold(false);",
-   "new": ""
+   "old": "        fold(false);\n        if (text.chatEndpoint())",
+   "new": "        if (text.chatEndpoint())"
   },
   {
    "label": "the drafts of the old overview stay behind",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-   "old": "first ? takeOverview() : 0",
+   "old": "id === overviewOf(subject) ? takeOverview() : 0",
    "new": "0"
   },
   {
    "label": "every section takes the drafts of the old overview",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-   "old": "      if (writable) first = false;",
-   "new": ""
+   "old": "id === overviewOf(subject) ? takeOverview() : 0",
+   "new": "takeOverview()"
   },
   {
    "label": "an old draft is there twice",
@@ -129,7 +129,7 @@
   {
    "label": "the line does not follow the choice of references",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-   "old": "for (const act of ['change', 'click']) section.addEventListener(act, tellGets);",
+   "old": "for (const act of ['input', 'change', 'click']) section.addEventListener(act, tellGets);",
    "new": ""
   },
   {

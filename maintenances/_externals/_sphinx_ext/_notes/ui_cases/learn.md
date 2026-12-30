@@ -924,9 +924,10 @@ YouTube keeps the videos; the catalog holds their numbers.
 10. → `[data-section=glossary] [data-section-ai-status]` says `AI draft ready`
 11. → 2 request(s) went to the chat service since the page was opened
 12. Reload the page
-13. → there are 0 of `[data-section-ai-panel]`
-14. → `[data-section=summary] [data-state-label]` says `AI draft`
-15. → `[data-section=glossary] [data-state-label]` says `AI draft`
+13. → `[data-section=summary] [data-state-label]` says `AI draft`
+14. → `[data-section=glossary] [data-state-label]` says `AI draft`
+15. → there are 0 of `[data-section-ai-panel]`
+16. → `[data-section=summary] [data-section-ai-settings]` is not visible
 
 </details>
 
@@ -1029,7 +1030,7 @@ Two buttons wrote the same overview from different requests, and one of them rea
 1. Open the page *a source*
 2. → `.learn-page-facts` is visible
 3. → `[data-section=related]` is visible
-4. → there are 0 of `[data-media-controls], [data-section=video], [data-section=document]`
+4. → there are 0 of `[data-media-controls], [data-section=whiteboard], [data-section=video], [data-section=audio], [data-section=document]`
 
 </details>
 
@@ -1625,6 +1626,60 @@ The public template has no AI service.
 2. → the heading **Feynman Explanation…** is inside the window and nothing covers it
 3. Reload the page
 4. → the heading **Feynman Explanation…** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.section-line</code> (edge) The line below the button says the settings of the draft before the press that uses them</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. → `[data-section=summary] [data-section-gets]` says `only this section`
+3. Press `[data-section=summary] [data-options]`
+4. Type into `[data-section=summary] [data-form-wish]`: `Use one example from cooking.`
+5. → `[data-section=summary] [data-section-gets]` says `the words “Use one example from cooking.”`
+6. Press `[data-section=summary] [data-section-ai-settings] [data-form-line=about] > summary`
+7. Press `[data-section=summary] [data-section-ai-parts]`
+8. Press `[data-section=summary] [data-section-ai-run]`
+9. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+10. Reload the page
+11. → `[data-section=summary] [data-state-label]` says `AI draft`
+12. → `[data-section=summary] [data-section-gets]` says `the words “Use one example from cooking.”`
+13. → `[data-section=summary] [data-section-gets]` does not say `only this section`
+14. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.section-no-service</code> (edge) A site without an AI service: one press says why nothing is sent, and the request can be copied</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+The public template has no AI service.
+
+1. Open the page *a topic*
+2. → `[data-section=summary] [data-section-gets]` says `This site has no AI service`
+3. Press `[data-section=summary] [data-generate]`
+4. → `[data-section=summary] [data-section-ai-status]` says `Nothing was sent. This site has no AI service`
+5. → the keyboard is in `[data-section=summary] [data-section-ai-copy]`
+6. Press the key `Enter`
+7. → the clipboard holds `Target section:`
+
+</details>
+
+<details><summary><code>learn.section-by-keyboard</code> (edge) The keyboard stays at the button when a section is made twice</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-generate]`
+3. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+4. Press the key `Enter`
+5. → “You already made this” is visible
+6. Press the key `Tab`
+7. Press the key `Enter`
+8. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+9. → 2 request(s) went to the chat service since the page was opened
+10. → the keyboard is in `[data-section=summary] [data-generate]`
 
 </details>
 

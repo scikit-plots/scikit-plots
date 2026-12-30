@@ -298,9 +298,9 @@
   },
   {
    "label": "a text without versions loses its mark",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "            only[\"provenance\"] = copy.deepcopy(record[\"provenance\"])\n",
-   "new": "            pass\n"
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+   "old": "        generation[\"provenance\"] = copy.deepcopy(subject[\"provenance\"])\n",
+   "new": "        pass\n"
   },
   {
    "label": "a later version gets the recipe of the first draft",
@@ -337,6 +337,18 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
    "old": "        and not any(first.get(key) for key in _MADE)\n",
    "new": ""
+  },
+  {
+   "label": "a text without versions loses its author",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+   "old": "            generation[\"contributors\"] = list(subject[\"authors\"])\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a sign that is drawn in colour is another title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "    text = str(value or \"\").translate(_NO_NAME)\n",
+   "new": "    text = str(value or \"\")\n"
   }
  ]
 }
