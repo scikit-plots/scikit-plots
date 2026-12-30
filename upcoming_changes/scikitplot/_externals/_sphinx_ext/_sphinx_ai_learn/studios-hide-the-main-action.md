@@ -57,11 +57,11 @@ happens after generating. An expert must scroll past all of it every time.
   | Its place, 390 px wide | 3,770 to 4,060 px down | 3,850 to 4,080 px | 3,380 px | 2,950 px |
   | Controls before it | 55 to 58 | 51 to 53 | 32 | 29 |
 
-- "Generate Now" stands sixteen times in sight on the page of one topic and does three things: it opens
-  a form (twelve times), it goes to another page (four times), and inside a form it sends the request.
-- A wish that was typed is gone after a reload in all four forms, unless **Save form** was pressed. The
-  overview and a section have no such button. From the overview to **Generate Video** the topic comes
-  along, the wish does not.
+- Repaired with #1586: the overview is a section like every other one, so three of these four forms are left.
+  *Generate Now* on the page of a record does one thing, it makes its section; the settings of a section are folded
+  behind *Options*. A medium has *Create*, which goes to its form.
+- A wish that was typed is gone after a reload in all forms, unless **Save form** was pressed. A section has
+  no such button. From the page of a topic to **Create Video** the topic comes along, a wish does not.
 - The same is asked again: *Compare* is a chip, a purpose and a skill, *Practitioner* and *Educator* are
   an audience and a role.
 - A video, a recording and a picture of the same topic need the same form three times.
@@ -72,12 +72,12 @@ Verified: each pull request added a panel, and the template prints all of them a
 the same level. Presentation follows the internal data flow instead of the
 reader's task.
 
-The forms differ because four templates put them together, each with a script of its own:
-`media-generation`, `record-generation`, `overview-actions` with `overview-generation.js`, and
-`section-desk` with `section-generation.js`. They share the small parts, such as the choice of the
-audience and of the model. Nothing shares the frame: the order, the words, the buttons, the state.
-#1377 made one form of the four media studios, and these four are the same since then. That step was
-never made for the other three.
+The forms differ because three templates put them together, each with a script of its own:
+`media-generation`, `record-generation`, and `section-desk` with `section-generation.js`. They
+share the small parts, such as the choice of the audience and of the model. Nothing shares the
+frame: the order, the words, the buttons, the state.
+#1377 made one form of the four media studios, and #1586 made the overview a section. That step was
+never made for the other two.
 
 ## Expected behavior
 
@@ -108,8 +108,7 @@ Every present setting stays available; nothing is removed for experts.
 ## Affected paths and ownership
 
 `_templates/learn/*generation*`, `ai-lens-profile.html`, `section-desk.html`,
-`overview-actions.html`, `_static/topic.css`, `_static/generation-ui.js` and the
-studio scripts.
+`_static/topic.css`, `_static/generation-ui.js` and the studio scripts.
 
 ## Constraints and non-goals
 

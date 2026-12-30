@@ -1,0 +1,16 @@
+{# The menu of the media of a page. Like the ones of the prompts and the skills, it says what is there and what is shown. #}
+<div class="learn-prompt-group" data-media-controls data-site="{{ site_id|e }}">
+<p>Make something from this {{ made_from|e }}, or see what others made. What is switched on has a section of its own below this one. Your choice stays in this browser, and holds for all pages.</p>
+<div class="learn-prompt-toggle-list">
+{% for row in media %}
+<div class="learn-prompt-toggle-row">
+<span>{% if row.href != '#' %}<a class="learn-prompt-link" href="{{ row.href|e }}"><bdi>{{ row.title|e }}</bdi></a>{% else %}<strong><bdi>{{ row.title|e }}</bdi></strong>{% endif %} <small class="learn-media-count">{{ row.count ~ ' here' if row.count else 'None yet' }}</small></span>
+<label class="learn-switch" title="Show on the pages">
+<input type="checkbox" data-media-toggle="{{ row.id|e }}" data-title="{{ row.title|e }}" data-default="true" checked aria-label="Show {{ row.title|e }} on the pages">
+<span aria-hidden="true"><span>off</span><span>on</span></span>
+</label>
+</div>
+{% endfor %}
+</div>
+{% if media_href != '#' %}<div class="learn-actions"><a class="learn-button" href="{{ media_href|e }}">View All Media</a></div>{% endif %}
+</div>

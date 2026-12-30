@@ -313,35 +313,40 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
     if builder == "text":
         # Paper has what somebody wrote, and nothing to press.
         assert re.findall(r"^(.+)\n[*=~-]{4,}$", html, re.MULTILINE) == [
-            "Step size", "Topic", "Summary", "What it is", "Topic Prompts", "Simple", "Glossary", "Open Problems", "Continue Learning"]
+            "Step size", "Overview", "What it is", "Topic Prompts", "Simple", "Glossary", "Open Problems", "Continue Learning"]
         assert not re.search("Whiteboard|Later|Rare|No one has|Published|Community", html)
         (other,) = [text for text in (path.read_text(encoding="utf-8") for path in page.parent.parent.glob("*/index.txt")) if text != html]
-        assert re.findall(r"^(.+)\n[*=~-]{4,}$", other, re.MULTILINE) == ["Custom topic", "Topic", "Summary"]
+        assert re.findall(r"^(.+)\n[*=~-]{4,}$", other, re.MULTILINE) == ["Custom topic", "Overview"]
         return
     # The headings of its parts; a card inside a part has one too.
     heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<(h[123])[^>]*>(.*?)<", html)
-    assert heads == [("h1", "Step size"), ("h2", "Topic"), ("h2", "Summary"), ("h2", "What it is"), ("h2", "Whiteboard"), ("h2", "Topic to Video (Beta)"),
-                     ("h2", "Audio Explanation"), ("h2", "Document"), ("h2", "Topic Prompts"), ("h3", "Simple"), ("h3", "Glossary"), ("h3", "Later"), ("h3", "Rare"),
+    assert heads == [("h1", "Step size"), ("h2", "Overview"), ("h2", "What it is"), ("h2", "Media"), ("h3", "Whiteboard"),
+                     ("h2", "Topic Prompts"), ("h3", "Simple"), ("h3", "Glossary"), ("h3", "Later"), ("h3", "Rare"),
                      ("h2", "Open Problems"), ("h2", "Continue Learning"), ("h2", "Tweets"), ("h2", "HackerNews")]
-    order = ["topic", "summary", "what-it-is", "whiteboard", "video", "audio", "document", "topic-prompts", "simple", "glossary", "later", "rare",
+    # This site can make whiteboards. Of a film, audio and a document it has neither a studio nor a list, and so no empty part.
+    order = ["topic", "summary", "what-it-is", "page-media", "whiteboard", "topic-prompts", "simple", "glossary", "later", "rare",
              "open-problems", "continue-learning", "tweets", "hackernews"]
     cards = re.findall(r'<div class="learn-section" data-section="([a-z-]+)" data-state="(\w+)">(.*?)<div class="learn-actions"', html, re.DOTALL)
-    assert [name for name, _, _ in cards] == [name for name in order if name not in {"topic", "topic-prompts"}]
+    assert [name for name, _, _ in cards] == [name for name in order if name not in {"topic", "page-media", "topic-prompts"}]
     states = {name: re.sub("<[^>]+>", "", bar).strip() for name, _, bar in cards}
     assert [name for name, state, _ in cards if state == "ready"] == ["summary", "what-it-is", "simple", "glossary", "open-problems", "continue-learning"]
-    assert (states["summary"], states["later"], states["whiteboard"]) == ("Published", "AI draft not generated", "Not available")
+    assert (states["summary"], states["later"], states["whiteboard"]) == ("Published", "AI draft not generated", "None yet")
     # Every part has one address, the contents lead to all of them, and the script knows the same order.
+    # The head of a topic was a part of its own. Its addresses still lead to the overview.
     for name in order:
         assert html.count(f'id="learn-topic-b-{name}"') == 1, name
     contents = html.split('<details class="learn-contents">', 1)[1].split("</details>", 1)[0]
-    assert re.findall(r'<li[^>]*><a href="#learn-topic-b-([a-z-]+)" data-toc-section="\1">', contents) == order
+    assert re.findall(r'<li[^>]*><a href="#learn-topic-b-([a-z-]+)" data-toc-section="\1">', contents) == order[1:]
+    overview = html.split('<div class="learn-section" data-section="summary"')[0].rsplit("<section", 1)[1]
+    assert all(f'id="{old}"' in overview for old in ("topic", "summary", "learn-topic-b-topic", "learn-topic-b-summary"))
+    assert html.count("data-bookmark") == html.count("data-reading") == 1
     payload = json.loads(re.search(r'<script type="application/json" class="learn-page-data">(.*?)</script>', html, re.DOTALL)[1])
     assert [row["id"] for row in payload["sections"] if row["id"] in order] == order
     # What is off until a reader wants it does not flash up: the server says so, in the page and in its contents.
     assert re.findall(r'<section class="learn-off" id="([a-z-]+)"', html) == ["rare"]
     assert re.findall(r'<li class="learn-off"><a[^>]*data-toc-section="([a-z-]+)"', contents) == ["rare"]
     # A medium is made in its studio, and this site has only one of them.
-    makes = re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Generate Now</a>', html)
+    makes = re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Create Whiteboard</a>', html)
     assert [address.replace("&amp;", "&") for address in makes] == ["../../whiteboards/new.html?mode=topic&id=topic-b"]
     assert "No later yet." in html
     assert (out / "by-hand.html").read_text(encoding="utf-8").count('id="its-head"') == 1
@@ -423,10 +428,10 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     # A record that a model wrote says so below its first text, too.
     # Where nobody knows, the page claims nothing.
     pages = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.html")]
-    cards = [re.findall(r'<div class="learn-overview".*?</p>(.*?)<div class="learn-meta"><span>', page, re.DOTALL) for page in pages]
-    lines = [[re.sub("<[^>]+>", "", row) for row in re.findall(line, card)] for (card,) in filter(None, cards)]
-    assert sorted(lines) == [[], ["Written by AI (Small-1), proposed by Ada · 2026-12-01"]]
-    assert said("summary", line) == ["Written by AI ( Small-1 ) · 2026-12-02"]
+    cards = [page.split('<div class="learn-page-facts">')[1] for page in pages]
+    lines = [[re.sub("<[^>]+>", "", row) for row in re.findall(line, card.split("</details>")[0])] for card in cards]
+    assert sorted(lines) == [[], ["This topic: Written by AI (Small-1), proposed by Ada · 2026-12-01"]]
+    assert said("summary", line)[0] == "Written by AI ( Small-1 ) · 2026-12-02"
     review = r'<p class="learn-meta" data-review>(.*?)</p>'
     assert said("summary", review) == ["Evidence review pending · 1 reference attached."]
     assert said("what-it-is", review) == ["No references attached · check this text before you rely on it."]
@@ -472,11 +477,11 @@ def test_a_page_says_how_its_texts_were_made(tmp_path):
     html = page.read_text(encoding="utf-8")
     book, general = "Hoerl &lt;1970&gt; (source)", ("Written for", "General readers, to understand · balanced")
     assert made(html) == [
-        # The topic as a whole, then its published text, then an earlier one. The first text says nothing.
-        [("Made from", book), general],
+        # The published text, then an earlier one, then the topic as a whole. The first text says nothing.
         [("Made from", "source-gone"), ("Skills and roles", "explain"), ("Instruction", "“Say &lt;b&gt;why&lt;/b&gt;. Briefly.” changed by its author after the text was made"),
          ("Replaces", "the text of 2026-12-02 , which is kept")],
-        [("Made from", "Step size (this topic, text of 2026-12-01) " + book), general, ("Replaces", "the text of 2026-12-01 , which is kept")]]
+        [("Made from", "Step size (this topic, text of 2026-12-01) " + book), general, ("Replaces", "the text of 2026-12-01 , which is kept")],
+        [("Made from", book), general]]
     # Every address in it leads somewhere.
     links = [link for part in whole.findall(html) for link in re.findall('href="([^"]*)"', part)]
     assert len(links) == 4
@@ -613,6 +618,60 @@ def test_one_studio_serves_every_medium(tmp_path):
         assert all((out / row["href"]).is_file() for row in data["made"])
 
 
+def _media_pages(*kinds, root=("media/index",)):
+    """The pages of a site that has these media, and one page for all of them."""
+    leaf = {"video": "videos", "whiteboard": "whiteboards", "document": "documents", "audio": "audios"}
+    page = {"contract": "learn.page.v1", "hide_secondary_sidebar": True}
+    files = {"learn-ai/index.json": {**page, "view": "root", "title": "Learn", "children": ["topics/index", "sources/index", *root]},
+             "learn-ai/topics/index.json": {**page, "view": "explorer", "kind": "topic", "title": "Topics"}, "learn-ai/topics/new.json": {**page, "view": "record-create", "kind": "topic", "title": "New"},
+             "learn-ai/sources/index.json": {**page, "view": "explorer", "kind": "source", "title": "Sources"}, "learn-ai/sources/new.json": {**page, "view": "record-create", "kind": "source", "title": "New"},
+             "learn-ai/media/index.json": {**page, "view": "media-library", "title": "Media", "description": "All of them."}}
+    for kind in kinds:
+        files[f"learn-ai/{leaf[kind]}/index.json"] = {**page, "view": "media-gallery", "kind": kind, "title": leaf[kind].capitalize()}
+        files[f"learn-ai/{leaf[kind]}/new.json"] = {**page, "view": "media-create", "kind": kind, "title": "New"}
+    return {name: json.dumps(value).encode() for name, value in files.items()} | {"start.rst": b":orphan:\n\nStart\n=====\n\n.. toctree::\n\n   learn-ai/index\n"}
+
+
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+def test_a_source_has_the_media_menu_and_one_page_shows_all_media(tmp_path, builder):
+    source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "On ridges.",
+              "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
+    film = {"id": "video-ridge", "kind": "video", "title": "Ridges", "summary": "A film.", "url": "https://example.org/film", "created_at": "2026-10-20T12:10:00Z", "domains": [], "related": ["source-hoerl"], "sections": []}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[source, film], files=_media_pages("video", "whiteboard"), builder=builder)
+    # No warning about a list that no page leads to: the page of all media does.
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" not in result.stderr
+    (path,) = (out / "learn-ai" / "sources").glob("20*/index.html")
+    html = path.read_text(encoding="utf-8")
+    heads = [re.sub("<.*", "", head) for head in re.findall(r"<h[23]>(.*?)<", html + "<")]
+    # Of audio and documents this site has nothing, so nobody is sent to nothing.
+    assert [head for head in heads if head in {"Overview", "Media", "Whiteboard"} or " to " in head] == ["Overview", "Media", "Whiteboard", "Source to Video (Beta)"]
+    assert re.findall(r'data-media-toggle="(\w+)"', html) == ["whiteboard", "video"]
+    menu = html.split("data-media-controls", 1)[1].split("View All Media", 1)[0]
+    assert re.findall(r'learn-media-count">([^<]+)<', menu) == ["None yet", "1 here"]
+    # Each medium is made in its studio, and this source is chosen there already.
+    makes = [address.replace("&amp;", "&") for address in re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Create', html)]
+    assert [address.split("?")[1] for address in makes] == ["mode=source&id=source-hoerl"] * 2
+    # The marks of a reader, and what belongs to the record, stand here as on a topic.
+    assert html.count("data-bookmark") == html.count("data-reading") == html.count('class="learn-page-facts"') == 1
+    library = out / "learn-ai" / "media" / "index.html"
+    assert f'href="../../media/{"" if builder == "dirhtml" else "index.html"}">View All Media' in html
+    text = library.read_text(encoding="utf-8")
+    assert re.findall(r'data-media-toggle="(\w+)"', text) == ["whiteboard", "video"]
+    assert "1 on this site" in text
+    for link in re.findall(r'<a class="learn-(?:button|prompt-link)[^"]*" href="([^"]+)"', text):
+        target = (library.parent / link).resolve()
+        assert (target / "index.html" if link.endswith("/") else target).is_file(), link
+
+
+def test_the_lists_stay_where_the_first_page_put_them(tmp_path):
+    """A site that is there already gets the page of all media without a change of its menu."""
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, files=_media_pages("video", root=("media/index", "videos/index")))
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" not in result.stderr
+    assert "toctree" not in (tmp_path / "source" / "learn-ai" / "media" / "index.rst").read_text(encoding="utf-8")
+
+
 #: What AI Learn gives a page by what stands on it, on a site with an endpoint. The order is the one of the page.
 _WRITES = ["endpoint-runtime.js", "generation-ui.js", "text-generation-ui.js", "draft-store.js", "publication-box.js"]
 PAGE_SCRIPTS = {
@@ -620,7 +679,7 @@ PAGE_SCRIPTS = {
     "search": [],
     "start": ["draft-store.js", "explore.js"],
     "learn-ai/topics/index": ["draft-store.js", "explore.js", "topic.js", "explorer.js"],
-    "record": ["text.js", *_WRITES, "evidence-review.js", "section-generation.js", "overview-generation.js", "explore.js", "topic.js",
+    "record": ["text.js", *_WRITES, "evidence-review.js", "section-generation.js", "explore.js", "topic.js",
                "rating.js", "studio-status.js", "answer.js", "questions.js", "lens-selection.js"],
     "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "generation-context.js", "studio-status.js",
               "media-generation.js", "lens-selection.js"],

@@ -65,31 +65,31 @@
   },
   {
    "label": "an author: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<bdi>{{ author|e }}</bdi>",
    "new": "{{ author|e }}"
   },
   {
    "label": "a related record: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<a dir=\"auto\" href=\"{{ item.href|e }}\">",
    "new": "<a href=\"{{ item.href|e }}\">"
   },
   {
    "label": "a reference: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<a dir=\"auto\" href=\"{{ source.url|e }}\"",
    "new": "<a href=\"{{ source.url|e }}\""
   },
   {
    "label": "the publisher of a reference: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<bdi>{{ source.publisher|e }}</bdi>",
    "new": "{{ source.publisher|e }}"
   },
   {
    "label": "the kind joins the title of a related record",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<li><a dir=\"auto\" href=\"{{ item.href|e }}\">",
    "new": "<li dir=\"auto\"><a href=\"{{ item.href|e }}\">"
   },
@@ -107,7 +107,7 @@
   },
   {
    "label": "the line below a reference falls apart into two items",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<span class=\"learn-meta\"><span>{{ source.format|default('reference')|e }}{% if source.publisher|default('') %} · <bdi>{{ source.publisher|e }}</bdi>{% endif %}</span></span>",
    "new": "<span class=\"learn-meta\">{{ source.format|default('reference')|e }}{% if source.publisher|default('') %} · <bdi>{{ source.publisher|e }}</bdi>{% endif %}</span>"
   },
@@ -161,7 +161,7 @@
   },
   {
    "label": "a part in the Content list: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
    "old": "<bdi>{{ row.title|e }}</bdi>",
    "new": "{{ row.title|e }}"
   },
@@ -190,18 +190,6 @@
    "new": "<strong>"
   },
   {
-   "label": "the record of an AI overview: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html",
-   "old": "<strong dir=\"auto\">",
-   "new": "<strong>"
-  },
-  {
-   "label": "a source of an AI overview: its letters do not decide",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html",
-   "old": "<span dir=\"auto\">",
-   "new": "<span>"
-  },
-  {
    "label": "the publisher in the list of sources: its letters do not decide",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer-row.html",
    "old": "<strong dir=\"auto\" ",
@@ -210,8 +198,8 @@
   {
    "label": "the headings that Sphinx writes: their letters do not decide",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
-   "old": ".learn-page :is(h1,h2,h3),h1:has(",
-   "new": "h1:has("
+   "old": ".learn-page :is(h1,h2,h3),.learn-section-content",
+   "new": ".learn-section-content"
   },
   {
    "label": "the heading of a prompt: its letters do not decide",

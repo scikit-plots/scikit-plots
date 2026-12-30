@@ -268,7 +268,7 @@
     "open | a topic",
     "choose | css: [data-reading] | Completed",
     "holds | css: [data-reading] | Unread",
-    "reachable | css: .learn-overview-actions .learn-said.learn-problem"
+    "reachable | css: [data-page-tools] .learn-said.learn-problem"
    ]
   },
   {

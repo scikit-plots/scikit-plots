@@ -1,0 +1,16 @@
+{# What belongs to the whole record: `_page_facts` in _pages.py. It stands on a page once, below its first part. #}
+<div class="learn-page-facts">
+<div class="learn-meta"><span>{{ subject.kind|capitalize|e }}</span>{% for tag in subject.domains %}<span class="learn-tag">#{{ tag|e }}</span>{% endfor %}{% if bookmarks_href|default('#') != '#' %}<a href="{{ bookmarks_href|e }}">Bookmarks</a>{% endif %}{% if collections_href|default('#') != '#' %}<a href="{{ collections_href|e }}">Collections</a>{% endif %}</div>
+{% from "learn/who.html" import who %}
+{% from "learn/how.html" import how %}
+{# The record and its first part can have different authors. When both say the same, once is enough. #}
+{% if record_byline.by_ai|default(false) and record_byline != byline|default({}) %}<p class="learn-meta learn-byline">This {{ subject.kind|replace('-', ' ')|e }}: {{ who(record_byline) }}</p>{% endif %}
+{% if recipe|default({}) != (published|default({})).recipe|default({}) %}{{ how({'recipe': recipe}) }}{% endif %}
+{% if contents|default([])|length > 2 %}<details class="learn-contents"><summary>Content</summary><ol>{% for row in contents %}<li{% if row.off %} class="learn-off"{% endif %}><a href="#{{ row.anchor|e }}" data-toc-section="{{ row.id|e }}"><bdi>{{ row.title|e }}</bdi></a></li>{% endfor %}</ol></details>{% endif %}
+{% if subject.authors|default([]) %}<details class="learn-authors"><summary>Authors · {{ subject.authors|default([])|length }}</summary><ul>{% for author in subject.authors|default([]) %}<li><bdi>{{ author|e }}</bdi></li>{% endfor %}</ul></details>{% endif %}
+{% if related %}<details><summary>Related Records · {{ related|length }}</summary><ul>{% for item in related %}<li><a dir="auto" href="{{ item.href|e }}">{{ item.title|e }}</a> <span class="learn-meta">{{ item.kind|e }}</span></li>{% endfor %}</ul></details>{% endif %}
+<details class="learn-reference-list"><summary>References · {{ sources|length }}</summary>
+{% if sources %}<ul>{% for source in sources %}<li><a dir="auto" href="{{ source.url|e }}" rel="noopener noreferrer" target="_blank">{{ source.title|e }}</a> <span class="learn-meta"><span>{{ source.format|default('reference')|e }}{% if source.publisher|default('') %} · <bdi>{{ source.publisher|e }}</bdi>{% endif %}</span></span></li>{% endfor %}</ul>{% else %}<p>Add original documents, PDFs, books, or articles before generating a source-grounded explanation.</p>{% endif %}
+</details>
+<details class="learn-citation-search"><summary>Citations and scholarly search</summary><p><a href="{{ citation_search_url|e }}" rel="noopener noreferrer" target="_blank">Search this title on Semantic Scholar ↗</a></p><p class="learn-meta">This link opens a search; it does not claim a citation count.</p></details>
+</div>

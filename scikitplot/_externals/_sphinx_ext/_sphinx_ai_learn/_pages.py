@@ -46,8 +46,11 @@ from ._media import (
 )
 from ._recipe import record_digest, shown_recipe
 from ._registry import (
+    MEDIA,
+    MEDIA_FROM,
     RELATED_KINDS,
     SOURCE_SECTIONS,
+    SUMMARY_SECTION,
     canonical_detail_section_id,
     detail_sections,
     page_order,
@@ -86,6 +89,16 @@ _MEDIA_LISTS = {
     "audio": ("audios", "All audio"),
     "document": ("documents", "All documents"),
     "whiteboard": ("whiteboards", "All whiteboards"),
+}
+#: What the page of all media says of each: its title, and what it is good for.
+_MEDIA_WORDS = {
+    "whiteboard": (
+        "Whiteboards",
+        "One picture that shows how the ideas belong together.",
+    ),
+    "video": ("Videos", "A narrated explanation to watch."),
+    "audio": ("Audio", "An explanation to listen to."),
+    "document": ("Documents", "A text to keep, print and hand out."),
 }
 
 #: What the scripts of a page know of each section.
@@ -606,21 +619,6 @@ class OverviewDirective(SphinxDirective):
             "overview.html",
             {
                 "subject": subject,
-                "byline": byline(subject),
-                "recipe": shown_recipe(subject.get("recipe"), catalog),
-                "revision": self.env.app._ai_learn_catalog["revision"],
-                "sources": source_records(subject, catalog),
-                "related": related_records(subject, catalog),
-                "citation_search_url": (
-                    "https://www.semanticscholar.org/search?q="
-                    + quote_plus(subject["title"])
-                ),
-                "bookmarks_href": "#",
-                "collections_href": "#",
-                "video_generation_href": "#",
-                "audio_generation_href": "#",
-                "document_generation_href": "#",
-                "whiteboard_generation_href": "#",
             },
             replace=True,
         )
@@ -664,8 +662,6 @@ class MediaActionsDirective(SphinxDirective):
                 "sources": source_records(subject, catalog),
                 "context_target": context_target,
                 "context_label": label,
-                "bookmarks_href": "#",
-                "collections_href": "#",
                 "video_generation_href": "#",
                 "audio_generation_href": "#",
                 "document_generation_href": "#",
@@ -873,6 +869,13 @@ class SectionDirective(SphinxDirective):
             "section-end.html",
         )
         root["section_component"] = True
+        if spec["id"] == "summary" and subject["kind"] == "topic":
+            # The headings of these two parts were here until 2026-12.
+            document = self.state.document
+            for old in ("topic", "summary"):
+                if old not in document.ids:
+                    document.ids[old] = root
+                    root["ids"].append(old)
         # What *Hide content* hides. The sources and the actions stay.
         text = nodes.container(
             ids=[f"content-{subject['id']}-{spec['id']}"],
@@ -901,11 +904,84 @@ class SectionDirective(SphinxDirective):
             if remaining:
                 add_cards(self, text, remaining)
         if not filled:
+            if spec["id"] == SUMMARY_SECTION.get(subject["kind"]):
+                # Nobody has written the overview yet: the short text of the lists stands here.
+                paragraphs(text, subject["summary"])
             text += nodes.paragraph(
                 text=spec.get("empty_message") or spec["description"],
                 classes=["learn-empty"],
             )
         add_sources(root, citations)
+        return [root]
+
+
+class MediaGroupDirective(SphinxDirective):
+    """Render the menu of the media: what a page has, and the switches of its sections."""
+
+    required_arguments = 1
+
+    def run(self):
+        subject = find(self, self.arguments[0])
+        if subject["kind"] not in MEDIA_FROM:
+            raise self.error("ai-page-media requires a topic or source subject")
+        linked = related_records(subject, lookup(self))
+        own = {row["id"] for row in subject["sections"] if row.get("body")}
+        root = component(
+            "media-group.html",
+            {
+                "subject": subject,
+                "made_from": MEDIA_FROM[subject["kind"]].lower(),
+                "media": [
+                    {
+                        "id": spec["id"],
+                        "title": spec["title"],
+                        "count": (
+                            sum(s["kind"] == spec["id"] for s in linked)
+                            or int(spec["id"] in own)
+                        ),
+                        "href": "#",
+                    }
+                    for spec in sections(subject, self.env.app)
+                    if spec["kind"] == "media"
+                ],
+                "site_id": self.config.ai_learn_site_id,
+                "media_href": "#",
+            },
+            replace=True,
+        )
+        root["media_group"] = True
+        return [root]
+
+
+class MediaLibraryDirective(SphinxDirective):
+    """Render the page of all media: what there is, where it is made, and the same switches."""
+
+    has_content = False
+
+    def run(self):
+        catalog = lookup(self).values()
+        root = component(
+            "media-library.html",
+            {
+                "media": [
+                    {
+                        "id": kind,
+                        "title": _MEDIA_WORDS[kind][0],
+                        "description": _MEDIA_WORDS[kind][1],
+                        "count": sum(s["kind"] == kind for s in catalog),
+                        "href": "#",
+                        "make": "#",
+                        "all": _MEDIA_LISTS[kind][1],
+                    }
+                    for kind in MEDIA
+                ],
+                "site_id": self.config.ai_learn_site_id,
+            },
+            replace=True,
+        )
+        root["media_library"] = True
+        for row in root["context"]["media"]:
+            root += nodes.paragraph(text=f"{row['title']}: {row['description']}")
         return [root]
 
 
@@ -1346,12 +1422,56 @@ def _source_creation_href(app, docname, **params):
     return _generation_href(app, docname, "source", **params)
 
 
+def _media_places(app, docname, kind, **params):
+    """Return where a medium is made and where all of them are, "#" for a page that this site has not."""
+    leaf, name = _MEDIA_LISTS[kind]
+    target = f"{app.config.ai_learn_content_root}/{leaf}/index"
+    there = target in app.env.found_docs
+    return {
+        "make": _generation_href(app, docname, kind, **params),
+        "all": app.builder.get_relative_uri(docname, target) if there else "#",
+        "name": name,
+    }
+
+
+def _without_dead_media(app, docname, doctree):
+    """
+    Leave out a medium that a page does not have, and that this site can neither make nor show.
+
+    Its section said that nobody had made one yet, and had nothing to press. The menu of the
+    media lists the ones that are left.
+    """
+    left = set()
+    for node in list(doctree.findall(Component)):
+        if (
+            not node.get("section_component")
+            or node["context"]["spec"]["kind"] != "media"
+        ):
+            continue
+        spec = node["context"]["spec"]
+        places = _media_places(app, docname, spec["id"])
+        if node["context"]["filled"] or {places["make"], places["all"]} != {"#"}:
+            left.add(spec["id"])
+        elif isinstance(node.parent, nodes.section):
+            node.parent.parent.remove(node.parent)
+        else:
+            node.parent.remove(node)
+    for menu in list(doctree.findall(Component)):
+        if not menu.get("media_group"):
+            continue
+        rows = [row for row in menu["context"]["media"] if row["id"] in left]
+        menu["context"]["media"] = rows
+        if not rows and isinstance(menu.parent, nodes.section):
+            menu.parent.parent.remove(menu.parent)
+
+
 def _for_paper(doctree):
     """Leave out what does nothing on paper: the switches, and parts that nobody has written."""
     touched = []
     for node in list(doctree.findall(Component)):
         empty = node.get("section_component") and not node["context"]["filled"]
-        if empty or node.get("prompt_group") or node.get("skill_group"):
+        menus = ("prompt_group", "skill_group", "media_group")
+        if empty or any(node.get(menu) for menu in menus):
             touched.append(node.parent)
             node.parent.remove(node)
     for part in reversed(touched):
@@ -1394,8 +1514,12 @@ def resolve(  # ruff: ignore[too-many-branches]
     for image in doctree.findall(nodes.image):
         if image.get("learn_place"):
             (image["uri"],) = _from_page(app, docname, [image["learn_place"]])
+    _without_dead_media(app, docname, doctree)
+    head = _head(doctree)
     for item in doctree.findall(Component):
         ctx = item["context"]
+        if item is head:
+            ctx.update(_page_facts(app, docname, ctx["subject"], doctree))
         for row in ctx.get("recipe", {}).get("records", ()):
             if row["id"] in catalog:
                 row["href"] = record_href(app, docname, catalog[row["id"]])
@@ -1411,26 +1535,8 @@ def resolve(  # ruff: ignore[too-many-branches]
             )
         if item.get("has_copies"):
             ctx["copies"] = _from_page(app, docname, ctx["copies"])
-        if item.get("overview_component"):
-            ctx["contents"] = _contents(app, ctx["subject"], doctree)
-        if item.get("overview_component") or item.get("index_explorer_header"):
+        if item.get("index_explorer_header"):
             ctx.update(library_links(app, docname))
-            if item.get("overview_component") and ctx.get("subject", {}).get(
-                "kind"
-            ) in {"topic", "source"}:
-                subject = ctx["subject"]
-                ctx["video_generation_href"] = _video_generation_href(
-                    app, docname, mode=subject["kind"], id=subject["id"]
-                )
-                ctx["audio_generation_href"] = _audio_generation_href(
-                    app, docname, mode=subject["kind"], id=subject["id"]
-                )
-                ctx["document_generation_href"] = _document_generation_href(
-                    app, docname, mode=subject["kind"], id=subject["id"]
-                )
-                ctx["whiteboard_generation_href"] = _whiteboard_generation_href(
-                    app, docname, mode=subject["kind"], id=subject["id"]
-                )
         if item.get("media_actions"):
             if film(_stores(app), ctx["subject"], app.config.ai_learn_media)[0]:
                 # YouTube shows it; the file is one press away, too.
@@ -1461,7 +1567,6 @@ def resolve(  # ruff: ignore[too-many-branches]
                     **target,
                     "href": record_href(app, docname, target),
                 }
-            ctx.update(library_links(app, docname))
         if item.get("media_generator"):
             for group in ("topics", "sources", "made"):
                 ctx[group] = [
@@ -1515,19 +1620,16 @@ def resolve(  # ruff: ignore[too-many-branches]
                 app, docname, subject=record, section=spec["id"]
             )
             if spec["kind"] == "media":
-                leaf, name = _MEDIA_LISTS[spec["id"]]
-                target = f"{app.config.ai_learn_content_root}/{leaf}/index"
-                ctx["studio"] = {
-                    "make": _generation_href(
-                        app, docname, spec["id"], mode="topic", id=record
-                    ),
-                    "all": (
-                        app.builder.get_relative_uri(docname, target)
-                        if target in app.env.found_docs
-                        else "#"
-                    ),
-                    "name": name,
-                }
+                ctx["studio"] = _media_places(
+                    app, docname, spec["id"], mode=ctx["subject"]["kind"], id=record
+                )
+        if item.get("media_group") or item.get("media_library"):
+            for row in ctx["media"]:
+                places = _media_places(app, docname, row["id"])
+                row["href"], row["make"] = places["all"], places["make"]
+            target = f"{app.config.ai_learn_content_root}/media/index"
+            if target in app.env.found_docs:
+                ctx["media_href"] = app.builder.get_relative_uri(docname, target)
         if item.get("prompt_group") or item.get("prompt_library"):
             for prompt in ctx.get("prompts", []):
                 target = (
@@ -1607,6 +1709,43 @@ def resolve(  # ruff: ignore[too-many-branches]
             )
 
 
+def _head(doctree):
+    """
+    Return the component that carries what belongs to the whole page of a record, or None.
+
+    Notes
+    -----
+    **Developer note** -- It is the first part of the page, whatever its kind and whatever an
+    author left out. So the reading mark, the bookmark and the facts about a record have one
+    place and one template. A medium without any part has them beside its player.
+    """
+    if not any(True for _ in doctree.findall(PageMarker)):
+        return None
+    items = list(doctree.findall(Component))
+    for wanted in (("overview_component", "section_component"), ("media_actions",)):
+        for item in items:
+            if any(item.get(name) for name in wanted):
+                return item
+    return None
+
+
+def _page_facts(app, docname, subject, doctree):
+    """Return what :func:`_head` shows: the marks of a reader, and the facts about the record."""
+    catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
+    return {
+        "head": True,
+        "record_byline": byline(subject),
+        "recipe": shown_recipe(subject.get("recipe"), catalog),
+        "sources": source_records(subject, catalog),
+        "related": related_records(subject, catalog),
+        "contents": _contents(app, subject, doctree),
+        "citation_search_url": (
+            "https://www.semanticscholar.org/search?q=" + quote_plus(subject["title"])
+        ),
+        **library_links(app, docname),
+    }
+
+
 def _contents(app, subject, doctree):
     """List the parts on the page of a record. An author can place only some of them."""
     place = {
@@ -1627,6 +1766,12 @@ def _contents(app, subject, doctree):
         }
         for spec in sections(subject, app)
     ]
+    # The old name of the overview leads to the same place, and is no part of its own.
+    topic, summary = (
+        place.get(f"learn-{subject['id']}-{part}") for part in ("topic", "summary")
+    )
+    if topic is not None and topic == summary:
+        rows = [row for row in rows if row["id"] != "topic"]
     return sorted(
         (row for row in rows if row["anchor"] in place),
         key=lambda row: place[row["anchor"]],
@@ -1720,6 +1865,8 @@ def setup_pages(app):
     app.add_directive("ai-video-player", VideoPlayerDirective)
     app.add_directive("ai-document-viewer", DocumentViewerDirective)
     app.add_directive("ai-topic-section", SectionDirective)
+    app.add_directive("ai-page-media", MediaGroupDirective)
+    app.add_directive("ai-media-library", MediaLibraryDirective)
     app.add_directive("ai-topic-prompts", PromptGroupDirective)
     app.add_directive("ai-topic-prompt-library", PromptLibraryDirective)
     app.add_directive("ai-topic-prompt-detail", PromptDetailDirective)

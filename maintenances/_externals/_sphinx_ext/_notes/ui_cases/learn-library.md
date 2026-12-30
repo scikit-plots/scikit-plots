@@ -243,7 +243,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Open the page *a topic*
 4. Choose `Completed` in `[data-reading]`
 5. → `[data-reading]` holds `Unread`
-6. → `.learn-overview-actions .learn-said.learn-problem` is inside the window and nothing covers it
+6. → `[data-page-tools] .learn-said.learn-problem` is inside the window and nothing covers it
 
 </details>
 

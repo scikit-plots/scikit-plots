@@ -56,7 +56,6 @@ SCRIPTS = {
     "publication-box.js": 608,
     "evidence-review.js": 608,
     "section-generation.js": 609,
-    "overview-generation.js": 610,
     "explore.js": 610,
     "topic.js": 611,
     # After explore.js: a list asks it at once when its address has a question.
@@ -95,7 +94,6 @@ NEEDS = {
         "studio-status.js",
     ),
     "models-page.js": (RUNTIME,),
-    "overview-generation.js": (*_MODEL, "publication-box.js", "text.js"),
     "publication-box.js": ("generation-ui.js", "studio-status.js"),
     "questions.js": (
         "answer.js",
@@ -125,8 +123,6 @@ NEEDS = {
 #: table of ``ai-learn-models``, and the page of a record (``page.html`` around all of it).
 LEARN, MODELS, RECORD = "ai-learn", "ai-learn-models", "ai-topic-page"
 
-_OVERVIEW = ("topic.js", "overview-generation.js", "lens-selection.js")
-
 #: What each part of a page starts. A part with nothing works without a script.
 PARTS = {
     LEARN: ("ai-learn.js",),
@@ -148,11 +144,13 @@ PARTS = {
     "explorer.html": ("topic.js", "explore.js", "explorer.js"),
     "index-explorer-header.html": (),
     "inline-media-header.html": (),
-    "media-actions.html": _OVERVIEW,
+    "media-actions.html": ("topic.js",),
     "media-card-start.html": (),
+    "media-group.html": ("topic.js",),
+    "media-library.html": ("topic.js",),
     "media-generation.html": ("media-generation.js", "lens-selection.js"),
     "original-source.html": (),
-    "overview.html": _OVERVIEW,
+    "overview.html": ("topic.js",),
     "picture-start.html": (),
     "prompt-card-start.html": ("topic.js",),
     "prompt-detail-start.html": ("topic.js",),

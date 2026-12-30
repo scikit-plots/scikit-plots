@@ -17,19 +17,19 @@
 :is(.learn-page,.learn-explorer) .learn-primary { border-color:var(--learn-accent); color:var(--learn-accent); font-weight:600; }
 .learn-overview,.learn-section { padding:1.3rem; border:1px solid var(--learn-line); border-radius:12px; margin-bottom:1.5rem; }
 .learn-overview { background:var(--learn-soft); }
-.learn-overview-actions { margin-top:1rem; border:1px solid var(--learn-line); border-radius:10px; overflow:hidden; background:var(--pst-color-background,#fff); }
-.learn-overview-action-group { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.8rem; padding:.62rem .72rem; }
-.learn-overview-action-group + .learn-overview-action-group { border-top:1px solid var(--learn-line); }
-.learn-overview-action-group>button:first-child,.learn-overview-action-group>.learn-reading-control { justify-self:start; }
-.learn-action-destination { justify-self:end; }
-.learn-generation-entry { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
-.learn-generation-entry .learn-meta { flex:1 0 100%; }
+/* What belongs to the whole page stands in its first part: the marks of a reader beside its buttons, the facts below. */
+.learn-page-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin-inline-start:auto; }
+.learn-page-tools[hidden] { display:none; }
+.learn-page-tools>.learn-said { flex:1 0 100%; margin:0; }
+.learn-page-facts { margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--learn-line); }
+/* The one filled button of a page: it makes the first part. */
+.learn-page .learn-primary-actions:has([data-page-tools]) [data-generate] { background:var(--learn-accent); color:var(--pst-color-on-background,#fff); }
+.learn-section-gets { display:block; margin:.6rem 0 0; }
 .learn-reading-control { display:flex; align-items:center; gap:.55rem; min-width:0; font-size:.82rem; font-weight:600; }
-.learn-reading-control select { min-width:10rem; max-width:100%; font-weight:400; }
+.learn-reading-control select { min-width:8rem; max-width:100%; font-weight:400; }
 @media(max-width:520px) {
-  .learn-overview-action-group { grid-template-columns:1fr; }
-  .learn-action-destination { justify-self:start; }
-  .learn-reading-control { width:100%; justify-content:space-between; }
+  .learn-page-tools { width:100%; margin-inline-start:0; }
+  .learn-reading-control { flex:1; }
   .learn-reading-control select { min-width:0; flex:1; }
 }
 .learn-overview>p { font-size:1.04rem; line-height:1.8; }
@@ -44,7 +44,6 @@
 .learn-evidence .learn-sources { margin:.4rem 0 0; font-size:.88rem; line-height:1.6; }
 .learn-evidence .learn-sources p { margin:0; }
 .learn-byline { display:block; }
-.learn-overview .learn-byline { font-size:.78rem; }
 /* How a text was made (how.html), and what becomes public with a draft (publication-box.html). */
 /* These lists have no class of their own: themes give a `dl` with a class wide margins. */
 :is(.learn-how,.learn-publication-box) dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:.35rem 1.1rem; margin:.6rem 0; font-size:.9rem; line-height:1.55; }
@@ -78,9 +77,9 @@
 .learn-edit textarea { resize:vertical; min-height:6rem; }
 .learn-message { position:sticky; bottom:.8rem; padding:.7rem; border-radius:8px; background:var(--learn-soft); font-size:.85rem; }
 .learn-message:empty { display:none; }
-/* Sphinx writes these headings and the scripts write these titles, summaries and questions. They have no `dir` of their own:
+/* Sphinx writes these headings and texts, and the scripts write these titles, summaries and questions. They have no `dir` of their own:
    the letters of each text say where it starts. A template says it itself, with dir="auto" or <bdi>. */
-.learn-page :is(h1,h2,h3),h1:has(+.learn-prompt-detail-page),
+.learn-page :is(h1,h2,h3),.learn-section-content :is(p,li),h1:has(+.learn-prompt-detail-page),
 .learn-library-title,.learn-explore-title,.learn-explore-row>p,.learn-recent-question,.learn-recent-about,
 .learn-question,.learn-answer-title,.learn-answer-question,.learn-answer-sources li>*,
 .learn-generation-library-body h3,[data-media-title],[data-media-variant] a { unicode-bidi:plaintext; }
@@ -174,7 +173,6 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 .learn-said { grid-column:1/-1; margin:.4rem 0 .8rem; padding:.5rem .7rem; border-inline-start:4px solid var(--learn-accent); border-radius:8px; background:var(--learn-soft); font-size:.85rem; }
 .learn-said:empty { position:absolute; margin:0; padding:0; border:0; }
 .learn-said.learn-problem { border-inline-start-color:var(--pst-color-danger,#b42318); }
-.learn-overview-action-group>.learn-said { margin:0; }
 .learn-prompt-intro { max-width:70ch; }
 .learn-prompt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; margin:1.4rem 0; }
 .learn-prompt-card { min-width:0; border:1px solid var(--learn-line); border-radius:12px; padding:1.1rem; background:var(--pst-color-background,#fff); box-shadow:0 1px 0 color-mix(in srgb,var(--learn-line) 72%,transparent); transition:border-color .14s ease,box-shadow .14s ease,transform .14s ease; }
@@ -798,7 +796,7 @@ html[data-theme="dark"] .learn-section-ai,body[data-theme="dark"] .learn-section
 .learn-section-ai-status[data-state="success"] { border-left-color:var(--pst-color-success,#198754); }
 .learn-section-ai-status[data-state="warning"] { border-left-color:var(--pst-color-warning,#a45b10); }
 .learn-section-ai-status[data-state="error"] { border-left-color:var(--pst-color-danger,#b42318); }
-:is(.learn-prose,.la-body,.learn-generations) :is(p,li), [data-overview-output] > * { white-space:pre-line; }
+:is(.learn-prose,.la-body,.learn-generations) :is(p,li) { white-space:pre-line; }
 /* A table of a text: published with the nodes of docutils, in a draft and an answer by text.js. It scrolls in itself, and
    its first column stays, so that a reader on a phone still knows which row it is. */
 .learn-table { max-width:100%; margin:.9rem 0; overflow-x:auto; }
@@ -879,9 +877,6 @@ html[data-theme="dark"] .learn-ai-context-composer,html[data-theme="dark"] .lear
 .learn-ai-choice-summary { display:flex; align-items:center; gap:.45rem; min-width:0; margin:.05rem 0 .55rem; color:var(--pst-color-text-muted,inherit); font-size:.72rem; }
 .learn-ai-choice-preview { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .learn-ai-choice-summary[data-state="required-empty"] .learn-ai-choice-preview { color:var(--pst-color-warning,#a45b10); font-weight:700; }
-.learn-overview-generation { margin-top:1rem; }
-.learn-ai-overview-result { margin-top:1rem; padding:1rem; border:1px solid color-mix(in srgb,var(--learn-accent) 42%,var(--learn-line)); border-radius:10px; background:var(--pst-color-background,#fff); }
-html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn-ai-overview-result { background:var(--pst-color-background,#15191f); }
 
 .learn-record-result { margin-top:1rem!important; }
 .learn-record-result-preview { max-height:30rem; overflow:auto; padding:.9rem; border:1px solid var(--learn-line); border-radius:9px; background:var(--pst-color-surface,#f5f7f9); white-space:pre-wrap; overflow-wrap:anywhere; }

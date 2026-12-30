@@ -68,7 +68,7 @@
     },
     {
       "label": "source summary into wrong section",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
       "old": "SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"overview\"}\n",
       "new": "SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"summary\"}\n"
     },

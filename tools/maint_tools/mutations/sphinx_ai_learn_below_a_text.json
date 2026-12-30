@@ -83,7 +83,7 @@
     {
       "label": "nothing says why a part cannot be written",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
-      "old": "{% if not writable and spec.generation.reason|default('') %}",
+      "old": "{% if not writable and not medium and spec.generation.reason|default('') %}",
       "new": "{% if false %}"
     }
   ]

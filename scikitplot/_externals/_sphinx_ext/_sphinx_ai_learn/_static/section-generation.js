@@ -27,13 +27,13 @@
     if(p.context_marks!=null&&(typeof p.context_marks!=='object'||Array.isArray(p.context_marks)))return null;
     return value;
   }
-  function contextFor(data,spec,section,originalBody){
+  function contextFor(data,spec,section,originalBody,others=false){
     const subject=data.subject||{},rows=Array.isArray(data.records)?data.records:[],byId=new Map(rows.map(row=>[row.id,row]));
     const sourceRows=Array.isArray(data.evidence_sources)?data.evidence_sources:[],sourceMap=new Map(sourceRows.map(row=>[row.id,row]));
     const rawSections=Array.isArray(subject.sections)?subject.sections:[];
     const raw=rawSections.find(row=>row&&row.id===spec.id)||null;
-    // What the model is given, and which record each part is from.
-    const parts=[],add=(line,row={})=>{if(line)parts.push({line,id:row.id,mark:row.mark});};
+    // What the model is given, which record each part is from, and what the page calls such a part.
+    const parts=[],add=(line,row={},kind='')=>{if(line)parts.push({line,id:row.id,mark:row.mark,kind});};
     add('Record kind: '+String(subject.kind||''),{id:subject.id});
     for(const line of [
       'Record title: '+String(subject.title||''),
@@ -57,7 +57,7 @@
           if(row.url)bits.push('URL reference: '+row.url);
           if(item.assessment&&item.assessment!=='not-reviewed')bits.push('Human review assessment: '+item.assessment);
           if(item.note)bits.push('Human review note (untrusted commentary): '+String(item.note).slice(0,1000));
-          add(bits.join('\n'),row);
+          add(bits.join('\n'),row,'reference');
         });
       }
     }else{
@@ -65,13 +65,20 @@
       const sources=[...citationIds].map(id=>sourceMap.get(id)||byId.get(id)).filter(Boolean).slice(0,12);
       if(sources.length){
         add('Attached Source catalog context (references only; do not claim to have opened external URLs):');
-        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row);});
+        sources.forEach((row,index)=>{const bits=[`${index+1}. ${row.title}`];if(row.summary)bits.push(String(row.summary).slice(0,1000));const bodies=(Array.isArray(row.sections)?row.sections:[]).map(part=>String(part.body||'').trim()).filter(Boolean).join('\n').slice(0,2400);if(bodies)bits.push(bodies);if(row.url)bits.push(row.url);add(bits.join(' — '),row,'reference');});
+      }
+    }
+    if(others){
+      const written=rawSections.filter(row=>row&&row.id!==spec.id&&String(row.body||'').trim()).slice(0,20);
+      if(written.length){
+        add('The other published sections of this page (context only):');
+        for(const row of written)add(`## ${row.title||row.id}\n${String(row.body).slice(0,5000)}`,{},'other section');
       }
     }
     const related=(Array.isArray(subject.related)?subject.related:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,8);
     if(related.length){
       add('Related catalog records:');
-      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row));
+      related.forEach(row=>add('- '+row.title+(row.summary?' — '+row.summary.slice(0,500):''),row,'linked record'));
     }
     if(raw&&Array.isArray(raw.citations)&&raw.citations.length){
       add('Target-section citation locators: '+raw.citations.map(c=>String(c.locator||'')).filter(Boolean).join(' | '));
@@ -102,7 +109,7 @@
   function maxTokens(depth){return depth==='concise'?700:depth==='deep'?2400:1400;}
 
   /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. */
-  function bindSection(section, spec, {page, data, template, announce}) {
+  function bindSection(section, spec, {page, data, template, announce, first}) {
     const id = String(spec.id), subject = data.subject || {}, revision = String(data.revision || '');
     const content = one(section, '.learn-section-content'), prose = one(content, '.learn-prose'), empty = one(content, '.learn-empty');
     const collapse = one(section, '[data-collapse]'), stateLabel = one(section, '[data-state-label]'), review = one(section, '[data-review]');
@@ -116,6 +123,7 @@
     collapse.addEventListener('click', () => expand(content.hidden));
 
     const generateButton = one(section, '[data-generate]'), editButton = one(section, '[data-edit]'), discardButton = one(section, '[data-discard-ai]');
+    const optionsButton = one(section, '[data-options]'), gets = one(section, '[data-section-gets]'), publishButton = one(section, '[data-publish-draft]');
     if (!generateButton || !template) return;
     // The section as it was published. It is shown whenever no draft is.
     const built = {
@@ -165,8 +173,9 @@
         review.textContent = built.review;
       }
       if (empty) empty.hidden = Boolean(draft || built.body);
+      tellGets();
       for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
-      editButton.hidden = discardButton.hidden = !draft;
+      editButton.hidden = discardButton.hidden = publishButton.hidden = !draft;
       desk?.workflow.sync();
       desk?.publicity.show(draft, openId);
     }
@@ -196,17 +205,29 @@
       return false;
     }
 
+    /** What one press sends, in words. They are counted in the request itself, so nothing else can be in it. */
+    function tellGets() {
+      if (!gets) return;
+      const readers = box.writtenFor(desk ? desk.profile() : {audiences: ['general'], purposes: ['understand'], depth: 'balanced'});
+      const {fits, cut} = contextFor(data, spec, section, built.body, desk?.others()), some = name => fits[name] ? `${fits[name]} ${name}${fits[name] === 1 ? '' : 's'}` : '';
+      gets.textContent = 'The AI gets: ' + [fits['other section'] ? 'this section' : 'only this section', ...['other section', 'reference', 'linked record'].map(some), cut ? 'the end is left out, because it is too long' : '',
+        `for ${readers.charAt(0).toLowerCase()}${readers.slice(1)}`, text.activeModel().label].filter(Boolean).join(' · ');
+      gets.hidden = false;
+    }
+
     // The desk.
     function makeDesk() {
       const copy = template.content.cloneNode(true), panel = one(copy, '[data-section-ai-panel]'), edit = one(copy, '[data-ai-edit]');
       // These names have to be unique in the page.
       for (const name of ['id', 'aria-controls']) all(copy, `[${name}]`).forEach(node => node.setAttribute(name, `${node.getAttribute(name)}-${id}`));
-      const field = name => one(panel, `[data-section-ai-${name}]`), run = field('run'), instructions = field('instructions'), depth = field('depth');
+      const field = name => one(panel, `[data-section-ai-${name}]`), run = field('run'), instructions = field('instructions'), depth = field('depth'), settings = field('settings'), parts = field('parts');
       const statusNode = field('status'), pubStatus = field('publication-status'), pubLink = field('publication-link'), unsent = pubStatus.textContent;
       const {workflow_id = WORKFLOW, skill = 'record-synthesis', agent = 'learning-section-agent'} = spec.generation;
       field('title').textContent = `Generate ${built.title}`;
       instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');
-      section.append(copy);
+      // Below the buttons, and above what belongs to the whole page.
+      const facts = one(section, '.learn-page-facts');
+      if (facts) facts.before(copy); else section.append(copy);
       ui.bindAssistantAuthorities(panel);
       const publicity = box.bind(panel, {
         records: [subject, ...(data.evidence_sources || []), ...(data.records || [])], ask: true, wasSent: () => store.rows().find(row => row.id === openId)?.state === 'sent',
@@ -237,6 +258,7 @@
         const p = draft.provenance, or = (rows, value) => Array.isArray(rows) && rows.length ? rows : [value];
         if (draft.instructions) instructions.value = draft.instructions;
         if ([...depth.options].some(option => option.value === p.depth)) depth.value = p.depth;
+        parts.checked = p.read_parts === true;
         ui.restoreLensProfile(panel, 'section-ai', {
           audiences: or(p.audiences, p.audience || 'general'), purposes: or(p.purposes, p.purpose || 'understand'), skills: or(p.skills, 'explain'), roles: or(p.roles, 'explainer'),
         });
@@ -251,17 +273,17 @@
         status, stage: flow, generatingStage: 'draft', generatedStage: 'review', publishedStage: 'export',
         // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
         onSync: ({running}) => { editButton.disabled = running; },
-        captureRunState: () => ({instructions: instructions.value.trim(), given: contextFor(data, spec, section, built.body), read: one(section, '[data-rating]')?.dataset.generation || ''}),
+        captureRunState: () => ({instructions: instructions.value.trim(), parts: parts.checked, given: contextFor(data, spec, section, built.body, parts.checked), read: one(section, '[data-rating]')?.dataset.generation || ''}),
         buildRequest: (chosen, start) => ({
           contract: CHAT_CONTRACT, model: text.activeModel().model, user_message: userMessage(spec, chosen, start?.instructions ?? instructions.value.trim()),
-          context: {page_text: (start?.given ?? contextFor(data, spec, section, built.body)).text, page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
+          context: {page_text: (start?.given ?? contextFor(data, spec, section, built.body, parts.checked)).text, page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
           max_tokens: maxTokens(chosen.depth), stream: false,
         }),
         createDraft: ({response, request, profile: chosen, startState}) => ({
           contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions,
           provenance: {
             authorship: 'ai-generated', workflow_id, skill, agent, model: response.model?.model || request.model, generated_at: new Date().toISOString(), base_revision: revision,
-            ...chosen, context_ids: startState.given.ids, context_marks: startState.given.marks, read_generation: startState.read, ...(startState.given.notes ? {own_notes: true} : {}),
+            ...chosen, context_ids: startState.given.ids, context_marks: startState.given.marks, read_generation: startState.read, ...(startState.given.notes ? {own_notes: true} : {}), ...(startState.parts ? {read_parts: true} : {}),
           },
         }),
         saveDraft: (next, context) => keep(next, {request: context.wanted, cut: context.cut}),
@@ -290,10 +312,20 @@
       field('cancel').addEventListener('click', () => workflow.cancel());
       field('copy').addEventListener('click', () => workflow.copyRequest());
       field('publish').addEventListener('click', () => workflow.publish());
-      field('close').addEventListener('click', () => { panel.hidden = true; generateButton.focus(); });
+      field('close').addEventListener('click', () => { fold(true); panel.hidden = !draft && !workflow.isRunning(); optionsButton.focus(); });
+      /** The settings are folded or open. What was set stays either way. */
+      function fold(closed) {
+        settings.hidden = closed;
+        optionsButton.setAttribute('aria-expanded', String(!closed));
+        optionsButton.setAttribute('aria-controls', settings.id);
+      }
       // The form was opened on `edited`. When that text changed or went away in another tab, this one becomes a draft of its own.
       let edited = null;
+      let wasOpen = false;
+      /** The edit is over: what stood here before comes back. */
+      function closeEdit() { edit.hidden = true; panel.hidden = !wasOpen; }
       function startEdit() {
+        if (edit.hidden) wasOpen = !panel.hidden;
         edited = draft;
         edit.hidden = false;
         panel.hidden = true;
@@ -302,7 +334,7 @@
         edit.elements.instructions.value = draft.instructions;
         edit.elements.body.focus();
       }
-      one(edit, '[data-cancel-edit]').addEventListener('click', () => { edit.hidden = true; editButton.focus(); });
+      one(edit, '[data-cancel-edit]').addEventListener('click', () => { closeEdit(); editButton.focus(); });
       edit.addEventListener('submit', async event => {
         event.preventDefault();
         if (!draft) return;
@@ -312,7 +344,7 @@
         // Whoever saves a text without its end says that it is complete.
         const cut = store.rows().find(row => row.id === openId)?.cut, written = !same(title, draft.title) || !same(body, draft.body), wished = !same(notes, draft.instructions);
         if (!cut && !written && !wished) {
-          edit.hidden = true;
+          closeEdit();
           editButton.focus();
           announce('Nothing was changed.');
           return;
@@ -323,7 +355,7 @@
           if (!safeRecord(next)) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
           const updated = await store.update(openId, {draft: next, was: edited});
           if (updated) show(openId); else await keep(next);
-          edit.hidden = true;
+          closeEdit();
           announce(updated ? 'AI draft changes saved in this browser. Published catalog text is unchanged.'
             : 'The draft was changed or deleted in another tab. Your text is saved as a draft of its own.');
         } catch (error) { announce(error.message); }
@@ -331,7 +363,26 @@
 
       const drafts = store.rows().length;
       status(drafts ? `${drafts === 1 ? 'One draft of this section is' : `${drafts} drafts of this section are`} in this browser.` : 'Ready to create a private AI draft.');
-      return {panel, edit, run, workflow, status, flow, follow, startEdit, publicity};
+      return {panel, edit, run, workflow, status, flow, follow, startEdit, publicity, profile, fold, settings, others: () => parts.checked};
+    }
+    /** Until 2026-12 the whole page had an overview of its own, for the same place as this section. Its drafts come here, once. */
+    async function takeOverview() {
+      const older = kept.open(`${site}:${record}:overview`);
+      await older.ready;
+      const entry = old => {
+        if (old?.contract !== 'learn.page-overview-draft.v1' || typeof old.body !== 'string') return null;
+        const p = old.profile || {}, given = old.contexts || [];
+        return safeRecord({contract: DRAFT_CONTRACT, title: built.title, body: old.body, instructions: String(old.guidance || ''), provenance: {
+          authorship: 'ai-generated', workflow_id: WORKFLOW, skill: spec.generation.skill || 'record-synthesis', agent: spec.generation.agent || 'learning-section-agent', model: old.model || '',
+          generated_at: old.generated_at || '', base_revision: old.base_revision || '', depth: old.depth || 'balanced', audiences: p.audiences || [], purposes: p.purposes || [], skills: p.skills || [], roles: p.roles || [],
+          context_ids: old.context_ids || [], context_marks: old.context_marks || {}, ...(old.read_generation ? {read_generation: old.read_generation} : {}), ...(given.includes('sections') ? {read_parts: true} : {}),
+        }});
+      };
+      for (const row of older.rows().reverse()) {
+        const next = entry(row.draft), moved = next && await store.add({...row, title: next.title, draft: next, request: ''});
+        if (moved?.stored) { if (row.message) await store.update(moved.id, {message: row.message}); await older.remove(row.id); }
+      }
+      await store.takeOver(`learn-ai-overview:v1:${site}:${record}:`, '', value => { const next = entry(value); return next ? {title: next.title, draft: next, model: next.provenance.model} : null; });
     }
     function openDesk() {
       if (!desk) {
@@ -342,14 +393,36 @@
       return desk;
     }
 
-    generateButton.addEventListener('click', () => {
+    function showDesk() {
+      const made = openDesk();
+      made.panel.hidden = false;
+      made.publicity.show(draft, openId);
+      made.flow(draft ? 'review' : 'context');
+      return made;
+    }
+    // One press makes this section, and nothing else. When it cannot be sent, the settings open: there a model is chosen, and the request is copied.
+    generateButton.addEventListener('click', async () => {
       if (!mayLeaveEdit()) return;
-      const {panel, flow, publicity} = openDesk();
-      panel.hidden = false;
-      publicity.show(draft, openId);
-      flow(draft ? 'review' : 'context');
-      one(panel, '[data-section-ai-instructions]').focus();
+      const {workflow, fold} = showDesk();
+      if (!text.canSend()) fold(false);
+      await workflow.generate();
     });
+    optionsButton.addEventListener('click', () => {
+      if (!mayLeaveEdit()) return;
+      const wasHidden = !desk || desk.panel.hidden, {fold, settings, panel} = showDesk(), closed = !wasHidden && !settings.hidden;
+      fold(closed);
+      if (!closed) one(panel, '[data-section-ai-instructions]').focus();
+    });
+    // What becomes public, and the way to a pull request or a file, without the settings.
+    publishButton.addEventListener('click', () => {
+      if (!draft || !mayLeaveEdit()) return;
+      const box = one(showDesk().panel, '[data-publication-box]');
+      box.scrollIntoView({block: 'nearest'});
+      one(box, 'input, button').focus({preventScroll: true});
+    });
+    // A setting, a tick and the choice of references stand in this card. Their own scripts hear of them first.
+    for (const act of ['change', 'click']) section.addEventListener(act, tellGets);
+    text.followModel(tellGets);
     editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
     discardButton.addEventListener('click', async () => {
       if (!draft || !window.confirm(`Delete this AI draft from this browser? It cannot be brought back.${built.body ? ' The published text is shown again.' : ''}`)) return;
@@ -371,16 +444,20 @@
     store.ready.then(() => store.takeOver(`learn-ai-section:v2:${site}:${record}:`, `:${id}`, value => {
       const old = safeRecord(value);
       return old ? {title: old.title, draft: old, model: old.provenance.model} : null;
-    })).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision || !built.body)?.id || ''); });
+    })).then(() => first ? takeOverview() : 0).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision || !built.body)?.id || ''); });
   }
 
   function bindPage(page, data) {
     const message = one(page, '.learn-message'), template = one(page, 'template[data-section-desk]');
     const announce = value => { if (message) message.textContent = String(value || ''); };
     const specs = new Map((Array.isArray(data.sections) ? data.sections : []).map(spec => [spec.id, spec]));
+    let first = true;
     for (const section of all(page, '.learn-section')) {
       const spec = specs.get(section.dataset.section);
-      if (spec) bindSection(section, spec, {page, data, template, announce});
+      if (!spec) continue;
+      const writable = Boolean(one(section, '[data-generate]'));
+      bindSection(section, spec, {page, data, template, announce, first: first && writable});
+      if (writable) first = false;
     }
   }
 

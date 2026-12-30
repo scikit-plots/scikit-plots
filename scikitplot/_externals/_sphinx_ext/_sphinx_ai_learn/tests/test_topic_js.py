@@ -93,19 +93,30 @@ def test_a_part_of_a_topic_that_cannot_stay_switched_off_stays(storage):
     assert tell(story, page + switches("prompt", "topic"), storage=storage) == [[False, False], [False, False]]
 
 
+def test_a_medium_is_switched_on_all_pages_at_once():
+    """One choice for a kind of medium, on topics, on sources and on the page of all media."""
+    rows = [{"id": "video", "title": "Topic to Video (Beta)", "count": 0, "href": "v.html", "make": "n.html", "all": "All videos", "description": "To watch."}]
+    page = '<div data-learn-page data-site="s"><section id="part"><div class="learn-section" data-section="video"></div></section></div>'
+    for menu in (render("media-group", made_from="topic", media=rows, media_href="m.html"), render("media-library", media=rows)):
+        out = tell("""
+          const input = document.querySelector('[data-media-toggle]'), part = document.getElementById('part'), out = [[input.checked, part.hidden]];
+          input.click(); await wait(); out.push([input.checked, part.hidden, page.words('.learn-said')]); return out;
+        """, page + menu)
+        assert out == [[True, False], [False, True, "\u201cTopic to Video (Beta)\u201d is hidden on the pages of this site."]]
+        assert tell("return [document.querySelector('[data-media-toggle]').checked, document.getElementById('part').hidden];", page + menu, {"learn-media:v1:s": '{"video":false}'}) == [False, True]
+
+
 def record():
     """The marks of a reader on the page of a record."""
-    actions = render("overview-actions", subject={"id": "r1", "kind": "problem", "title": "R"}, collections_href="c.html", bookmarks_href="b.html")
+    actions = render("page-tools")
     data = json.dumps({"site_id": "s", "revision": "1", "subject": {"id": "r1", "title": "R"}, "sections": []})
-    # The marks are the first part of the template. The rest is a studio with scripts of its own.
-    marks = actions[: actions.index('<div class="learn-section-ai learn-overview-generation"')]
-    return f'<div data-learn-page data-site="s">{marks}<script class="learn-page-data">{data}</script><p class="learn-message" role="status"></p></div>'
+    return f'<div data-learn-page data-site="s">{actions}<script class="learn-page-data">{data}</script><p class="learn-message" role="status"></p></div>'
 
 
 MARK = """
   const reading = document.querySelector('[data-reading]'), bookmark = document.querySelector('[data-bookmark]'), out = [];
   // The words stand in the row of the control, not at the end of a long page.
-  const says = control => control.closest('.learn-overview-action-group').querySelector('.learn-said').textContent;
+  const said = [...document.querySelectorAll('[data-page-tools] .learn-said')], says = control => said[control === reading ? 1 : 0].textContent;
   const look = () => out.push([reading.value, bookmark.textContent, bookmark.getAttribute('aria-pressed'), says(reading), says(bookmark)]);
   look(); reading.value = 'Completed'; reading.dispatchEvent(new page.Event('change')); look();
   bookmark.click(); look(); return out;
@@ -128,8 +139,8 @@ def test_a_mark_that_was_kept_takes_an_older_refusal_away():
     assert tell(MARK, record())[1:] == [["Completed", "Bookmark", "false", "", ""], ["Completed", "Bookmarked", "true", "", ""]]
     assert tell("""
       const reading = document.querySelector('[data-reading]'), choose = value => {
-        reading.value = value; reading.dispatchEvent(new page.Event('change')); return [reading.value, page.words('.learn-said')];
-      }, press = () => { document.querySelector('[data-bookmark]').click(); return document.querySelectorAll('.learn-said')[1].textContent; };
+        reading.value = value; reading.dispatchEvent(new page.Event('change')); return [reading.value, document.querySelectorAll('.learn-said')[1].textContent];
+      }, press = () => { document.querySelector('[data-bookmark]').click(); return document.querySelectorAll('.learn-said')[0].textContent; };
       input.storage = 'full'; const out = [choose('Completed'), press()]; input.storage = ''; return [...out, choose('Completed'), press()];
     """, record()) == [["Unread", NOT_KEPT], NOT_KEPT, ["Completed", ""], ""]
 

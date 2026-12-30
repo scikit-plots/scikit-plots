@@ -1,18 +1,24 @@
 {% from "learn/who.html" import who %}
 {% from "learn/how.html" import how %}
 {% set writable = spec.generation.mode|default('none') == 'chat' %}
+{% set medium = spec.kind|default('') == 'media' %}
 {% set references = citations|length ~ ' reference' ~ ('' if citations|length == 1 else 's') ~ ' attached.' %}
 {% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
 {% if byline %}<p class="learn-meta learn-byline">{{ who(byline) }}</p>{% endif %}
 {{ how(published|default({})) }}
-<p class="learn-meta" data-review>{% if review %}<span>Evidence reviewed by <bdi>{{ review.by|e }}</bdi> · {{ review.at[:10]|e }} · {{ references }}</span>{% elif citations %}Evidence review pending · {{ references }}{% elif unsourced %}No references attached · check this text before you rely on it.{% else %}No references attached · evidence review not applicable.{% endif %}</p>
+{# A list of videos is no text that needs a source. #}
+{% if citations or not medium %}<p class="learn-meta" data-review>{% if review %}<span>Evidence reviewed by <bdi>{{ review.by|e }}</bdi> · {{ review.at[:10]|e }} · {{ references }}</span>{% elif citations %}Evidence review pending · {{ references }}{% elif unsourced %}No references attached · check this text before you rely on it.{% else %}No references attached · evidence review not applicable.{% endif %}</p>{% endif %}
 {% set ratable = generation_id|default('') %}
 {% if ratable or versions|default(0) > 1 %}{% include "learn/rating.html" %}{% endif %}
 <div class="learn-actions learn-primary-actions">
-{% if studio.make|default('#') != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">{{ 'Generate Another' if filled else 'Generate Now' }}</a>{% endif %}
+{% if studio.make|default('#') != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">{{ 'Create Another' if filled else 'Create' }} {{ spec.id|capitalize }}</a>{% endif %}
 {% if studio.all|default('#') != '#' %}<a class="learn-button" href="{{ studio.all|e }}">{{ studio.name|e }}</a>{% endif %}
-{% if writable %}<button type="button" class="learn-primary" data-generate data-enhanced hidden>Generate Now</button>{% endif %}
+{% if writable %}<button type="button" class="learn-primary" data-generate data-enhanced hidden>Generate Now</button>
+<button type="button" data-options aria-expanded="false" data-enhanced hidden>Options</button>{% endif %}
 {% if citations %}<button type="button" data-verify data-enhanced hidden>Review sources</button>{% elif source_creation_href != '#' and (writable or spec.id in ['evidence', 'references']) %}<a class="learn-button" href="{{ source_creation_href|e }}">Add evidence</a>{% endif %}
+{% if head|default(false) %}{% include "learn/page-tools.html" %}{% endif %}
 </div>
-{% if not writable and spec.generation.reason|default('') %}<p class="learn-meta">{{ spec.generation.reason|e }}</p>{% endif %}
+{% if writable %}<p class="learn-meta learn-section-gets" data-section-gets data-enhanced hidden>The AI gets: only this section</p>{% endif %}
+{% if not writable and not medium and spec.generation.reason|default('') %}<p class="learn-meta">{{ spec.generation.reason|e }}</p>{% endif %}
+{% if head|default(false) %}{% include "learn/page-facts.html" %}{% endif %}
 </div>

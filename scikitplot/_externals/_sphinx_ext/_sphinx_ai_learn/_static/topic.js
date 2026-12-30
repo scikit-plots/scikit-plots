@@ -76,11 +76,11 @@
     const said=text('p',''); said.className='learn-said'; said.setAttribute('role','status'); node.after(said);
     return sayIn(said);
   };
-  const sayIn=said=>(words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); };
+  const sayIn=said=>(words,problem=false)=>{ said.textContent=words; said.classList.toggle('learn-problem',problem); if (problem) said.scrollIntoView?.({block:'nearest'}); };
 
   // Reusable Topic Prompts and Skills share one bounded preference mechanism.
   // Preferences are browser-local presentation state; they never mutate canonical JSON.
-  function installInteractionVisibility({toggleAttr,controlsAttr,storagePrefix}) {
+  function installInteractionVisibility({toggleAttr,controlsAttr,storagePrefix,where='on topic pages'}) {
     const selector='['+toggleAttr+']', inputs=all(document,selector), sites=new Map();
     for (const input of inputs) {
       const host=input.closest('['+controlsAttr+']');
@@ -134,7 +134,7 @@
           const id=input.getAttribute(toggleAttr), wanted=input.checked;
           keep(key(site),JSON.stringify({...stored(site),...read(site,rows),[id]:wanted}));
           refresh();
-          if(state[id]===wanted)say('\u201c'+input.dataset.title+'\u201d is '+(wanted?'shown':'hidden')+' on topic pages.');
+          if(state[id]===wanted)say('\u201c'+input.dataset.title+'\u201d is '+(wanted?'shown':'hidden')+' '+where+'.');
           else say(NOT_KEPT,true);
         });
       }
@@ -145,6 +145,9 @@
   });
   installInteractionVisibility({
     toggleAttr:'data-skill-toggle',controlsAttr:'data-skill-controls',storagePrefix:'learn-skills:v1:'
+  });
+  installInteractionVisibility({
+    toggleAttr:'data-media-toggle',controlsAttr:'data-media-controls',storagePrefix:'learn-media:v1:',where:'on the pages of this site'
   });
 
   all(document, '[data-learn-page]').forEach(page => {
@@ -169,7 +172,7 @@
     }
     migratePreference(marks.name('bookmark',subject.id),prefix+'bookmark');
     migratePreference(marks.name('reading',subject.id),prefix+'reading');
-    const belowRow=control=>below(control.closest('.learn-overview-action-group').lastElementChild);
+    const belowRow=control=>below(control.closest('[data-page-tools]').lastElementChild);
     if(bookmark){
       const say=belowRow(bookmark), saved=()=>marks.read('bookmark',subject.id)==='true';
       const show=()=>{const on=saved();bookmark.setAttribute('aria-pressed',String(on));bookmark.textContent=on?'Bookmarked':'Bookmark';say('');};
@@ -183,6 +186,17 @@
       reading.addEventListener('change',()=>{if(!marks.keep('reading',subject.id,reading.value,marks.note('reading',subject.id,reading.value===known[0]?'':subject.title))){show();say(NOT_KEPT,true);}});
     }
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
+    let letGo=()=>{};
+    /** The buttons and lines of the sections above appear a moment later. The place stays where it is until the reader does something. */
+    function hold(target) {
+      letGo();
+      if (!window.ResizeObserver) return;
+      const size=new ResizeObserver(()=>target.scrollIntoView()), acts=['wheel','touchstart','pointerdown','keydown'], how={capture:true,passive:true};
+      const end=setTimeout(()=>letGo(),3000);
+      letGo=()=>{ size.disconnect(); clearTimeout(end); for (const act of acts) window.removeEventListener(act,letGo,how); letGo=()=>{}; };
+      for (const act of acts) window.addEventListener(act,letGo,how);
+      size.observe(page);
+    }
     /** A link to a part of the page shows it, also when it is closed, hidden or switched off. */
     function revealHash() {
       const target=aimed(), place=target?.closest('section');
@@ -190,6 +204,7 @@
       if (place) place.hidden=false;
       one(place,':scope > .learn-section [data-collapse][aria-expanded="false"]')?.click();
       reveal(target);
+      hold(target);
     }
     window.addEventListener('hashchange',revealHash);revealHash();
     } catch (error) {

@@ -90,11 +90,11 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 1. Open the page *topics*
 2. Press the link **Walnut**
-3. → `.learn-overview` says `Written by AI (Small-1), proposed by Ada`
+3. → `.learn-page-facts` says `Written by AI (Small-1), proposed by Ada`
 4. Open the page *topics*
 5. Press the link **Willow**
-6. → `.learn-overview` says `How to know the willow`
-7. → `.learn-overview` does not say `Written by`
+6. → `[data-section=summary]` says `How to know the willow`
+7. → `.learn-page-facts` does not say `Written by`
 
 </details>
 
@@ -104,11 +104,11 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 1. Open the page *topics*
 2. Press the link **Walnut**
-3. → `.learn-overview .learn-how dl` is not visible
-4. Press `.learn-overview .learn-how > summary`
-5. → `.learn-overview .learn-how` says `Oak (topic)`
-6. → `.learn-overview .learn-how` says `topic-gone`
-7. → `.learn-overview .learn-how` says `General readers, to understand · balanced`
+3. → `.learn-page-facts .learn-how dl` is not visible
+4. Press `.learn-page-facts .learn-how > summary`
+5. → `.learn-page-facts .learn-how` says `Oak (topic)`
+6. → `.learn-page-facts .learn-how` says `topic-gone`
+7. → `.learn-page-facts .learn-how` says `General readers, to understand · balanced`
 8. Press `[data-section=summary] .learn-how > summary`
 9. → `[data-section=summary] .learn-how` says `Walnut (this topic, text of 2026-10-12)`
 10. → `[data-section=summary] .learn-how` says `General readers and young learners`
@@ -432,8 +432,8 @@ Before, a new topic said Contributed by Ada when Ada had only sent it.
 
 1. Open the page *topics*
 2. Press the link **شجرة الزيتون**
-3. → `.learn-overview` says `شجرة دائمة الخضرة`
-4. → `.learn-overview :dir(rtl)` is visible
+3. → `[data-section=summary]` says `شجرة دائمة الخضرة`
+4. → the text of `[data-section=summary] .learn-section-content > p` begins at its right side (left or right)
 
 </details>
 

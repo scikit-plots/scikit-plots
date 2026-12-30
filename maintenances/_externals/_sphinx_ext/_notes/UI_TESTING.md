@@ -127,8 +127,8 @@ A weakness that works on a public site is not an issue report: use the private w
 
 <details><summary><b>What a form sends</b></summary>
 
-A new look must not change what the AI gets. So the requests of all eleven forms of AI Learn are kept in
-`docs_stack_ui_data/requests/learn-requests.json`: each form as it opens, and with every choice changed. The cases
+A new look must not change what the AI gets. So the requests of the nine forms of AI Learn, of the overview and of another
+section are kept in `docs_stack_ui_data/requests/learn-requests.json`: each as it opens, and with every choice changed. The cases
 `requests.…` do it in a browser and compare letter by letter; the failure names the first line that differs.
 What *Copy request* gives, what is sent, and what comes back after the page was loaded again are compared with the same text.
 
@@ -257,7 +257,7 @@ Only on this computer: `many`, the template with forty-two topics and without an
 | hostile | local build only |  | local build only |
 | learn home |  | [learn-ai/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/index.html) | [learn-ai/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/index.html) |
 | long gallery | local build only |  |  |
-| media | local build only |  |  |
+| media | local build only | local build only | local build only |
 | new audio |  | [learn-ai/audios/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/new.html) | [learn-ai/audios/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/new.html) |
 | new document |  | [learn-ai/documents/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/documents/new.html) | [learn-ai/documents/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/documents/new.html) |
 | new open problem |  | [learn-ai/open-problems/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/open-problems/new.html) | [learn-ai/open-problems/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/open-problems/new.html) |

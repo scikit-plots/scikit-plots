@@ -1,0 +1,2 @@
+- The media of a topic or a source stand in one menu with switches, like the topic prompts. A new page, ``media/index``, has all media of a
+  site: a JSON file with ``"view": "media-library"``.

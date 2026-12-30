@@ -122,11 +122,11 @@
    "steps": [
     "open | topics",
     "click | link: Walnut",
-    "says | css: .learn-overview | Written by AI (Small-1), proposed by Ada",
+    "says | css: .learn-page-facts | Written by AI (Small-1), proposed by Ada",
     "open | topics",
     "click | link: Willow",
-    "says | css: .learn-overview | How to know the willow",
-    "not-says | css: .learn-overview | Written by"
+    "says | css: [data-section=summary] | How to know the willow",
+    "not-says | css: .learn-page-facts | Written by"
    ]
   },
   {
@@ -138,11 +138,11 @@
    "steps": [
     "open | topics",
     "click | link: Walnut",
-    "not-see | css: .learn-overview .learn-how dl",
-    "click | css: .learn-overview .learn-how > summary",
-    "says | css: .learn-overview .learn-how | Oak (topic)",
-    "says | css: .learn-overview .learn-how | topic-gone",
-    "says | css: .learn-overview .learn-how | General readers, to understand · balanced",
+    "not-see | css: .learn-page-facts .learn-how dl",
+    "click | css: .learn-page-facts .learn-how > summary",
+    "says | css: .learn-page-facts .learn-how | Oak (topic)",
+    "says | css: .learn-page-facts .learn-how | topic-gone",
+    "says | css: .learn-page-facts .learn-how | General readers, to understand · balanced",
     "click | css: [data-section=summary] .learn-how > summary",
     "says | css: [data-section=summary] .learn-how | Walnut (this topic, text of 2026-10-12)",
     "says | css: [data-section=summary] .learn-how | General readers and young learners",
@@ -481,8 +481,8 @@
    "steps": [
     "open | topics",
     "click | link: شجرة الزيتون",
-    "says | css: .learn-overview | شجرة دائمة الخضرة",
-    "see | css: .learn-overview :dir(rtl)"
+    "says | css: [data-section=summary] | شجرة دائمة الخضرة",
+    "begins | css: [data-section=summary] .learn-section-content > p | right"
    ]
   },
   {

@@ -10,7 +10,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 No server of the tests makes videos, so only the copy of the request can be compared.
 
 1. Open the page *a topic with files*
-2. Press the link **Generate Video**
+2. Press the link **Create Another Video**
 3. Press `[data-generation-copy-request]`
 4. → the clipboard holds the kept request *video, as it opens*, letter by letter
 
@@ -52,7 +52,7 @@ No server of the tests makes videos, so only the copy of the request can be comp
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
-2. Press the link **Generate Audio**
+2. Press the link **Create Another Audio**
 3. Press `[data-generation-copy-request]`
 4. → the clipboard holds the kept request *audio, as it opens*, letter by letter
 5. Press `[data-generation-submit]`
@@ -96,7 +96,7 @@ No server of the tests makes videos, so only the copy of the request can be comp
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
-2. Press the link **Generate Whiteboard**
+2. Press the link **Create Another Whiteboard**
 3. Press `[data-generation-copy-request]`
 4. → the clipboard holds the kept request *whiteboard, as it opens*, letter by letter
 5. Press `[data-generation-submit]`
@@ -141,7 +141,7 @@ No server of the tests makes videos, so only the copy of the request can be comp
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
-2. Press the link **Generate Document**
+2. Press the link **Create Another Document**
 3. Press `[data-generation-copy-request]`
 4. → the clipboard holds the kept request *document, as it opens*, letter by letter
 5. Press `[data-generation-submit]`
@@ -444,68 +444,67 @@ No server of the tests makes videos, so only the copy of the request can be comp
 
 </details>
 
-<details><summary><code>requests.overview-as-it-opens</code> (normal) What the form for the overview of a topic sends when nothing was changed</summary>
+<details><summary><code>requests.overview-as-it-opens</code> (normal) What one press sends for the overview of a topic when nothing was changed</summary>
 
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
-2. Press `[data-overview-generate]`
-3. Press `[data-overview-copy-request]`
-4. → the clipboard holds the kept request *overview, as it opens*, letter by letter
-5. Press `[data-overview-run]`
-6. → what went to the chat service last is the kept request *overview, as it opens*, letter by letter
+2. Press `.learn-section[data-section=summary] [data-generate]`
+3. → what went to the chat service last is the kept request *overview, as it opens*, letter by letter
+4. Press `.learn-section[data-section=summary] [data-options]`
+5. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-copy]`
+6. → the clipboard holds the kept request *overview, as it opens*, letter by letter
 
 </details>
 
-<details><summary><code>requests.overview-all-changed</code> (normal) What the form for the overview of a topic sends when every choice was changed, and again after its draft brought the choices back</summary>
+<details><summary><code>requests.overview-all-changed</code> (normal) What is sent for the overview of a topic when every choice was changed and the other sections go along, and again after its draft brought the choices back</summary>
 
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
-2. Press `[data-overview-generate]`
-3. Press `[data-overview-context=related]`
-4. Press `[data-overview-source=source-joints]`
-5. Press `[data-overview-audience=student]`
-6. Press `[data-overview-audience=general]`
-7. Press `[data-overview-purpose=teach]`
-8. Press `[data-overview-purpose=understand]`
-9. Press `[data-overview-skill=gaps]`
-10. Press `[data-overview-skill=explain]`
-11. Press `[data-overview-role=skeptic]`
-12. Press `[data-overview-role=explainer]`
-13. Choose `Deep` in `[data-overview-depth]`
-14. Type into `[data-overview-instructions]`: `Say which joint holds best.`
-15. Press `[data-overview-copy-request]`
-16. → the clipboard holds the kept request *overview, all changed*, letter by letter
-17. Press `[data-overview-run]`
-18. → what went to the chat service last is the kept request *overview, all changed*, letter by letter
-19. Wait 1 s
-20. Reload the page
-21. Press `[data-overview-generate]`
-22. Press `[data-overview-copy-request]`
-23. → the clipboard holds the kept request *overview, all changed*, letter by letter
+2. Press `.learn-section[data-section=summary] [data-options]`
+3. Press `[data-section-ai-parts]`
+4. Press `[data-section-ai-audience=student]`
+5. Press `[data-section-ai-audience=general]`
+6. Press `[data-section-ai-purpose=teach]`
+7. Press `[data-section-ai-purpose=understand]`
+8. Press `[data-section-ai-skill=gaps]`
+9. Press `[data-section-ai-skill=explain]`
+10. Press `[data-section-ai-role=skeptic]`
+11. Press `[data-section-ai-role=explainer]`
+12. Choose `Deep` in `[data-section-ai-depth]`
+13. Type into `[data-section-ai-instructions]`: `Say which joint holds best.`
+14. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-copy]`
+15. → the clipboard holds the kept request *overview, all changed*, letter by letter
+16. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-run]`
+17. → what went to the chat service last is the kept request *overview, all changed*, letter by letter
+18. Wait 1 s
+19. Reload the page
+20. Press `.learn-section[data-section=summary] [data-options]`
+21. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-copy]`
+22. → the clipboard holds the kept request *overview, all changed*, letter by letter
 
 </details>
 
-<details><summary><code>requests.part-as-it-opens</code> (normal) What the form for one part of a topic sends when nothing was changed</summary>
+<details><summary><code>requests.part-as-it-opens</code> (normal) What one press sends for one part of a topic when nothing was changed</summary>
 
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
 2. Press `.learn-section[data-section=stock] [data-generate]`
-3. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-copy]`
-4. → the clipboard holds the kept request *part, as it opens*, letter by letter
-5. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-run]`
-6. → what went to the chat service last is the kept request *part, as it opens*, letter by letter
+3. → what went to the chat service last is the kept request *part, as it opens*, letter by letter
+4. Press `.learn-section[data-section=stock] [data-options]`
+5. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-copy]`
+6. → the clipboard holds the kept request *part, as it opens*, letter by letter
 
 </details>
 
-<details><summary><code>requests.part-all-changed</code> (normal) What the form for one part of a topic sends when every choice was changed, and again after its draft brought the choices back</summary>
+<details><summary><code>requests.part-all-changed</code> (normal) What is sent for one part of a topic when every choice was changed, and again after its draft brought the choices back</summary>
 
 `_sphinx_ai_learn` · sites: stores · windows: desktop · effect: model
 
 1. Open the page *a topic with files*
-2. Press `.learn-section[data-section=stock] [data-generate]`
+2. Press `.learn-section[data-section=stock] [data-options]`
 3. Press `[data-section-ai-audience=student]`
 4. Press `[data-section-ai-audience=general]`
 5. Press `[data-section-ai-purpose=teach]`
@@ -522,7 +521,7 @@ No server of the tests makes videos, so only the copy of the request can be comp
 16. → what went to the chat service last is the kept request *part, all changed*, letter by letter
 17. Wait 1 s
 18. Reload the page
-19. Press `.learn-section[data-section=stock] [data-generate]`
+19. Press `.learn-section[data-section=stock] [data-options]`
 20. Press `[data-section-ai-panel]:not([hidden]) [data-section-ai-copy]`
 21. → the clipboard holds the kept request *part, all changed*, letter by letter
 

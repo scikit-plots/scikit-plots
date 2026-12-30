@@ -45,9 +45,10 @@ NEXT_QUESTIONS = """Write questions that a reader of this page would ask next.
 # from the repository content tree.
 TOPIC_SECTIONS_BEFORE_PROMPTS = (
     ("topic", "Topic", 2, "overview", "Define the question and its scope."),
+    # The first part of every page is made in one way only: here, with the button of this part.
     (
         "summary",
-        "Summary",
+        "Overview",
         2,
         "text",
         "Bring the main ideas and their evidence together.",
@@ -55,31 +56,40 @@ TOPIC_SECTIONS_BEFORE_PROMPTS = (
     (
         "video",
         "Topic to Video (Beta)",
-        2,
+        3,
         "media",
         "Turn the topic into a narrated explanation.",
     ),
     (
         "audio",
-        "Audio Explanation",
-        2,
+        "Topic to Audio (Beta)",
+        3,
         "media",
         "Listen to a concise spoken explanation of the topic.",
     ),
     (
         "document",
-        "Document",
-        2,
+        "Topic to Document (Beta)",
+        3,
         "media",
         "Turn the topic into a durable written learning artifact.",
     ),
     (
         "whiteboard",
         "Whiteboard",
-        2,
+        3,
         "media",
         "Make the relationships visible.",
     ),
+)
+
+#: The menu above the media of a page. No JSON lists it: a page that has a medium has the menu.
+MEDIA_GROUP = (
+    "page-media",
+    "Media",
+    2,
+    "media-group",
+    "Make something from this page, or see what others made.",
 )
 
 TOPIC_PROMPT_GROUP = (
@@ -123,8 +133,13 @@ TOPIC_SECTIONS_AFTER_INTERACTIONS = (
     ),
 )
 
+#: The media, in the order of a page: what is taken in at a glance comes first.
+MEDIA = ("whiteboard", "video", "audio", "document")
+#: The records that a medium can be made from, and what their titles call them.
+MEDIA_FROM = {"topic": "Topic", "source": "Source"}
+
 TOPIC_EMPTY_MESSAGES = {
-    "summary": "No one has generated a summary of this topic yet.",
+    "summary": "No one has generated an overview of this topic yet.",
     "video": "No one has generated a video about this topic yet.",
     "audio": "No one has generated an audio explanation for this topic yet.",
     "document": "No one has generated a document about this topic yet.",
@@ -161,13 +176,16 @@ def _generation_policy(
                 "social": (
                     "Social/feed sections must come from real linked records, not synthetic posts."
                 ),
+                "media-group": (
+                    "The menu of the media is a navigation control, not generated content."
+                ),
                 "prompt-group": (
                     "Prompt groups are navigation controls, not generated content."
                 ),
                 "skill-group": (
                     "Skill groups are navigation controls, not generated content."
                 ),
-                "overview": "The topic overview has its own page-level workflow.",
+                "overview": "The text of a topic belongs to its overview.",
             }
             return {
                 "mode": "none",
@@ -307,6 +325,7 @@ def topic_sections(subject=None, *, prompts=(), skills=()):
         _section_spec(row, prompts=prompts, skills=skills)
         for row in TOPIC_SECTIONS_BEFORE_PROMPTS
     ]
+    result.append(_section_spec(MEDIA_GROUP, prompts=prompts, skills=skills))
     result.append(_section_spec(TOPIC_PROMPT_GROUP, prompts=prompts, skills=skills))
     result.extend(
         {
@@ -383,6 +402,38 @@ def topic_sections(subject=None, *, prompts=(), skills=()):
     return result
 
 
+def media_sections(kind):
+    """
+    Return the menu of the media and its media for a record that is no topic.
+
+    Parameters
+    ----------
+    kind : str
+        The kind of the record.
+
+    Returns
+    -------
+    list of dict
+        Nothing for a record that no medium is made from (:data:`MEDIA_FROM`).
+
+    Notes
+    -----
+    **User note** -- They are on every page of a source at once, and no JSON lists them. What was
+    made from the source stands in them by itself.
+    """
+    if kind == "topic" or kind not in MEDIA_FROM:
+        return []
+    rows = {row[0]: row for row in TOPIC_SECTIONS_BEFORE_PROMPTS}
+    result = []
+    for row in (MEDIA_GROUP, *(rows[name] for name in MEDIA)):
+        item = _section_spec(row)
+        item["title"] = item["title"].replace("Topic to", f"{MEDIA_FROM[kind]} to")
+        for key in ("description", "empty_message"):
+            item[key] = item[key].replace("topic", MEDIA_FROM[kind].lower())
+        result.append(item)
+    return result
+
+
 DETAIL_SECTIONS = {
     "problem": (
         ("statement", "Statement"),
@@ -451,6 +502,13 @@ def detail_sections(subject):
             }
         )
     known = {section["id"] for section in result}
+    # A record can have a text of its own with such a name. Then that text is meant.
+    own = {section["id"] for section in subject.get("sections", [])}
+    media = [
+        spec
+        for spec in media_sections(subject["kind"])
+        if not own & {spec["id"], MEDIA_GROUP[0]}
+    ]
     for section in subject.get("sections", []):
         if section["id"] in known:
             continue
@@ -472,9 +530,11 @@ def detail_sections(subject):
             }
         )
         known.add(section["id"])
-    return result
+    return result + media
 
 
+#: The part of a page that holds the overview of a record: its one place, for each kind.
+SUMMARY_SECTION = {"topic": "summary", "problem": "statement", "source": "overview"}
 #: Sections that show records linked with a topic, and the kind of these records.
 RELATED_KINDS = {
     "video": "video",
@@ -486,10 +546,6 @@ RELATED_KINDS = {
 }
 #: Sections that show the sources of a record even when they have no text.
 SOURCE_SECTIONS = frozenset({"evidence", "references"})
-
-
-#: The media of a topic, in the order of its page: what is taken in at a glance comes first.
-MEDIA = ("whiteboard", "video", "audio", "document")
 
 
 def page_order(subject, specs):
@@ -526,6 +582,8 @@ def page_order(subject, specs):
             return 0, 0
         if spec.get("own"):
             return 1, 0
+        if spec["kind"] == "media-group":
+            return 2, -1
         return (2, MEDIA.index(spec["id"])) if spec["kind"] == "media" else (3, 0)
 
     return sorted(specs, key=place)

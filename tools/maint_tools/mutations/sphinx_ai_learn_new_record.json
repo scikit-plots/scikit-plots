@@ -84,14 +84,14 @@
     },
     {
       "label": "the page does not show who wrote a record",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
-      "old": "{% if byline.by_ai|default(false) %}",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
+      "old": "{% if record_byline.by_ai|default(false) and record_byline != byline|default({}) %}",
       "new": "{% if false %}"
     },
     {
       "label": "the first card claims a person when nothing is known",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview.html",
-      "old": "{% if byline.by_ai|default(false) %}",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/page-facts.html",
+      "old": "{% if record_byline.by_ai|default(false) and record_byline != byline|default({}) %}",
       "new": "{% if true %}"
     },
     {

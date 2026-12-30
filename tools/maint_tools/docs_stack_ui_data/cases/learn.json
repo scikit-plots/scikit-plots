@@ -307,7 +307,7 @@
    "why": "A wish can hold something private, and it went to the public pull request service without a word.",
    "steps": [
     "open | a topic",
-    "click | css: [data-section=summary] [data-generate]",
+    "click | css: [data-section=summary] [data-options]",
     "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
     "not-see | css: [data-section=summary] [data-publication-box]",
     "click | css: [data-section=summary] [data-section-ai-run]",
@@ -328,7 +328,7 @@
     "click | css: [data-section=summary] [data-edit]",
     "fill | css: [data-section=summary] [data-ai-edit] [name=instructions] | For a child",
     "click | css: [data-section=summary] [data-ai-edit] [type=submit]",
-    "click | css: [data-section=summary] [data-generate]",
+    "click | css: [data-section=summary] [data-options]",
     "says | css: [data-section=summary] [data-publication-instruction] | For a child",
     "see | css: [data-section=summary] [data-publication-instruction-edited]",
     "not-says | css: [data-section=summary] [data-publication-recipe] | edited by you"
@@ -368,7 +368,7 @@
    "why": "Copy page, and a question about the page, took the private wish along.",
    "steps": [
     "open | a topic",
-    "click | css: [data-section=summary] [data-generate]",
+    "click | css: [data-section=summary] [data-options]",
     "fill | css: [data-section=summary] [data-section-ai-instructions] | For my sister Ada",
     "click | css: [data-section=summary] [data-section-ai-run]",
     "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
@@ -377,26 +377,6 @@
     "copied | # Bayesian Regression",
     "not-copied | my sister",
     "not-copied | What is published with this"
-   ]
-  },
-  {
-   "id": "learn.what-becomes-public-of-an-overview",
-   "title": "The same box for an overview, with a name for the author",
-   "kind": "normal",
-   "effect": "publish",
-   "steps": [
-    "open | a topic",
-    "click | css: [data-overview-generate]",
-    "fill | css: [data-overview-instructions] | For my sister Ada",
-    "click | css: [data-overview-run]",
-    "says | css: [data-overview-status] | AI overview ready",
-    "says | css: [data-overview] [data-publication-recipe] | Bayesian Regression",
-    "fill | css: [data-overview] [data-publication-credit] | Bo",
-    "click | css: [data-overview] [data-publication-instruction] input",
-    "click | css: [data-overview-publish]",
-    "says | css: [data-overview-publication-status] | Publication queued",
-    "sent-text | publication | \"display_name\":\"Bo\"",
-    "sent-text | publication | For my sister Ada"
    ]
   },
   {
@@ -411,7 +391,7 @@
    "why": "A person on a laptop and a team on an intranet had no way from a draft into their site.",
    "steps": [
     "open | a topic",
-    "click | css: [data-section=summary] [data-generate]",
+    "click | css: [data-section=summary] [data-options]",
     "click | css: [data-section=summary] [data-section-ai-run]",
     "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
     "says | css: [data-section=summary] [data-publication-target] | opens a",
@@ -1199,20 +1179,20 @@
    ],
    "steps": [
     "open | a topic",
-    "says | css: :nth-match(article h2, 1) | Topic",
-    "says | css: :nth-match(article h2, 2) | Summary",
-    "says | css: :nth-match(article h2, 3) | What is Bayesian regression?",
-    "says | css: :nth-match(article h2, 7) | Practical considerations",
-    "says | css: :nth-match(article h2, 8) | Whiteboard",
-    "says | css: :nth-match(article h2, 9) | Topic to Video (Beta)",
-    "says | css: :nth-match(article h2, 10) | Audio Explanation",
-    "says | css: :nth-match(article h2, 11) | Document",
-    "says | css: :nth-match(article h2, 12) | Topic Prompts",
-    "says | css: :nth-match(article h2, 13) | Skills",
-    "says | css: :nth-match(article h2, 14) | Open Problems",
-    "says | css: :nth-match(article h2, 15) | Continue Learning",
-    "says | css: :nth-match(article h2, 16) | Tweets",
-    "says | css: :nth-match(article h2, 17) | HackerNews",
+    "says | css: :nth-match(article h2, 1) | Overview",
+    "says | css: :nth-match(article h2, 2) | What is Bayesian regression?",
+    "says | css: :nth-match(article h2, 6) | Practical considerations",
+    "says | css: :nth-match(article h2, 7) | Media",
+    "says | css: :nth-match(article h2, 8) | Topic Prompts",
+    "says | css: :nth-match(article h2, 9) | Skills",
+    "says | css: :nth-match(article h2, 10) | Open Problems",
+    "says | css: :nth-match(article h2, 11) | Continue Learning",
+    "says | css: :nth-match(article h2, 12) | Tweets",
+    "says | css: :nth-match(article h2, 13) | HackerNews",
+    "says | css: :nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 1) | Whiteboard",
+    "says | css: :nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 2) | Topic to Video (Beta)",
+    "says | css: :nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 3) | Topic to Audio (Beta)",
+    "says | css: :nth-match(section:has(> [data-media-controls], > span + [data-media-controls]) h3, 4) | Topic to Document (Beta)",
     "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 1) | Explain it Like I'm 14",
     "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 2) | Knowledge Gaps",
     "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 3) | Practical Applications",
@@ -1233,7 +1213,7 @@
     "says | css: .learn-contents > summary | Content",
     "not-see | css: .learn-contents [data-toc-section=glossary]",
     "click | css: .learn-contents > summary",
-    "says | css: .learn-contents li:nth-child(3) | What is Bayesian regression?",
+    "says | css: .learn-contents li:nth-child(2) | What is Bayesian regression?",
     "not-see | css: .learn-contents [data-toc-section=feynman-explanation]",
     "click | css: .learn-contents [data-toc-section=glossary]",
     "address | glossary",
@@ -1260,7 +1240,8 @@
     "says | css: [data-section=summary] .learn-sources | 1.1.10. Bayesian Regression",
     "says | css: [data-section=what-is-bayesian-regression] [data-review] | check this text before you rely on it",
     "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft not generated",
-    "says | css: [data-section=whiteboard] [data-state-label] | Not available",
+    "says | css: [data-section=whiteboard] [data-state-label] | None yet",
+    "scroll | css: [data-section=summary] .learn-byline | 400",
     "reachable | css: [data-section=summary] [data-generate]",
     "reachable | css: [data-section=summary] [data-verify]",
     "see | css: [data-section=whiteboard] .learn-primary"
@@ -1378,7 +1359,7 @@
    ],
    "steps": [
     "open | a topic",
-    "click | css: [data-section=conceptual-simplification] [data-generate]",
+    "click | css: [data-section=conceptual-simplification] [data-options]",
     "click | css: [data-section=conceptual-simplification] [data-section-ai-run]",
     "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
     "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft",
@@ -1498,7 +1479,7 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: [data-generate]",
+    "click | css: [data-options]",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
     "sent | chat | 1"
@@ -1519,7 +1500,7 @@
    ],
    "steps": [
     "open | a topic",
-    "click | css: [data-generate]",
+    "click | css: [data-options]",
     "fill | css: [data-section-ai-instructions] | sample:table",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
@@ -1543,9 +1524,9 @@
    "steps": [
     "open | a topic",
     "count | css: [data-section-ai-panel] | 0",
-    "click | css: [data-section=summary] [data-generate]",
-    "says | css: [data-section=summary] h4 | Generate Summary",
-    "click | css: [data-section=glossary] [data-generate]",
+    "click | css: [data-section=summary] [data-options]",
+    "says | css: [data-section=summary] h4 | Generate Overview",
+    "click | css: [data-section=glossary] [data-options]",
     "count | css: [data-section-ai-panel] | 2",
     "click | css: [data-section=summary] [data-section-ai-run]",
     "click | css: [data-section=glossary] [data-section-ai-run]",
@@ -1570,7 +1551,7 @@
    "steps": [
     "open | a topic",
     "count | css: [data-section=continue-learning] .learn-prose li | 5",
-    "click | css: [data-section=continue-learning] [data-generate]",
+    "click | css: [data-section=continue-learning] [data-options]",
     "click | css: [data-section=continue-learning] [data-section-ai-run]",
     "says | css: [data-section=continue-learning] [data-section-ai-status] | AI draft ready",
     "click | css: [data-section=continue-learning] [data-edit]",
@@ -1588,7 +1569,7 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: [data-generate]",
+    "click | css: [data-options]",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
     "click | css: [data-section-ai-run]",
@@ -1611,12 +1592,12 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: [data-generate]",
+    "click | css: [data-options]",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
     "click | button: Edit section",
     "fill | css: .learn-section[data-state=ai-draft] [name=body] | My own words",
-    "click | css: [data-generate]",
+    "click | css: [data-options]",
     "says | css: .learn-message | Save or cancel your edit first",
     "click | button: Save changes",
     "says | css: .learn-section[data-state=ai-draft] .learn-prose | My own words",
@@ -1634,7 +1615,7 @@
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | css: [data-generate]",
+    "click | css: [data-options]",
     "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
     "click | menuitem: demo/short…",
     "click | css: [data-section-ai-run]",
@@ -1650,37 +1631,134 @@
    ]
   },
   {
-   "id": "learn.overview-draft",
-   "title": "Write an overview of the whole topic",
+   "id": "learn.one-press-one-section",
+   "title": "Generate Now makes this section and nothing else, and says before what the AI gets",
    "kind": "normal",
    "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "Two buttons wrote the same overview from different requests, and one of them read the whole page.",
    "steps": [
     "open | a topic",
-    "click | css: [data-overview-generate]",
-    "click | css: [data-overview-run]",
-    "says | css: [data-overview-status] | AI overview ready",
-    "sent | chat | 1"
+    "says | css: [data-section=summary] [data-section-gets] | only this section",
+    "click | css: [data-section=summary] [data-generate]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "sent | chat | 1",
+    "sent-text | chat | Target section: Overview",
+    "not-sent-text | chat | Practical considerations",
+    "not-see | css: [data-section=summary] [data-section-ai-settings]",
+    "not-see | css: [data-section=glossary] [data-section-ai-panel]"
    ]
   },
   {
    "id": "learn.overview-again",
-   "title": "The same overview again: the reader is asked, and both drafts stay",
+   "title": "The overview again with the same press: the reader is asked, both drafts stay, and one press leads to the way out",
    "kind": "edge",
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: [data-overview-generate]",
-    "click | css: [data-overview-run]",
-    "says | css: [data-overview-status] | AI overview ready",
-    "click | css: [data-overview-run]",
+    "click | css: [data-section=summary] [data-generate]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "click | css: [data-section=summary] [data-generate]",
     "see | text: You already made this",
     "sent | chat | 1",
     "click | button: Make another version",
-    "says | css: [data-overview] .learn-drafts-shown | Draft 2",
+    "says | css: [data-section=summary] .learn-drafts-shown | Draft 2",
     "reload",
-    "click | css: [data-overview-generate]",
-    "says | css: [data-overview] .learn-drafts-shown | Draft 1",
-    "see | css: [data-overview-result]"
+    "says | css: [data-section=summary] .learn-drafts-shown | Draft 1",
+    "click | css: [data-section=summary] [data-publish-draft]",
+    "see | css: [data-section=summary] [data-publication-box]",
+    "not-see | css: [data-section=summary] [data-section-ai-settings]"
+   ]
+  },
+  {
+   "id": "learn.all-sections-on-request",
+   "title": "The other sections of a page are read only when the reader ticks them",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-options]",
+    "click | css: [data-section=summary] [data-section-ai-parts]",
+    "says | css: [data-section=summary] [data-section-gets] | other sections",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "sent-text | chat | Practical considerations"
+   ]
+  },
+  {
+   "id": "learn.every-page-has-the-marks",
+   "title": "A source and an open problem have the reading mark and the bookmark of a topic",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a source",
+    "choose | css: [data-reading] | Completed",
+    "click | button: Bookmark",
+    "reload",
+    "holds | css: [data-reading] | Completed",
+    "see | button: Bookmarked",
+    "open | an open problem",
+    "holds | css: [data-reading] | Unread",
+    "click | button: Bookmark",
+    "open | bookmarks",
+    "see | link: scikit-learn: Gaussian Processes",
+    "see | link: Which regression uncertainty model matches the decision problem?"
+   ]
+  },
+  {
+   "id": "learn.media-switches",
+   "title": "The media have one menu, and a switch holds for all pages",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "see | css: [data-section=video]",
+    "click | css: .learn-switch:has([data-media-toggle=video])",
+    "not-see | css: [data-section=video]",
+    "see | css: [data-section=whiteboard]",
+    "open | a source",
+    "not-see | css: [data-section=video]",
+    "see | css: [data-section=audio]",
+    "open | media",
+    "click | css: .learn-switch:has([data-media-toggle=video])",
+    "open | a topic",
+    "see | css: [data-section=video]"
+   ]
+  },
+  {
+   "id": "learn.media-from-a-source",
+   "title": "A medium is made from a source, which is chosen in the studio already",
+   "kind": "normal",
+   "steps": [
+    "open | a source",
+    "click | css: [data-section=document] a.learn-primary",
+    "see | css: [data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)"
+   ]
+  },
+  {
+   "id": "learn.media-page",
+   "title": "One page has all media: what there is, how to make one, and the four lists",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | link: View All Media",
+    "says | css: article h1 | Media",
+    "says | css: article | None yet",
+    "click | link: Create Audio",
+    "says | css: article h1 | Create an Audio"
    ]
   },
   {
@@ -2047,7 +2125,7 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: [data-section=continue-learning] [data-generate]",
+    "click | css: [data-section=continue-learning] [data-options]",
     "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
     "click | menuitem: demo/hostile…",
     "click | css: [data-section=continue-learning] :nth-match(.learn-question, 2)",

@@ -33,6 +33,7 @@ from urllib.parse import urlsplit
 
 from ._generation import section_generation_id
 from ._registry import (
+    MEDIA,
     detail_sections,
     page_order,
     topic_sections,
@@ -100,6 +101,7 @@ _PAGE_VIEWS = frozenset(
         "media-gallery",
         "record-create",
         "media-create",
+        "media-library",
         "prompt-library",
         "prompt-create",
         "skill-library",
@@ -356,6 +358,8 @@ def _owner_header(source_rel: str, source_digest: str):
 def _section_directive(subject_id: str, section_id: str, kind: str):
     if kind == "overview":
         return f".. ai-topic-overview:: {subject_id}\n"
+    if kind == "media-group":
+        return f".. ai-page-media:: {subject_id}\n"
     if kind == "prompt-group":
         return f".. ai-topic-prompts:: {subject_id}\n"
     if kind == "skill-group":
@@ -900,6 +904,8 @@ def _validate_page(  # ruff: ignore[too-many-branches]
         expected = Path(DIRECTORIES[kind]) / "new.json"
         if rel != expected:
             raise LearnValidationError(f"AI Learn: {rel} must be {expected.as_posix()}")
+    if view == "media-library" and rel != Path("media/index.json"):
+        raise LearnValidationError("AI Learn: media library must be media/index.json")
     if view == "prompt-library" and rel != Path("topic-prompts/index.json"):
         raise LearnValidationError(
             "AI Learn: prompt library must be topic-prompts/index.json",
@@ -1856,7 +1862,13 @@ def canonical_record_json_files(  # ruff: ignore[too-many-branches]
         )
 
     subject = validate_subject(subject)
-    specs = _record_specs(subject, prompt_rows, skill_rows)
+    # The menu of the media, and the media of a source, hold nothing that somebody wrote: a page has them anyway.
+    specs = [
+        spec
+        for spec in _record_specs(subject, prompt_rows, skill_rows)
+        if spec["kind"] != "media-group"
+        and (spec["kind"] != "media" or subject["kind"] == "topic")
+    ]
     spec_ids = {spec["id"] for spec in specs}
     unknown_sidebar_sections = set(section_hide_secondary_sidebar) - spec_ids
     if unknown_sidebar_sections:
@@ -2027,6 +2039,19 @@ def _page_body(  # ruff: ignore[too-many-branches, too-many-return-statements]
         return _append_page_design(
             body + f".. {_MEDIA_CREATE_DIRECTIVES[page['kind']]}::\n", page
         )
+    if view == "media-library":
+        # The four lists keep their addresses. They stand below this page unless the first page lists them itself.
+        listed = tree.pages.get(Path("index.json"), {}).get("children", [])
+        lists = [PurePosixPath(DIRECTORIES[kind]) / "index" for kind in MEDIA]
+        children = [
+            f"../{name}"
+            for name in lists
+            if name.as_posix() not in listed and Path(f"{name}.json") in tree.pages
+        ]
+        body += ".. ai-media-library::\n\n"
+        return _append_page_design(
+            body + (_toctree(children, hidden=True) if children else ""), page
+        )
     if view == "prompt-library":
         children = ["new", *(f"{prompt['id']}/index" for prompt in tree.prompts)]
         create_label = page.get("create_label", "Create a Topic Prompt")
@@ -2109,7 +2134,7 @@ def _section_rst_source(ref):
     return PurePosixPath(ref["source"]).with_suffix(".rst").as_posix()
 
 
-def _on_page(specs, listed, prompts, skills):
+def _on_page(subject, specs, listed, prompts, skills):
     """
     Return the parts that the page of a record has.
 
@@ -2120,10 +2145,19 @@ def _on_page(specs, listed, prompts, skills):
     groups = (("topic-prompts", prompts), ("skills", skills))
     empty = {group for group, rows in groups if not rows}
     brought = {row["id"] for group, rows in groups if group in listed for row in rows}
+    # The menu comes with the media: a topic can leave some out, a source has all of them.
+    media = {
+        spec["id"]
+        for spec in specs
+        if spec["kind"] == "media"
+        and (spec["id"] in listed or subject["kind"] != "topic")
+    }
+    brought |= {spec["id"] for spec in specs if spec["kind"] == "media-group" and media}
     return [
         spec
         for spec in specs
-        if spec["id"] not in empty and (spec["id"] in listed or spec["id"] in brought)
+        if spec["id"] not in empty
+        and (spec["id"] in listed or spec["id"] in brought or spec["id"] in media)
     ]
 
 
@@ -2174,7 +2208,7 @@ def _render_record(
     """
     sources = {ref["id"]: _section_rst_source(ref) for ref in section_refs}
     specs = page_order(subject, _record_specs(subject, prompts, skills))
-    specs = _on_page(specs, sources, prompts, skills)
+    specs = _on_page(subject, specs, sources, prompts, skills)
     lines = [
         _heading(subject["title"]),
         f".. ai-topic-page:: {subject['id']}",
@@ -2193,6 +2227,10 @@ def _render_record(
         lines.append(_toctree(children, maxdepth=2).rstrip())
     else:
         off = {row["id"] for row in (*prompts, *skills) if not row["default_enabled"]}
+        # "Topic" and "Summary" were two parts for one text. Their links lead to the one that is left.
+        if {"topic", "summary"} <= {spec["id"] for spec in specs}:
+            specs = [spec for spec in specs if spec["id"] != "topic"]
+            lines += [f".. _learn-{subject['id']}-topic:", ""]
         for spec in specs:
             lines += _render_part(
                 subject, spec, sources.get(spec["id"]), off=spec["id"] in off
