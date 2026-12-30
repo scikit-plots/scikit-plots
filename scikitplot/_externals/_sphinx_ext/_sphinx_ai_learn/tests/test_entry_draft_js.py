@@ -104,6 +104,11 @@ TEXT = "Owls hunt at night. They hear well.\n\n- Barn owl\n- Snowy owl"
     ("J. K. Smith vs. the owls. It ended well.", "J. K. Smith vs. the owls", "J. K. Smith vs. the owls. It ended well."),
     ("The genus Strix sp. hunts at night. Others sleep.", "The genus Strix sp. hunts at night", "The genus Strix sp. hunts at night. Others sleep."),
     ("**In short:**\n\nOwls hunt.", "Owls hunt", "**In short:**\n\nOwls hunt."),
+    ("# In short:\n\nOwls hunt.", "Owls hunt", "# In short:\n\nOwls hunt."),
+    # Several headings of one kind are parts.
+    ("Owls fly.\n\n# Food\n\nMice.\n\n# Night\n\nThey hunt.", "Owls fly", "Owls fly.\n\n# Food\n\nMice.\n\n# Night\n\nThey hunt."),
+    # Behind a long text, a file with a title is an example.
+    ("Owls fly. " * 50 + "\n\n```markdown\n# Mice\n\nThey run.\n```", "Owls fly", ("Owls fly. " * 50).strip() + " \n\n```markdown\n# Mice\n\nThey run.\n```"),
     # Blocks of code that only begin and end a text.
     ("```text\nowl --hunt\n```\n\nThen it flies.\n\n```text\nowl --sleep\n```", "Then it flies", "```text\nowl --hunt\n```\n\nThen it flies.\n\n```text\nowl --sleep\n```"),
     ("```text\na\n```\n\nThen it flies.\n\n```\nb\n```", "Then it flies", "```text\na\n```\n\nThen it flies.\n\n```\nb\n```"),
