@@ -297,14 +297,14 @@
     {
       "label": "a record that did not fit is named",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
-      "old": "if(id&&at<limit){",
-      "new": "if(id){"
+      "old": "if(at<limit){if(id){",
+      "new": "if(true){if(id){"
     },
     {
       "label": "a related record is not noted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "row.summary.slice(0,500):''),row));",
-      "new": "row.summary.slice(0,500):'')));"
+      "old": "row.summary.slice(0,500):''),row,'linked record'));",
+      "new": "row.summary.slice(0,500):''),{},'linked record'));"
     },
     {
       "label": "the own record is not noted",

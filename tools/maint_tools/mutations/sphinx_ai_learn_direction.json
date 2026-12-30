@@ -198,8 +198,8 @@
   {
    "label": "the headings that Sphinx writes: their letters do not decide",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
-   "old": ".learn-page :is(h1,h2,h3),h1:has(",
-   "new": "h1:has("
+   "old": ".learn-page :is(h1,h2,h3),.learn-section-content",
+   "new": ".learn-section-content"
   },
   {
    "label": "the heading of a prompt: its letters do not decide",

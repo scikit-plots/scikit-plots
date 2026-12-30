@@ -48,9 +48,9 @@ from ._recipe import record_digest, shown_recipe
 from ._registry import (
     MEDIA,
     MEDIA_FROM,
-    SUMMARY_SECTION,
     RELATED_KINDS,
     SOURCE_SECTIONS,
+    SUMMARY_SECTION,
     canonical_detail_section_id,
     detail_sections,
     page_order,
@@ -92,7 +92,10 @@ _MEDIA_LISTS = {
 }
 #: What the page of all media says of each: its title, and what it is good for.
 _MEDIA_WORDS = {
-    "whiteboard": ("Whiteboards", "One picture that shows how the ideas belong together."),
+    "whiteboard": (
+        "Whiteboards",
+        "One picture that shows how the ideas belong together.",
+    ),
     "video": ("Videos", "A narrated explanation to watch."),
     "audio": ("Audio", "An explanation to listen to."),
     "document": ("Documents", "A text to keep, print and hand out."),
@@ -1438,7 +1441,10 @@ def _without_dead_media(app, docname, doctree):
     """
     left = set()
     for node in list(doctree.findall(Component)):
-        if not node.get("section_component") or node["context"]["spec"]["kind"] != "media":
+        if (
+            not node.get("section_component")
+            or node["context"]["spec"]["kind"] != "media"
+        ):
             continue
         spec = node["context"]["spec"]
         places = _media_places(app, docname, spec["id"])
@@ -1759,7 +1765,9 @@ def _contents(app, subject, doctree):
         for spec in sections(subject, app)
     ]
     # The old name of the overview leads to the same place, and is no part of its own.
-    topic, summary = (place.get(f"learn-{subject['id']}-{part}") for part in ("topic", "summary"))
+    topic, summary = (
+        place.get(f"learn-{subject['id']}-{part}") for part in ("topic", "summary")
+    )
     if topic is not None and topic == summary:
         rows = [row for row in rows if row["id"] != "topic"]
     return sorted(

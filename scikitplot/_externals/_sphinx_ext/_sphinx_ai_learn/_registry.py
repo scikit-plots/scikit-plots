@@ -546,8 +546,6 @@ RELATED_KINDS = {
 SOURCE_SECTIONS = frozenset({"evidence", "references"})
 
 
-
-
 def page_order(subject, specs):
     """
     Put the parts of a record, written or not, into the order of its page.

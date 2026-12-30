@@ -2149,7 +2149,8 @@ def _on_page(subject, specs, listed, prompts, skills):
     media = {
         spec["id"]
         for spec in specs
-        if spec["kind"] == "media" and (spec["id"] in listed or subject["kind"] != "topic")
+        if spec["kind"] == "media"
+        and (spec["id"] in listed or subject["kind"] != "topic")
     }
     brought |= {spec["id"] for spec in specs if spec["kind"] == "media-group" and media}
     return [
