@@ -150,27 +150,41 @@ Design rules:
 ### What a catalogue needs besides (2026-12-30)
 
 The maintainer asked that the template also serves catalogues and wikis: films, series, books, figures of a story, animals, plants, parts of
-a store. Rules 1 to 8 hold. What such a site needs was compared with what a record can hold today, and these points are missing:
+a store. Rules 1 to 8 hold. Six large catalogues and wikis were read like a reader does, and what they need was compared with what a
+record can hold today. These points are missing:
 
 9. **Other names.** A thing has a name and any number of others: a first title, a short form, a number, the name in another language.
-   Search, the check for a double and `_join.py` know all of them. Today only the title counts.
+   Search, the check for a double and `_join.py` know all of them. Today only the title counts. One name for several things gets a page of
+   its own: each with its kind and one line, the most wanted first.
 10. **Links with a meaning.** `related` is a list without a reason. A pack names the kinds of links with a word for each end ("follows",
     "is followed by"), which kinds of things they join, and whether there can be several. A link is written once, at one end, and shown at
     both. A build refuses a link to nothing and says which record has it.
+    A link can say more: as what ("plays Ada, voice only"), until when ("former"), under which name. Two things can have several links: one
+    person writes and directs.
 11. **Facts can be used.** A list shows them as columns, sorts and filters by them, and compares two things side by side. The catalog of the
     browser holds only the facts that a list needs.
+    A fact can hold for a part only: for one country, one edition, from a day on ("161 chapters, on 16 March 2021"). It then says so. Two
+    sources can differ: the entry keeps the value that somebody chose, its source, and the other value beside it.
 12. **Many at once.** A table (CSV or JSON) becomes records: each row has a key of its own, so the same table again changes nothing, and a
     changed row is a change of that record. A dry run says first what is new, changed, the same or wrong, row by row. A wrong row stops
     nothing else, and nothing is written before a yes.
 13. **How far am I.** A mark has the words of the pack ("Seen", "Planned", "Checked"), and where a thing has a length, a count: "5 of 12".
-    A reader can take all marks along as a file, and put them into another browser without a double.
+    A reader can take all marks along as a file, and put them into another browser without a double. A mark can be set from a list, with one
+    press on the card, and "wanted" and "done" are two marks.
 14. **Closed parts.** An author marks a part or a fact as "gives away the story". It is closed on the page and absent from lists, search,
-    previews and what a model gets for a short text.
+    previews and what a model gets for a short text. The heading of a closed part is neutral: a table of contents with "The end of Ada"
+    gives it away as well. An overview never tells the end.
 15. **Rights.** Facts, texts and pictures that come from somebody else name where they are from and under which license. A pack can ask for
     it. Without one, a picture is a link and no copy.
+16. **An address stays.** The number of a thing is its address, and words in it may change. When two entries are joined, or one is replaced, the
+    old address leads to the new one. Today the oldest of the joined drafts keeps its address, and those of the others are gone.
+17. **How complete is it.** An entry says what is missing, from the fields and parts that its pack asks for, and each missing thing has its
+    button. It is a list for helpers, never a mark for a person.
+18. **One story, several works.** A book, its film and its game are three things with links, not one with three sets of facts. What is the same in
+    all of them stands once.
 
 They change the order below only in one point: 9 and 10 belong to phase 1, because a pack without links cannot describe a catalogue. 11 goes
-with phase 2, 12 with phase 4, 13 with phase 5.
+with phase 2, 12 with phase 4, 13 with phase 5, and 14 to 18 are small enough to come alone.
 
 ## Affected paths and ownership
 

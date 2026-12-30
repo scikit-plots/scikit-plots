@@ -28,10 +28,12 @@ When no rule below answers a question, these sentences do.
 Today a site has things, texts and a part of the marks. Facts, named links and "how far" are planned:
 `one-template-for-any-subject-domain.md`.
 
-- A **fact** comes from a person or a source and names it. A model may propose one, and the proposal is marked until somebody took it.
+- A **fact** comes from a person or a source and names it, because two good sources can differ. It says when it holds for a part only.
+  A model may propose one, and the proposal is marked until somebody took it.
 - Something that nobody would look up alone is a fact of another thing, not an entry: an episode, a screw, an exercise.
 - A picture or a text of somebody else needs a license, and the entry names it. A fact is free, a description is not.
-- What gives away the end of a story is closed until the reader opens it, and it is in no list, no search result and no short text.
+- What gives away the end of a story is closed until the reader opens it, and it is in no list, no heading, no search result and no overview.
+- An address stays. When two entries become one, the old address leads to it.
 
 ## The path
 
