@@ -25,6 +25,7 @@
     {% endif %}
     <div class="learn-actions"><button type="button" data-record-edit-open>Edit</button><button type="button" data-record-another>Make another version</button><button type="button" data-record-copy-result>Copy text</button><button type="button" data-record-discard>Delete draft…</button></div>
     </div>
+    {% if form.key in ('topic', 'source', 'problem') %}{% include "learn/look-further.html" %}{% endif %}
     {% set publication_scope = 'record' %}
     {% set publication_noun = 'draft' %}
     {% set publication_review = 'I reviewed the Source URL, metadata, and supplied notes for repository handoff.' if form.key == 'source' else '' %}

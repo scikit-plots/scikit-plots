@@ -47,6 +47,7 @@ from ._scripts import (
     SCRIPTS,
     scripts_of,
 )
+from ._searches import check_searches
 from ._stores import StoreError, media_stores
 from ._versions import setup_versions
 
@@ -64,7 +65,7 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
 _ASSETS = Path(__file__).parent / "_static"
 _ENV_SCHEMA_REVISION = "learn-json-materializer-v4"
 # Raise it when a template needs something new from `_pages.py`: a cached page holds what the older code gave it.
-_ENV_VERSION = 7
+_ENV_VERSION = 8
 
 
 class LearnRoot(nodes.General, nodes.Element):
@@ -311,6 +312,10 @@ def _configure(  # ruff: ignore[too-many-branches]
         getattr(config, "ai_learn_buttons_ratings", None)
     )
     check_show_more("ai_learn_show_more", config.ai_learn_show_more, LISTS)
+    try:
+        app._ai_learn_searches = check_searches(config.ai_learn_look_further)
+    except ValueError as exc:
+        raise ConfigError(f"ai_learn_look_further: {exc}") from exc
 
     if not isinstance(config.ai_learn_site_id, str) or not ID_PATTERN.fullmatch(
         config.ai_learn_site_id
@@ -558,6 +563,7 @@ def setup_extension(app):
     if media:
         app.setup_extension(root + "._sphinx_gallery_grid")
         app.setup_extension(root + "._sphinxcontrib_youtube")
+    app.add_config_value("ai_learn_look_further", {}, "env", types=[dict])
     app.add_config_value("ai_learn_domains", list(DOMAINS), "env")
     app.add_config_value("ai_learn_sections", list(SECTION_PRESETS), "env")
     # Config access honors both conf.py and command-line overrides.

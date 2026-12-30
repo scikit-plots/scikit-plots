@@ -12,6 +12,8 @@
  * One box (search.html) stands above every record, on the start page and above every list. Above a
  * list, the list is the answer: explorer.js asks here what the records have, and what can be done next.
  *
+ * The page of a form has no box, and look-further.js asks here for the records about the title of a draft.
+ *
  * Recent shows the questions that the reader had answered. They are the entries of answer.js, on this
  * device. A search leaves nothing behind.
  *
@@ -189,7 +191,7 @@
   let arriving = null;
   function load() {
     arriving = arriving || new Promise((resolve, reject) => {
-      const address = safeHref(forms[0]?.dataset.records), script = document.createElement('script');
+      const address = safeHref((forms[0] || document.querySelector('[data-records]'))?.dataset.records), script = document.createElement('script');
       const done = () => {
         clearTimeout(late);
         const made = window.AI_LEARN_RECORDS;

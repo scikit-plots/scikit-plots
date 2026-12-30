@@ -1,0 +1,3 @@
+- *Look further* below the draft of a topic, a source or an open problem names the records of the site that are about its title, the one with
+  the same title first, and links to the search pages that the site chose in ``ai_learn_look_further``. The page of a record has these
+  searches in place of the link to one built-in search. Without a choice no other site is named.

@@ -168,6 +168,32 @@
    ]
   },
   {
+   "id": "learn.look-further",
+   "title": "Below a draft stand the pages of this site about it, and the searches that the site chose",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "not-see | css: [data-look-further]",
+    "fill | css: [data-form-title] | Bayesian Regression",
+    "fill | label: What do you want?… | Explain it to a beginner",
+    "click | button: Generate draft",
+    "says | css: [data-look-here] | Bayesian Regression (the same title) ·",
+    "says | css: [data-look-away] | Search for “Bayesian Regression”: Films ↗ · Birds ↗",
+    "count | css: [data-look-links] a[href='https://films.example/find?q=Bayesian%20Regression'][target=_blank] | 1",
+    "count | css: [data-look-further] a[href$='sources/new.html'] | 1",
+    "click | css: [data-record-edit-open]",
+    "fill | css: [data-record-edit] [name=title] | Zebra & crossing",
+    "click | button: Save changes",
+    "says | css: [data-look-here] | nothing about this yet.",
+    "count | css: [data-look-links] a[href='https://birds.example/Zebra%20%26%20crossing'] | 1"
+   ]
+  },
+  {
    "id": "learn.generate-open-problem",
    "title": "Write an open problem draft, copy it, save it as a file, delete it",
    "kind": "normal",

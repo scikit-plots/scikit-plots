@@ -26,18 +26,23 @@ service = async () => reply({choices: [{message: {content: JSON.stringify(writte
 """
 
 
+#: What the site of these tests chose in ``ai_learn_look_further``.
+SEARCHES = [{"name": "Films", "url": "https://films.example/?q={title}"}, {"name": "Birds", "url": "https://birds.example/{title}"}]
+
+
 def page(kind, topics=TOPICS):
     """The page of one kind, written by the real templates."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     rows = [{"kind": group, "mark": "0" * 16, **row} for group, records in (("topic", topics), ("source", SOURCES)) for row in records]
     payload = {"site_id": "site", "revision": "r1", "topics": rows[:len(topics)], "sources": rows[len(topics):], "others": [{"id": "q1", "title": "Why do owls hoot?"}] if kind == "source" else []}
     return env.get_template("learn/record-generation.html").render(
-        form=form_kind(kind), site_id="site", revision="r1", runtime="https://ai.example", topics=topics, sources=SOURCES, payload=json.dumps(payload))
+        form=form_kind(kind), site_id="site", revision="r1", runtime="https://ai.example", topics=topics, sources=SOURCES, payload=json.dumps(payload),
+        searches=SEARCHES, searches_json=json.dumps(SEARCHES), learn_explore={"records": "_static/learn-records.js?v=1", "new": {"source": "sources/new.html"}})
 
 
 def run(story, setup=WRITER, topics=TOPICS):
     pages = json.dumps({kind: page(kind, topics) for kind in ENTRIES})
-    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text', 'text-generation-ui', 'draft-store', 'publication-box', 'entry-draft', 'record-generation'")
+    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text', 'text-generation-ui', 'draft-store', 'publication-box', 'entry-draft', 'explore', 'look-further', 'record-generation'")
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + harness + setup + "\n(async () => { const out = await (async () => {" + story +
             "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
@@ -335,3 +340,48 @@ def test_another_version_is_one_press_and_the_first_one_stays():
     assert out["refused"].startswith("Nothing was sent.")
     # The wish for another version ended with that press.
     assert out["says"] == "You already made this with the same settings."
+
+
+#: The list of records arrives as a script. ``records`` is what it holds, null when it does not come.
+LOOK = ANSWER + r"""
+  let records = [], read = 0; const row = (id, title, more = {}) => ({id, kind: 'topic', title, href: `learn/${id}.html`, page: 1, ...more});
+  const opened = async kind => {
+    const p = await open(kind); p.document.baseURI = 'https://site.example/new.html'; p.document.documentElement = {lang: 'en'};
+    p.document.head = {append(script) { read += 1; setTimeout(() => { if (records) p.window.AI_LEARN_RECORDS = {rows: records, small: ['the', 'of', 'at']}; script.onload(); }, 1); }}; return p;
+  };
+  const make = async (p, wish, title) => { p.set('wish', wish); answer(`# ${title}\n\nThey hunt.`); await p.press(); await tick(); };
+  const look = p => ({hidden: p.one('[data-look-further]').hidden, here: p.page.words('[data-look-here]'), links: p.one('[data-look-further]').querySelectorAll('a').map(node => [node.textContent, node.href || node.getAttribute('href'), node.target || '', node.rel || ''])});
+"""
+
+
+def test_below_a_draft_stand_the_records_about_it_and_the_searches_of_the_site():
+    out = run(LOOK + r"""
+      const p = await opened('topic'), before = p.one('[data-look-further]').hidden; records = [row('a', 'Barn owls'), row('b', 'Gradient descent'), row('c', 'Owls at night', {kind: 'problem'}), row('d', 'Owls', {href: 'javascript:x'}), row('e', 'ÖWLS', {kind: 'source'})];
+      await make(p, 'x', 'Owls'); const first = look(p); await make(p, 'y', 'Tensors & more'); const second = look(p);
+      p.page.press('[data-record-edit-open]'); p.one('[data-record-edit]').elements.title.value = 'Descent'; p.one('[data-record-edit]').requestSubmit(); await tick(); const edited = look(p);
+      p.page.press('[data-record-discard]'); await tick(); return {before, first, second, edited, after: p.one('[data-record-result]').hidden, read, sent: log.filter(entry => /films|birds/.test(entry.url)).length};
+    """)
+    films, birds = "https://films.example/?q=", "https://birds.example/"
+    safe = ["_blank", "noopener noreferrer"]
+    assert out["before"] is True
+    assert (out["first"]["hidden"], out["first"]["here"]) == (False, "ÖWLS (the same title) · Barn owls · Owls at night")
+    assert out["first"]["links"] == [
+        ["ÖWLS", "https://site.example/learn/e.html", "", ""], ["Barn owls", "https://site.example/learn/a.html", "", ""], ["Owls at night", "https://site.example/learn/c.html", "", ""],
+        ["Films ↗", films + "Owls", *safe], ["Birds ↗", birds + "Owls", *safe], ["Add it as a source", "sources/new.html", "", ""]]
+    assert (out["second"]["here"], out["second"]["links"][0][1]) == ("nothing about this yet.", films + "Tensors%20%26%20more")
+    # A changed title changes the links.
+    assert (out["edited"]["here"], out["edited"]["links"][1][1]) == ("Gradient descent", films + "Descent")
+    # The records are read once, and no search page hears of a title before a press.
+    assert (out["read"], out["sent"], out["after"]) == (1, 0, True)
+
+
+def test_records_that_do_not_arrive_are_no_empty_list():
+    out = run(LOOK + "records = null; const p = await opened('topic'); await make(p, 'x', 'Owls'); return look(p);")
+    assert out["here"] == "the records could not be read. Load the page again to try it once more."
+    assert len(out["links"]) == 3
+
+
+@pytest.mark.parametrize(("kind", "has", "adds"), [("topic", True, True), ("problem", True, True), ("source", True, False), ("skill", False, False), ("topic-prompt", False, False)])
+def test_a_skill_is_not_searched_elsewhere_and_a_source_does_not_lead_to_itself(kind, has, adds):
+    made = page(kind)
+    assert ("data-look-further" in made, "Add it as a source" in made) == (has, adds)

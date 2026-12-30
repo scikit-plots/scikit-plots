@@ -80,7 +80,7 @@ async function open(kind, {about = ['topic', 't1'], tab = 'A', revision, search 
   vm.createContext(ctx); for (const code of scripts) vm.runInContext(code, ctx);
   const part = name => one(`[data-media-${name}]`), field = name => one({title: '[data-form-title]', wish: '[data-form-wish]', standard: '[data-form-standard]', text: '[data-generation-context-prompt]', address: '[data-generation-context-url]'}[name] || `[data-form-setting="${name}"]`);
   const context = window.AI_LEARN_CONTEXT_API.get(root), type = (node, value) => { node.value = value; node.dispatchEvent(new page.Event('input', {bubbles: true})); };
-  const me = {page, document, state, heard, one, part, context,
+  const me = {page, document, window, state, heard, one, part, context,
     /* Choose as a reader does: a setting, a tick, or what stands in a field. */
     set(name, value) {
       const node = field(name);

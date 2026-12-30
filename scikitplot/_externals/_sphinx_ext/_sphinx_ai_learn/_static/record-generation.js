@@ -75,6 +75,7 @@
       if(actions)actions.hidden=false;
       publicity.show(generated,openId);
       if(result)result.hidden=!generated;
+      window.AI_LEARN_LOOK_FURTHER?.show(one(root,'[data-look-further]'),generated?.title);
       if(!generated){preview?.replaceChildren();return;}
       if(resultTitle)resultTitle.textContent=String(generated.title||'Generated draft');
       if(kicker)kicker.textContent=generated.provenance?.authorship==='ai-assisted'?'Your edited AI draft':'Private AI draft';

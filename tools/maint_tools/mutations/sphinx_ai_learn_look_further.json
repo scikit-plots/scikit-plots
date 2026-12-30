@@ -1,0 +1,153 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__searches.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "searches or look or below or records_that or skill_is or wrong or links or names"
+ ],
+ "mutations": [
+  {
+   "label": "a site cannot be a script",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "if parts.scheme != \"https\" or not host",
+   "new": "if not host"
+  },
+  {
+   "label": "a title chooses the server",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "or PLACE in parts.netloc ",
+   "new": ""
+  },
+  {
+   "label": "a backslash moves the server",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": " or \"\\\\\" in url:",
+   "new": ":"
+  },
+  {
+   "label": "a password stands in the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "if \"@\" in parts.netloc:",
+   "new": "if False:"
+  },
+  {
+   "label": "a title can be missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "url.count(PLACE) != 1 or ",
+   "new": ""
+  },
+  {
+   "label": "another place stays in the address",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "re.search(r\"[{}]\", url.replace(PLACE, \"\"))",
+   "new": "False"
+  },
+  {
+   "label": "a list without an end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "if len(value) > MOST:",
+   "new": "if False:"
+  },
+  {
+   "label": "a sign of a title ends the address",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "quote(title.encode(\"utf-8\", \"ignore\"), safe=\"\")",
+   "new": "title"
+  },
+  {
+   "label": "the browser makes another address",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": ".replace(/[!'()*]/g, sign => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`)",
+   "new": ""
+  },
+  {
+   "label": "half of a letter stops the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": ".replace(/\\p{Surrogate}/gu, '')",
+   "new": ""
+  },
+  {
+   "label": "a dollar in a title is a command",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "url.replace('{title}', () => words)",
+   "new": "url.replace('{title}', words)"
+  },
+  {
+   "label": "another site learns the page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "node.rel = 'noopener noreferrer';",
+   "new": ""
+  },
+  {
+   "label": "weak records count as about the title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "match.strong && ",
+   "new": ""
+  },
+  {
+   "label": "a record without an address is a link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": " && match.record.href",
+   "new": ""
+  },
+  {
+   "label": "records that did not come are an empty list",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "said = ['the records could not be read. Load the page again to try it once more.'];",
+   "new": "said = ['nothing about this yet.'];"
+  },
+  {
+   "label": "the part stays after its draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "    root.hidden = !words;\n",
+   "new": "    if (words) root.hidden = false;\n"
+  },
+  {
+   "label": "a changed title keeps the old links",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "if (shown.get(root) === words) return;",
+   "new": "if (shown.has(root)) return;"
+  },
+  {
+   "label": "the form does not show it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "window.AI_LEARN_LOOK_FURTHER?.show(one(root,'[data-look-further]'),generated?.title);",
+   "new": ""
+  },
+  {
+   "label": "the records are not found without a box",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explore.js",
+   "old": "(forms[0] || document.querySelector('[data-records]'))?.dataset",
+   "new": "forms[0]?.dataset"
+  },
+  {
+   "label": "a wrong choice does not stop the build",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+   "old": "raise ConfigError(f\"ai_learn_look_further: {exc}\") from exc",
+   "new": "app._ai_learn_searches = []"
+  },
+  {
+   "label": "the page of a record has no links",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "\"look_further\": search_links(app._ai_learn_searches, subject[\"title\"]),",
+   "new": "\"look_further\": [],"
+  },
+  {
+   "label": "the page with the same title stands somewhere",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
+   "old": "[...found.filter(isSame), ...found.filter(record => !isSame(record))]",
+   "new": "found"
+  }
+ ]
+}

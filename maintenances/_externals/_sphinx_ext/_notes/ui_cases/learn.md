@@ -90,6 +90,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.look-further</code> (normal) Below a draft stand the pages of this site about it, and the searches that the site chose</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. → `[data-look-further]` is not visible
+3. Type into `[data-form-title]`: `Bayesian Regression`
+4. Type into the field **What do you want?…**: `Explain it to a beginner`
+5. Press the button **Generate draft**
+6. → `[data-look-here]` says `Bayesian Regression (the same title) ·`
+7. → `[data-look-away]` says `Search for “Bayesian Regression”: Films ↗ · Birds ↗`
+8. → there are 1 of `[data-look-links] a[href='https://films.example/find?q=Bayesian%20Regression'][target=_blank]`
+9. → there are 1 of `[data-look-further] a[href$='sources/new.html']`
+10. Press `[data-record-edit-open]`
+11. Type into `[data-record-edit] [name=title]`: `Zebra & crossing`
+12. Press the button **Save changes**
+13. → `[data-look-here]` says `nothing about this yet.`
+14. → there are 1 of `[data-look-links] a[href='https://birds.example/Zebra%20%26%20crossing']`
+
+</details>
+
 <details><summary><code>learn.generate-open-problem</code> (normal) Write an open problem draft, copy it, save it as a file, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
