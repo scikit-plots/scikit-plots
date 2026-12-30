@@ -182,9 +182,24 @@ record can hold today. These points are missing:
     button. It is a list for helpers, never a mark for a person.
 18. **One story, several works.** A book, its film and its game are three things with links, not one with three sets of facts. What is the same in
     all of them stands once.
+19. **A work with a fixed text**: a scripture, a law, a play, a standard. It is one thing with **places** (book, chapter and verse; article and
+    paragraph; act, scene and line), not thousands of entries. The site has the text of each edition as a file with its license, or only a
+    link. A pack names the steps of a place, their order in the work, and other ways to count, because editions can number differently.
+    A place can be a range. Today `locator` is free text, and nothing can sort or check it.
+20. **A quotation is exact.** It names the edition and the place, and the build compares it word for word with the text of that edition. A
+    model names a place and never writes the words: the site puts them in. Where the site has no text, the quotation says "not compared".
+    Two editions can stand side by side.
+21. **A collection says its rule.** "All places where the author speaks of the work" is a choice. It says what belongs to it, what does not,
+    and who chose. What a search pattern or a model found is a proposal until a person looked at it, and the page says how many of them
+    somebody has checked. In a public collection that was made with patterns, words of the story stood as words of a speaker, and a
+    warning about others who say "I am ..." was counted as such a statement. A count beside a list is only as good as its rule.
+22. **Several readings.** Where groups read a text differently, each reading stands beside the others, with who holds it and a source. The
+    site chooses none, and a model is told to name the readings and not to judge them. The text, a reading and a note of the reader look
+    different, so that nobody takes one for the other.
 
 They change the order below only in one point: 9 and 10 belong to phase 1, because a pack without links cannot describe a catalogue. 11 goes
-with phase 2, 12 with phase 4, 13 with phase 5, and 14 to 18 are small enough to come alone.
+with phase 2, 12 with phase 4, 13 with phase 5, 14 to 18 are small enough to come alone, and 19 to 22 are a pack of their own
+after phase 4, because they need the text of a source on the site.
 
 ## Affected paths and ownership
 
@@ -228,6 +243,8 @@ with phase 2, 12 with phase 4, 13 with phase 5, and 14 to 18 are small enough to
 - A link that goes round: a part of itself, or three things that follow each other in a circle.
 - A figure with 400 links, a series with 1,200 episodes: a list with "Show more", never one page of 1,200 rows.
 - A table with a column that nobody knows, a row twice, a key that was given to another thing last year.
+- A place that one edition has and another one lacks, or numbers differently; a quotation from the middle of a verse; a range over two chapters.
+- A text that is read from right to left, with signs above and below the letters: the comparison may not drop them in silence.
 - A mark on a thing that has more episodes today than when it was marked.
 
 ## Proposed direction
@@ -273,6 +290,7 @@ re-made section does not replace the reader's draft.
 - A changed local source file flags the sections generated from it.
 - A table of 5,000 rows is read twice: the second time changes no file. Time and memory are measured and stand in this note.
 - A site about films, one about a store and one about a course are built from three packs in the tests, and no word of one is on another.
+- A quotation with one changed word stops the build, which names the edition, the place and both texts.
 - Each phase: tests fail on the previous tree, mutations fail them, suites
   pass with warnings as errors; the offline path gives identical output.
 

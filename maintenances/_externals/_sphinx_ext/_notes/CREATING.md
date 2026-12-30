@@ -33,6 +33,9 @@ Today a site has things, texts and a part of the marks. Facts, named links and "
 - Something that nobody would look up alone is a fact of another thing, not an entry: an episode, a screw, an exercise.
 - A picture or a text of somebody else needs a license, and the entry names it. A fact is free, a description is not.
 - What gives away the end of a story is closed until the reader opens it, and it is in no list, no heading, no search result and no overview.
+- A quotation is word for word from a named edition, with its place. A model names the place, never the words.
+- A collection says its rule. What a pattern or a model chose is a proposal until a person looked at it.
+- Where groups read a text differently, their readings stand side by side with a source each. The site chooses none.
 - An address stays. When two entries become one, the old address leads to it.
 
 ## The path
