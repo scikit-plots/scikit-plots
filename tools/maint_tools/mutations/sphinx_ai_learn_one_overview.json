@@ -2,6 +2,7 @@
  "tests": [
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__registry.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__materialize.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
