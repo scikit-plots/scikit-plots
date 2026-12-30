@@ -20,20 +20,20 @@
   {
    "label": "a site cannot be a script",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
-   "old": "if parts.scheme != \"https\" or not parts.hostname",
-   "new": "if not parts.hostname"
+   "old": "        parts.scheme != \"https\"\n        or not parts.hostname\n",
+   "new": "        not parts.hostname\n"
   },
   {
    "label": "a title chooses the server",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
-   "old": "or PLACE in parts.netloc ",
+   "old": "        or PLACE in parts.netloc\n",
    "new": ""
   },
   {
    "label": "a backslash moves the server",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
-   "old": " or \"\\\\\" in url:",
-   "new": ":"
+   "old": "        or \"\\\\\" in url\n",
+   "new": ""
   },
   {
    "label": "a password stands in the page",
