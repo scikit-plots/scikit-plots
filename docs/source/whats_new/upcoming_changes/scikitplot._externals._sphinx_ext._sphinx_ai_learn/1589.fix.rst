@@ -1,0 +1,2 @@
+- A site that merged two drafts of one topic, sent at the same time, is built. The two become one record: the oldest one gives the place, and
+  every text stays as a version. Before, the build stopped with "duplicate record id".

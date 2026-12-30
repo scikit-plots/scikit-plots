@@ -19,6 +19,7 @@ The build-time materializer is intentionally local and deterministic. It perform
 - `_schema.py` — validates public/canonical content contracts and the files that records name.
 - `_stores.py`, `_media.py` — where files are: names of stores, copies and addresses ([`STORAGE.md`](STORAGE.md)). `_media_cli.py` brings files in, checks every place and fills copies.
 - `_materialize.py` — loads canonical trees and deterministically emits RST.
+- `_join.py` — makes one record of several drafts that are about the same thing.
 - `_pages.py` — Sphinx directives and page/generation presentation.
 - `_explorer.py` — the lists of records and the catalog behind them.
 - `_scripts.py` — which scripts a page loads, by the parts that stand on it. A new template or script needs a line there; its test says which.

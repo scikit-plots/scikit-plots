@@ -1163,7 +1163,7 @@ def _catalog_with_skills(catalog, skills):
 
 
 def _current_json_files(tree):
-    return {rel: (tree.root / rel).read_bytes() for rel in tree.source_digests}
+    return {rel: (tree.root / rel).read_bytes() for rel in tree.files}
 
 
 def _project_json_tree(
@@ -1178,7 +1178,12 @@ def _project_json_tree(
     files = {rel: (tree.root / rel).read_bytes() for rel in tree.pages}
     # Feedback sidecars are canonical metadata inputs but do not own RST pages.
     # Preserve them byte-for-byte across unrelated publication transactions.
-    files.update({rel: (tree.root / rel).read_bytes() for rel in tree.feedback_events})
+    files.update(
+        {
+            rel: (tree.root / tree.on_disk(rel)).read_bytes()
+            for rel in tree.feedback_events
+        }
+    )
     files.update(canonical_prompt_json_files(prompts))
     files.update(canonical_skill_json_files(skills))
     record_layout = {}

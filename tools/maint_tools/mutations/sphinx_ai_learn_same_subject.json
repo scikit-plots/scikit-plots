@@ -20,26 +20,26 @@
     },
     {
       "label": "title compared truncated",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "    return \" \".join(words)\n",
-      "new": "    return \" \".join(words)[:40]\n"
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+      "old": "    return \" \".join(\"\".join(words).split())\n",
+      "new": "    return \" \".join(\"\".join(words).split())[:40]\n"
     },
     {
       "label": "title keeps only ASCII",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "    words = \"\".join(ch if ch.isalnum() else \" \" for ch in text).split()\n",
-      "new": "    words = \"\".join(ch if (ch.isascii() and ch.isalnum()) else \" \" for ch in text).split()\n"
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+      "old": "        if ch.isalnum() or unicodedata",
+      "new": "        if (ch.isascii() and ch.isalnum()) or unicodedata"
     },
     {
       "label": "case kept",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
       "old": "    text = unicodedata.normalize(\"NFKC\", str(value or \"\")).casefold()\n",
       "new": "    text = unicodedata.normalize(\"NFKC\", str(value or \"\"))\n"
     },
     {
       "label": "source URL ignored",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "    url = _normalized_url(draft.get(\"url\")) if kind == \"source\" else \"\"\n",
+      "old": "    url = normalized_url(draft.get(\"url\")) if kind == \"source\" else \"\"\n",
       "new": "    url = \"\"\n"
     },
     {
