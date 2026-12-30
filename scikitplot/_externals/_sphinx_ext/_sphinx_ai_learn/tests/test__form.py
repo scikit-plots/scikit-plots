@@ -280,6 +280,9 @@ def test_a_form_has_every_part_that_its_scripts_look_for(kind):
         "data-form-standard": not KINDS[kind]["standard"],
         "data-generation-context-none": group == "entry",  # an entry can be about nothing without a word, and uses everything
         "data-generation-context-idle": group == "entry",
+        "data-context-part": kind != "source",  # only a source is evidence for a part of a record
+        "data-context-part-said": kind != "source",
+        "data-form-only": group == "entry",  # an entry leaves nothing behind
         "data-studio-generation": False,
         "data-record-metadata-reviewed": kind != "source",
         "data-generation-authority-open": kind == "whiteboard", "data-generation-authority-label": kind == "whiteboard",
