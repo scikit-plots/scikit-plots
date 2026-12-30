@@ -1862,12 +1862,11 @@ def canonical_record_json_files(  # ruff: ignore[too-many-branches]
         )
 
     subject = validate_subject(subject)
-    # The menu of the media, and the media of a source, hold nothing that somebody wrote: a page has them anyway.
+    # The menu of the media holds nothing that somebody wrote: a page has it anyway.
     specs = [
         spec
         for spec in _record_specs(subject, prompt_rows, skill_rows)
         if spec["kind"] != "media-group"
-        and (spec["kind"] != "media" or subject["kind"] == "topic")
     ]
     spec_ids = {spec["id"] for spec in specs}
     unknown_sidebar_sections = set(section_hide_secondary_sidebar) - spec_ids
@@ -2145,19 +2144,13 @@ def _on_page(subject, specs, listed, prompts, skills):
     groups = (("topic-prompts", prompts), ("skills", skills))
     empty = {group for group, rows in groups if not rows}
     brought = {row["id"] for group, rows in groups if group in listed for row in rows}
-    # The menu comes with the media: a topic can leave some out, a source has all of them.
-    media = {
-        spec["id"]
-        for spec in specs
-        if spec["kind"] == "media"
-        and (spec["id"] in listed or subject["kind"] != "topic")
-    }
+    # The menu comes with the media: a topic can leave some of them out, or all.
+    media = any(spec["kind"] == "media" and spec["id"] in listed for spec in specs)
     brought |= {spec["id"] for spec in specs if spec["kind"] == "media-group" and media}
     return [
         spec
         for spec in specs
-        if spec["id"] not in empty
-        and (spec["id"] in listed or spec["id"] in brought or spec["id"] in media)
+        if spec["id"] not in empty and (spec["id"] in listed or spec["id"] in brought)
     ]
 
 
