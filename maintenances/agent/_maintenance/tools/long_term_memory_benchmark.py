@@ -51,7 +51,8 @@ def _milliseconds(call: Callable[[], Any], repeat: int) -> float:
         start = time.perf_counter()
         call()
         taken.append((time.perf_counter() - start) * 1000)
-    return round(statistics.median(taken), 1)
+    # To a microsecond: a small file takes less than a tenth of a millisecond.
+    return round(statistics.median(taken), 3)
 
 
 def measure(records: int, repeat: int) -> dict[str, Any]:
