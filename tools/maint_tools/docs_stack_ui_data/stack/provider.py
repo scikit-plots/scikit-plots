@@ -37,7 +37,8 @@ last line again. ``sample:find word`` answers with the
 line of the documentation that holds the word, if it came with the question.
 
 ``sample:fenced`` in the wish for a new entry puts words and a code fence around the
-overview, and ``sample:endless`` makes it longer than a page takes.
+overview, ``sample:example`` is a text around an example, ``sample:notes`` begins with
+notes that the model wrote to itself, and ``sample:endless`` is longer than a page takes.
 
 Asked for the rest of an answer, every model repeats its last line and goes on to
 the end, as real ones do.
@@ -411,6 +412,10 @@ class Provider(BaseHTTPRequestHandler):
             text = overview(title, asked)
             if "sample:fenced" in asked:
                 text = f"Here is the overview:\n\n```markdown\n{text}\n```\n\nLet me know if you want more."
+            if "sample:example" in asked:
+                text = "This old text is wrong:\n\n```\nIt goes up.\n```\n\nIt goes down."
+            if "sample:notes" in asked:
+                text = f"<think>\nThe user wants gradient descent.\n</think>\n\n{text}"
             if "sample:endless" in asked:
                 text += "\n\n" + "word " * 10_400
         else:

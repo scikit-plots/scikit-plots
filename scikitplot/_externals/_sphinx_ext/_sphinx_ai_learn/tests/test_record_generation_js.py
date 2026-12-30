@@ -107,7 +107,8 @@ def test_a_draft_keeps_how_it_was_made(kind):
       p.one('[data-form-role="skeptic"]').click(); await p.press(); const [row] = entries(); return {{says: p.says(), draft: row.draft, model: row.model, posts: log.filter(entry => entry.method === 'POST').length}};
     """)
     made = out["draft"]["provenance"]
-    assert out["says"] == "AI draft ready for review. Nothing was written to the published catalog. It is saved in this browser."
+    # The answer has the fields of every kind, so some have no place in this one.
+    assert out["says"] == "AI draft ready for review. Nothing was written to the published catalog. The model also wrote something that is not in the draft. It stands below it. It is saved in this browser."
     assert (out["draft"]["title"], out["model"], out["posts"]) == ("About owls", "lab/small", 1)
     assert made["profile"] == {"audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer", "skeptic"], "depth": "deep"}
     assert made["advanced"] == {"strategy": "critical", "surface_evidence_gaps": True, "include_review_questions": False}
@@ -284,13 +285,26 @@ def test_an_answer_that_is_too_long_is_kept_and_cannot_be_sent():
     assert (out["kept"], out["seen"], out["limits"]) == (16799, True, [None, None])
 
 
-def test_words_around_an_answer_stand_below_the_draft():
-    """That they are not sent is tested with the box that sends (``test_section_generation_js.py``)."""
+def test_what_came_with_an_answer_is_said_at_once():
+    """That it is not sent is tested with the box that sends (``test_section_generation_js.py``)."""
     out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
-      answer('Here is the overview:\\n\\n```markdown\\n# Owls\\n\\nThey hunt.\\n```'); await p.press(); const box = p.one('[data-record-aside]'), first = [p.page.words('[data-record-result-title]'), shown(), p.one('[data-record-aside-text]').textContent, box.hidden];
-      answer('# Owls\\n\\nThey hear.'); p.set('wish', 'More'); await p.press(); return {first, second: box.hidden};
+      const box = p.one('[data-record-aside]'), all = [], look = async (wish, text) => { answer(text); p.set('wish', wish); await p.press(); all.push([p.says(), p.page.words('[data-record-result-title]'), shown(), box.hidden ? '' : p.one('[data-record-aside-text]').textContent]); };
+      await look('a', '<think>They want owls.</think>\\n# Owls\\n\\nThey hunt.'); await look('b', 'Here is the overview:\\n\\n# Owls\\n\\nThey hunt.'); await look('c', '# Owls\\n\\nThey hear.'); return all;
     """)
-    assert out == {"first": ["Owls", "They hunt.", "Here is the overview:", False], "second": True}
+    ready, kept = "AI draft ready for review. Nothing was written to the published catalog.", "It is saved in this browser."
+    assert out == [
+        [f"{ready} The model also wrote something that is not in the draft. It stands below it. {kept}", "Owls", "They hunt.", "They want owls."],
+        [f"{ready} Its first or last words can be a greeting of the model: look whether they belong to the text. {kept}", "Owls", "Here is the overview: They hunt.", ""],
+        [f"{ready} {kept}", "Owls", "They hear.", ""],
+    ]
+
+
+def test_a_cancelled_edit_of_a_deleted_draft_says_so():
+    out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
+      answer('# Owls\\n\\nThey hunt.'); await p.press(); p.page.press('[data-record-edit-open]'); const other = await open('topic', {tab: 'B'}); other.page.press('[data-record-discard]'); await tick();
+      p.page.press('[data-record-edit-cancel]'); await tick(); return [p.says(), p.one('[data-record-result]').hidden, p.at('[data-generation-library-filter]')];
+    """)
+    assert out == ["This draft was deleted in another tab.", True, True]
 
 
 def test_the_browser_asks_before_an_edit_is_lost():

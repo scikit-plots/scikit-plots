@@ -1303,17 +1303,32 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 4. → `[data-record-result-title]` says `Gradient descent, draft`
 5. → there are 3 of `[data-record-result-preview] ol > li`
 6. → there are 0 of `[data-record-result-preview] pre`
-7. → `[data-record-result-preview]` does not say `Here is the overview`
-8. Press `[data-record-aside] > summary`
-9. → `[data-record-aside-text]` says `Let me know if you want more.`
-10. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+7. → `[data-record-result-preview]` says `Let me know if you want more.`
+8. → `[data-generation-status-message]` says `Its first or last words can be a greeting of the model`
+9. → `[data-record-aside]` is not visible
+10. Type into the field **What do you want?…**: `Explain gradient descent sample:notes`
 11. Press the button **Generate draft**
-12. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
-13. → `[data-record-aside]` is not visible
-14. Press the button **Save as file**
-15. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
-16. Reload the page
-17. → `[data-generation-library-status]` says `2 topic drafts`
+12. → `[data-generation-status-message]` says `The model also wrote something that is not in the draft.`
+13. → `[data-record-result-preview]` does not say `The user wants`
+14. Press `[data-record-aside] > summary`
+15. → `[data-record-aside-text]` says `The user wants gradient descent.`
+16. Type into `[data-form-title]`: `Which way`
+17. Type into the field **What do you want?…**: `Explain gradient descent sample:example`
+18. Press the button **Generate draft**
+19. → `[data-record-result-title]` says `Which way`
+20. → `[data-record-result-preview]` says `This old text is wrong:`
+21. → `[data-record-result-preview] pre` says `It goes up.`
+22. → `[data-record-result-preview]` says `It goes down.`
+23. → `[data-record-aside]` is not visible
+24. Type into `[data-form-title]`: `Too much`
+25. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+26. Press the button **Generate draft**
+27. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
+28. → `[data-record-aside]` is not visible
+29. Press the button **Save as file**
+30. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
+31. Reload the page
+32. → `[data-generation-library-status]` says `4 topic drafts`
 
 </details>
 

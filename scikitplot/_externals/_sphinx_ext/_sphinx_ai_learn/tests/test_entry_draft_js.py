@@ -31,14 +31,18 @@ def js(story, **values):
     return json.loads(done.stdout)
 
 
-def answer(reply, kind="topic", title="", url="https://example.org/a"):
-    """The draft of an answer, and the words that stood around it."""
-    out = js("return draft.read(kind, reply, {title, url});", reply=reply, kind=kind, title=title, url=url)
+def whole(reply, kind="topic", title="", url="https://example.org/a"):
+    return js("return draft.read(kind, reply, {title, url});", reply=reply, kind=kind, title=title, url=url)
+
+
+def answer(reply, kind="topic", title=""):
+    """The draft of an answer, and what came with it that is no text."""
+    out = whole(reply, kind, title)
     return out["draft"], out["aside"]
 
 
 def read(reply, kind="topic", title=""):
-    """The draft of an answer around which nothing stood."""
+    """The draft of an answer that is nothing but a text."""
     draft, aside = answer(reply, kind, title)
     assert aside == ""
     return draft
@@ -128,24 +132,76 @@ def test_any_text_becomes_a_draft(reply, title, body):
 
 
 @pytest.mark.parametrize(("reply", "aside"), [
-    (f"Here is the overview:\n\n# Owls\n\n{TEXT}", "Here is the overview:"),
-    (f"Here is the overview:\n\n```markdown\n# Owls\n\n{TEXT}\n```", "Here is the overview:"),
-    (f"```markdown\n# Owls\n\n{TEXT}\n```\n\nLet me know if you want more.", "Let me know if you want more."),
-    (f"Sure!\n```\n# Owls\n\n{TEXT}\n```\nIs it good?", "Sure!\n\nIs it good?"),
-    (f"Sure!\n\nTitle: Owls\n\n{TEXT}", "Sure!"),
     (f"<think>\nThe user wants owls.\n\n# No\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls.\n\n# No"),
+    # Some services take the first mark away.
+    (f"The user wants owls.\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls."),
     (f"---\ntitle: Owls\nlicense: MIT\n---\n\n{TEXT}", "license: MIT"),
-    (f"---\nname: owls-page\nlicense: MIT\n---\n\n# Owls\n\n{TEXT}", "license: MIT"),
+    (f"---\nname: owls-page\nlicense: MIT\n---\n\n# Owls\n\n{TEXT}", "name: owls-page\nlicense: MIT"),
 ])
-def test_words_around_an_answer_are_kept_beside_it(reply, aside):
-    """They are no part of the page, and only the reader can know that. So they are shown, and not dropped."""
+def test_what_is_surely_no_text_stands_beside_the_draft(reply, aside):
     draft, said = answer(reply)
-    assert (draft["title"], draft["sections"][0]["body"], draft["summary"], said) == ("Owls", TEXT, "Owls hunt at night. They hear well.", aside)
+    assert (draft["title"], draft["sections"][0]["body"], said) == ("Owls", TEXT, aside)
 
 
-def test_what_is_not_around_the_answer_is_a_part_of_it():
-    """Long words, a list or a heading outside of a fence belong to the text, and notes without an answer are the answer."""
-    for reply in ("word " * 100 + "\n\n```markdown\nOwls.\n```", "- One\n\n```markdown\nOwls.\n```", "## Overview\n\n```markdown\nOwls.\n```", "<think>\nOwls.", "<think>Owls.</think>", "---\nOwls fly.\n---\n\nAt night."):
+@pytest.mark.parametrize(("reply", "body"), [
+    (f"Here is the overview:\n\n# Owls\n\n{TEXT}", f"Here is the overview:\n\n{TEXT}"),
+    (f"Here is the overview\n\n# Owls\n\n{TEXT}", f"Here is the overview\n\n{TEXT}"),
+    (f"Sure!\n\nTitle: Owls\n\n{TEXT}", f"Sure!\n\n{TEXT}"),
+    (f"Here is the overview:\n\n```markdown\n# Owls\n\n{TEXT}\n```", f"Here is the overview:\n\n{TEXT}"),
+    (f"```markdown\n# Owls\n\n{TEXT}\n```\n\nLet me know if you want more.", f"{TEXT}\n\nLet me know if you want more."),
+    (f"Sure!\n```\n# Owls\n\n{TEXT}\n```\nIs it good?", f"Sure!\n\n{TEXT}\n\nIs it good?"),
+])
+def test_words_around_an_answer_stay_and_the_page_says_so(reply, body):
+    """Nobody but the reader can know that they are a greeting. So they stay at their place, and the title and the line of the lists are right."""
+    out = whole(reply)
+    text = out["draft"]["sections"][0]["body"]
+    assert (out["draft"]["title"], "\n\n".join(part for part in text.split("\n\n") if part.strip()).replace("\n\n\n", "\n\n"), out["aside"], out["around"]) == ("Owls", body, "", True)
+    assert out["draft"]["summary"] == "Owls hunt at night. They hear well."
+    assert whole(f"# Owls\n\n{TEXT}")["around"] is False
+
+
+EXAMPLES = ["```\nOwls are blind by day.\n```", "~~~\nOwls are blind by day.\n~~~", "```text\nOwls are blind by day.\n```", "```markdown\nOwls are blind by day.\n```", "```markdown\n# My project\n\nWhat it does.\n```", '```json\n{"name": "Barn owl"}\n```',
+            '```json\n{"summary": "Owls are blind by day."}\n```', '```json\n{"title": "Owls", "summary": "They are blind.", "instruction": "Say so."}\n```']
+
+
+@pytest.mark.parametrize("kind", ["topic", "skill"])
+@pytest.mark.parametrize("example", EXAMPLES)
+def test_an_example_never_takes_the_place_of_the_text(kind, example):
+    """What a model shows as wrong would become the page, and the page would say the opposite."""
+    text = f"This old text is wrong:\n\n{example}\n\nThey see well."
+    out = whole(text, kind, "Owl eyes")
+    assert (out["draft"]["title"], out["aside"]) == ("Owl eyes", "")
+    if kind == "topic":
+        assert out["draft"]["sections"][0]["body"] == text
+    else:
+        assert f"{out['draft']['description']}\n\n{out['draft']['instruction']}" == text
+
+
+@pytest.mark.parametrize("reply", [
+    "**Never guess.**\n\nRead the source.\n\nSay what it shows.", "**Never guess**\n\nRead the source.\n\nSay what it shows.", "Never guess\n\nRead the source.\n\nSay what it shows.",
+    "## Rules for the sources\n\nRead them.\n\nSay what they show.", "Owls hunt at night.\n\n# Food\n\nThey eat mice.", "The page is a leaflet.\n\nTitle: Owls of Europe\n\nIt has maps.",
+])
+@pytest.mark.parametrize("kind", ["topic", "skill"])
+def test_with_a_typed_title_all_of_the_text_stays(kind, reply):
+    """The model was asked not to write a title, so a heading or a first line is a part of the text: in a skill it can be a rule."""
+    out = whole(reply, kind, "Check")
+    made = out["draft"]
+    assert (made["title"], out["aside"], out["around"]) == ("Check", "", False)
+    said = made["sections"][0]["body"] if kind == "topic" else made["instruction"] if made["instruction"] == reply else f"{made['description']}\n\n{made['instruction']}"
+    assert said == reply
+
+
+def test_a_first_line_that_names_a_skill_stays_in_it():
+    for rule in ("**Never feed bread to an owl**", "Never feed bread to an owl"):
+        draft = read(f"{rule}\n\nRead the source.\n\nThen ask.", "skill")
+        assert (draft["title"], draft["instruction"]) == ("Never feed bread to an owl", f"{rule}\n\nRead the source.\n\nThen ask.")
+        assert draft["description"] == ("Read the source." if rule[0] == "*" else "Read the source. Then ask.") or draft["description"].startswith("Read the source.")
+    # One with an end is a sentence, and no title.
+    assert read("**Never feed bread to an owl.**\n\nRead the source.\n\nThen ask.", "skill")["title"] == "Read the source"
+
+
+def test_notes_without_an_answer_are_the_answer():
+    for reply in ("<think>\nOwls.", "<think>Owls.</think>", "---\nOwls fly.\n---\n\nAt night.", "Close it with </think> there."):
         assert read(reply)["sections"][0]["body"] == reply.strip()
 
 
@@ -193,11 +249,11 @@ def test_a_prompt_and_a_skill_have_a_sentence_and_an_instruction(kind, body, des
 
 
 def test_a_greeting_and_a_head_are_no_sentence_about_a_skill():
-    draft, aside = answer("Here is the skill.\n\n# Check\n\nChecks a claim.\n\n1. Read it.", "skill")
-    assert (draft["title"], draft["description"], draft["instruction"], aside) == ("Check", "Checks a claim.", "1. Read it.", "Here is the skill.")
+    out = whole("Here is the skill.\n\n# Check\n\nChecks a claim.\n\n1. Read it.", "skill")
+    assert (out["draft"]["title"], out["draft"]["description"], out["draft"]["instruction"], out["around"]) == ("Check", "Checks a claim.", "Here is the skill.\n\n1. Read it.", True)
     head = "---\nname: check-claims\ndescription: \"Checks a claim.\"\n---\n\n"
-    draft = read(head + "# Check claims\n\nFirst read it.\n\nThen ask.", "skill")
-    assert (draft["title"], draft["description"], draft["instruction"]) == ("Check claims", "Checks a claim.", "First read it.\n\nThen ask.")
+    draft, aside = answer(head + "# Check claims\n\nFirst read it.\n\nThen ask.", "skill")
+    assert (draft["title"], draft["description"], draft["instruction"], aside) == ("Check claims", "Checks a claim.", "First read it.\n\nThen ask.", "name: check-claims")
     assert read(head + "Read it. Then ask.", "skill")["title"] == "check-claims"
     # The name of a part is no title of a skill.
     draft = read("## Purpose\n\nChecks a claim.\n\n## Steps\n\n1. Read it.", "skill")
@@ -231,6 +287,13 @@ def test_what_has_no_place_in_a_draft_stands_beside_it():
     rest = json.loads(aside)
     assert (rest["tone"], rest["evidence_gaps"], [row["body"] for row in rest["sections"]]) == ("calm", ["G20", "G21"], ["Text 32.", "Text 33."])
     published(draft)
+
+
+def test_no_word_of_an_answer_in_json_is_lost():
+    sent = {"title": "Night birds", "summary": "They hunt.", "sections": [{"id": "food", "title": "Food", "body": "Mice.", "note": "Not sure."}]}
+    draft, aside = answer(json.dumps(sent), title="Owls")
+    assert draft["title"] == "Owls"
+    assert json.loads(aside) == {"title": "Night birds", "sections": [{"title": "Food", "note": "Not sure."}]}
 
 
 def test_an_answer_that_is_too_long_is_a_draft_that_says_so():
@@ -286,18 +349,21 @@ def test_the_two_ticks_speak_about_the_text_that_is_wanted():
 
 @pytest.mark.parametrize("kind", ["topic", "skill"])
 @pytest.mark.parametrize("typed", ["", "Owls"])
-def test_no_word_of_an_answer_is_lost(kind, typed):
-    """Every order of up to four pieces, with and without a fence around them: each word is in the draft or beside it, once."""
+def test_every_word_of_a_text_is_in_its_draft(kind, typed):
+    """Every order of up to four pieces, with and without a fence around them. Beside the draft stand only notes that a model wrote to itself."""
     out = js("""
       const pieces = ['Here it is:', '# Alpha', '## Beta', '**Gamma**', 'Title: Delta', 'Epsilon', 'Zeta flies. Eta too.', '- Theta\\n- Iota', '```sh\\nkappa\\n```', '```\\nlambda\\n```', '```markdown', '```', '| My |\\n| --- |\\n| Ny |', '<think>Xi</think>'];
-      const words = text => (text.match(/[A-Z][a-z]+|kappa|lambda/g) || []).filter(word => word !== 'Title').sort(), lost = []; let count = 0;
+      const words = text => (text.match(/[A-Z][a-z]+|kappa|lambda/g) || []).filter(word => word !== 'Title'), lost = [], moved = []; let count = 0;
       const look = reply => {
-        const {draft: one, aside} = draft.read(kind, reply, {title: typed}), all = [one.title === typed ? '' : one.title, draft.text(one), aside].join('\\n'), there = new Set(words(all)); count += 1;
-        if (!one.title.trim() || words(reply).some(word => !there.has(word)) || !draft.parts(one).every(part => part.value)) lost.push(reply);
+        const {draft: one, aside} = draft.read(kind, reply, {title: typed}), there = new Set(words([one.title === typed ? '' : one.title, draft.text(one)].join('\\n'))); count += 1;
+        const notes = reply.startsWith('<think>') && aside === 'Xi';
+        if (!one.title.trim() || !(aside === '' || notes) || words(reply).some(word => !there.has(word) && !(notes && word === 'Xi')) || !draft.parts(one).every(part => part.value)) lost.push(reply);
+        // What is left of the text stands in its order.
+        if (kind === 'topic') { const all = words(reply); let at = -1; for (const word of words(one.sections[0].body)) { const next = all.indexOf(word, at + 1); if (next < 0) { moved.push(reply); break; } at = next; } }
       };
       const grow = (row, left) => { if (row.length) { const text = row.join('\\n\\n'); look(text); look('```markdown\\n' + text + '\\n```'); look('```\\n' + text + '\\n```'); } if (left) for (const piece of pieces) if (!row.includes(piece)) grow([...row, piece], left - 1); };
-      grow([], 4); return {count, lost: lost.length, first: lost.slice(0, 5)};""", kind=kind, typed=typed)
-    assert out["first"] == []
+      grow([], 4); return {count, lost: lost.slice(0, 5), moved: moved.slice(0, 5)};""", kind=kind, typed=typed)
+    assert (out["lost"], out["moved"]) == ([], [])
     assert out["count"] > 70_000
 
 

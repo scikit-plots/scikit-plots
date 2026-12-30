@@ -706,12 +706,14 @@ changes, because published records and the drafts of readers hold them; only the
 a source, an open problem), or one sentence and the instruction (a topic prompt, a skill). The other parts come later, one by one, with
 *Generate Now* on the page. Nobody asks for a data format, so every model works, and an answer that came is always shown:
 
+- every word of the text stays in the draft, at its place. Only a line that says the title goes;
 - the title is the one that the reader typed, else `# Title` or `Title:` in the first line or behind one line of words, else a
   smaller heading or a short line at the very start, else the first sentence. The name of a part ("What it is") is no title;
 - the line of the lists is made from the first paragraph, in whole sentences;
-- a fence around the answer is taken off, and an answer that is one JSON object is read as before;
-- words that stand around the answer, and the notes that a model wrote to itself, stand below the draft as *What the model also wrote*.
-  They are not sent;
+- a fence around the whole answer is taken off, also behind a greeting when it begins with the title. Every other block of code is an
+  example in the text and stays, because what a model shows as wrong must not become the page. One JSON object is read as before;
+- what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
+  sent. The line above the button says so, and also when the first or last words can be a greeting;
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.
 

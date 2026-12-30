@@ -89,7 +89,8 @@ An answer goes through these steps, in this order. The first one that fits ends 
 3. It is a text: a `# Title` in the first line, or behind one line of words, is the title. A title that the reader typed wins. Without both, the first sentence is the title.
 4. It is empty: say so. The form stays as it is.
 
-Words around the answer ("Here is the overview:", notes that a model wrote to itself) stand below the draft, and not in it.
+Every word of a text stays in the draft, also a greeting: only a reader can know what belongs to it. What is surely no text (notes that a
+model wrote to itself, fields of data without a place) stands below the draft, and the page says so.
 Nothing is repaired by guessing, and no second request goes out by itself.
 
 ## Sources
