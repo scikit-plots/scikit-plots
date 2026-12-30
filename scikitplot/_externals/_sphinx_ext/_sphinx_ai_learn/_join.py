@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import copy
 import unicodedata
+from itertools import combinations
 from urllib.parse import urlsplit, urlunsplit
 
 from ._generation import project_section_v1_generation
@@ -37,12 +38,15 @@ _LISTS = ("domains", "related")
 _MADE = ("provenance", "recipe")
 #: What a joined record has from the oldest one without a word about it.
 _FIRST = ("id", "kind", "created_at", *_MADE)
-#: Where the file of a medium is. Two of these are two things.
-_FILES = ("src", "path", "youtube_id", "image")
+#: What is said about a file. All else in ``media`` says which file it is, also what a later
+#: version of the site adds, so a new kind of file is never taken for another one.
+_DETAILS = ("alt", "caption", "bytes", "duration_seconds", "made_with")
 #: What never changes about a version with one identifier.
 _FIXED = ("created_at", "body", "provenance")
 #: Signs that belong to a name when they stand directly behind it: C#, A*.
-_BEHIND = "#*%"
+_BEHIND = "#*"
+#: What a DOI leads to does not depend on its case.
+_DOI = ("doi.org", "dx.doi.org", "www.doi.org")
 
 
 def normalized_url(value):
@@ -58,7 +62,8 @@ def normalized_url(value):
     -------
     str
         The address with its scheme and host in lower case, without a slash at its end. The
-        rest keeps its letters: ``/AbC`` and ``/abc`` can be two pages.
+        rest keeps its letters, because ``/AbC`` and ``/abc`` can be two pages. A DOI has no
+        case, so all of it is in lower case.
     """
     text = str(value or "").strip()
     try:
@@ -66,7 +71,8 @@ def normalized_url(value):
     except ValueError:
         return text
     host = parts.netloc.lower()
-    return urlunsplit((parts.scheme.lower(), host, *parts[2:])).rstrip("/")
+    address = urlunsplit((parts.scheme.lower(), host, *parts[2:])).rstrip("/")
+    return address.lower() if host in _DOI else address
 
 
 def title_key(value):
@@ -86,38 +92,63 @@ def title_key(value):
     Notes
     -----
     NFKC folds compatibility forms and ``casefold`` removes case (including non-English
-    rules). Punctuation and spaces only separate words. What makes another name stays: the
-    vowel signs of a script, symbols such as ``+`` and ``∇``, and ``#``, ``*`` or ``%``
-    directly behind a word. So C, C++ and C# are three things. Nothing is truncated, so two
-    long titles that share a prefix stay different subjects.
+    rules). Punctuation, spaces and pictures only separate words. What makes another name
+    stays: the vowel signs of a script, signs such as ``+``, ``∇`` and ``%``, and ``#`` or
+    ``*`` directly behind a word. So C, C++ and C# are three things, and "bias+variance" and
+    "bias + variance" are one. Nothing is truncated, so two long titles that share a prefix
+    stay different subjects.
     """
     text = unicodedata.normalize("NFKC", str(value or "")).casefold()
-    kept = (
-        ch.isalnum()
-        or unicodedata.category(ch) in {"Mn", "Mc", "Me", "Sm", "Sc", "So"}
-        or (ch in _BEHIND and not before.isspace())
-        for before, ch in zip(" " + text, text)
-    )
-    words = "".join(ch if keep else " " for ch, keep in zip(text, kept)).split()
-    return " ".join(words)
+    words = []
+    for before, ch in zip(" " + text, text):
+        if ch.isalnum() or unicodedata.category(ch) in {"Mn", "Mc", "Me"}:
+            words.append(ch)
+        elif (
+            unicodedata.category(ch) in {"Sm", "Sc"}
+            or ch == "%"
+            or (ch in _BEHIND and not before.isspace())
+        ):
+            words.append(f" {ch} ")
+        else:
+            words.append(" ")
+    return " ".join("".join(words).split())
 
 
-def _same(first, other):
-    """Return whether two records with one identifier are about the same thing."""
-    if first["kind"] != other["kind"]:
+def _which(media):
+    """Return which files a medium has, without what is said about them."""
+    found = {key: value for key, value in media.items() if key not in _DETAILS}
+    if "images" in found:
+        found["images"] = [_which(row) for row in found["images"]]
+    return found
+
+
+def _marks(record):
+    """Return what tells that a record is about this very thing: its address and its files."""
+    marks = {
+        "url": normalized_url(record.get("url")),
+        "files": _which(record.get("media", {})),
+    }
+    return {key: value for key, value in marks.items() if value}
+
+
+def _same(one, two):
+    """
+    Return whether two records with one identifier are surely about the same thing.
+
+    What both have must be the same. When one has only an address and the other one only a
+    file, nobody can know, so they are two things.
+    """
+    if one["kind"] != two["kind"]:
         return False
-    if first.get("url") and other.get("url"):
-        if normalized_url(first["url"]) != normalized_url(other["url"]):
-            return False
-        if first["kind"] == "source":
-            return True
-    one, two = (
-        {key: value for key, value in row.get("media", {}).items() if key in _FILES}
-        for row in (first, other)
-    )
-    if one and two and one != two:
+    first, second = _marks(one), _marks(two)
+    both = set(first) & set(second)
+    if any(first[key] != second[key] for key in both) or (
+        not both and (first or second)
+    ):
         return False
-    return title_key(first["title"]) == title_key(other["title"])
+    if one["kind"] == "source" and "url" in both:
+        return True
+    return title_key(one["title"]) == title_key(two["title"])
 
 
 def _added(rows, more):
@@ -136,6 +167,7 @@ def _base(rows, left_out):
     joined = {
         key: copy.deepcopy(rows[0][1][key]) for key in rows[0][1] if key not in _MADE
     }
+    _keep_made(joined, rows, left_out)
     for where, record, _ in rows[1:]:
         for key, value in record.items():
             if key in _LISTS:
@@ -151,23 +183,55 @@ def _base(rows, left_out):
     return joined
 
 
+def _keep_made(joined, rows, left_out):
+    """
+    Keep how a record was made, where no text of its own says it.
+
+    The texts of a record take it along (:func:`_versions`). A film has no text. Its mark
+    stays on the joined record when all of them have the same one, and else it is named.
+    """
+    texts = [
+        [text for part in parts for text in _versions(record, part)]
+        for _, record, parts in rows
+    ]
+    for key in _MADE:
+        silent = [
+            not any(text.get(key) == record.get(key) for text in made)
+            for (_, record, _), made in zip(rows, texts)
+        ]
+        values = [record.get(key) for _, record, _ in rows]
+        if all(silent) and all(value == values[0] for value in values):
+            if values[0]:
+                joined[key] = copy.deepcopy(values[0])
+            continue
+        left_out += [
+            f"{key} of {where}"
+            for (where, _, _), value, alone in zip(rows, values, silent)
+            if value and alone
+        ]
+
+
 def _versions(record, section):
     """
     Return the versions of one text, the first one first.
 
-    The texts of a new record were made in one go, so the record has their recipe, once. In
-    a joined record each of them needs its own.
+    The texts of a new record were made in one go, so the record says once how. In a joined
+    record each of them needs that itself. A version that came later says it already, or its
+    author did not tell.
     """
     if section.get("generations"):
         versions = copy.deepcopy(section["generations"])
     else:
         only = project_section_v1_generation(record, section)
         versions = [only] if only else []
+        if only and record.get("provenance"):
+            only["provenance"] = copy.deepcopy(record["provenance"])
     for version in versions:
         if (
             record.get("recipe")
             and "recipe" not in version
             and version.get("provenance") == record.get("provenance")
+            and version["created_at"] == record.get("created_at")
         ):
             version["recipe"] = copy.deepcopy(record["recipe"])
     return versions
@@ -190,15 +254,21 @@ def _complete(target, where, section, left_out):
             target[key] = rows
 
 
-def _merged(known, row, where, left_out):
+def _merged(known, row, places, left_out):
     """Return one version for two files that hold the same one."""
+    older, where = places
     if any(known.get(key) != row.get(key) for key in _FIXED):
         raise LearnValidationError(
-            f"AI Learn: {where} has another text for the version {known['id']} than an "
-            "older record. A version never changes. Give one of them another id."
+            f"AI Learn: {older} and {where} have two texts for the version {known['id']}. "
+            "A version never changes. Give one of them another id."
         )
     if row.get("review") and not known.get("review"):
-        known, row, where = row, known, "an older record"
+        known, row, where = row, known, older
+    left_out += [
+        f"{key} of the version {row['id']} of {where}"
+        for key in ("recipe", "review")
+        if row.get(key) and known.get(key) and row[key] != known[key]
+    ]
     joined = copy.deepcopy(known)
     joined["contributors"] = _names(
         known.get("contributors", []), row.get("contributors", [])
@@ -233,16 +303,18 @@ def join_section(parts, left_out):
     LearnValidationError
         When two texts have the identifier of one version.
     """
-    versions, shown, empty = {}, [], []
+    versions, origins, shown, empty = {}, {}, [], []
     for where, record, section in parts:
         rows = _versions(record, section)
         for row in rows:
-            known = versions.get(row["id"])
-            versions[row["id"]] = _merged(known, row, where, left_out) if known else row
-        if rows:
-            shown.append(
-                (section.get("active_generation_id") or rows[0]["id"], section)
+            known, places = versions.get(row["id"]), (origins.get(row["id"]), where)
+            versions[row["id"]] = (
+                _merged(known, row, places, left_out) if known else row
             )
+            origins.setdefault(row["id"], where)
+        if rows:
+            active = section.get("active_generation_id") or rows[0]["id"]
+            shown.append((active, section, where))
             if section.get("instructions"):
                 left_out.append(
                     f"instructions of the section {section['id']} of {where}"
@@ -255,10 +327,15 @@ def join_section(parts, left_out):
             _complete(joined, where, section, left_out)
         return joined
     # The later one of two texts of the same second: the order of the records decides.
-    active, section = max(
+    active, section, _ = max(
         enumerate(shown),
         key=lambda row: (versions[row[1][0]]["created_at"], row[0]),
     )[1]
+    left_out += [
+        f"title “{other['title']}” of the section {section['id']} of {where}"
+        for _, other, where in shown
+        if other["title"] != section["title"]
+    ]
     for where, other in empty:
         _complete(versions[active], where, other, left_out)
     return {
@@ -294,12 +371,13 @@ def join_records(found):
         range(len(found)), key=lambda at: (found[at][1]["created_at"], found[at][0])
     )
     rows = [found[at] for at in order]
-    where, first, _ = rows[0]
-    for place, record, _ in rows[1:]:
-        if not _same(first, record):
+    first = rows[0][1]
+    # Each with each: two films can both agree with a record that names only their page.
+    for (where, one, _), (place, two, _) in combinations(rows, 2):
+        if not _same(one, two):
             raise LearnValidationError(
-                f"AI Learn: duplicate record id {first['id']}: {where} is about "
-                f"{_about(first)} and {place} about {_about(record)}. "
+                f"AI Learn: duplicate record id {one['id']}: {where} is about "
+                f"{_about(one)} and {place} about {_about(two)}. "
                 "Give one of them another id."
             )
     sections, left_out = {}, []
@@ -317,14 +395,19 @@ def join_records(found):
 
 def _whole(parts, first, left_out):
     """Return one section. What only the oldest record has stays as it is."""
-    if len(parts) == 1 and parts[0][1] is first and not first.get("recipe"):
+    if (
+        len(parts) == 1
+        and parts[0][1] is first
+        and not any(first.get(key) for key in _MADE)
+    ):
         return copy.deepcopy(parts[0][2])
     return join_section(parts, left_out)
 
 
 def _about(record):
     """Return what a record is about, for a message."""
-    media = record.get("media", {})
-    file = next((media[key] for key in _FILES if media.get(key)), "")
-    place = record.get("url") or file
-    return f"“{record['title']}” ({record['kind']}{', ' + place if place else ''})"
+    files = _which(record.get("media", {}))
+    names = [str(value) for key, value in files.items() if key != "images"]
+    names += [str(value) for row in files.get("images", ()) for value in row.values()]
+    more = ", ".join([record["kind"], *filter(None, [record.get("url")]), *names])
+    return f"“{record['title']}” ({more})"

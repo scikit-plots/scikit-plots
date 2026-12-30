@@ -144,9 +144,12 @@ def test_a_title_and_an_address_are_compared_without_what_makes_no_difference():
     assert normalized_url(" https://Example.org/a/ ") == "https://example.org/a"
     assert normalized_url("http://[no-address") == "http://[no-address"
     # A sign, a symbol or a vowel can make another name.
-    names = ["C", "C++", "C#", "A*", "A", "The ∇ operator", "The ∂ operator", "The operator", "50 % of all", "50% of all", "का", "की"]
+    names = ["C", "C++", "C#", "A*", "A", "The ∇ operator", "The ∂ operator", "The operator", "50 % of all", "50 of all", "का", "की"]
     assert len({title_key(name) for name in names}) == len(names)
-    assert title_key("# Owls * life") == title_key("Owls, life!")
+    assert title_key("# Owls * life ✓") == title_key("Owls, life!")
+    assert title_key("Bias+variance, 50%") == title_key("bias + variance: 50 %")
+    # A DOI has no case, and every other address may have one.
+    assert normalized_url("https://DOI.org/10.1000/ABC") == normalized_url("https://doi.org/10.1000/abc")
     assert title_key(None) == normalized_url(None) == ""
 
 
@@ -257,6 +260,10 @@ def test_a_name_in_two_spellings_is_one_name(tmp_path):
     ("video", {"media": {"youtube_id": "abcdefghijk"}}, {"media": {"youtube_id": "ABCDEFGHIJK"}}, False),
     ("document", {"media": {"src": "/_static/a.md"}}, {"media": {"src": "/_static/b.md"}}, False),
     ("whiteboard", {"url": "https://example.org/a", "media": {"image": "/_static/a.png", "alt": "A"}}, {"url": "https://example.org/a", "media": {"image": "/_static/b.png", "alt": "A"}}, False),
+    ("whiteboard", {"media": {"images": [{"image": "/_static/a.png", "alt": "A"}, {"image": "/_static/b.png", "alt": "B"}]}}, {"media": {"images": [{"image": "/_static/a.png", "alt": "A"}, {"image": "/_static/c.png", "alt": "C"}]}}, False),
+    ("whiteboard", {"url": "https://example.org/a", "media": {"image": "/_static/a.png", "alt": "A"}}, {"url": "https://example.org/a", "media": {"images": [{"image": "/_static/a.png", "alt": "A"}, {"image": "/_static/c.png", "alt": "C"}]}}, False),
+    # One has only an address and the other one only a film: nobody can know.
+    ("video", {"url": "https://example.org/a"}, {"media": {"youtube_id": "abcdefghijk"}}, False),
     ("video", {"url": "https://example.org/a"}, {"url": "https://example.org/a/", "media": {"youtube_id": "abcdefghijk"}}, True),
 ])
 def test_two_files_are_two_things(tmp_path, kind, one, two, joined):
@@ -270,7 +277,77 @@ def test_two_files_are_two_things(tmp_path, kind, one, two, joined):
         with pytest.raises(LearnValidationError, match=f"duplicate record id {kind}-lecture-1") as caught:
             load_content_tree(root)
         for row in (one, two):
-            assert row.get("url", next(iter(row.get("media", {}).values()), "")) in str(caught.value)
+            media = row.get("media", {})
+            for name in [row.get("url"), *(media.get(key) for key in ("youtube_id", "src", "image")), *(picture["image"] for picture in media.get("images", ()))]:
+                assert (name or "") in str(caught.value)
+
+
+def test_every_record_is_compared_with_every_other_one(tmp_path):
+    """The oldest one names only a page. Both films agree with it, and not with each other."""
+    page = {"url": "https://example.org/a"}
+    rows = [{**topic(day), "id": "video-lecture-1", "kind": "video", "title": "Lecture 1", **page, **more}
+            for day, more in ((OLD, {}), (MIDDLE, {"media": {"youtube_id": "abcdefghijk"}}), (NEW, {"media": {"youtube_id": "ABCDEFGHIJK"}}))]
+    with pytest.raises(LearnValidationError, match=r"20260919T\S+ is about \S+ \S+ \(video, \S+ abcdefghijk\) and videos/20260920T"):
+        load_content_tree(write(tmp_path, *rows))
+
+
+def test_other_words_about_the_same_file_are_no_other_file(tmp_path):
+    rows = [{**topic(day), "id": "whiteboard-owls", "kind": "whiteboard", "title": "Owls", "url": "https://example.org/a", "media": {"image": "/_static/a.png", "alt": alt}} for day, alt in ((OLD, "An owl"), (NEW, "A bird"))]
+    tree = load_content_tree(write(tmp_path, *rows))
+    assert tree.catalog["subjects"][0]["media"]["alt"] == "An owl"
+    (line,) = tree.joined["whiteboard-owls"]
+    assert line.startswith("media of whiteboards/20260920T")
+
+
+BY_AI = {"provenance": {"authorship": "ai-generated", "model": "lab/M-9"}, "recipe": {"audiences": ["expert"]}}
+
+
+def test_a_text_without_versions_keeps_its_mark(tmp_path):
+    """The record says who wrote it. In a joined record the text says it itself, and votes for it are still found."""
+    alone = write(tmp_path / "alone", topic(OLD, text(body="First."), **BY_AI))
+    found, parts = record(alone)
+    number = section_generation_id(found, parts["summary"])
+    _, parts = record(write(tmp_path / "both", topic(OLD, text(body="First."), text("food", "Mice."), **BY_AI), topic(NEW, text("habitat", "Woods."))))
+    # A part that the other draft does not have at all, too.
+    assert [row["provenance"] for row in parts["food"]["generations"]] == [BY_AI["provenance"]]
+    (only,) = parts["summary"]["generations"]
+    assert (only["id"], only["provenance"], only["recipe"]) == (number, BY_AI["provenance"], BY_AI["recipe"])
+    (other,) = parts["habitat"]["generations"]
+    assert "recipe" not in other
+    assert other["provenance"] == {"authorship": "legacy-import"}
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_a_film_keeps_its_mark_or_the_output_names_it(tmp_path, same):
+    other = BY_AI if same else {"provenance": {"authorship": "human"}}
+    rows = [{**topic(day), "id": "video-owls", "kind": "video", "title": "Owls", "url": "https://example.org/a", **made} for day, made in ((OLD, BY_AI), (NEW, other))]
+    tree = load_content_tree(write(tmp_path, *rows))
+    (found,) = tree.catalog["subjects"]
+    lines = [line.split(" of videos/")[0] for line in tree.joined["video-owls"]]
+    if same:
+        assert {key: found[key] for key in BY_AI} == BY_AI
+        assert lines == []
+    else:
+        assert not set(BY_AI) & set(found)
+        assert lines == ["provenance", "provenance", "recipe"]
+
+
+def test_a_later_version_gets_no_recipe_of_somebody_else(tmp_path):
+    """The same model wrote it, and its author did not tell the choices."""
+    first = version("a", OLD, "First.", provenance=BY_AI["provenance"])
+    later = version("b", MIDDLE, "Later.", provenance=BY_AI["provenance"], contributors=["Kim"])
+    _, parts = record(write(tmp_path, topic(OLD, history(first, later), **BY_AI), topic(NEW, text("habitat", "Woods."))))
+    assert [row.get("recipe") for row in parts["summary"]["generations"]] == [BY_AI["recipe"], None]
+
+
+def test_whatever_is_there_twice_is_named(tmp_path):
+    source = {"id": "book", "kind": "source", "title": "Book", "summary": "", "domains": [], "related": [], "created_at": OLD, "url": "https://example.org/book", "sections": []}
+    same = version("a", OLD, "The same.", citations=[{"source_id": "book", "locator": "p. 1"}])
+    rows = [topic(day, {**history({**same, "recipe": {"audiences": [reader]}, "review": {"at": NEW, "by": by, "revision": "r1"}}), "title": title, "review": {"at": NEW, "by": by, "revision": "r1"}})
+            for day, reader, by, title in ((OLD, "general", "Ada", "Summary"), (NEW, "expert", "Bo", "In short"))]
+    root = write(tmp_path, source, *rows)
+    lines = [re.sub(r" of topics/\S+", "", line) for line in load_content_tree(root).joined["topic-owls"]]
+    assert lines == ["recipe of the version generation-a", "review of the version generation-a", "title “Summary” of the section summary"]
 
 
 @pytest.mark.parametrize("change", [{"body": "Forged words."}, {"created_at": OLD}, {"provenance": {"authorship": "human"}}])
@@ -278,7 +355,7 @@ def test_one_version_with_two_texts_stops_the_build(tmp_path, change):
     """A version never changes, so nobody can put other words under the name of its author."""
     real = version("a", MIDDLE, "Real words.")
     root = write(tmp_path, topic(OLD, history({**real, "contributors": ["Mallory"], **change})), topic(NEW, history(real)))
-    with pytest.raises(LearnValidationError, match=r"topics/20260920T\S+/index\.json has another text for the version generation-a"):
+    with pytest.raises(LearnValidationError, match=r"topics/20260918T\S+/index\.json and topics/20260920T\S+/index\.json have two texts for the version generation-a"):
         load_content_tree(root)
 
 

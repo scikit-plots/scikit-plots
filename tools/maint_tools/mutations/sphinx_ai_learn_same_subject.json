@@ -21,14 +21,14 @@
     {
       "label": "title compared truncated",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-      "old": "    return \" \".join(words)\n",
-      "new": "    return \" \".join(words)[:40]\n"
+      "old": "    return \" \".join(\"\".join(words).split())\n",
+      "new": "    return \" \".join(\"\".join(words).split())[:40]\n"
     },
     {
       "label": "title keeps only ASCII",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-      "old": "        ch.isalnum()\n        or unicodedata",
-      "new": "        (ch.isascii() and ch.isalnum())\n        or unicodedata"
+      "old": "        if ch.isalnum() or unicodedata",
+      "new": "        if (ch.isascii() and ch.isalnum()) or unicodedata"
     },
     {
       "label": "case kept",

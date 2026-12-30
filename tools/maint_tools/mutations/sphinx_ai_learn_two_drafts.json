@@ -17,55 +17,55 @@
   {
    "label": "one identifier is enough to belong together",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "        if not _same(first, record):",
+   "old": "        if not _same(one, two):",
    "new": "        if False:"
   },
   {
    "label": "a topic and a question are the same",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "    if first[\"kind\"] != other[\"kind\"]:\n        return False\n",
+   "old": "    if one[\"kind\"] != two[\"kind\"]:\n        return False\n",
    "new": ""
   },
   {
    "label": "two addresses are one thing",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "        if normalized_url(first[\"url\"]) != normalized_url(other[\"url\"]):\n            return False\n",
-   "new": ""
+   "old": "        \"url\": normalized_url(record.get(\"url\")),\n",
+   "new": "        \"url\": \"x\" if record.get(\"url\") else \"\",\n"
   },
   {
    "label": "the title of a source must be the same, too",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "        if first[\"kind\"] == \"source\":\n            return True\n",
+   "old": "    if one[\"kind\"] == \"source\" and \"url\" in both:\n        return True\n",
    "new": ""
   },
   {
    "label": "two files are one medium",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "    if one and two and one != two:\n        return False\n",
-   "new": ""
+   "old": "        \"files\": _which(record.get(\"media\", {})),\n",
+   "new": "        \"files\": \"x\" if record.get(\"media\") else \"\",\n"
   },
   {
    "label": "a medium without a file is another one",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "    if one and two and one != two:",
-   "new": "    if one != two:"
+   "old": "any(first[key] != second[key] for key in both)",
+   "new": "(first != second)"
   },
   {
    "label": "C and C++ are one name",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "\"Mn\", \"Mc\", \"Me\", \"Sm\", \"Sc\", \"So\"",
-   "new": "\"Mn\", \"Mc\", \"Me\""
+   "old": "unicodedata.category(ch) in {\"Sm\", \"Sc\"}",
+   "new": "False"
   },
   {
    "label": "the vowels of a script do not count",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "\"Mn\", \"Mc\", \"Me\", \"Sm\", \"Sc\", \"So\"",
-   "new": "\"Sm\", \"Sc\", \"So\""
+   "old": " or unicodedata.category(ch) in {\"Mn\", \"Mc\", \"Me\"}:",
+   "new": ":"
   },
   {
    "label": "C and C# are one name",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "        or (ch in _BEHIND and not before.isspace())\n",
+   "old": "            or (ch in _BEHIND and not before.isspace())\n",
    "new": ""
   },
   {
@@ -77,8 +77,8 @@
   {
    "label": "the letters of an address do not count",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "return urlunsplit((parts.scheme.lower(), host, *parts[2:])).rstrip(\"/\")",
-   "new": "return urlunsplit((parts.scheme.lower(), host, *parts[2:])).rstrip(\"/\").lower()"
+   "old": "return address.lower() if host in _DOI else address",
+   "new": "return address.lower()"
   },
   {
    "label": "the letters of a host count",
@@ -167,8 +167,8 @@
   {
    "label": "the text of the oldest one is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "    active, section = max(\n",
-   "new": "    active, section = min(\n"
+   "old": "    active, section, _ = max(\n",
+   "new": "    active, section, _ = min(\n"
   },
   {
    "label": "the versions have the order of the drafts",
@@ -185,8 +185,8 @@
   {
    "label": "the marks of a text that only one has are lost",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-   "old": "if len(parts) == 1 and parts[0][1] is first and not first.get(\"recipe\"):",
-   "new": "if len(parts) == 1:"
+   "old": "        and parts[0][1] is first\n",
+   "new": ""
   },
   {
    "label": "a missing file is passed over",
@@ -253,6 +253,90 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
    "old": "for at in reversed(order) for name",
    "new": "for at in order for name"
+  },
+  {
+   "label": "a film that agrees with the oldest one is enough",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "combinations(rows, 2):",
+   "new": "zip([rows[0]] * len(rows), rows[1:]):"
+  },
+  {
+   "label": "an address and a file are one thing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        not both and (first or second)\n",
+   "new": "        False\n"
+  },
+  {
+   "label": "only the first picture counts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        found[\"images\"] = [_which(row) for row in found[\"images\"]]\n",
+   "new": "        del found[\"images\"]\n"
+  },
+  {
+   "label": "other words about a file are another file",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "if key not in _DETAILS}",
+   "new": "if True}"
+  },
+  {
+   "label": "a DOI has a case",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "if host in _DOI else address",
+   "new": "if False else address"
+  },
+  {
+   "label": "a space beside a sign makes another name",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "words.append(f\" {ch} \")",
+   "new": "words.append(ch)"
+  },
+  {
+   "label": "a picture in a title makes another name",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "{\"Sm\", \"Sc\"}",
+   "new": "{\"Sm\", \"Sc\", \"So\"}"
+  },
+  {
+   "label": "a text without versions loses its mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "            only[\"provenance\"] = copy.deepcopy(record[\"provenance\"])\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "a later version gets the recipe of the first draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "            and version[\"created_at\"] == record.get(\"created_at\")\n",
+   "new": ""
+  },
+  {
+   "label": "a film loses its mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "    _keep_made(joined, rows, left_out)\n",
+   "new": ""
+  },
+  {
+   "label": "a lost mark is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "            if value and alone\n",
+   "new": "            if False\n"
+  },
+  {
+   "label": "a second recipe of a version is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        if row.get(key) and known.get(key) and row[key] != known[key]\n",
+   "new": "        if False\n"
+  },
+  {
+   "label": "another heading is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        if other[\"title\"] != section[\"title\"]\n",
+   "new": "        if False\n"
+  },
+  {
+   "label": "what only the oldest one has loses its mark",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": "        and not any(first.get(key) for key in _MADE)\n",
+   "new": ""
   }
  ]
 }
