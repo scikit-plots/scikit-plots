@@ -140,9 +140,29 @@ kind's summary section, so the page shows it. A record draft whose subject alrea
 kind's summary section (`summary`, `statement` or `overview`), and each section a
 generation of the section with the same ID, added when missing. A subject is one
 kind plus one identity: a source's URL, or the full title compared in any script
-with case, punctuation and spacing ignored. Record IDs are not compared, because
+with case, punctuation and spacing ignored. Signs that make another name count: C, C++
+and C# are three subjects. In an address only the case of its host is ignored, and in a DOI all of it. Record IDs are not compared, because
 many are chosen by hand and title-derived IDs are truncated. `as_new_record: true`
 asks for a separate record instead; an explicit `artifact_id` that is taken fails.
+
+### Two drafts of one subject, merged at the same time
+
+The planner cannot know a draft whose pull request is still open. So two people can each create the same subject, and
+both pull requests are right when they are merged. The build joins them (`_join.py`), and nobody has to repair anything:
+
+- **What belongs together.** Kind, identifier and title are the same, for a source kind, identifier and address. Two
+  addresses or two files are two things, and so are a record with only an address and one with only a file. Each record is
+  compared with each other one. In doubt the build stops, and the message names both files and what each is about.
+- **The place.** The oldest record (`created_at`) gives its folder, title and age. So a record that is public already gets
+  the address of a draft that is older and merged later.
+- **The facts.** What the oldest record leaves empty comes from the others. Domains, related records and authors of all are
+  kept. A second summary, publisher, status or title cannot be kept, and the output of the build names it.
+- **The texts.** Every text stays, as a version of its section, with its own model and recipe. The newest of those that were
+  shown is shown. Votes stay with their text. One version identifier with two texts stops the build.
+- **The references.** Those of a section without a text go to the shown text. A text whose references were reviewed stays
+  as it is, and the output names what was left out.
+- **The files.** The build changes none. The next publication on the site, about any subject, writes each joined record into
+  one folder and removes the other ones.
 
 ### Stale bases replan; conflicts fail
 

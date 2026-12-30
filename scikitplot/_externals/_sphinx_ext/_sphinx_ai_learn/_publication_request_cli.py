@@ -39,11 +39,11 @@ import json
 import logging
 import re
 import sys  # ruff: ignore[unused-import]
-import unicodedata
 from pathlib import Path
 
 from ._credentials import refusal
 from ._generation import draft_provenance, noted, section_generation_id
+from ._join import normalized_url, title_key
 from ._materialize import load_content_tree
 from ._publication import (
     MAX_OPERATIONS,
@@ -162,43 +162,26 @@ def _generation_created_at(draft, subject):
     return timestamp(subject.get("created_at"), "subject.created_at")
 
 
-def _normalized_url(value):
-    return str(value or "").strip().rstrip("/").casefold()
-
-
-def _title_key(value):
-    """Return a title's identity: every letter and digit, in any script.
-
-    NFKC folds compatibility forms, ``casefold`` removes case (including
-    non-English rules), and everything that is not a letter or digit only
-    separates words. Nothing is truncated, so two long titles that share a
-    prefix stay different subjects, and non-Latin titles keep their words.
-    """
-    text = unicodedata.normalize("NFKC", str(value or "")).casefold()
-    words = "".join(ch if ch.isalnum() else " " for ch in text).split()
-    return " ".join(words)
-
-
 def _same_subject(tree, draft):
     """Return the existing record a record draft describes, or None.
 
     A subject is one kind plus one identity: for a source, its URL; for any
-    record, its full title up to case, punctuation and spacing
-    (:func:`_title_key`). Record IDs are not compared, because many are
+    record, its full title up to case, punctuation and spaces, with its signs
+    (:func:`~._join.title_key`). Record IDs are not compared, because many are
     chosen by hand (``topic-lda-qda``) and title-derived IDs are truncated.
     Catalog order decides between several matches, so the answer is
     deterministic.
     """
     kind = draft.get("kind")
-    key = _title_key(draft.get("title"))
+    key = title_key(draft.get("title"))
     if kind not in SUMMARY_SECTION or not key:
         return None
     candidates = [row for row in tree.catalog["subjects"] if row.get("kind") == kind]
-    url = _normalized_url(draft.get("url")) if kind == "source" else ""
+    url = normalized_url(draft.get("url")) if kind == "source" else ""
     by_url = (
-        row for row in candidates if url and _normalized_url(row.get("url")) == url
+        row for row in candidates if url and normalized_url(row.get("url")) == url
     )
-    by_title = (row for row in candidates if _title_key(row.get("title")) == key)
+    by_title = (row for row in candidates if title_key(row.get("title")) == key)
     return next(by_url, None) or next(by_title, None)
 
 
