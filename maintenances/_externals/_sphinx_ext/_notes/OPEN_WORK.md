@@ -49,6 +49,19 @@ above. The notes are in `_sphinx_ai_assistant/`, the last one is in `upcoming_ch
 
 All of this was seen in Chrome. Safari, Firefox, a real phone and a screen reader were not tried in this audit.
 
+## Plan: creating content (2026-12-30)
+
+One pull request each, in this order. The rules are in [`CREATING.md`](CREATING.md).
+
+| Step | What a reader can do after it | Note, in `_sphinx_ai_learn/` |
+|---|---|---|
+| 1 | get an overview from every model, read it, change it, and never lose an answer | `studios-hide-the-main-action.md`, point 1; `a-paid-answer-can-be-lost.md`, point 3 |
+| 2 | write the other parts of a draft one by one, before it is sent | `studios-hide-the-main-action.md`, point 1 |
+| 3 | start an open problem or a topic from the page that it is about | `a-topic-does-not-lead-to-its-open-problems.md` |
+| 4 | go from one problem to the next, and see where a source raises it | `an-open-problem-is-a-dead-end.md`, points 1 to 3 |
+| 5 | add a book, a paper by its number, or a page | `a-source-is-only-a-web-address.md` |
+| 6 | add what came out of work on a problem | `an-open-problem-is-a-dead-end.md`, point 4 |
+
 ## Plan: lists, library, videos (2026-12-23)
 
 Done: a list knows all its records (#1384); audit of the library (#1385); three ways for a long list to go on (#1388, "How a long list goes on"

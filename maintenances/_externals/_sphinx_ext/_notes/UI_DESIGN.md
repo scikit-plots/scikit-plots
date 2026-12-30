@@ -139,6 +139,19 @@ words of its own, and on a phone the button to generate stood five screens down.
   the colored ground of the first studios as an option).
 - The order of the kinds is always the same: topic, open problem, source, topic prompt, skill, then whiteboard, video, audio, document.
 
+### The draft of an entry
+
+**Chosen by the maintainer from a picture on 2026-12-30.** The first version showed the data of the draft, and only an author could read it.
+
+- It reads like the page that it will be: the title, then the overview, then who wrote it. *Edit*, *Make another version*, *Copy* and
+  *Delete draft…* stand right below the text.
+- *Other parts* is a list with one line for each part: its name, whether it is written, and one button. They are optional, and the
+  list says so. A long list shows the first ones and a button for the rest.
+- *Look further* has the records of the site that fit, and searches elsewhere. The page makes these links from the title. A link that
+  leaves the site says where it goes.
+- One main button sends the draft for review and says how many parts go along.
+- What the page does not know it says: a part that nobody wrote, a text without a source, a title that was taken from the first line.
+
 ### A video
 
 - A video is the player of its platform, with its picture and title, as the extension that we vendor writes it. A reader

@@ -8,7 +8,7 @@ sessions who never met end in one product.
 |---|---|
 | What is true today? | the code, its schemas and its tests |
 | What is it for, and what must stay true? | this page |
-| How does a part look and behave? | [`UI_DESIGN.md`](UI_DESIGN.md) |
+| How is content created, and how does a part look and behave? | [`CREATING.md`](CREATING.md), [`UI_DESIGN.md`](UI_DESIGN.md) |
 | Where is a thing kept, and who may see it? | [`STORAGE.md`](STORAGE.md) |
 | How is it tried like a reader does? | [`UI_TESTING.md`](UI_TESTING.md) |
 | What comes next? | [`OPEN_WORK.md`](OPEN_WORK.md) |
@@ -144,6 +144,7 @@ By the maintainer. Do not propose the opposite without a new fact.
 | 2026-12-30 | A page has one overview, made like every other section: one press, this section, nothing else. The media stand in one menu with switches, and one page has all of them. | `UI_DESIGN.md`, "The page of a record in AI Learn" |
 | 2026-12-30 | One form makes all nine kinds, and the same in small makes a section. *For whom*, *Settings* and *Model* are one line each that opens at a press. *Create* opens a form, only *Generate* sends. The kinds have one order. | `UI_DESIGN.md`, "The form that creates something" |
 | 2026-12-30 | Only a topic has media on its page. A source is there to track the real work that a site relies on. | the README of `_sphinx_ai_learn`, "Media" |
+| 2026-12-30 | *Generate draft* writes the overview of an entry, as a plain text. Every other part is made one by one, with a button of its own. | `CREATING.md`, "The path" |
 
 ## Not decided yet
 

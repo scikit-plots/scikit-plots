@@ -8,6 +8,11 @@ When a subsystem changes, update its corresponding file in place instead of addi
 
 [`DESIGN.md`](DESIGN.md) comes first: what the product is, what stays true, how a change is made, and what is already decided.
 
+## How content is created
+
+[`CREATING.md`](CREATING.md) says how a page of AI Learn comes to be, from a question to the review, what a model is asked for, and
+how to add a new kind of thing, a source or a request. Read it before you change one of them.
+
 ## What to work on next
 
 [`OPEN_WORK.md`](OPEN_WORK.md) lists the open ledger notes in priority order.

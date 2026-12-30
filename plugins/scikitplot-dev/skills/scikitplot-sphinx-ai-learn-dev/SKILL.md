@@ -10,9 +10,11 @@ metadata:
 Start every fresh chat by reading, in this order:
 
 1. `maintenances/_externals/_sphinx_ext/_notes/README.md` — what the notes are and which checkout tests what
-2. `maintenances/_externals/_sphinx_ext/_notes/AI_LEARN.md` — the current contract of this subsystem
-3. `maintenances/_externals/_sphinx_ext/_notes/SPHINX_EXTENSION_STACK.md` — the two checkouts, import rules, the maintenance gate
-4. current source and tests under `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/`
+2. `maintenances/_externals/_sphinx_ext/_notes/DESIGN.md` — what the product is, what stays true, what is decided
+3. `maintenances/_externals/_sphinx_ext/_notes/CREATING.md` — how content is created: the rules and the procedures for forms, requests, drafts, sources and open problems
+4. `maintenances/_externals/_sphinx_ext/_notes/AI_LEARN.md` — the current contract of this subsystem
+5. `maintenances/_externals/_sphinx_ext/_notes/SPHINX_EXTENSION_STACK.md` — the two checkouts, import rules, the maintenance gate
+6. current source and tests under `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/`
 
 This subsystem has no `MAINTAINING.md`, `STATE.json` or tracker of its own yet;
 the notes above are its maintenance state. The code, schemas and tests are
