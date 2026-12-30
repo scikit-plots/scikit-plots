@@ -2,6 +2,7 @@
  "tests": [
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__registry.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__materialize.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_topic_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
@@ -90,34 +91,16 @@
    "new": "        if item is head or item.get(\"section_component\"):"
   },
   {
-   "label": "a source has no media",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-   "old": "MEDIA_FROM = {\"topic\": \"Topic\", \"source\": \"Source\"}",
-   "new": "MEDIA_FROM = {\"topic\": \"Topic\"}"
-  },
-  {
-   "label": "a source speaks of a topic",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-   "old": "item[\"title\"].replace(\"Topic to\", f\"{MEDIA_FROM[kind]} to\")",
-   "new": "item[\"title\"]"
-  },
-  {
-   "label": "a medium takes the place of a text of the author",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-   "old": "        if not own & {spec[\"id\"], MEDIA_GROUP[0]}\n",
-   "new": ""
-  },
-  {
    "label": "a medium that a site cannot make has an empty section",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
    "old": "{places[\"make\"], places[\"all\"]} != {\"#\"}",
    "new": "True"
   },
   {
-   "label": "a source is not chosen in the studio",
+   "label": "the topic is not chosen in the studio",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
    "old": "mode=ctx[\"subject\"][\"kind\"], id=record",
-   "new": "mode=\"topic\", id=record"
+   "new": "mode=\"source\", id=record"
   },
   {
    "label": "the menu does not count",
@@ -160,6 +143,18 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
    "old": "if(at<limit){if(id){ids.add(id);if(mark)marks[id]=mark;}if(kind)fits[kind]=(fits[kind]||0)+1;}",
    "new": "if(at<limit){if(id){ids.add(id);if(mark)marks[id]=mark;}}if(kind)fits[kind]=(fits[kind]||0)+1;"
+  },
+  {
+   "label": "a topic without media has a menu of nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "if spec[\"kind\"] == \"media-group\" and media}",
+   "new": "if spec[\"kind\"] == \"media-group\"}"
+  },
+  {
+   "label": "the menu does not come with the media",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "if spec[\"kind\"] == \"media-group\" and media}",
+   "new": "if False}"
   }
  ]
 }

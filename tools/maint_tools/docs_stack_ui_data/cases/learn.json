@@ -2069,7 +2069,7 @@
     "click | css: .learn-switch:has([data-media-toggle=video])",
     "not-see | css: [data-section=video]",
     "see | css: [data-section=whiteboard]",
-    "open | a source",
+    "reload",
     "not-see | css: [data-section=video]",
     "see | css: [data-section=audio]",
     "open | media",
@@ -2079,15 +2079,14 @@
    ]
   },
   {
-   "id": "learn.media-from-a-source",
-   "title": "A medium is made from a source, which is chosen in the studio already",
+   "id": "learn.source-without-media",
+   "title": "The page of a source leads to the real work and to the topics that use it, and makes no media",
    "kind": "normal",
    "steps": [
     "open | a source",
-    "click | css: [data-section=document] a.learn-primary",
-    "says | css: [data-form-line=about] [data-form-said] | Gaussian Processes",
-    "click | css: [data-form-line=about] > summary",
-    "see | css: [data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)"
+    "see | css: .learn-page-facts",
+    "see | css: [data-section=related]",
+    "count | css: [data-media-controls], [data-section=video], [data-section=document] | 0"
    ]
   },
   {

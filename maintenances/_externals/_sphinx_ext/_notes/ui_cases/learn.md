@@ -1012,7 +1012,7 @@ Two buttons wrote the same overview from different requests, and one of them rea
 3. Press `.learn-switch:has([data-media-toggle=video])`
 4. → `[data-section=video]` is not visible
 5. → `[data-section=whiteboard]` is visible
-6. Open the page *a source*
+6. Reload the page
 7. → `[data-section=video]` is not visible
 8. → `[data-section=audio]` is visible
 9. Open the page *media*
@@ -1022,15 +1022,14 @@ Two buttons wrote the same overview from different requests, and one of them rea
 
 </details>
 
-<details><summary><code>learn.media-from-a-source</code> (normal) A medium is made from a source, which is chosen in the studio already</summary>
+<details><summary><code>learn.source-without-media</code> (normal) The page of a source leads to the real work and to the topics that use it, and makes no media</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *a source*
-2. Press `[data-section=document] a.learn-primary`
-3. → `[data-form-line=about] [data-form-said]` says `Gaussian Processes`
-4. Press `[data-form-line=about] > summary`
-5. → `[data-context-kind=source]:has([value=source-sklearn-gaussian-processes]:checked)` is visible
+2. → `.learn-page-facts` is visible
+3. → `[data-section=related]` is visible
+4. → there are 0 of `[data-media-controls], [data-section=video], [data-section=document]`
 
 </details>
 

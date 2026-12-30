@@ -135,8 +135,6 @@ TOPIC_SECTIONS_AFTER_INTERACTIONS = (
 
 #: The media, in the order of a page: what is taken in at a glance comes first.
 MEDIA = ("whiteboard", "video", "audio", "document")
-#: The records that a medium can be made from, and what their titles call them.
-MEDIA_FROM = {"topic": "Topic", "source": "Source"}
 
 TOPIC_EMPTY_MESSAGES = {
     "summary": "No one has generated an overview of this topic yet.",
@@ -402,38 +400,6 @@ def topic_sections(subject=None, *, prompts=(), skills=()):
     return result
 
 
-def media_sections(kind):
-    """
-    Return the menu of the media and its media for a record that is no topic.
-
-    Parameters
-    ----------
-    kind : str
-        The kind of the record.
-
-    Returns
-    -------
-    list of dict
-        Nothing for a record that no medium is made from (:data:`MEDIA_FROM`).
-
-    Notes
-    -----
-    **User note** -- They are on every page of a source at once, and no JSON lists them. What was
-    made from the source stands in them by itself.
-    """
-    if kind == "topic" or kind not in MEDIA_FROM:
-        return []
-    rows = {row[0]: row for row in TOPIC_SECTIONS_BEFORE_PROMPTS}
-    result = []
-    for row in (MEDIA_GROUP, *(rows[name] for name in MEDIA)):
-        item = _section_spec(row)
-        item["title"] = item["title"].replace("Topic to", f"{MEDIA_FROM[kind]} to")
-        for key in ("description", "empty_message"):
-            item[key] = item[key].replace("topic", MEDIA_FROM[kind].lower())
-        result.append(item)
-    return result
-
-
 DETAIL_SECTIONS = {
     "problem": (
         ("statement", "Statement"),
@@ -502,13 +468,6 @@ def detail_sections(subject):
             }
         )
     known = {section["id"] for section in result}
-    # A record can have a text of its own with such a name. Then that text is meant.
-    own = {section["id"] for section in subject.get("sections", [])}
-    media = [
-        spec
-        for spec in media_sections(subject["kind"])
-        if not own & {spec["id"], MEDIA_GROUP[0]}
-    ]
     for section in subject.get("sections", []):
         if section["id"] in known:
             continue
@@ -530,7 +489,7 @@ def detail_sections(subject):
             }
         )
         known.add(section["id"])
-    return result + media
+    return result
 
 
 #: The part of a page that holds the overview of a record: its one place, for each kind.

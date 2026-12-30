@@ -409,11 +409,11 @@ renderer; this is only a composition/navigation policy.
 
 ## Media
 
-A page of a topic or a source has one menu for its media (`media-group.html`): Whiteboard, Video, Audio, Document,
+A page of a topic has one menu for its media (`media-group.html`): Whiteboard, Video, Audio, Document,
 always in this order (`MEDIA` in `_registry.py`). Each row says how many there are and has a switch. What is on has a
 section of its own below the menu. The choice stays in the browser (`learn-media:v1:<site>`) and holds for all pages.
-No JSON lists the menu, and none lists the media of a source: they are on every page at once. A medium that a site can
-neither make nor show has no row and no section.
+No JSON lists the menu: it comes with the media of a topic. A medium that a site can neither make nor show has no row and
+no section.
 
 `media/index.json` with `"view": "media-library"` is the page of all media: what there is of each, its studio, its
 list, and the same switches. The four lists keep their addresses. They stand below this page in the menu at the side
@@ -424,11 +424,12 @@ unless the first page (`index.json`) lists them itself, so a site can add the pa
   "contract": "learn.page.v1",
   "view": "media-library",
   "title": "Media",
-  "description": "Everything that was made from the topics and sources of this site."
+  "description": "Whiteboards, videos, audio and documents about the topics of this site."
 }
 ```
 
-An open problem has no media yet: the studios take a topic or a source as their beginning.
+Only a topic has media on its page. A source is there to track the real work that a site relies on, so its page has the way to
+that work, the texts about it and the topics that use it. A form can still take a source as its beginning.
 
 ## Topic Prompts and Skills
 
