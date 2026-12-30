@@ -1,0 +1,2 @@
+- The notes for maintainers say how a page of AI Learn is created: the path from a question to the review, the rules, what a model is asked
+  for, and the procedures for a new kind of thing, a request, a source and an open problem.

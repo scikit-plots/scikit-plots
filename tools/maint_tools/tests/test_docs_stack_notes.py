@@ -17,8 +17,9 @@ NOTES = ROOT / "maintenances" / "_externals" / "_sphinx_ext" / "_notes"
 STACK = ROOT / "scikitplot" / "_externals" / "_sphinx_ext"
 LEDGER = ROOT / "upcoming_changes" / "scikitplot" / "_externals" / "_sphinx_ext"
 DESIGN = (NOTES / "DESIGN.md").read_text(encoding="utf-8")
+CREATING = (NOTES / "CREATING.md").read_text(encoding="utf-8")
 #: Pages with rules and plans. The guides of single parts may name what they like.
-PAGES = ("README.md", "DESIGN.md", "UI_DESIGN.md", "UI_TESTING.md", "STORAGE.md", "OPEN_WORK.md")
+PAGES = ("README.md", "DESIGN.md", "CREATING.md", "UI_DESIGN.md", "UI_TESTING.md", "STORAGE.md", "OPEN_WORK.md")
 #: Five minutes of reading.
 LONGEST = 160
 
@@ -76,6 +77,20 @@ class TestNotes(unittest.TestCase):
                 self.assertEqual(len(row), 4)
                 self.assertTrue(all(row))
 
+    def test_a_rule_of_creating_is_held_or_planned(self):
+        """Nobody can take a plan for the truth: a rule names what holds it, or an open note."""
+        tests, notes, known = {path.name for path in STACK.rglob("test_*.py")}, {path.name for path in LEDGER.rglob("*.md")}, cases()
+        rules = CREATING.split("## Rules", 1)[1].split("\n## ", 1)[0]
+        rows = [[cell.strip() for cell in row.strip("|").split("|")] for row in rules.splitlines() if re.match(r"\| \d+ \|", row)]
+        self.assertEqual([row[0] for row in rows], [str(number) for number in range(1, len(rows) + 1)])
+        for number, rule, why, state in rows:
+            with self.subTest(rule=number):
+                self.assertTrue(rule and why)
+                if state == "review":
+                    continue
+                kind, name = re.fullmatch(r"(Held by|Planned:) `([^`]+)`", state).groups()
+                self.assertIn(name, notes if kind == "Planned:" else tests | known)
+
     def test_every_decision_has_a_date_and_a_place(self):
         decided = DESIGN.split("## Decided", 1)[1].split("\n## ", 1)[0]
         rows = [[cell.strip() for cell in row.strip("|").split("|")] for row in decided.splitlines() if row.startswith("|")][2:]
@@ -87,6 +102,14 @@ class TestNotes(unittest.TestCase):
 
     def test_the_design_page_can_be_read_in_five_minutes(self):
         self.assertLessEqual(len(DESIGN.splitlines()), LONGEST)
+
+    def test_the_page_about_creating_can_be_read_in_five_minutes(self):
+        self.assertLessEqual(len(CREATING.splitlines()), LONGEST)
+
+    def test_a_session_about_ai_learn_is_led_to_both(self):
+        skill = (ROOT / "plugins" / "scikitplot-dev" / "skills" / "scikitplot-sphinx-ai-learn-dev" / "SKILL.md").read_text(encoding="utf-8")
+        for page in ("DESIGN.md", "CREATING.md"):
+            self.assertIn(f"_sphinx_ext/_notes/{page}", skill)
 
     def test_a_new_session_is_led_to_it(self):
         self.assertIn("_sphinx_ext/_notes/DESIGN.md", (ROOT / ".claude" / "init").read_text(encoding="utf-8"))
