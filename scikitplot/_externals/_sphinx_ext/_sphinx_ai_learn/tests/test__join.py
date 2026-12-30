@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 
 import pytest
 
 from _sphinx_ext._sphinx_ai_learn._generation import section_generation_id
 from _sphinx_ext._sphinx_ai_learn._join import join_section, normalized_url, title_key
-from _sphinx_ext._sphinx_ai_learn._materialize import canonical_record_json_files, load_content_tree, materialize
+from _sphinx_ext._sphinx_ai_learn._materialize import canonical_record_json_files, content_revision, load_content_tree, materialize
+from _sphinx_ext._sphinx_ai_learn._publication import record_from_draft
 from _sphinx_ext._sphinx_ai_learn._publication_request_cli import plan_publication_request
 from _sphinx_ext._sphinx_ai_learn._schema import LearnValidationError
 
@@ -62,7 +64,7 @@ def test_two_drafts_of_one_topic_are_one_record(tmp_path):
     # A part that only one of them has is there with its text.
     assert (parts["food"]["body"], parts["habitat"]["body"]) == ("Mice.", "Woods.")
     tree = load_content_tree(root)
-    assert tree.joined == ("topic-owls",)
+    assert tree.joined == {"topic-owls": []}
     assert len(tree.records) == 1
     assert tree.routes["topic-owls"].startswith("topics/20260918T121000Z-")
 
@@ -100,12 +102,16 @@ def test_a_part_without_a_text_gives_its_references(tmp_path):
     cites = [{"source_id": "book", "locator": "p. 7"}]
     review = {"at": NEW, "by": "Ada", "revision": "r1"}
     other = {"source_id": "book", "locator": "p. 1"}
-    root = write(tmp_path, source, topic(OLD, text(citations=cites), text("notes", citations=cites)), topic(NEW, text(body="Here.", citations=[other], review=review), text("notes")))
+    root = write(tmp_path, source, topic(OLD, text(citations=cites), text("notes", citations=cites)), topic(NEW, text(body="Here.", citations=[other]), text("notes")))
     _, parts = record(root)
     assert parts["summary"]["citations"] == [other, *cites]
-    # Somebody reviewed the first reference, and not the one that came.
-    assert "review" not in parts["summary"]
     assert (parts["notes"]["body"], parts["notes"]["citations"], "generations" in parts["notes"]) == ("", cites, False)
+    # Nobody reviewed the reference that comes. So a reviewed text stays as it is, and the site says what it left out.
+    root = write(root, topic(NEW, text(body="Here.", citations=[other], review=review), text("notes")))
+    _, parts = record(root)
+    assert (parts["summary"]["citations"], parts["summary"]["review"]) == ([other], review)
+    (line,) = load_content_tree(root).joined["topic-owls"]
+    assert re.fullmatch(r"citations of topics/20260918T\S+/index\.json, because the shown text is reviewed", line)
 
 
 @pytest.mark.parametrize(("change", "says"), [
@@ -121,7 +127,7 @@ def test_one_identifier_for_two_things_stops_the_build(tmp_path, change, says):
     assert "Give one of them another id." in str(caught.value)
 
 
-@pytest.mark.parametrize(("urls", "one"), [(("https://example.org/A/", "https://EXAMPLE.org/a"), True), (("https://example.org/a", "https://example.org/b"), False)])
+@pytest.mark.parametrize(("urls", "one"), [(("https://example.org/a/", "HTTPS://EXAMPLE.org/a"), True), (("https://example.org/a", "https://example.org/b"), False), (("https://example.org/AbC", "https://example.org/aBc"), False)])
 def test_a_source_is_known_by_its_address(tmp_path, urls, one):
     rows = [{**topic(day), "kind": "source", "title": title, "url": url} for day, title, url in zip((OLD, NEW), ("Owls", "Owls, 2nd edition" if one else "Owls"), urls)]
     root = write(tmp_path, *rows)
@@ -136,6 +142,11 @@ def test_a_title_and_an_address_are_compared_without_what_makes_no_difference():
     assert title_key("  The  ＯＷＬＳ: life & food! ") == title_key("the owls life food")
     assert title_key("Eulen") != title_key("Eule")
     assert normalized_url(" https://Example.org/a/ ") == "https://example.org/a"
+    assert normalized_url("http://[no-address") == "http://[no-address"
+    # A sign, a symbol or a vowel can make another name.
+    names = ["C", "C++", "C#", "A*", "A", "The ∇ operator", "The ∂ operator", "The operator", "50 % of all", "50% of all", "का", "की"]
+    assert len({title_key(name) for name in names}) == len(names)
+    assert title_key("# Owls * life") == title_key("Owls, life!")
     assert title_key(None) == normalized_url(None) == ""
 
 
@@ -183,14 +194,14 @@ def test_the_next_publication_writes_one_folder(tmp_path):
     for name, raw in plan["files"].items():
         (root / name).write_bytes(raw)
     healed = load_content_tree(root)
-    assert (healed.joined, healed.catalog["revision"]) == ((), plan["revision"])
+    assert (healed.joined, healed.catalog["revision"]) == ({}, plan["revision"])
     _, parts = record(root)
     assert (bodies(parts["summary"]), bodies(parts["food"])) == (["First.", "Second."], ["Mice.", "Voles."])
 
 
 def test_a_site_without_such_records_is_read_as_before(tmp_path):
     tree = load_content_tree(write(tmp_path, topic(OLD, text(body="First."))))
-    assert (tree.joined, tree.moved, tree.files) == ((), {}, frozenset(tree.source_digests))
+    assert (tree.joined, tree.moved, tree.files) == ({}, {}, frozenset(tree.source_digests))
 
 
 def test_a_draft_with_a_fault_is_named(tmp_path):
@@ -202,12 +213,140 @@ def test_a_draft_with_a_fault_is_named(tmp_path):
         load_content_tree(root)
     data["section"]["citations"] = 5
     path.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(LearnValidationError, match="section.citations"):
+    # The fault is in this file, and not in what the two have together.
+    with pytest.raises(LearnValidationError, match=r"^section\.citations"):
         load_content_tree(root)
 
 
 def test_what_was_given_is_not_changed():
-    parts = [(topic(OLD), text(body="First.")), (topic(NEW), history(version("b", NEW, "Second.")))]
+    parts = [("a", topic(OLD, recipe={"depth": "deep"}), text(body="First.")), ("b", topic(NEW), history(version("b", NEW, "Second.")))]
     given = copy.deepcopy(parts)
-    join_section(parts)
+    join_section(parts, [])
     assert parts == given
+
+
+@pytest.mark.parametrize(("one", "two"), [("C++", "C#"), ("A*", "A"), ("का", "की")])
+def test_names_that_differ_in_a_sign_are_two_things(tmp_path, one, two):
+    """The planner gives both the same identifier, because an identifier has only letters and digits."""
+    root = write(tmp_path, topic(OLD, text(body="One."), title=one), topic(NEW, text(body="Two."), title=two))
+    with pytest.raises(LearnValidationError, match="duplicate record id") as caught:
+        load_content_tree(root)
+    assert f"“{one}”" in str(caught.value)
+    assert f"“{two}”" in str(caught.value)
+
+
+def test_a_draft_about_c_plus_plus_is_no_version_of_c_sharp(tmp_path):
+    """The planner uses the same key, so a draft never becomes a version of another thing that is published."""
+    root = write(tmp_path, topic(OLD, text(body="Of C#."), title="C#"))
+    tree = load_content_tree(root)
+    draft = {"contract": "learn.record-creation-draft.v1", "kind": "topic", "title": "C++", "summary": "Of C++.", "domains": [], "sections": []}
+    request = {"contract": "learn.publication-request.v1", "action": "publish", "base_revision": tree.catalog["revision"], "contributor": {"display_name": "Lin"}, "created_at": NEW, "draft": draft}
+    decided = {title: plan_publication_request(root, {**request, "draft": {**draft, "title": title}})["review"]["identity"] for title in ("C++", "c#")}
+    assert decided == {"C++": "new-record", "c#": "new-generation"}
+
+
+def test_a_name_in_two_spellings_is_one_name(tmp_path):
+    same = version("a", OLD, "The same.")
+    root = write(tmp_path, topic(OLD, history({**same, "contributors": ["Lin"]}), authors=["Lin"]), topic(NEW, history({**same, "contributors": ["lin", "Bo"]}), authors=["lin", "Bo"]))
+    found, parts = record(root)
+    assert found["authors"] == parts["summary"]["contributors"] == ["Lin", "Bo"]
+
+
+@pytest.mark.parametrize(("kind", "one", "two", "joined"), [
+    ("video", {"url": "https://example.org/a"}, {"url": "https://example.org/b"}, False),
+    ("video", {"media": {"youtube_id": "abcdefghijk"}}, {"media": {"youtube_id": "ABCDEFGHIJK"}}, False),
+    ("document", {"media": {"src": "/_static/a.md"}}, {"media": {"src": "/_static/b.md"}}, False),
+    ("whiteboard", {"url": "https://example.org/a", "media": {"image": "/_static/a.png", "alt": "A"}}, {"url": "https://example.org/a", "media": {"image": "/_static/b.png", "alt": "A"}}, False),
+    ("video", {"url": "https://example.org/a"}, {"url": "https://example.org/a/", "media": {"youtube_id": "abcdefghijk"}}, True),
+])
+def test_two_files_are_two_things(tmp_path, kind, one, two, joined):
+    rows = [{**topic(day), "id": f"{kind}-lecture-1", "kind": kind, "title": "Lecture 1", **more} for day, more in ((OLD, one), (NEW, two))]
+    root = write(tmp_path, *rows)
+    if joined:
+        (found,) = load_content_tree(root).catalog["subjects"]
+        # The older one had no file, so it gets the one of the younger one.
+        assert (found["url"], found["media"]) == (one["url"], two["media"])
+    else:
+        with pytest.raises(LearnValidationError, match=f"duplicate record id {kind}-lecture-1") as caught:
+            load_content_tree(root)
+        for row in (one, two):
+            assert row.get("url", next(iter(row.get("media", {}).values()), "")) in str(caught.value)
+
+
+@pytest.mark.parametrize("change", [{"body": "Forged words."}, {"created_at": OLD}, {"provenance": {"authorship": "human"}}])
+def test_one_version_with_two_texts_stops_the_build(tmp_path, change):
+    """A version never changes, so nobody can put other words under the name of its author."""
+    real = version("a", MIDDLE, "Real words.")
+    root = write(tmp_path, topic(OLD, history({**real, "contributors": ["Mallory"], **change})), topic(NEW, history(real)))
+    with pytest.raises(LearnValidationError, match=r"topics/20260920T\S+/index\.json has another text for the version generation-a"):
+        load_content_tree(root)
+
+
+def test_every_text_keeps_how_it_was_made(tmp_path):
+    def draft(day, name, model, reader):
+        given = {"contract": "learn.record-creation-draft.v1", "kind": "topic", "title": "Owls", "summary": f"By {name}.", "domains": [], "sections": [{"id": "food", "title": "Food", "body": f"Mice, says {name}."}],
+                 "provenance": {"authorship": "ai-generated", "model": model}}
+        recipe = {"audiences": [reader], "depth": "balanced"}
+        return record_from_draft(given, record_id="topic-owls", created_at=day, contributor=name, recipe=recipe)
+
+    drafts = [draft(OLD, "Lin", "M-1", "general"), draft(NEW, "Bo", "M-2", "expert")]
+    assert all(row["recipe"] for row in drafts)
+    root = write(tmp_path, *drafts)
+    found, parts = record(root)
+    for part in ("summary", "food"):
+        made = [(row["contributors"], row["provenance"]["model"], row["recipe"]["audiences"]) for row in parts[part]["generations"]]
+        assert made == [(["Lin"], "M-1", ["general"]), (["Bo"], "M-2", ["expert"])], part
+    # So the record itself does not say that one model wrote all of it.
+    assert not {"provenance", "recipe"} & set(found)
+    assert found["authors"] == ["Lin", "Bo"]
+
+
+def test_what_a_record_cannot_hold_twice_is_named(tmp_path):
+    root = write(tmp_path, topic(OLD, summary="One."), topic(NEW, summary="Two."))
+    assert record(root)[0]["summary"] == "One."
+    (line,) = load_content_tree(root).joined["topic-owls"]
+    assert re.fullmatch(r"summary of topics/20260920T\S+/index\.json", line)
+
+
+@pytest.mark.parametrize("many", ["domains", "citations"])
+def test_a_joined_record_that_is_too_long_names_its_files(tmp_path, many):
+    source = {"id": "book", "kind": "source", "title": "Book", "summary": "", "domains": [], "related": [], "created_at": OLD, "url": "https://example.org/book", "sections": []}
+    rows = []
+    for number, day in enumerate((OLD, NEW)):
+        cites = [{"source_id": "book", "locator": f"p. {number}{at}"} for at in range(20)] if many == "citations" else []
+        rows.append(topic(day, text(citations=cites), domains=[f"d{number}-{at}" for at in range(15)] if many == "domains" else []))
+    with pytest.raises(LearnValidationError) as caught:
+        load_content_tree(write(tmp_path, source, *rows))
+    assert str(caught.value).count("/index.json") == 2
+    assert many in str(caught.value)
+    assert "Shorten one of them." in str(caught.value)
+
+
+def test_the_oldest_record_says_how_the_pages_look(tmp_path):
+    root = write(tmp_path, topic(OLD, text(body="First.")), topic(NEW, text(body="Second.")))
+    for name, look in (("index", {"add_toctree": True}), ("summary", {"hide_secondary_sidebar": False})):
+        path = sorted(root.glob(f"topics/*/{name}.json"))[0]
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **look}), encoding="utf-8")
+    tree = load_content_tree(root)
+    (only,) = tree.records.values()
+    assert (only["add_toctree"], only["hide_secondary_sidebar"]) == (True, True)
+    assert [row["hide_secondary_sidebar"] for rel, row in tree.sections.items() if rel.name == "summary.json"] == [False]
+
+
+def test_two_parts_in_files_of_one_name_are_named(tmp_path):
+    root = write(tmp_path, topic(OLD, text("food", "Mice.")), topic(NEW, text("habitat", "Woods.")))
+    for name in ("food", "habitat"):
+        (path,) = root.glob(f"topics/*/{name}.json")
+        if json.loads(path.read_text(encoding="utf-8"))["section"]["body"]:
+            index = path.parent / "index.json"
+            path.rename(path.parent / "part.json")
+            index.write_text(index.read_text(encoding="utf-8").replace(f'"{name}.json"', '"part.json"'), encoding="utf-8")
+    with pytest.raises(LearnValidationError, match=r"two sections of record topic-owls name part\.json"):
+        load_content_tree(root)
+
+
+def test_the_revision_is_the_one_of_the_files(tmp_path):
+    """The tool that lists what changed since a draft reads the files of a commit, without the site."""
+    root = write(tmp_path, topic(OLD, text(body="First.")), topic(NEW, text(body="Second.")))
+    files = {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*.json")}
+    assert load_content_tree(root).catalog["revision"] == content_revision(files)

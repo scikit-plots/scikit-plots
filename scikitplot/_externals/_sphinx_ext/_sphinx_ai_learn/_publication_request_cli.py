@@ -166,7 +166,7 @@ def _same_subject(tree, draft):
     """Return the existing record a record draft describes, or None.
 
     A subject is one kind plus one identity: for a source, its URL; for any
-    record, its full title up to case, punctuation and spacing
+    record, its full title up to case, punctuation and spaces, with its signs
     (:func:`~._join.title_key`). Record IDs are not compared, because many are
     chosen by hand (``topic-lda-qda``) and title-derived IDs are truncated.
     Catalog order decides between several matches, so the answer is

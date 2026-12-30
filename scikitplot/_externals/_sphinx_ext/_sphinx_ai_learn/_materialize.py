@@ -1279,6 +1279,86 @@ def _validate_section_wrapper(data, rel, *, record_id, section_id):
     return projected, hide_secondary_sidebar
 
 
+def _folders(raw):
+    """Return the files of the records that have several folders, by their identifier."""
+    folders = {}
+    for rel, data in raw.items():
+        if isinstance(data, dict) and data.get("contract") == RECORD_CONTRACT:
+            record = data.get("record")
+            identity = record.get("id") if isinstance(record, dict) else None
+            if isinstance(identity, str):
+                folders.setdefault(identity, []).append(rel)
+    return {name: rels for name, rels in sorted(folders.items()) if len(rels) > 1}
+
+
+def _taken(files, rel):
+    """
+    Take one record and its sections out of *files*, checked.
+
+    Returns
+    -------
+    tuple of (dict, dict, dict)
+        The wrapper without its record, the record, and for each section where it stands
+        and whether its page hides the bar at the side.
+    """
+    data = files.pop(rel)
+    record, refs, add_toctree, hidden = _validate_record_wrapper(data, rel)
+    sections, places = [], {}
+    for ref in refs:
+        where = rel.parent.joinpath(*PurePosixPath(ref["source"]).parts)
+        part = files.pop(where, None)
+        if part is None:
+            raise LearnValidationError(
+                f"AI Learn: record {record['id']} is missing section JSON {where.as_posix()}"
+            )
+        section, bar = _validate_section_wrapper(
+            part, where, record_id=record["id"], section_id=ref["id"]
+        )
+        sections.append(section)
+        places[ref["id"]] = (ref["source"], bar)
+    wrapper = {
+        "contract": RECORD_CONTRACT,
+        "add_toctree": add_toctree,
+        "hide_secondary_sidebar": hidden,
+    }
+    return wrapper, validate_subject({**record, "sections": sections}), places
+
+
+def _place_votes(files, moved, other, place):
+    """Move the votes below the folder *other* to the folder *place*."""
+    votes = [rel for rel in files if other in rel.parents and _is_feedback(files[rel])]
+    for rel in votes:
+        target = place / rel.relative_to(other)
+        if target in files:
+            raise LearnValidationError(
+                f"AI Learn: duplicate feedback identifier at {rel} and {target}"
+            )
+        files[target] = files.pop(rel)
+        moved[target] = rel
+
+
+def _place_record(files, place, wrapper, sections, places):
+    """Put a joined record into *files*, and return it as the site will read it."""
+    record, refs, whole = wrapper["record"], [], []
+    for section in sections:
+        source, hidden = places[section["id"]]
+        target = place.parent.joinpath(*PurePosixPath(source).parts)
+        if target in files:
+            raise LearnValidationError(
+                f"AI Learn: two sections of record {record['id']} name {source}. "
+                "The file of a section has its id as its name."
+            )
+        files[target] = _section_file(record["id"], section, hidden)
+        refs.append({"id": section["id"], "source": source})
+        whole.append(
+            _validate_section_wrapper(
+                files[target], target, record_id=record["id"], section_id=section["id"]
+            )[0]
+        )
+    files[place] = {**wrapper, "sections": refs}
+    return {**record, "sections": whole}
+
+
 def _joined_files(raw):
     """
     Return the files as if every record had one folder.
@@ -1290,75 +1370,37 @@ def _joined_files(raw):
 
     Returns
     -------
-    tuple of (dict, dict, tuple of str)
+    tuple of (dict, dict, dict)
         The files, then for each vote that got another place its file on the disk, then
-        the identifiers of the records that stand in several folders.
+        the identifiers of the records that stand in several folders, each with what the
+        site does not show of the younger ones.
     """
-    folders = {}
-    for rel, data in raw.items():
-        if isinstance(data, dict) and data.get("contract") == RECORD_CONTRACT:
-            record = data.get("record")
-            identity = record.get("id") if isinstance(record, dict) else None
-            if isinstance(identity, str):
-                folders.setdefault(identity, []).append(rel)
-    files, moved, twice = dict(raw), {}, []
-    for identity, rels in sorted(folders.items()):
-        if len(rels) == 1:
-            continue
-        found, wrappers, parts = [], {}, {}
+    files, moved, joined = dict(raw), {}, {}
+    for identity, rels in _folders(raw).items():
+        wrappers, found, looks = {}, [], []
         for rel in rels:
-            wrappers[rel] = _validate_record_wrapper(raw[rel], rel)
-            record, refs = wrappers[rel][:2]
-            sections = []
-            for ref in refs:
-                where = rel.parent.joinpath(*PurePosixPath(ref["source"]).parts)
-                data = files.pop(where, None)
-                if data is None:
-                    raise LearnValidationError(
-                        f"AI Learn: record {identity} is missing section JSON {where.as_posix()}"
-                    )
-                section, hidden = _validate_section_wrapper(
-                    data, where, record_id=identity, section_id=ref["id"]
-                )
-                sections.append(section)
-                parts.setdefault(ref["id"], {})[rel] = (ref["source"], hidden)
-            record = validate_subject({**record, "sections": sections})
+            wrappers[rel], record, places = _taken(files, rel)
             found.append((rel.as_posix(), record, record.pop("sections")))
-        order, record, sections = join_records(found)
+            looks.append(places)
+        order, record, sections, joined[identity] = join_records(found)
         place, *others = (rels[at] for at in order)
-        refs = []
-        for section in sections:
-            # The page looks as the oldest record that has this part wants it.
-            rows = parts[section["id"]]
-            source, hidden = next(rows[rel] for rel in (place, *others) if rel in rows)
-            refs.append({"id": section["id"], "source": source})
-            files[place.parent.joinpath(*PurePosixPath(source).parts)] = _section_file(
-                identity, section, hidden
-            )
-        files[place] = {
-            "contract": RECORD_CONTRACT,
-            "record": record,
-            "add_toctree": wrappers[place][2],
-            "hide_secondary_sidebar": wrappers[place][3],
-            "sections": refs,
+        # A page looks as the oldest record that has this part wants it.
+        places = {
+            name: look for at in reversed(order) for name, look in looks[at].items()
         }
+        wrapper = {**wrappers[place], "record": record}
+        whole = _place_record(files, place, wrapper, sections, places)
+        try:
+            validate_subject(whole)
+        except LearnValidationError as exc:
+            names = " and ".join(rels[at].as_posix() for at in order)
+            raise LearnValidationError(
+                f"AI Learn: {names} are one record, {identity}, but it cannot hold what "
+                f"all of them name ({exc}). Shorten one of them."
+            ) from exc
         for other in others:
-            del files[other]
-            votes = [
-                rel
-                for rel, data in files.items()
-                if _is_feedback(data) and other.parent in rel.parents
-            ]
-            for rel in votes:
-                target = place.parent / rel.relative_to(other.parent)
-                if target in files:
-                    raise LearnValidationError(
-                        f"AI Learn: duplicate feedback identifier at {rel} and {target}"
-                    )
-                files[target] = files.pop(rel)
-                moved[target] = rel
-        twice.append(identity)
-    return files, moved, tuple(twice)
+            _place_votes(files, moved, other.parent, place.parent)
+    return files, moved, joined
 
 
 @dataclass(frozen=True)
@@ -1386,7 +1428,7 @@ class ContentTree:
     content_digest: str
     files: frozenset[Path]
     moved: dict[Path, Path]
-    joined: tuple[str, ...]
+    joined: dict[str, list[str]]
 
     def on_disk(self, rel):
         """Return the path of the file of a vote, below the root."""
@@ -1531,6 +1573,8 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
 
     on_disk = frozenset(raw_by_rel)
     raw_by_rel, moved, joined = _joined_files(raw_by_rel)
+    # The revision is the one of the files on the disk, also of a past commit.
+    disk_digests = source_digests
     if joined:
         source_digests = {rel: _file_digest(data) for rel, data in raw_by_rel.items()}
 
@@ -1738,12 +1782,14 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
     # authored drafts or make evidence reviews stale merely because community
     # feedback arrived elsewhere in the tree.
     tree_hash = hashlib.sha256()
-    for rel in sorted(source_digests):
+    for rel in sorted(disk_digests):
         tree_hash.update(
-            rel.as_posix().encode() + b"\0" + source_digests[rel].encode() + b"\n"
+            rel.as_posix().encode() + b"\0" + disk_digests[rel].encode() + b"\n"
         )
     digest = tree_hash.hexdigest()
-    content_digest = _content_digest(source_digests, set(feedback_events))
+    content_digest = _content_digest(
+        disk_digests, {moved.get(rel, rel) for rel in feedback_events}
+    )
     skill_subjects = [skill_subject(skill) for skill in skills]
     subjects.extend(skill_subjects)
     for skill, subject in zip(skills, skill_subjects):

@@ -384,11 +384,12 @@ def _configure(  # ruff: ignore[too-many-branches]
         len(changed),
         tree.catalog["revision"],
     )
-    if tree.joined:
+    for identity, left_out in tree.joined.items():
         logger_sphinx.info(
-            "AI Learn: shown as one record each, although several folders hold them: %s. "
-            "The next publication writes each into one folder.",
-            ", ".join(tree.joined),
+            "AI Learn: %s stands in several folders and is shown as one record. The next "
+            "publication writes it into one folder. Left out: %s.",
+            identity,
+            "; ".join(left_out) or "nothing",
         )
     _append_unique_config_path(config, "html_static_path", _ASSETS)
     _append_unique_config_path(config, "templates_path", TEMPLATES)

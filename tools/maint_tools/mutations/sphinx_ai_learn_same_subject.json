@@ -27,8 +27,8 @@
     {
       "label": "title keeps only ASCII",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-      "old": "    words = \"\".join(ch if ch.isalnum() else \" \" for ch in text).split()\n",
-      "new": "    words = \"\".join(ch if (ch.isascii() and ch.isalnum()) else \" \" for ch in text).split()\n"
+      "old": "        ch.isalnum()\n        or unicodedata",
+      "new": "        (ch.isascii() and ch.isalnum())\n        or unicodedata"
     },
     {
       "label": "case kept",

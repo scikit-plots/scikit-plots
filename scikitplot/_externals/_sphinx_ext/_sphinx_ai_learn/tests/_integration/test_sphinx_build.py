@@ -354,10 +354,14 @@ def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path,
 
 def test_a_site_that_merged_two_drafts_of_one_topic_is_built(tmp_path):
     drafts = [{**_topic("Step size"), "id": "topic-b", "created_at": f"2026-09-{day}T12:10:00Z",
-               "sections": [{**_text("summary", "Summary"), "body": f"Of day {day}."}]} for day in (21, 20)]
+               "authors": [name], "provenance": {"authorship": "ai-generated", "model": f"lab/{name}-model"}, "recipe": {"audiences": [reader]},
+               "sections": [{"id": "summary", "title": "Summary", "body": f"Of day {day}.", "citations": [], "links": [], "contributors": [name], "active_generation_id": f"generation-{day}",
+                             "generations": [{"id": f"generation-{day}", "created_at": f"2026-09-{day}T12:10:00Z", "body": f"Of day {day}.", "citations": [], "links": [], "contributors": [name],
+                                              "provenance": {"authorship": "ai-generated", "model": f"lab/{name}-model"}}]}]} for day, name, reader in ((21, "Bo", "expert"), (20, "Lin", "general"))]
     result, source, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=drafts)
     assert result.returncode == 0, result.stderr
-    assert "several folders hold them: topic-b." in result.stdout
+    assert "topic-b stands in several folders and is shown as one record." in result.stdout
+    assert "Left out: nothing." in result.stdout
     # The topic has one page, at the place of the older draft.
     assert sorted(path.parent.name[:8] for path in (out / "learn-ai" / "topics").glob("*/index.html")) == ["20260919", "20260920"]
     (page,) = (out / "learn-ai" / "topics").glob("20260920T*/index.html")
@@ -366,6 +370,11 @@ def test_a_site_that_merged_two_drafts_of_one_topic_is_built(tmp_path):
     assert re.search(r'<div class="learn-prose[^"]*">\s*<p>Of day 21\.</p>', html)
     assert "Of day 20." in html
     assert "Of day 20." not in re.search(r'<div class="learn-prose[^"]*">(.*?)</div>', html, re.DOTALL)[1]
+    # Each text says who made it and how. The record names both people beside no model.
+    says = re.sub(r"\s+", " ", re.sub("<[^>]+>", " ", html))
+    assert "This topic: Written by AI" not in says
+    assert "lab/Bo-model" in says
+    assert "lab/Lin-model" not in says.split("Versions")[0]
     # The files of both authors are as they were.
     assert len(list((source / "learn-ai" / "topics").glob("*/index.json"))) == 3
 
