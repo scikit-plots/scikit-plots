@@ -182,7 +182,7 @@
     const aside = at > 0 ? text(lines.slice(0, at).join('\n')) : '', rest = lines.slice(at + 1).join('\n');
     // The reader's own title stays. Another one that the model wrote is a part of its text.
     const keeps = at >= 0 && typed && !same(title, typed), body = at < 0 ? value : text(keeps ? `${lines[at]}\n${rest}` : rest);
-    return body ? {title: title || nameOf(body), body, aside, after: keeps ? text(rest) : body} : {title, body: value, aside: '', after: value};
+    return body ? {title: title || nameOf(body), body, aside, after: keeps ? text(rest) : body, other: keeps ? lines[at].trim() : ''} : {title, body: value, aside: '', after: value, other: ''};
   }
 
   function parsed(value) {
@@ -231,7 +231,7 @@
       ...Object.fromEntries(LISTS_OF[kind].map(key => [key, strings(key)]))});
   }
   function fromText(kind, value, typed) {
-    const {value: words, head, aside: more} = headed(value), found = titled(words, typed || head.title || ''), {body, after} = found;
+    const {value: words, head, aside: more} = headed(value), found = titled(words, typed || head.title || ''), {body, after, other} = found;
     const title = typed || head.title || (found.title === nameOf(body) && head.name) || found.title, aside = joined(more, found.aside);
     if (!CONTRACT[kind]) {
       const [id, heading] = OVERVIEW[kind];
@@ -240,7 +240,8 @@
     if (head.description) return {title, description: head.description, instruction: body, aside};
     // One sentence says what it is for, and the instruction follows. Without such a sentence all of it is the instruction.
     const [, first, rest] = /^([^]*?)\n[ \t]*\n([^]*)$/.exec(after) || [], isSentence = first && first.length <= 600 && marks().blocks(first).every(([block]) => block === 'text') && !BOLD.test(first);
-    return isSentence ? {title, description: plain(first), instruction: rest.trim(), aside} : {title, description: summaryOf(after) || title, instruction: body, aside};
+    // Another title than the typed one has no place between the two.
+    return isSentence ? {title, description: plain(first), instruction: rest.trim(), aside: joined(aside, other)} : {title, description: summaryOf(after) || title, instruction: body, aside};
   }
 
   function read(kind, reply, {title = '', url = ''} = {}) {

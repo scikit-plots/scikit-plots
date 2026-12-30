@@ -350,6 +350,12 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
    "old": "instruction_edited: edited, aside, ...facts}",
    "new": "instruction_edited: edited, ...facts}"
+  },
+  {
+   "label": "another title in a skill is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "aside: joined(aside, other)}",
+   "new": "aside}"
   }
  ]
 }

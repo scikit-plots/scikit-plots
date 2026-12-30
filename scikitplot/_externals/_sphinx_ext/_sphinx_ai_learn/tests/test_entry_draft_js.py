@@ -284,6 +284,23 @@ def test_the_two_ticks_speak_about_the_text_that_is_wanted():
     assert out[1][0] == "The instruction says how to name what is uncertain and which evidence is missing. It asks to end each answer with two or three questions that help to go on."
 
 
+@pytest.mark.parametrize("kind", ["topic", "skill"])
+@pytest.mark.parametrize("typed", ["", "Owls"])
+def test_no_word_of_an_answer_is_lost(kind, typed):
+    """Every order of up to four pieces, with and without a fence around them: each word is in the draft or beside it, once."""
+    out = js("""
+      const pieces = ['Here it is:', '# Alpha', '## Beta', '**Gamma**', 'Title: Delta', 'Epsilon', 'Zeta flies. Eta too.', '- Theta\\n- Iota', '```sh\\nkappa\\n```', '```\\nlambda\\n```', '```markdown', '```', '| My |\\n| --- |\\n| Ny |', '<think>Xi</think>'];
+      const words = text => (text.match(/[A-Z][a-z]+|kappa|lambda/g) || []).filter(word => word !== 'Title').sort(), lost = []; let count = 0;
+      const look = reply => {
+        const {draft: one, aside} = draft.read(kind, reply, {title: typed}), all = [one.title === typed ? '' : one.title, draft.text(one), aside].join('\\n'), there = new Set(words(all)); count += 1;
+        if (!one.title.trim() || words(reply).some(word => !there.has(word)) || !draft.parts(one).every(part => part.value)) lost.push(reply);
+      };
+      const grow = (row, left) => { if (row.length) { const text = row.join('\\n\\n'); look(text); look('```markdown\\n' + text + '\\n```'); look('```\\n' + text + '\\n```'); } if (left) for (const piece of pieces) if (!row.includes(piece)) grow([...row, piece], left - 1); };
+      grow([], 4); return {count, lost: lost.length, first: lost.slice(0, 5)};""", kind=kind, typed=typed)
+    assert out["first"] == []
+    assert out["count"] > 70_000
+
+
 def test_an_answer_cannot_make_the_page_slow():
     """A row of 49,000 equal signs is one that a stuck model writes. Reading it takes no longer than reading a text."""
     slow = js("""const now = () => Number(process.hrtime.bigint() / 1000000n), long = sign => sign.repeat(49000);
