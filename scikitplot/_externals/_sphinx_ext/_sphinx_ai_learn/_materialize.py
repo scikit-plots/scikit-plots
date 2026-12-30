@@ -2351,6 +2351,7 @@ def _render_record(
     specs = _on_page(subject, specs, sources, prompts, skills)
     lines = [
         _heading(subject["title"]),
+        *([f".. ai-record-lead:: {subject['id']}", ""] if subject.get("lead") else []),
         f".. ai-topic-page:: {subject['id']}",
         "",
     ]

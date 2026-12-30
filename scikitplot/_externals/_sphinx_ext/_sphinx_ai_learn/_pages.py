@@ -583,6 +583,19 @@ class PageDirective(SphinxDirective):
         return [node, original]
 
 
+class LeadDirective(SphinxDirective):
+    """Render the line that an author wrote for the place below the title of a page."""
+
+    required_arguments = 1
+
+    def run(self):
+        """Return one paragraph, or nothing when the record has no such line."""
+        lead = find(self, self.arguments[0]).get("lead", "")
+        if not lead:
+            return []
+        return [_inline(nodes.paragraph(classes=["learn-lead"]), text_words(lead))]
+
+
 class OverviewDirective(SphinxDirective):
     required_arguments = 1
 
@@ -1854,6 +1867,7 @@ def setup_pages(app):
     )
     app.add_directive("ai-topic-page", PageDirective)
     app.add_directive("ai-topic-overview", OverviewDirective)
+    app.add_directive("ai-record-lead", LeadDirective)
     app.add_directive("ai-media-actions", MediaActionsDirective)
     for kind in ("document", "audio", "whiteboard", "video"):
         app.add_directive(f"ai-{kind}-generation", MediaGenerationDirective)

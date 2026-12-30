@@ -328,3 +328,14 @@ def test_a_film_without_a_file_is_a_link():
     del value["subjects"][0]["media"]
     (row,) = schema.validate_catalog(value)["subjects"]
     assert row["url"] == "https://example.org/film" and "media" not in row
+
+
+def test_the_line_below_the_title_is_short_and_optional():
+    topic = {"id": "topic-a", "kind": "topic", "title": "A"}
+    assert "lead" not in schema.validate_subject(topic)
+    # An empty one stays, so a publication does not take it out of the file.
+    assert [schema.validate_subject({**topic, "lead": text})["lead"] for text in ("", " In short. ")] == ["", "In short."]
+    assert len(schema.validate_subject({**topic, "lead": "x" * schema.MAX_LEAD_CHARS})["lead"]) == 500
+    for wrong in ("x" * 501, "two\nlines", None, 5):
+        with pytest.raises(schema.LearnValidationError, match=r"subject\.lead"):
+            schema.validate_subject({**topic, "lead": wrong})

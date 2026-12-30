@@ -1,0 +1,74 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__schema.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "the page of every record asks for a line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "if subject.get(\"lead\") else []),",
+   "new": "if True else []),"
+  },
+  {
+   "label": "an empty line is an empty paragraph",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "        if not lead:\n            return []\n",
+   "new": ""
+  },
+  {
+   "label": "nobody sees the line",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+   "old": "        *([f\".. ai-record-lead:: {subject['id']}\", \"\"] if subject.get(\"lead\") else []),\n",
+   "new": ""
+  },
+  {
+   "label": "the line stands without its marks",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+   "old": "return [_inline(nodes.paragraph(classes=[\"learn-lead\"]), text_words(lead))]",
+   "new": "return [nodes.paragraph(text=lead, classes=[\"learn-lead\"])]"
+  },
+  {
+   "label": "an empty line is taken out of the file",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+   "old": "    if \"lead\" in value:",
+   "new": "    if value.get(\"lead\"):"
+  },
+  {
+   "label": "a line can be as long as a text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+   "old": "MAX_LEAD_CHARS = 500",
+   "new": "MAX_LEAD_CHARS = 5000"
+  },
+  {
+   "label": "a line can be several",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+   "old": "value[\"lead\"], \"subject.lead\", MAX_LEAD_CHARS, empty=True\n",
+   "new": "value[\"lead\"], \"subject.lead\", MAX_LEAD_CHARS, empty=True, multiline=True\n"
+  },
+  {
+   "label": "a new record does not show where the line stands",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "        \"lead\": \"\",\n",
+   "new": ""
+  },
+  {
+   "label": "Hebrew starts on the left",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": " color:var(--pst-color-text-muted,#596573); unicode-bidi:plaintext; }",
+   "new": " color:var(--pst-color-text-muted,#596573); }"
+  }
+ ]
+}

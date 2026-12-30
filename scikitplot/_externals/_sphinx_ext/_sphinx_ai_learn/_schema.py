@@ -26,6 +26,8 @@ CONTRIBUTION_CONTRACT = "learn.contribution.v1"
 MAX_BYTES = 2 * 1024 * 1024
 MAX_SUBJECTS = 1000
 MAX_SUBJECT_SECTIONS = 256
+#: The line below a title is read at a glance.
+MAX_LEAD_CHARS = 500
 MAX_WHITEBOARD_IMAGES = 100
 #: Only against mistakes: a film of some hours is smaller.
 MAX_FILE_BYTES = 5 * 1024**3
@@ -626,6 +628,7 @@ def validate_subject(  # ruff: ignore[too-many-branches]
             "id",
             "kind",
             "title",
+            "lead",
             "summary",
             "domains",
             "related",
@@ -661,6 +664,11 @@ def validate_subject(  # ruff: ignore[too-many-branches]
         "related": _ids(value.get("related", []), "subject.related", 100),
         "sections": [],
     }
+    if "lead" in value:
+        # The line below the title of the page. Empty, which is the default, means none.
+        result["lead"] = _text(
+            value["lead"], "subject.lead", MAX_LEAD_CHARS, empty=True
+        )
     if "authors" in value:
         result["authors"] = _public_credits(value["authors"], "subject.authors", 32)
     if "metrics" in value:

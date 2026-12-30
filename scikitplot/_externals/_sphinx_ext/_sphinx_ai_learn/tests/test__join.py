@@ -427,3 +427,11 @@ def test_the_revision_is_the_one_of_the_files(tmp_path):
     root = write(tmp_path, topic(OLD, text(body="First.")), topic(NEW, text(body="Second.")))
     files = {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*.json")}
     assert load_content_tree(root).catalog["revision"] == content_revision(files)
+
+
+def test_the_line_below_the_title_comes_from_the_draft_that_has_one(tmp_path):
+    root = write(tmp_path / "one", topic(OLD, lead=""), topic(NEW, lead="Read this first."))
+    assert (record(root)[0]["lead"], load_content_tree(root).joined["topic-owls"]) == ("Read this first.", [])
+    root = write(tmp_path / "two", topic(OLD, lead="First."), topic(NEW, lead="Second."))
+    (line,) = load_content_tree(root).joined["topic-owls"]
+    assert (record(root)[0]["lead"], line.split(" of ")[0]) == ("First.", "lead")

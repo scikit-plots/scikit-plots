@@ -328,6 +328,8 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
         "id": _bounded_text(record_id, path="record_id", limit=64),
         "kind": kind,
         "title": title,
+        # Written although it is empty, so whoever wants a line below the title sees where.
+        "lead": "",
         "summary": summary,
         "domains": domains,
         "related": [],
