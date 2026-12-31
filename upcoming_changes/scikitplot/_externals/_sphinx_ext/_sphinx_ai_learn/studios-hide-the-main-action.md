@@ -42,6 +42,7 @@ Used in Chrome on the site `learn` of `docs_stack_ui.py build`, 1280 px and 390 
 | The overview is a section like every other one, and its settings are folded | #1586 |
 | One form for all nine kinds and for a section: one order, one table of words, one button that stays in sight, everything kept | the pull request that has this note |
 | Below a draft stand the records of the site about its title, and the searches that the site chose | `_searches.py`, `look-further.js` |
+| The other parts of a topic, a source and a problem are written below the draft, and one button says what goes along | `draft-parts.js` |
 | A draft of an entry reads like a page and has *Edit*, *Make another version* and *Copy text* | *Generate draft* asks for the overview, as a text |
 
 On a phone of 390 px the page of a new video was 5,241 px high, and its button stood at 4,202 px below 53 controls. Now it is
@@ -53,8 +54,7 @@ Verified: the words were written for the people who checked the first version. T
 
 ## Expected behavior
 
-1. **Result**: one main action, *Send for review*. JSON is one of the ways to save it. The other parts of the page can be written there one
-   by one (`UI_DESIGN.md`, "The draft of an entry").
+1. **Result of a skill, a prompt and a medium**: one main action, *Send for review*, as below the draft of a topic. JSON is one of the ways to save it.
 2. **Values of one's own** beside the ready ones: a length in seconds or minutes, a reader, a purpose, a language.
 3. **Several media with one press**, each a job of its own, and one that fails does not stop the others.
 4. The words of the box and of the messages come from the table of the forms, `_form.py`.

@@ -36,8 +36,8 @@
   {
    "label": "the line of the lists does not follow the text",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "    if (first && draft.summary === summaryOf(first)) next.summary = summaryOf(next.sections[0].body);\n",
-   "new": ""
+   "old": "next.summary = summaryOf(together(next)[0].body);",
+   "new": ";"
   },
   {
    "label": "an edit changes the draft that is shown",
@@ -66,7 +66,7 @@
   {
    "label": "a draft is sent while it is edited",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "refusal:()=>editing()?'Save or cancel your edit first.':",
+   "old": "refusal:()=>editing()||parts.editing()?'Save or cancel your edit first.':",
    "new": "refusal:()=>"
   },
   {
@@ -78,13 +78,13 @@
   {
    "label": "another tab takes an open edit away",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "if(!openId||editing())return;",
-   "new": "if(!openId)return;"
+   "old": "if(!openId||editing()||parts.editing()){if(openId)showParts();return;}",
+   "new": "if(!openId||parts.editing())return;"
   },
   {
    "label": "an edit replaces what another tab wrote",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "drafts.update(openId,{draft:next,was:from})",
+   "old": "drafts.update(openId,{draft:next,was:base})",
    "new": "drafts.update(openId,{draft:next})"
   },
   {
@@ -96,8 +96,8 @@
   {
    "label": "nobody sees that a person changed it",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "provenance:{...from.provenance,authorship:'ai-assisted',edited_at:",
-   "new": "provenance:{...from.provenance,edited_at:"
+   "old": "provenance:{...base.provenance,authorship:'ai-assisted',edited_at:",
+   "new": "provenance:{...base.provenance,edited_at:"
   },
   {
    "label": "an edit without a change makes it a text of a person",
@@ -150,8 +150,8 @@
   {
    "label": "the notes of a model are a part of the page",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "notes = thought(text(reply))",
-   "new": "notes = {value: text(reply), aside: ''}"
+   "old": "const typed = text(title).slice(0, MOST.title), notes = thought(text(reply))",
+   "new": "const typed = text(title).slice(0, MOST.title), notes = {value: text(reply), aside: ''}"
   },
   {
    "label": "the head of a file is a part of the page",
@@ -228,8 +228,8 @@
   {
    "label": "the browser always asks",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "const typed=()=>editing()&&(",
-   "new": "const typed=()=>editing()||("
+   "old": "const typed=()=>parts.typed()||editing()&&(",
+   "new": "const typed=()=>parts.typed()||editing()||("
   },
   {
    "label": "the words beside an answer are not shown",

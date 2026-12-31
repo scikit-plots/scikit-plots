@@ -211,9 +211,11 @@
   function bindAgain(before, {open: openIt, make}) {
     const box = document.createElement('div'), text = document.createElement('p');
     let id = '';
-    const first = button('Open it', () => { box.hidden = true; openIt(id); });
+    /** An open edit can refuse the press. Then the question stays for later. */
+    const press = act => { box.hidden = true; if (act() === false) box.hidden = false; };
+    const first = button('Open it', () => { press(() => openIt(id)); });
     box.className = 'learn-drafts-again'; box.hidden = true; box.setAttribute('role', 'group');
-    box.append(text, first, button('Make another version', () => { box.hidden = true; make(); }));
+    box.append(text, first, button('Make another version', () => { press(make); }));
     before?.before?.(box);
     return {
       ask(row) {

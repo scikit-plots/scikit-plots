@@ -30,11 +30,17 @@ service = async () => reply({choices: [{message: {content: JSON.stringify(writte
 SEARCHES = [{"name": "Films", "url": "https://films.example/?q={title}"}, {"name": "Birds", "url": "https://birds.example/{title}"}]
 
 
+#: The other parts of a topic: what a site has as prompts and skills. The registry writes the real ones (``_pages._writable_parts``).
+PARTS = [{"id": "knowledge-gaps" if title == "Gaps" else f"part-{number}", "title": title, "description": f"About {title}.", "generation": {"mode": "chat", "workflow_id": "learn.section-generation.v2", "skill": f"topic-prompt:part-{number}", "agent": "learning-section-agent", "instruction": f"Write {title}."}}
+         for number, title in enumerate(("For beginners", "Glossary", "Gaps", "Uses", "Limits", "Numbers", "Next", "Myths"), 1)]
+
+
 def page(kind, topics=TOPICS):
     """The page of one kind, written by the real templates."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     rows = [{"kind": group, "mark": "0" * 16, **row} for group, records in (("topic", topics), ("source", SOURCES)) for row in records]
-    payload = {"site_id": "site", "revision": "r1", "topics": rows[:len(topics)], "sources": rows[len(topics):], "others": [{"id": "q1", "title": "Why do owls hoot?"}] if kind == "source" else []}
+    payload = {"site_id": "site", "revision": "r1", "topics": rows[:len(topics)], "sources": rows[len(topics):], "others": [{"id": "q1", "title": "Why do owls hoot?"}] if kind == "source" else [],
+               "parts": PARTS if kind == "topic" else []}
     return env.get_template("learn/record-generation.html").render(
         form=form_kind(kind), site_id="site", revision="r1", runtime="https://ai.example", topics=topics, sources=SOURCES, payload=json.dumps(payload),
         searches=SEARCHES, searches_json=json.dumps(SEARCHES), learn_explore={"records": "_static/learn-records.js?v=1", "new": {"source": "sources/new.html"}})
@@ -42,7 +48,7 @@ def page(kind, topics=TOPICS):
 
 def run(story, setup=WRITER, topics=TOPICS):
     pages = json.dumps({kind: page(kind, topics) for kind in ENTRIES})
-    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text', 'text-generation-ui', 'draft-store', 'publication-box', 'entry-draft', 'explore', 'look-further', 'record-generation'")
+    harness = HARNESS.replace("'draft-store', 'media-generation'", "'text', 'text-generation-ui', 'draft-store', 'publication-box', 'section-request', 'entry-draft', 'draft-parts', 'explore', 'look-further', 'record-generation'")
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + harness + setup + "\n(async () => { const out = await (async () => {" + story +
             "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
@@ -118,6 +124,8 @@ def test_a_draft_keeps_how_it_was_made(kind):
     assert made["profile"] == {"audiences": ["general"], "purposes": ["understand"], "skills": ["explain"], "roles": ["explainer", "skeptic"], "depth": "deep"}
     assert made["advanced"] == {"strategy": "critical", "surface_evidence_gaps": True, "include_review_questions": False}
     assert (made["instructions"], made["own_notes"], made["context_ids"]) == ("Be brief.", True, ["t1"])
+    # A part that is written later needs them, so they stay beside the draft in this browser. They never leave it.
+    assert out["draft"].pop("local") == {"notes": "My notes.", "url": "https://example.org/a"}
     assert "My notes." not in json.dumps(out["draft"])
 
 
@@ -238,13 +246,13 @@ def test_an_answer_without_its_end_is_kept_and_cannot_be_sent_before_somebody_co
 
 def test_a_draft_is_changed_in_plain_fields():
     out = run(ANSWER + "const p = await open('skill'); p.set('wish', 'x');" + EDIT + """
-      answer('# Check\\n\\nChecks a claim.\\n\\n1. Read it.'); await p.press(); const says = [], first = p.page.words('[data-record-result-kicker]');
+      answer('# Check\\n\\nChecks a claim.\\n\\n1. Read it.'); await p.press(); const says = [], first = p.page.words('[data-record-result-badge]');
       await write(null); says.push(p.says()); await write('Check it', 'Checks one claim.', ''); says.push(p.says(), form.hidden);
       fields()[1].value = '1. Read it.\\n2. Ask.'; form.requestSubmit(); await tick(); says.push(p.says(), form.hidden);
-      const [row] = entries(); return {says, first, last: p.page.words('[data-record-result-kicker]'), draft: [row.draft.title, row.draft.description, row.draft.instruction, row.title], count: entries().length};
+      const [row] = entries(); return {says, first, last: p.page.words('[data-record-result-badge]'), draft: [row.draft.title, row.draft.description, row.draft.instruction, row.title], count: entries().length};
     """)
     assert out["says"] == ["Nothing was changed.", "“Instruction” is empty. Write it first.", False, "Your changes are saved in this browser.", True]
-    assert (out["first"], out["last"], out["count"]) == ("Private AI draft", "Your edited AI draft", 1)
+    assert (out["first"], out["last"], out["count"]) == ("AI draft", "AI draft, changed by you", 1)
     assert out["draft"] == ["Check it", "Checks one claim.", "1. Read it.\n2. Ask.", "Check it"]
 
 

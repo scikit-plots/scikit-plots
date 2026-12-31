@@ -64,7 +64,7 @@ def page(revision="r1", *, more=(), evidence=False, without=()):
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], asked = [], stored = {};
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-request', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0, number = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});

@@ -285,6 +285,7 @@ def test_a_form_has_every_part_that_its_scripts_look_for(kind):
         "data-form-only": group == "entry",  # an entry leaves nothing behind
         "data-studio-generation": False,
         "data-record-metadata-reviewed": kind != "source",
+        "data-draft-parts-said": kind not in ("topic", "source", "problem"),  # a prompt or a skill is one text
         "data-look-further": kind not in ("topic", "source", "problem"),  # a prompt or a skill is found on no search page
         "data-generation-authority-open": kind == "whiteboard", "data-generation-authority-label": kind == "whiteboard",
     }
