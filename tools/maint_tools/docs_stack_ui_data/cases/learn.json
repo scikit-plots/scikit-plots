@@ -981,6 +981,56 @@
    ]
   },
   {
+   "id": "learn.form-one-line",
+   "title": "With enough space all buttons of the form stand in one line",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new whiteboard",
+    "beside | button: Generate whiteboard | button: Copy request",
+    "beside | button: Copy request | button: Clear",
+    "uncovered | button: Generate whiteboard",
+    "uncovered | button: Copy request",
+    "uncovered | button: Clear",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate whiteboard",
+    "see | css: [data-media-view] img",
+    "click | button: Generate whiteboard",
+    "beside | button: Show it | button: Make another version",
+    "beside | button: Make another version | button: Copy request",
+    "beside | button: Copy request | button: Clear",
+    "uncovered | button: Make another version",
+    "uncovered | button: Clear",
+    "sent | pictures | 1"
+   ]
+  },
+  {
+   "id": "learn.form-buttons-phone",
+   "title": "On a phone the main button stays in sight, and no button lies under Ask AI",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | new whiteboard",
+    "uncovered | button: Generate whiteboard",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Copy request",
+    "says | css: [data-generation-status-message] | The request is copied.",
+    "uncovered | button: Clear",
+    "click | button: Generate whiteboard",
+    "see | css: [data-media-view] img",
+    "click | button: Generate whiteboard",
+    "scroll | button: Show it | -4000",
+    "uncovered | button: Show it",
+    "uncovered | button: Make another version",
+    "click | button: Clear",
+    "see | button: Undo",
+    "sent | pictures | 1"
+   ]
+  },
+  {
    "id": "learn.media-settings",
    "title": "Make a new one from the settings of an older one",
    "kind": "normal",

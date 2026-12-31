@@ -118,6 +118,12 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
    "old": "prose.tabIndex = -1; prose.focus({preventScroll: true}); ",
    "new": ""
+  },
+  {
+   "label": "a refused click leaves the keyboard at the button that pays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "      else first.focus();  // The click took the keyboard along, and Enter would pay now.\n",
+   "new": ""
   }
  ]
 }

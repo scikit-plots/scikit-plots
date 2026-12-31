@@ -158,6 +158,7 @@ VERBS = {
     "focus-in": (1, 1, "→ the keyboard is in {0}"),
     "stops-seen": (2, 2, "→ `{0}`, pressed until the keyboard has been everywhere, stops at {1} places or more, and each can be seen"),
     "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
+    "uncovered": (1, 1, "→ {0} is inside the window as it stands, and nothing lies on any part of it"),
     "whole": (1, 1, "→ the text of {0} is not cut off"),
     "beside": (2, 2, "→ {0} stands beside {1}, at the same height"),
     "near": (2, 2, "→ {0} stands at the {1} edge of the window (left, right, top or bottom)"),
@@ -170,7 +171,7 @@ VERBS = {
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "mark", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
-    "reachable", "readable", "pressable", "whole", "beside", "near", "begins", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "uncovered", "readable", "pressable", "whole", "beside", "near", "begins", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
     "play", "comes-from",
 )
 ROLES = (
@@ -1613,6 +1614,15 @@ class Reader:
             " const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);"
             " return Boolean(top) && (e === top || e.contains(top)); }"),
             f"{target} is outside the window or covered")
+
+    def do_uncovered(self, target):
+        # Without a scroll: what stays in sight at the edge of the window can lie under something that does so, too.
+        found = self._find(target).first
+        self._until(lambda: found.evaluate(
+            "e => { const r = e.getBoundingClientRect(), at = [.04, .25, .5, .75, .96];"
+            " return at.every(a => [.15, .5, .85].every(b => {"
+            " const top = document.elementFromPoint(r.x + a * r.width, r.y + b * r.height); return Boolean(top) && e.contains(top); })); }"),
+            f"a part of {target} is outside the window or covered")
 
     def do_whole(self, target):
         found = self._find(target)
