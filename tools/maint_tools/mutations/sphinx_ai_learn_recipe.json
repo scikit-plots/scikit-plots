@@ -219,14 +219,14 @@
     {
       "label": "a new version of a record has none",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "            **kept,\n        }\n        for section_id",
-      "new": "        }\n        for section_id"
+      "old": "\"provenance\": provenance, **kept},",
+      "new": "\"provenance\": provenance},"
     },
     {
       "label": "a new record has none",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-      "old": "        \"draft\": draft,\n        **kept,\n    }\n",
-      "new": "        \"draft\": draft,\n    }\n"
+      "old": "        \"draft\": together,\n        **kept,\n    }\n",
+      "new": "        \"draft\": together,\n    }\n"
     },
     {
       "label": "records have no address",
