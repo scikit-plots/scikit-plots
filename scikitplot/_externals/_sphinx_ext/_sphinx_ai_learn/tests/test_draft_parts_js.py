@@ -109,6 +109,16 @@ def test_a_part_without_its_end_waits_for_its_reader():
     assert (out["row"]["body"], out["row"]["provenance"]["authorship"]) == ("Owl: a bird.", "ai-assisted")
 
 
+def test_an_overview_without_its_end_stays_so_when_a_part_is_written():
+    out = story("""
+      answers = {'': () => say('# Owls\\n\\nThey hunt at', 'length')}; const p = await start(), button = p.act('Glossary', 'Generate Now'); button.click(); button.click(); await tick();
+      p.one('[data-publication-save]').click(); return [entries()[0].cut, p.state('Glossary'), asks.map(row => row.part), p.one('[data-publication-box] [role=status]').textContent];
+    """)
+    # Two quick presses are one request.
+    assert out[:3] == [True, "Written", ["", "Glossary"]]
+    assert out[3].startswith("This draft is not sent. Its end is missing.")
+
+
 def test_a_part_is_taken_out_and_comes_back():
     out = story("""
       const p = await start(); await p.do('Glossary', 'Generate Now'); await p.do('Glossary', 'Take out');
@@ -152,8 +162,9 @@ def test_an_answer_that_comes_during_an_edit_loses_no_word():
       p.one('[data-record-edit-open]').click(); const form = p.one('[data-record-edit]'); form.querySelector('textarea').value = 'They hunt by day.'; go(); await tick();
       const open = !form.hidden && form.querySelector('textarea').value; form.requestSubmit(); await tick(); const first = [open, entries().length, entries()[0].draft.sections.map(row => row.body)];
       slow.Gaps = new Promise(done => { go = done; }); p.act('Gaps', 'Generate Now').click(); await wait(5);
-      p.act('Uses', 'Edit').click(); const field = p.line('Uses').querySelector('textarea'); field.value = 'For the garden.'; go(); await tick();
-      const still = p.line('Uses').querySelector('textarea') === field && field.value; p.act('Glossary', 'Close').click(); const says = p.says();
+      p.act('Uses', 'Edit').click(); const field = p.line('Uses').querySelector('textarea'); field.value = 'For the garden.'; const line = p.line('Uses'); go(); await tick();
+      // A line that is drawn anew takes the keyboard away from its field.
+      const still = p.line('Uses') === line && line.querySelector('textarea') === field && field.value; p.act('Glossary', 'Close').click(); const says = p.says();
       p.line('Uses').querySelector('form').requestSubmit(); await tick();
       return {first, still, says, last: entries()[0].draft.sections.map(row => row.body), kept: entries().length};
     """)
@@ -188,12 +199,13 @@ def test_what_leaves_the_browser_has_the_writers_and_no_notes():
       for (const name of ['Glossary', 'Uses', 'Limits', 'Gaps']) await p.do(name, 'Generate Now'); await p.do('Gaps', 'Take out'); await p.change('Glossary', 'Owl: a bird.');
       const box = p.window.AI_LEARN_DRAFT_PARTS.sendable(entries()[0].draft); let saved = ''; const {createObjectURL} = URL; URL.createObjectURL = blob => { saved = blob; return 'blob:x'; };
       p.one('[data-publication-save]').click(); URL.createObjectURL = createObjectURL; const request = JSON.parse(await saved.text());
-      return {request, box: p.one('[data-publication-recipe]').textContent, whole: entries()[0].draft.sections.length};
+      return {request, inside: 'local' in box, box: p.one('[data-publication-recipe]').textContent, whole: entries()[0].draft.sections.length};
     """)
     draft = out["request"]["draft"]
+    assert out["inside"] is False
     assert [row["title"] for row in draft["sections"]] == ["Overview", "Glossary", "Uses"]
     assert draft["sections"][2]["body"] == "In the garden."
-    assert out["whole"] == 5
+    assert out["whole"] == len(("Overview", "Glossary", "Uses", "Limits", "Gaps"))
     for words in ("My notes.", "Tell Ada.", "Hm.", "Cut o", "local"):
         assert words not in str(out["request"])
     assert "Other parts" in out["box"]
