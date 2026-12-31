@@ -1907,7 +1907,7 @@
   },
   {
    "id": "learn.library-archive",
-   "title": "Archive a draft and find it in the archive",
+   "title": "Archive a draft, undo it, and find it in the archive",
    "kind": "normal",
    "effect": "model",
    "steps": [
@@ -1917,10 +1917,24 @@
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | css: [data-generation-library] summary",
     "click | button: Archive",
-    "click | css: [role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))",
-    "says | css: [data-generation-library-status] | Archived topic draft.",
-    "choose | css: [data-generation-library-filter] | Archived",
+    "says | css: .learn-generation-library-gone | is in the archive.",
+    "focus-in | button: Undo",
+    "click | button: Undo",
+    "says | css: [data-generation-library-status] | 1 topic draft shown",
+    "click | css: [data-generation-library] summary",
+    "press | Escape",
+    "not-see | button: Archive",
+    "click | css: [data-generation-library] summary",
+    "click | button: Archive",
+    "see | button: Undo",
+    "reload",
+    "says | css: [data-generation-library-empty] | No active topic drafts. 1 is in the archive.",
+    "click | button: Show the archive",
     "says | css: [data-generation-library] | Gradient descent, draft"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
    ]
   },
   {

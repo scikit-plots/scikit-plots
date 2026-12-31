@@ -1,0 +1,115 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "archive or way_back or empty_list or menu_of or does_not_store or moves_the_entry"
+ ],
+ "mutations": [
+  {
+   "label": "nothing says how to undo it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (!here && !(gone && gone.id === row.id)) return;",
+   "new": "if (!here) return;"
+  },
+  {
+   "label": "the keyboard is lost with the entry",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (card) card.first.focus();",
+   "new": ""
+  },
+  {
+   "label": "undo puts it into the archive again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "archive(last.id, !last.archived);",
+   "new": "archive(last.id, last.archived);"
+  },
+  {
+   "label": "the notice stays when the reader looks at the other list",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "filter.value = mode; gone = null; render();",
+   "new": "filter.value = mode; render();"
+  },
+  {
+   "label": "the notice says the wrong thing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "gone.archived ? 'is in the archive.'",
+   "new": "!gone.archived ? 'is in the archive.'"
+  },
+  {
+   "label": "the notice counts as an entry",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "count += here ? 1 : 0;",
+   "new": "count += 1;"
+  },
+  {
+   "label": "an unsaved change is told as done",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (!ok) announce('This browser did not store the change.');",
+   "new": ""
+  },
+  {
+   "label": "a full archive is told as nothing yet",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "!others ? nothingYet :",
+   "new": "true ? nothingYet :"
+  },
+  {
+   "label": "an empty archive offers itself",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "showArchive.hidden = !others || isArchive;",
+   "new": "showArchive.hidden = !others;"
+  },
+  {
+   "label": "a press elsewhere leaves the menu open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "    document.addEventListener('click', outside);\n",
+   "new": ""
+  },
+  {
+   "label": "a press in a menu closes it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (menu.open && menu !== but) menu.open = false;",
+   "new": "menu.open = false;"
+  },
+  {
+   "label": "any key closes the menu",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "event.key === 'Escape' && event.target.closest('.learn-generation-library-menu');",
+   "new": "event.target.closest('.learn-generation-library-menu');"
+  },
+  {
+   "label": "Escape loses the keyboard",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "      menu.querySelector('summary').focus();\n",
+   "new": ""
+  },
+  {
+   "label": "the button has no words for a listener",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "      back.setAttribute('aria-describedby', said.id);\n",
+   "new": ""
+  },
+  {
+   "label": "the archive opens and the keyboard is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "choose('archived'); filter.focus();",
+   "new": "choose('archived');"
+  },
+  {
+   "label": "the notice comes back for an entry that another tab moved",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "        if (here && gone && gone.id === row.id) gone = null;\n",
+   "new": ""
+  }
+ ]
+}

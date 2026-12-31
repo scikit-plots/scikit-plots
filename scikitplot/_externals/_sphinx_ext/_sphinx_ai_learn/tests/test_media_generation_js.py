@@ -210,6 +210,70 @@ def test_the_question_ends_when_the_same_would_not_be_made_any_more(change, ends
         assert out["says"] == "Ready: one request. Press “Generate document”. Nothing is published."
 
 
+LIBRARY = r"""
+const grid = p => p.one('[data-generation-library-grid]'), item = (p, name) => p.cards().find(card => card.textContent.includes(name));
+const inside = (card, label) => card.querySelectorAll('button').find(node => node.textContent === label), press = async (card, label) => { inside(card, label).click(); await tick(); };
+const status = p => p.one('[data-generation-library-status]').textContent, show = async (p, mode) => { const node = p.one('[data-generation-library-filter]'); node.value = mode; node.dispatchEvent(new p.page.Event('change', {bubbles: true})); await tick(); };
+const nothing = p => { const node = p.one('[data-generation-library-empty]'); return node.hidden ? null : [node.querySelector('p').textContent, !node.querySelector('button').hidden]; };
+"""
+
+
+def test_archive_asks_nothing_and_undo_stands_in_its_place():
+    """Nothing is lost, so no question. The way back stands where the reader looks, and the keyboard is there."""
+    out = run(LIBRARY + """
+      const p = await open('document'); await p.press(); p.about('topic', 't2'); await p.press(); const before = p.cards().map(card => card.dataset.generationLibraryId || null), at = p.cards().indexOf(item(p, 'Step size'));
+      await press(item(p, 'Step size'), 'Archive'); const gone = p.cards()[at], back = inside(gone, 'Undo'), told = [asked.length, p.cards().length, gone.querySelector('p').textContent, p.document.activeElement === back, back.getAttribute('aria-describedby') === gone.querySelector('p').id, status(p), entries()[0].state];
+      back.click(); await tick(); const undone = [p.cards().map(card => card.dataset.generationLibraryId), p.document.activeElement === p.cards()[at].querySelector('summary'), status(p), entries()[0].state]; return {before, told, undone};
+    """, WRITER)
+    assert out["told"] == [0, 2, "“Step size” is in the archive.", True, True, "1 document shown from this browser.", "archived"]
+    assert out["undone"] == [out["before"], True, "2 documents shown from this browser.", "draft"]
+
+
+def test_the_way_back_goes_with_the_next_thing():
+    """Another entry goes to the archive, or the reader looks at the other list: the notice is over, and nothing changes back."""
+    out = run(LIBRARY + """
+      const p = await open('document'); await p.press(); p.about('topic', 't2'); await p.press(); await press(item(p, 'Step size'), 'Archive'); await press(item(p, 'Adım'), 'Archive'); const second = p.list().map(text => text.replace('Undo', ''));
+      await show(p, 'archived'); const kept = [p.cards().length, status(p)]; await press(item(p, 'Step size'), 'Restore'); const restored = p.list().map(text => text.replace('Undo', '')); await show(p, 'active');
+      return {second, kept, restored: restored.filter(text => text.startsWith('“')), last: [p.cards().length, status(p)]};
+    """, WRITER)
+    assert out == {"second": ["“Adım büyüklüğü” is in the archive."], "kept": [2, "2 documents shown from this browser."], "restored": ["“Step size” is active again."], "last": [1, "1 document shown from this browser."]}
+
+
+def test_another_tab_that_moves_the_entry_later_brings_no_old_notice():
+    out = run(LIBRARY + """
+      const p = await open('document'); await p.press(); await press(p.cards()[0], 'Archive'); inside(p.cards()[0], 'Undo').click(); await tick(); await elsewhere(entries()[0], {state: 'archived'}); return [p.cards().length, status(p), nothing(p)];
+    """, WRITER)
+    assert out == [0, "0 documents shown from this browser.", ["No active documents. 1 is in the archive.", True]]
+
+
+def test_an_empty_list_says_why_it_is_empty():
+    """"You have no documents yet" was wrong when all of them were in the archive."""
+    out = run(LIBRARY + """
+      const p = await open('document'), first = nothing(p); await show(p, 'archived'); const none = nothing(p); await show(p, 'active'); await p.press(); const some = nothing(p); await show(p, 'archived'); const archive = nothing(p); await show(p, 'active');
+      await press(p.cards()[0], 'Archive'); const undo = nothing(p); await show(p, 'active'); const all = nothing(p); p.one('[data-generation-library-archive]').click(); await tick(); return {first, none, some, archive, undo, all, there: [p.cards().length, p.at('[data-generation-library-filter]'), p.one('[data-generation-library-filter]').value]};
+    """, WRITER)
+    yet = ["You have no documents yet. What you make is listed here, only in this browser.", False]
+    assert (out["first"], out["none"], out["some"], out["undo"]) == (yet, yet, None, None)
+    assert (out["archive"], out["all"]) == (["The archive is empty.", False], ["No active documents. 1 is in the archive.", True])
+    assert out["there"] == [1, True, "archived"]
+
+
+def test_the_menu_of_an_entry_closes_as_a_reader_expects():
+    out = run(LIBRARY + """
+      const p = await open('document'); await p.press(); p.about('topic', 't2'); await p.press(); const [a, b] = p.cards().map(card => card.querySelector('details')), opened = () => [a.open, b.open], seen = [];
+      const click = node => node.dispatchEvent(new p.page.Event('click', {bubbles: true})), key = (node, name) => node.dispatchEvent(Object.assign(new p.page.Event('keydown', {bubbles: true}), {key: name}));
+      a.open = true; click(a.querySelector('div')); seen.push(opened()); b.open = true; click(b.querySelector('div')); seen.push(opened()); click(p.one('h2')); seen.push(opened()); a.open = true; key(a.querySelector('button'), 'a'); seen.push(opened()); key(a.querySelector('button'), 'Escape'); seen.push(opened(), p.document.activeElement === a.querySelector('summary')); return seen;
+    """, WRITER)
+    assert out == [[True, False], [False, True], [False, False], [True, False], [False, False], True]
+
+
+def test_a_browser_that_does_not_store_the_change_leaves_the_entry_where_it_is():
+    out = run(LIBRARY + """
+      const p = await open('document'); await p.press(); const card = p.cards()[0]; disk.broken = 'Error'; await press(card, 'Archive'); return [p.cards().length, status(p), p.document.activeElement === p.cards()[0].querySelector('summary')];
+    """, WRITER)
+    assert out == [1, "This browser did not store the change.", True]
+
+
 def test_a_service_that_was_paused_since_the_page_asked_is_told_in_the_same_words():
     out = run("""service = async () => reply({detail: 'Real models are paused by the site owner (standby).'}, 503);
       const p = await open('audio', {later: {can: false, paused: true, detail: 'The owner paused it.'}}); await p.press(); const q = await open('audio', {tab: 'B', later: {can: true}}); await q.press(); return [p.says(), q.says()];""")
