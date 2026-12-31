@@ -46,6 +46,7 @@ from ._generation import draft_provenance, noted, section_generation_id
 from ._join import normalized_url, title_key
 from ._materialize import load_content_tree
 from ._publication import (
+    LIST_SECTIONS,
     MAX_OPERATIONS,
     PAGE_OVERVIEW_DRAFT_CONTRACT,
     PUBLICATION_CONTRACT,
@@ -254,20 +255,29 @@ def _written_alone(draft):
         For the overview, which is written with the record, and for a part without a text.
     """
     rows = draft.get("sections")
-    if draft.get("contract") != RECORD_DRAFT_CONTRACT or not isinstance(rows, list):
+    if (
+        draft.get("contract") != RECORD_DRAFT_CONTRACT
+        or not isinstance(rows, list)
+        or not any(isinstance(row, dict) and "provenance" in row for row in rows)
+    ):
         return draft, draft, {}
     whole, together, alone = [], [], {}
     for index, row in enumerate(rows):
-        if not isinstance(row, dict) or "provenance" not in row:
-            whole.append(row)
-            together.append(row)
-            continue
         path = f"draft.sections[{index}]"
-        facts = {"provenance": row["provenance"]}
+        plain = row
+        if isinstance(row, dict):
+            plain = {key: value for key, value in row.items() if key != "provenance"}
+        # A name that has to be made comes from the place in the whole draft. So it is
+        # made here, once, and not again from the place among fewer parts.
+        part = draft_section(plain, path=path, fallback=f"section-{index + 1}")
+        plain = {**plain, "id": part["id"]}
+        if "provenance" not in row:
+            whole.append(plain)
+            together.append(plain)
+            continue
         if not isinstance(row["provenance"], dict):
             raise LearnValidationError(f"{path}.provenance: expected object")
-        plain = {key: value for key, value in row.items() if key != "provenance"}
-        part = draft_section(plain, path=path, fallback=f"section-{index + 1}")
+        facts = {"provenance": row["provenance"]}
         if part["id"] == SUMMARY_SECTION.get(draft.get("kind")):
             raise LearnValidationError(
                 f"{path}.provenance: the overview has the one of the draft"
@@ -276,11 +286,29 @@ def _written_alone(draft):
             raise LearnValidationError(f"{path}.body: text is required")
         whole.append(plain)
         alone[part["id"]] = {**part, "made": facts}
-    return {**draft, "sections": whole}, {**draft, "sections": together}, alone
+    # A part takes the place of a list, as it does in a draft that was written in one go.
+    rest = {
+        key: value
+        for key, value in draft.items()
+        if LIST_SECTIONS.get(key) not in alone
+    }
+    return {**draft, "sections": whole}, {**rest, "sections": together}, alone
 
 
 def _part_facts(tree, part, review, subject):
-    """Return who wrote a part that was written alone, when, and its recipe."""
+    """
+    Return who wrote a part that was written alone, when, and its recipe.
+
+    A part can be older or newer than its draft, so its own ``base_revision`` says
+    whether the site has changed since. Without one it is as old as the draft.
+    """
+    base = part["made"]["provenance"].get("base_revision")
+    if base:
+        if not isinstance(base, str) or not _TREE_REVISION.fullmatch(base):
+            raise LearnValidationError(
+                f"draft.sections: {part['id']!r} has an invalid base_revision"
+            )
+        review = {**review, "stale_base": base != tree.catalog["revision"]}
     return {
         "created_at": _generation_created_at(part["made"], subject),
         "provenance": draft_provenance(part["made"]),

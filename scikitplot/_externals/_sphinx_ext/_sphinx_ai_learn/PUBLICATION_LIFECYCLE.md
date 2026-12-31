@@ -156,6 +156,11 @@ of it, behind the `create-record` of the rest:
 - The overview has the `provenance` of the draft, never one of its own.
 - All parts together obey the limits of one record. One part that cannot be published stops the whole draft, and nothing is written.
 - `instructions`, what the author told the model, stay out, as in every draft.
+- A part can be older or newer than its draft. Its own `base_revision` says from which state of the site it was written, so its recipe names the
+  records as its model has read them. Without a `base_revision` it is as old as the draft.
+- A part that was written alone takes the place of a list of the draft with the same name (`evidence_gaps` is the part `knowledge-gaps`), as in a
+  draft that was written in one go.
+- A part without a usable name gets one from its place in the whole draft (`section-2`), whoever wrote the parts before it.
 - A draft without such parts is planned as before.
 
 ### Two drafts of one subject, merged at the same time

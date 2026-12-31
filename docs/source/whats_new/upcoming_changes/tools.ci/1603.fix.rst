@@ -1,0 +1,4 @@
+- **CI Docker Registry — Cleanup Old Tags** reads the whole list of GHCR
+  versions before it deletes one, so a purge no longer stops after 100
+  versions. It keeps the untagged versions that a surviving multi-arch tag
+  points to. Before, a cleanup could leave tags that nobody can pull.

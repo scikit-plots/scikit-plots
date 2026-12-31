@@ -37,6 +37,16 @@
 #   satisfies both conditions above (protects multi-tagged manifests).
 #   If a tag has no recorded push timestamp it is KEPT (safe default).
 #
+# GHCR UNTAGGED VERSIONS
+#   "Untagged" does NOT mean "unused".  A multi-arch tag points to an image
+#   index; the index points to one manifest per platform plus one attestation
+#   per platform.  GHCR lists those children as separate, untagged versions, so
+#   one linux/amd64+linux/arm64 tag is 1 tagged + 4 untagged versions.  Deleting
+#   a child leaves a tag that can no longer be pulled.  The GHCR step therefore
+#   reads the index of every version it keeps and protects what it references;
+#   only unreferenced untagged versions are reclaimed.  If an index cannot be
+#   read, no untagged version is deleted in that run and the step fails.
+#
 # EXPLICIT TAG DELETION (cleanup_explicit_tags)
 #   A comma-separated list of tag names to forcibly remove from every target
 #   registry, regardless of age or ignore-pattern rules.  Each name is tried
@@ -53,8 +63,10 @@
 #   deletion candidate.  The ONLY survivors are tags matching
 #   cleanup_purge_keep_patterns (default: '^latest$'); set that input empty
 #   for a total wipe.  Purge is the right tool for the "stale manifest"
-#   problem where re-pushing a tag orphans the previous digest.  For GHCR and
-#   Quay, untagged manifests carry no tags and are always reclaimed.  For
+#   problem where re-pushing a tag orphans the previous digest.  For GHCR,
+#   untagged manifests are reclaimed unless a surviving version references
+#   them (see GHCR UNTAGGED VERSIONS).  For Quay, untagged manifests carry no
+#   tags and are always reclaimed.  For
 #   Docker Hub, Phase 2 manifest deletion provides the same guarantee: every
 #   manifest whose tags are all reclaimed is then deleted by digest via the
 #   Registry API v2 (registry-1.docker.io).  Purge still honours dry-run mode and remains idempotent
@@ -175,7 +187,8 @@ on:
           Comma-separated POSIX ERE patterns (grep -E) that remain protected
           EVEN IN PURGE MODE.  This is the last line of defence so a purge does
           not wipe blessed pointers such as 'latest'.  Untagged manifests match
-          no pattern and are therefore always reclaimed.  Set to an empty string
+          no pattern and are reclaimed, except (GHCR) those that a surviving
+          multi-arch tag still references.  Set to an empty string
           for a TOTAL wipe (delete absolutely everything).  Ignored when
           cleanup_purge is false.
           Example: ^latest$,^stable$
@@ -1291,8 +1304,8 @@ jobs:
 
           # ── Helper: in PURGE mode, is ANY tag on the protected keep-list? ────
           # Mirrors any_tag_is_ignored but against PURGE_KEEP_PATTERNS.  An
-          # untagged manifest (empty tag list) matches nothing → always purged,
-          # which is exactly how stale orphaned digests get reclaimed.
+          # untagged manifest (empty tag list) matches nothing → candidate; it is
+          # reclaimed unless a surviving index references it (see the plan below).
           purge_any_tag_is_kept() {
             local tags_json="$1" tag
             [[ -z "${PURGE_KEEP_PATTERNS:-}" ]] && return 1
@@ -1389,6 +1402,51 @@ jobs:
             esac
           }
 
+          # ── Helpers: which versions does a kept multi-arch index still need? ──
+          # PROTECTED holds the digest of every manifest reachable from a
+          # surviving version.  GRAPH_COMPLETE turns 'false' as soon as one
+          # index cannot be read; untagged versions are then all kept, because
+          # an orphan can no longer be told from a child in use.
+          declare -A PROTECTED=()
+          GRAPH_COMPLETE='true'
+          REGISTRY_TOKEN=""
+
+          ghcr_fetch_manifest() {
+            curl -fsSL --retry 3 \
+              -H "Authorization: Bearer ${REGISTRY_TOKEN}" \
+              -H "Accept: application/vnd.oci.image.index.v1+json" \
+              -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+              -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+              -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+              "https://ghcr.io/v2/${GHCR_ORG}/${IMAGE_REPO}/manifests/$1"
+          }
+
+          # Mark everything reachable from digest $1.  An index may contain
+          # another index, so nested ones are followed too.
+          protect_children_of() {
+            local -a queue=("$1")
+            local digest manifest children child media_type
+            while (( ${#queue[@]} > 0 )); do
+              digest="${queue[0]}"
+              queue=("${queue[@]:1}")
+              if ! manifest=$(ghcr_fetch_manifest "${digest}") \
+                || ! children=$(jq -er 'if type == "object" and has("schemaVersion")
+                       then [.manifests[]? | "\(.digest) \(.mediaType // "")"] | join("\n")
+                       else error("not a manifest") end' <<< "${manifest}"); then
+                echo "  ❌ Cannot read manifest ${digest}; no untagged version will be deleted." >&2
+                GRAPH_COMPLETE='false'
+                return 0
+              fi
+              while read -r child media_type; do
+                [[ -z "${child}" || -n "${PROTECTED[${child}]:-}" ]] && continue
+                PROTECTED["${child}"]=1
+                case "${media_type}" in
+                  *image.index*|*manifest.list*) queue+=("${child}") ;;
+                esac
+              done <<< "${children}"
+            done
+          }
+
           # ── Paginate through all package versions ────────────────────────────
           # GitHub's Packages API lists manifest versions (not individual tags).
           # Each version can carry multiple tags.  Deletion removes the version
@@ -1401,6 +1459,10 @@ jobs:
           SKIPPED=0
           ERRORS=0
           PAGE=1
+          VERSIONS=""          # snapshot of every page, one JSON object per line
+          KEPT_DIGESTS=()      # versions that survive: roots of the reference graph
+          TAGGED_CANDIDATES=()    # "<id> <digest> <tags>"
+          UNTAGGED_CANDIDATES=()  # "<id> <digest>"
 
           # Avoid: `set -x` in secret-bearing workflows.
           AUTH_HEADER="Authorization: Bearer ${GH_TOKEN}"
@@ -1408,9 +1470,12 @@ jobs:
           if [[ "${PURGE}" == 'true' ]]; then
             echo "🔥 PURGE MODE — deleting ALL manifest versions regardless of age/ignore patterns."
             echo "   Survivors limited to PURGE_KEEP_PATTERNS: '${PURGE_KEEP_PATTERNS:-<none — TOTAL WIPE>}'"
-            echo "   Untagged/orphaned manifests carry no tags and are always reclaimed."
+            echo "   Untagged manifests are reclaimed unless a surviving index references them."
           fi
 
+          # 1. SNAPSHOT.  Read every page BEFORE deleting anything.  Deleting while
+          # paging shifts later versions onto pages already read: with 157
+          # versions, deleting the 100 of page 1 made page 2 empty and left 57.
           while true; do
             RESPONSE=$(curl -fsSL \
               -H "${AUTH_HEADER}" \
@@ -1429,69 +1494,131 @@ jobs:
             if (( VERSION_COUNT == 0 )); then
               break  # last page reached
             fi
-
-            while IFS= read -r VERSION_JSON; do
-              VERSION_ID=$(echo "${VERSION_JSON}"  | jq -r '.id')
-              UPDATED_AT=$(echo "${VERSION_JSON}"  | jq -r '.updated_at // empty')
-              TAGS_JSON=$(echo "${VERSION_JSON}"   | jq -c '.metadata.container.tags // []')
-              # Build a display string; untagged manifests show as <untagged>.
-              TAGS_DISPLAY=$(echo "${TAGS_JSON}" | jq -r '.[]' \
-                | paste -sd ',' - 2>/dev/null || true)
-              if [[ -z "${TAGS_DISPLAY}" ]]; then
-                TAGS_DISPLAY="<untagged — orphaned manifest>"
-              fi
-
-              # ── PURGE MODE: bypass age + ignore patterns entirely ──────────
-              if [[ "${PURGE}" == 'true' ]]; then
-                if purge_any_tag_is_kept "${TAGS_JSON}"; then
-                  echo "  🔒 PURGE-KEEP   version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (has purge-keep tag)"
-                  IGNORED=$(( IGNORED + 1 ))
-                  continue
-                fi
-                echo "  🔥 PURGE-DELETE version=${VERSION_ID} tags=[${TAGS_DISPLAY}]"
-                _apply_delete_result "$(with_retry ghcr_delete_version "${VERSION_ID}")" \
-                  "version=${VERSION_ID}" DELETED SKIPPED ERRORS
-                continue
-              fi
-
-              # ── Ignore-list check (whole version) ─────────────────────────
-              if any_tag_is_ignored "${TAGS_JSON}"; then
-                echo "  🔒 IGNORE  version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (has protected tag)"
-                IGNORED=$(( IGNORED + 1 ))
-                continue
-              fi
-
-              # ── Unknown update timestamp → keep ────────────────────────────
-              if [[ -z "${UPDATED_AT}" ]]; then
-                echo "  ✅ KEEP    version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (no timestamp)"
-                KEPT=$(( KEPT + 1 ))
-                continue
-              fi
-
-              # ── Date check ─────────────────────────────────────────────────
-              # Unparsable-but-present timestamp → keep (safe default).  The old
-              # `|| echo 0` set epoch=0 and would have WRONGLY deleted the
-              # version — a silent data-loss bug, now fixed.
-              VERSION_EPOCH=$(date -u -d "${UPDATED_AT}" +%s 2>/dev/null || true)
-              if [[ -z "${VERSION_EPOCH}" || ! "${VERSION_EPOCH}" =~ ^[0-9]+$ ]]; then
-                echo "  ✅ KEEP    version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (unparsable timestamp '${UPDATED_AT}' — kept)"
-                KEPT=$(( KEPT + 1 ))
-                continue
-              fi
-              if (( VERSION_EPOCH >= CUTOFF_EPOCH )); then
-                echo "  ✅ KEEP    version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (updated ${UPDATED_AT})"
-                KEPT=$(( KEPT + 1 ))
-                continue
-              fi
-
-              # ── Deletion candidate ─────────────────────────────────────────
-              echo "  🗑️  DELETE  version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (updated ${UPDATED_AT})"
-              _apply_delete_result "$(with_retry ghcr_delete_version "${VERSION_ID}")" \
-                "version=${VERSION_ID}" DELETED SKIPPED ERRORS
-            done < <(echo "${RESPONSE}" | jq -c '.[]')
-
+            VERSIONS+="$(echo "${RESPONSE}" | jq -c '.[]')"$'\n'
             PAGE=$(( PAGE + 1 ))
           done
+          # A push during paging can repeat a version on the next page.
+          VERSIONS=$(jq -cs 'unique_by(.id) | sort_by(-.id) | .[]' <<< "${VERSIONS}")
+
+          # 2. CLASSIFY.  Decide per version; nothing is deleted yet.
+          queue_candidate() {
+            if [[ "${TAGS_JSON}" == '[]' ]]; then
+              UNTAGGED_CANDIDATES+=("${VERSION_ID} ${DIGEST}")
+            else
+              TAGGED_CANDIDATES+=("${VERSION_ID} ${DIGEST} ${TAGS_DISPLAY}")
+            fi
+          }
+          while IFS= read -r VERSION_JSON; do
+            [[ -z "${VERSION_JSON}" ]] && continue
+            VERSION_ID=$(echo "${VERSION_JSON}"  | jq -r '.id')
+            DIGEST=$(echo "${VERSION_JSON}"      | jq -r '.name')
+            UPDATED_AT=$(echo "${VERSION_JSON}"  | jq -r '.updated_at // empty')
+            TAGS_JSON=$(echo "${VERSION_JSON}"   | jq -c '.metadata.container.tags // []')
+            # Build a display string; untagged manifests show as <untagged>.
+            TAGS_DISPLAY=$(echo "${TAGS_JSON}" | jq -r '.[]' \
+              | paste -sd ',' - 2>/dev/null || true)
+            if [[ -z "${TAGS_DISPLAY}" ]]; then
+              TAGS_DISPLAY="<untagged>"
+            fi
+
+            # ── PURGE MODE: bypass age + ignore patterns entirely ──────────
+            if [[ "${PURGE}" == 'true' ]]; then
+              if purge_any_tag_is_kept "${TAGS_JSON}"; then
+                echo "  🔒 PURGE-KEEP   version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (has purge-keep tag)"
+                IGNORED=$(( IGNORED + 1 ))
+                KEPT_DIGESTS+=("${DIGEST}")
+                continue
+              fi
+              queue_candidate
+              continue
+            fi
+
+            # ── Ignore-list check (whole version) ─────────────────────────
+            if any_tag_is_ignored "${TAGS_JSON}"; then
+              echo "  🔒 IGNORE  version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (has protected tag)"
+              IGNORED=$(( IGNORED + 1 ))
+              KEPT_DIGESTS+=("${DIGEST}")
+              continue
+            fi
+
+            # ── Unknown update timestamp → keep ────────────────────────────
+            if [[ -z "${UPDATED_AT}" ]]; then
+              echo "  ✅ KEEP    version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (no timestamp)"
+              KEPT=$(( KEPT + 1 ))
+              KEPT_DIGESTS+=("${DIGEST}")
+              continue
+            fi
+
+            # ── Date check ─────────────────────────────────────────────────
+            # Unparsable-but-present timestamp → keep (safe default).  The old
+            # `|| echo 0` set epoch=0 and would have WRONGLY deleted the
+            # version — a silent data-loss bug, now fixed.
+            VERSION_EPOCH=$(date -u -d "${UPDATED_AT}" +%s 2>/dev/null || true)
+            if [[ -z "${VERSION_EPOCH}" || ! "${VERSION_EPOCH}" =~ ^[0-9]+$ ]]; then
+              echo "  ✅ KEEP    version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (unparsable timestamp '${UPDATED_AT}' — kept)"
+              KEPT=$(( KEPT + 1 ))
+              KEPT_DIGESTS+=("${DIGEST}")
+              continue
+            fi
+            if (( VERSION_EPOCH >= CUTOFF_EPOCH )); then
+              echo "  ✅ KEEP    version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (updated ${UPDATED_AT})"
+              KEPT=$(( KEPT + 1 ))
+              KEPT_DIGESTS+=("${DIGEST}")
+              continue
+            fi
+
+            queue_candidate
+          done <<< "${VERSIONS}"
+
+          # 3. PROTECT.  Mark what the surviving versions reference.
+          if (( ${#KEPT_DIGESTS[@]} > 0 || ${#TAGGED_CANDIDATES[@]} > 0 )); then
+            REGISTRY_TOKEN=$(curl -fsSL --retry 3 -u "x-access-token:${GH_TOKEN}" \
+              "https://ghcr.io/token?service=ghcr.io&scope=repository:${GHCR_ORG}/${IMAGE_REPO}:pull" \
+              | jq -er '.token')
+            echo "::add-mask::${REGISTRY_TOKEN}"
+          fi
+          for DIGEST in "${KEPT_DIGESTS[@]}"; do
+            protect_children_of "${DIGEST}"
+          done
+
+          # 4. DELETE tagged versions first, so that an interrupted run never
+          # leaves a tag whose children are gone.  A version that could not be
+          # deleted survives, so its children are protected as well.
+          for CANDIDATE in "${TAGGED_CANDIDATES[@]}"; do
+            read -r VERSION_ID DIGEST TAGS_DISPLAY <<< "${CANDIDATE}"
+            if [[ -n "${PROTECTED[${DIGEST}]:-}" ]]; then
+              echo "  🔗 IN-USE  version=${VERSION_ID} tags=[${TAGS_DISPLAY}]  (referenced by a kept version)"
+              KEPT=$(( KEPT + 1 ))
+              protect_children_of "${DIGEST}"
+              continue
+            fi
+            echo "  🗑️  DELETE  version=${VERSION_ID} tags=[${TAGS_DISPLAY}]"
+            ERRORS_BEFORE="${ERRORS}"
+            _apply_delete_result "$(with_retry ghcr_delete_version "${VERSION_ID}")" \
+              "version=${VERSION_ID}" DELETED SKIPPED ERRORS
+            if (( ERRORS > ERRORS_BEFORE )); then
+              protect_children_of "${DIGEST}"
+            fi
+          done
+
+          # 5. DELETE untagged versions that nothing references any more.
+          for CANDIDATE in "${UNTAGGED_CANDIDATES[@]}"; do
+            read -r VERSION_ID DIGEST <<< "${CANDIDATE}"
+            if [[ "${GRAPH_COMPLETE}" != 'true' ]]; then
+              echo "  ✅ KEEP    version=${VERSION_ID} [untagged]  (references unknown)"
+              KEPT=$(( KEPT + 1 ))
+            elif [[ -n "${PROTECTED[${DIGEST}]:-}" ]]; then
+              echo "  🔗 IN-USE  version=${VERSION_ID} [untagged]  (referenced by a kept version)"
+              KEPT=$(( KEPT + 1 ))
+            else
+              echo "  🗑️  DELETE  version=${VERSION_ID} [untagged]  (orphan)"
+              _apply_delete_result "$(with_retry ghcr_delete_version "${VERSION_ID}")" \
+                "version=${VERSION_ID}" DELETED SKIPPED ERRORS
+            fi
+          done
+          if [[ "${GRAPH_COMPLETE}" != 'true' ]]; then
+            ERRORS=$(( ERRORS + 1 ))
+          fi
 
           # ── Explicit tag deletion ────────────────────────────────────────────
           # GHCR does not expose a "delete single tag" endpoint.  Tags live on

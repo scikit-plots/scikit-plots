@@ -1,0 +1,68 @@
+{
+  "tests": [
+    ".github/scripts/tests/test_docker_registry_cleaner_ghcr.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "only the first page is read",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "            VERSIONS+=\"$(echo \"${RESPONSE}\" | jq -c '.[]')\"$'\\n'\n            PAGE=$(( PAGE + 1 ))\n",
+      "new": "            VERSIONS+=\"$(echo \"${RESPONSE}\" | jq -c '.[]')\"$'\\n'\n            break\n"
+    },
+    {
+      "label": "nothing that is in use is protected",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "                PROTECTED[\"${child}\"]=1\n",
+      "new": "                :\n"
+    },
+    {
+      "label": "an index inside of an index is not followed",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "queue+=(\"${child}\") ;;",
+      "new": ": ;;"
+    },
+    {
+      "label": "an index that cannot be read is ignored",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "                GRAPH_COMPLETE='false'\n",
+      "new": "                :\n"
+    },
+    {
+      "label": "a kept purge tag does not protect its parts",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "(has purge-keep tag)\"\n                IGNORED=$(( IGNORED + 1 ))\n                KEPT_DIGESTS+=(\"${DIGEST}\")\n",
+      "new": "(has purge-keep tag)\"\n                IGNORED=$(( IGNORED + 1 ))\n"
+    },
+    {
+      "label": "a tag kept by its name does not protect its parts",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "(has protected tag)\"\n              IGNORED=$(( IGNORED + 1 ))\n              KEPT_DIGESTS+=(\"${DIGEST}\")\n",
+      "new": "(has protected tag)\"\n              IGNORED=$(( IGNORED + 1 ))\n"
+    },
+    {
+      "label": "a tag kept by its age does not protect its parts",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "(updated ${UPDATED_AT})\"\n              KEPT=$(( KEPT + 1 ))\n              KEPT_DIGESTS+=(\"${DIGEST}\")\n",
+      "new": "(updated ${UPDATED_AT})\"\n              KEPT=$(( KEPT + 1 ))\n"
+    },
+    {
+      "label": "a tag that was not deleted loses its parts",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "if (( ERRORS > ERRORS_BEFORE )); then",
+      "new": "if false; then"
+    },
+    {
+      "label": "a run with unknown references is green",
+      "file": ".github/workflows/ci_docker_registry_cleaner.yml",
+      "old": "            ERRORS=$(( ERRORS + 1 ))\n          fi\n\n          # ── Explicit tag deletion",
+      "new": "            :\n          fi\n\n          # ── Explicit tag deletion"
+    }
+  ]
+}
