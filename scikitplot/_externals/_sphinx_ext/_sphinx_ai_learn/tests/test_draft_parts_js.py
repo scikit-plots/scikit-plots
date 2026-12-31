@@ -267,6 +267,90 @@ def test_a_part_that_came_with_only_a_title_is_known_by_it():
     assert out["back"] == "One.\n\nTwo."
 
 
+#: What a model wrote as a wrong example stands as text here, and only the note says so.
+BLIND = "```markdown\\n# Owls\\n\\nOwls are blind.\\n```\\nThat is wrong. This is right:\\n```\\nThey see well.\\n```"
+
+
+def test_a_note_stays_with_its_draft_until_its_reader_has_looked():
+    out = story(f"const blind = '{BLIND}';" + """
+      const seen = p => [p.one('[data-record-result-preview]').querySelectorAll('[data-doubt]').map(node => node.dataset.doubt), p.state('Glossary'), p.looks('Glossary'), p.foot().includes('ask you to look first') || p.foot().includes('asks you to look first') ? p.one('[data-draft-parts-said] strong').textContent : ''];
+      answers = {'': blind, Glossary: 'Owl, ear. My plan.</think>\\n\\nPellet: what an owl brings up.'}; const p = await start(); await p.do('Glossary', 'Generate Now'); const said = p.says(), first = seen(p); p.close();
+      const q = helped(await open('topic', {about: []})); await tick(); const later = seen(q), whole = q.foot();
+      const box = q.window.AI_LEARN_DRAFT_PARTS.sendable(entries()[0].draft); await q.do('Glossary', 'Read'); await q.do('Glossary', 'It is right'); const one = seen(q), at = q.document.activeElement === q.act('Glossary', 'Edit');
+      q.one('[data-record-result-preview]').querySelector('[data-act=right]').click(); await tick(); const none = seen(q); q.close();
+      const r = helped(await open('topic', {about: []})); await tick(); return {said, first, later, whole, leaves: JSON.stringify(box).includes('doubts'), one, at, none, last: seen(r), bodies: entries()[0].draft.sections.map(row => row.body.includes('</think>'))};
+    """)
+    assert "It has a note that asks you to look." in out["said"]
+    assert out["first"] == out["later"] == [["code"], "Written. Look at the note in it", True, "2 notes ask you to look first."]
+    assert out["whole"] == "The overview and 1 written part go along. 2 notes ask you to look first. What is missing can be written later, on the page itself."
+    assert (out["leaves"], out["at"]) == (False, True)
+    assert out["one"] == [["code"], "Written", False, "1 note asks you to look first."]
+    assert out["none"] == out["last"] == [[], "Written", False, ""]
+    # Only the note went. The text is the reader's to change.
+    assert out["bodies"] == [False, True]
+
+
+def test_a_changed_text_has_no_note_and_an_earlier_one_brings_its_own_back():
+    out = story(f"const blind = '{BLIND}';" + """
+      const notes = p => p.one('[data-record-result-preview]').querySelectorAll('[data-doubt]').length; answers = {'': blind, Glossary: 'My plan.</think>\\n\\nAn owl.'}; const p = await start(), before = notes(p); await p.do('Glossary', 'Generate Now');
+      p.one('[data-record-edit-open]').click(); const form = p.one('[data-record-edit]'); form.querySelector('textarea').value = 'Owls see well.'; form.requestSubmit(); await tick(); const after = notes(p);
+      answers = {Glossary: 'An owl.'}; await p.do('Glossary', 'Make another version'); const states = [p.state('Glossary')]; await p.do('Glossary', 'Use the earlier text'); states.push(p.state('Glossary'));
+      await p.change('Glossary', 'An owl is a bird.'); states.push(p.state('Glossary')); return {before, after, states, kept: entries().length};
+    """)
+    assert (out["before"], out["after"], out["kept"]) == (1, 0, 1)
+    assert out["states"] == ["Written", "Written. Look at the note in it", "Written, and changed by you"]
+
+
+@pytest.mark.parametrize(("first", "title", "value", "left"), [
+    # The words that a note is about are the same, so nobody has answered it.
+    (BLIND, "Night owls", None, ["code"]), (BLIND, None, "Owls see well.", []), (BLIND, "Night owls", "Owls see well.", []),
+    ("Here it is:\\n\\n# Owls\\n\\nThey hunt.", "Night owls", None, ["words"]),
+    ("# Owls</think>\\n\\nThey hunt.", "Owls", None, []), ("# Owls</think>\\n\\nThey hunt.", None, "They sleep.", ["notes"]),
+    ("# Owls\\n\\nMy plan.</think> So.", "Night owls", None, ["notes"]), ("# Owls\\n\\nMy plan.</think> So.", None, "They sleep.", []),
+])
+def test_a_change_answers_only_the_notes_about_its_words(first, title, value, left):
+    out = story(f"const first = '{first}', title = {json.dumps(title)}, value = {json.dumps(value)};" + """
+      answers = {'': first}; const p = await start(); p.one('[data-record-edit-open]').click(); const form = p.one('[data-record-edit]');
+      if (title) form.elements.title.value = title; if (value) form.querySelector('textarea').value = value; form.requestSubmit(); await tick();
+      return p.one('[data-record-result-preview]').querySelectorAll('[data-doubt]').map(node => node.dataset.doubt);
+    """)
+    assert out == left
+
+
+def test_an_answered_note_makes_no_second_draft_in_another_tab():
+    out = story(f"const blind = '{BLIND}';" + """
+      answers = {'': blind}; const p = await start(), q = helped(await open('topic', {about: [], tab: 'B'})); await tick(); p.one('[data-record-edit-open]').click(); const form = p.one('[data-record-edit]'); form.elements.title.value = 'Night owls';
+      q.one('[data-record-result-preview]').querySelector('[data-act=right]').click(); await tick(); form.requestSubmit(); await tick();
+      return [entries().length, entries()[0].title, entries()[0].draft.local.doubts, p.says()];
+    """)
+    assert out == [1, "Night owls", [], "Your changes are saved in this browser."]
+
+
+def test_a_part_with_a_greeting_has_its_note_and_keeps_it_when_only_its_end_is_confirmed():
+    out = story("""
+      answers = {Glossary: () => say('Here it is:\\n\\n```markdown\\nPrey: what is hunted.\\n```\\n\\nMore?', 'length')}; const p = await start(); await p.do('Glossary', 'Generate Now'); const first = p.row('Glossary').local.doubts;
+      const body = p.row('Glossary').body; await p.change('Glossary', body); return {first, later: p.row('Glossary').local.doubts, state: p.state('Glossary')};
+    """)
+    assert out == {"first": ["words"], "later": ["words"], "state": "Written, and changed by you. Look at the note in it"}
+
+
+@pytest.mark.parametrize("kind", ["skill", "topic-prompt"])
+def test_an_entry_without_parts_has_its_notes_too(kind):
+    out = run(MODEL + f"const kind = {kind!r}, blind = '{BLIND}';" + """
+      const p = await open(kind); answers = {'': blind}; p.set('wish', 'About owls.'); await p.press(); const notes = q => q.one('[data-record-result-preview]').querySelectorAll('[data-doubt]').length, first = notes(p); p.close();
+      const q = await open(kind); await tick(); const later = notes(q); q.one('[data-record-result-preview]').querySelector('[data-act=right]').click(); await tick(); return [first, later, notes(q), q.says()];
+    """, "")
+    assert out == [1, 1, 0, "The note is gone."]
+
+
+def test_one_part_as_a_section_and_as_a_list_loses_nothing():
+    out = story("""
+      answers = {'': JSON.stringify({title: 'Owls', summary: 'They hunt.', sections: [{id: 'summary', title: 'Overview', body: 'They hunt.'}, {id: 'knowledge-gaps', title: 'Gaps', body: 'Of the section.'}], evidence_gaps: ['Of the list?']})};
+      const p = await start(); await p.do('Gaps', 'Make another version'); await p.do('Gaps', 'Use the earlier text'); return p.row('Gaps').body;
+    """)
+    assert out == "Of the section.\n\n- Of the list?"
+
+
 def test_a_part_takes_the_place_of_a_list():
     """The list "Knowledge gaps" of an answer is the part *Gaps* on the page, and the site keeps only one of them."""
     out = story(BOTH + """

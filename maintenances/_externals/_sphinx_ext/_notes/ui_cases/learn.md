@@ -1389,38 +1389,47 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 5. → there are 3 of `[data-record-result-preview] ol > li`
 6. → there are 0 of `[data-record-result-preview] pre`
 7. → `[data-record-result-preview]` says `Let me know if you want more.`
-8. → `[data-generation-status-message]` says `Its first or last words can be a greeting of the model`
-9. → `[data-record-aside]` is not visible
-10. Type into the field **What do you want?…**: `Explain gradient descent sample:notes`
-11. Press the button **Generate draft**
-12. → `[data-generation-status-message]` says `The model also wrote something that is not in the draft.`
-13. → `[data-record-result-preview]` does not say `The user wants`
-14. Press `[data-record-aside] > summary`
-15. → `[data-record-aside-text]` says `The user wants gradient descent.`
-16. Type into `[data-form-title]`: `Which way`
-17. Type into the field **What do you want?…**: `Explain gradient descent sample:example`
-18. Press the button **Generate draft**
-19. → `[data-record-result-title]` says `Which way`
-20. → `[data-record-result-preview]` says `This old text is wrong:`
-21. → `[data-record-result-preview] pre` says `It goes up.`
-22. → `[data-record-result-preview]` says `It goes down.`
-23. → `[data-record-aside]` is not visible
-24. Type into `[data-form-title]`: `One step`
-25. Type into the field **What do you want?…**: `Explain gradient descent sample:wrapped`
-26. Press the button **Generate draft**
-27. → `[data-record-result-title]` says `One step`
-28. → there are 1 of `[data-record-result-preview] pre`
-29. → `[data-record-result-preview] pre` says `x = x - rate * slope`
-30. → `[data-record-result-preview] > p:last-of-type` says `Small steps are safe.`
-31. Type into `[data-form-title]`: `Too much`
-32. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
-33. Press the button **Generate draft**
-34. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
-35. → `[data-record-aside]` is not visible
-36. Press the button **Save as file**
-37. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
-38. Reload the page
-39. → `[data-generation-library-status]` says `5 topic drafts`
+8. → `[data-generation-status-message]` says `It has a note that asks you to look.`
+9. → `[data-record-result-preview] [data-doubt=words]` says `The first or last words can be a greeting of the model.`
+10. → `[data-draft-parts-said] strong` says `1 note asks you to look first.`
+11. Reload the page
+12. → `[data-record-result-preview] [data-doubt=words]` says `The first or last words can be a greeting of the model.`
+13. → `[data-doubt=words] button` is visible
+14. Press `[data-doubt=words] button`
+15. → `[data-generation-status-message]` says `The note is gone.`
+16. → `[data-doubt]` is not visible
+17. → `[data-record-result-preview]` says `Let me know if you want more.`
+18. → `[data-record-aside]` is not visible
+19. Type into the field **What do you want?…**: `Explain gradient descent sample:notes`
+20. Press the button **Generate draft**
+21. → `[data-generation-status-message]` says `The model also wrote something that is not in the draft.`
+22. → `[data-record-result-preview]` does not say `The user wants`
+23. Press `[data-record-aside] > summary`
+24. → `[data-record-aside-text]` says `The user wants gradient descent.`
+25. Type into `[data-form-title]`: `Which way`
+26. Type into the field **What do you want?…**: `Explain gradient descent sample:example`
+27. Press the button **Generate draft**
+28. → `[data-record-result-title]` says `Which way`
+29. → `[data-record-result-preview]` says `This old text is wrong:`
+30. → `[data-record-result-preview] pre` says `It goes up.`
+31. → `[data-record-result-preview]` says `It goes down.`
+32. → `[data-record-aside]` is not visible
+33. Type into `[data-form-title]`: `One step`
+34. Type into the field **What do you want?…**: `Explain gradient descent sample:wrapped`
+35. Press the button **Generate draft**
+36. → `[data-record-result-title]` says `One step`
+37. → there are 1 of `[data-record-result-preview] pre`
+38. → `[data-record-result-preview] pre` says `x = x - rate * slope`
+39. → `[data-record-result-preview] > p:last-of-type` says `Small steps are safe.`
+40. Type into `[data-form-title]`: `Too much`
+41. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+42. Press the button **Generate draft**
+43. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
+44. → `[data-record-aside]` is not visible
+45. Press the button **Save as file**
+46. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
+47. Reload the page
+48. → `[data-generation-library-status]` says `5 topic drafts`
 
 </details>
 

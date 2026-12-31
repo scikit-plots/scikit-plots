@@ -58,8 +58,8 @@
   {
    "label": "an answer goes into the draft that is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
-   "old": "const there = await amend(id, now =>",
-   "new": "const there = await amend(shown().id, now =>"
+   "old": "const there = await change(id, now =>",
+   "new": "const there = await change(shown().id, now =>"
   },
   {
    "label": "the earlier text is gone",
@@ -276,6 +276,102 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
    "old": "text(row?.title).toLowerCase() === text(title).toLowerCase()",
    "new": "text(row?.title) === text(title)"
+  },
+  {
+   "label": "the overview shows no note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "other().notes(other().doubtsOf(generated),itIsRight).forEach",
+   "new": "[].forEach"
+  },
+  {
+   "label": "the note stays when the reader has looked",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "draft=>other().without(draft,doubt)",
+   "new": "draft=>draft"
+  },
+  {
+   "label": "a changed overview keeps its note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "doubts:entry().left(other().doubtsOf(base),base,next)",
+   "new": "doubts:other().doubtsOf(base)"
+  },
+  {
+   "label": "a changed part keeps its note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "doubts: value === text(was.body) ? doubtsOf(was) : [], earlier",
+   "new": "doubts: doubtsOf(was), earlier"
+  },
+  {
+   "label": "a part shows no note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...notes(doubtsOf(row), async doubt",
+   "new": "...notes([], async doubt"
+  },
+  {
+   "label": "a part does not say that it has a note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "${doubtsOf(row).length ? '. Look at the note in it' : ''}",
+   "new": ""
+  },
+  {
+   "label": "nobody counts the notes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "const look = notes ?",
+   "new": "const look = false ?"
+  },
+  {
+   "label": "an earlier text comes without its note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "doubts: back.doubts || [], ",
+   "new": "doubts: [], "
+  },
+  {
+   "label": "the doubts about the answer for a part are lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...(isOut ? {out: true} : {}), doubts, earlier",
+   "new": "...(isOut ? {out: true} : {}), earlier"
+  },
+  {
+   "label": "the list beside a section is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "[textOf(rows), list.map(item => `- ${item}`).join('\\n')].filter(Boolean).join('\\n\\n')",
+   "new": "textOf(rows) || list.map(item => `- ${item}`).join('\\n')"
+  },
+  {
+   "label": "a new title takes the note about the text away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "doubts:entry().left(other().doubtsOf(base),base,next)",
+   "new": "doubts:[]"
+  },
+  {
+   "label": "who only confirms the end of a part loses its note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "doubts: value === text(was.body) ? doubtsOf(was) : [], earlier",
+   "new": "doubts: [], earlier"
+  },
+  {
+   "label": "an answered note makes a second draft in another tab",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "JSON.stringify({...draft,local:null,sections:",
+   "new": "JSON.stringify({...draft,sections:"
+  },
+  {
+   "label": "a part with a greeting has no note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "found.around && !isNoted && 'words'",
+   "new": "false"
+  },
+  {
+   "label": "a mark that was repaired keeps its note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "(isText && hasNotes(whole(next))) || (isTitle && hasNotes(next.title))",
+   "new": "isText || isTitle"
+  },
+  {
+   "label": "a mark in a title that nobody changed is forgotten",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " || (isTitle && hasNotes(next.title))",
+   "new": ""
   }
  ]
 }

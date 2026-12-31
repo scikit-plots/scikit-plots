@@ -306,12 +306,13 @@ def test_what_came_with_an_answer_is_said_at_once():
       await look('d', 'A plan:\\n- text</think>\\n\\n# Owls'); await look('e', '```markdown\\n# Owls\\n\\nThey are blind.\\n```\\nThat is wrong:\\n```\\nThey see.\\n```'); return all;
     """)
     ready, kept = "AI draft ready for review. Nothing was written to the published catalog.", "It is saved in this browser."
+    note = "It has a note that asks you to look."
     assert out == [
         [f"{ready} The model also wrote something that is not in the draft. It stands below it. {kept}", "Owls", "They hunt.", "They want owls."],
-        [f"{ready} Its first or last words can be a greeting of the model: look whether they belong to the text. {kept}", "Owls", "Here is the overview: They hunt.", ""],
+        [f"{ready} {note} {kept}", "Owls", "The first or last words can be a greeting of the model. Do they belong to the text? It is right Here is the overview: They hunt.", ""],
         [f"{ready} {kept}", "Owls", "They hear.", ""],
-        [f"{ready} It has a mark that stands around the notes of a model, such as </think>: look whether the words beside it belong to the text. {kept}", "A plan", "A plan: text</think> Owls", ""],
-        [f"{ready} It is not sure where its blocks of code begin and end: look whether text and code stand in the right place. {kept}", "Owls", "They are blind. That is wrong: They see.", ""],
+        [f"{ready} {note} {kept}", "A plan", "There is a mark such as </think>, which models set around their notes. Do the words beside it belong to the text? It is right A plan: text</think> Owls", ""],
+        [f"{ready} {note} {kept}", "Owls", "It is not sure where the blocks of code begin and end. Do text and code stand in the right place? It is right They are blind. That is wrong: They see.", ""],
     ]
 
 

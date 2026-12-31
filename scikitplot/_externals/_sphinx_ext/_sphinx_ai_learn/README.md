@@ -721,12 +721,15 @@ or later on the page. Nobody asks for a data format, so every model works, and a
   stay blocks: the empty lines around a mark say whether it opens or ends one;
 - no rule can tell an entry with code inside from a wrong example, a sentence and the right example, when both have the same marks. Where
   the marks speak for two examples, the answer stays as it came: its title can be wrong then, but no sentence changes its meaning. Where
-  they say nothing, a fence that begins with the title is taken off. In both cases the line above the button asks the reader to look;
+  they say nothing, a fence that begins with the title is taken off. In both cases a note asks the reader to look;
 - an answer that is one JSON object and nothing else is read as before;
 - what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
-  sent. The line above the button says so, and also when the first or last words can be a greeting;
+  sent. The line above the button says so. Words around a fence, or before the title, can be a greeting. They stay in the text, with a note;
   Known limit: when a text ends a sentence, names the mark `</think>` in the same line and goes on with a title, what stands before it is taken
-  for such notes. Every other `</think>` outside of code stays in the text, and the line above the button asks the reader to look;
+  for such notes. Every other `</think>` outside of code stays in the text, with a note;
+- such a note stands above its text, in the overview and in each other part, also after the page was loaded again. It goes when the reader
+  presses *It is right*, changes the words that it is about or makes another version, and an earlier text brings its own back. The line above the button counts
+  the open notes. The draft can be sent with them, but they are not sent: they stand in `local.doubts` (`DOUBTS` in `draft-parts.js`);
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.
 

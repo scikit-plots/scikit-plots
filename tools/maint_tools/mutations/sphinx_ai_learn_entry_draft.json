@@ -378,8 +378,8 @@
   {
    "label": "nobody says that there can be a greeting",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "runAround?'Its first",
-   "new": "false?'Its first"
+   "old": "...(runAround?['words']:[])",
+   "new": ""
   },
   {
    "label": "a draft that another tab deleted goes without a word",
@@ -606,8 +606,8 @@
   {
    "label": "a mark of notes in the text is not named",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "isNoted && 'notes'",
-   "new": "false"
+   "old": "isNoted && 'notes'].filter(Boolean);\n    return {draft,",
+   "new": "false].filter(Boolean);\n    return {draft,"
   },
   {
    "label": "a mark of notes in code is named",
@@ -624,7 +624,25 @@
   {
    "label": "the page does not say what is not sure",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "...runDoubts.map(doubt=>DOUBTS[doubt]),",
+   "old": "doubts:[...runDoubts,",
+   "new": "doubts:["
+  },
+  {
+   "label": "a mark of notes in the title is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "hasNotes(`${draft.title}\\n\\n${whole(draft)}`)",
+   "new": "hasNotes(whole(draft))"
+  },
+  {
+   "label": "a part has no doubts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "[found.isUnsure && 'code', isNoted && 'notes', found.around",
+   "new": "[false, false, found.around"
+  },
+  {
+   "label": "the line above the button does not say that there is a note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "runDoubts.length||runAround?'It has a note that asks you to look.':'',",
    "new": ""
   }
  ]
