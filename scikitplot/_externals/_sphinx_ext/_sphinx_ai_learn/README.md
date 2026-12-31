@@ -721,6 +721,8 @@ a source, an open problem), or one sentence and the instruction (a topic prompt,
   else is read as before;
 - what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
   sent. The line above the button says so, and also when the first or last words can be a greeting;
+  Known limit: when a text ends a sentence, names the mark `</think>` in the same line and goes on with a title, what stands before it is taken
+  for such notes;
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.
 
@@ -732,6 +734,7 @@ model invents addresses:
   they are", "nothing about this yet" and "could not be read" are different sentences. It stands only below a draft.
 - *Search for* leads to the search pages that the site names in `ai_learn_look_further`, in their order. The address is `https`, and
   `{title}` stands in it once, behind the name of the server. A wrong one stops the build and says what to change. At most twelve.
+  The build also stops when no browser could open the server or its port, and when a name stands twice.
 - Nothing is built in: a site about films needs other pages than one about papers, and a German site the German page of an encyclopedia. A
   title in any script goes along whole. Without a choice there are no such links.
 - Another site hears of a title only when somebody presses its link, and then it gets the title and no page address.
