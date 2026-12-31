@@ -196,10 +196,22 @@ record can hold today. These points are missing:
 22. **Several readings.** Where groups read a text differently, each reading stands beside the others, with who holds it and a source. The
     site chooses none, and a model is told to name the readings and not to judge them. The text, a reading and a note of the reader look
     different, so that nobody takes one for the other.
+23. **One thing in several languages.** A page in another language is the same thing, and each page leads to the others. Where a page is
+    missing here and is there in another language, the link says both: "not here yet" and "read it in English". A page that
+    is translated in part says how far, beside the name of each language, and what is missing is one press away. The words around the pages are the note `the-pages-speak-only-english.md`.
+24. **A first page that leads in.** For somebody who comes without a question: a few chosen pages, the newest ones, those that became much
+    better, and one by chance. Then all kinds, and all pages by subject, by place, by person and by license. A site chooses which of them it shows.
+25. **Work that waits for a helper.** Lists that the site makes by itself: pages without a source, pictures that nobody has named, pages
+    that many links lead to and nobody wrote, wishes. Each row has its button. A newcomer finds something small to do there.
+26. **One thing in several shapes.** A subject can be a short explanation, a course in chapters, a list of words, a text with its
+    quotations, or a table of facts. Each shape has its own purpose, and they lead to each other because they are about the same thing. A
+    page also says for whom it is: "for children from 8 to 12", "you know what a matrix is". The same subject for another reader is another
+    shape, not a second thing.
 
 They change the order below only in one point: 9 and 10 belong to phase 1, because a pack without links cannot describe a catalogue. 11 goes
 with phase 2, 12 with phase 4, 13 with phase 5, 14 to 18 are small enough to come alone, and 19 to 22 are a pack of their own
-after phase 4, because they need the text of a source on the site.
+after phase 4, because they need the text of a source on the site. 23 waits for the note about the words, 24 and 25 come
+alone, and 26 comes with phase 2, because a shape is a kind with fields and parts of its own.
 
 ## Affected paths and ownership
 

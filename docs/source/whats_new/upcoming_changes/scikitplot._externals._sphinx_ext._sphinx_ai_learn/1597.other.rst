@@ -1,0 +1,2 @@
+- The notes for maintainers say what AI Learn needs for readers of other languages, for a first page that leads in, and for one subject in
+  several shapes. Nothing changes on a page yet.

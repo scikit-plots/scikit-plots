@@ -1341,15 +1341,22 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 21. → `[data-record-result-preview] pre` says `It goes up.`
 22. → `[data-record-result-preview]` says `It goes down.`
 23. → `[data-record-aside]` is not visible
-24. Type into `[data-form-title]`: `Too much`
-25. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+24. Type into `[data-form-title]`: `One step`
+25. Type into the field **What do you want?…**: `Explain gradient descent sample:wrapped`
 26. Press the button **Generate draft**
-27. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
-28. → `[data-record-aside]` is not visible
-29. Press the button **Save as file**
-30. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
-31. Reload the page
-32. → `[data-generation-library-status]` says `4 topic drafts`
+27. → `[data-record-result-title]` says `One step`
+28. → there are 1 of `[data-record-result-preview] pre`
+29. → `[data-record-result-preview] pre` says `x = x - rate * slope`
+30. → `[data-record-result-preview] > p:last-of-type` says `Small steps are safe.`
+31. Type into `[data-form-title]`: `Too much`
+32. Type into the field **What do you want?…**: `Explain gradient descent sample:endless`
+33. Press the button **Generate draft**
+34. → `[data-generation-status-message]` says `The draft is here, but it cannot be sent yet. “Overview” is`
+35. → `[data-record-aside]` is not visible
+36. Press the button **Save as file**
+37. → `[data-publication-box] [role=status]` says `This draft is not sent. “Overview” is`
+38. Reload the page
+39. → `[data-generation-library-status]` says `5 topic drafts`
 
 </details>
 

@@ -156,6 +156,13 @@
     "says | css: [data-record-result-preview] pre | It goes up.",
     "says | css: [data-record-result-preview] | It goes down.",
     "not-see | css: [data-record-aside]",
+    "fill | css: [data-form-title] | One step",
+    "fill | label: What do you want?… | Explain gradient descent sample:wrapped",
+    "click | button: Generate draft",
+    "says | css: [data-record-result-title] | One step",
+    "count | css: [data-record-result-preview] pre | 1",
+    "says | css: [data-record-result-preview] pre | x = x - rate * slope",
+    "says | css: [data-record-result-preview] > p:last-of-type | Small steps are safe.",
     "fill | css: [data-form-title] | Too much",
     "fill | label: What do you want?… | Explain gradient descent sample:endless",
     "click | button: Generate draft",
@@ -164,7 +171,7 @@
     "click | button: Save as file",
     "says | css: [data-publication-box] [role=status] | This draft is not sent. “Overview” is",
     "reload",
-    "says | css: [data-generation-library-status] | 4 topic drafts"
+    "says | css: [data-generation-library-status] | 5 topic drafts"
    ]
   },
   {
