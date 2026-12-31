@@ -9,8 +9,8 @@
  *                                      Every word of its text is in the draft. aside: what is surely no text, such as notes that a model
  *                                      wrote to itself. around: the text begins or ends with words that can be a greeting.
  *                                      doubts: what only a reader can decide. 'code': nothing says for sure where a block of code begins
- *                                      or ends. 'notes': the text has a mark that a model sets around its notes
- *   body(reply, title)                {value, aside}: the text of one part, without a fence around it and without its own title above it
+ *                                      or ends. 'notes': the title or the text has a mark that a model sets around its notes
+ *   body(reply, title)                {value, aside, doubts}: the text of one part, without a fence around it and without its own title above it
  *   problem(draft)                     why this draft cannot be sent as it is: what is empty or too long, or ''
  *   parts(draft)                       what a reader can read and change: rows of {key, label, value, list, needed, most, line}
  *   change(draft, title, values)       the draft with other words; values has the text of each key. An error says what is missing
@@ -301,7 +301,7 @@
     const draft = {contract: CONTRACT[kind] || RECORD, kind, ...made, title: made.title || nameOf(made.instruction || made.sections[0].body) || 'Untitled'};
     if (kind === 'source') Object.assign(draft, {url, metadata_questions: draft.metadata_questions || [], requires_metadata_review: true});
     if (kind === 'problem') draft.status = 'open';
-    const isNoted = hasNotes(whole(draft)), doubts = [!isObject && answer.isUnsure && 'code', isNoted && 'notes'].filter(Boolean);
+    const isNoted = hasNotes(`${draft.title}\n\n${whole(draft)}`), doubts = [!isObject && answer.isUnsure && 'code', isNoted && 'notes'].filter(Boolean);
     return {draft, aside: joined(notes.aside, inner), around: !isObject && !isNoted && (answer.around || Boolean(ahead)), doubts};
   }
 
@@ -310,7 +310,8 @@
   function body(reply, title) {
     const notes = thought(text(reply));
     const bare = value => { const [first, ...rest] = value.split('\n'), heading = HEADING.exec(first); return heading && same(plain(heading[2]), title) ? text(rest.join('\n')) : value; };
-    return {value: bare(unfenced(bare(notes.value), title, 'topic').value), aside: notes.aside};
+    const found = unfenced(bare(notes.value), title, 'topic'), value = bare(found.value);
+    return {value, aside: notes.aside, doubts: [found.isUnsure && 'code', hasNotes(value) && 'notes'].filter(Boolean)};
   }
 
   function parts(draft) {

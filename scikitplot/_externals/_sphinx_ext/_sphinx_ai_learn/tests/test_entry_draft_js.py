@@ -274,6 +274,16 @@ def test_a_mark_of_notes_that_stays_is_named(notes, kind):
     assert notes.split("\n")[-1] in json.dumps(out["draft"], ensure_ascii=False)
 
 
+def test_a_mark_of_notes_in_the_title_is_named():
+    out = whole("# Owls</think>\n\nThey hunt.")
+    assert (out["draft"]["title"], out["doubts"]) == ("Owls</think>", ["notes"])
+
+
+def test_a_part_has_the_doubts_of_an_entry():
+    out = js("return ['Owl: a bird.', 'My plan.</think>\\n\\nOwl: a bird.', '```markdown\\nOwls are blind.\\n\\n```\\nThat is wrong:\\n\\n```\\nThey see.\\n```', '# Glossary\\n\\n```sh\\nowl </think>\\n```'].map(reply => draft.body(reply, 'Glossary').doubts);")
+    assert out == [[], ["notes"], ["code"], []]
+
+
 @pytest.mark.parametrize("reply", ["# Owls\n\nA model ends its notes with `</think>`.", "# Owls\n\nSo:\n\n```\nA note\n</think>\n```\n\nIt hunts.", "<think>\nA plan.\n</think>\n\n# Owls\n\nThey hunt.", "# Owls\n\nThey think."])
 def test_a_mark_in_code_and_notes_that_are_out_ask_nobody(reply):
     assert whole(reply)["doubts"] == []

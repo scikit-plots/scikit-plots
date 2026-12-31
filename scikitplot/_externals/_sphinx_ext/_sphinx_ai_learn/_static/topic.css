@@ -682,8 +682,9 @@ html[data-theme="dark"] .learn-evidence-review-row,body[data-theme="dark"] .lear
 .learn-draft-parts li[data-look] .learn-draft-part-state { color:inherit; }
 .learn-draft-parts li[data-look] .learn-draft-part-state::before { content:"! "; font-weight:700; }
 .learn-draft-part-text { margin:.6rem 0 .2rem; padding-inline-start:1rem; border-inline-start:3px solid var(--learn-accent); overflow-wrap:anywhere; }
-.learn-draft-part-older { margin:.6rem 0; padding:.6rem .8rem; border:1px solid var(--learn-line); border-radius:8px; }
-.learn-draft-part-older p { margin:0; }
+.learn-draft-note { margin:.6rem 0; padding:.6rem .8rem; border:1px solid var(--learn-line); border-radius:8px; }
+.learn-draft-note p { margin:0; }
+.learn-draft-note .learn-actions { margin:.5rem 0 0; }
 .learn-record-result .learn-look-further h4 { margin:0 0 .4rem; }
 .learn-look-further p { margin:.35rem 0; overflow-wrap:anywhere; }
 .learn-record-aside { margin:.8rem 0 0; }
