@@ -274,6 +274,18 @@ def test_a_mark_of_notes_that_stays_is_named(notes, kind):
     assert notes.split("\n")[-1] in json.dumps(out["draft"], ensure_ascii=False)
 
 
+@pytest.mark.parametrize(("reply", "is_asked"), [
+    ("Prey is hunted.\n\n```\nowl\n```\n\nIt waits.", False), ("Run this:\n\n```\nowl --hunt\n```\n\nThen the owl waits until something moves.", False), ("Run it like this:\n\n```text\nowl\n```", False),
+    ("Here it is:\n\n```\nPrey: what is hunted by an owl at night.\n```", True), ("Here is the glossary:\n\n```markdown\nPrey.\n```\n\nLet me know if you need more.", True),
+    ("```\nPrey: what is hunted by an owl at night.\n```\n\nMore?", True), ("```\nPrey: what is hunted by an owl at night.\n```", False),
+])
+def test_an_example_in_a_text_is_no_greeting(reply, is_asked):
+    assert whole(reply, title="Glossary")["around"] is is_asked
+    assert js("return draft.body(reply, 'Glossary').doubts;", reply=reply) == (["words"] if is_asked else [])
+    # Without a typed title an entry has the same rule.
+    assert whole(reply)["around"] is is_asked
+
+
 def test_a_mark_of_notes_in_the_title_is_named():
     out = whole("# Owls</think>\n\nThey hunt.")
     assert (out["draft"]["title"], out["doubts"]) == ("Owls</think>", ["notes"])

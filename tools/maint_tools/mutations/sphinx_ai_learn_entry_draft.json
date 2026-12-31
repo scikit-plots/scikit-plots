@@ -426,8 +426,8 @@
   {
    "label": "a greeting before a fence that stays is not named",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "return {...kept, around: Boolean(before || after)};",
-   "new": "return kept;"
+   "old": "around: Boolean(before || after) && (isMarkdown || inner.length > before.length + after.length)}",
+   "new": "around: false}"
   },
   {
    "label": "a text about the mark of notes loses its beginning",
@@ -644,6 +644,18 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
    "old": "runDoubts.length||runAround?'It has a note that asks you to look.':'',",
    "new": ""
+  },
+  {
+   "label": "an example in a text counts as an answer with a greeting",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "around: Boolean(before || after) && (isMarkdown || inner.length > before.length + after.length)}",
+   "new": "around: Boolean(before || after)}"
+  },
+  {
+   "label": "a short answer that names itself has no note",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "(isMarkdown || inner.length > before.length + after.length)",
+   "new": "(inner.length > before.length + after.length)"
   }
  ]
 }

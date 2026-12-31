@@ -724,7 +724,8 @@ or later on the page. Nobody asks for a data format, so every model works, and a
   they say nothing, a fence that begins with the title is taken off. In both cases a note asks the reader to look;
 - an answer that is one JSON object and nothing else is read as before;
 - what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
-  sent. The line above the button says so. Words around a fence, or before the title, can be a greeting. They stay in the text, with a note;
+  sent. The line above the button says so. Words around a fence, or before the title, can be a greeting. They stay in the text, with
+  a note. A block of code that is smaller than the words around it is an example, and asks nobody;
   Known limit: when a text ends a sentence, names the mark `</think>` in the same line and goes on with a title, what stands before it is taken
   for such notes. Every other `</think>` outside of code stays in the text, with a note;
 - such a note stands above its text, in the overview and in each other part, also after the page was loaded again. It goes when the reader
