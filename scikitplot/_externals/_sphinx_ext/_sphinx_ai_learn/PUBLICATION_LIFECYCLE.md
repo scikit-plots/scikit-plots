@@ -145,6 +145,19 @@ and C# are three subjects. In an address only the case of its host is ignored, a
 many are chosen by hand and title-derived IDs are truncated. `as_new_record: true`
 asks for a separate record instead; an explicit `artifact_id` that is taken fails.
 
+### A draft whose parts were written one by one
+
+A record draft is written in one go, and then its `provenance` holds for all of its texts. A part that was asked for alone has a `provenance`
+of its own, beside its `id`, `title` and `body`, with the same fields as the one of a draft. The planner makes an `upsert-section` operation
+of it, behind the `create-record` of the rest:
+
+- The page names the model, the time, the readers and the records of each such part, and whether a person changed it. The recipe of the record
+  is that of its overview.
+- The overview has the `provenance` of the draft, never one of its own.
+- All parts together obey the limits of one record. One part that cannot be published stops the whole draft, and nothing is written.
+- `instructions`, what the author told the model, stay out, as in every draft.
+- A draft without such parts is planned as before.
+
 ### Two drafts of one subject, merged at the same time
 
 The planner cannot know a draft whose pull request is still open. So two people can each create the same subject, and

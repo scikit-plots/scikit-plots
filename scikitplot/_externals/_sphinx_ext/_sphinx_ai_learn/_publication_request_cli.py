@@ -53,6 +53,7 @@ from ._publication import (
     SKILL_DRAFT_CONTRACT,
     SUMMARY_SECTION,
     TOPIC_PROMPT_DRAFT_CONTRACT,
+    draft_section,
     publication_plan,
     record_from_draft,
     same_definition,
@@ -227,12 +228,75 @@ def _kept(tree, draft, review, own="", section_id=""):
     return {"recipe": recipe} if recipe else {}
 
 
-def _generation_operations(draft, subject, *, contributor, metadata_reviewed, kept):
+def _written_alone(draft):
+    """
+    Separate the parts of a record draft that were written one by one.
+
+    Parameters
+    ----------
+    draft : dict
+        A record draft. A part that was asked for alone has its own ``provenance``,
+        with the same fields as the one of the draft.
+
+    Returns
+    -------
+    whole : dict
+        The draft with all parts, as if they were written in one go.
+    together : dict
+        The draft without the parts that were written alone.
+    alone : dict of str to dict
+        For the identifier of each such part its ``title``, its ``body`` and ``made``,
+        what it says about itself.
+
+    Raises
+    ------
+    LearnValidationError
+        For the overview, which is written with the record, and for a part without a text.
+    """
+    rows = draft.get("sections")
+    if draft.get("contract") != RECORD_DRAFT_CONTRACT or not isinstance(rows, list):
+        return draft, draft, {}
+    whole, together, alone = [], [], {}
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or "provenance" not in row:
+            whole.append(row)
+            together.append(row)
+            continue
+        path = f"draft.sections[{index}]"
+        facts = {"provenance": row["provenance"]}
+        if not isinstance(row["provenance"], dict):
+            raise LearnValidationError(f"{path}.provenance: expected object")
+        plain = {key: value for key, value in row.items() if key != "provenance"}
+        part = draft_section(plain, path=path, fallback=f"section-{index + 1}")
+        if part["id"] == SUMMARY_SECTION.get(draft.get("kind")):
+            raise LearnValidationError(
+                f"{path}.provenance: the overview has the one of the draft"
+            )
+        if not part["body"]:
+            raise LearnValidationError(f"{path}.body: text is required")
+        whole.append(plain)
+        alone[part["id"]] = {**part, "made": facts}
+    return {**draft, "sections": whole}, {**draft, "sections": together}, alone
+
+
+def _part_facts(tree, part, review, subject):
+    """Return who wrote a part that was written alone, when, and its recipe."""
+    return {
+        "created_at": _generation_created_at(part["made"], subject),
+        "provenance": draft_provenance(part["made"]),
+        **_kept(tree, part["made"], review),
+    }
+
+
+def _generation_operations(
+    draft, subject, *, contributor, metadata_reviewed, kept, alone
+):
     """Turn a record draft of an existing subject into section generations.
 
     The draft becomes a record first (the same rules as creating one, so its
     summary is a section too), and each non-empty section a generation of the
     section with the same ID, added when the record does not have it yet.
+    ``alone`` has the facts of each section that was written one by one.
     """
     probe = record_from_draft(
         draft,
@@ -265,9 +329,10 @@ def _generation_operations(draft, subject, *, contributor, metadata_reviewed, ke
             "title": existing_titles.get(section_id) or title,
             "body": body,
             "contributor": contributor,
-            "created_at": created_at,
-            "provenance": provenance,
-            **kept,
+            **alone.get(
+                section_id,
+                {"created_at": created_at, "provenance": provenance, **kept},
+            ),
         }
         for section_id, (title, body) in bodies.items()
     ]
@@ -310,12 +375,16 @@ def _existing_subject_operations(tree, request, draft, same, review):
         )
     review["identity"] = "new-generation"
     review["subject_id"] = same["id"]
+    whole, _, alone = _written_alone(draft)
     return _generation_operations(
-        draft,
+        whole,
         same,
         contributor=_contributor_display_name(request),
         metadata_reviewed=request.get("metadata_reviewed") is True,
         kept=_kept(tree, draft, review, same["id"]),
+        alone={
+            name: _part_facts(tree, part, review, same) for name, part in alone.items()
+        },
     )
 
 
@@ -403,12 +472,13 @@ def _creation_operation(tree, request, draft, contributor, review):
             **kept,
         }
     created_at = timestamp(request.get("created_at"), "created_at")
+    whole, together, alone = _written_alone(draft)
     op = {
         "op": "create-record",
         "record_id": artifact_id,
         "created_at": created_at,
         "contributor": contributor,
-        "draft": draft,
+        "draft": together,
         **kept,
     }
     if draft.get("kind") == "source":
@@ -417,7 +487,32 @@ def _creation_operation(tree, request, draft, contributor, review):
                 "metadata_reviewed: explicit Source metadata review is required"
             )
         op["metadata_reviewed"] = True
-    return op
+    if not alone:
+        return op
+    # All parts together obey the limits of one record: their number and their names.
+    record_from_draft(
+        whole,
+        record_id=artifact_id,
+        created_at=created_at,
+        metadata_reviewed=op.get("metadata_reviewed", False),
+        contributor=contributor,
+    )
+    subject = {"created_at": created_at}
+    return [
+        op,
+        *(
+            {
+                "op": "upsert-section",
+                "subject_id": artifact_id,
+                "section_id": name,
+                "title": part["title"],
+                "body": part["body"],
+                "contributor": contributor,
+                **_part_facts(tree, part, review, subject),
+            }
+            for name, part in alone.items()
+        ),
+    ]
 
 
 def _request_operation(root, request, review):  # noqa: PLR0912
@@ -572,6 +667,11 @@ def _request_operation(root, request, review):  # noqa: PLR0912
             "publication request: draft/base revision mismatch",
         )
     review["context_ids"] = _check_context(tree, draft)
+    for part in _written_alone(draft)[2].values():
+        made = {"contract": draft["contract"], **part["made"]}
+        for name in _check_context(tree, made):
+            if name not in review["context_ids"]:
+                review["context_ids"].append(name)
 
     contract = draft.get("contract")
     if contract in {

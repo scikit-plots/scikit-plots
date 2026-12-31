@@ -195,7 +195,29 @@ def _draft_section_id(value, *, fallback, path):
     return raw[:64].rstrip("-_")
 
 
-def _section(row, *, path, fallback):
+def draft_section(row, *, path, fallback):
+    """
+    Return one part of a record draft as a part of a record.
+
+    Parameters
+    ----------
+    row : dict
+        Its ``id``, ``title`` and ``body``, and nothing else.
+    path : str
+        Its place, for a message.
+    fallback : str
+        The identifier when it has none.
+
+    Returns
+    -------
+    dict
+        The checked part, without sources and links.
+
+    Raises
+    ------
+    LearnValidationError
+        For another field, a missing one, or a text that is too long.
+    """
     row = _require_object(row, path=path)
     allowed = {"id", "title", "body"}
     if set(row) - allowed or not {"id", "title", "body"}.issubset(row):
@@ -305,7 +327,9 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     ):
         raise LearnValidationError("draft.sections: invalid list")
     sections = [
-        _section(row, path=f"draft.sections[{index}]", fallback=f"section-{index + 1}")
+        draft_section(
+            row, path=f"draft.sections[{index}]", fallback=f"section-{index + 1}"
+        )
         for index, row in enumerate(raw_sections)
     ]
     if len({row["id"] for row in sections}) != len(sections):

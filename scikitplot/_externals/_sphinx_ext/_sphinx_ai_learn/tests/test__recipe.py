@@ -162,6 +162,97 @@ def test_an_overview_and_a_new_record_keep_theirs(tree):
     assert [row["generations"][-1]["recipe"]["instruction"] for row in new["sections"] if row["body"]] == [WISH, WISH]
 
 
+def part(name, body, **facts):
+    """A part that was asked for alone, below the draft of a new record."""
+    made = {"authorship": "ai-generated", "model": "lab/Other-2", "generated_at": "2026-12-26T08:00:00.000Z", "instructions": WISH, **facts}
+    return {"id": name, "title": name.title(), "body": body, "provenance": made}
+
+
+def draft_with(tree, *parts, title="Barn Owls", **more):
+    """The overview was written by one model, and each of ``parts`` by its own."""
+    made = {"authorship": "ai-generated", "model": "lab/Small-1", "generated_at": "2026-12-25T09:00:00.000Z", "base_revision": revision(tree), "profile": {**CHOICES, "depth": "deep"}, "instructions": WISH}
+    return {"contract": "learn.record-creation-draft.v1", "kind": "topic", "title": title, "summary": "They hear a mouse.", "domains": [], "provenance": made,
+            "sections": [{"id": "summary", "title": "Overview", "body": "They hear a mouse in the dark."}, *parts], **more}
+
+
+PARTS = (part("eli14", "Think of a dish.", authorship="ai-assisted", profile={"audiences": ["beginner"]}, context_ids=["source-book"]),
+         part("glossary", "Prey: what is hunted.", model="lab/Third-3", generated_at="2026-12-27T09:30:00Z"))
+
+
+def shown(tree, title):
+    """The model, the kind of author, the time and the readers of each text that a page shows."""
+    (record,) = (row for row in load_content_tree(tree).catalog["subjects"] if row["title"] == title)
+    found = {}
+    for row in record["sections"]:
+        if row["body"]:
+            (now,) = (version for version in row["generations"] if version["id"] == row["active_generation_id"])
+            assert now["body"] == row["body"]
+            found[row["id"]] = (now["provenance"].get("model"), now["provenance"].get("authorship"), now["created_at"], now.get("recipe", {}).get("audiences"))
+    return record, found
+
+
+@pytest.mark.parametrize("title", ["Barn Owls", "Owls"])
+def test_a_part_that_was_written_alone_names_its_own_writer(tree, title):
+    """In a new record, and in one that the site has already."""
+    draft = draft_with(tree, *PARTS, title=title)
+    before = json.dumps(draft)
+    plan = publish(tree, draft, created_at="2026-12-25T09:00:00Z")
+    assert json.dumps(draft) == before
+    is_new = title == "Barn Owls"
+    assert (plan["review"]["identity"], plan["review"]["context_ids"]) == ("new-record" if is_new else "new-generation", ["source-book"])
+    record, found = shown(tree, title)
+    assert found["eli14"] == ("lab/Other-2", "ai-assisted", "2026-12-26T08:00:00Z", ["beginner"])
+    assert found["glossary"] == ("lab/Third-3", "ai-generated", "2026-12-27T09:30:00Z", None)
+    # A new record has the recipe of its overview once, for itself.
+    assert found["summary"] == ("lab/Small-1", "ai-generated", "2026-12-25T09:00:00Z", None if is_new else CHOICES["audiences"])
+    if is_new:
+        assert (record["provenance"]["model"], record["recipe"]["audiences"]) == ("lab/Small-1", CHOICES["audiences"])
+    (eli14,) = (row for row in record["sections"] if row["id"] == "eli14")
+    assert eli14["generations"][-1]["recipe"]["from"] == [{"id": "source-book", "digest": record_digest(BOOK)}]
+    assert eli14["contributors"] == ["Bo"]
+    assert not any(b"my son" in raw for raw in plan["files"].values())
+
+
+def test_a_draft_with_parts_that_is_sent_twice_adds_nothing(tree):
+    draft = draft_with(tree, *PARTS)
+    base = draft["provenance"]["base_revision"]
+    publish(tree, draft, base=base, created_at="2026-12-25T09:00:00Z")
+    first = shown(tree, "Barn Owls")
+    publish(tree, draft, base=base, created_at="2026-12-25T09:00:00Z")
+    assert shown(tree, "Barn Owls") == first
+    assert [len(row["generations"]) for row in first[0]["sections"] if row["body"]] == [1, 1, 1]
+
+
+def test_a_source_with_parts_still_needs_its_review(tree):
+    more = {"kind": "source", "url": "https://example.com/barn", "requires_metadata_review": True}
+    draft = draft_with(tree, part("key-points", "It hears well."), **more)
+    draft["sections"][0]["id"] = "overview"
+    with pytest.raises(LearnValidationError, match="explicit Source metadata review"):
+        publish(tree, draft, created_at="2026-12-25T09:00:00Z")
+    publish(tree, draft, created_at="2026-12-25T09:00:00Z", metadata_reviewed=True)
+    assert shown(tree, "Barn Owls")[1]["key-points"][0] == "lab/Other-2"
+
+
+@pytest.mark.parametrize("title", ["Barn Owls", "Owls"])
+@pytest.mark.parametrize(("parts", "says"), [
+    ([part("summary", "Another one.")], "the overview has the one of the draft"),
+    ([part("eli14", " ")], "text is required"),
+    ([part("eli14", "One."), part("ELI14", "Two.")], "duplicate section identifier"),
+    ([part("eli14", "One."), {"id": "eli14", "title": "Two", "body": "Two."}], "duplicate section identifier"),
+    ([{**part("eli14", "One."), "provenance": "me"}], "expected object"),
+    ([{**part("eli14", "One."), "html": "<b>"}], "unexpected or missing fields"),
+    ([part("eli14", "One.", model="m" * 201)], "exceeds limit"),
+    ([part("eli14", "One.", profile={"audiences": ["everybody"]})], "no choice of a studio"),
+    ([part("eli14", "One.", context_ids=["topic-gone"])], "no longer exists"),
+    ([part(f"part-{number}", "One.") for number in range(32)], "invalid list"),
+])
+def test_a_part_that_cannot_be_published_stops_the_whole_draft(tree, title, parts, says):
+    before = {path: path.read_bytes() for path in tree.rglob("*.json")}
+    with pytest.raises(LearnValidationError, match=says):
+        publish(tree, draft_with(tree, *parts, title=title), created_at="2026-12-25T09:00:00Z")
+    assert {path: path.read_bytes() for path in tree.rglob("*.json")} == before
+
+
 @pytest.mark.parametrize(("contract", "kind", "rows"), [("learn.topic-prompt-draft.v1", "topic-prompt", "prompts"), ("learn.skill-draft.v1", "skill", "skills")])
 def test_a_prompt_and_a_skill_keep_theirs(tree, contract, kind, rows):
     draft = {"contract": contract, "kind": kind, "title": "Name owls", "description": "Which owl?", "instruction": "Name it.",
