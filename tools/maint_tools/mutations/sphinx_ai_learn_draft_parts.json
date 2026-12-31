@@ -190,7 +190,7 @@
   {
    "label": "a part that came with the overview is there twice",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
-   "old": "[...together(draft).filter(row => row?.id !== id), ",
+   "old": "[...together(draft).filter(row => !isSame(draft, spec)(row)), ",
    "new": "[...together(draft), "
   },
   {
@@ -202,13 +202,13 @@
   {
    "label": "nobody sees that a part came with the overview",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
-   "old": "included(draft, spec.id) ? `Written together",
+   "old": "included(draft, spec) ? `Written together",
    "new": "false ? `Written together"
   },
   {
    "label": "the first text of a part that came with the overview is gone",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
-   "old": "rows.push(change(included(draft, id)))",
+   "old": "rows.push(change(included(draft, spec)))",
    "new": "rows.push(change(null))"
   },
   {
@@ -246,6 +246,36 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
    "old": "noNotes = facts.own_notes === true && !draft.local?.notes",
    "new": "noNotes = false"
+  },
+  {
+   "label": "\"Open it\" takes an open edit away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(show&&!mayLeaveEdit())return false;",
+   "new": ""
+  },
+  {
+   "label": "a refused press takes the question away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "if (act() === false) box.hidden = false;",
+   "new": "act();"
+  },
+  {
+   "label": "another version is asked for during an edit, and the question is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "make:()=>mayLeaveEdit()&&makeAnother()",
+   "new": "make:makeAnother"
+  },
+  {
+   "label": "a part with only a title is there twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": " || (Boolean(text(title)) && text(row?.title).toLowerCase() === text(title).toLowerCase())",
+   "new": ""
+  },
+  {
+   "label": "the title of a part is read letter by letter",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "text(row?.title).toLowerCase() === text(title).toLowerCase()",
+   "new": "text(row?.title) === text(title)"
   }
  ]
 }

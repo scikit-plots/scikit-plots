@@ -201,6 +201,23 @@ def test_an_open_edit_stays_when_another_tab_deletes_its_draft():
     assert out["last"] == ["This draft was deleted in another tab.", True]
 
 
+@pytest.mark.parametrize("button", ["Open it", "Make another version"])
+@pytest.mark.parametrize("part", [True, False])
+def test_the_question_about_the_same_settings_closes_no_edit(part, button):
+    out = story(f"const part = {str(part).lower()}, name = {button!r};" + """
+      const p = await start(); answers = {'': '# Bats\\n\\nThey fly.'}; p.set('wish', 'About bats.'); await p.press(); await p.do('Glossary', 'Generate Now'); p.set('wish', 'About owls.'); await p.press();
+      const box = p.document.querySelector('.learn-drafts-again'), n = asks.length, asked = [box.hidden, p.one('[data-record-result-title]').textContent]; let field;
+      if (part) { p.act('Glossary', 'Edit').click(); field = p.line('Glossary').querySelector('textarea'); } else { p.one('[data-record-edit-open]').click(); field = p.one('[data-record-edit]').querySelector('textarea'); }
+      field.value = 'My own words.'; const press = () => box.querySelectorAll('button').find(node => node.textContent === name).click(); press(); await tick();
+      const still = [p.says(), box.hidden, field.value, p.one('[data-record-result-title]').textContent, asks.length - n, part ? p.line('Glossary').contains(field) : !p.one('[data-record-edit]').hidden];
+      if (part) p.act('Glossary', 'Cancel').click(); else p.one('[data-record-edit-cancel]').click(); press(); await tick(); return {asked, still, last: [box.hidden, asks.length - n], title: p.one('[data-record-result-title]').textContent};
+    """)
+    assert out["asked"] == [False, "Bats"]
+    assert out["still"] == ["Save or cancel your edit first.", False, "My own words.", "Bats", 0, True]
+    assert out["last"] == [True, 0 if button == "Open it" else 1]
+    assert out["title"] == ("Owls" if button == "Open it" else "Bats")
+
+
 def test_what_another_tab_changed_is_shown_after_the_edit():
     out = story("""
       const p = await start(); await p.do('Glossary', 'Generate Now'); const q = helped(await open('topic', {about: [], tab: 'B'})); await tick();
@@ -237,6 +254,17 @@ def test_a_part_that_came_with_the_overview_is_there_once():
     assert "Of the first answer." in out["page"]
     whole, _, alone = _written_alone(out["box"])
     assert ([row["id"] for row in whole["sections"]], sorted(alone)) == (["summary", "part-2", "part-4"], ["part-2", "part-4"])
+
+
+def test_a_part_that_came_with_only_a_title_is_known_by_it():
+    """Two of them under one title are one part, and no word of them is lost."""
+    out = story("""
+      answers = {'': JSON.stringify({title: 'Owls', summary: 'They hunt.', sections: [{title: 'glossary', body: 'One.'}, {title: 'Overview', body: 'They hunt.'}, {title: 'Glossary', body: 'Two.'}, {title: 'Food', body: 'Mice.'}]})};
+      const p = await start(), first = p.state('Glossary'); await p.do('Glossary', 'Make another version'); const titles = entries()[0].draft.sections.map(row => row.title); await p.do('Glossary', 'Use the earlier text'); return {first, titles, back: p.row('Glossary').body};
+    """)
+    assert out["first"] == "Written together with the overview: it stands above"
+    assert sorted(title.lower() for title in out["titles"]) == ["food", "glossary", "overview", "overview"]
+    assert out["back"] == "One.\n\nTwo."
 
 
 def test_a_part_takes_the_place_of_a_list():

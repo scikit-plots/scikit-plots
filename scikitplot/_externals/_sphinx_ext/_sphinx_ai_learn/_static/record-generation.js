@@ -34,7 +34,7 @@
         state_label:row.state==='sent'?'Sent for review':row.stored?'Only in this browser':'Not saved: gone when you leave this page',
         meta:[row.model?`Model · ${row.model}`:'',row.request&&twins>1?`Version ${row.version} with these settings`:'',row.cut?'Its end is missing':'',other().written(row.draft).length?`${other().written(row.draft).length} other part${other().written(row.draft).length===1?'':'s'}`:'',row.base_revision&&row.base_revision!==String(data.revision||'')?'Made for an earlier build of this site':''].filter(Boolean).join(' · '),note:row.message||''};
     }
-    const library=ui()?.bindPrivateLibrary?.(root,{singular:nouns[0],plural:nouns[1],entries:{rows:()=>drafts.rows().map(card),open:id=>{if(mayLeaveEdit())openDraft(id,true);},
+    const library=ui()?.bindPrivateLibrary?.(root,{singular:nouns[0],plural:nouns[1],entries:{rows:()=>drafts.rows().map(card),open:id=>openDraft(id,true),
       archive:(id,on)=>drafts.update(id,{state:on?'archived':drafts.rows().find(row=>row.id===id)?.message?'sent':'draft'}),remove:id=>deleteDraft(id)}})||null;
     const parts=other().bind(root,{specs:Array.isArray(data.parts)?data.parts:[],store:drafts,revision:String(data.revision||''),shown:()=>({id:openId,draft:generated&&drafts.rows().find(row=>row.id===openId)?.draft||generated}),mayLeave:mayLeaveEdit,mayEdit,given:givenAgain,announce,
       refusal:()=>!runtime()?.chatEndpoint?.()?'This site has no AI service.':!model().model?'No model is chosen. Choose a model.':'',
@@ -68,12 +68,15 @@
     }
     function validGeneratedDraft(value){return !!(value&&typeof value==='object'&&!Array.isArray(value)&&typeof value.title==='string'&&value.title.length<=200&&((kind==='topic-prompt'&&value.contract==='learn.topic-prompt-draft.v1')||(kind==='skill'&&value.contract==='learn.skill-draft.v1')||(!['topic-prompt','skill'].includes(kind)&&value.contract==='learn.record-creation-draft.v1'&&value.kind===kind)));}
     const reviewed=one(root,'[data-record-metadata-reviewed]'),pubStatus=one(root,'[data-record-publication-status]'),pubLink=one(root,'[data-record-publication-link]'),unsent=pubStatus?.textContent||'';
+    /** Show a draft. `show`: a reader asked for it, so it comes into sight, and an open edit stays. Returns whether it is shown. */
     function openDraft(id,show){
+      if(show&&!mayLeaveEdit())return false;
       const row=drafts.rows().find(item=>item.id===id)||null;
       // A review and a receipt belong to one draft; the next one starts without them.
       if((row?.id||'')!==openId){if(reviewed)reviewed.checked=false;if(pubStatus)pubStatus.textContent=row?.message||unsent;if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}}
       openId=row?row.id:'';generated=row?row.draft:null;renderGenerated();
       if(row&&show){result?.scrollIntoView({block:'start'});resultTitle?.setAttribute('tabindex','-1');resultTitle?.focus({preventScroll:true});}
+      return true;
     }
     async function deleteDraft(id){
       if(id===openId&&!mayLeaveEdit())return;
@@ -151,8 +154,8 @@
       return [...(notes?[{line:`User prompt/notes:\n${notes}`}]:[]),...(url?[{line:`User-supplied public URL reference (not fetched by this browser): ${url}`}]:[]),
         ...(Array.isArray(facts.context_ids)?facts.context_ids:[]).map(id=>rows.get(id)).filter(Boolean).map(row=>({id:row.id,mark:row.mark,line:`- ${row.kind}: ${row.title}${row.summary?' — '+String(row.summary).slice(0,1200):''}${row.url?' — URL reference '+row.url:''}`}))];
     }
-    let another=false;const again=window.AI_LEARN_DRAFTS.bindAgain(jobActions,{open:id=>{announce('Nothing was sent.','idle');openDraft(id,true);},make:makeAnother});
-    function makeAnother(){another=true;form.requestSubmit();}
+    let another=false;const again=window.AI_LEARN_DRAFTS.bindAgain(jobActions,{open:id=>{const isOpen=openDraft(id,true);if(isOpen)announce('Nothing was sent.','idle');return isOpen;},make:()=>mayLeaveEdit()&&makeAnother()});
+    function makeAnother(){another=true;form.requestSubmit();return true;}
     one(root,'[data-record-another]')?.addEventListener('click',makeAnother);
     function announce(text,state='idle'){sheet.say(text,state);}
     function model(){return runtime()?.activeModel?.()||{model:'',label:'Not selected'};}

@@ -32,11 +32,13 @@
     const rows = together(draft), first = rows.filter(row => row?.id === OVERVIEW[draft?.kind]);
     return textOf(first.length ? first : rows);
   }
+  /** Whether a row is this part. A model can leave its name out, or write another one: then the title says it. */
+  const isSame = (draft, {id, title}) => row => row?.id !== OVERVIEW[draft.kind] && (row?.id === id || (Boolean(text(title)) && text(row?.title).toLowerCase() === text(title).toLowerCase()));
   /** A part that came in one answer with the overview, as if it had been written alone, or null. */
-  function included(draft, id) {
-    const row = id !== OVERVIEW[draft.kind] && together(draft).find(item => item?.id === id), list = Array.isArray(draft[LISTS[id]]) ? draft[LISTS[id]] : [];
-    const body = row ? text(row.body) : list.map(item => `- ${item}`).join('\n');
-    return body ? {id, title: row?.title || '', body, provenance: draft.provenance || {}} : null;
+  function included(draft, {id, title}) {
+    const rows = together(draft).filter(isSame(draft, {id, title})), list = Array.isArray(draft[LISTS[id]]) ? draft[LISTS[id]] : [];
+    const body = textOf(rows) || list.map(item => `- ${item}`).join('\n');
+    return body ? {id, title: rows[0]?.title || title, body, provenance: draft.provenance || {}} : null;
   }
   const isMine = row => row?.provenance?.authorship === 'ai-assisted';
   const earlierOf = row => (Array.isArray(row?.local?.earlier) ? row.local.earlier : []);
@@ -94,9 +96,10 @@
     /** The draft with another part, at the place that it has on its page. What came with the overview under the same name goes: a page has each part once. */
     function put(draft, id, change) {
       const place = new Map(specs.map((spec, at) => [spec.id, at])), rows = written(draft), at = rows.findIndex(row => row.id === id);
-      if (at < 0) rows.push(change(included(draft, id))); else rows[at] = change(rows[at]);
+      const spec = specs.find(item => item.id === id) || {id};
+      if (at < 0) rows.push(change(included(draft, spec))); else rows[at] = change(rows[at]);
       const order = row => place.get(row.id) ?? specs.length;
-      return {...draft, ...(LISTS[id] in draft ? {[LISTS[id]]: []} : {}), sections: [...together(draft).filter(row => row?.id !== id), ...rows.sort((a, b) => order(a) - order(b))]};
+      return {...draft, ...(LISTS[id] in draft ? {[LISTS[id]]: []} : {}), sections: [...together(draft).filter(row => !isSame(draft, spec)(row)), ...rows.sort((a, b) => order(a) - order(b))]};
     }
     const setLocal = (id, part, local) => amend(id, draft => put(draft, part, row => ({...row, local: {...row.local, ...local}})));
 
@@ -147,7 +150,7 @@
       if (running.has(mark)) return ['Is being written…', false];
       const no = failed.get(mark), wrong = row && why(row);
       if (no && !row) return [no, true];
-      if (!row) return [included(draft, spec.id) ? `Written together with the ${nameOf(draft)}: it stands above` : 'Not written yet', false];
+      if (!row) return [included(draft, spec) ? `Written together with the ${nameOf(draft)}: it stands above` : 'Not written yet', false];
       if (wrong === 'out') return ['Taken out', false];
       if (wrong === 'cut') return ['Its end is missing. It does not go along until you complete it.', true];
       if (wrong === 'long') return [`It is ${(text(row.body).length - MOST).toLocaleString('en')} characters too long. It does not go along until you shorten it.`, true];
@@ -212,7 +215,7 @@
       return node;
     }
     function row(spec, now) {
-      const mark = key(now.id, spec.id), part = written(now.draft).find(item => item.id === spec.id) || null, [line, look] = state(spec, part, mark, now.draft), isIncluded = !part && Boolean(included(now.draft, spec.id)), isOut = part && why(part) === 'out', isOpen = Boolean(part) && !isOut && open.has(mark);
+      const mark = key(now.id, spec.id), part = written(now.draft).find(item => item.id === spec.id) || null, [line, look] = state(spec, part, mark, now.draft), isIncluded = !part && Boolean(included(now.draft, spec)), isOut = part && why(part) === 'out', isOpen = Boolean(part) && !isOut && open.has(mark);
       const act = running.has(mark) ? button('Stop', 'stop', spec, () => running.get(mark)?.abort())
         : isOut ? button('Undo', 'undo', spec, async () => { await setLocal(now.id, spec.id, {out: false}); announce(`“${spec.title}” is back.`); after(spec.id, 'read'); })
           : part ? button(isOpen ? 'Close' : 'Read', 'read', spec, () => { if (!mayLeave()) return; if (isOpen) open.delete(mark); else open.add(mark); after(spec.id, 'read'); })
@@ -240,7 +243,7 @@
       box.hidden = !now.draft || !parts(now.draft).length;
       if (now.id !== last) { last = now.id; all = false; edit = null; }
       if (box.hidden) { list.replaceChildren(); lines.clear(); return; }
-      const rows = parts(now.draft), busy = spec => written(now.draft).some(row => row.id === spec.id) || Boolean(included(now.draft, spec.id)) || running.has(key(now.id, spec.id)) || failed.has(key(now.id, spec.id));
+      const rows = parts(now.draft), busy = spec => written(now.draft).some(row => row.id === spec.id) || Boolean(included(now.draft, spec)) || running.has(key(now.id, spec.id)) || failed.has(key(now.id, spec.id));
       for (const [part, node] of lines) if (!rows.some(spec => spec.id === part)) { node.remove(); lines.delete(part); }
       // An open edit holds words that are saved nowhere, so its row stays as it is.
       for (const spec of rows) if (!edit || edit.part !== spec.id) draw(spec.id);

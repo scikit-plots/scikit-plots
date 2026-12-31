@@ -738,10 +738,10 @@ or later on the page. Nobody asks for a data format, so every model works, and a
   reader. One that fails changes no other one. Several can be written at the same time, also in two tabs.
 - *Make another version* keeps the text before it, and every text that a person has changed. *Use the earlier text* goes through them.
   *Take out* has *Undo*, and a part that is taken out while it is being written stays out.
-- An answer can hold a part together with its overview, as a section or as a list ("Knowledge gaps"). Such a part stands above, and a new
-  version takes its place, so that a page has each part once.
+- An answer can hold a part together with its overview, as a section or as a list ("Knowledge gaps"). It is known by its name or by its
+  title. Such a part stands above, and a new version takes its place, so that a page has each part once.
 - Typed words of an open *Edit* are never dropped: it stays when another tab changes or deletes the draft, and none begins while the next
-  draft is on its way.
+  draft is on its way. Whatever opens a draft for a reader goes through `openDraft(id, true)`, which asks for the edit first.
 - After a change of the overview each older part asks whether it still fits.
 - The button says what goes along. A part without its end, one that is too long and one that was taken out stay behind, and the line above it
   names them. It also says when all together are too large for one request (60,000 bytes).
