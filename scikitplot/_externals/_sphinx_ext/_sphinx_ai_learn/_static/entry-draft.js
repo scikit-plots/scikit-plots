@@ -156,7 +156,10 @@
     const whole = last > first && inside(first + 1, last) === '' && isBrief(lines.slice(last + 1));
     if (!whole && !((isMarkdown && ['', 'named'].includes(inside(first + 1))) || (title && !lines.slice(first + 1).some(line => FENCE.test(line))))) return {...kept, isUnsure: isMarkdown || Boolean(title && isEnd(lines[lines.length - 1]))};
     const inner = text(lines.slice(first + 1, whole ? last : undefined).join('\n')), before = text(lines.slice(0, first).join('\n')), after = whole ? text(lines.slice(last + 1).join('\n')) : '';
-    if (!inner || (/^json$/i.test(language) && !isDraft(parsed(inner), kind)) || ((before || after) && !isAnswer)) return {...kept, around: Boolean(before || after)};
+    if (!inner || (/^json$/i.test(language) && !isDraft(parsed(inner), kind)) || ((before || after) && !isAnswer)) {
+      // Words around a block are a greeting when the block is the answer: it says so, or it holds most of the words. Else it is an example in a text.
+      return {...kept, around: Boolean(before || after) && (isMarkdown || inner.length > before.length + after.length)};
+    }
     return {value: joined(before, inner, after), around: Boolean(before || after), isUnsure};
   }
 

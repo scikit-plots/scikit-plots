@@ -1,0 +1,1 @@
+- A text of an AI draft that has a small block of code in it no longer asks whether its first or last words are a greeting.
