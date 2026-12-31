@@ -1,0 +1,2 @@
+- A second press of *Generate draft* with the same settings asks in one line, right at the button: *Show it* or *Make another version*. The same
+  for the sections of a page and for the media pages.
