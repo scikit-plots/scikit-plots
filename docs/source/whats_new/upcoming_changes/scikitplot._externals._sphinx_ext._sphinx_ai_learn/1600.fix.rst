@@ -1,0 +1,3 @@
+- *Generate draft* reads an answer rightly whose block of code ends with an empty line, keeps a sentence about ``</think>`` in the draft, and
+  no longer cuts a title at a bracket. ``ai_learn_look_further`` refuses a server or a port that no browser can open, and a name that stands
+  twice.

@@ -522,26 +522,56 @@
   {
    "label": "a note before its end mark is in the draft",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "if (inLine && titleIn(",
-   "new": "if (false && titleIn("
+   "old": "if (inLine && /[.!?",
+   "new": "if (false && /[.!?"
   },
   {
    "label": "words before an end mark are notes also without a title",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "if (inLine && titleIn(inLine[2].split('\\n')[0]) &&",
-   "new": "if (inLine &&"
+   "old": "titleIn(inLine[2].split('\\n')[0]) &&",
+   "new": "true &&"
   },
   {
    "label": "JSON is in the title",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": ".replace(/(\\S)\\s*(?:\\{\\s*\"|\\[\\s*\\{)[^]*$/, '$1');",
-   "new": ";"
+   "old": "rows.slice(0, Math.max(data, 0));",
+   "new": "rows;"
   },
   {
    "label": "the title of a section that is an object is nowhere",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": " || (typeof row.title !== 'string' && isSaid(row.title))",
    "new": ""
+  },
+  {
+   "label": "a sentence about the end mark leaves the draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "/[.!?…。！？][\"'”’»)\\]*]*[ \\t]*$/.test(inLine[1]) &&",
+   "new": "true &&"
+  },
+  {
+   "label": "code with an empty line at its end turns the answer around",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !(isMarkdown && isAnswer)) return null;",
+   "new": ") return null;"
+  },
+  {
+   "label": "a sentence between two blocks is taken out of its fence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "opens && !(isMarkdown && isAnswer)) return null;",
+   "new": "false) return null;"
+  },
+  {
+   "label": "data in a block of code makes the title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "!head.some(row => FENCE.test(row)) && ",
+   "new": ""
+  },
+  {
+   "label": "the title is cut within a sentence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "row => /^[ \\t]*(?:\\{",
+   "new": "row => /(?:\\{"
   }
  ]
 }
