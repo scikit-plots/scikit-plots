@@ -264,6 +264,21 @@ def _written_by_ai(draft, recipe=None):
     return {**made, "recipe": recipe} if recipe else made
 
 
+def _made_from(draft, subject, known):
+    """
+    Return the records that a new topic or open problem was made from: its links.
+
+    Both pages show such a link. A source is a claim about evidence, so what it belongs
+    to stays a suggestion for the person who reviews it. A record that is not among the
+    `known` ones any more keeps its name in the recipe, and gets no link.
+    """
+    given = (draft.get("provenance") or {}).get("context_ids")
+    if subject["kind"] not in {"topic", "problem"} or not isinstance(given, list):
+        return []
+    names = dict.fromkeys(name for name in given if isinstance(name, str))
+    return [name for name in names if name in known and name != subject["id"]][:100]
+
+
 def record_from_draft(  # ruff: ignore[too-many-branches]
     draft,
     *,
@@ -891,6 +906,8 @@ def apply_publication(  # ruff: ignore[too-many-branches]
                 contributor=operation.get("contributor", "Anonymous"),
                 recipe=operation.get("recipe"),
             )
+            known = {row["id"] for row in proposed["subjects"]}
+            subject["related"] = _made_from(operation["draft"], subject, known)
             existing = next(
                 (row for row in proposed["subjects"] if row["id"] == subject["id"]),
                 None,

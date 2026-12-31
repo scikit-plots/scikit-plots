@@ -430,6 +430,49 @@ A wish can hold something private, and it went to the public pull request servic
 
 </details>
 
+<details><summary><code>learn.problem-from-topic</code> (normal) From the page of a topic to an open problem about it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. → `[data-section=open-problems]` says `Nobody has written an open problem about this topic yet.`
+3. Press the link **Create an open problem**
+4. → `h1` says `Open Problem`
+5. → `[data-form-line=about] [data-form-said]` says `Bayesian Regression`
+6. → `[data-form-linked]` says `it is linked with “Bayesian Regression”, and that page shows it.`
+7. → 0 request(s) went to the chat service since the page was opened
+8. Press the button **Generate draft**
+9. → `[data-record-result]` says `Bayesian Regression`
+10. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.problem-from-gap</code> (normal) A gap on a page becomes an open problem in the reader's hands</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Press `[data-section=knowledge-gaps] [data-make-problem] >> nth=0`
+3. → `[data-form-line=about] [data-form-said]` says `Bayesian Regression`
+4. → the field **What do you want?…** holds `No specific source text beyond`
+5. → `[data-generation-status-message]` says `Filled in from the page you came from.`
+6. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.topic-from-source</code> (normal) From the page of a source to a topic about it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a source*
+2. Press the link **Create a topic about this**
+3. → `h1` says `Create a Topic`
+4. → `[data-form-linked]` is visible
+5. → `[data-form-linked]` says `that page shows it.`
+6. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
 <details><summary><code>learn.media-settings</code> (normal) Make a new one from the settings of an older one</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model

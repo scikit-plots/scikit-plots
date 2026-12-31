@@ -142,6 +142,36 @@ def new_record(draft, **more):
     return record_from_draft(draft, record_id="topic-new", created_at="2026-12-24T20:00:00Z", contributor="Ada", **more)
 
 
+@pytest.mark.parametrize(("kind", "given", "linked"), [
+    ("problem", ["topic-2", "topic-1"], ["topic-2", "topic-1"]), ("topic", ["topic-1"], ["topic-1"]),
+    # What a source is evidence for is a claim, and a person decides about it.
+    ("source", ["topic-1"], []),
+    # A record does not name itself, names each other one once, and none that is gone.
+    ("problem", ["topic-1", "topic-new", "topic-1", "topic-gone"], ["topic-1"]),
+    ("problem", [f"topic-{n}" for n in range(120)], [f"topic-{n}" for n in range(100)]),
+    ("problem", None, []), ("problem", "topic-1", []), ("problem", ["", 7, None, ["x"], "topic-1"], ["topic-1"]),
+])
+def test_a_new_record_is_linked_with_what_it_was_made_from(kind, given, linked):
+    """An open problem about a topic was published without a link, so the topic went on saying that it has none."""
+    there = [record_from_draft(topic_draft(), record_id=f"topic-{n}", created_at="2026-12-24T20:00:00Z") for n in range(120)]
+    catalog = {"contract": "learn.catalog.v3", "revision": "tree-0123456789abcdef", "subjects": there}
+    draft = {**topic_draft(), "kind": kind, "provenance": {**AI, "context_ids": given}}
+    if kind != "topic":
+        draft = {key: value for key, value in draft.items() if key not in {"evidence_gaps", "related_questions"}}
+    operation = {"op": "create-record", "record_id": "topic-new", "created_at": "2026-12-24T20:00:00Z", "draft": draft}
+    if kind == "source":
+        draft.update(url="https://example.org/book", requires_metadata_review=True)
+        operation["metadata_reviewed"] = True
+    publication = {"contract": PUBLICATION_CONTRACT, "base_revision": catalog["revision"], "operations": [operation]}
+    after = apply_publication(catalog, publication)
+    subjects = {row["id"]: row for row in after["subjects"]}
+    assert subjects["topic-new"]["related"] == linked
+    # Nothing else changes: the other page finds the link by itself.
+    assert subjects["topic-1"]["related"] == []
+    # The same publication once more changes nothing, although the record exists now.
+    assert apply_publication(after, {**publication, "base_revision": after["revision"]})["subjects"] == after["subjects"]
+
+
 @pytest.mark.parametrize("authorship", ["ai-generated", "ai-assisted"])
 def test_a_new_record_says_that_ai_wrote_it(authorship):
     """Before, only a new version of an existing record did, and a new topic was "Contributed by Ada"."""

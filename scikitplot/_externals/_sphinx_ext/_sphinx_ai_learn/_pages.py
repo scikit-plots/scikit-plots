@@ -47,6 +47,8 @@ from ._media import (
 )
 from ._recipe import record_digest, shown_recipe
 from ._registry import (
+    CREATES,
+    GAP_SECTIONS,
     MEDIA,
     RELATED_KINDS,
     SOURCE_SECTIONS,
@@ -1453,6 +1455,21 @@ def _source_creation_href(app, docname, **params):
     return _generation_href(app, docname, "source", **params)
 
 
+def _way_on(app, docname, context):
+    """Add what a reader can create from a section, with its record as the topic of the form. Not on a site without the form."""
+    record, part = context["subject"], context["spec"]["id"]
+    kind, label = CREATES.get((record["kind"], part), ("", ""))
+    about = {"mode": record["kind"], "id": record["id"]}
+    context["create"] = {
+        "href": _generation_href(app, docname, kind, **about),
+        "label": label,
+    }
+    has_gaps = record["kind"] == "topic" and part in GAP_SECTIONS
+    context["problem_href"] = (
+        _generation_href(app, docname, "problem", **about) if has_gaps else "#"
+    )
+
+
 def _media_places(app, docname, kind, **params):
     """Return where a medium is made and where all of them are, "#" for a page that this site has not."""
     leaf, name = _MEDIA_LISTS[kind]
@@ -1652,6 +1669,7 @@ def resolve(  # ruff: ignore[too-many-branches]
             ctx["source_creation_href"] = _source_creation_href(
                 app, docname, subject=record, section=spec["id"]
             )
+            _way_on(app, docname, ctx)
             if spec["kind"] == "media":
                 ctx["studio"] = _media_places(
                     app, docname, spec["id"], mode=ctx["subject"]["kind"], id=record

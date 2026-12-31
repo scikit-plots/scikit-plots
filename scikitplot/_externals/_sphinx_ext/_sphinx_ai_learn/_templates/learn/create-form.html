@@ -48,6 +48,7 @@
 </div>
 <div class="learn-form-after">
 <p class="learn-form-hint" data-studio-status-line role="status">Asking the AI service…</p>
-<p class="learn-form-hint" data-form-kept>Kept in this browser until you clear it.</p>
+{% if form.key in ['topic', 'problem'] %}<p class="learn-form-hint" data-form-linked hidden></p>
+{% endif %}<p class="learn-form-hint" data-form-kept>Kept in this browser until you clear it.</p>
 </div>
 </form>

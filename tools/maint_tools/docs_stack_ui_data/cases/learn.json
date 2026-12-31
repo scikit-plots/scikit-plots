@@ -1054,6 +1054,56 @@
    ]
   },
   {
+   "id": "learn.problem-from-topic",
+   "title": "From the page of a topic to an open problem about it",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "says | css: [data-section=open-problems] | Nobody has written an open problem about this topic yet.",
+    "click | link: Create an open problem",
+    "says | css: h1 | Open Problem",
+    "says | css: [data-form-line=about] [data-form-said] | Bayesian Regression",
+    "says | css: [data-form-linked] | it is linked with “Bayesian Regression”, and that page shows it.",
+    "sent | chat | 0",
+    "click | button: Generate draft",
+    "says | css: [data-record-result] | Bayesian Regression",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.problem-from-gap",
+   "title": "A gap on a page becomes an open problem in the reader's hands",
+   "kind": "normal",
+   "effect": "none",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=knowledge-gaps] [data-make-problem] >> nth=0",
+    "says | css: [data-form-line=about] [data-form-said] | Bayesian Regression",
+    "holds | label: What do you want?… | No specific source text beyond",
+    "says | css: [data-generation-status-message] | Filled in from the page you came from.",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.topic-from-source",
+   "title": "From the page of a source to a topic about it",
+   "kind": "normal",
+   "effect": "none",
+   "steps": [
+    "open | a source",
+    "click | link: Create a topic about this",
+    "says | css: h1 | Create a Topic",
+    "see | css: [data-form-linked]",
+    "says | css: [data-form-linked] | that page shows it.",
+    "sent | chat | 0"
+   ]
+  },
+  {
    "id": "learn.paused",
    "title": "The owner paused the AI models: the page says so before the press, sends nothing, and goes on by itself when they are back",
    "kind": "failure",

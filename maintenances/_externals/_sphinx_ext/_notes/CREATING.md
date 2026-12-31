@@ -116,6 +116,11 @@ The reader enters **one** thing, and the page recognizes what it is. The order m
 
 - **Statement**: one sentence that begins with what has to be found out. **Background**: what is known, and why it matters.
   **References**: the source, and the place in it where the question is raised. **Related**: topics and other problems.
+- **From a page to a new entry.** The part that shows records of a kind has the button that makes one (`CREATES` in `_registry.py`), and each
+  point of a part that names what is missing leads to the form with its words (`GAP_SECTIONS`). The form gets the record as what it is about.
+- **The way back.** A topic or a problem is linked with the records that it was made from when it is published (`_made_from()` in
+  `_publication.py`), and both pages show it. The reviewer sees the link in the file, and can take it out. A source gets no such link: what
+  it is evidence for is a claim, and a person decides about it.
 - One problem that several sources raise is one record with several references (`_join.py`).
 - Somebody who worked on a problem adds a **finding**: what was tried, what came out, how to repeat it. A finding that failed is
   one too. It goes through the same review as every other text, and it does not close the problem by itself.
