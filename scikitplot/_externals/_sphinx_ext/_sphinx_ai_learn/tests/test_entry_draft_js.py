@@ -197,6 +197,7 @@ def test_an_example_in_json_stays_without_a_typed_title_too():
     # Within a sentence it is a part of it, and marks that are no JSON belong to the title.
     assert read('What does {"a": 1} mean in Python?\n\nIt is a dict.')["title"] == 'What does {"a": 1} mean in Python?'
     assert read('The set {"a", "b"} is small. It has two.')["title"] == 'The set {"a", "b"} is small'
+    assert read('A row of data\nlike {"a": 1} is a dict. It has one key.')["title"] == 'A row of data like {"a": 1} is a dict'
     assert read('```json\n{"a": 1}\n```\n\nIt is a dict.')["title"] == "It is a dict"
     assert read("Owls [[Owl]] and {x} hunt at night. They see.")["title"] == "Owls [[Owl]] and {x} hunt at night"
     alone = '```json\n{"name": "Barn owl"}\n```'
@@ -250,7 +251,7 @@ def test_a_greeting_before_a_fence_that_stays_is_named():
 
 
 def test_a_text_about_the_mark_of_notes_keeps_its_beginning():
-    for text in ("Every note of the model ends with </think>\n\nThe answer follows.", "A model ends its notes with </think>\n\n# Examples\n\nSo it looks.", "It looks so:\n\n```\nA note\n</think>\n```\n\nThe answer follows."):
+    for text in ("Every note of the model ends with </think>\n\nThe answer follows.", "A model thinks first.</think>\n\nThen it answers.", "A model ends its notes with </think>\n\n# Examples\n\nSo it looks.", "It looks so:\n\n```\nA note\n</think>\n```\n\nThe answer follows."):
         assert read(text, title="Notes")["sections"][0]["body"] == text
 
 
