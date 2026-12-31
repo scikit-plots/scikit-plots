@@ -414,6 +414,8 @@ class Provider(BaseHTTPRequestHandler):
                 text = f"Here is the overview:\n\n```markdown\n{text}\n```\n\nLet me know if you want more."
             if "sample:example" in asked:
                 text = "This old text is wrong:\n\n```\nIt goes up.\n```\n\nIt goes down."
+            if "sample:wrapped" in asked:
+                text = "```markdown\nEach step goes down.\n\n```\nx = x - rate * slope\n```\n\nSmall steps are safe.\n```"
             if "sample:notes" in asked:
                 text = f"<think>\nThe user wants gradient descent.\n</think>\n\n{text}"
             if "sample:endless" in asked:
