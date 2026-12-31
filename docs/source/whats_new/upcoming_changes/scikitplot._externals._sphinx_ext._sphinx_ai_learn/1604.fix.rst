@@ -1,0 +1,3 @@
+- *Generate draft* no longer takes a wrong example of a model for the text. Where its marks can mean both, the answer stays as it came, also for
+  code that ends with an empty line, and the page asks the reader to look. It asks the same when a mark such as ``</think>`` stays in the text.
+  ``ai_learn_look_further`` refuses some more servers that no browser can open.

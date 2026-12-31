@@ -718,13 +718,15 @@ or later on the page. Nobody asks for a data format, so every model works, and a
 - the line of the lists is made from the first paragraph, in whole sentences;
 - a fence around the whole answer is taken off, also behind a greeting when it begins with the title. Every other block of code is an
   example in the text and stays, because what a model shows as wrong must not become the page. Blocks of code inside of the outer fence
-  stay blocks: the empty lines around a mark say whether it opens or ends one. Three backticks around everything, no empty line and a
-  block without a language inside leave a doubt, and then the answer stays as it came. An answer that is one JSON object and nothing
-  else is read as before;
+  stay blocks: the empty lines around a mark say whether it opens or ends one;
+- no rule can tell an entry with code inside from a wrong example, a sentence and the right example, when both have the same marks. Where
+  the marks speak for two examples, the answer stays as it came: its title can be wrong then, but no sentence changes its meaning. Where
+  they say nothing, a fence that begins with the title is taken off. In both cases the line above the button asks the reader to look;
+- an answer that is one JSON object and nothing else is read as before;
 - what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
   sent. The line above the button says so, and also when the first or last words can be a greeting;
   Known limit: when a text ends a sentence, names the mark `</think>` in the same line and goes on with a title, what stands before it is taken
-  for such notes;
+  for such notes. Every other `</think>` outside of code stays in the text, and the line above the button asks the reader to look;
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.
 

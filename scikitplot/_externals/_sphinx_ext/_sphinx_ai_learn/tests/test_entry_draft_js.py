@@ -237,11 +237,46 @@ def test_a_block_without_a_name_inside_of_a_fence_does_not_turn_around(reply, ti
     assert draft["title"] == (title or ("Owls hunt at night" if body == INSIDE else "This is wrong"))
 
 
-def test_code_that_ends_with_an_empty_line_does_not_turn_the_answer_around():
-    """The mark behind it looks like a beginning. A title inside of the outer fence says that it is an end."""
-    body = "Owls hunt.\n\n```\nowl --hunt\n\n```\nThey sleep."
-    draft = read(f"```markdown\n# Owls\n\n{body}\n```")
-    assert (draft["title"], draft["sections"][0]["body"]) == ("Owls", body)
+@pytest.mark.parametrize(("inner", "title"), [("Owls are blind.\n\n```\nThat is wrong. This is right:\n\n```\nThey see well.", "That is wrong"), ("Owls hunt.\n\n```\nowl --hunt\n\n```\nThey sleep.", "owl --hunt")])
+def test_two_examples_and_an_entry_with_code_can_have_the_same_marks(inner, title):
+    """The marks speak for two examples, and what a model shows as wrong must not become the text. So both stay as they came."""
+    reply = f"```markdown\n# Owls\n\n{inner}\n```"
+    for typed in ("", "Owls"):
+        out = whole(reply, title=typed)
+        assert (out["draft"]["title"], out["draft"]["sections"][0]["body"], out["doubts"]) == (typed or title, reply, ["code"])
+
+
+@pytest.mark.parametrize(("reply", "is_unsure"), [
+    # The marks say nothing: the fence is taken off, and the reader has to look.
+    ("```markdown\n# Owls\n\nOwls are blind.\n```\nThat is wrong:\n```\nThey see well.\n```", True),
+    ("```markdown\n# Owls\n\nOwls are blind.\n\n```\nThat is wrong:\n```\nThey see well.\n```", True),
+    ("```markdown\n# Owls\n\nOwls hunt.\n```\nowl\n```\n\nThey sleep.\n```", True),
+    # They stay, and nobody knows whether that is right.
+    ("```\n# Owls\n\nOwls hunt.\n```\nowl\n```\nThey sleep.\n```", True),
+    ("```markdown\n# Blind\n```\n\nThis is wrong.\n\n```\n# See\n```", True),
+    # All of it is said.
+    (f"```markdown\n# Owls\n\n{INSIDE}\n```", False),
+    ("```markdown\n# Owls\n\nOwls hunt.\n\n```\nowl\n```\n```", False),
+    ("```markdown\n# Owls\n\nOwls hunt.\n\n```sh\nowl\n\n```\nThey sleep.\n```", False),
+    ("````markdown\n# Owls\n\nOwls hunt.\n```\nowl\n```\nThey sleep.\n````", False),
+    ("```markdown\n# Owls\n\nThey hunt.\n```", False), ("# Owls\n\nThey hunt:\n```\nowl\n```\nThey sleep.", False),
+    ("```\n# install it\nowl --get\n```\n\nThen it flies.", False), ("```sh\nowl\n```\n\nIt flies.\n\n```sh\nowl\n```", False),
+])
+def test_a_reader_is_asked_when_no_mark_says_where_code_begins(reply, is_unsure):
+    assert whole(reply)["doubts"] == (["code"] if is_unsure else [])
+
+
+@pytest.mark.parametrize("notes", ["Okay, I write it now</think>", "I write it now:</think>", "Plan:\n- title\n- text</think>", "Plan:\n- text\n\nNow.</think> So:", "<think>Now."])
+@pytest.mark.parametrize("kind", ["topic", "skill"])
+def test_a_mark_of_notes_that_stays_is_named(notes, kind):
+    out = whole(f"{notes}\n\n# Owls\n\nOwls hunt.", kind)
+    assert (out["doubts"], out["around"], out["aside"]) == (["notes"], False, "")
+    assert notes.split("\n")[-1] in json.dumps(out["draft"], ensure_ascii=False)
+
+
+@pytest.mark.parametrize("reply", ["# Owls\n\nA model ends its notes with `</think>`.", "# Owls\n\nSo:\n\n```\nA note\n</think>\n```\n\nIt hunts.", "<think>\nA plan.\n</think>\n\n# Owls\n\nThey hunt.", "# Owls\n\nThey think."])
+def test_a_mark_in_code_and_notes_that_are_out_ask_nobody(reply):
+    assert whole(reply)["doubts"] == []
 
 
 def test_a_greeting_before_a_fence_that_stays_is_named():

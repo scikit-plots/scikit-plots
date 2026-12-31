@@ -45,12 +45,19 @@ def test_a_site_names_its_search_pages_in_its_order():
     ({"A": "https://user:key@example.org/{title}"}, "user name"),
     ({"Films": GOOD["Example"], "films ": GOOD["Part"]}, "'films' stands twice"),
     *(({"A": f"https://{server}/{{title}}"}, "no browser can open") for server in (
-        "x.org:99999", "x.org:abc", "x.org:0", "x|y", "x^y", "x..org", "1.2.3.999", "1.2.3.4.5", "x.0x", "xn--a", "a.xn--99999999.org")),
+        "x.org:99999", "x.org:abc", "x.org:0", "x|y", "x^y", "x..org", "1.2.3.999", "1.2.3.4.5", "x.0x", "xn--a", "a.xn--99999999.org", "xn--", "a.xn--.org", "[fe80::1%eth0]", "[fe80::1%25eth0]")),
 ])
 def test_what_is_wrong_is_named(value, says):
     with pytest.raises(ValueError, match=".") as error:
         check_searches(value)
     assert says in str(error.value)
+
+
+@pytest.mark.parametrize("server", ["[v1.a]", "[1.2.3.4]", "[x.org]", "[]"])
+def test_brackets_hold_only_a_new_kind_of_address(server):
+    """Some versions of Python refuse these on their own, with other words."""
+    with pytest.raises(ValueError, match="'A': the address must begin|'A': no browser can open"):
+        check_searches({"A": f"https://{server}/{{title}}"})
 
 
 @pytest.mark.parametrize("server", ["x.org", "x.org:8443", "x.org:", "X.org.", "a_b.x-y.org", "xn--bcher-kva.example", "xn--strae-oqa.xn--wgv71a119e", "192.0.2.7", "[2001:db8::1]:8443", "localhost", "4.example"])
