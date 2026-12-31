@@ -486,8 +486,8 @@
   {
    "label": "nobody says that words stood around the fence",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "around: Boolean(before || after)};\n  }",
-   "new": "around: false};\n  }"
+   "old": "around: Boolean(before || after), isUnsure};",
+   "new": "around: false, isUnsure};"
   },
   {
    "label": "a mark that ends a block opens one",
@@ -550,16 +550,16 @@
    "new": "true &&"
   },
   {
-   "label": "code with an empty line at its end turns the answer around",
+   "label": "a wrong example becomes the text",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": " && !(isMarkdown && isAnswer)) return null;",
-   "new": ") return null;"
+   "old": "if (open === 'plain' && opens) return null;",
+   "new": "if (open === 'plain' && opens && !(isMarkdown && isAnswer)) return null;"
   },
   {
    "label": "a sentence between two blocks is taken out of its fence",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "opens && !(isMarkdown && isAnswer)) return null;",
-   "new": "false) return null;"
+   "old": "if (open === 'plain' && opens) return null;",
+   "new": "if (false) return null;"
   },
   {
    "label": "data in a block of code makes the title",
@@ -572,6 +572,60 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "row => /^[ \\t]*(?:\\{",
    "new": "row => /(?:\\{"
+  },
+  {
+   "label": "nobody is asked about a block that no mark ends",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "isUnsure || (open === 'plain' && !ends && at + 1 < to)",
+   "new": "isUnsure"
+  },
+  {
+   "label": "the last line of the fence counts as a word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": " && !ends && at + 1 < to)",
+   "new": " && !ends)"
+  },
+  {
+   "label": "nobody is asked about a block that no mark begins",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "isUnsure = isUnsure || !opens;",
+   "new": ""
+  },
+  {
+   "label": "nobody is asked about a fence that stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "isUnsure: isMarkdown || Boolean(title && isEnd(lines[lines.length - 1]))",
+   "new": "isUnsure: false"
+  },
+  {
+   "label": "a plain fence that stays asks nobody",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "isUnsure: isMarkdown || Boolean(title && isEnd(lines[lines.length - 1]))",
+   "new": "isUnsure: isMarkdown"
+  },
+  {
+   "label": "a mark of notes in the text is not named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "isNoted && 'notes'",
+   "new": "false"
+  },
+  {
+   "label": "a mark of notes in code is named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "return !isCode && ",
+   "new": "return "
+  },
+  {
+   "label": "a mark of notes between backticks is named",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "line.replace(/`[^`]*`/g, '')",
+   "new": "line"
+  },
+  {
+   "label": "the page does not say what is not sure",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "...runDoubts.map(doubt=>DOUBTS[doubt]),",
+   "new": ""
   }
  ]
 }
