@@ -372,6 +372,13 @@ def test_the_question_stands_in_the_place_of_the_button_until_the_form_says_some
     assert out["last"] == [[False, True, 2], 2]
 
 
+def test_a_double_click_and_another_tab_in_the_form_of_an_entry():
+    """The second click of a double click sends nothing, and the question ends with the draft that it is about."""
+    out = run(ANSWER + """const p = await open('topic'), box = p.document.querySelector('.learn-drafts-again'), posts = () => log.filter(row => row.method === 'POST').length; p.set('wish', 'Owls'); answer('# Owls\\n\\nThey hunt.'); await p.press(); await p.press();
+      await tap(p, box.querySelectorAll('button')[1], 2); const twice = [box.hidden, posts()]; await elsewhere(entries()[0], null); return {twice, gone: [box.hidden, p.says(), posts()]};""")
+    assert out == {"twice": [False, 1], "gone": [True, "Ready: one request. Press “Generate draft”. Nothing is published.", 1]}
+
+
 #: The list of records arrives as a script. ``records`` is what it holds, null when it does not come.
 LOOK = ANSWER + r"""
   let records = [], read = 0; const row = (id, title, more = {}) => ({id, kind: 'topic', title, href: `learn/${id}.html`, page: 1, ...more});

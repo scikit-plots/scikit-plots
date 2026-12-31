@@ -959,6 +959,28 @@
    ]
   },
   {
+   "id": "learn.media-again-model",
+   "title": "Another model ends the question about the same settings",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | css: [data-form-line=about] > summary",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate document",
+    "see | css: [data-media-view] pre",
+    "click | button: Generate document",
+    "see | button: Make another version",
+    "click | css: [data-form-line=model] > summary",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "not-see | button: Make another version",
+    "see | button: Generate document",
+    "says | css: [data-generation-status-message] | Ready: one request",
+    "sent | documents | 1"
+   ]
+  },
+  {
    "id": "learn.media-settings",
    "title": "Make a new one from the settings of an older one",
    "kind": "normal",

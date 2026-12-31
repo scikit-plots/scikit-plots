@@ -444,7 +444,12 @@
       open(row.id); card.scrollIntoView({block: 'nearest'});
       say(`The service is making “${row.title}”. ${row.stored ? kind.stays : 'This browser did not save it, so stay on this page until it is ready.'}`, 'working');
     }
-    const again = store.bindAgain({main: submit, say, open: id => { say('Nothing was sent.'); open(id, true); }, make: () => generate(true)});
+    const again = store.bindAgain({main: submit, drafts, say, rest: () => sheet.rest(), open: id => { say('Nothing was sent.'); open(id, true); }, make: () => generate(true)});
+    // Another model or another renderer would make something else, so it is no longer the same. A service that is away changes nothing.
+    root.addEventListener('ai-learn-studio-status', () => {
+      const now = service.generation(root), row = again.asks();
+      if (row && now?.can && order(now).key !== row.request) sheet.rest();
+    });
     form.addEventListener('submit', event => { event.preventDefault(); generate(false); });
     one(card, '[data-media-cancel]').addEventListener('click', () => cancel(openId));
     one(card, '[data-media-delete]').addEventListener('click', () => remove(openId));

@@ -162,7 +162,7 @@
       return [...(notes?[{line:`User prompt/notes:\n${notes}`}]:[]),...(url?[{line:`User-supplied public URL reference (not fetched by this browser): ${url}`}]:[]),
         ...(Array.isArray(facts.context_ids)?facts.context_ids:[]).map(id=>rows.get(id)).filter(Boolean).map(row=>({id:row.id,mark:row.mark,line:`- ${row.kind}: ${row.title}${row.summary?' — '+String(row.summary).slice(0,1200):''}${row.url?' — URL reference '+row.url:''}`}))];
     }
-    let another=false;const again=window.AI_LEARN_DRAFTS.bindAgain({main:submit,say:announce,open:id=>{if(openDraft(id,true))announce('Nothing was sent.','idle');},make:()=>mayLeaveEdit()&&makeAnother()});
+    let another=false;const again=window.AI_LEARN_DRAFTS.bindAgain({main:submit,drafts,say:announce,rest:()=>sheet.rest(),open:id=>{if(openDraft(id,true))announce('Nothing was sent.','idle');},make:()=>mayLeaveEdit()&&makeAnother()});
     // Another model makes another text, so it is no longer the same.
     runtime()?.followModel?.(()=>{if(again.asks())sheet.rest();});
     function makeAnother(){another=true;form.requestSubmit();}

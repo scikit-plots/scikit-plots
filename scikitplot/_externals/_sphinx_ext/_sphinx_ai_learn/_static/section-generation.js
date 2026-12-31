@@ -253,8 +253,9 @@
         }});
       }
       const again = kept.bindAgain({
-        line: statusNode, say: status,
-        open(value) { show(value); status('Nothing was sent.'); prose.scrollIntoView({block: 'nearest'}); },
+        line: statusNode, drafts: store, say: status, rest: () => changed(),
+        // The button is gone with the question, so the reader goes on at the text.
+        open(value) { show(value); status('Nothing was sent.'); prose.tabIndex = -1; prose.focus({preventScroll: true}); prose.scrollIntoView({block: 'nearest'}); },
         make: () => workflow.generate(true),
       });
       // With another setting or another model it is no longer the same.

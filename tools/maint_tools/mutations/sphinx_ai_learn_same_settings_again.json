@@ -1,5 +1,6 @@
 {
  "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py"
  ],
@@ -13,7 +14,7 @@
   "--rootdir=.",
   "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
   "-k",
-  "question or again or keyboard"
+  "question or again or keyboard or double"
  ],
  "mutations": [
   {
@@ -62,6 +63,60 @@
    "label": "the button in the question is no main button",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
    "old": "first.className = 'learn-form-main';",
+   "new": ""
+  },
+  {
+   "label": "a double click pays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "!event.detail || !second.hasAttribute('aria-disabled')",
+   "new": "true"
+  },
+  {
+   "label": "a press that is meant does nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "soon = setTimeout(() => second.removeAttribute('aria-disabled'), DOUBLE_CLICK);",
+   "new": ""
+  },
+  {
+   "label": "the keyboard has to wait",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "!event.detail || !second",
+   "new": "!second"
+  },
+  {
+   "label": "the question stays when its draft is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "    drafts.onChange(() => { if (!box.hidden && !drafts.rows().some(row => row.id === about.id && counts(row))) rest(); });\n",
+   "new": ""
+  },
+  {
+   "label": "an archived draft is still asked about",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "row.id === about.id && counts(row)",
+   "new": "row.id === about.id"
+  },
+  {
+   "label": "another model leaves the question on a media page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (row && now?.can && order(now).key !== row.request) sheet.rest();",
+   "new": ""
+  },
+  {
+   "label": "news about the service ends the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (row && now?.can && order(now).key !== row.request)",
+   "new": "if (row)"
+  },
+  {
+   "label": "a service that is away ends the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (row && now?.can && order(now).key !== row.request)",
+   "new": "if (row && (!now?.can || order(now).key !== row.request))"
+  },
+  {
+   "label": "the keyboard is lost after a section shows its draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "prose.tabIndex = -1; prose.focus({preventScroll: true}); ",
    "new": ""
   }
  ]

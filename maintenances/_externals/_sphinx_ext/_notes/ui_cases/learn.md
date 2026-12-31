@@ -1548,6 +1548,27 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 
 </details>
 
+<details><summary><code>learn.media-again-model</code> (edge) Another model ends the question about the same settings</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate document**
+5. → `[data-media-view] pre` is visible
+6. Press the button **Generate document**
+7. → the button **Make another version** is visible
+8. Press `[data-form-line=model] > summary`
+9. Press the button **Try a different model**
+10. Press the menuitem **demo/short…**
+11. → the button **Make another version** is not visible
+12. → the button **Generate document** is visible
+13. → `[data-generation-status-message]` says `Ready: one request`
+14. → 1 request(s) went to the documents service since the page was opened
+
+</details>
+
 <details><summary><code>learn.media-cancel</code> (edge) Stop waiting for a picture</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model

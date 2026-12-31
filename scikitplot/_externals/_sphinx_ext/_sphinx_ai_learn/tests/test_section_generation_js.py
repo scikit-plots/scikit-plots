@@ -256,11 +256,21 @@ def test_another_setting_ends_the_question_about_the_same_ones():
       const t = await tab(), box = () => t.find('summary', '.learn-drafts-again'), says = () => t.says('summary'); await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', RUN);
       const asked = [box().hidden, says().startsWith('You already made this with the same settings, on '), box().querySelectorAll('button').map(node => node.textContent)];
       const settings = t.find('summary', '[data-section-ai-settings]'); settings.dispatchEvent(new t.page.Event('change', {bubbles: true})); const changed = [box().hidden, says(), sent.length];
-      await t.press('summary', RUN); box().querySelectorAll('button')[0].click(); await tick(); return {asked, changed, shown: [box().hidden, says(), sent.length]};
+      await t.press('summary', RUN); box().querySelectorAll('button')[0].click(); await tick(); return {asked, changed, shown: [box().hidden, says(), sent.length, t.focus() === t.find('summary', '.learn-prose')]};
     """)
     assert out["asked"] == [False, True, ["Show it", "Make another version"]]
     assert out["changed"] == [True, "Ready: one request. Press “Regenerate Now”. Nothing is published.", 1]
-    assert out["shown"] == [True, "Nothing was sent.", 1]
+    # The button is gone, so the keyboard goes on at the text.
+    assert out["shown"] == [True, "Nothing was sent.", 1, True]
+
+
+def test_the_question_of_a_section_ends_with_its_draft():
+    out = run("""
+      const t = await tab(), box = () => t.find('summary', '.learn-drafts-again'); await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', RUN); const other = await tab(), [row] = drafts();
+      const asked = box().hidden, click = Object.assign(new t.page.Event('click', {bubbles: true}), {detail: 2}); box().querySelectorAll('button')[1].dispatchEvent(click); await tick();
+      const twice = [box().hidden, sent.length]; await other.press('summary', '[data-discard-ai]'); return {asked, twice, gone: [box().hidden, t.says('summary'), sent.length]};
+    """)
+    assert out == {"asked": False, "twice": [False, 1], "gone": [True, "Ready: one request. Press “Generate Now”. Nothing is published.", 1]}
 
 
 def test_drafts_of_the_old_overview_come_into_the_first_section_once():
