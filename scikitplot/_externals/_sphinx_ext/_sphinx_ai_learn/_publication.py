@@ -195,7 +195,29 @@ def _draft_section_id(value, *, fallback, path):
     return raw[:64].rstrip("-_")
 
 
-def _section(row, *, path, fallback):
+def draft_section(row, *, path, fallback):
+    """
+    Return one part of a record draft as a part of a record.
+
+    Parameters
+    ----------
+    row : dict
+        Its ``id``, ``title`` and ``body``, and nothing else.
+    path : str
+        Its place, for a message.
+    fallback : str
+        The identifier when it has none.
+
+    Returns
+    -------
+    dict
+        The checked part, without sources and links.
+
+    Raises
+    ------
+    LearnValidationError
+        For another field, a missing one, or a text that is too long.
+    """
     row = _require_object(row, path=path)
     allowed = {"id", "title", "body"}
     if set(row) - allowed or not {"id", "title", "body"}.issubset(row):
@@ -209,6 +231,15 @@ def _section(row, *, path, fallback):
         "citations": [],
         "links": [],
     }
+
+
+#: The part that each list of a record draft becomes, unless the draft has that part already.
+LIST_SECTIONS = {
+    "evidence_gaps": "knowledge-gaps",
+    "related_questions": "continue-learning",
+    "metadata_questions": "metadata-review",
+    "evidence_needed": "evidence-needed",
+}
 
 
 def _append_list_section(sections, section_id, title, values):
@@ -305,7 +336,9 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     ):
         raise LearnValidationError("draft.sections: invalid list")
     sections = [
-        _section(row, path=f"draft.sections[{index}]", fallback=f"section-{index + 1}")
+        draft_section(
+            row, path=f"draft.sections[{index}]", fallback=f"section-{index + 1}"
+        )
         for index, row in enumerate(raw_sections)
     ]
     if len({row["id"] for row in sections}) != len(sections):
@@ -341,7 +374,7 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
     if kind == "topic":
         _append_list_section(
             subject["sections"],
-            "knowledge-gaps",
+            LIST_SECTIONS["evidence_gaps"],
             "Knowledge Gaps",
             _bounded_string_list(
                 draft.get("evidence_gaps", []),
@@ -352,7 +385,7 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
         )
         _append_list_section(
             subject["sections"],
-            "continue-learning",
+            LIST_SECTIONS["related_questions"],
             "Continue Learning",
             _bounded_string_list(
                 draft.get("related_questions", []),
@@ -383,13 +416,16 @@ def record_from_draft(  # ruff: ignore[too-many-branches]
                 "draft.metadata_review: source metadata must be reviewed before publication"
             )
         _append_list_section(
-            subject["sections"], "metadata-review", "Metadata Review", questions
+            subject["sections"],
+            LIST_SECTIONS["metadata_questions"],
+            "Metadata Review",
+            questions,
         )
     elif kind == "problem":
         subject["status"] = "open"
         _append_list_section(
             subject["sections"],
-            "evidence-needed",
+            LIST_SECTIONS["evidence_needed"],
             "Evidence Needed",
             _bounded_string_list(
                 draft.get("evidence_needed", []),

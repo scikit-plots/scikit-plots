@@ -1,0 +1,97 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__recipe.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "part or parts or recipe"
+ ],
+ "mutations": [
+  {
+   "label": "a part has the writer of the overview",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        alone[part[\"id\"]] = {**part, \"made\": facts}",
+   "new": "        alone[part[\"id\"]] = {**part, \"made\": {\"provenance\": draft.get(\"provenance\")}}"
+  },
+  {
+   "label": "a part is written twice into a new record",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        \"draft\": together,",
+   "new": "        \"draft\": whole,"
+  },
+  {
+   "label": "a part gets lost in a record that is there",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        whole.append(plain)\n        alone[",
+   "new": "        alone["
+  },
+  {
+   "label": "the overview has two writers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "if part[\"id\"] == SUMMARY_SECTION.get(draft.get(\"kind\")):",
+   "new": "if False:"
+  },
+  {
+   "label": "a part without a text is public",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "if not part[\"body\"]:",
+   "new": "if False:"
+  },
+  {
+   "label": "a part has no recipe",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        **_kept(tree, part[\"made\"], review),\n",
+   "new": ""
+  },
+  {
+   "label": "a part is as old as the record",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "\"created_at\": _generation_created_at(part[\"made\"], subject),",
+   "new": "\"created_at\": subject[\"created_at\"],"
+  },
+  {
+   "label": "a record that a part was made from is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        for name in _check_context(tree, made):",
+   "new": "        for name in ():"
+  },
+  {
+   "label": "two parts have one name",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "    record_from_draft(\n        whole,\n",
+   "new": "    dict(\n        whole=whole,\n"
+  },
+  {
+   "label": "a part gets the mark that a record has now",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "\"stale_base\": base != tree.catalog[\"revision\"]",
+   "new": "\"stale_base\": review[\"stale_base\"]"
+  },
+  {
+   "label": "a part without a usable name gets another one later",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        plain = {**plain, \"id\": part[\"id\"]}\n",
+   "new": ""
+  },
+  {
+   "label": "a list and a part have one place",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        if LIST_SECTIONS.get(key) not in alone\n",
+   "new": "        if True\n"
+  },
+  {
+   "label": "a part names any text as the state of the site",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "if not isinstance(base, str) or not _TREE_REVISION.fullmatch(base):",
+   "new": "if False:"
+  }
+ ]
+}

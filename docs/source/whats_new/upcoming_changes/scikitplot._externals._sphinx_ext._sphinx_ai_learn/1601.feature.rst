@@ -1,0 +1,2 @@
+- A publication request can hold a draft whose parts were written one by one. Each part has a ``provenance`` of its own, and the public page
+  names the model, the time and the readers of each. No page sends such a draft yet.
