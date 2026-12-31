@@ -138,12 +138,12 @@
       const from=edited,cut=isCut(),values=Object.fromEntries(all(editParts,'[data-record-edit-part]').map(field=>[field.dataset.recordEditPart,field.value]));
       if(!from)return;
       try{
-        // A part can have come, or changed, while this edit was open: the words go into the draft as it is now.
-        const now=drafts.rows().find(row=>row.id===openId)?.draft,own=draft=>JSON.stringify({...draft,sections:draft.sections?.filter(row=>!row?.provenance)}),base=now&&own(now)===own(from)?now:from;
+        // A part can have come, or changed, while this edit was open, and a note can have been answered: the words go into the draft as it is now.
+        const now=drafts.rows().find(row=>row.id===openId)?.draft,own=draft=>JSON.stringify({...draft,local:null,sections:draft.sections?.filter(row=>!row?.provenance)}),base=now&&own(now)===own(from)?now:from;
         let next=entry().change(base,edit.elements.title.value,values);
         // Whoever saves a text without its end says that it is complete.
         if(!cut&&next.title===from.title&&entry().text(next)===entry().text(from)){closeEdit();announce('Nothing was changed.');return;}
-        next={...next,...(next.local?{local:{...next.local,doubts:[]}}:{}),provenance:{...base.provenance,authorship:'ai-assisted',edited_at:new Date().toISOString()}};
+        next={...next,...(next.local?{local:{...next.local,doubts:entry().left(other().doubtsOf(base),base,next)}}:{}),provenance:{...base.provenance,authorship:'ai-assisted',edited_at:new Date().toISOString()}};
         const updated=await drafts.update(openId,{draft:next,was:base});
         // Changed or deleted in another tab meanwhile: these words become a draft of their own.
         const row=updated?null:await drafts.add({title:next.title,draft:next,model:next.provenance.model,base_revision:next.provenance.base_revision});

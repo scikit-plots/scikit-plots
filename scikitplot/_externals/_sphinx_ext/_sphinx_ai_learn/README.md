@@ -724,11 +724,11 @@ or later on the page. Nobody asks for a data format, so every model works, and a
   they say nothing, a fence that begins with the title is taken off. In both cases a note asks the reader to look;
 - an answer that is one JSON object and nothing else is read as before;
 - what is surely no text, such as the notes that a model wrote to itself, stands below the draft as *What the model also wrote*. It is not
-  sent. The line above the button says so. First or last words that can be a greeting stay in the text, with a note;
+  sent. The line above the button says so. Words around a fence, or before the title, can be a greeting. They stay in the text, with a note;
   Known limit: when a text ends a sentence, names the mark `</think>` in the same line and goes on with a title, what stands before it is taken
   for such notes. Every other `</think>` outside of code stays in the text, with a note;
 - such a note stands above its text, in the overview and in each other part, also after the page was loaded again. It goes when the reader
-  presses *It is right*, changes the text or makes another version, and an earlier text brings its own back. The line above the button counts
+  presses *It is right*, changes the words that it is about or makes another version, and an earlier text brings its own back. The line above the button counts
   the open notes. The draft can be sent with them, but they are not sent: they stand in `local.doubts` (`DOUBTS` in `draft-parts.js`);
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.

@@ -280,8 +280,8 @@ def test_a_mark_of_notes_in_the_title_is_named():
 
 
 def test_a_part_has_the_doubts_of_an_entry():
-    out = js("return ['Owl: a bird.', 'My plan.</think>\\n\\nOwl: a bird.', '```markdown\\nOwls are blind.\\n\\n```\\nThat is wrong:\\n\\n```\\nThey see.\\n```', '# Glossary\\n\\n```sh\\nowl </think>\\n```'].map(reply => draft.body(reply, 'Glossary').doubts);")
-    assert out == [[], ["notes"], ["code"], []]
+    out = js("return ['Owl: a bird.', 'My plan.</think>\\n\\nOwl: a bird.', '```markdown\\nOwls are blind.\\n\\n```\\nThat is wrong:\\n\\n```\\nThey see.\\n```', '# Glossary\\n\\n```sh\\nowl </think>\\n```', 'Here it is:\\n\\n```markdown\\nOwl: a bird.\\n```\\n\\nMore?'].map(reply => draft.body(reply, 'Glossary').doubts);")
+    assert out == [[], ["notes"], ["code"], [], ["words"]]
 
 
 @pytest.mark.parametrize("reply", ["# Owls\n\nA model ends its notes with `</think>`.", "# Owls\n\nSo:\n\n```\nA note\n</think>\n```\n\nIt hunts.", "<think>\nA plan.\n</think>\n\n# Owls\n\nThey hunt.", "# Owls\n\nThey think."])

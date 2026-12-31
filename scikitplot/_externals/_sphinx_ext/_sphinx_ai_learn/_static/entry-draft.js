@@ -10,10 +10,11 @@
  *                                      wrote to itself. around: the text begins or ends with words that can be a greeting.
  *                                      doubts: what only a reader can decide. 'code': nothing says for sure where a block of code begins
  *                                      or ends. 'notes': the title or the text has a mark that a model sets around its notes
- *   body(reply, title)                {value, aside, doubts}: the text of one part, without a fence around it and without its own title above it
+ *   body(reply, title)                {value, aside, doubts}: 'words' is `around` of read(). The text of one part, without a fence around it and without its own title above it
  *   problem(draft)                     why this draft cannot be sent as it is: what is empty or too long, or ''
  *   parts(draft)                       what a reader can read and change: rows of {key, label, value, list, needed, most, line}
  *   change(draft, title, values)       the draft with other words; values has the text of each key. An error says what is missing
+ *   left(doubts, from, next)           the doubts that are still open after a change: those about words that nobody touched
  *   text(draft)                        the whole draft as Markdown, without its title
  * }
  * It knows no page and no service. A text is read with text.js, so a draft and a published page have the same rules.
@@ -310,8 +311,8 @@
   function body(reply, title) {
     const notes = thought(text(reply));
     const bare = value => { const [first, ...rest] = value.split('\n'), heading = HEADING.exec(first); return heading && same(plain(heading[2]), title) ? text(rest.join('\n')) : value; };
-    const found = unfenced(bare(notes.value), title, 'topic'), value = bare(found.value);
-    return {value, aside: notes.aside, doubts: [found.isUnsure && 'code', hasNotes(value) && 'notes'].filter(Boolean)};
+    const found = unfenced(bare(notes.value), title, 'topic'), value = bare(found.value), isNoted = hasNotes(value);
+    return {value, aside: notes.aside, doubts: [found.isUnsure && 'code', isNoted && 'notes', found.around && !isNoted && 'words'].filter(Boolean)};
   }
 
   function parts(draft) {
@@ -363,5 +364,10 @@
     const rows = parts(draft).filter(part => part.value), single = rows.length === 1;
     return rows.map(({label, value, list}) => `${single ? '' : `## ${label}\n\n`}${list ? value.split('\n').map(line => `- ${line}`).join('\n') : value}`).join('\n\n');
   }
-  window.AI_LEARN_ENTRY_DRAFT = {ask, extras, read, body, problem, parts, change, text: whole};
+  /** The doubts that are left when a reader has changed a draft: those about words that are still the same. */
+  function left(doubts, from, next) {
+    const isText = whole(from) === whole(next), isTitle = from.title === next.title;
+    return doubts.filter(doubt => (doubt === 'notes' ? (isText && hasNotes(whole(next))) || (isTitle && hasNotes(next.title)) : isText));
+  }
+  window.AI_LEARN_ENTRY_DRAFT = {ask, extras, read, body, problem, parts, change, left, text: whole};
 })();

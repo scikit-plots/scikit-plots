@@ -606,8 +606,8 @@
   {
    "label": "a mark of notes in the text is not named",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "isNoted && 'notes'",
-   "new": "false"
+   "old": "isNoted && 'notes'].filter(Boolean);\n    return {draft,",
+   "new": "false].filter(Boolean);\n    return {draft,"
   },
   {
    "label": "a mark of notes in code is named",
@@ -636,8 +636,8 @@
   {
    "label": "a part has no doubts",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
-   "old": "[found.isUnsure && 'code', hasNotes(value) && 'notes'].filter(Boolean)",
-   "new": "[]"
+   "old": "[found.isUnsure && 'code', isNoted && 'notes', found.around",
+   "new": "[false, false, found.around"
   },
   {
    "label": "the line above the button does not say that there is a note",

@@ -224,7 +224,7 @@
         if (value === text(was.body) && !was.local?.cut) { if (stopEdit(spec.id)) announce('Nothing was changed.'); return; }
         // Whoever saves a text without its end says that it is complete. A text that came meanwhile is kept as the earlier one.
         const saved = await change(id, now => put(now, spec.id, row => ({...was, body: value, provenance: {...was.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()},
-          local: {...was.local, cut: false, out: false, doubts: [], earlier: row && row.body !== was.body ? kept(row, was.body) : earlierOf(was)}})));
+          local: {...was.local, cut: false, out: false, doubts: value === text(was.body) ? doubtsOf(was) : [], earlier: row && row.body !== was.body ? kept(row, was.body) : earlierOf(was)}})));
         if (!saved) { announce('This draft was deleted in another tab. Copy your text before you leave the page.', 'error'); return; }
         if (stopEdit(spec.id)) announce('Your changes are saved in this browser.', 'success');
       });

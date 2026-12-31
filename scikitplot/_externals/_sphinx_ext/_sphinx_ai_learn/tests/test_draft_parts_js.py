@@ -301,6 +301,39 @@ def test_a_changed_text_has_no_note_and_an_earlier_one_brings_its_own_back():
     assert out["states"] == ["Written", "Written. Look at the note in it", "Written, and changed by you"]
 
 
+@pytest.mark.parametrize(("first", "title", "value", "left"), [
+    # The words that a note is about are the same, so nobody has answered it.
+    (BLIND, "Night owls", None, ["code"]), (BLIND, None, "Owls see well.", []), (BLIND, "Night owls", "Owls see well.", []),
+    ("Here it is:\\n\\n# Owls\\n\\nThey hunt.", "Night owls", None, ["words"]),
+    ("# Owls</think>\\n\\nThey hunt.", "Owls", None, []), ("# Owls</think>\\n\\nThey hunt.", None, "They sleep.", ["notes"]),
+    ("# Owls\\n\\nMy plan.</think> So.", "Night owls", None, ["notes"]), ("# Owls\\n\\nMy plan.</think> So.", None, "They sleep.", []),
+])
+def test_a_change_answers_only_the_notes_about_its_words(first, title, value, left):
+    out = story(f"const first = '{first}', title = {json.dumps(title)}, value = {json.dumps(value)};" + """
+      answers = {'': first}; const p = await start(); p.one('[data-record-edit-open]').click(); const form = p.one('[data-record-edit]');
+      if (title) form.elements.title.value = title; if (value) form.querySelector('textarea').value = value; form.requestSubmit(); await tick();
+      return p.one('[data-record-result-preview]').querySelectorAll('[data-doubt]').map(node => node.dataset.doubt);
+    """)
+    assert out == left
+
+
+def test_an_answered_note_makes_no_second_draft_in_another_tab():
+    out = story(f"const blind = '{BLIND}';" + """
+      answers = {'': blind}; const p = await start(), q = helped(await open('topic', {about: [], tab: 'B'})); await tick(); p.one('[data-record-edit-open]').click(); const form = p.one('[data-record-edit]'); form.elements.title.value = 'Night owls';
+      q.one('[data-record-result-preview]').querySelector('[data-act=right]').click(); await tick(); form.requestSubmit(); await tick();
+      return [entries().length, entries()[0].title, entries()[0].draft.local.doubts, p.says()];
+    """)
+    assert out == [1, "Night owls", [], "Your changes are saved in this browser."]
+
+
+def test_a_part_with_a_greeting_has_its_note_and_keeps_it_when_only_its_end_is_confirmed():
+    out = story("""
+      answers = {Glossary: () => say('Here it is:\\n\\n```markdown\\nPrey: what is hunted.\\n```\\n\\nMore?', 'length')}; const p = await start(); await p.do('Glossary', 'Generate Now'); const first = p.row('Glossary').local.doubts;
+      const body = p.row('Glossary').body; await p.change('Glossary', body); return {first, later: p.row('Glossary').local.doubts, state: p.state('Glossary')};
+    """)
+    assert out == {"first": ["words"], "later": ["words"], "state": "Written, and changed by you. Look at the note in it"}
+
+
 @pytest.mark.parametrize("kind", ["skill", "topic-prompt"])
 def test_an_entry_without_parts_has_its_notes_too(kind):
     out = run(MODEL + f"const kind = {kind!r}, blind = '{BLIND}';" + """
