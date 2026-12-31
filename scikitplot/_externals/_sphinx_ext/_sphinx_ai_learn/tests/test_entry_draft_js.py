@@ -140,6 +140,7 @@ def test_any_text_becomes_a_draft(reply, title, body):
 @pytest.mark.parametrize(("reply", "aside"), [
     (f"<think>\nThe user wants owls.\n\n# No\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls.\n\n# No"),
     (f"The user wants owls. I begin now.</think>\n\n# Owls\n\n{TEXT}", "The user wants owls. I begin now."),
+    (f"The user wants “owls.”</think>\n# Owls\n\n{TEXT}", "The user wants “owls.”"),
     # Some services take the first mark away.
     (f"The user wants owls.\n</think>\n\n# Owls\n\n{TEXT}", "The user wants owls."),
     (f"---\ntitle: Owls\nlicense: MIT\n---\n\n{TEXT}", "license: MIT"),
@@ -192,7 +193,12 @@ def test_an_example_in_json_stays_without_a_typed_title_too():
     out = whole(text)
     assert (out["draft"]["title"], out["draft"]["sections"][0]["body"], out["aside"]) == ("That is all", text, "")
     assert read('Here it is:\n{"title": "Owls", "summary": "They hunt."}')["title"] == "Here it is"
-    # Marks that are no JSON belong to the title.
+    assert read('Here it is:\n{\n  "title": "Owls"\n}')["title"] == "Here it is"
+    # Within a sentence it is a part of it, and marks that are no JSON belong to the title.
+    assert read('What does {"a": 1} mean in Python?\n\nIt is a dict.')["title"] == 'What does {"a": 1} mean in Python?'
+    assert read('The set {"a", "b"} is small. It has two.')["title"] == 'The set {"a", "b"} is small'
+    assert read('A row of data\nlike {"a": 1} is a dict. It has one key.')["title"] == 'A row of data like {"a": 1} is a dict'
+    assert read('```json\n{"a": 1}\n```\n\nIt is a dict.')["title"] == "It is a dict"
     assert read("Owls [[Owl]] and {x} hunt at night. They see.")["title"] == "Owls [[Owl]] and {x} hunt at night"
     alone = '```json\n{"name": "Barn owl"}\n```'
     assert read(alone, title="Data")["sections"][0]["body"] == alone
@@ -231,6 +237,13 @@ def test_a_block_without_a_name_inside_of_a_fence_does_not_turn_around(reply, ti
     assert draft["title"] == (title or ("Owls hunt at night" if body == INSIDE else "This is wrong"))
 
 
+def test_code_that_ends_with_an_empty_line_does_not_turn_the_answer_around():
+    """The mark behind it looks like a beginning. A title inside of the outer fence says that it is an end."""
+    body = "Owls hunt.\n\n```\nowl --hunt\n\n```\nThey sleep."
+    draft = read(f"```markdown\n# Owls\n\n{body}\n```")
+    assert (draft["title"], draft["sections"][0]["body"]) == ("Owls", body)
+
+
 def test_a_greeting_before_a_fence_that_stays_is_named():
     out = whole("Here is the overview:\n\n```markdown\nOwls hunt.\n```", title="Owls")
     assert (out["around"], "```markdown" in out["draft"]["sections"][0]["body"]) == (True, True)
@@ -238,7 +251,7 @@ def test_a_greeting_before_a_fence_that_stays_is_named():
 
 
 def test_a_text_about_the_mark_of_notes_keeps_its_beginning():
-    for text in ("Every note of the model ends with </think>\n\nThe answer follows.", "It looks so:\n\n```\nA note\n</think>\n```\n\nThe answer follows."):
+    for text in ("Every note of the model ends with </think>\n\nThe answer follows.", "A model thinks first.</think>\n\nThen it answers.", "A model ends its notes with </think>\n\n# Examples\n\nSo it looks.", "It looks so:\n\n```\nA note\n</think>\n```\n\nThe answer follows."):
         assert read(text, title="Notes")["sections"][0]["body"] == text
 
 
