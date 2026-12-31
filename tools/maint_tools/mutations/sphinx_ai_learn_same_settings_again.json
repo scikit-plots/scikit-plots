@@ -1,0 +1,68 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "question or again or keyboard"
+ ],
+ "mutations": [
+  {
+   "label": "the main button stands beside the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "box.hidden = false; if (main) main.hidden = true;",
+   "new": "box.hidden = false;"
+  },
+  {
+   "label": "the main button does not come back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "box.hidden = true; if (main) main.hidden = false;",
+   "new": "box.hidden = true;"
+  },
+  {
+   "label": "the keyboard is lost with the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "if (isHere) main?.focus({preventScroll: true});",
+   "new": ""
+  },
+  {
+   "label": "the keyboard is not at the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "        first.focus();\n",
+   "new": ""
+  },
+  {
+   "label": "the line does not say since when",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "${dateOf(row)}. Nothing was sent.`, 'warning'",
+   "new": "Nothing was sent.`, 'warning'"
+  },
+  {
+   "label": "another setting of a section leaves the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "if (again.asks()) status(",
+   "new": "if (false) status("
+  },
+  {
+   "label": "another model leaves the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(again.asks())sheet.rest();",
+   "new": ""
+  },
+  {
+   "label": "the button in the question is no main button",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "first.className = 'learn-form-main';",
+   "new": ""
+  }
+ ]
+}

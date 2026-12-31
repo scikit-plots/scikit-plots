@@ -154,7 +154,7 @@ def test_one_press_makes_one_section_and_says_before_what_the_ai_gets():
     assert "Target section: Summary" in out["page"]
     assert (out["settings"], out["folded"]) == (True, True)
     # The same request again costs money again, so it is asked first.
-    assert out["twice"] == [1, "You already made this with the same settings."]
+    assert (out["twice"][0], out["twice"][1].partition(", on ")[0]) == (1, "You already made this with the same settings")
     # The other sections are read only when the reader says so. This one is the only section with a text.
     assert out["gets"] == out["before"][0]
     assert out["said"] == [False]
@@ -249,6 +249,18 @@ def test_the_keyboard_is_at_the_button_again_when_the_settings_are_folded(how):
       const t = await tab(); t.page.press(inside(GO)); await wait(60); {how} return [t.focus() === t.find('pitfalls', GO), t.says('pitfalls'), sent.length];
     """)
     assert out == ([True, "Generation cancelled. No draft was changed.", 1] if "cancel" in how else [True, "AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.", 2])
+
+
+def test_another_setting_ends_the_question_about_the_same_ones():
+    out = run("""
+      const t = await tab(), box = () => t.find('summary', '.learn-drafts-again'), says = () => t.says('summary'); await t.press('summary', OPEN); await t.press('summary', RUN); await t.press('summary', RUN);
+      const asked = [box().hidden, says().startsWith('You already made this with the same settings, on '), box().querySelectorAll('button').map(node => node.textContent)];
+      const settings = t.find('summary', '[data-section-ai-settings]'); settings.dispatchEvent(new t.page.Event('change', {bubbles: true})); const changed = [box().hidden, says(), sent.length];
+      await t.press('summary', RUN); box().querySelectorAll('button')[0].click(); await tick(); return {asked, changed, shown: [box().hidden, says(), sent.length]};
+    """)
+    assert out["asked"] == [False, True, ["Show it", "Make another version"]]
+    assert out["changed"] == [True, "Ready: one request. Press “Regenerate Now”. Nothing is published.", 1]
+    assert out["shown"] == [True, "Nothing was sent.", 1]
 
 
 def test_drafts_of_the_old_overview_come_into_the_first_section_once():

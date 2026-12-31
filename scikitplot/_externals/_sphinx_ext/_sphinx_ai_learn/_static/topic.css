@@ -441,11 +441,12 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 .learn-generation-library-archive-confirmation p { margin:0; font-weight:700; }
 .learn-generation-library-empty { background:var(--learn-gen-surface,var(--learn-soft)); }
 .learn-generation-library-status { margin:.75rem 0 0; }
-.learn-drafts-again { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.75rem; padding:.7rem .9rem; border:1px solid var(--learn-accent); border-radius:10px; }
 .learn-drafts-again[hidden], .learn-drafts-shown[hidden] { display:none; }
 .learn-drafts-shown { display:block; margin:.75rem 0; }
 .learn-drafts-shown select { display:block; width:100%; margin-top:.25rem; text-overflow:ellipsis; }
-.learn-drafts-again p { flex:1 1 100%; margin:0; }
+.learn-drafts-again { --learn-field:var(--pst-color-text-muted,#5a6573); }
+.learn-form-says+.learn-drafts-again, .learn-section-ai-status+.learn-drafts-again { margin-top:.5rem; }
+.learn-form-main[hidden] { display:none!important; }
 .learn-destructive { color:var(--pst-color-danger,#b42318)!important; }
 .learn-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
 @container learn-generation-studio (max-width:64rem) { .learn-generation-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
@@ -904,9 +905,9 @@ body:has(.learn-form-end) #pst-back-to-top { display:none !important; }
 .learn-form-line+.learn-form-buttons { margin-top:.5rem; }
 :is(.learn-form-buttons,.learn-form-end) button { min-height:44px; padding:.5rem 1.15rem; border:1px solid var(--learn-field); border-radius:8px; background:var(--pst-color-background,#fff); color:inherit; font:inherit; font-size:.95rem; cursor:pointer; }
 :is(.learn-form-buttons,.learn-form-end) button:hover { border-color:var(--learn-accent); color:var(--learn-accent); }
-.learn-form button.learn-form-main { border-color:var(--learn-accent); background:var(--learn-accent); color:var(--pst-color-on-background,#fff); font-weight:600; }
-.learn-form button.learn-form-main:hover { color:var(--pst-color-on-background,#fff); filter:brightness(1.08); }
-.learn-form button.learn-form-main:is(:disabled,[aria-disabled=true]) { opacity:.6; cursor:progress; }
+:is(.learn-form,.learn-drafts-again) button.learn-form-main { border-color:var(--learn-accent); background:var(--learn-accent); color:var(--pst-color-on-background,#fff); font-weight:600; }
+:is(.learn-form,.learn-drafts-again) button.learn-form-main:hover { color:var(--pst-color-on-background,#fff); filter:brightness(1.08); }
+:is(.learn-form,.learn-drafts-again) button.learn-form-main:is(:disabled,[aria-disabled=true]) { opacity:.6; cursor:progress; }
 .learn-form-state { --learn-form-dot:var(--pst-color-text-muted,#5a6573); display:flex; flex:1; align-items:baseline; gap:.6rem; min-width:0; margin:0; font-size:.94rem; line-height:1.45; overflow-wrap:anywhere; }
 .learn-form-state::before { content:""; flex:none; width:.6rem; height:.6rem; border-radius:50%; background:var(--learn-form-dot); }
 .learn-form-state[data-state="working"] { --learn-form-dot:var(--pst-color-info,#0d6efd); }
@@ -941,7 +942,7 @@ body:has(.learn-form-end) #pst-back-to-top { display:none !important; }
   .learn-form-chip { min-height:var(--learn-touch); }
 }
 /* On the narrowest phones Ask AI would stand on the end of a long name. */
-@media(max-width:339px) { .learn-form button.learn-form-main { padding-inline:.5rem; } }
+@media(max-width:339px) { :is(.learn-form,.learn-drafts-again) button.learn-form-main { padding-inline:.5rem; } }
 @media(max-height:560px) { .learn-form-end { position:static; } }
 @media(forced-colors:active) { .learn-form-bar a[aria-current],.learn-form-chip:has(input:checked) { outline:2px solid; outline-offset:-2px; } }
 @media print { .learn-form { display:none; } }

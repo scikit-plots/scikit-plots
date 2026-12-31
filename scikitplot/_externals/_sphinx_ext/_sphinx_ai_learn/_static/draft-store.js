@@ -207,22 +207,34 @@
     node.type = 'button'; node.textContent = label; node.addEventListener('click', press);
     return node;
   };
-  /** The same settings again cost the same money again, so the reader decides. `before` is the element it stands before. */
-  function bindAgain(before, {open: openIt, make}) {
-    const box = document.createElement('div'), text = document.createElement('p');
+  /**
+   * The same settings again cost the same money again, so the reader decides: two buttons below the line that says it.
+   *
+   * `main` is the button that was pressed. The two stand in its place as long as they ask. Without it they stand behind `line`.
+   * `say(words, state)` writes the line. Whoever writes something else there calls `hide()`: then nobody asks any more. So a
+   * change of the form, a refusal and a new answer all bring the main button back, without a rule for each of them.
+   */
+  function bindAgain({main = null, line = null, say, open: openIt, make}) {
+    const box = document.createElement('div'), first = button('Show it', () => openIt(id));
     let id = '';
-    /** An open edit can refuse the press. Then the question stays for later. */
-    const press = act => { box.hidden = true; if (act() === false) box.hidden = false; };
-    const first = button('Open it', () => { press(() => openIt(id)); });
-    box.className = 'learn-drafts-again'; box.hidden = true; box.setAttribute('role', 'group');
-    box.append(text, first, button('Make another version', () => { press(make); }));
-    before?.before?.(box);
+    first.className = 'learn-form-main';
+    box.className = 'learn-form-buttons learn-drafts-again'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'The same settings again');
+    box.append(first, button('Make another version', () => make()));
+    if (main) main.before(box); else line?.after(box);
     return {
       ask(row) {
-        id = row.id; box.hidden = false; first.focus();
-        text.textContent = `${row.state === 'running' ? 'This is being made since' : 'You already made this on'} ${dateOf(row)}. Nothing was sent.`;
+        id = row.id;
+        say(`${row.state === 'running' ? 'This is being made with the same settings, since' : 'You already made this with the same settings, on'} ${dateOf(row)}. Nothing was sent.`, 'warning');
+        box.hidden = false; if (main) main.hidden = true;
+        first.focus();
       },
-      hide() { box.hidden = true; },
+      asks: () => !box.hidden,
+      hide() {
+        if (box.hidden) return;
+        const isHere = box.contains(document.activeElement);
+        box.hidden = true; if (main) main.hidden = false;
+        if (isHere) main?.focus({preventScroll: true});
+      },
     };
   }
   /** Which text is shown: the published one or one of the reader's drafts. Hidden while there is no draft. */

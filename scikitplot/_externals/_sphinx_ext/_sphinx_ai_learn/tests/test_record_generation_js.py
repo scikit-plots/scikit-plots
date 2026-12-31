@@ -351,7 +351,25 @@ def test_another_version_is_one_press_and_the_first_one_stays():
     assert (out["both"], out["count"], out["posts"]) == (2, 2, 2)
     assert out["refused"].startswith("Nothing was sent.")
     # The wish for another version ended with that press.
-    assert out["says"] == "You already made this with the same settings."
+    assert out["says"].startswith("You already made this with the same settings, on ")
+
+
+def test_the_question_stands_in_the_place_of_the_button_until_the_form_says_something_else():
+    """One sentence says it, and only the buttons that lead on are in sight. Nothing is sent before one of them is pressed."""
+    out = run(ANSWER + """const p = await open('topic'), main = p.one('[data-generation-submit]'), box = p.document.querySelector('.learn-drafts-again'), posts = () => log.filter(row => row.method === 'POST').length;
+      const seen = () => [main.hidden, box.hidden, posts()], labels = () => box.querySelectorAll('button').map(node => node.textContent); p.set('wish', 'Owls'); answer('# Owls\\n\\nThey hunt.'); await p.press();
+      const before = seen(); await p.press(); const asked = seen(), at = p.document.activeElement.textContent, says = p.says(), place = box.nextElementSibling === main;
+      p.set('wish', 'Owls at night'); const changed = [seen(), p.says(), p.document.activeElement === main]; p.set('wish', 'Owls'); await p.press(); p.heard['ai-assistant-model-api-ready'].forEach(act => act()); const other = [seen(), p.says()]; await p.press(); const looks = box.querySelectorAll('button').map(node => node.className); box.querySelectorAll('button')[0].click(); await tick(); const shown = [seen(), p.says(), p.document.activeElement === p.one('[data-record-result-title]')];
+      await p.press(); box.querySelectorAll('button')[1].click(); await tick(); return {before, asked, at, says, place, looks, labels: labels(), changed, other, shown, last: [seen(), entries().length]};""")
+    assert (out["before"], out["asked"], out["at"], out["place"]) == ([False, True, 1], [True, False, 1], "Show it", True)
+    assert (out["labels"], out["looks"]) == (["Show it", "Make another version"], ["learn-form-main", ""])
+    assert out["says"].startswith("You already made this with the same settings, on ")
+    assert out["says"].endswith(". Nothing was sent.")
+    ready = "Ready: one request. Press “Generate draft”. Nothing is published."
+    # Another wish and another model both make another text. The keyboard was in the question, and goes to the button.
+    assert (out["changed"], out["other"]) == ([[False, True, 1], ready, True], [[False, True, 1], ready])
+    assert out["shown"] == [[False, True, 1], "Nothing was sent.", True]
+    assert out["last"] == [[False, True, 2], 2]
 
 
 #: The list of records arrives as a script. ``records`` is what it holds, null when it does not come.

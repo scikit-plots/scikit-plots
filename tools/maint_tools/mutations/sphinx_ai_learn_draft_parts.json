@@ -254,10 +254,10 @@
    "new": ""
   },
   {
-   "label": "a refused press takes the question away",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-   "old": "if (act() === false) box.hidden = false;",
-   "new": "act();"
+   "label": "a question stands beside another sentence",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      spoke();\n",
+   "new": ""
   },
   {
    "label": "another version is asked for during an edit, and the question is gone",

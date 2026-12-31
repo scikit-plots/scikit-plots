@@ -170,13 +170,14 @@ def test_the_same_again_is_asked_before_it_is_paid_twice():
     out = run("""
       const p = await open('document'); await p.press(); await p.press();
       const box = again(p).map(node => node.textContent), asked_ = {says: p.says(), requests: log.length};
-      again(p)[2].click(); await tick(); const second = p.shown();
+      again(p)[1].click(); await tick(); const second = p.shown();
       p.about('topic', 't2'); await p.press();
       return {box, asked_, second, versions: entries().map(r => [r.title, r.version]), requests: log.length};
     """, WRITER)
-    assert out["box"][0].startswith("You already made this on")
-    assert out["box"][1:] == ["Open it", "Make another version"]
-    assert out["asked_"] == {"says": "You already made this with the same settings.", "requests": 1}
+    assert out["box"] == ["Show it", "Make another version"]
+    assert out["asked_"]["says"].startswith("You already made this with the same settings, on ")
+    assert out["asked_"]["says"].endswith(". Nothing was sent.")
+    assert out["asked_"]["requests"] == 1
     assert out["versions"] == [["Step size", 1], ["Step size", 2], ["Adım büyüklüğü", 1]]
     assert out["requests"] == 3
 
@@ -298,7 +299,7 @@ def test_an_answer_that_got_lost_is_not_paid_twice():
     out = run("""
       const speak = service; service = async r => { if (r.method === 'GET') return reply({}); await speak(r); throw new TypeError('Failed to fetch'); };
       const p = await open('audio'); await p.press(); const says = p.says(); p.about('topic', 't2'); await p.press(); service = speak;
-      p.about('topic', 't1'); await p.press(); p.about('topic', 't2'); await p.press(); await p.press(); again(p)[2].click(); await tick();
+      p.about('topic', 't1'); await p.press(); p.about('topic', 't2'); await p.press(); await p.press(); again(p)[1].click(); await tick();
       const [a, b, c, d, e] = log.filter(r => r.method === 'POST').map(r => r.headers['Idempotency-Key']);
       return {says, same: [a === c, b === d], other: [a !== b, e !== d], rows: entries().map(r => [r.draft.job.id, r.title, r.version])};
     """, SPEAKER)
@@ -395,7 +396,7 @@ def test_a_picture_that_is_being_made_can_be_cancelled():
 def test_every_picture_has_a_name_of_its_own_and_only_a_picture_is_taken():
     out = run("""
       let type = 'image/png'; service = async () => reply(new Uint8Array(9), 200, type);
-      const p = await open('whiteboard', {service: {state: 'test'}}); await p.press(); await p.press(); again(p)[2].click(); await tick();
+      const p = await open('whiteboard', {service: {state: 'test'}}); await p.press(); await p.press(); again(p)[1].click(); await tick();
       const [one, two] = log.map(r => r.body), rows = entries(); type = 'image/svg+xml'; p.about('topic', 't2'); await p.press(); const refused = [p.says(), entries().length];
       service = async () => reply({error: {message: 'No picture service.'}}, 404); await p.press();
       return {names: [one.dedupe_key !== two.dedupe_key, /^[0-9a-f]{32}$/.test(one.dedupe_key), /^[0-9a-f]{64}$/.test(one.cancel_token)],

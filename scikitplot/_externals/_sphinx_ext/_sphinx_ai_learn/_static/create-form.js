@@ -201,9 +201,9 @@
    * wish for the next one.
    *
    * `missing` says what the request still needs, in words, or nothing, and `away` why the service cannot make it now. `before`
-   * gives the form that a version until December 2026 saved for this kind, as answers with `at`, and `forgetBefore` takes it away.
+   * gives the form that a version until December 2026 saved for this kind, as answers with `at`, and `forgetBefore` takes it away. `spoke` is called before each new sentence.
    */
-  function bind(root, {site = 'default', context = null, missing = () => '', away = () => '', before = () => null, forgetBefore = () => {}} = {}) {
+  function bind(root, {site = 'default', context = null, missing = () => '', away = () => '', before = () => null, forgetBefore = () => {}, spoke = () => {}} = {}) {
     const form = one(root, '[data-create-form]') || root, fields = answers(form, context);
     const kind = form.dataset.formKind, group = form.dataset.formGroup, other = group === 'entry' ? 'media' : 'entry', name = `learn-form:v1:${site}`;
     const sentence = one(form, '[data-generation-status-message]'), state = () => sentence?.dataset.state;
@@ -217,6 +217,7 @@
     /** A screen reader says the sentence whenever it is written, so the same one is written once. */
     function write(words, now) {
       if (!sentence) return;
+      spoke();
       sentence.dataset.state = now;
       if (sentence.textContent !== words) sentence.textContent = words;
     }
@@ -472,7 +473,7 @@
       undo.hidden = !steps.length;
       step?.();
     });
-    return {...fields, form, keep, say, start, take};
+    return {...fields, form, keep, say, rest, start, take};
   }
 
   window.AI_LEARN_FORM = {answers, bind};

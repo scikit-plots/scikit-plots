@@ -231,7 +231,7 @@
       });
       ui.bindPublicationCredit(panel, {storageKey: `learn-publication-credit:v1:${site}:${record}:section:${id}`});
 
-      const status = (value, state = 'idle') => { statusNode.dataset.state = state; statusNode.textContent = String(value || ''); };
+      const status = (value, state = 'idle') => { again.hide(); statusNode.dataset.state = state; statusNode.textContent = String(value || ''); };
       function profile() {
         const {whom: {audiences, purposes, skills, roles}, set: {depth}} = sheet.read(), or = (rows, value) => rows.length ? rows : [value];
         return {
@@ -252,10 +252,15 @@
           audiences: or(p.audiences, p.audience || 'general'), purposes: or(p.purposes, p.purpose || 'understand'), skills: or(p.skills, 'explain'), roles: or(p.roles, 'explainer'),
         }});
       }
-      const again = kept.bindAgain(statusNode, {
+      const again = kept.bindAgain({
+        line: statusNode, say: status,
         open(value) { show(value); status('Nothing was sent.'); prose.scrollIntoView({block: 'nearest'}); },
         make: () => workflow.generate(true),
       });
+      // With another setting or another model it is no longer the same.
+      const changed = () => { if (again.asks()) status(`Ready: one request. Press “${run.textContent.trim()}”. Nothing is published.`); };
+      for (const act of ['input', 'change']) settings.addEventListener(act, changed);
+      text.followModel(changed);
       /** Tasks and roles that somebody chose besides the usual ones, in the words of the form. */
       const extras = () => [['skill', 'skills', 'tasks'], ['role', 'roles', 'roles']].map(([name, group, called]) => {
         const chosen = sheet.read().whom[group];
