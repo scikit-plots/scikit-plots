@@ -1,0 +1,2 @@
+- Below the overview of a new topic, source or open problem a reader can write the other parts one by one, with AI: read them, change them, take
+  them out, and send them for review together. Each part fails alone, and the button says what goes along.
