@@ -33,8 +33,8 @@
     {
       "label": "case kept",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
-      "old": "    text = unicodedata.normalize(\"NFKC\", text).casefold()\n",
-      "new": "    text = unicodedata.normalize(\"NFKC\", text)\n"
+      "old": "unicodedata.normalize(\"NFKC\", text).casefold()",
+      "new": "unicodedata.normalize(\"NFKC\", text)"
     },
     {
       "label": "source URL ignored",

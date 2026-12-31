@@ -149,6 +149,10 @@ def test_a_title_and_an_address_are_compared_without_what_makes_no_difference():
     assert title_key("# Owls * life ✓") == title_key("Owls, life!") == title_key("⚠️ Owls ❤️ life")
     assert title_key("Python™") == title_key("Python®") == title_key("Python")
     assert title_key("Bias+variance, 50%") == title_key("bias + variance: 50 %")
+    # A capital İ is an i, written as one letter or as two. The ı is another letter: "kır" is a field, and "kir" is dirt.
+    assert title_key("Ağaç türleri") == title_key("ağaç TÜRLERİ!") == title_key("AĞAÇ TÜRLERI\u0307")
+    assert title_key("Kır") != title_key("Kir")
+    assert title_key("Straße") == title_key("STRASSE")
     # A DOI has no case, and every other address may have one.
     assert normalized_url("https://DOI.org/10.1000/ABC") == normalized_url("https://doi.org/10.1000/abc")
     assert title_key(None) == normalized_url(None) == ""
