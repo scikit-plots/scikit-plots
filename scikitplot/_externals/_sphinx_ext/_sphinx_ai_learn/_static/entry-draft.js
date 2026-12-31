@@ -85,9 +85,10 @@
     return first ? sentences(plain(first[2].join(' ')), SUMMARY) : '';
   }
 
-  /** A title for a text without one: its first sentence, without the point at its end. */
-  function nameOf(body) {
-    const line = (summaryOf(body) || body.split('\n').find(row => /[\p{L}\p{N}]/u.test(row) && !FENCE.test(row)) || body.split('\n').find(row => row.trim()) || '').slice(0, SUMMARY).replace(/(\S)\s*(?:\{\s*"|\[\s*\{)[^]*$/, '$1');
+  /** A title for a text without one: its first sentence, without the point at its end. Data that begins a line of its own ends that sentence. */
+  function nameOf(whole) {
+    const rows = whole.split('\n'), data = rows.findIndex(row => /^[ \t]*(?:\{[ \t]*(?:"|$)|\[[ \t]*(?:\{|$))/.test(row)), head = rows.slice(0, Math.max(data, 0));
+    const body = !head.some(row => FENCE.test(row)) && summaryOf(head.join('\n')) ? head.join('\n') : whole, line = (summaryOf(body) || body.split('\n').find(row => /[\p{L}\p{N}]/u.test(row) && !FENCE.test(row)) || body.split('\n').find(row => row.trim()) || '').slice(0, SUMMARY);
     const [end = line.length] = ends(line);
     return short(line.slice(0, end).trim().replace(/(?<![.])[.。:：]$/, ''), 120);
   }
@@ -115,7 +116,8 @@
    *
    * A mark without a name can open a block or end one, and the lines beside it say which: one that opens has an empty line before it and
    * code behind it, one that ends has code before it and an empty line behind it. Where they do not say it, a fence that begins with the
-   * title that was asked for is around the answer, and every other one stays as it is. A shorter mark than the first one ends nothing.
+   * title that was asked for is around the answer, and every other one stays as it is. Behind such a title a mark also ends the open
+   * block when the code has an empty line at its end. A shorter mark than the first one ends nothing.
    */
   function unfenced(value, typed, kind) {
     const lines = value.split('\n'), first = lines.findIndex(line => FENCE.test(line)), kept = {value, around: false};
@@ -132,7 +134,7 @@
         if (!found || found[1][0] !== mark[0] || found[1].length < mark.length) continue;
         const before = Boolean(lines[at - 1].trim()), behind = Boolean(lines[at + 1]?.trim()), opens = !before && behind, ends = before && !behind;
         if (found[2]) { if (open) return null; open = 'named'; continue; }
-        if (open) { if (open === 'plain' && opens) return null; open = ''; continue; }
+        if (open) { if (open === 'plain' && opens && !(isMarkdown && isAnswer)) return null; open = ''; continue; }
         if (ends || !(opens || (isMarkdown && isAnswer))) return null;
         open = 'plain';
       }
@@ -151,9 +153,10 @@
   function thought(value) {
     const found = /^<(?:think|thinking|reasoning)>([^]*?)<\/(?:think|thinking|reasoning)>([^]*)$/i.exec(value) || /^([^]*?)\n[ \t]*<\/(?:think|thinking)>[ \t]*\n([^]*)$/i.exec(value);
     // Alone in its line, and not inside of a block of code: a text can speak about this mark.
-    // In the line of the last note it is an end when the title follows at once.
+    // Behind the last sentence of the notes it is an end when the title follows at once. "Notes end with </think>" is a sentence about it.
+    // Known limit: a text that ends a sentence, names this mark and goes on with a title loses that sentence to the place below the draft.
     const inLine = !found && !/<think/i.test(value) && /^([^]*?)<\/(?:think|thinking)>[ \t]*\n\s*([^]*)$/i.exec(value);
-    if (inLine && titleIn(inLine[2].split('\n')[0]) && inLine[1].split('\n').filter(line => FENCE.test(line)).length % 2 === 0) return {value: text(inLine[2]), aside: text(inLine[1])};
+    if (inLine && /[.!?…。！？]["'”’»)\]*]*[ \t]*$/.test(inLine[1]) && titleIn(inLine[2].split('\n')[0]) && inLine[1].split('\n').filter(line => FENCE.test(line)).length % 2 === 0) return {value: text(inLine[2]), aside: text(inLine[1])};
     const isEnd = found && text(found[2]) && (value[0] === '<' || !(/<think/i.test(value) || found[1].split('\n').filter(line => FENCE.test(line)).length % 2));
     return isEnd ? {value: text(found[2]), aside: text(found[1])} : {value, aside: ''};
   }

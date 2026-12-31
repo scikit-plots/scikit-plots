@@ -20,6 +20,7 @@ and a test compares both.
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from urllib.parse import quote, urlsplit
 
@@ -69,8 +70,31 @@ def check_searches(value):
         wrong = _wrong(url)
         if wrong:
             raise ValueError(f"{name!r}: {wrong}")
-        rows.append({"name": name.strip(), "url": url})
+        shown = name.strip()
+        if any(row["name"].casefold() == shown.casefold() for row in rows):
+            raise ValueError(
+                f"{shown!r} stands twice, and a reader cannot tell them apart"
+            )
+        rows.append({"name": shown, "url": url})
     return rows
+
+
+def _is_server(parts):
+    """Return whether a browser can open the server and the port of an address."""
+    host = parts.hostname or ""
+    try:
+        if parts.port == 0:
+            return False
+        # Python reads any name; a browser takes one of numbers for an address.
+        if ":" in host or re.search(r"(?:^|\.)(?:[0-9]+|0x[0-9a-f]*)\.?$", host):
+            return bool(ipaddress.ip_address(host))
+        # "xn--" begins a name in another script.
+        for name in re.findall(r"(?:^|\.)xn--([^.]*)", host):
+            if not name.encode("ascii").decode("punycode").isprintable():
+                return False
+    except ValueError:  # a port, a number or a name that no server has
+        return False
+    return bool(re.fullmatch(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?", host))
 
 
 def _wrong(url):
@@ -95,7 +119,9 @@ def _wrong(url):
         return f"the address must begin with https:// and a server, and {PLACE} comes after it"
     if "@" in parts.netloc:
         return "the address must not have a user name or a password"
-    return ""
+    return (
+        "" if _is_server(parts) else f"no browser can open the server {parts.netloc!r}"
+    )
 
 
 def search_links(rows, title):

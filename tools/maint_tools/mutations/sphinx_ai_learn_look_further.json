@@ -142,6 +142,36 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/look-further.js",
    "old": "[...found.filter(isSame), ...found.filter(record => !isSame(record))]",
    "new": "found"
+  },
+  {
+   "label": "a port that no server has",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "if parts.port == 0:",
+   "new": "if False:"
+  },
+  {
+   "label": "a server with a sign that no name has",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "return bool(re.fullmatch(r\"[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*\\.?\", host))",
+   "new": "return True"
+  },
+  {
+   "label": "numbers that are no address",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "return bool(ipaddress.ip_address(host))",
+   "new": "return True"
+  },
+  {
+   "label": "a broken name of another script",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": ".decode(\"punycode\").isprintable():",
+   "new": ".decode(\"punycode\") is None:"
+  },
+  {
+   "label": "one name stands twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_searches.py",
+   "old": "if any(row[\"name\"].casefold() == shown.casefold() for row in rows):",
+   "new": "if False:"
   }
  ]
 }
