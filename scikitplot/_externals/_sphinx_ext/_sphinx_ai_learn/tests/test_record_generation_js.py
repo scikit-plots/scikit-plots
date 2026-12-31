@@ -31,7 +31,7 @@ SEARCHES = [{"name": "Films", "url": "https://films.example/?q={title}"}, {"name
 
 
 #: The other parts of a topic: what a site has as prompts and skills. The registry writes the real ones (``_pages._writable_parts``).
-PARTS = [{"id": f"part-{number}", "title": title, "description": f"About {title}.", "generation": {"mode": "chat", "workflow_id": "learn.section-generation.v2", "skill": f"topic-prompt:part-{number}", "agent": "learning-section-agent", "instruction": f"Write {title}."}}
+PARTS = [{"id": "knowledge-gaps" if title == "Gaps" else f"part-{number}", "title": title, "description": f"About {title}.", "generation": {"mode": "chat", "workflow_id": "learn.section-generation.v2", "skill": f"topic-prompt:part-{number}", "agent": "learning-section-agent", "instruction": f"Write {title}."}}
          for number, title in enumerate(("For beginners", "Glossary", "Gaps", "Uses", "Limits", "Numbers", "Next", "Myths"), 1)]
 
 

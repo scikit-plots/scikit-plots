@@ -7,12 +7,14 @@
  *   said(draft)      the line above the button and the name of the button
  *   bind(root, options)  the list of a form. options: specs (the parts that the page of this kind can have), store (draft-store.js),
  *                    revision (the state of the site that this page shows: a part can be written long after its overview),
- *                    shown() -> {id, draft}, mayLeave(), refusal(), given(draft) -> rows for contextOf(), announce(text, state), changed()
+ *                    shown() -> {id, draft}, mayLeave(), mayEdit(), refusal(), given(draft) -> rows for contextOf(), announce(text, state),
+ *                    changed(), closed() -> whether the draft is still there, after an edit that kept other changes away from the page
  *                    -> {show, editing, typed}
  * }
  * A part is a row of `draft.sections` with a `provenance`. What only this page needs to know stands in its `local`, which never leaves
  * the browser: `cut` (its end is missing), `out` (its reader took it out), `overview` (the text that it was written from) and
- * `earlier` (the text before the last answer). An answer goes into the draft that it was asked for, also when another one is shown.
+ * `earlier` (the texts before this one: the last one, and each that a person has changed). An answer can also hold a part together with
+ * its overview. Such a part has no writer of its own, and a new version takes its place. An answer goes into the draft that it was asked for, also when another one is shown.
  */
 (() => {
   'use strict';
@@ -21,7 +23,26 @@
   const isAlone = row => Boolean(row && typeof row === 'object' && row.provenance && typeof row.provenance === 'object');
   const written = draft => (Array.isArray(draft?.sections) ? draft.sections.filter(isAlone) : []);
   const together = draft => (Array.isArray(draft?.sections) ? draft.sections.filter(row => !isAlone(row)) : []);
-  const overviewOf = draft => together(draft).map(row => text(row?.body)).join('\n\n');
+  const textOf = rows => rows.map(row => text(row?.body)).join('\n\n');
+  /** The names of the overview, and the part that each list of a draft becomes: SUMMARY_SECTION in _registry.py, LIST_SECTIONS in _publication.py. */
+  const OVERVIEW = {topic: 'summary', source: 'overview', problem: 'statement'};
+  const LISTS = {'knowledge-gaps': 'evidence_gaps', 'continue-learning': 'related_questions', 'metadata-review': 'metadata_questions', 'evidence-needed': 'evidence_needed'};
+  /** The text of the overview alone, or all that came with it when nothing has its name. */
+  function overviewOf(draft) {
+    const rows = together(draft), first = rows.filter(row => row?.id === OVERVIEW[draft?.kind]);
+    return textOf(first.length ? first : rows);
+  }
+  /** A part that came in one answer with the overview, as if it had been written alone, or null. */
+  function included(draft, id) {
+    const row = id !== OVERVIEW[draft.kind] && together(draft).find(item => item?.id === id), list = Array.isArray(draft[LISTS[id]]) ? draft[LISTS[id]] : [];
+    const body = row ? text(row.body) : list.map(item => `- ${item}`).join('\n');
+    return body ? {id, title: row?.title || '', body, provenance: draft.provenance || {}} : null;
+  }
+  const isMine = row => row?.provenance?.authorship === 'ai-assisted';
+  const earlierOf = row => (Array.isArray(row?.local?.earlier) ? row.local.earlier : []);
+  const plain = ({body, provenance, local}) => ({body, provenance, cut: local?.cut === true});
+  /** The texts to keep when another one takes the place of `row`: this one, and all that a person has changed, but not `gone`. */
+  const kept = (row, gone = '') => (row && text(row.body) ? [plain(row), ...earlierOf(row).filter(old => isMine(old) && old.body !== row.body && old.body !== gone)] : []);
   const nameOf = draft => (draft?.kind === 'problem' ? 'statement' : 'overview');
   function why({body, local = {}}) {
     if (local.out) return 'out';
@@ -52,7 +73,7 @@
     return node;
   };
 
-  function bind(root, {specs = [], store, revision = '', shown, mayLeave, refusal, given, announce, changed}) {
+  function bind(root, {specs = [], store, revision = '', shown, mayLeave, mayEdit, refusal, given, announce, changed, closed}) {
     const box = root.querySelector('[data-draft-parts]'), list = box?.querySelector('[data-draft-parts-list]'), more = box?.querySelector('[data-draft-parts-more]');
     // A site can have its own template, without the list, and a kind can have no other parts.
     if (!list) return {show() {}, editing: () => false, typed: () => false};
@@ -70,12 +91,12 @@
       }
       return false;
     }
-    /** The draft with another part, at the place that it has on its page. */
+    /** The draft with another part, at the place that it has on its page. What came with the overview under the same name goes: a page has each part once. */
     function put(draft, id, change) {
       const place = new Map(specs.map((spec, at) => [spec.id, at])), rows = written(draft), at = rows.findIndex(row => row.id === id);
-      if (at < 0) rows.push(change(null)); else rows[at] = change(rows[at]);
+      if (at < 0) rows.push(change(included(draft, id))); else rows[at] = change(rows[at]);
       const order = row => place.get(row.id) ?? specs.length;
-      return {...draft, sections: [...together(draft), ...rows.sort((a, b) => order(a) - order(b))]};
+      return {...draft, ...(LISTS[id] in draft ? {[LISTS[id]]: []} : {}), sections: [...together(draft).filter(row => row?.id !== id), ...rows.sort((a, b) => order(a) - order(b))]};
     }
     const setLocal = (id, part, local) => amend(id, draft => put(draft, part, row => ({...row, local: {...row.local, ...local}})));
 
@@ -86,10 +107,10 @@
       const no = refusal();
       if (no) { failed.set(mark, `Nothing was sent. ${no}`); draw(spec.id); announce(`Nothing was sent. ${no}`, 'warning'); return; }
       const request = window.AI_LEARN_SECTION_REQUEST, runtime = window.AI_LEARN_TEXT_GENERATION_API, facts = draft.provenance || {}, profile = facts.profile || {};
-      const overview = overviewOf(draft), name = nameOf(draft);
+      const overview = overviewOf(draft), name = nameOf(draft), noNotes = facts.own_notes === true && !draft.local?.notes;
       const context = runtime.contextOf([
         {line: `Record kind: ${draft.kind}`}, {line: `Record title: ${draft.title}`}, {line: `Target section: ${spec.title}`}, {line: `Section goal: ${spec.description || ''}`},
-        {line: `The ${name} of this page (a draft that no person has reviewed; context only):\n${overview.slice(0, 9000)}`}, ...given(draft),
+        {line: `The ${name} of this page (a draft that no person has reviewed; context only):\n${textOf(together(draft)).slice(0, 9000)}`}, ...given(draft),
       ]);
       const controller = new AbortController();
       running.set(mark, controller); draw(spec.id);
@@ -107,11 +128,13 @@
           provenance: {authorship: 'ai-generated', ...(workflow_id ? {workflow_id} : {}), ...(skill ? {skill} : {}), ...(agent ? {agent} : {}), model: answer.model.model, generated_at: new Date().toISOString(),
             base_revision: String(revision), profile, context_ids: context.ids, context_marks: context.marks, ...(facts.instructions ? {instructions: facts.instructions} : {}), ...(draft.local?.notes ? {own_notes: true} : {}), ...(aside ? {aside} : {})},
         };
-        const kept = await amend(id, now => put(now, spec.id, row => ({...made, local: {overview, ...(answer.cut ? {cut: true} : {}), ...(row && text(row.body) ? {earlier: {body: row.body, provenance: row.provenance, cut: row.local?.cut === true}} : {})}})));
-        if (!kept) throw new Error('Its draft was deleted meanwhile.');
-        open.add(mark);
+        // Who took the part out while it was being written wants it out: the new text waits behind "Undo".
+        let isOut = false;
+        const there = await amend(id, now => put(now, spec.id, row => { isOut = row?.local?.out === true; return {...made, local: {overview, ...(answer.cut ? {cut: true} : {}), ...(isOut ? {out: true} : {}), earlier: kept(row)}}; }));
+        if (!there) throw new Error('Its draft was deleted meanwhile.');
+        if (!isOut) open.add(mark);
         const stored = rowOf(id)?.stored === false ? window.AI_LEARN_DRAFTS.notStored(rowOf(id)) : '';
-        announce([answer.cut ? `“${spec.title}” is here, but its end is missing. Complete it with Edit.` : `“${spec.title}” is written. Read it before you send it.`, context.cut ? 'The AI did not get all of your notes, because they are too long.' : '', stored, answer.note].filter(Boolean).join(' '), answer.cut || stored ? 'warning' : 'success');
+        announce([isOut ? `“${spec.title}” is written, but it does not go along, because you took it out. Undo brings it back.` : answer.cut ? `“${spec.title}” is here, but its end is missing. Complete it with Edit.` : `“${spec.title}” is written. Read it before you send it.`, context.cut ? 'The AI did not get all of your notes, because they are too long.' : '', noNotes ? 'The overview was made from your own notes. This browser does not have them, so this part was written without them.' : '', stored, answer.note].filter(Boolean).join(' '), answer.cut || stored || noNotes ? 'warning' : 'success');
       } catch (error) {
         const stopped = error?.name === 'AbortError';
         if (!stopped) failed.set(mark, String(error?.message || error));
@@ -120,11 +143,11 @@
     }
 
     /** What the line below the name of a part says, and whether the reader has to look. */
-    function state(spec, row, mark) {
+    function state(spec, row, mark, draft) {
       if (running.has(mark)) return ['Is being written…', false];
       const no = failed.get(mark), wrong = row && why(row);
       if (no && !row) return [no, true];
-      if (!row) return ['Not written yet', false];
+      if (!row) return [included(draft, spec.id) ? `Written together with the ${nameOf(draft)}: it stands above` : 'Not written yet', false];
       if (wrong === 'out') return ['Taken out', false];
       if (wrong === 'cut') return ['Its end is missing. It does not go along until you complete it.', true];
       if (wrong === 'long') return [`It is ${(text(row.body).length - MOST).toLocaleString('en')} characters too long. It does not go along until you shorten it.`, true];
@@ -146,9 +169,14 @@
         act('Edit', 'edit', () => startEdit(spec, row, mark)),
         known && !running.has(mark) ? act('Make another version', 'another', () => { if (mayLeave()) write(spec); }) : null,
         act('Copy text', 'copy', async () => { try { await navigator.clipboard.writeText(`## ${row.title}\n\n${text(row.body)}\n`); announce('The text is copied.', 'success'); } catch { announce('Clipboard is unavailable.', 'warning'); } }),
-        row.local?.earlier ? act('Use the earlier text', 'earlier', async () => {
-          await amend(id, now => put(now, spec.id, ({local, ...old}) => ({...old, body: local.earlier.body, provenance: local.earlier.provenance, local: {...local, cut: local.earlier.cut, earlier: {body: old.body, provenance: old.provenance, cut: local.cut === true}}})));
-          announce('The earlier text is back. The other one is kept: press again to change them.'); after(spec.id, 'earlier');
+        earlierOf(row).length ? act('Use the earlier text', 'earlier', async () => {
+          let others = 0;
+          await amend(id, now => put(now, spec.id, old => {
+            const [back, ...rest] = earlierOf(old);
+            others = rest.length;
+            return back ? {...old, body: back.body, provenance: back.provenance, local: {...old.local, cut: back.cut === true, earlier: [...rest, plain(old)]}} : old;
+          }));
+          announce(others ? 'An earlier text is back. The others are kept: press again for the next one.' : 'The earlier text is back. The other one is kept: press again to change them.'); after(spec.id, 'earlier');
         }) : null,
         act('Take out', 'out', async () => { await setLocal(id, spec.id, {out: true}); open.delete(mark); announce(`“${spec.title}” does not go along. Undo brings it back.`); after(spec.id, 'undo'); })));
     }
@@ -156,7 +184,7 @@
     function after(part, act) { draw(part); changed(); lines.get(part)?.querySelector(`[data-act="${act}"]`)?.focus(); }
 
     function startEdit(spec, row, mark) {
-      if (!mayLeave()) return;
+      if (!mayEdit()) return;
       const field = make('textarea', {rows: Math.min(18, Math.max(6, 1 + row.body.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 80)), 0))), dir: 'auto', defaultValue: row.body, value: row.body});
       const form = make('form', {className: 'learn-edit'}, make('label', {}, spec.title, field), make('div', {className: 'learn-actions'}, make('button', {type: 'submit', textContent: 'Save changes'}), button('Cancel', 'cancel', spec, () => stopEdit(spec.id))));
       const {id} = shown();
@@ -166,16 +194,17 @@
         const value = text(field.value.replace(/\r\n?/g, '\n')), {was} = edit;
         if (!value) { announce(`“${spec.title}” is empty. Write it, or take it out.`, 'warning'); return; }
         if (value.length > MOST) { announce(`This is ${(value.length - MOST).toLocaleString('en')} characters too long.`, 'warning'); return; }
-        if (value === text(was.body) && !was.local?.cut) { stopEdit(spec.id); announce('Nothing was changed.'); return; }
+        if (value === text(was.body) && !was.local?.cut) { if (stopEdit(spec.id)) announce('Nothing was changed.'); return; }
         // Whoever saves a text without its end says that it is complete. A text that came meanwhile is kept as the earlier one.
         const saved = await amend(id, now => put(now, spec.id, row => ({...was, body: value, provenance: {...was.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()},
-          local: {...was.local, cut: false, out: false, ...(row && row.body !== was.body ? {earlier: {body: row.body, provenance: row.provenance, cut: row.local?.cut === true}} : {})}})));
+          local: {...was.local, cut: false, out: false, earlier: row && row.body !== was.body ? kept(row, was.body) : earlierOf(was)}})));
         if (!saved) { announce('This draft was deleted in another tab. Copy your text before you leave the page.', 'error'); return; }
-        stopEdit(spec.id); announce('Your changes are saved in this browser.', 'success');
+        if (stopEdit(spec.id)) announce('Your changes are saved in this browser.', 'success');
       });
       draw(spec.id); field.focus();
     }
-    function stopEdit(part) { edit = null; after(part, 'edit'); }
+    /** The edit is over, and what it kept away from the page comes now. Returns whether the draft is still there. */
+    function stopEdit(part) { edit = null; if (!closed()) return false; after(part, 'edit'); return true; }
 
     function button(label, act, spec, press) {
       const node = make('button', {type: 'button', textContent: label});
@@ -183,11 +212,11 @@
       return node;
     }
     function row(spec, now) {
-      const mark = key(now.id, spec.id), part = written(now.draft).find(item => item.id === spec.id) || null, [line, look] = state(spec, part, mark), isOut = part && why(part) === 'out', isOpen = Boolean(part) && !isOut && open.has(mark);
+      const mark = key(now.id, spec.id), part = written(now.draft).find(item => item.id === spec.id) || null, [line, look] = state(spec, part, mark, now.draft), isIncluded = !part && Boolean(included(now.draft, spec.id)), isOut = part && why(part) === 'out', isOpen = Boolean(part) && !isOut && open.has(mark);
       const act = running.has(mark) ? button('Stop', 'stop', spec, () => running.get(mark)?.abort())
         : isOut ? button('Undo', 'undo', spec, async () => { await setLocal(now.id, spec.id, {out: false}); announce(`“${spec.title}” is back.`); after(spec.id, 'read'); })
           : part ? button(isOpen ? 'Close' : 'Read', 'read', spec, () => { if (!mayLeave()) return; if (isOpen) open.delete(mark); else open.add(mark); after(spec.id, 'read'); })
-            : button(failed.has(mark) ? 'Try again' : 'Generate Now', 'write', spec, () => { if (mayLeave()) write(spec); });
+            : button(failed.has(mark) ? 'Try again' : isIncluded ? 'Make another version' : 'Generate Now', 'write', spec, () => { if (mayLeave()) write(spec); });
       if (part && !isOut) act.setAttribute('aria-expanded', String(isOpen));
       const older = part && !isOut && !why(part) && isOlder(part, now.draft) ? ` The ${nameOf(now.draft)} changed since.` : '';
       const node = make('li', {}, make('div', {className: 'learn-draft-part-line'}, make('div', {}, make('strong', {textContent: spec.title, dir: 'auto'}), make('span', {className: 'learn-draft-part-state', textContent: `${line}${older ? `.${older}` : ''}`})), make('div', {className: 'learn-actions'}, act)), isOpen ? inside(spec, part, now) : null);
@@ -211,7 +240,7 @@
       box.hidden = !now.draft || !parts(now.draft).length;
       if (now.id !== last) { last = now.id; all = false; edit = null; }
       if (box.hidden) { list.replaceChildren(); lines.clear(); return; }
-      const rows = parts(now.draft), busy = spec => written(now.draft).some(row => row.id === spec.id) || running.has(key(now.id, spec.id)) || failed.has(key(now.id, spec.id));
+      const rows = parts(now.draft), busy = spec => written(now.draft).some(row => row.id === spec.id) || Boolean(included(now.draft, spec.id)) || running.has(key(now.id, spec.id)) || failed.has(key(now.id, spec.id));
       for (const [part, node] of lines) if (!rows.some(spec => spec.id === part)) { node.remove(); lines.delete(part); }
       // An open edit holds words that are saved nowhere, so its row stays as it is.
       for (const spec of rows) if (!edit || edit.part !== spec.id) draw(spec.id);

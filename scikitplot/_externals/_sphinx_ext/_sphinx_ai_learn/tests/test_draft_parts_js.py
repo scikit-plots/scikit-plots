@@ -6,10 +6,15 @@ tested in ``test__recipe.py``.
 
 from __future__ import annotations
 
+import json
+import re
+
 import pytest
 
+from .._publication import LIST_SECTIONS
 from .._publication_request_cli import _written_alone
-from .test_media_generation_js import NODE
+from .._registry import SUMMARY_SECTION
+from .test_media_generation_js import HERE, NODE
 from .test_record_generation_js import run
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
@@ -87,7 +92,7 @@ def test_two_parts_at_once_and_each_fails_alone():
     assert out["after"] == ["Written", "Written", "Send for review: overview and 2 parts"]
     assert out["last"] == ["Written", False, "Send for review: overview and 3 parts"]
     # The order of the page, not the one of the answers.
-    assert out["order"] == ["summary", "part-2", "part-3", "part-4"]
+    assert out["order"] == ["summary", "part-2", "knowledge-gaps", "part-4"]
 
 
 def test_stop_ends_one_part_and_changes_nothing_else():
@@ -180,6 +185,105 @@ def test_an_answer_belongs_to_the_draft_that_it_was_asked_for():
       go(); await tick(); return {shown, now: p.state('Glossary'), rows: entries().map(row => [row.title, row.draft.sections.length])};
     """)
     assert out == {"shown": ["Larks", "Not written yet"], "now": "Not written yet", "rows": [["Owls", 2], ["Larks", 1]]}
+
+
+def test_an_open_edit_stays_when_another_tab_deletes_its_draft():
+    """The typed words are saved nowhere. Whoever closes the edit learns that the draft is gone."""
+    out = story("""
+      const p = await start(); await p.do('Glossary', 'Generate Now'); const q = helped(await open('topic', {about: [], tab: 'B'})); await tick();
+      p.act('Glossary', 'Edit').click(); const field = p.line('Glossary').querySelector('textarea'); field.value = 'My own words.';
+      q.page.press('[data-record-discard]'); await tick(); const still = [entries().length, p.line('Glossary').querySelector('textarea') === field, field.value];
+      p.line('Glossary').querySelector('form').requestSubmit(); await tick(); const saved = [p.says(), p.line('Glossary').querySelector('textarea') === field];
+      p.act('Glossary', 'Cancel').click(); return {still, saved, last: [p.says(), p.one('[data-record-result]').hidden]};
+    """)
+    assert out["still"] == [0, True, "My own words."]
+    assert out["saved"] == ["This draft was deleted in another tab. Copy your text before you leave the page.", True]
+    assert out["last"] == ["This draft was deleted in another tab.", True]
+
+
+def test_what_another_tab_changed_is_shown_after_the_edit():
+    out = story("""
+      const p = await start(); await p.do('Glossary', 'Generate Now'); const q = helped(await open('topic', {about: [], tab: 'B'})); await tick();
+      p.act('Glossary', 'Edit').click(); q.one('[data-record-edit-open]').click(); const form = q.one('[data-record-edit]'); form.querySelector('textarea').value = 'They hunt by day.'; form.requestSubmit(); await tick();
+      const during = p.one('[data-record-result-preview]').textContent; p.act('Glossary', 'Cancel').click(); return [during.includes('by day'), p.one('[data-record-result-preview]').textContent.includes('by day'), p.document.activeElement === p.act('Glossary', 'Edit')];
+    """)
+    assert out == [False, True, True]
+
+
+def test_no_edit_begins_while_the_next_draft_is_on_its_way():
+    """The new draft takes the place of the one that is shown, and the typed words would go with it."""
+    out = story("""
+      const p = await start(); await p.do('Glossary', 'Generate Now'); let go; slow[''] = new Promise(done => { go = done; }); p.set('wish', 'About larks.'); const press = p.press(); await wait(20);
+      p.act('Glossary', 'Edit').click(); const seen = [p.says(), Boolean(p.line('Glossary').querySelector('textarea'))]; p.one('[data-record-edit-open]').click(); seen.push(p.one('[data-record-edit]').hidden);
+      go(); await press; await tick(); return seen;
+    """)
+    assert out == ["An answer is on its way. Wait for it, or stop it.", False, True]
+
+
+#: An answer with two parts in one: the overview and the glossary, and the list that becomes a part of its own.
+BOTH = """const both = JSON.stringify({title: 'Owls', summary: 'They hunt.', sections: [{id: 'summary', title: 'Overview', body: 'They hunt.'}, {id: 'part-2', title: 'Glossary', body: 'Of the first answer.'}], evidence_gaps: ['How do they hear?']});"""
+
+
+def test_a_part_that_came_with_the_overview_is_there_once():
+    out = story(BOTH + """
+      answers = {'': both}; const p = await start(), first = [p.state('Glossary'), p.labels('Glossary'), p.state('Uses')]; await p.do('Uses', 'Generate Now'); await p.do('Glossary', 'Make another version');
+      const box = p.window.AI_LEARN_DRAFT_PARTS.sendable(entries()[0].draft), after = [p.state('Glossary'), p.state('Uses'), p.reads('Glossary'), p.one('[data-record-result-preview]').textContent.includes('first answer')];
+      await p.do('Glossary', 'Use the earlier text'); return {first, after, box, back: [p.reads('Glossary'), p.row('Glossary').provenance.model], page: asks.at(-1).page};
+    """)
+    assert out["first"] == ["Written together with the overview: it stands above", ["Make another version"], "Not written yet"]
+    # The other part was written from the same overview, so nobody asks whether it still fits.
+    assert out["after"] == ["Written", "Written", "Text of Glossary.", False]
+    assert out["back"] == ["Of the first answer.", "lab/small"]
+    assert "Of the first answer." in out["page"]
+    whole, _, alone = _written_alone(out["box"])
+    assert ([row["id"] for row in whole["sections"]], sorted(alone)) == (["summary", "part-2", "part-4"], ["part-2", "part-4"])
+
+
+def test_a_part_takes_the_place_of_a_list():
+    """The list "Knowledge gaps" of an answer is the part *Gaps* on the page, and the site keeps only one of them."""
+    out = story(BOTH + """
+      answers = {'': both}; const p = await start(), seen = () => p.one('[data-record-result-preview]').textContent.includes('How do they hear?'), first = [p.state('Gaps'), seen()]; await p.do('Gaps', 'Make another version');
+      const after = [p.state('Gaps'), seen(), entries()[0].draft.evidence_gaps]; await p.do('Gaps', 'Use the earlier text'); return {first, after, back: p.row('Gaps').body};
+    """)
+    assert out == {"first": ["Written together with the overview: it stands above", True], "after": ["Written", False, []], "back": "- How do they hear?"}
+
+
+def test_the_names_of_the_lists_are_those_of_the_site():
+    code = (HERE.parent / "_static/draft-parts.js").read_text(encoding="utf-8")
+    assert json.loads(re.search(r"const LISTS = (\{.*?\});", code)[1].replace("'", '"')) == {part: key for key, part in LIST_SECTIONS.items()}
+    assert dict(re.findall(r"(\w+): '(\w+)'", re.search(r"const OVERVIEW = \{(.*?)\};", code)[1])) == {kind: SUMMARY_SECTION[kind] for kind in ("topic", "source", "problem")}
+
+
+def test_a_part_that_was_taken_out_while_it_was_written_stays_out():
+    out = story("""
+      const p = await start(); await p.do('Glossary', 'Generate Now'); let go; slow.Glossary = new Promise(done => { go = done; }); answers = {Glossary: 'Second.'};
+      p.act('Glossary', 'Make another version').click(); await wait(5); await p.do('Glossary', 'Take out'); go(); await tick(); const out = [p.state('Glossary'), p.labels('Glossary'), p.send(), p.says()];
+      await p.do('Glossary', 'Undo'); await p.do('Glossary', 'Read'); return {out, back: [p.state('Glossary'), p.reads('Glossary')]};
+    """)
+    assert out["out"][:3] == ["Taken out", ["Undo"], "Send for review: the overview"]
+    assert out["out"][3].startswith("“Glossary” is written, but it does not go along, because you took it out. Undo brings it back.")
+    assert out["back"] == ["Written", "Second."]
+
+
+def test_the_words_of_a_reader_are_kept_after_any_number_of_versions():
+    out = story("""
+      const p = await start(), next = async text => { answers = {Glossary: text}; await p.do('Glossary', 'Make another version'); }; await p.do('Glossary', 'Generate Now');
+      await p.change('Glossary', 'Mine, one.'); await next('Second.'); await next('Third.'); await p.change('Glossary', 'Mine, two.'); await next('Fourth.'); await next('Fifth.');
+      const seen = [p.reads('Glossary')]; for (let i = 0; i < 4; i += 1) { await p.do('Glossary', 'Use the earlier text'); seen.push([p.reads('Glossary'), p.state('Glossary')]); } return seen;
+    """)
+    mine, model = "Written, and changed by you", "Written"
+    # The last text of the model is there, too. "Second." and "Third." are not: another press makes such a text again.
+    assert out == ["Fifth.", ["Fourth.", model], ["Mine, two.", mine], ["Mine, one.", mine], ["Fifth.", model]]
+
+
+def test_a_part_without_the_notes_of_its_draft_says_so():
+    """A draft of an earlier version has no notes in this browser, and says that it was made from some."""
+    out = story("""
+      const p = await open('topic', {about: ['topic', 't1']}); p.about('text', 'My notes.'); p.set('wish', 'Owls.'); await p.press(); helped(p); await p.do('Uses', 'Generate Now'); const withNotes = p.says(); p.close();
+      delete entries()[0].draft.local; const q = helped(await open('topic', {about: []})); await tick(); await q.do('Glossary', 'Generate Now'); return [withNotes, q.says(), q.row('Glossary').provenance.own_notes ?? null];
+    """)
+    line = "The overview was made from your own notes. This browser does not have them, so this part was written without them."
+    assert (line in out[0], line in out[1], out[2]) == (False, True, None)
 
 
 def test_two_tabs_write_into_one_draft():

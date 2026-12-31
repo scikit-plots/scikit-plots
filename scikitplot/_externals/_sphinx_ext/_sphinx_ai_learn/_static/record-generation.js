@@ -23,6 +23,8 @@
     const wrong=()=>{const why=generated?entry().problem(generated):'';return why?`This draft is not sent. ${why} Change it with Edit.`:'';};
     /** An open edit holds words that are saved nowhere: nothing may close it but its own buttons. */
     function mayLeaveEdit(){if(parts.editing()){announce('Save or cancel your edit first.','warning');parts.focus();return false;}if(!editing())return true;announce('Save or cancel your edit first.','warning');edit.scrollIntoView({block:'nearest'});edit.elements.title.focus();return false;}
+    /** An edit that is open when an answer comes would go with the draft that it belongs to. */
+    function mayEdit(){if(!mayLeaveEdit())return false;if(controller)announce('An answer is on its way. Wait for it, or stop it.','warning');return !controller;}
     const contextApi=()=>window.AI_LEARN_CONTEXT_API?.get?.(root)||null;
     const nouns=kindLibraryNouns(kind),drafts=window.AI_LEARN_DRAFTS.open(`${data.site_id||'default'}:${kind}`);
     // One card for each entry. What the reader has to know comes first: where it is, and for which build it was made.
@@ -34,10 +36,16 @@
     }
     const library=ui()?.bindPrivateLibrary?.(root,{singular:nouns[0],plural:nouns[1],entries:{rows:()=>drafts.rows().map(card),open:id=>{if(mayLeaveEdit())openDraft(id,true);},
       archive:(id,on)=>drafts.update(id,{state:on?'archived':drafts.rows().find(row=>row.id===id)?.message?'sent':'draft'}),remove:id=>deleteDraft(id)}})||null;
-    const parts=other().bind(root,{specs:Array.isArray(data.parts)?data.parts:[],store:drafts,revision:String(data.revision||''),shown:()=>({id:openId,draft:generated&&drafts.rows().find(row=>row.id===openId)?.draft||generated}),mayLeave:mayLeaveEdit,given:givenAgain,announce,
+    const parts=other().bind(root,{specs:Array.isArray(data.parts)?data.parts:[],store:drafts,revision:String(data.revision||''),shown:()=>({id:openId,draft:generated&&drafts.rows().find(row=>row.id===openId)?.draft||generated}),mayLeave:mayLeaveEdit,mayEdit,given:givenAgain,announce,
       refusal:()=>!runtime()?.chatEndpoint?.()?'This site has no AI service.':!model().model?'No model is chosen. Choose a model.':'',
       // The parts changed, and the overview did not: only what goes along is written anew.
-      changed(){generated=drafts.rows().find(row=>row.id===openId)?.draft||generated;showParts();}});
+      changed(){generated=drafts.rows().find(row=>row.id===openId)?.draft||generated;showParts();},
+      closed(){
+        const row=drafts.rows().find(item=>item.id===openId);
+        if(JSON.stringify(row?.draft)!==JSON.stringify(generated))openDraft(openId);
+        if(!row)leaveDeleted();
+        return Boolean(row);
+      }});
     const publicity=window.AI_LEARN_PUBLICATION_BOX.bind(root,{records:contextRows(),wasSent:()=>drafts.rows().find(row=>row.id===openId)?.state==='sent',name:draft=>[kind,draft.title],
       refusal:()=>editing()||parts.editing()?'Save or cancel your edit first.':isCut()?`This draft is not sent. ${CUT}`:wrong()?wrong():kind==='source'&&!reviewed?.checked?'Review the Source URL, metadata, and notes, and tick the box, before the draft leaves this browser.':'',
       request(sent,contributor){
@@ -101,7 +109,6 @@
     /** One field for the title and one for each text, so that a long draft with many parts is changed where it is wrong. */
     function startEdit(){
       if(!generated||!edit)return;
-      if(controller){announce('An answer is on its way. Wait for it, or stop it.','warning');return;}
       edited=generated;edit.elements.title.value=generated.title;
       editParts.replaceChildren(...entry().parts(generated).map(({key,label,value,list})=>{
         const holder=document.createElement('label'),field=document.createElement('textarea');
@@ -111,8 +118,9 @@
       edit.hidden=false;if(preview)preview.hidden=true;if(actions)actions.hidden=true;edit.elements.title.focus();
     }
     /** The edit is over. Another tab can have changed the draft meanwhile, so it is read again. */
-    function closeEdit(){edited=null;edit.hidden=true;openDraft(openId);if(openId){editButton?.focus();return;}announce('This draft was deleted in another tab.','warning');one(root,'[data-generation-library-filter]')?.focus();}
-    editButton?.addEventListener('click',()=>{if(mayLeaveEdit())startEdit();});
+    function closeEdit(){edited=null;edit.hidden=true;openDraft(openId);if(openId)editButton?.focus();else leaveDeleted();}
+    function leaveDeleted(){announce('This draft was deleted in another tab.','warning');one(root,'[data-generation-library-filter]')?.focus();}
+    editButton?.addEventListener('click',()=>{if(mayEdit())startEdit();});
     one(edit,'[data-record-edit-cancel]')?.addEventListener('click',closeEdit);
     edit?.addEventListener('submit',async event=>{
       event.preventDefault();
@@ -135,7 +143,7 @@
     // Drafts of versions that kept one result for each build of the site.
     const takeOver=async()=>{if(await drafts.takeOver(`learn-record-result:v1:${data.site_id||'default'}:${kind}:`,'',value=>validGeneratedDraft(value)?{title:value.title,draft:value,model:value.provenance?.model}:null))try{localStorage.removeItem(`learn-record-studio:v2:${data.site_id||'default'}:${kind}:library`);}catch{}};
     // Another tab can change or delete the draft that is shown. An open edit stays, and is saved as a draft of its own.
-    drafts.onChange(()=>{library?.render();if(!openId||editing()){if(openId)showParts();return;}const row=drafts.rows().find(item=>item.id===openId);if(!row)openDraft('');else if(JSON.stringify(row.draft)!==JSON.stringify(generated))openDraft(openId);});
+    drafts.onChange(()=>{library?.render();if(!openId||editing()||parts.editing()){if(openId)showParts();return;}const row=drafts.rows().find(item=>item.id===openId);if(!row)openDraft('');else if(JSON.stringify(row.draft)!==JSON.stringify(generated))openDraft(openId);});
     drafts.ready.then(takeOver).then(()=>{if(!generated)openDraft(drafts.rows().find(row=>row.state!=='archived')?.id);library?.render();});
     /** What the model is given beside the overview when it writes another part: the records and the notes that the draft was made from. */
     function givenAgain(draft){

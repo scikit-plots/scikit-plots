@@ -58,14 +58,14 @@
   {
    "label": "an answer goes into the draft that is shown",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
-   "old": "const kept = await amend(id, now",
-   "new": "const kept = await amend(shown().id, now"
+   "old": "const there = await amend(id, now =>",
+   "new": "const there = await amend(shown().id, now =>"
   },
   {
    "label": "the earlier text is gone",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
-   "old": "...(row && text(row.body) ? {earlier:",
-   "new": "...(false ? {earlier:"
+   "old": "earlier: kept(row)}}; }));",
+   "new": "earlier: []}}; }));"
   },
   {
    "label": "a failed part looks as if nobody asked",
@@ -162,6 +162,90 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
    "old": "base_revision: String(revision), profile",
    "new": "base_revision: String(facts.base_revision || ''), profile"
+  },
+  {
+   "label": "another tab takes the open edit of a part away",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "editing()||parts.editing()){if(openId)",
+   "new": "editing()){if(openId)"
+  },
+  {
+   "label": "an edit of a part begins while the next draft is on its way",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (!mayEdit()) return;",
+   "new": "if (!mayLeave()) return;"
+  },
+  {
+   "label": "nobody learns that the draft is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(!row)leaveDeleted();\n",
+   "new": ""
+  },
+  {
+   "label": "what another tab changed is not shown after the edit",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(JSON.stringify(row?.draft)!==JSON.stringify(generated))openDraft(openId);\n        if(!row)",
+   "new": "if(!row)"
+  },
+  {
+   "label": "a part that came with the overview is there twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "[...together(draft).filter(row => row?.id !== id), ",
+   "new": "[...together(draft), "
+  },
+  {
+   "label": "a list stays beside its part",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...(LISTS[id] in draft ? {[LISTS[id]]: []} : {}), ",
+   "new": ""
+  },
+  {
+   "label": "nobody sees that a part came with the overview",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "included(draft, spec.id) ? `Written together",
+   "new": "false ? `Written together"
+  },
+  {
+   "label": "the first text of a part that came with the overview is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "rows.push(change(included(draft, id)))",
+   "new": "rows.push(change(null))"
+  },
+  {
+   "label": "a part that leaves the overview makes the others older",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "return textOf(first.length ? first : rows);",
+   "new": "return textOf(rows);"
+  },
+  {
+   "label": "a part that was taken out comes back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...(isOut ? {out: true} : {}), ",
+   "new": ""
+  },
+  {
+   "label": "the words of a reader are gone after two versions",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...earlierOf(row).filter(old => isMine(old) && old.body !== row.body && old.body !== gone)",
+   "new": ""
+  },
+  {
+   "label": "each text of a model is kept for ever",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "isMine(old) && old.body !== row.body",
+   "new": "old.body !== row.body"
+  },
+  {
+   "label": "only two texts can be reached",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "earlier: [...rest, plain(old)]",
+   "new": "earlier: [plain(old)]"
+  },
+  {
+   "label": "nobody learns that the notes are missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "noNotes = facts.own_notes === true && !draft.local?.notes",
+   "new": "noNotes = false"
   }
  ]
 }

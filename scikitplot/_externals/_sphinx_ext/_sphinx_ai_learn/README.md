@@ -736,12 +736,17 @@ or later on the page. Nobody asks for a data format, so every model works, and a
   was made from: its records, the notes and the settings. The form above can say something else by then.
 - Each part has a state of its own: not written, being written, not answered, without its end, too long, taken out, written, changed by the
   reader. One that fails changes no other one. Several can be written at the same time, also in two tabs.
-- *Make another version* keeps the text before it, and *Use the earlier text* changes them. *Take out* has *Undo*.
+- *Make another version* keeps the text before it, and every text that a person has changed. *Use the earlier text* goes through them.
+  *Take out* has *Undo*, and a part that is taken out while it is being written stays out.
+- An answer can hold a part together with its overview, as a section or as a list ("Knowledge gaps"). Such a part stands above, and a new
+  version takes its place, so that a page has each part once.
+- Typed words of an open *Edit* are never dropped: it stays when another tab changes or deletes the draft, and none begins while the next
+  draft is on its way.
 - After a change of the overview each older part asks whether it still fits.
 - The button says what goes along. A part without its end, one that is too long and one that was taken out stay behind, and the line above it
   names them. It also says when all together are too large for one request (60,000 bytes).
 - Each part goes with its own writer, time and readers (`PUBLICATION_LIFECYCLE.md`, "A draft whose parts were written one by one"). What only
-  the page needs, `local`, never leaves the browser: the notes, the earlier text, and what was taken out.
+  the page needs, `local`, never leaves the browser: the notes, the earlier texts, and what was taken out.
 
 **Look further** stands below a draft and on the page of every record. The page makes its links from the title, and asks no model, because a
 model invents addresses:

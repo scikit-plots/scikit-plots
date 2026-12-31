@@ -78,8 +78,8 @@
   {
    "label": "another tab takes an open edit away",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
-   "old": "if(!openId||editing()){if(openId)showParts();return;}",
-   "new": "if(!openId)return;"
+   "old": "if(!openId||editing()||parts.editing()){if(openId)showParts();return;}",
+   "new": "if(!openId||parts.editing())return;"
   },
   {
    "label": "an edit replaces what another tab wrote",
