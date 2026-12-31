@@ -209,6 +209,12 @@ def test_the_question_ends_when_the_same_would_not_be_made_any_more(change, ends
         assert out["says"] == "Ready: one request. Press “Generate document”. Nothing is published."
 
 
+def test_a_service_that_was_paused_since_the_page_asked_is_told_in_the_same_words():
+    out = run("""service = async () => reply({detail: 'Real models are paused by the site owner (standby).'}, 503);
+      const p = await open('audio', {later: {can: false, paused: true, detail: 'The owner paused it.'}}); await p.press(); const q = await open('audio', {tab: 'B', later: {can: true}}); await q.press(); return [p.says(), q.says()];""")
+    assert out == ["The owner paused it. You can copy the request.", "The audio was not made: Real models are paused by the site owner (standby)."]
+
+
 @pytest.mark.parametrize("fields", ["null", "{state: 'archived'}"], ids=["deleted", "archived"])
 def test_the_question_ends_when_its_draft_goes_away_in_another_tab(fields):
     out = run(f"""

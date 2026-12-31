@@ -379,6 +379,41 @@ def test_a_double_click_and_another_tab_in_the_form_of_an_entry():
     assert out == {"twice": [False, 1], "gone": [True, "Ready: one request. Press “Generate draft”. Nothing is published.", 1]}
 
 
+#: The service tells in public whether its owner paused what costs money, and refuses a request while it lasts.
+PAUSE = ANSWER + r"""
+  let paused = true, posts = 0; const catalog = {contract: 'scikitplot-generation-catalog-v1', modalities: [{modality: 'text', state: 'live', backends: [{id: 'lab/small', execution: 'live'}, {id: 'stub/qa', execution: 'test'}]}]};
+  service = async r => { if (r.method === 'GET') return reply({capabilities: {generation_catalog: catalog, spend_guard: {access: {state: paused ? 'standby' : 'active'}}}});
+    posts += 1; return paused ? reply({detail: 'Real models are paused by the site owner (standby).'}, 503) : reply({choices: [{message: {content: '# Owls\\n\\nThey hunt.'}, finish_reason: 'stop'}]}); };
+  const heard = [], start = async (...given) => { const p = await open(...given); p.window.dispatchEvent = event => heard.push(event.type); p.set('wish', 'Owls'); return p; };
+"""
+
+
+def test_a_pause_that_the_page_knows_of_is_asked_about_again_and_nothing_is_sent():
+    out = run(PAUSE + """const p = await start('topic'); await p.window.AI_LEARN_GENERATION_UI.discoverCapabilities(`${AI}/v1/chat/completions`);
+      await p.press(); const held = [p.says(), posts, heard.length, entries().length]; paused = false; await p.press(); return {held, later: [posts, heard, entries().length]};""")
+    assert out["held"] == ["The owner of this site has paused the AI models for now. Nothing was sent. You can copy the request.", 0, 0, 0]
+    # It is over: the draft is made with the same press, and the page hears of it.
+    assert out["later"] == [1, ["ai-learn-service-changed"], 1]
+
+
+def test_a_pause_that_the_page_did_not_know_of_is_told_after_the_refusal():
+    out = run(PAUSE + "const p = await start('topic'); await p.press(); return [p.says(), posts, heard, entries().length];")
+    assert out == ["The owner of this site has paused the AI models for now. You can copy the request.", 1, ["ai-learn-service-changed"], 0]
+
+
+def test_which_model_a_pause_holds_back():
+    """Only what costs the site money. Of a model that the service does not list, such as one with a key of the reader, nothing is known."""
+    out = run(PAUSE + """const p = await start('topic'), body = {capabilities: {generation_catalog: {...catalog, text_choice: {providers: [{id: 'demo'}]}}, spend_guard: {access: {state: 'standby'}}}};
+      return ['lab/small', 'stub/qa', 'x@demo', 'x@elsewhere', 'other', ''].filter(name => p.window.AI_LEARN_GENERATION_UI.pauses(body, name));""")
+    assert out == ["lab/small", "x@demo"]
+
+
+def test_a_test_model_works_while_the_others_are_paused():
+    out = run(PAUSE.replace("return paused ?", "return paused && r.body.model !== 'stub/qa' ?") + """const p = await start('topic', {model: 'stub/qa'}); await p.window.AI_LEARN_GENERATION_UI.discoverCapabilities(`${AI}/v1/chat/completions`);
+      await p.press(); return [posts, log.filter(row => row.method === 'GET').length, entries().length];""")
+    assert out == [1, 1, 1]
+
+
 #: The list of records arrives as a script. ``records`` is what it holds, null when it does not come.
 LOOK = ANSWER + r"""
   let records = [], read = 0; const row = (id, title, more = {}) => ({id, kind: 'topic', title, href: `learn/${id}.html`, page: 1, ...more});

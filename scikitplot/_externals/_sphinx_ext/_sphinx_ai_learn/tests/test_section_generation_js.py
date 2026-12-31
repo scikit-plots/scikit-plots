@@ -101,6 +101,8 @@ async function tab({revision = 'r1', confirm = () => true, service: there = true
     says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'), focus: () => document.activeElement,
     clipboard: list => { ctx.navigator.clipboard = {writeText: async words => { list.push(words); }}; },
     type: (id, part, value) => { document.querySelector(inside(id, part)).value = value; },
+    // As in a browser: what a script tells the window is heard there.
+    hears: () => { window.dispatchEvent = event => (heard[event.type] || []).forEach(act => act(event)); },
   };
 }
 const drafts = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
@@ -271,6 +273,21 @@ def test_the_question_of_a_section_ends_with_its_draft():
       const twice = [box().hidden, sent.length]; await other.press('summary', '[data-discard-ai]'); return {asked, twice, gone: [box().hidden, t.says('summary'), sent.length]};
     """)
     assert out == {"asked": False, "twice": [False, 1], "gone": [True, "Ready: one request. Press “Generate Now”. Nothing is published.", 1]}
+
+
+def test_a_section_says_that_the_models_are_paused_once_it_has_heard_of_it():
+    """Reading a page asks nobody, so the first press finds out. The next one asks before it sends, and goes on when the pause is over."""
+    out = run("""
+      let paused = true; const t = await tab(), gets = () => t.says('summary', '[data-section-gets]'), modalities = [{modality: 'text', state: 'live', backends: [{id: 'lab/small', execution: 'live'}]}];
+      where = () => reply({capabilities: {generation_catalog: {contract: 'scikitplot-generation-catalog-v1', modalities}, spend_guard: {access: {state: paused ? 'standby' : 'open'}}}}); t.hears();
+      const write = service; service = async (...given) => paused ? reply({detail: 'Paused.'}, 503) : write(...given); const before = gets(); await t.press('summary', GO); const told = [t.says('summary'), gets(), t.says('pitfalls', '[data-section-gets]') === gets(), sent.length];
+      await t.press('summary', GO); const again = [t.says('summary'), sent.length]; paused = false; await t.press('summary', GO); return {before: before.startsWith('The AI gets:'), told, again, later: [t.says('summary').startsWith('AI draft ready'), gets().startsWith('The AI gets:'), sent.length]};
+    """)
+    pause = "The owner of this site has paused the AI models for now."
+    assert out["before"] is True
+    assert out["told"] == [f"{pause} You can copy the request.", f"{pause} You can copy the request under Options.", True, 1]
+    assert out["again"] == [f"{pause} Nothing was sent. You can copy the request.", 1]
+    assert out["later"] == [True, True, 2]
 
 
 def test_drafts_of_the_old_overview_come_into_the_first_section_once():

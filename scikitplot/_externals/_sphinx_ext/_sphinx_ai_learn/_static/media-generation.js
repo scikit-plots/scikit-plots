@@ -408,7 +408,12 @@
         if (kind.job) await startJob(wanted, now, entry, about); else await makeNow(wanted, now, entry, about);
       } catch (error) {
         if (error.name === 'AbortError') say('It was cancelled. The form is unchanged.', 'warning');
-        else say(`The ${kind.name} was not made: ${sentence(error.message)}`, 'error');
+        else {
+          // The owner may have paused the service since the page asked.
+          const later = error.status === 503 ? await service.refresh(root) : null;
+          if (later?.paused) say(`${later.detail} You can copy the request.`, 'warning');
+          else say(`The ${kind.name} was not made: ${sentence(error.message)}`, 'error');
+        }
         open(before); keepKeyboard();
       } finally { busy = false; submit.removeAttribute('aria-disabled'); }
     }
