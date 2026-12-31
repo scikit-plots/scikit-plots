@@ -1,0 +1,2 @@
+- When it is not sure what belongs to the text of an AI draft, a note above the text asks its reader to look. It stays with the draft and with
+  each of its other parts, also after a reload, until the reader presses *It is right* or changes the text.
