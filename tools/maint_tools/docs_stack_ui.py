@@ -932,6 +932,9 @@ def build(out, template, root=ROOT, python=sys.executable):
             toml = copy / "site.toml"
             toml.write_text(re.sub(r"(?m)^models = \[.*\]$", "models = []", toml.read_text(encoding="utf-8")), encoding="utf-8")
         grown.append((name, copy / "docs", copy / "docs", "none" if name == "many" else "endpoint"))
+    # The copies above have no search pages, as a site whose owner chose none.
+    with (content / "docs" / "conf.py").open("a", encoding="utf-8") as conf:
+        conf.write("\nai_learn_look_further = {'Films': 'https://films.example/find?q={title}', 'Birds': 'https://birds.example/{title}'}\n")
     for name, source, conf, runtime in (("main", main_src, main_src, "none"),
                                         ("template", content / "docs", content / "docs", "endpoint"),
                                         *grown,

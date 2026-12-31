@@ -760,6 +760,28 @@ def test_the_lists_stay_where_the_first_page_put_them(tmp_path):
     assert "toctree" not in (tmp_path / "source" / "learn-ai" / "media" / "index.rst").read_text(encoding="utf-8")
 
 
+def test_a_site_chooses_where_its_readers_look_further(tmp_path):
+    """Without a choice no other site is named: a site about owls does not look into papers. A wrong address stops the build."""
+    new = {"learn-ai/topics/new.json": json.dumps({"contract": "learn.page.v1", "view": "record-create", "kind": "topic", "title": "New"}).encode()}
+    def pages(name, extra=""):
+        folder = tmp_path / name
+        folder.mkdir()
+        result, _, out = build(folder, theme=_BUNDLED_THEME, files={**new, "all.rst": b":orphan:\n\nAll\n===\n\n.. toctree::\n\n   learn-ai/topics/new\n"}, extra=extra)
+        return result, *("".join(path.read_text(encoding="utf-8") for path in sorted(out.glob(where))) for where in ("learn-ai/topics/new.html", "learn-ai/topics/2*/*.html"))
+    result, form, topic = pages("without")
+    assert result.returncode == 0, result.stderr
+    assert "Look further</summary>" not in topic
+    assert "semanticscholar" not in topic + form
+    assert re.search(r'data-look-further data-records="[^"]*learn-records\.js\?v=\w+" data-look-searches="\[\]" hidden', form)
+    result, form, topic = pages("with", "ai_learn_look_further = {'Films & more': 'https://films.example/?a=1&q={title}'}\n")
+    assert result.returncode == 0, result.stderr
+    assert 'href="https://films.example/?a=1&amp;q=Custom%20topic" rel="noopener noreferrer" target="_blank"><bdi>Films &amp; more</bdi>' in topic
+    assert "&#34;url&#34;: &#34;https://films.example/?a=1&amp;q={title}&#34;" in form
+    result, *_ = pages("wrong", "ai_learn_look_further = {'Films': 'http://films.example/{title}'}\n")
+    assert result.returncode != 0
+    assert "ai_learn_look_further: 'Films': the address must begin with https://" in result.stderr
+
+
 #: What AI Learn gives a page by what stands on it, on a site with an endpoint. The order is the one of the page.
 _WRITES = ["endpoint-runtime.js", "generation-ui.js", "text-generation-ui.js", "draft-store.js", "publication-box.js"]
 PAGE_SCRIPTS = {
@@ -771,7 +793,7 @@ PAGE_SCRIPTS = {
                "rating.js", "studio-status.js", "answer.js", "questions.js"],
     "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "create-form.js", "generation-context.js", "studio-status.js",
               "media-generation.js"],
-    "learn-ai/topics/new": ["text.js", *_WRITES, "create-form.js", "generation-context.js", "studio-status.js", "entry-draft.js", "record-generation.js"],
+    "learn-ai/topics/new": ["text.js", *_WRITES, "create-form.js", "explore.js", "generation-context.js", "studio-status.js", "entry-draft.js", "look-further.js", "record-generation.js"],
     "models": ["endpoint-runtime.js", "models-page.js"],
     "hub": ["text.js", "ai-learn.js"],
 }

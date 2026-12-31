@@ -18,7 +18,7 @@ import json
 from html import escape
 from pathlib import Path
 from typing import ClassVar
-from urllib.parse import quote_plus, urlencode
+from urllib.parse import urlencode
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -56,6 +56,7 @@ from ._registry import (
     page_order,
     topic_sections,
 )
+from ._searches import search_links
 from ._text import (
     check_html,
     text_blocks,
@@ -744,6 +745,8 @@ class RecordGenerationDirective(SphinxDirective):
             "revision": self.env.app._ai_learn_catalog["revision"],
             "topics": topics,
             "sources": sources,
+            "searches": self.env.app._ai_learn_searches,
+            "searches_json": json.dumps(self.env.app._ai_learn_searches),
             "payload": safe_json(
                 {
                     "contract": "learn.record-generation-page.v2",
@@ -1756,9 +1759,7 @@ def _page_facts(app, docname, subject, doctree):
         "sources": source_records(subject, catalog),
         "related": related_records(subject, catalog),
         "contents": _contents(app, subject, doctree),
-        "citation_search_url": (
-            "https://www.semanticscholar.org/search?q=" + quote_plus(subject["title"])
-        ),
+        "look_further": search_links(app._ai_learn_searches, subject["title"]),
         **library_links(app, docname),
     }
 

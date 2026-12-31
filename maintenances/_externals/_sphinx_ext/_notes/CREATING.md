@@ -63,7 +63,7 @@ and not yet the truth.
 | 1 | A new entry begins with its overview, and with nothing else. | A short text is quick to read, to correct and to throw away. A whole page of guesses is not. | Held by `learn.entry-draft-is-read-and-changed` |
 | 2 | A model is asked for a plain text, never for a data format. | Every model can write a text. One wrong comma in a data format loses the whole answer. | Held by `test_entry_draft_js.py` |
 | 3 | An answer that came is shown, whatever it looks like. | Somebody waited and perhaps paid for it. | Held by `test_entry_draft_js.py` |
-| 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph. | It costs nothing and invents nothing. A model invents. | Held by `test_entry_draft_js.py` |
+| 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph, links from the title. | It costs nothing and invents nothing. A model invents addresses. | Held by `test__searches.py` |
 | 5 | A press says before what it sends, and one press sends one request. | Consent, and no surprise on the bill. | Held by `learn.section-line` |
 | 6 | An address never sends. Opened, shared or loaded again, it fills in a form or shows what is there. | A link can come from anybody. | Held by `test_answer_js.py` |
 | 7 | What a part needs is said before the press, not after it. | A button that cannot work is a trap. | Held by `test_record_generation_js.py` |
@@ -109,6 +109,7 @@ The reader enters **one** thing, and the page recognizes what it is. The order m
   names the server, and can be corrected.
 - A new provider is one row of a table with a name, a form and an address. It is optional for a site, and nothing breaks without it.
 - Keys of a provider are at the proxy, never in a page.
+- Where readers look further is a choice of the site (`ai_learn_look_further`). None is built in, and a site is told a title only after a press.
 - A claim names the source and the place in it: a section, a page, a minute.
 
 ## Open problems

@@ -12,5 +12,5 @@
 <details class="learn-reference-list"><summary>References · {{ sources|length }}</summary>
 {% if sources %}<ul>{% for source in sources %}<li><a dir="auto" href="{{ source.url|e }}" rel="noopener noreferrer" target="_blank">{{ source.title|e }}</a> <span class="learn-meta"><span>{{ source.format|default('reference')|e }}{% if source.publisher|default('') %} · <bdi>{{ source.publisher|e }}</bdi>{% endif %}</span></span></li>{% endfor %}</ul>{% else %}<p>Add original documents, PDFs, books, or articles before generating a source-grounded explanation.</p>{% endif %}
 </details>
-<details class="learn-citation-search"><summary>Citations and scholarly search</summary><p><a href="{{ citation_search_url|e }}" rel="noopener noreferrer" target="_blank">Search this title on Semantic Scholar ↗</a></p><p class="learn-meta">This link opens a search; it does not claim a citation count.</p></details>
+{% if look_further|default([]) %}<details class="learn-look-further"><summary>Look further</summary><p>Search for “<bdi>{{ subject.title|e }}</bdi>”: {% for row in look_further %}{% if not loop.first %} · {% endif %}<a href="{{ row.href|e }}" rel="noopener noreferrer" target="_blank"><bdi>{{ row.name|e }}</bdi> ↗</a>{% endfor %}</p><p class="learn-meta">A search opens another site and tells it only this title.</p></details>{% endif %}
 </div>

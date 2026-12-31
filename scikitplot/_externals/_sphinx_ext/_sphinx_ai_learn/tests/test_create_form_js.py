@@ -321,9 +321,10 @@ def test_clear_empties_the_whole_form_and_undo_brings_it_back():
 def test_clear_empties_the_form_of_this_tab_and_nothing_that_the_reader_does_not_see():
     out = run("""
       const v = await open('video', {tab: 'B'}); v.press('[data-generation-context-tab="prompt"]'); v.type('[data-generation-context-prompt]', 'Of another tab'); await wait(300);
-      const t = await open('topic'); t.ask('Mine'); t.topic('t1'); t.press('[data-form-clear]'); const left = /Mine|t1/.test(stored[NAME]), offered = [t.wish(), t.context.chosen(), t.left()];
+      const t = await open('topic'); t.ask('Mine'); t.topic('t1'); t.press('[data-form-clear]'); const left = /"(?:Mine|t1)"/.test(stored[NAME]), offered = [t.wish(), t.context.chosen(), t.left()];
       t.ask('After that'); await wait(300); t.press('[data-form-undo]'); const kept = t.rows().map(row => row.wish || row.about.media.prompt), back = [t.wish(), t.context.chosen(), t.undo()]; t.reopen(); return {left, offered, kept, back, next: t.wish()};
     """)
+    # Whole values are looked for: the identifier of a form is made by chance and can have "t1" in it.
     # What was typed after "Clear" is not lost either.
     assert out == {"left": False, "offered": ["", [], "You wrote something here today."], "kept": ["Mine", "After that", "Of another tab"], "back": ["Mine", ["Apples"], False], "next": "After that"}
 

@@ -71,6 +71,7 @@ SCRIPTS = {
     "questions.js": 617,
     # What an entry is asked for and how the answer is read; before the script of its form.
     "entry-draft.js": 618,
+    "look-further.js": 618,
     "record-generation.js": 619,
     "models-page.js": 621,
 }
@@ -90,6 +91,7 @@ NEEDS = {
     "entry-draft.js": ("text.js",),
     "explore.js": ("draft-store.js",),
     "generation-context.js": ("generation-ui.js",),
+    "look-further.js": ("explore.js",),
     "generation-ui.js": (RUNTIME,),
     "media-generation.js": (
         "create-form.js",
@@ -111,6 +113,7 @@ NEEDS = {
         *_MODEL,
         "text.js",
         "entry-draft.js",
+        "look-further.js",
         "create-form.js",
         "generation-context.js",
         "publication-box.js",

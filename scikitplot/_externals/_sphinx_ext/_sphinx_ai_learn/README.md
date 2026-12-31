@@ -36,6 +36,9 @@ ai_learn_runtime = "assistant"  # or "none", or "endpoint" (below)
 ai_learn_show_more = (
     "press-then-scroll"  # or "press", "scroll", or one for each kind of list
 )
+ai_learn_look_further = {
+    "Wikipedia": "https://en.wikipedia.org/w/index.php?search={title}",
+}
 ai_learn_buttons_ratings = {
     "left_button_rating": "left",
     "right_button_rating": "right",
@@ -691,6 +694,7 @@ every word can be read as before.
 | `create-form.js` (`AI_LEARN_FORM`) | `answers()` reads and writes the fields. `bind()` keeps the form, clears it, takes that back, and says what a press would do |
 | `generation-context.js` (`AI_LEARN_CONTEXT_API`) | what the form is about: `snapshot()`, `restore()`, `chosen()`, `selectId()` |
 | `media-generation.js`, `record-generation.js`, `section-generation.js` | make the request from the answers, and show what comes back |
+| `look-further.js` (`AI_LEARN_LOOK_FURTHER`), `_searches.py` | the links from a title: in the browser for a draft, in the build for a page. A test compares both |
 | `entry-draft.js` (`AI_LEARN_ENTRY_DRAFT`) | what an entry is asked for, how its answer becomes a draft, and which fields its edit has |
 
 A script of a kind never reads a field. It gets the answers, with the same names for every kind: `title`, `wish`, `standard`,
@@ -719,6 +723,18 @@ a source, an open problem), or one sentence and the instruction (a topic prompt,
   sent. The line above the button says so, and also when the first or last words can be a greeting;
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.
+
+**Look further** stands below a draft and on the page of every record. The page makes its links from the title, and asks no model, because a
+model invents addresses:
+
+- *On this site* names up to five records that are about the title. One with the same title comes first and says so, so nobody starts a page
+  that is there already. The three answers "here
+  they are", "nothing about this yet" and "could not be read" are different sentences. It stands only below a draft.
+- *Search for* leads to the search pages that the site names in `ai_learn_look_further`, in their order. The address is `https`, and
+  `{title}` stands in it once, behind the name of the server. A wrong one stops the build and says what to change. At most twelve.
+- Nothing is built in: a site about films needs other pages than one about papers, and a German site the German page of an encyclopedia. A
+  title in any script goes along whole. Without a choice there are no such links.
+- Another site hears of a title only when somebody presses its link, and then it gets the title and no page address.
 
 *Edit* has a field for the title and one for each text. *Make another version* sends the form once more, and the first draft stays. *Copy
 text* gives Markdown; the JSON of a draft is in *Save as file*.

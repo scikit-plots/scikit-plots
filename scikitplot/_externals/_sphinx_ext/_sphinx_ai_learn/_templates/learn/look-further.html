@@ -1,0 +1,8 @@
+{# Links made from the title of a draft: look-further.js fills them. Its addresses come from explore_box and ai_learn_look_further. #}
+<section class="learn-look-further" data-look-further data-records="{{ learn_explore.records|default('')|e }}" data-look-searches="{{ searches_json|default('[]')|e }}" hidden>
+  <h4>Look further</h4>
+  <p>On this site: <span data-look-here></span></p>
+  <p data-look-away hidden>Search for “<bdi data-look-title></bdi>”: <span data-look-links></span></p>
+  {% if searches|default([]) %}<p class="learn-meta">A search opens another site and tells it only this title.</p>{% endif %}
+  {% if learn_explore.new.source|default('#') != '#' and form.key != 'source' %}<p>Found something good? <a href="{{ learn_explore.new.source|e }}">Add it as a source</a></p>{% endif %}
+</section>

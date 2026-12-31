@@ -551,7 +551,8 @@ def fill_lists(app, doctree, docname):
             context.update(
                 list_context(app, docname, context["kind"], context["offset"])
             )
-        elif node.get("topic_search"):
+        elif node.get("topic_search") or node.get("record_generator"):
+            # Below a draft stand the records of the site that are about its title.
             context["learn_explore"] = explore_box(app, docname)
 
 
