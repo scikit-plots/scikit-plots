@@ -223,6 +223,48 @@ def test_a_draft_with_parts_that_is_sent_twice_adds_nothing(tree):
     assert [len(row["generations"]) for row in first[0]["sections"] if row["body"]] == [1, 1, 1]
 
 
+@pytest.mark.parametrize("title", ["Barn Owls", "Owls"])
+@pytest.mark.parametrize("is_older", [True, False])
+def test_a_part_names_the_state_of_the_site_that_it_was_written_from(tree, title, is_older):
+    """The site changed between the overview and the part. Each says which text its model has read."""
+    before, old, now = revision(tree), record_digest(BOOK), {**BOOK, "summary": "On better paper."}
+    for relative, raw in canonical_record_json_files(validate_catalog({"contract": CATALOG_CONTRACT, "revision": "r", "subjects": [OWL, now]})["subjects"][1], ()).items():
+        (tree / relative).write_bytes(raw)
+    after, new = revision(tree), record_digest(now)
+    assert (before != after, old != new) == (True, True)
+    base, mark = (before, old) if is_older else (after, new)
+    draft = draft_with(tree, part("eli14", "Think of a dish.", context_ids=["source-book"], context_marks={"source-book": mark}, base_revision=base), title=title)
+    draft["provenance"].update(base_revision=after if is_older else before, context_ids=["source-book"], context_marks={"source-book": new if is_older else old})
+    plan = publish(tree, draft, base=draft["provenance"]["base_revision"], created_at="2026-12-25T09:00:00Z")
+    assert plan["review"]["stale_base"] is not is_older
+    record, _ = shown(tree, title)
+    (eli14,) = (row for row in record["sections"] if row["id"] == "eli14")
+    assert eli14["generations"][-1]["recipe"]["from"] == [{"id": "source-book", "digest": mark}]
+    overview = record["recipe"] if title == "Barn Owls" else next(row for row in record["sections"] if row["id"] == "summary")["generations"][-1]["recipe"]
+    assert overview["from"] == [{"id": "source-book", "digest": new if is_older else old}]
+
+
+def test_a_part_without_a_usable_name_does_not_land_in_another_one(tree):
+    draft = draft_with(tree)
+    draft["sections"] = [part("日本", "Of Japan."), {"id": "中国", "title": "China", "body": "Of China."}, draft["sections"][0]]
+    publish(tree, draft, created_at="2026-12-25T09:00:00Z")
+    record, found = shown(tree, "Barn Owls")
+    assert {row["id"]: (row["title"], row["body"], len(row["generations"])) for row in record["sections"] if row["body"]} == {
+        "section-1": ("日本", "Of Japan.", 1), "section-2": ("China", "Of China.", 1), "summary": ("Overview", "They hear a mouse in the dark.", 1)}
+    assert (found["section-1"][0], found["section-2"][0]) == ("lab/Other-2", "lab/Small-1")
+
+
+@pytest.mark.parametrize(("kind", "name", "field"), [("topic", "knowledge-gaps", "evidence_gaps"), ("topic", "continue-learning", "related_questions"),
+                                                     ("problem", "evidence-needed", "evidence_needed"), ("source", "metadata-review", "metadata_questions")])
+def test_a_part_takes_the_place_of_a_list(tree, kind, name, field):
+    draft = draft_with(tree, part(name, "By its own model."), kind=kind, **{field: ["From the list."]}, **({"url": "https://example.com/barn", "requires_metadata_review": True} if kind == "source" else {}))
+    draft["sections"][0]["id"] = {"topic": "summary", "problem": "statement", "source": "overview"}[kind]
+    publish(tree, draft, created_at="2026-12-25T09:00:00Z", metadata_reviewed=kind == "source")
+    record, _ = shown(tree, "Barn Owls")
+    (row,) = (row for row in record["sections"] if row["id"] == name)
+    assert [version["body"] for version in row["generations"]] == ["By its own model."]
+
+
 def test_a_source_with_parts_still_needs_its_review(tree):
     more = {"kind": "source", "url": "https://example.com/barn", "requires_metadata_review": True}
     draft = draft_with(tree, part("key-points", "It hears well."), **more)
@@ -245,6 +287,9 @@ def test_a_source_with_parts_still_needs_its_review(tree):
     ([part("eli14", "One.", profile={"audiences": ["everybody"]})], "no choice of a studio"),
     ([part("eli14", "One.", context_ids=["topic-gone"])], "no longer exists"),
     ([part(f"part-{number}", "One.") for number in range(32)], "invalid list"),
+    ([part("eli14", "One.", base_revision="yesterday")], "invalid base_revision"),
+    ([part("eli14", "One.", base_revision=3)], "invalid base_revision"),
+    (["text"], "expected object"),
 ])
 def test_a_part_that_cannot_be_published_stops_the_whole_draft(tree, title, parts, says):
     before = {path: path.read_bytes() for path in tree.rglob("*.json")}

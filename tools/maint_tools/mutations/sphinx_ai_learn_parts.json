@@ -30,8 +30,8 @@
   {
    "label": "a part gets lost in a record that is there",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-   "old": "        whole.append(plain)\n",
-   "new": "        pass\n"
+   "old": "        whole.append(plain)\n        alone[",
+   "new": "        alone["
   },
   {
    "label": "the overview has two writers",
@@ -68,6 +68,30 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
    "old": "    record_from_draft(\n        whole,\n",
    "new": "    dict(\n        whole=whole,\n"
+  },
+  {
+   "label": "a part gets the mark that a record has now",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "\"stale_base\": base != tree.catalog[\"revision\"]",
+   "new": "\"stale_base\": review[\"stale_base\"]"
+  },
+  {
+   "label": "a part without a usable name gets another one later",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        plain = {**plain, \"id\": part[\"id\"]}\n",
+   "new": ""
+  },
+  {
+   "label": "a list and a part have one place",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "        if LIST_SECTIONS.get(key) not in alone\n",
+   "new": "        if True\n"
+  },
+  {
+   "label": "a part names any text as the state of the site",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "if not isinstance(base, str) or not _TREE_REVISION.fullmatch(base):",
+   "new": "if False:"
   }
  ]
 }
