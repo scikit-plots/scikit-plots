@@ -248,6 +248,17 @@ def test_a_draft_of_before_and_a_part_that_the_site_has_no_longer():
     assert "Make another version" not in out["labels"]
 
 
+def test_a_part_names_the_state_of_the_site_at_its_own_moment():
+    """The overview is of an earlier build. A part of today was not written from the records of then."""
+    out = story("""
+      const p = await start(); await p.do('Glossary', 'Generate Now'); p.close();
+      const row = entries()[0]; row.draft.provenance.base_revision = 'r0'; row.draft.sections[1].provenance.base_revision = 'r0';
+      const q = helped(await open('topic', {about: []})); await tick(); await q.do('Uses', 'Generate Now');
+      return [entries()[0].draft.provenance.base_revision, q.row('Glossary').provenance.base_revision, q.row('Uses').provenance.base_revision];
+    """)
+    assert out == ["r0", "r0", "r1"]
+
+
 @pytest.mark.parametrize("kind", ["skill", "topic-prompt"])
 def test_an_entry_without_other_parts_has_no_list(kind):
     out = story(f"answers = {{'': '# Ask\\n\\nTo ask.\\n\\nAsk first.'}}; const p = await open('{kind}'); p.set('wish', 'x'); await p.press(); return [Boolean(p.one('[data-draft-parts]')), p.one('[data-record-publish]').textContent, p.one('[data-record-result-by]').textContent];")

@@ -156,6 +156,12 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
    "old": "typeof row === 'object' && !row.provenance);",
    "new": "typeof row === 'object');"
+  },
+  {
+   "label": "a part has the state of the site of its overview",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "base_revision: String(revision), profile",
+   "new": "base_revision: String(facts.base_revision || ''), profile"
   }
  ]
 }

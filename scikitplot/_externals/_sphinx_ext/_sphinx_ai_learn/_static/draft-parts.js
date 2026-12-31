@@ -6,6 +6,7 @@
  *   sendable(draft)  the draft as it may leave the browser: with the parts that go along, and without the notes of this page
  *   said(draft)      the line above the button and the name of the button
  *   bind(root, options)  the list of a form. options: specs (the parts that the page of this kind can have), store (draft-store.js),
+ *                    revision (the state of the site that this page shows: a part can be written long after its overview),
  *                    shown() -> {id, draft}, mayLeave(), refusal(), given(draft) -> rows for contextOf(), announce(text, state), changed()
  *                    -> {show, editing, typed}
  * }
@@ -51,7 +52,7 @@
     return node;
   };
 
-  function bind(root, {specs = [], store, shown, mayLeave, refusal, given, announce, changed}) {
+  function bind(root, {specs = [], store, revision = '', shown, mayLeave, refusal, given, announce, changed}) {
     const box = root.querySelector('[data-draft-parts]'), list = box?.querySelector('[data-draft-parts-list]'), more = box?.querySelector('[data-draft-parts-more]');
     // A site can have its own template, without the list, and a kind can have no other parts.
     if (!list) return {show() {}, editing: () => false, typed: () => false};
@@ -104,7 +105,7 @@
         const made = {
           id: spec.id, title: spec.title, body: value,
           provenance: {authorship: 'ai-generated', ...(workflow_id ? {workflow_id} : {}), ...(skill ? {skill} : {}), ...(agent ? {agent} : {}), model: answer.model.model, generated_at: new Date().toISOString(),
-            base_revision: String(facts.base_revision || ''), profile, context_ids: context.ids, context_marks: context.marks, ...(facts.instructions ? {instructions: facts.instructions} : {}), ...(draft.local?.notes ? {own_notes: true} : {}), ...(aside ? {aside} : {})},
+            base_revision: String(revision), profile, context_ids: context.ids, context_marks: context.marks, ...(facts.instructions ? {instructions: facts.instructions} : {}), ...(draft.local?.notes ? {own_notes: true} : {}), ...(aside ? {aside} : {})},
         };
         const kept = await amend(id, now => put(now, spec.id, row => ({...made, local: {overview, ...(answer.cut ? {cut: true} : {}), ...(row && text(row.body) ? {earlier: {body: row.body, provenance: row.provenance, cut: row.local?.cut === true}} : {})}})));
         if (!kept) throw new Error('Its draft was deleted meanwhile.');

@@ -34,7 +34,7 @@
     }
     const library=ui()?.bindPrivateLibrary?.(root,{singular:nouns[0],plural:nouns[1],entries:{rows:()=>drafts.rows().map(card),open:id=>{if(mayLeaveEdit())openDraft(id,true);},
       archive:(id,on)=>drafts.update(id,{state:on?'archived':drafts.rows().find(row=>row.id===id)?.message?'sent':'draft'}),remove:id=>deleteDraft(id)}})||null;
-    const parts=other().bind(root,{specs:Array.isArray(data.parts)?data.parts:[],store:drafts,shown:()=>({id:openId,draft:generated&&drafts.rows().find(row=>row.id===openId)?.draft||generated}),mayLeave:mayLeaveEdit,given:givenAgain,announce,
+    const parts=other().bind(root,{specs:Array.isArray(data.parts)?data.parts:[],store:drafts,revision:String(data.revision||''),shown:()=>({id:openId,draft:generated&&drafts.rows().find(row=>row.id===openId)?.draft||generated}),mayLeave:mayLeaveEdit,given:givenAgain,announce,
       refusal:()=>!runtime()?.chatEndpoint?.()?'This site has no AI service.':!model().model?'No model is chosen. Choose a model.':'',
       // The parts changed, and the overview did not: only what goes along is written anew.
       changed(){generated=drafts.rows().find(row=>row.id===openId)?.draft||generated;showParts();}});
