@@ -85,12 +85,15 @@ def _is_server(parts):
     try:
         if parts.port == 0:
             return False
+        # Between brackets stands an address of the new kind, and no name of a network card.
+        if "[" in parts.netloc:
+            return "%" not in host and bool(ipaddress.IPv6Address(host))
         # Python reads any name; a browser takes one of numbers for an address.
-        if ":" in host or re.search(r"(?:^|\.)(?:[0-9]+|0x[0-9a-f]*)\.?$", host):
+        if re.search(r"(?:^|\.)(?:[0-9]+|0x[0-9a-f]*)\.?$", host):
             return bool(ipaddress.ip_address(host))
         # "xn--" begins a name in another script.
         for name in re.findall(r"(?:^|\.)xn--([^.]*)", host):
-            if not name.encode("ascii").decode("punycode").isprintable():
+            if not (name and name.encode("ascii").decode("punycode").isprintable()):
                 return False
     except ValueError:  # a port, a number or a name that no server has
         return False

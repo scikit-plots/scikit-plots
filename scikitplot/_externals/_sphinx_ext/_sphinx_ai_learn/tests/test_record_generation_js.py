@@ -294,13 +294,16 @@ def test_what_came_with_an_answer_is_said_at_once():
     """That it is not sent is tested with the box that sends (``test_section_generation_js.py``)."""
     out = run(ANSWER + "const p = await open('topic'); p.set('wish', 'Owls');" + EDIT + """
       const box = p.one('[data-record-aside]'), all = [], look = async (wish, text) => { answer(text); p.set('wish', wish); await p.press(); all.push([p.says(), p.page.words('[data-record-result-title]'), shown(), box.hidden ? '' : p.one('[data-record-aside-text]').textContent]); };
-      await look('a', '<think>They want owls.</think>\\n# Owls\\n\\nThey hunt.'); await look('b', 'Here is the overview:\\n\\n# Owls\\n\\nThey hunt.'); await look('c', '# Owls\\n\\nThey hear.'); return all;
+      await look('a', '<think>They want owls.</think>\\n# Owls\\n\\nThey hunt.'); await look('b', 'Here is the overview:\\n\\n# Owls\\n\\nThey hunt.'); await look('c', '# Owls\\n\\nThey hear.');
+      await look('d', 'A plan:\\n- text</think>\\n\\n# Owls'); await look('e', '```markdown\\n# Owls\\n\\nThey are blind.\\n```\\nThat is wrong:\\n```\\nThey see.\\n```'); return all;
     """)
     ready, kept = "AI draft ready for review. Nothing was written to the published catalog.", "It is saved in this browser."
     assert out == [
         [f"{ready} The model also wrote something that is not in the draft. It stands below it. {kept}", "Owls", "They hunt.", "They want owls."],
         [f"{ready} Its first or last words can be a greeting of the model: look whether they belong to the text. {kept}", "Owls", "Here is the overview: They hunt.", ""],
         [f"{ready} {kept}", "Owls", "They hear.", ""],
+        [f"{ready} It has a mark that stands around the notes of a model, such as </think>: look whether the words beside it belong to the text. {kept}", "A plan", "A plan: text</think> Owls", ""],
+        [f"{ready} It is not sure where its blocks of code begin and end: look whether text and code stand in the right place. {kept}", "Owls", "They are blind. That is wrong: They see.", ""],
     ]
 
 
