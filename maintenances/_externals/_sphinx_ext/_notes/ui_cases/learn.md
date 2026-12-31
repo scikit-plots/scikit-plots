@@ -1456,17 +1456,20 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 5. Press the button **Generate draft**
 6. → “You already made this” is visible
 7. → 1 request(s) went to the chat service since the page was opened
-8. Press the button **Open it**
-9. → the button **Open it** is not visible
-10. → `[data-record-result]` says `Gradient descent, draft`
-11. Press the button **Generate draft**
-12. Press the button **Make another version**
-13. → `[data-generation-library]` says `Version 2 with these settings`
-14. → `[data-generation-library]` says `Version 1 with these settings`
-15. → 2 request(s) went to the chat service since the page was opened
-16. Reload the page
-17. → `[data-generation-library]` says `Version 2 with these settings`
-18. → `[data-generation-library]` says `Version 1 with these settings`
+8. → the button **Generate draft** is not visible
+9. → `[data-create-form] .learn-drafts-again` is visible
+10. Press the button **Show it**
+11. → the button **Show it** is not visible
+12. → the button **Generate draft** is visible
+13. → `[data-record-result]` says `Gradient descent, draft`
+14. Press the button **Generate draft**
+15. Press the button **Make another version**
+16. → `[data-generation-library]` says `Version 2 with these settings`
+17. → `[data-generation-library]` says `Version 1 with these settings`
+18. → 2 request(s) went to the chat service since the page was opened
+19. Reload the page
+20. → `[data-generation-library]` says `Version 2 with these settings`
+21. → `[data-generation-library]` says `Version 1 with these settings`
 
 </details>
 
@@ -1533,15 +1536,36 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 4. Press the button **Generate whiteboard**
 5. → `[data-media-view] img` is visible
 6. Press the button **Generate whiteboard**
-7. → `[data-generation-status-message]` says `You already made this with the same settings.`
+7. → `[data-generation-status-message]` says `You already made this with the same settings, on`
 8. → 1 request(s) went to the pictures service since the page was opened
-9. Press the button **Open it**
+9. Press the button **Show it**
 10. → the keyboard is in `[data-media-title]`
 11. Press the button **Generate whiteboard**
 12. Press the button **Make another version**
 13. → `[data-media-result]` says `Version 2 with these settings`
 14. → 2 request(s) went to the pictures service since the page was opened
 15. → `[data-generation-library-status]` says `2 whiteboards`
+
+</details>
+
+<details><summary><code>learn.media-again-model</code> (edge) Another model ends the question about the same settings</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press `[data-form-line=about] > summary`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate document**
+5. → `[data-media-view] pre` is visible
+6. Press the button **Generate document**
+7. → the button **Make another version** is visible
+8. Press `[data-form-line=model] > summary`
+9. Press the button **Try a different model**
+10. Press the menuitem **demo/short…**
+11. → the button **Make another version** is not visible
+12. → the button **Generate document** is visible
+13. → `[data-generation-status-message]` says `Ready: one request`
+14. → 1 request(s) went to the documents service since the page was opened
 
 </details>
 

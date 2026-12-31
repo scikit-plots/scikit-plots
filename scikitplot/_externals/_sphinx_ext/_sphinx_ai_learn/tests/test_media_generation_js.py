@@ -110,6 +110,10 @@ async function open(kind, {about = ['topic', 't1'], tab = 'A', revision, search 
 const entries = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
 // The other half of ``bindAgain``: the box that asks before the same thing is paid twice.
 const again = p => p.one('.learn-drafts-again').children;
+// A click of a mouse or a finger. `detail` counts them; `click()` is the keyboard's, with 0.
+const tap = async (p, node, detail = 1) => { node.dispatchEvent(Object.assign(new p.page.Event('click', {bubbles: true}), {detail})); await tick(); };
+// Another tab of the same site changes a draft, or takes it away with null.
+const elsewhere = async (row, fields) => { const other = (await open('document', {tab: 'B', about: []})).window.AI_LEARN_DRAFTS.open(row.scope); await other.ready; await (fields ? other.update(row.id, fields) : other.remove(row.id)); await tick(); };
 """
 
 
@@ -170,15 +174,47 @@ def test_the_same_again_is_asked_before_it_is_paid_twice():
     out = run("""
       const p = await open('document'); await p.press(); await p.press();
       const box = again(p).map(node => node.textContent), asked_ = {says: p.says(), requests: log.length};
-      again(p)[2].click(); await tick(); const second = p.shown();
+      again(p)[1].click(); await tick(); const second = p.shown();
       p.about('topic', 't2'); await p.press();
       return {box, asked_, second, versions: entries().map(r => [r.title, r.version]), requests: log.length};
     """, WRITER)
-    assert out["box"][0].startswith("You already made this on")
-    assert out["box"][1:] == ["Open it", "Make another version"]
-    assert out["asked_"] == {"says": "You already made this with the same settings.", "requests": 1}
+    assert out["box"] == ["Show it", "Make another version"]
+    assert out["asked_"]["says"].startswith("You already made this with the same settings, on ")
+    assert out["asked_"]["says"].endswith(". Nothing was sent.")
+    assert out["asked_"]["requests"] == 1
     assert out["versions"] == [["Step size", 1], ["Step size", 2], ["Adım büyüklüğü", 1]]
     assert out["requests"] == 3
+
+
+def test_a_double_click_never_pays_twice():
+    """Its second click lands on what the first one brought. The keyboard has no double click, and a press after a moment is meant."""
+    out = run("""
+      const p = await open('document'); await p.press(); await p.press(); const n = () => log.length, one = n();
+      await tap(p, again(p)[1], 2); await p.pass(150); await tap(p, again(p)[1]); const twice = [n() - one, p.one('.learn-drafts-again').hidden];
+      await p.pass(900); await tap(p, again(p)[1]); const meant = n() - one; await p.press(); again(p)[1].click(); await tick(); return {twice, meant, keyboard: n() - one};
+    """, WRITER)
+    assert out == {"twice": [0, False], "meant": 1, "keyboard": 2}
+
+
+@pytest.mark.parametrize(("change", "ends"), [("p.window.AI_ASSISTANT_MODEL_API.getState = () => ({active: {id: 'lab/other', model: 'lab/other'}});", True), ("p.state.can = false;", False), ("", False)], ids=["model", "away", "nothing"])
+def test_the_question_ends_when_the_same_would_not_be_made_any_more(change, ends):
+    """Another model writes another document. News about the service, and a service that is away, end nothing."""
+    out = run("const p = await open('document'); await p.press(); await p.press(); const asked = p.says();" + change + """
+      p.one('[data-studio-status]').dispatchEvent(new p.page.CustomEvent('ai-learn-studio-status', {bubbles: true}));
+      return {ended: p.one('.learn-drafts-again').hidden, main: !p.one('[data-generation-submit]').hidden, same: p.says() === asked, says: p.says()};
+    """, WRITER)
+    assert (out["ended"], out["main"], out["same"]) == (ends, ends, not ends)
+    if ends:
+        assert out["says"] == "Ready: one request. Press “Generate document”. Nothing is published."
+
+
+@pytest.mark.parametrize("fields", ["null", "{state: 'archived'}"], ids=["deleted", "archived"])
+def test_the_question_ends_when_its_draft_goes_away_in_another_tab(fields):
+    out = run(f"""
+      const p = await open('document'); await p.press(); await p.press(); const box = p.one('.learn-drafts-again'), asked = box.hidden; await elsewhere(entries()[0], {{message: 'x'}}); const kept = box.hidden;
+      await elsewhere(entries()[0], {fields}); return [asked, kept, box.hidden, p.says()];
+    """, WRITER)
+    assert out == [False, False, True, "Ready: one request. Press “Generate document”. Nothing is published."]
 
 
 @pytest.mark.parametrize(
@@ -298,7 +334,7 @@ def test_an_answer_that_got_lost_is_not_paid_twice():
     out = run("""
       const speak = service; service = async r => { if (r.method === 'GET') return reply({}); await speak(r); throw new TypeError('Failed to fetch'); };
       const p = await open('audio'); await p.press(); const says = p.says(); p.about('topic', 't2'); await p.press(); service = speak;
-      p.about('topic', 't1'); await p.press(); p.about('topic', 't2'); await p.press(); await p.press(); again(p)[2].click(); await tick();
+      p.about('topic', 't1'); await p.press(); p.about('topic', 't2'); await p.press(); await p.press(); again(p)[1].click(); await tick();
       const [a, b, c, d, e] = log.filter(r => r.method === 'POST').map(r => r.headers['Idempotency-Key']);
       return {says, same: [a === c, b === d], other: [a !== b, e !== d], rows: entries().map(r => [r.draft.job.id, r.title, r.version])};
     """, SPEAKER)
@@ -395,7 +431,7 @@ def test_a_picture_that_is_being_made_can_be_cancelled():
 def test_every_picture_has_a_name_of_its_own_and_only_a_picture_is_taken():
     out = run("""
       let type = 'image/png'; service = async () => reply(new Uint8Array(9), 200, type);
-      const p = await open('whiteboard', {service: {state: 'test'}}); await p.press(); await p.press(); again(p)[2].click(); await tick();
+      const p = await open('whiteboard', {service: {state: 'test'}}); await p.press(); await p.press(); again(p)[1].click(); await tick();
       const [one, two] = log.map(r => r.body), rows = entries(); type = 'image/svg+xml'; p.about('topic', 't2'); await p.press(); const refused = [p.says(), entries().length];
       service = async () => reply({error: {message: 'No picture service.'}}, 404); await p.press();
       return {names: [one.dedupe_key !== two.dedupe_key, /^[0-9a-f]{32}$/.test(one.dedupe_key), /^[0-9a-f]{64}$/.test(one.cancel_token)],

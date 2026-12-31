@@ -201,7 +201,7 @@ def test_an_open_edit_stays_when_another_tab_deletes_its_draft():
     assert out["last"] == ["This draft was deleted in another tab.", True]
 
 
-@pytest.mark.parametrize("button", ["Open it", "Make another version"])
+@pytest.mark.parametrize("button", ["Show it", "Make another version"])
 @pytest.mark.parametrize("part", [True, False])
 def test_the_question_about_the_same_settings_closes_no_edit(part, button):
     out = story(f"const part = {str(part).lower()}, name = {button!r};" + """
@@ -210,12 +210,13 @@ def test_the_question_about_the_same_settings_closes_no_edit(part, button):
       if (part) { p.act('Glossary', 'Edit').click(); field = p.line('Glossary').querySelector('textarea'); } else { p.one('[data-record-edit-open]').click(); field = p.one('[data-record-edit]').querySelector('textarea'); }
       field.value = 'My own words.'; const press = () => box.querySelectorAll('button').find(node => node.textContent === name).click(); press(); await tick();
       const still = [p.says(), box.hidden, field.value, p.one('[data-record-result-title]').textContent, asks.length - n, part ? p.line('Glossary').contains(field) : !p.one('[data-record-edit]').hidden];
-      if (part) p.act('Glossary', 'Cancel').click(); else p.one('[data-record-edit-cancel]').click(); press(); await tick(); return {asked, still, last: [box.hidden, asks.length - n], title: p.one('[data-record-result-title]').textContent};
+      if (part) p.act('Glossary', 'Cancel').click(); else p.one('[data-record-edit-cancel]').click(); await p.press(); press(); await tick(); return {asked, still, last: [box.hidden, asks.length - n], title: p.one('[data-record-result-title]').textContent};
     """)
     assert out["asked"] == [False, "Bats"]
-    assert out["still"] == ["Save or cancel your edit first.", False, "My own words.", "Bats", 0, True]
-    assert out["last"] == [True, 0 if button == "Open it" else 1]
-    assert out["title"] == ("Owls" if button == "Open it" else "Bats")
+    # The line says why, so the question is gone. The main button is back, and asks it again.
+    assert out["still"] == ["Save or cancel your edit first.", True, "My own words.", "Bats", 0, True]
+    assert out["last"] == [True, 0 if button == "Show it" else 1]
+    assert out["title"] == ("Owls" if button == "Show it" else "Bats")
 
 
 def test_what_another_tab_changed_is_shown_after_the_edit():

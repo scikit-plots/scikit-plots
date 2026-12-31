@@ -134,8 +134,7 @@
       if(options.drafts){
         await options.drafts.ready;if(running||publishing)return false;
         const same=another?null:options.drafts.same(wanted);
-        if(same){status('You already made this with the same settings.','warning');options.again?.ask(same);return false;}
-        options.again?.hide();
+        if(same){if(options.again)options.again.ask(same);else status('You already made this with the same settings.','warning');return false;}
       }
       if(typeof runRequest!=='function'){status(workflowMessage(messages,'runtimeUnavailable','AI generation runtime helpers are unavailable on this page.'),'warning');return false;}
       controller=typeof AbortController==='function'?new AbortController():null;

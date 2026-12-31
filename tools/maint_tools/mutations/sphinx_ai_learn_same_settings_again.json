@@ -1,0 +1,123 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "question or again or keyboard or double"
+ ],
+ "mutations": [
+  {
+   "label": "the main button stands beside the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "box.hidden = false; if (main) main.hidden = true;",
+   "new": "box.hidden = false;"
+  },
+  {
+   "label": "the main button does not come back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "box.hidden = true; if (main) main.hidden = false;",
+   "new": "box.hidden = true;"
+  },
+  {
+   "label": "the keyboard is lost with the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "if (isHere) main?.focus({preventScroll: true});",
+   "new": ""
+  },
+  {
+   "label": "the keyboard is not at the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "        first.focus();\n",
+   "new": ""
+  },
+  {
+   "label": "the line does not say since when",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "${dateOf(row)}. Nothing was sent.`, 'warning'",
+   "new": "Nothing was sent.`, 'warning'"
+  },
+  {
+   "label": "another setting of a section leaves the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "if (again.asks()) status(",
+   "new": "if (false) status("
+  },
+  {
+   "label": "another model leaves the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "if(again.asks())sheet.rest();",
+   "new": ""
+  },
+  {
+   "label": "the button in the question is no main button",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "first.className = 'learn-form-main';",
+   "new": ""
+  },
+  {
+   "label": "a double click pays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "!event.detail || !second.hasAttribute('aria-disabled')",
+   "new": "true"
+  },
+  {
+   "label": "a press that is meant does nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "soon = setTimeout(() => second.removeAttribute('aria-disabled'), DOUBLE_CLICK);",
+   "new": ""
+  },
+  {
+   "label": "the keyboard has to wait",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "!event.detail || !second",
+   "new": "!second"
+  },
+  {
+   "label": "the question stays when its draft is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "    drafts.onChange(() => { if (!box.hidden && !drafts.rows().some(row => row.id === about.id && counts(row))) rest(); });\n",
+   "new": ""
+  },
+  {
+   "label": "an archived draft is still asked about",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+   "old": "row.id === about.id && counts(row)",
+   "new": "row.id === about.id"
+  },
+  {
+   "label": "another model leaves the question on a media page",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (row && now?.can && order(now).key !== row.request) sheet.rest();",
+   "new": ""
+  },
+  {
+   "label": "news about the service ends the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (row && now?.can && order(now).key !== row.request)",
+   "new": "if (row)"
+  },
+  {
+   "label": "a service that is away ends the question",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (row && now?.can && order(now).key !== row.request)",
+   "new": "if (row && (!now?.can || order(now).key !== row.request))"
+  },
+  {
+   "label": "the keyboard is lost after a section shows its draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "prose.tabIndex = -1; prose.focus({preventScroll: true}); ",
+   "new": ""
+  }
+ ]
+}

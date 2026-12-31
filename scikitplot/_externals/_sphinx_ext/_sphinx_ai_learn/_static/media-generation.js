@@ -180,7 +180,7 @@
     const site = data.site_id || 'default', scope = root.dataset.mediaGeneration, earlierForm = `learn-${scope}:v2:${site}:draft`;
     const always = one(form, '[data-form-standard]')?.dataset.formStandard || '';
     const sheet = forms.bind(root, {
-      site, context, missing: () => missing()?.[0] || '', away,
+      site, context, spoke: () => again.hide(), missing: () => missing()?.[0] || '', away,
       before() { try { const {saved_at: at, state} = JSON.parse(localStorage.getItem(earlierForm)), old = asAnswers(state); return old && {...old, at}; } catch { return null; } },
       forgetBefore() { try { localStorage.removeItem(earlierForm); } catch { /* It stays, and is offered again. */ } },
     }), {say} = sheet;
@@ -393,7 +393,7 @@
       if (busy) return;
       const gap = missing();
       if (gap) { say(`Nothing was sent. ${gap[0]}`, 'warning'); sheet.show(gap[1]); return; }
-      busy = true; submit.setAttribute('aria-disabled', 'true'); again.hide();
+      busy = true; submit.setAttribute('aria-disabled', 'true');
       const before = openId;
       try {
         await drafts.ready;
@@ -401,7 +401,7 @@
         if (!now?.can) { say('Asking the AI service…', 'working'); now = await service.refresh(root); }
         if (!now?.can) { say(`${now?.detail || 'The AI service does not answer.'} Nothing was sent. You can copy the request.`, 'warning'); return; }
         const wanted = order(now), same = another ? null : drafts.same(wanted.key);
-        if (same) { say(same.state === 'running' ? 'This is being made already.' : 'You already made this with the same settings.', 'warning'); again.ask(same); return; }
+        if (same) { again.ask(same); return; }
         say(`Making the ${kind.name}…`, 'working');
         sheet.keep();
         const about = {sample: now.state === 'test'}, entry = {title: wanted.title, request: wanted.key, model: madeBy(now), base_revision: data.revision};
@@ -444,9 +444,13 @@
       open(row.id); card.scrollIntoView({block: 'nearest'});
       say(`The service is making “${row.title}”. ${row.stored ? kind.stays : 'This browser did not save it, so stay on this page until it is ready.'}`, 'working');
     }
-    const again = store.bindAgain(card, {open: id => { say('Nothing was sent.'); open(id, true); }, make: () => { submit.focus({preventScroll: true}); generate(true); }});
+    const again = store.bindAgain({main: submit, drafts, say, rest: () => sheet.rest(), open: id => { say('Nothing was sent.'); open(id, true); }, make: () => generate(true)});
+    // Another model or another renderer would make something else, so it is no longer the same. A service that is away changes nothing.
+    root.addEventListener('ai-learn-studio-status', () => {
+      const now = service.generation(root), row = again.asks();
+      if (row && now?.can && order(now).key !== row.request) sheet.rest();
+    });
     form.addEventListener('submit', event => { event.preventDefault(); generate(false); });
-    form.addEventListener('input', () => again.hide());
     one(card, '[data-media-cancel]').addEventListener('click', () => cancel(openId));
     one(card, '[data-media-delete]').addEventListener('click', () => remove(openId));
     one(card, '[data-media-reuse]').addEventListener('click', () => {

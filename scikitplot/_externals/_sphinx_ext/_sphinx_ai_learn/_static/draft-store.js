@@ -13,6 +13,8 @@
   const DB = 'ai-learn-drafts', STORE = 'drafts', CONTRACT = 'learn.local-draft.v1';
   // The largest file that the AI service sends has 64 MiB.
   const MAX_ROWS = 200, MAX_BYTES = 72 * 1024 * 1024;
+  /** Milliseconds: the longest time between the two clicks of a double click that the usual systems offer. */
+  const DOUBLE_CLICK = 900;
   const STATES = ['draft', 'sent', 'archived', 'running', 'failed'];
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(DB) : null;
 
@@ -57,6 +59,8 @@
     Number.isFinite(row.order) && STATES.includes(row.state) && Boolean(row.draft) && typeof row.draft === 'object';
   const isFile = value => typeof Blob === 'function' && value instanceof Blob;
   const bytesOf = ({file, ...rest}) => new Blob([JSON.stringify(rest)]).size + (file ? file.size : 0);
+  /** An archived or a failed entry is no answer to the same settings. */
+  const counts = row => !['archived', 'failed'].includes(row.state);
   /** Why an entry is only on the page. */
   const lossOf = error => ['full', 'large'].includes(error?.message) ? error.message
     : error?.name === 'QuotaExceededError' ? 'no-room' : 'blocked';
@@ -178,8 +182,8 @@
     }
     return {
       add, update, remove, takeOver, ready: read(), rows: () => known.slice(),
-      /** The newest entry made with exactly these settings; an archived or a failed one does not count. */
-      same: request => known.find(row => row.request === request && !['archived', 'failed'].includes(row.state)) || null,
+      /** The newest entry made with exactly these settings. */
+      same: request => known.find(row => row.request === request && counts(row)) || null,
       onChange: listener => { listeners.add(listener); return () => listeners.delete(listener); },
     };
   }
@@ -207,22 +211,44 @@
     node.type = 'button'; node.textContent = label; node.addEventListener('click', press);
     return node;
   };
-  /** The same settings again cost the same money again, so the reader decides. `before` is the element it stands before. */
-  function bindAgain(before, {open: openIt, make}) {
-    const box = document.createElement('div'), text = document.createElement('p');
-    let id = '';
-    /** An open edit can refuse the press. Then the question stays for later. */
-    const press = act => { box.hidden = true; if (act() === false) box.hidden = false; };
-    const first = button('Open it', () => { press(() => openIt(id)); });
-    box.className = 'learn-drafts-again'; box.hidden = true; box.setAttribute('role', 'group');
-    box.append(text, first, button('Make another version', () => { press(make); }));
-    before?.before?.(box);
+  /**
+   * The same settings again cost the same money again, so the reader decides: two buttons below the line that says it.
+   *
+   * `main` is the button that was pressed. The two stand in its place as long as they ask. Without it they stand behind `line`.
+   * `say(words, state)` writes the line. Whoever writes something else there calls `hide()`: then nobody asks any more. So a
+   * change of the form, a refusal and a new answer all bring the main button back, without a rule for each of them.
+   *
+   * `drafts` is the list of `open(scope)`: when the draft in question goes away, in another tab too, `rest()` writes what a press does now.
+   *
+   * The second click of a double click lands on what the first one brought. It must not pay, so "Make another version" is pale for a
+   * moment and takes no press of a mouse or a finger. `detail` counts those clicks and is 0 for the keyboard, which is at the other button then.
+   */
+  function bindAgain({main = null, line = null, say, rest, drafts, open: openIt, make}) {
+    const box = document.createElement('div'), first = button('Show it', () => openIt(about.id));
+    const second = button('Make another version', event => { if (!event.detail || !second.hasAttribute('aria-disabled')) make(); });
+    let about = null, soon = 0;
+    first.className = 'learn-form-main';
+    box.className = 'learn-form-buttons learn-drafts-again'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'The same settings again');
+    box.append(first, second);
+    if (main) main.before(box); else line?.after(box);
+    drafts.onChange(() => { if (!box.hidden && !drafts.rows().some(row => row.id === about.id && counts(row))) rest(); });
     return {
       ask(row) {
-        id = row.id; box.hidden = false; first.focus();
-        text.textContent = `${row.state === 'running' ? 'This is being made since' : 'You already made this on'} ${dateOf(row)}. Nothing was sent.`;
+        about = row;
+        second.setAttribute('aria-disabled', 'true');
+        clearTimeout(soon); soon = setTimeout(() => second.removeAttribute('aria-disabled'), DOUBLE_CLICK);
+        say(`${row.state === 'running' ? 'This is being made with the same settings, since' : 'You already made this with the same settings, on'} ${dateOf(row)}. Nothing was sent.`, 'warning');
+        box.hidden = false; if (main) main.hidden = true;
+        first.focus();
       },
-      hide() { box.hidden = true; },
+      /** The draft that the question is about, or null while nobody asks. */
+      asks: () => box.hidden ? null : about,
+      hide() {
+        if (box.hidden) return;
+        const isHere = box.contains(document.activeElement);
+        box.hidden = true; if (main) main.hidden = false;
+        if (isHere) main?.focus({preventScroll: true});
+      },
     };
   }
   /** Which text is shown: the published one or one of the reader's drafts. Hidden while there is no draft. */
