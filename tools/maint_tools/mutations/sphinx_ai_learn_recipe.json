@@ -261,8 +261,8 @@
     {
       "label": "the wish is always sent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "const {instructions, guidance, ...rest} = draft",
-      "new": "const {guidance, ...rest} = draft"
+      "old": "const {instructions, guidance, local, ...rest} = draft",
+      "new": "const {guidance, local, ...rest} = draft"
     },
     {
       "label": "the wish is sent without a tick",
@@ -495,8 +495,8 @@
     {
       "label": "a home folder is published with the model",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "if (typeof facts.model === 'string') facts.model = modelName(facts.model);",
-      "new": ""
+      "old": "if (typeof facts.model === 'string') facts.model = modelName(facts.model);\n      if (tick",
+      "new": "if (tick"
     },
     {
       "label": "a name with a slash is taken for a path",

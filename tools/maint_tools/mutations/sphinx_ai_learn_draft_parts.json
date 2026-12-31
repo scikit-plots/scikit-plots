@@ -1,0 +1,161 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_draft_parts_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a part that was taken out goes along",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (local.out) return 'out';",
+   "new": "if (false) return 'out';"
+  },
+  {
+   "label": "a part without its end goes along",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (local.cut) return 'cut';",
+   "new": "if (false) return 'cut';"
+  },
+  {
+   "label": "the notes leave the browser",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "const {local, ...rest} = draft;",
+   "new": "const {...rest} = draft;"
+  },
+  {
+   "label": "what only the page knows about a part leaves the browser",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "(isAlone(row) ? {id: row.id, title: row.title, body: text(row.body), provenance: row.provenance} : row)",
+   "new": "row"
+  },
+  {
+   "label": "another answer at the same time is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "{draft: change(row.draft), was: row.draft, cut: row.cut, keep: true}",
+   "new": "{draft: change(row.draft), cut: row.cut, keep: true}"
+  },
+  {
+   "label": "the overview loses that its end is missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "was: row.draft, cut: row.cut, keep",
+   "new": "was: row.draft, keep"
+  },
+  {
+   "label": "the parts stand in the order of the answers",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...rows.sort((a, b) => order(a) - order(b))",
+   "new": "...rows"
+  },
+  {
+   "label": "an answer goes into the draft that is shown",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "const kept = await amend(id, now",
+   "new": "const kept = await amend(shown().id, now"
+  },
+  {
+   "label": "the earlier text is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "...(row && text(row.body) ? {earlier:",
+   "new": "...(false ? {earlier:"
+  },
+  {
+   "label": "a failed part looks as if nobody asked",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (!stopped) failed.set(mark,",
+   "new": "if (false) failed.set(mark,"
+  },
+  {
+   "label": "a stopped part looks like a failed one",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (!stopped) failed.set(mark,",
+   "new": "if (true) failed.set(mark,"
+  },
+  {
+   "label": "an older part says nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "row.local.overview !== overviewOf(draft)",
+   "new": "false"
+  },
+  {
+   "label": "a part that arrives closes an open edit",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (!edit || edit.part !== spec.id) draw(spec.id);",
+   "new": "draw(spec.id);"
+  },
+  {
+   "label": "a part is asked for without a model",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (no) { failed",
+   "new": "if (false) { failed"
+  },
+  {
+   "label": "two presses send two requests",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "if (running.has(mark)) return;",
+   "new": "if (false) return;"
+  },
+  {
+   "label": "the settings of the form count, not those of the draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "facts.instructions || '')",
+   "new": "''"
+  },
+  {
+   "label": "the model does not see the notes",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "...(notes?[{line:",
+   "new": "...(false?[{line:"
+  },
+  {
+   "label": "a part is changed, and its writer is still the model",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "provenance: {...was.provenance, authorship: 'ai-assisted'",
+   "new": "provenance: {...was.provenance, authorship: 'ai-generated'"
+  },
+  {
+   "label": "too much for one request is said after the press",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "room.size>room.most?",
+   "new": "false?"
+  },
+  {
+   "label": "an edit of the overview becomes a second draft",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "base=now&&own(now)===own(from)?now:from;",
+   "new": "base=from;"
+  },
+  {
+   "label": "what the author told the model leaves with a part",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+   "old": "function cleaned({instructions, request_id,",
+   "new": "function cleaned({request_id,"
+  },
+  {
+   "label": "the box does not name the writers of the parts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+   "old": "      ['Other parts', others(draft)",
+   "new": "      ['Other parts', []"
+  },
+  {
+   "label": "a part keeps its own title as a heading",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "heading && same(plain(heading[2]), title) ?",
+   "new": "false ?"
+  },
+  {
+   "label": "the edit of the overview has the fields of the parts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/entry-draft.js",
+   "old": "typeof row === 'object' && !row.provenance);",
+   "new": "typeof row === 'object');"
+  }
+ ]
+}

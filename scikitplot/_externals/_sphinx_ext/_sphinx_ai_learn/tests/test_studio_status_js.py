@@ -68,7 +68,7 @@ const saying = () => one('[data-generation-status-message]').textContent;
   ['generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
   if (scenario.record) {
     load('draft-store'); const open = window.AI_LEARN_DRAFTS.open;
-    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); for (const name of ['text', 'entry-draft', 'record-generation']) load(name); }
+    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); for (const name of ['text', 'section-request', 'entry-draft', 'draft-parts', 'record-generation']) load(name); }
   const out = {first: snap()};
   await settle(); out.settled = snap(); out.says = saying();
   if (scenario.late) {

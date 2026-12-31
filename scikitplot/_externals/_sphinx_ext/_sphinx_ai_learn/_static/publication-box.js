@@ -27,6 +27,11 @@
     const who = [listed(readers), aims.length ? `to ${listed(aims)}` : ''].filter(Boolean).join(', ');
     return [who.charAt(0).toUpperCase() + who.slice(1), Object.hasOwn(DETAIL, depth) ? DETAIL[depth] : depth].filter(Boolean).join(' · ');
   }
+  /** Who wrote a draft, or a part of one, and for whom: the line below its text. */
+  function byline({model, authorship, profile}, changed = '') {
+    const whom = writtenFor(profile || {}), words = whom.charAt(0).toLowerCase() + whom.slice(1);
+    return [`Written by ${model || 'a model'}`, authorship === 'ai-assisted' ? changed : '', words && list(profile.audiences).length ? `for ${words}` : words].filter(Boolean).join(' · ');
+  }
   /** The advanced settings of a new record, except the usual strategy: `_drafting` of _recipe.py. */
   const drafting = ({strategy = 'balanced', surface_evidence_gaps: gaps, include_review_questions: asks} = {}) =>
     [strategy === 'balanced' ? '' : strategy, gaps === true ? 'evidence-gaps' : '', asks === true ? 'review-questions' : ''].filter(Boolean);
@@ -35,12 +40,15 @@
   /** The name of a model. On a computer of one's own it is often a path, and only its end is a name. */
   const modelName = name => (/^(?:~|\.{0,2}[\\/]|[a-z]:[\\/]|file:)|\\/i.test(name) ? name.split(/[\\/]/).filter(Boolean).pop() || name : name);
 
+  /** The parts of a new entry that were written alone. Each names its own writer. */
+  const others = draft => (Array.isArray(draft.sections) ? draft.sections.filter(row => row?.provenance) : []);
   /** The rows of the box: a name and its values. */
   function rowsOf(draft, titles) {
     const facts = noted(draft), profile = facts.profile || facts;
     return [
       ['Model', [[facts.model, String(facts.generated_at || '').slice(0, 10)].filter(Boolean).join(', ') + (facts.edited_at ? ', edited by you' : '')]],
       ['Made from', [...list(facts.context_ids).map(id => titles.get(id) || id), ...(facts.own_notes === true ? ['your own notes, which are not published'] : [])]],
+      ['Other parts', others(draft).map(({title, provenance: made}) => `${title} (${[made.model, made.edited_at ? 'edited by you' : ''].filter(Boolean).join(', ')})`)],
       ['Written for', [writtenFor({...profile, depth: profile.depth || facts.depth})]],
       ['Skills and roles', [[profile.skills, profile.roles, drafting(facts.advanced)].map(names => listed(list(names).map(plain))).filter(Boolean).join(' · ')]],
     ].filter(([, values]) => values.some(Boolean));
@@ -158,12 +166,27 @@
     }
     /** The draft as it leaves the browser. The instruction stays, unless its author said otherwise. */
     function sent(draft) {
-      const {instructions, guidance, ...rest} = draft;
+      // `local` is what only the page needs (draft-parts.js), such as the notes that the model was given.
+      const {instructions, guidance, local, ...rest} = draft;
       // The number of the call belongs to the account that paid. What a model wrote beside its answer is no part of the draft.
       const {instructions: brief, request_id: call, instruction_edited: edited, aside, ...facts} = noted(rest), instruction = instructionOf(draft);
       if (typeof facts.model === 'string') facts.model = modelName(facts.model);
       if (tick?.checked && instruction) Object.assign(facts, {public_instruction: instruction}, edited === true ? {instruction_edited: true} : {});
-      return rest.provenance ? {...rest, provenance: facts} : facts;
+      if (!rest.provenance) return facts;
+      const whole = {...rest, provenance: facts};
+      if (others(rest).length) whole.sections = rest.sections.map(row => (row?.provenance ? {...row, provenance: cleaned(row.provenance)} : row));
+      return whole;
+    }
+    /** What a part may say about itself: not what its author told the model, and not what the model wrote beside its answer. */
+    function cleaned({instructions, request_id, instruction_edited, aside, ...facts}) {
+      if (typeof facts.model === 'string') facts.model = modelName(facts.model);
+      return facts;
+    }
+    /** How many bytes the shown draft needs, and how many there are. */
+    function room() {
+      const most = Math.min(MOST_BYTES, info?.maxBytes || MOST_BYTES);
+      if (!current) return {size: 0, most};
+      try { return {size: bytes(JSON.stringify(request(sent(current), {display_name: 'Anonymous'}))), most}; } catch { return {size: 0, most}; }
     }
     /** The request for the draft that is shown, or `why` it cannot go out: as a pull request, or as a file. */
     function ready(asFile = false) {
@@ -194,8 +217,8 @@
       setTimeout(() => URL.revokeObjectURL(address), 1000);
       tell(`Saved as ${link.download}. It holds what a pull request would hold.`);
     });
-    return {show, sent, place, askAgain, blocked, ready, tell, question, tick, onPlace(next) { changed = next; }};
+    return {show, sent, room, place, askAgain, blocked, ready, tell, question, tick, onPlace(next) { changed = next; }};
   }
 
-  window.AI_LEARN_PUBLICATION_BOX = {bind, writtenFor, drafting, fileName, modelName, keyIn, KEYS};
+  window.AI_LEARN_PUBLICATION_BOX = {bind, writtenFor, byline, drafting, fileName, modelName, keyIn, KEYS};
 })();

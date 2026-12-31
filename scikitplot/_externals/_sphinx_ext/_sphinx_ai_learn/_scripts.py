@@ -57,6 +57,8 @@ SCRIPTS = {
     # Before the scripts that read a form: of a section, of a medium, of an entry.
     "create-form.js": 608,
     "evidence-review.js": 608,
+    # The words that ask for one part of a page, for both places where a part is written.
+    "section-request.js": 608,
     "section-generation.js": 609,
     "explore.js": 610,
     "topic.js": 611,
@@ -72,6 +74,7 @@ SCRIPTS = {
     # What an entry is asked for and how the answer is read; before the script of its form.
     "entry-draft.js": 618,
     "look-further.js": 618,
+    "draft-parts.js": 618,
     "record-generation.js": 619,
     "models-page.js": 621,
 }
@@ -87,6 +90,14 @@ NEEDS = {
         "text.js",
         "text-generation-ui.js",
         "draft-store.js",
+    ),
+    "draft-parts.js": (
+        "text.js",
+        "text-generation-ui.js",
+        "draft-store.js",
+        "entry-draft.js",
+        "publication-box.js",
+        "section-request.js",
     ),
     "entry-draft.js": ("text.js",),
     "explore.js": ("draft-store.js",),
@@ -113,6 +124,7 @@ NEEDS = {
         *_MODEL,
         "text.js",
         "entry-draft.js",
+        "draft-parts.js",
         "look-further.js",
         "create-form.js",
         "generation-context.js",
@@ -124,8 +136,10 @@ NEEDS = {
         "create-form.js",
         "evidence-review.js",
         "publication-box.js",
+        "section-request.js",
         "text.js",
     ),
+    "section-request.js": ("text.js",),
     "studio-status.js": ("generation-ui.js", RUNTIME),
     "text-generation-ui.js": ("generation-ui.js", "draft-store.js", RUNTIME),
 }

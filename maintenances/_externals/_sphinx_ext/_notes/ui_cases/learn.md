@@ -67,7 +67,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Press the button **Generate draft**
 4. → `[data-record-result-preview]` says `A model learns with it by small steps.`
 5. → there are 3 of `[data-record-result-preview] ol > li`
-6. → `[data-record-result]` says `each other part has its own Generate Now on that page`
+6. → `[data-draft-parts-said]` says `You can send the overview alone.`
 7. Press `[data-record-edit-open]`
 8. → `[data-record-result-preview]` is not visible
 9. Type into `[data-record-edit] [name=title]`: `Small steps`
@@ -79,7 +79,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 15. Press the button **Save changes**
 16. → `[data-record-result-title]` says `Small steps`
 17. → `[data-record-result-preview]` says `It goes down.`
-18. → `[data-record-result-kicker]` says `YOUR EDITED AI DRAFT`
+18. → `[data-record-result-badge]` says `AI draft, changed by you`
 19. Reload the page
 20. → `[data-record-result-title]` says `Small steps`
 21. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
@@ -213,6 +213,70 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.draft-parts-one-by-one</code> (normal) The other parts of a new topic: written, read, changed, taken out, and still there after a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
+4. → `[data-draft-parts-said]` says `You can send the overview alone.`
+5. → there are 6 of `[data-draft-parts-list] > li:not([hidden])`
+6. Press the button **Generate Now: Glossary**
+7. → `[data-draft-part=glossary] .learn-draft-part-state` says `Written`
+8. → `[data-draft-part=glossary] .learn-prose` says `of the test model.`
+9. → 2 request(s) went to the chat service since the page was opened
+10. → what went to the chat service contains `Create the AI Learn section “Glossary”`
+11. → the button **Send for review: overview and 1 part** is visible
+12. Press the button **Edit: Glossary**
+13. Type into `[data-draft-part=glossary] textarea`: `A step: how far it goes.`
+14. Press the button **Generate draft**
+15. → `[data-generation-status-message]` says `Save or cancel your edit first.`
+16. → 2 request(s) went to the chat service since the page was opened
+17. Press `[data-draft-part=glossary] [type=submit]`
+18. → `[data-draft-part=glossary] .learn-draft-part-state` says `Written, and changed by you`
+19. Press the button **Make another version: Glossary**
+20. → the button **Use the earlier text: Glossary** is visible
+21. Press the button **Use the earlier text: Glossary**
+22. → `[data-draft-part=glossary] .learn-prose` says `A step: how far it goes.`
+23. Reload the page
+24. → `[data-draft-part=glossary] .learn-draft-part-state` says `Written, and changed by you`
+25. Press `[data-record-edit-open]`
+26. Type into `[data-record-edit-part]`: `It goes down.`
+27. Press `[data-record-edit] [type=submit]`
+28. → `[data-draft-part=glossary] .learn-draft-part-state` says `The overview changed since.`
+29. Press the button **Read: Glossary**
+30. Press the button **Yes, it still fits: Glossary**
+31. → `[data-draft-part=glossary] .learn-draft-part-state` does not say `changed since`
+32. Press the button **Take out: Glossary**
+33. → the button **Send for review: the overview** is visible
+34. → the keyboard is in the button **Undo: Glossary**
+35. Press the button **Undo: Glossary**
+36. → the button **Send for review: overview and 1 part** is visible
+
+</details>
+
+<details><summary><code>learn.draft-parts-are-sent</code> (normal) Each part goes along with its own writer, and the notes of the reader stay</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *new source*
+2. Type into `[data-generation-context-url]`: `https://example.org/owls`
+3. Type into `[data-generation-context-prompt]`: `My private notes about owls.`
+4. Press the button **Generate draft**
+5. → there are 2 of `[data-draft-parts-list] > li:not([hidden])`
+6. Press the button **Generate Now: Key Points**
+7. → `[data-draft-part=key-points] .learn-draft-part-state` says `Written`
+8. → `[data-publication-recipe]` says `Key Points (`
+9. Press `[data-record-metadata-reviewed]`
+10. Press the button **Send for review: overview and 1 part**
+11. → `[data-record-publication-status]` says `Publication queued`
+12. → what went to the publication service contains `key-points`
+13. → what went to the publication service contains `source-analysis-agent`
+14. → what went to the publication service does not contain `private notes`
+
+</details>
+
 <details><summary><code>learn.publish-accepted</code> (normal) Publish a draft: a pull request is on its way, and the page links the run</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
@@ -221,7 +285,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
-5. Press the button **Open pull request**
+5. Press the button **Send for review: the overview**
 6. → `[data-record-publication-status]` says `Publication queued`
 7. → 1 request(s) went to the publication service since the page was opened
 8. → the link **Review GitHub Actions run** is visible
@@ -275,13 +339,13 @@ A wish can hold something private, and it went to the public pull request servic
 6. → `[data-publication-recipe]` says `evidence gaps`
 7. → `[data-publication-instruction]` says `Explain it to my sister Ada`
 8. → `[data-record-result-preview]` does not say `my sister`
-9. Press the button **Open pull request**
+9. Press the button **Send for review: the overview**
 10. → `[data-record-publication-status]` says `Publication queued`
 11. → what went to the publication service contains `Gradient descent, draft`
 12. → what went to the publication service does not contain `my sister`
 13. → `[data-publication-instruction-late]` is visible
 14. Press `[data-publication-instruction] input`
-15. Press the button **Open pull request**
+15. Press the button **Send for review: the overview**
 16. → what went to the publication service contains `my sister`
 
 </details>
@@ -1966,9 +2030,9 @@ The public template has no AI service.
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Type into `[data-publication-credit]`: `sample:refuse`
-6. Press the button **Open pull request**
+6. Press the button **Send for review: the overview**
 7. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
-8. → the button **Open pull request** cannot be used
+8. → the button **Send for review: the overview** cannot be used
 9. → the keyboard is in the button **Save as file**
 10. Press `[data-form-line=model] > summary`
 11. → `[data-studio-status]` says `Refused`
@@ -2420,7 +2484,7 @@ Drafts become pull requests in a public repository.
 3. Press the button **Generate draft**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Type into `[data-publication-credit]`: `@TOKEN@`
-6. Press the button **Open pull request**
+6. Press the button **Send for review: the overview**
 7. → `[data-record-publication-status]` says `looks like it holds a GitHub token`
 8. → `[data-record-result]` says `Gradient descent, draft`
 

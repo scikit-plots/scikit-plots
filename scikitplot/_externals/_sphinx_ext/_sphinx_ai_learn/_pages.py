@@ -398,6 +398,17 @@ def sections(subject, app=None):
     return page_order(subject, specs)
 
 
+def _writable_parts(kind, app):
+    """Return the parts that a model may write for a new record, without its overview."""
+    if kind not in SUMMARY_SECTION:
+        return []
+    return [
+        {key: spec[key] for key in ("id", "title", "description", "generation")}
+        for spec in sections({"kind": kind, "sections": []}, app)
+        if spec["generation"]["mode"] == "chat" and spec["id"] != SUMMARY_SECTION[kind]
+    ]
+
+
 def related_records(subject, catalog):
     return [
         s
@@ -755,6 +766,8 @@ class RecordGenerationDirective(SphinxDirective):
                     "revision": self.env.app._ai_learn_catalog["revision"],
                     "topics": topics,
                     "sources": sources,
+                    # What a page of this kind can have beside its overview, and a model may write.
+                    "parts": _writable_parts(kind, self.env.app),
                     # A source can be evidence for a part of any other record, too.
                     "others": [
                         {"id": row["id"], "title": row["title"]}

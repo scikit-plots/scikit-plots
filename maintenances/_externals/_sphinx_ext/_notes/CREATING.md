@@ -66,7 +66,7 @@ and not yet the truth.
 | 4 | The page makes what it can know by itself: the title from the first heading, the short text from the first paragraph, links from the title. | It costs nothing and invents nothing. A model invents addresses. | Held by `test__searches.py` |
 | 5 | A press says before what it sends, and one press sends one request. | Consent, and no surprise on the bill. | Held by `learn.section-line` |
 | 6 | An address never sends. Opened, shared or loaded again, it fills in a form or shows what is there. | A link can come from anybody. | Held by `test_answer_js.py` |
-| 7 | What a part needs is said before the press, not after it. | A button that cannot work is a trap. | Held by `test_record_generation_js.py` |
+| 7 | What a part needs is said before the press, not after it. | A button that cannot work is a trap. | Held by `test_record_generation_js.py`, `test_draft_parts_js.py` |
 | 8 | A text without a source says so where it stands. | The surer a text sounds, the less a reader asks. | Held by `test__pages.py` |
 | 9 | "Not looked at yet", "nothing found" and "could not be read" are three different sentences. | An empty list that means all three means nothing. | Planned: `an-open-problem-is-a-dead-end.md` |
 | 10 | Nobody can publish without a review, also not a program with a key. | Words that a model wrote to itself reach the public otherwise. | Held by `test__publication.py` |

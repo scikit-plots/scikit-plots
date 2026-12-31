@@ -696,6 +696,8 @@ every word can be read as before.
 | `media-generation.js`, `record-generation.js`, `section-generation.js` | make the request from the answers, and show what comes back |
 | `look-further.js` (`AI_LEARN_LOOK_FURTHER`), `_searches.py` | the links from a title: in the browser for a draft, in the build for a page. A test compares both |
 | `entry-draft.js` (`AI_LEARN_ENTRY_DRAFT`) | what an entry is asked for, how its answer becomes a draft, and which fields its edit has |
+| `draft-parts.js` (`AI_LEARN_DRAFT_PARTS`) | the other parts of a draft: the list, what goes along, and what stays in the browser |
+| `section-request.js` (`AI_LEARN_SECTION_REQUEST`) | the words that ask for one part, the same below a draft and on a page |
 
 A script of a kind never reads a field. It gets the answers, with the same names for every kind: `title`, `wish`, `standard`,
 `whom`, `set` and `about`. So a new look of the form changes no request, and a test holds every request letter by letter
@@ -707,8 +709,8 @@ A script of a kind never reads a field. It gets the answers, with the same names
 changes, because published records and the drafts of readers hold them; only the words around it do.
 
 **A new entry begins with its overview.** *Generate draft* asks for a plain text: the title in the first line, then the overview (a topic,
-a source, an open problem), or one sentence and the instruction (a topic prompt, a skill). The other parts come later, one by one, with
-*Generate Now* on the page. Nobody asks for a data format, so every model works, and an answer that came is always shown:
+a source, an open problem), or one sentence and the instruction (a topic prompt, a skill). The other parts come one by one, below the draft
+or later on the page. Nobody asks for a data format, so every model works, and an answer that came is always shown:
 
 - every word of the text stays in the draft, at its place. Only a line that says the title goes;
 - the title is the one that the reader typed, else `# Title` or `Title:` in the first line or behind one line of words, else a
@@ -723,6 +725,21 @@ a source, an open problem), or one sentence and the instruction (a topic prompt,
   sent. The line above the button says so, and also when the first or last words can be a greeting;
 - an answer that stopped at the length limit, or that is too long for a page, is kept whole. It cannot be sent before somebody has
   repaired it with *Edit*.
+
+**Other parts** stand below the overview of a topic, a source and an open problem. They are optional, and the overview can be sent alone:
+
+- The list has the parts that a page of this kind can have and a model may write (`_writable_parts` in `_pages.py`). For a topic these are
+  the topic prompts and the skills of the site, in their order.
+- One press sends one request, for one part. It has the same words as on a page. The model gets the title, the overview, and what the draft
+  was made from: its records, the notes and the settings. The form above can say something else by then.
+- Each part has a state of its own: not written, being written, not answered, without its end, too long, taken out, written, changed by the
+  reader. One that fails changes no other one. Several can be written at the same time, also in two tabs.
+- *Make another version* keeps the text before it, and *Use the earlier text* changes them. *Take out* has *Undo*.
+- After a change of the overview each older part asks whether it still fits.
+- The button says what goes along. A part without its end, one that is too long and one that was taken out stay behind, and the line above it
+  names them. It also says when all together are too large for one request (60,000 bytes).
+- Each part goes with its own writer, time and readers (`PUBLICATION_LIFECYCLE.md`, "A draft whose parts were written one by one"). What only
+  the page needs, `local`, never leaves the browser: the notes, the earlier text, and what was taken out.
 
 **Look further** stands below a draft and on the page of every record. The page makes its links from the title, and asks no model, because a
 model invents addresses:

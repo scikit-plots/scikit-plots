@@ -1,5 +1,6 @@
 /* What a new entry is asked for, and how the answer becomes a draft: a title and the overview, or a title and an instruction.
- * The other parts of a page come later, one by one, from its own page (section-generation.js).
+ * The other parts come one by one, below the draft (draft-parts.js) or from the page (section-generation.js). They are no part of what this
+ * file reads and changes: a part that was written alone has a `provenance` of its own, and stays as it is.
  *
  * window.AI_LEARN_ENTRY_DRAFT = {
  *   ask(kind, title)                   the words that tell a model what to write; title is the one that the reader typed, or ''
@@ -7,6 +8,7 @@
  *   read(kind, reply, {title, url})    {draft, aside, around}: the draft that an answer holds, never refused for its form or its length.
  *                                      Every word of its text is in the draft. aside: what is surely no text, such as notes that a model
  *                                      wrote to itself. around: the text begins or ends with words that can be a greeting
+ *   body(reply, title)                {value, aside}: the text of one part, without a fence around it and without its own title above it
  *   problem(draft)                     why this draft cannot be sent as it is: what is empty or too long, or ''
  *   parts(draft)                       what a reader can read and change: rows of {key, label, value, list, needed, most, line}
  *   change(draft, title, values)       the draft with other words; values has the text of each key. An error says what is missing
@@ -286,6 +288,14 @@
     return {draft, aside: joined(notes.aside, inner), around: !isObject && (answer.around || Boolean(ahead))};
   }
 
+  /** The rows that were written with the overview. The others have a writer of their own. */
+  const together = draft => (Array.isArray(draft.sections) ? draft.sections : []).filter(row => row && typeof row === 'object' && !row.provenance);
+  function body(reply, title) {
+    const notes = thought(text(reply));
+    const bare = value => { const [first, ...rest] = value.split('\n'), heading = HEADING.exec(first); return heading && same(plain(heading[2]), title) ? text(rest.join('\n')) : value; };
+    return {value: bare(unfenced(bare(notes.value), title, 'topic').value), aside: notes.aside};
+  }
+
   function parts(draft) {
     if (CONTRACT[draft.kind]) {
       return [
@@ -294,7 +304,7 @@
       ];
     }
     // A draft of an earlier version, or one that a site changed, can lack anything.
-    const sections = (Array.isArray(draft.sections) ? draft.sections : []).filter(row => row && typeof row === 'object'), rows = sections.map((row, index) => (
+    const sections = together(draft), rows = sections.map((row, index) => (
       {key: `section:${index}`, label: text(row.title) || `Part ${index + 1}`, value: text(row.body), needed: true, most: MOST.body}));
     if (!rows.length) rows.push({key: 'summary', label: 'Overview', value: text(draft.summary), needed: true, most: 2000});
     for (const [key, label] of Object.entries(LISTS)) {
@@ -317,16 +327,16 @@
     return '';
   }
   function change(draft, title, values) {
-    const next = JSON.parse(JSON.stringify(draft)), first = text(draft.sections?.[0]?.body);
+    const next = JSON.parse(JSON.stringify(draft)), first = text(together(draft)[0]?.body);
     next.title = text(title);
     for (const {key, list} of parts(draft)) {
       if (!(key in values)) continue;
       const value = text(values[key]), section = /^section:(\d+)$/.exec(key);
-      if (section) next.sections.filter(row => row && typeof row === 'object')[section[1]].body = value;
+      if (section) together(next)[section[1]].body = value;
       else next[key] = list ? value.split('\n').map(line => line.trim()).filter(Boolean) : value;
     }
     // The line of the lists follows the text that it was made from. One that somebody wrote stays.
-    if (first && draft.summary === summaryOf(first)) next.summary = summaryOf(next.sections[0].body);
+    if (first && draft.summary === summaryOf(first)) next.summary = summaryOf(together(next)[0].body);
     const wrong = problem(next);
     if (wrong) throw new Error(wrong);
     return next;
@@ -335,5 +345,5 @@
     const rows = parts(draft).filter(part => part.value), single = rows.length === 1;
     return rows.map(({label, value, list}) => `${single ? '' : `## ${label}\n\n`}${list ? value.split('\n').map(line => `- ${line}`).join('\n') : value}`).join('\n\n');
   }
-  window.AI_LEARN_ENTRY_DRAFT = {ask, extras, read, problem, parts, change, text: whole};
+  window.AI_LEARN_ENTRY_DRAFT = {ask, extras, read, body, problem, parts, change, text: whole};
 })();
