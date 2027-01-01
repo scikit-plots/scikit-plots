@@ -1,0 +1,3 @@
+- A field of a form keeps only what its reader can see. Characters that no screen shows, such as the soft hyphens and zero-width spaces of a
+  copied text, are taken out, and a line below the field says how many. What a language, an emoji or a flag needs stays. A request, an answer and
+  a publication are read the same way. A form also says when its words came with a link from another site.

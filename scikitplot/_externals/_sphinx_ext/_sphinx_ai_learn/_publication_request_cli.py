@@ -61,6 +61,7 @@ from ._publication import (
     suggested_artifact_id,
 )
 from ._publication_cli import _write_bundle
+from ._readable import bare_json, readable_json
 from ._recipe import recipe_of
 from ._schema import (
     FEEDBACK_EVENT_ID_PATTERN,
@@ -805,7 +806,8 @@ def plan_publication_request(content_root, request):
         ``identity`` (``new-record``, ``new-generation``; absent for
         feedback, section and definition requests), ``subject_id``,
         ``generated_against``, ``current_revision``, ``stale_base`` and
-        ``context_ids``.
+        ``context_ids``, and ``unseen_characters_removed`` when a text held
+        characters that no screen shows.
 
     Raises
     ------
@@ -813,11 +815,13 @@ def plan_publication_request(content_root, request):
         On an invalid request, a real conflict with the current tree, or a
         text that holds a key or a token.
     """
-    # Again here: a request can reach the workflow without the proxy.
-    reason = refusal(request)
+    # Again here: a request can reach the workflow without the page and the proxy. First
+    # the text as a screen shows it, then the look for a key in that text.
+    request, unseen = readable_json(request)
+    reason = refusal(request) or refusal(bare_json(request))
     if reason:
         raise LearnValidationError(reason)
-    review = {}
+    review = {"unseen_characters_removed": unseen} if unseen else {}
     tree, operation = _request_operation(content_root, request, review)
     operations = operation if isinstance(operation, list) else [operation]
     publication = {
