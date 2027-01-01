@@ -2,7 +2,7 @@
   "schema_version": 2,
   "subsystem": "scikitplot.mcp",
   "runtime_root": "scikitplot/mcp",
-  "runtime_fingerprint": "4c358277ff9f5a90ef20f99ad5815f3fb27ff31d543a7eb061e07ebf71d37afe",
+  "runtime_fingerprint": "b220312ed21c89e1c2b7d74f46eb29e2d7c950f220d006aad2afe2f07fb1d8fd",
   "inventory": {
     "tracked_files": 68,
     "python_files": 45,

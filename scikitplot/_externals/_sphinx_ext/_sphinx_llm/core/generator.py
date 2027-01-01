@@ -190,7 +190,7 @@ class CanonicalArtifactGenerator(ConfigParityMarkdownGenerator):
                 docname: index
                 for index, docname in enumerate(self.app.env.collect_relations())
             }
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             return {}
 
     def _section_rules(self) -> Sequence[tuple[str, Sequence[str]]] | None:
@@ -315,7 +315,7 @@ class CanonicalArtifactGenerator(ConfigParityMarkdownGenerator):
     def _html_path_for_docname(self, docname: str) -> str | None:
         try:
             uri = str(self.app.builder.get_target_uri(docname)).split("#", 1)[0]
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             return None
         uri = uri.lstrip("/")
         if not uri:
@@ -345,7 +345,7 @@ class CanonicalArtifactGenerator(ConfigParityMarkdownGenerator):
             source = Path(self.app.env.doc2path(docname, base=True))
             if source.is_file():
                 return sha256_file(source)
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             pass
         return None
 
@@ -367,7 +367,7 @@ class CanonicalArtifactGenerator(ConfigParityMarkdownGenerator):
                     result = (content.strip(), "author")
                     self._description_by_docname[docname] = result
                     return result
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             pass
         result = (self.extract_description_from_markdown(primary), "fallback")
         self._description_by_docname[docname] = result
@@ -504,7 +504,7 @@ class CanonicalArtifactGenerator(ConfigParityMarkdownGenerator):
                 max_input_chars=options.max_input_chars,
                 timeout=options.timeout,
             ).public_record()
-        except Exception as exc:  # ruff: ignore[blind-except]
+        except Exception as exc:  # ruff: ignore[BLE001]
             return {"enabled": False, "configuration_error": type(exc).__name__}
 
     def _compatibility_payload(self, build_id: str) -> dict[str, Any]:

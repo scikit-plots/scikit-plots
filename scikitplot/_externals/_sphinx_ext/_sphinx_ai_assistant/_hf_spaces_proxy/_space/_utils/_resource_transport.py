@@ -245,7 +245,7 @@ async def parse_resource_chat_request(
         for upload in uploads_seen:
             try:  # ruff: ignore[suppressible-exception]
                 await upload.close()
-            except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+            except Exception as exc:  # ruff: ignore[BLE001, try-except-in-loop]
                 # Best effort: the error being unwound, or the result, stands.
                 logger.debug(
                     "closing an uploaded part after a rejected request failed (%s)",

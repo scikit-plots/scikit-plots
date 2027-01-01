@@ -66,7 +66,7 @@ def sanitize_raw_visible_text(raw: str) -> str:
     try:
         parser.feed(raw)
         parser.close()
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[BLE001]
         return ""
     lines = [" ".join(line.split()) for line in "".join(parser.parts).splitlines()]
     return "\n".join(line for line in lines if line).strip()

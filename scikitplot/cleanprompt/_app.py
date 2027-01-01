@@ -238,7 +238,7 @@ def _require_csrf(session: Any, submitted: str | None) -> None:
         raise CleanPromptError("CSRF token missing or invalid; reload the page")
 
 
-def create_app(  # ruff: ignore[too-many-positional-arguments]
+def create_app(  # ruff: ignore[PLR0917]
     policy: RedactionPolicy | None = None,
     secret_key: str | None = None,
     ephemeral_secret_key: bool = False,

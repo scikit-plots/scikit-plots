@@ -965,7 +965,7 @@ class CorpusBuilder:
                     )
                     all_docs.extend(docs)
                 except (  # noqa: BLE001  # ruff: ignore[try-except-in-loop]
-                    Exception  # ruff: ignore[blind-except]
+                    Exception  # ruff: ignore[BLE001]
                 ) as exc:
                     logger.error("Failed to ingest %s: %s", src, exc)
                     result.errors.append(

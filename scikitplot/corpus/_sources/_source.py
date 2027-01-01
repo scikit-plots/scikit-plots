@@ -262,7 +262,7 @@ class CorpusSource:
         )
 
     @classmethod
-    def from_directory(  # ruff: ignore[too-many-positional-arguments]
+    def from_directory(  # ruff: ignore[PLR0917]
         cls,
         directory: pathlib.Path | str,
         pattern: str = "**/*",

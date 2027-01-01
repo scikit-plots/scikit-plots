@@ -79,7 +79,7 @@ never modify data.
 SciPy and scikit-learn; PyYAML and ``tomli-w`` are needed only to read YAML or
 write TOML, and Matplotlib only to draw. Every persisted artefact carries a ``schema_version`` and is
 checked field by field on load.
-"""  # ruff: ignore[missing-blank-line-after-summary, missing-trailing-period]
+"""  # ruff: ignore[D205, D400]
 
 from __future__ import annotations
 

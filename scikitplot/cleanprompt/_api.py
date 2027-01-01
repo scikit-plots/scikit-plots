@@ -317,7 +317,7 @@ class EncodedPrompt:
         return self.result.stats.entries
 
 
-def _make_policy(  # ruff: ignore[too-many-positional-arguments]
+def _make_policy(  # ruff: ignore[PLR0917]
     policy: RedactionPolicy | None = None,
     profile: str | None = None,
     hide: Iterable[str] | None = None,
@@ -342,7 +342,7 @@ def _make_policy(  # ruff: ignore[too-many-positional-arguments]
     return base.evolve(**changes) if changes else base
 
 
-def _make_registry(  # ruff: ignore[too-many-positional-arguments]
+def _make_registry(  # ruff: ignore[PLR0917]
     policy: RedactionPolicy,
     registry: DetectorRegistry | None = None,
     ner: bool = False,

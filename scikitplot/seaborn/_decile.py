@@ -489,7 +489,7 @@ class _DecilePlotter(VectorPlotter):
         # TODO see above points about where this should go
         return bool({"x", "y"} & set(self.variables))
 
-    def _add_legend(  # ruff: ignore[too-many-positional-arguments]
+    def _add_legend(  # ruff: ignore[PLR0917]
         self,
         ax_obj,
         artist,
@@ -529,7 +529,7 @@ class _DecilePlotter(VectorPlotter):
                 **legend_kws,
             )
 
-    def _artist_kws(  # ruff: ignore[too-many-positional-arguments]
+    def _artist_kws(  # ruff: ignore[PLR0917]
         self,
         kws,
         fill,
@@ -594,7 +594,7 @@ class _DecilePlotter(VectorPlotter):
         labels = [lbl if lbl is not None else "" for lbl in labels]
         return handles, labels
 
-    def _add_to_legend(  # ruff: ignore[too-many-positional-arguments]
+    def _add_to_legend(  # ruff: ignore[PLR0917]
         self,
         ax,
         label_base,
@@ -941,7 +941,7 @@ class _DecilePlotter(VectorPlotter):
     # ---------------------------
     # Plot helpers
     # ---------------------------
-    def _plot_decile_wise_lift(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_decile_wise_lift(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1036,7 +1036,7 @@ class _DecilePlotter(VectorPlotter):
         if legend and artists:
             self._add_to_legend(ax, label_base, artists, labels)
 
-    def _plot_cumulative_lift(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_cumulative_lift(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1145,7 +1145,7 @@ class _DecilePlotter(VectorPlotter):
         if legend and artists:
             self._add_to_legend(ax, label_base, artists, labels)
 
-    def _plot_decile_wise_gain(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_decile_wise_gain(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1245,7 +1245,7 @@ class _DecilePlotter(VectorPlotter):
         if legend and artists:
             self._add_to_legend(ax, label_base, artists, labels)
 
-    def _plot_cumulative_gain(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_cumulative_gain(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1341,7 +1341,7 @@ class _DecilePlotter(VectorPlotter):
         if legend and artists:
             self._add_to_legend(ax, label_base, artists, labels)
 
-    def _plot_cumulative_response(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_cumulative_response(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1424,7 +1424,7 @@ class _DecilePlotter(VectorPlotter):
         if legend and artists:
             self._add_to_legend(ax, label_base, artists, labels)
 
-    def _plot_ks_statistic(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_ks_statistic(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1515,7 +1515,7 @@ class _DecilePlotter(VectorPlotter):
                 score_line="KS (Discriminative Power)",
             )
 
-    def _plot_report(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_report(  # ruff: ignore[PLR0917]
         self,
         dt: pd.DataFrame,
         label_base,
@@ -1694,7 +1694,7 @@ class _DecilePlotter(VectorPlotter):
     # ------------------------
     # User-facing Core computation Decile assignment & table
     # ------------------------
-    def plot_decileplot(  # noqa: PLR0912  # ruff: ignore[too-many-positional-arguments]
+    def plot_decileplot(  # noqa: PLR0912  # ruff: ignore[PLR0917]
         self,
         kind: (
             Literal[

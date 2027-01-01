@@ -894,7 +894,7 @@ def _sqlite_has_fts5() -> bool:
     """
     try:
         conn = sqlite3.connect(":memory:")
-    except Exception:  # ruff: ignore[blind-except]  # pragma: no cover - defensive
+    except Exception:  # ruff: ignore[BLE001]  # pragma: no cover - defensive
         return False
     try:
         conn.execute("CREATE VIRTUAL TABLE _probe USING fts5(x);")

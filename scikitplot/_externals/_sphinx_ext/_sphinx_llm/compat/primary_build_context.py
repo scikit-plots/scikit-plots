@@ -48,7 +48,7 @@ class PrimaryBuildContextError(RuntimeError):
 def _pickleable(value: object) -> bool:
     try:
         pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[BLE001]
         return False
     return True
 
@@ -73,8 +73,8 @@ def capture_primary_config(config: Any) -> dict[str, Any]:
         try:
             value = getattr(config, name)
         except (
-            Exception  # ruff: ignore[blind-except]
-        ) as exc:  # pragma: no cover - defensive  # ruff: ignore[blind-except]
+            Exception  # ruff: ignore[BLE001]
+        ) as exc:  # pragma: no cover - defensive  # ruff: ignore[BLE001]
             skipped[name] = f"read-error:{type(exc).__name__}"
             continue
         if _pickleable(value):

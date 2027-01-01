@@ -407,7 +407,7 @@ class LiteralDetector(Detector):
 
     __slots__ = ("_pattern", "ignore_case", "terms", "word_boundary")
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         terms: Iterable[str],
         kind: str = "CUSTOM",

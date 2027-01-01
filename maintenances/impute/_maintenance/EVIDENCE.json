@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.impute",
-  "runtime_fingerprint": "06ac2facc7889e221ff8062962b6303e29e1c89ead620bc7383f45a3a7cd9d29",
+  "runtime_fingerprint": "9fd4d70b39b65584fef3aee2805953f5adf59b71519b25d2bdf5752047d36313",
   "gates": {
     "structural_runtime": {
       "status": "GREEN",
@@ -12,7 +12,7 @@
     "maintenance_regressions": {
       "status": "RED",
       "log": "maintenances/impute/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "2e0c705f9bbec532333bdabb3818ca4380961c8e8fe40816516c882a606b4157",
+      "sha256": "2390cf388415d526d1372483c09a80901b4cd98ab15b44881aff9759173c607a",
       "note": "18 mutation/regression tests passed."
     },
     "direct_base_common": {

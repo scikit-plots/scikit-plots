@@ -156,7 +156,7 @@ class ParsedZipEditRequest:
         for upload in rows:
             try:  # ruff: ignore[suppressible-exception]
                 await upload.close()
-            except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+            except Exception as exc:  # ruff: ignore[BLE001, try-except-in-loop]
                 # Best effort: the error being unwound, or the result, stands.
                 logger.debug(
                     "closing a ZIP artifact upload failed (%s)", type(exc).__name__
@@ -619,7 +619,7 @@ async def parse_zip_edit_request(  # ruff: ignore[too-many-branches]
         for upload in uploads_seen:
             try:  # ruff: ignore[suppressible-exception]
                 await upload.close()
-            except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+            except Exception as exc:  # ruff: ignore[BLE001, try-except-in-loop]
                 # Best effort: the error being unwound, or the result, stands.
                 logger.debug(
                     "closing an uploaded part after a rejected ZIP request failed (%s)",
