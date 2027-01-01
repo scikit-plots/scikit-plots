@@ -1336,7 +1336,9 @@ line-length = 88                            # Maximum line length 88
 # Black technically accepts a list
 target-version = ['py38', 'py39', 'py310', 'py311', 'py312']
 
-preview = true                              # Enable Black's preview features
+# Trial features change with every version of Black: 26.12 would have rewritten 159 files.
+# The stable style is the same in 26.10 and 26.12, and ``ruff format`` accepts it.
+preview = false
 
 # black --verbose --check .
 extend-exclude = '''
