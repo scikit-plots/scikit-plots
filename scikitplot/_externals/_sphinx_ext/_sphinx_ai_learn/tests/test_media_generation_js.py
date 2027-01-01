@@ -247,7 +247,7 @@ def test_another_tab_that_moves_the_entry_later_brings_no_old_notice():
 
 
 def test_an_empty_list_says_why_it_is_empty():
-    """"You have no documents yet" was wrong when all of them were in the archive."""
+    """The words "You have no documents yet" were wrong when all of them were in the archive."""
     out = run(LIBRARY + """
       const p = await open('document'), first = nothing(p); await show(p, 'archived'); const none = nothing(p); await show(p, 'active'); await p.press(); const some = nothing(p); await show(p, 'archived'); const archive = nothing(p); await show(p, 'active');
       await press(p.cards()[0], 'Archive'); const undo = nothing(p); await show(p, 'active'); const all = nothing(p); p.one('[data-generation-library-archive]').click(); await tick(); return {first, none, some, archive, undo, all, there: [p.cards().length, p.at('[data-generation-library-filter]'), p.one('[data-generation-library-filter]').value]};
