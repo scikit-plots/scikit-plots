@@ -60,11 +60,11 @@
     const transport=generationUi()?.fetchJson,ask=generationUi()?.askModel;
     if(typeof transport!=='function'||typeof ask!=='function')throw new Error('Shared AI Learn runtime transport is unavailable.');
     // The owner can pause the models. A pause that the page knows of is asked about again; while it lasts, the text stays here.
-    const held=await generationUi().heldBack?.(endpoint,request.model);
+    const held=await generationUi().heldBack?.(endpoint,request.model,false,signal);
     if(held)throw kept(`${held} Nothing was sent.`);
     const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch).catch(async error=>{
       // Nothing was made and nothing was paid. The page did not know of the pause yet.
-      const why=error?.status===503?await generationUi().heldBack?.(endpoint,request.model,true):'';
+      const why=error?.status===503?await generationUi().heldBack?.(endpoint,request.model,true,signal):'';
       throw why?kept(why):error;
     });
     const payload=answer.body;

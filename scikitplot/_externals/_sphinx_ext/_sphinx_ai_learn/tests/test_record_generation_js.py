@@ -401,6 +401,28 @@ def test_a_pause_that_the_page_did_not_know_of_is_told_after_the_refusal():
     assert out == ["The owner of this site has paused the AI models for now. You can copy the request.", 1, ["ai-learn-service-changed"], 0]
 
 
+def test_a_press_does_not_wait_for_an_answer_about_a_pause_that_nobody_knows_of():
+    """The first question of the page to the service can stay open for twelve seconds."""
+    out = run(PAUSE + """paused = false; const usual = service; service = async r => r.method === 'GET' ? new Promise(() => {}) : usual(r); const p = await start('topic'); p.window.AI_LEARN_GENERATION_UI.discoverCapabilities(`${AI}/v1/chat/completions`).catch(() => {});
+      await p.press(); return [posts, entries().length];""")
+    assert out == [1, 1]
+
+
+def test_cancel_works_at_once_while_the_page_asks_about_the_pause():
+    out = run(PAUSE + """const p = await start('topic'), usual = service; await p.window.AI_LEARN_GENERATION_UI.discoverCapabilities(`${AI}/v1/chat/completions`);
+      service = async r => r.method === 'GET' ? new Promise(() => {}) : usual(r); await p.press(); const asks = [p.says(), p.one('[data-record-cancel]').closest('[hidden]') === null]; p.one('[data-record-cancel]').click(); await tick(); return {asks, then: p.says(), posts};""")
+    assert out["asks"][1] is True
+    assert out["asks"][0].startswith("Generating")
+    assert out["then"].startswith("Generation cancelled.")
+    assert out["posts"] == 0
+
+
+def test_a_part_tells_the_pause_as_news_and_not_as_a_fault():
+    out = run(PAUSE + """paused = false; const p = await start('topic'); await p.press(); paused = true; const line = p.document.querySelectorAll('[data-draft-part]').find(node => node.querySelector('strong').textContent === 'Glossary');
+      line.querySelectorAll('button').find(node => node.textContent === 'Generate Now').click(); await tick(); return [p.says(), p.one('[data-generation-status-message]').dataset.state];""")
+    assert out == ["“Glossary” was not written. The owner of this site has paused the AI models for now.", "warning"]
+
+
 def test_which_model_a_pause_holds_back():
     """Only what costs the site money. Of a model that the service does not list, such as one with a key of the reader, nothing is known."""
     out = run(PAUSE + """const p = await start('topic'), body = {capabilities: {generation_catalog: {...catalog, text_choice: {providers: [{id: 'demo'}]}}, spend_guard: {access: {state: 'standby'}}}};

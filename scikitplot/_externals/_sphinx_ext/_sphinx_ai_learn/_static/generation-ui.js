@@ -651,19 +651,22 @@
   /**
    * Why the service refuses this model now, or nothing. What the page has not heard costs no request: only a pause that
    * it knows of is asked about once more, because it may be over. With `refused`, the service has just refused something.
+   * `signal`: whoever presses Cancel does not wait for the answer.
    */
-  function heldBack(value, model, refused) {
-    var hit = capabilityCache.get(runtimeBase(value));
-    if (!hit && !refused) return Promise.resolve('');
-    return (refused ? Promise.resolve() : hit.promise.then(function (packet) { return pauses(packet.body, model); })).then(function (known) {
-      if (known === false) return '';
-      return discoverCapabilities(value, {label:'Pause of the AI service', fresh:true}).then(function (packet) {
-        var now = pauses(packet.body, model);
-        // What the page says about the service follows (studio-status.js).
-        if (Boolean(known) !== now) window.dispatchEvent(new Event('ai-learn-service-changed'));
-        return now ? PAUSED : '';
-      });
-    }).catch(function () { return ''; });  // No answer is no pause: the request itself tells what is wrong.
+  function heldBack(value, model, refused, signal) {
+    var known = Boolean(knownPause(value, model)), end;
+    if (!known && !refused) return Promise.resolve('');
+    var stopped = new Promise(function (_, no) {
+      end = function () { no(new DOMException('The request was stopped.', 'AbortError')); };
+      if (signal && signal.aborted) end(); else if (signal) signal.addEventListener('abort', end);
+    });
+    var told = discoverCapabilities(value, {label:'Pause of the AI service', fresh:true}).then(function (packet) {
+      var now = pauses(packet.body, model);
+      // What the page says about the service follows (studio-status.js).
+      if (known !== now) window.dispatchEvent(new Event('ai-learn-service-changed'));
+      return now ? PAUSED : '';
+    }, function () { return ''; });  // No answer is no pause: the request itself tells what is wrong.
+    return Promise.race([told, stopped]).finally(function () { if (signal) signal.removeEventListener('abort', end); });
   }
 
   function safeWorkflowUrl(value) {

@@ -3,7 +3,8 @@
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_studio_status_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
-  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py"
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_answer_js.py"
  ],
  "pytest_args": [
   "-x",
@@ -45,19 +46,19 @@
   {
    "label": "a known pause is not asked about again",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-   "old": "if (known === false) return '';",
-   "new": "if (known !== undefined) return known ? PAUSED : '';"
+   "old": "    if (!known && !refused) return Promise.resolve('');\n",
+   "new": "    if (!refused) return Promise.resolve(known ? PAUSED : '');\n"
   },
   {
    "label": "every press asks the service first",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-   "old": "if (!hit && !refused) return Promise.resolve('');",
-   "new": "if (!hit) refused = true;"
+   "old": "    if (!known && !refused) return Promise.resolve('');\n",
+   "new": ""
   },
   {
    "label": "nobody hears that the pause is over",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-   "old": "if (Boolean(known) !== now) window.dispatchEvent",
+   "old": "if (known !== now) window.dispatchEvent",
    "new": "if (false) window.dispatchEvent"
   },
   {
@@ -125,6 +126,30 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
    "old": "if (later?.paused) say(",
    "new": "if (false) say("
+  },
+  {
+   "label": "a press waits for the first answer of the service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "    if (!known && !refused) return Promise.resolve('');\n",
+   "new": "    var first = capabilityCache.get(runtimeBase(value));\n    if (!known && !refused) return first ? first.promise.then(function () { return ''; }) : Promise.resolve('');\n"
+  },
+  {
+   "label": "Cancel waits for the answer about the pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "request.model,false,signal)",
+   "new": "request.model,false)"
+  },
+  {
+   "label": "a part tells the pause as a fault",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "stopped || error?.calm ?",
+   "new": "stopped ?"
+  },
+  {
+   "label": "an answer tells the pause as a fault",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "talk.calm ? 'status' : 'alert'",
+   "new": "'alert'"
   }
  ]
 }
