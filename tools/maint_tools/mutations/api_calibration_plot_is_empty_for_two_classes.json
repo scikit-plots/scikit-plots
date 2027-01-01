@@ -43,8 +43,8 @@
   {
    "label": "the names are those of all classes",
    "file": "scikitplot/api/metrics/_classification/_calibration.py",
-   "old": "    names = curve_names(y_true, y_probas, class_names, class_index)\n",
-   "new": "    names = curve_names(y_true, y_probas, class_names, None)\n"
+   "old": "    names = curve_names(y_true, np.empty((0, classes)), class_names, class_index)\n",
+   "new": "    names = curve_names(y_true, np.empty((0, classes)), class_names, None)\n"
   },
   {
    "label": "a table with one column is no list",
@@ -159,6 +159,36 @@
    "file": "scikitplot/api/metrics/_classification/_calibration.py",
    "old": "map(str, labels[:10])",
    "new": "map(str, labels)"
+  },
+  {
+   "label": "a name too much is not told",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "np.empty((0, classes)), class_names",
+   "new": "y_probas, class_names"
+  },
+  {
+   "label": "a class_index that is no class is not told",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if class_index is not None and not 0 <= class_index < classes:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "class_index can be one too high",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "not 0 <= class_index < classes",
+   "new": "not 0 <= class_index <= classes"
+  },
+  {
+   "label": "a table of labels takes no single column of scores",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if is_table and y_probas.ndim == 1 and enough:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "one column of scores is that of the first class of a table",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "1 if class_index is None else class_index",
+   "new": "0 if class_index is None else class_index"
   }
  ]
 }

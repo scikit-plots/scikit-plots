@@ -192,6 +192,19 @@ class TestEachCurveIsThatOfItsClass:
         same(curves(y[:, None], [table[:, 1:]]), want)
         same(curves(np.eye(2, dtype=int)[y], [table]), want)
 
+    def test_a_table_of_labels_and_one_column_of_scores(self, two, three):
+        y, table = two
+        found = curves(np.eye(2, dtype=int)[y], [table[:, 1]])
+        same(found, {"Class 1, Clf_1": right(y, table[:, 1])})
+        y, table = three
+        for index, name in enumerate("abc"):
+            options = {"class_index": index, "class_names": list("abc")}
+            found = curves(np.eye(3, dtype=int)[y], [table[:, index]], **options)
+            want = right(y == index, table[:, index])
+            same(found, {f"Class {name}, Clf_1": want})
+        with pytest.raises(ValueError, match="class_index 3 out of bounds"):
+            plot_calibration(np.eye(3, dtype=int)[y], [table[:, 0]], class_index=3)
+
     def test_two_models(self, two):
         y, table = two
         other = table[:, 1] ** 2
@@ -339,6 +352,30 @@ class TestNoEmptyPlotInSilence:
             found = curves(y, [table[:, column]], class_index=place)
             want = right(y == column, table[:, column])
             same(found, {f"Class {column}, Clf_1": want})
+
+    def test_the_names_are_those_of_the_classes_that_are_there(self):
+        """The model knows four classes, and the data have three of them."""
+        table = np.random.default_rng(0).dirichlet([1, 2, 3, 4], 900)
+        y = np.tile([0, 2, 3], 300)
+        with pytest.raises(ValueError, match="3 classes .* 4 columns"):
+            plot_calibration(y, [table], class_names=list("abcd"))
+        for place, column in enumerate([0, 2, 3]):
+            options = {"class_index": place}
+            with pytest.raises(ValueError, match="one name for each of the 3 classes"):
+                names = list("abcd")
+                plot_calibration(y, [table[:, column]], class_names=names, **options)
+            names = list("acd")
+            found = curves(y, [table[:, column]], class_names=names, **options)
+            want = right(y == column, table[:, column])
+            same(found, {f"Class {names[place]}, Clf_1": want})
+
+    @pytest.mark.parametrize("index", [2, 7, -1])
+    def test_class_index_is_no_class_of_two(self, two, index):
+        y, table = two
+        for labels in (y, np.eye(2, dtype=int)[y]):
+            for scores in (table, table[:, 1]):
+                with pytest.raises(ValueError, match="class_index.* between 0 and 1"):
+                    plot_calibration(labels, [scores], class_index=index)
 
     def test_a_table_of_labels_can_have_a_class_without_a_row(self, three):
         y, table = three

@@ -97,18 +97,27 @@ def _class_columns(y_true, y_probas, pos_label, class_index, class_names):
     labels = np.unique(y_true)
     classes = y_true.shape[1] if is_table else len(labels)
     two_classes = classes == 2
+    if class_index is not None and not 0 <= class_index < classes:
+        raise ValueError(
+            f"class_index {class_index} out of bounds for `y_true`. "
+            f"It must be between 0 and {classes - 1}."
+        )
     if two_classes:
         class_index = None
     if is_table or not two_classes:
         pos_label = None
 
-    names = curve_names(y_true, y_probas, class_names, class_index)
+    enough = two_classes or class_index is not None
+    if is_table and y_probas.ndim == 1 and enough:
+        # One column of scores needs one column of labels
+        is_class = y_true[:, 1 if class_index is None else class_index]
+    else:
+        is_class = y_true
     is_class, scores = validate_inputs(
-        y_true, y_probas, pos_label=pos_label, class_index=class_index
+        is_class, y_probas, pos_label=pos_label, class_index=class_index
     )
     # Before one column is taken out: nobody can tell which class a table lacks
     given = 1 if y_probas.ndim == 1 else y_probas.shape[1]
-    enough = two_classes or class_index is not None
     if given != classes and not (given == 1 and enough):
         found = ", ".join(map(str, labels[:10])) + ", ..." * (classes > 10)
         raise ValueError(
@@ -121,8 +130,11 @@ def _class_columns(y_true, y_probas, pos_label, class_index, class_names):
                 else "as `class_index` the place of its class in this list, from 0."
             )
         )
-    if is_table and class_index is not None:
+    if is_class.ndim == 2 and class_index is not None:
         is_class = is_class[:, class_index]
+    # The names belong to the classes of `y_true`, in every form of the scores: one
+    # name too much would move the others to the curve of another class.
+    names = curve_names(y_true, np.empty((0, classes)), class_names, class_index)
     # One column is the class of interest. The other curve is the rest.
     if is_class.ndim == 1:
         is_class = np.column_stack([1 - is_class, is_class])
@@ -198,8 +210,8 @@ def plot_calibration(
         "Classifier 1", "Classifier 2", etc.
 
     class_names : list of str or None, optional, default=None
-        One name for each class, in the order of the columns of `y_probas_list`.
-        If None, the legend shows the labels of `y_true`, or the numbers of the
+        One name for each class of `y_true`, in the order of its sorted labels or
+        of its columns. If None, the legend shows the labels of `y_true`, or the numbers of the
         columns when `y_true` is a table of zeros and ones.
 
     class_index : int or None, optional, default=None
