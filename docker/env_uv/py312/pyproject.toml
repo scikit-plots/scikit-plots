@@ -69,7 +69,7 @@ dev = [
   "jinja2",
   "jupyter-sphinx",
   "jupyterlite-pyodide-kernel",
-  "jupyterlite-sphinx",
+  "jupyterlite-sphinx>=0.12.0",
   "jupytext",
   "intersphinx_registry",
   "numpydoc",
