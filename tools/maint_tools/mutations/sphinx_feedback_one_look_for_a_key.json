@@ -34,8 +34,8 @@
   {
    "label": "tags are letters",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_credentials.py",
-   "old": "\\U0001d17a\\U000e0000-\\U000e0fff]",
-   "new": "\\U0001d17a]"
+   "old": "\\\\U0001d17a\\\\U000e0000-\\\\U000e0fff]",
+   "new": "\\\\U0001d17a]"
   }
  ]
 }
