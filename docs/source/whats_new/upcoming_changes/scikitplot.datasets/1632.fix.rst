@@ -1,3 +1,4 @@
 - ``load_sqlalchemy`` and ``async_load_sqlalchemy`` open a SQLite or DuckDB file with exactly the
   name they get: ``?`` no longer cuts it and creates an empty file, and ``%20`` stays as it is.
+  So options behind the name, such as ``data.db?timeout=5``, are part of the name now.
   ``async_load_sqlalchemy`` imports the part of SQLAlchemy that it needs, and knows ``~``.
