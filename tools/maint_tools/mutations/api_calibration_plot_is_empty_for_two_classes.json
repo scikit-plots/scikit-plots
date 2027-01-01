@@ -1,0 +1,140 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/metrics/_classification/tests/test__calibration.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "class_index counts with two classes",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if two_classes:\n        class_index = None\n",
+   "new": ""
+  },
+  {
+   "label": "pos_label counts for a table of labels",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if is_table or not two_classes:\n",
+   "new": "    if not two_classes:\n"
+  },
+  {
+   "label": "the column of pos_label stays where it is",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "            scores = scores[:, ::-1]\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "one column of scores changes places with pos_label",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        if given > 1:\n",
+   "new": "        if True:\n"
+  },
+  {
+   "label": "the names do not follow pos_label",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        names = names[::-1]\n",
+   "new": ""
+  },
+  {
+   "label": "the names are those of all classes",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    names = curve_names(y_true, y_probas, class_names, class_index)\n",
+   "new": "    names = curve_names(y_true, y_probas, class_names, None)\n"
+  },
+  {
+   "label": "a table with one column is no list",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        values[:, 0] if values.ndim == 2 and values.shape[1] == 1 else values\n",
+   "new": "        values\n"
+  },
+  {
+   "label": "the two columns of the labels change places",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "np.column_stack([1 - is_class, is_class])",
+   "new": "np.column_stack([is_class, 1 - is_class])"
+  },
+  {
+   "label": "the two columns of the scores change places",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "np.column_stack([1 - scores, scores])",
+   "new": "np.column_stack([scores, 1 - scores])"
+  },
+  {
+   "label": "a wrong number of columns is not told",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if given != classes and not (given == 1 and enough):\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "one column is enough for three classes",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    enough = two_classes or class_index is not None\n",
+   "new": "    enough = True\n"
+  },
+  {
+   "label": "one column is never enough",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if given != classes and not (given == 1 and enough):\n",
+   "new": "    if given != classes:\n"
+  },
+  {
+   "label": "a table of labels ignores class_index",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        is_class = is_class[:, class_index]\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "no model is an empty plot",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "    if not y_probas_list:\n",
+   "new": "    if False:\n"
+  },
+  {
+   "label": "a set is one value for NumPy",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        chosen = list(chosen)\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "a number without a curve is an empty plot",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        if not len(curves):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "all curves are drawn",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "            curves = curves[np.isin(curves, chosen)]\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "the bins are always the same",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "n_bins=n_bins, strategy=strategy",
+   "new": "n_bins=10, strategy=strategy"
+  },
+  {
+   "label": "the bins have always one width",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "n_bins=n_bins, strategy=strategy",
+   "new": "n_bins=n_bins"
+  },
+  {
+   "label": "x and y change places",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "                mean_predicted_value,\n                fraction_of_positives,\n",
+   "new": "                fraction_of_positives,\n                mean_predicted_value,\n"
+  },
+  {
+   "label": "the name of the first model for all",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "{estimator_names[j]}",
+   "new": "{estimator_names[0]}"
+  }
+ ]
+}
