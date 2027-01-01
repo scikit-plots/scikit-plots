@@ -49,11 +49,13 @@ if TYPE_CHECKING:
 
 __all__ = ["bare_json", "readable", "readable_json"]
 
+# A range beyond U+FFFF is written for ``re`` (two backslashes): CodeQL reads such a character in
+# the source as U+FFFD, and then sees ranges that overlap.
 _UNSEEN = (
     "[\u0080-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f"
     "\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ud800-\udfff\ufe00-\ufe0f\ufeff"
-    "\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
-    "\U000e0000-\U000e0fff]"
+    "\uffa0\ufff0-\ufffb\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a"
+    "\\U000e0000-\\U000e0fff]"
 )
 #: England, Scotland and Wales: the flags that are written as a black flag and its letters.
 _FLAG = (
@@ -90,7 +92,7 @@ _NEEDED = "|".join(
 _DIRECTION = "[\u061c\u200e\u200f]"
 _RIGHT_TO_LEFT = re.compile(
     "[\u0590-\u061b\u061d-\u08ff\ufb1d-\ufdff\ufe70-\ufefc"
-    "\U00010800-\U00010fff\U0001e800-\U0001efff]"
+    "\\U00010800-\\U00010fff\\U0001e800-\\U0001efff]"
 )
 _ONE_WAY = re.compile(f"({_NEEDED})|{_UNSEEN}+")
 _BOTH_WAYS = re.compile(f"({_NEEDED})|({_DIRECTION}){_UNSEEN}*|{_UNSEEN}+")

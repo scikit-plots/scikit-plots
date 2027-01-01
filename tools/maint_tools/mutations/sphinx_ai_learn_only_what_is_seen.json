@@ -150,7 +150,7 @@
   {
    "label": "Python keeps tags",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
-   "old": "    \"\\U000e0000-\\U000e0fff]\"\n",
+   "old": "    \"\\\\U000e0000-\\\\U000e0fff]\"\n",
    "new": "    \"]\"\n"
   },
   {
