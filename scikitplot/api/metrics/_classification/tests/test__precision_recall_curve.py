@@ -349,6 +349,7 @@ class TestChanceLevel:
         assert label.endswith(f", chance = {text})")
         assert found[label] == 1 / rows
 
+    @pytest.mark.filterwarnings("ignore:No positive class found:UserWarning")
     def test_a_class_without_a_row_has_the_level_zero(self):
         table = np.array([[1, 0, 0], [0, 1, 0], [1, 0, 0]])
         probas = np.array([[0.6, 0.3, 0.1], [0.2, 0.7, 0.1], [0.5, 0.3, 0.2]])
