@@ -300,7 +300,7 @@ def _hash_source(
         finally:
             try:  # ruff: ignore[suppressible-exception]
                 fh.seek(0)
-            except Exception as exc:  # ruff: ignore[blind-except]
+            except Exception as exc:  # ruff: ignore[BLE001]
                 # Best effort: the error being unwound, or the result, stands.
                 logger.debug(
                     "rewinding the ZIP source after hashing failed (%s)",
@@ -318,7 +318,7 @@ def _snapshot_source(
     """Copy the authoritative archive generation into a bounded server spool."""
     snapshot = (
         # lint
-        _SpooledFile(  # ruff: ignore[open-file-with-context-handler]
+        _SpooledFile(  # ruff: ignore[SIM115]
             max_size=limits.output_spool_bytes,
             mode="w+b",
         )
@@ -749,7 +749,7 @@ def _snapshot_replacement_value(  # ruff: ignore[too-many-branches]
     """Copy one replacement generation into a bounded server-owned spool."""
     spool = (
         # lint
-        _SpooledFile(  # ruff: ignore[open-file-with-context-handler]
+        _SpooledFile(  # ruff: ignore[SIM115]
             max_size=limits.output_spool_bytes,
             mode="w+b",
         )
@@ -805,7 +805,7 @@ def _snapshot_replacement_value(  # ruff: ignore[too-many-branches]
             finally:
                 try:  # ruff: ignore[suppressible-exception]
                     value.seek(0)
-                except Exception as exc:  # ruff: ignore[blind-except]
+                except Exception as exc:  # ruff: ignore[BLE001]
                     # Best effort: the error being unwound, or the result, stands.
                     logger.debug(
                         "rewinding a ZIP replacement after spooling failed (%s)",
@@ -833,7 +833,7 @@ def _close_replacements(rows: Mapping[str, _Replacement]) -> None:
     for replacement in rows.values():
         try:  # ruff: ignore[suppressible-exception]
             replacement.close()
-        except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+        except Exception as exc:  # ruff: ignore[BLE001, try-except-in-loop]
             # Best effort: the error being unwound, or the result, stands.
             logger.debug("closing a ZIP replacement failed (%s)", type(exc).__name__)
 
@@ -1117,7 +1117,7 @@ def _compress_replacement(  # ruff: ignore[too-many-branches]
 ) -> tuple[BinaryIO, int, int, int, str]:
     spool = (
         # lint
-        _SpooledFile(  # ruff: ignore[open-file-with-context-handler]
+        _SpooledFile(  # ruff: ignore[SIM115]
             max_size=limits.output_spool_bytes,
             mode="w+b",
         )
@@ -1173,7 +1173,7 @@ def _compress_replacement(  # ruff: ignore[too-many-branches]
         spool.close()
         try:  # ruff: ignore[suppressible-exception]
             replacement.file.seek(0)
-        except Exception as exc:  # ruff: ignore[blind-except]
+        except Exception as exc:  # ruff: ignore[BLE001]
             # Best effort: the error being unwound, or the result, stands.
             logger.debug(
                 "rewinding a ZIP replacement after a failed rewrite failed (%s)",
@@ -1550,7 +1550,7 @@ def rewrite_zip_workspace(
 
     output = (
         # lint
-        _SpooledFile(  # ruff: ignore[open-file-with-context-handler]
+        _SpooledFile(  # ruff: ignore[SIM115]
             max_size=limits.output_spool_bytes,
             mode="w+b",
         )

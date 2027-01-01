@@ -58,7 +58,7 @@ def _is_absent(error: ModuleNotFoundError, module_path: str) -> bool:
 
 
 @lru_cache(maxsize=128)
-def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-arguments]
+def nested_import(  # noqa: PLR0912  # ruff: ignore[PLR0917]
     name: str,
     package: str | None = "scikitplot",
     default: any | None = None,
@@ -404,7 +404,7 @@ class LazyImport(ModuleType):
         # "__dict__",  # ← optional
     )
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         name: str,
         package: str | None = "scikitplot",

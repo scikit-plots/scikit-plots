@@ -1054,6 +1054,72 @@
    ]
   },
   {
+   "id": "learn.paused",
+   "title": "The owner paused the AI models: the page says so before the press, sends nothing, and goes on by itself when they are back",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "paid-models | off",
+    "reload",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "says | css: [data-generation-status-message] | The owner of this site has paused the AI models for now. You can copy the request.",
+    "says | css: [data-form-line=model] [data-form-said] | Paused",
+    "click | button: Generate draft",
+    "says | css: [data-generation-status-message] | paused the AI models for now. Nothing was sent. You can copy the request.",
+    "sent | chat | 0",
+    "click | button: Copy request",
+    "says | css: [data-generation-status-message] | The request is copied.",
+    "paid-models | on",
+    "click | button: Generate draft",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1",
+    "not-says | css: [data-form-line=model] [data-form-said] | Paused"
+   ]
+  },
+  {
+   "id": "learn.paused-media",
+   "title": "A paused service makes no document, and the page asks again at the next press",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "paid-models | off",
+    "reload",
+    "click | css: [data-form-line=about] > summary",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate document",
+    "says | css: [data-generation-status-message] | The owner of this site has paused the AI models for now. Nothing was sent. You can copy the request.",
+    "sent | documents | 0",
+    "paid-models | on",
+    "click | button: Generate document",
+    "see | css: [data-media-view] pre",
+    "sent | documents | 1"
+   ]
+  },
+  {
+   "id": "learn.paused-section",
+   "title": "The models are paused while a page is open: the section says so after the press, and its next press works when they are back",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "paid-models | off",
+    "click | css: [data-options]",
+    "click | css: [data-section-ai-run]",
+    "says | css: [data-section-ai-status] | The owner of this site has paused the AI models for now.",
+    "says | css: [data-section-gets] | You can copy the request under Options.",
+    "paid-models | on",
+    "click | css: [data-section-ai-run]",
+    "says | css: [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section-gets] | The AI gets:"
+   ]
+  },
+  {
    "id": "learn.media-settings",
    "title": "Make a new one from the settings of an older one",
    "kind": "normal",

@@ -631,7 +631,7 @@ class RedisShareStore:
                     raw = raw.decode("utf-8")
                 try:
                     n = int(json.loads(str(raw)).get("bytes") or 0)
-                except Exception:  # ruff: ignore[blind-except]
+                except Exception:  # ruff: ignore[BLE001]
                     n = 0
             pipe = self._client.pipeline(transaction=True)
             pipe.delete(key)

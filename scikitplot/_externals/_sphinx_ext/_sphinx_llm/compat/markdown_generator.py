@@ -73,8 +73,8 @@ class ConfigParityMarkdownGenerator(upstream_txt.MarkdownGenerator):
             return
 
         self.md_build_dir.mkdir(exist_ok=True)
-        self.md_build_logfile = (  # ruff: ignore[open-file-with-context-handler]
-            tempfile.NamedTemporaryFile(  # ruff: ignore[open-file-with-context-handler]
+        self.md_build_logfile = (  # ruff: ignore[SIM115]
+            tempfile.NamedTemporaryFile(  # ruff: ignore[SIM115]
                 mode="w",
                 delete=False,
                 prefix="sphinx_llm_output_",
@@ -143,7 +143,7 @@ class ConfigParityMarkdownGenerator(upstream_txt.MarkdownGenerator):
                         stderr=self.md_build_logfile,
                         env=env,
                     )
-            except Exception as exc:  # ruff: ignore[blind-except]
+            except Exception as exc:  # ruff: ignore[BLE001]
                 self._cleanup_config_snapshot()
                 upstream_txt.logger.error(
                     "Failed to run sphinx-build subprocess: %s", exc
@@ -153,7 +153,7 @@ class ConfigParityMarkdownGenerator(upstream_txt.MarkdownGenerator):
             raise ExtensionError(
                 f"Cannot preserve primary Sphinx configuration for Markdown: {exc}"
             ) from exc
-        except Exception as exc:  # ruff: ignore[blind-except]
+        except Exception as exc:  # ruff: ignore[BLE001]
             self._cleanup_config_snapshot()
             upstream_txt.logger.error("Failed to generate markdown files: %s", exc)
 

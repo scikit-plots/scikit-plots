@@ -1,0 +1,2 @@
+- Black uses its stable style, without the trial features that change with each of its
+  versions. So a new version of Black no longer wants many files written differently.

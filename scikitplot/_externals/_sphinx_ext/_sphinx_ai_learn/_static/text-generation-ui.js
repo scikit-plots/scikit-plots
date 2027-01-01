@@ -53,13 +53,22 @@
     const text=parts.map(part=>part.line).join('\n\n');
     return{text:text.slice(0,limit),ids:[...ids],marks,fits,cut:Math.max(0,text.length-limit)};
   }
+  /** An error that is no fault: the words say everything. */
+  function kept(words){return Object.assign(new Error(words),{calm:true});}
   async function runRequest(input,{signal,model:knownModel,onSwitch}={}){
     const endpoint=chatEndpoint(),request=canonicalRequest(input);
     if(!endpoint)throw new Error('The active Assistant profile has no chat endpoint.');
     if(!request.model)throw new Error('Nothing was sent. No model is chosen. Choose a model.');
     const transport=generationUi()?.fetchJson,ask=generationUi()?.askModel;
     if(typeof transport!=='function'||typeof ask!=='function')throw new Error('Shared AI Learn runtime transport is unavailable.');
-    const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch);
+    // The owner can pause the models. A pause that the page knows of is asked about again; while it lasts, the text stays here.
+    const held=await generationUi().heldBack?.(endpoint,request.model,false,signal);
+    if(held)throw kept(`${held} Nothing was sent.`);
+    const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch).catch(async error=>{
+      // Nothing was made and nothing was paid. The page did not know of the pause yet.
+      const why=error?.status===503?await generationUi().heldBack?.(endpoint,request.model,true,signal):'';
+      throw why?kept(why):error;
+    });
     const payload=answer.body;
     // From here on: the model that answered, not the one that was asked first.
     request.model=answer.model;
@@ -155,6 +164,7 @@
         return true;
       }catch(error){
         if(error?.name==='AbortError')status(workflowMessage(messages,'cancelled','Generation cancelled. No draft was changed.'),'warning');
+        else if(error?.calm)status(`${error.message} You can copy the request.`,'warning');
         else status(workflowMessage(messages,'generateFailed','Unable to generate: '+String(error?.message||error),{error,request,profile}),'error');
         return false;
       }finally{controller=null;running=false;sync();generationUi()?.keepKeyboard?.(options.mainButton?.()||runButton);}

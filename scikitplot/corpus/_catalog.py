@@ -203,7 +203,7 @@ class ComponentCatalog:
             Empty when every source answered. A non-empty result means the
             catalog is incomplete for a reason worth acting on, which an empty
             category alone could never tell you.
-        """  # ruff: ignore[non-imperative-mood]
+        """  # ruff: ignore[D401]
         return [o for o in self._outcomes if o.status is DiscoveryStatus.BROKEN]
 
     def __len__(self) -> int:

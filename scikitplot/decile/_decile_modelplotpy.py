@@ -423,7 +423,7 @@ class ModelPlotPy:
     True
     """
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         feature_data: Sequence[Any] | None = None,
         label_data: Sequence[Any] | None = None,

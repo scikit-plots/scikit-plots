@@ -1292,7 +1292,7 @@ class WordChunker(MultilangMixin):
             f"Unsupported tokenizer: {self._cfg.tokenizer!r}."
         )  # pragma: no cover
 
-    def _process_segment(  # noqa: PLR0912  # ruff: ignore[too-many-positional-arguments]
+    def _process_segment(  # noqa: PLR0912  # ruff: ignore[PLR0917]
         self,
         text: str,
         doc_id: str | None,

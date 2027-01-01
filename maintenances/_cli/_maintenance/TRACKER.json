@@ -2,7 +2,7 @@
   "schema_version": 2,
   "subsystem": "scikitplot._cli",
   "runtime_root": "scikitplot/_cli",
-  "runtime_fingerprint": "d0f3e5a99d9aa5f80e3fbf240bfaf0993d6a2ed4297b2fea74aa9fc26157b313",
+  "runtime_fingerprint": "12e1df90a9c9b344b76c63c1e83a233dc5b19d0fd8f60cef44a39527aab4951a",
   "inventory": {
     "tracked_files": 44,
     "python_files": 43,

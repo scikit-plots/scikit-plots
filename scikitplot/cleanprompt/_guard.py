@@ -984,7 +984,7 @@ class Guard:
             parts = []
             for part in content:
                 if isinstance(part, Mapping) and isinstance(part.get("text"), str):
-                    part = {  # ruff: ignore[redefined-loop-name]
+                    part = {  # ruff: ignore[PLW2901]
                         **part,
                         "text": self.outgoing(part["text"]),
                     }

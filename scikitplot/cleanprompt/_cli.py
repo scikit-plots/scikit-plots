@@ -2249,7 +2249,7 @@ def _vault_lock(path: str, stderr: IO[str]):
     return locked(path, waiting=waiting)
 
 
-def _write_vault(  # ruff: ignore[too-many-positional-arguments]
+def _write_vault(  # ruff: ignore[PLR0917]
     path: str,
     vault: Vault,
     policy: RedactionPolicy,
@@ -2641,7 +2641,7 @@ def _artifact_settings(args: argparse.Namespace) -> dict[str, Any]:
     raw = getattr(args, "columns", None)
     if raw:
         for item in str(raw).split(","):
-            item = item.strip()  # ruff: ignore[redefined-loop-name]
+            item = item.strip()  # ruff: ignore[PLW2901]
             if not item:
                 continue
             if ":" not in item:
@@ -4141,7 +4141,7 @@ def _pattern_risk_to(err: IO[str]):
     with warnings.catch_warnings():
         previous = warnings.showwarning
 
-        def show(  # ruff: ignore[too-many-positional-arguments]
+        def show(  # ruff: ignore[PLR0917]
             message, category, filename, lineno, file=None, line=None
         ):  # the signature of warnings.showwarning
             if issubclass(category, PatternRiskWarning):

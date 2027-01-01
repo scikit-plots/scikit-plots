@@ -72,7 +72,7 @@ def load_custom_adapter(target: StorageTarget, env: Mapping[str, str]) -> Any:
         ) from exc
     try:
         adapter = factory(target=target, env=env)
-    except Exception as exc:  # ruff: ignore[blind-except]
+    except Exception as exc:  # ruff: ignore[BLE001]
         raise FeedbackServiceConfigError(
             f"custom storage target {target.id!r}: factory {target.factory!r} failed"
         ) from exc

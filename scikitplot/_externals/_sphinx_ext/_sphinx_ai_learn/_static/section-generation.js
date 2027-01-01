@@ -197,6 +197,9 @@
       if (!gets) return;
       gets.hidden = false;
       if (!text.chatEndpoint()) { gets.textContent = NO_SERVICE; return; }
+      // Reading a page asks the service nothing, so a pause is known only after something was asked for.
+      const pause = ui.knownPause(text.chatEndpoint(), text.activeModel().model);
+      if (pause) { gets.textContent = `${pause} You can copy the request under Options.`; return; }
       const wish = desk ? desk.wish() : given.trim();
       const readers = box.writtenFor(desk ? desk.profile() : {audiences: ['general'], purposes: ['understand'], depth: 'balanced'});
       const {fits, cut, notes} = contextFor(data, spec, section, built.body, desk?.others()), some = name => fits[name] ? `${fits[name]} ${name}${fits[name] === 1 ? '' : 's'}` : '';
@@ -429,6 +432,7 @@
     // A setting, a tick and the choice of references stand in this card. Their own scripts hear of them first.
     for (const act of ['input', 'change', 'click']) section.addEventListener(act, tellGets);
     text.followModel(tellGets);
+    window.addEventListener('ai-learn-service-changed', tellGets);
     editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
     discardButton.addEventListener('click', async () => {
       if (!draft || !window.confirm(`Delete this AI draft from this browser? It cannot be brought back.${built.body ? ' The published text is shown again.' : ''}`)) return;

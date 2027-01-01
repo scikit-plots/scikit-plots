@@ -20,14 +20,14 @@ maintenances/cython/_maintenance/tests/test_contract.py::test_update_refuses_to_
 maintenances/cython/_maintenance/tests/test_contract.py::test_wrapper_discovers_repo_from_foreign_cwd PASSED [ 94%]
 maintenances/cython/_maintenance/tests/test_contract.py::test_checked_in_pycache_is_detected_and_clean_tree_clears_it PASSED [100%]
 
-============================== 19 passed in 5.43s ==============================
+============================== 19 passed in 3.41s ==============================
 
 $ python -B maintenances/cython/_maintenance/check_trackers.py --json
 {
   "subsystem": "scikitplot.cython",
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
-  "runtime_fingerprint": "7a995465167f6d18d1c6a392f89dbbe13512f3acbaa384af57a0f5160f0b5c7a",
+  "runtime_fingerprint": "3b6e8af4409784d377c1e2f6f09332c821659e4f2a3dfcfa5ad645835d86bbff",
   "inventory": {
     "tracked_files": 367,
     "production_python_files": 17,

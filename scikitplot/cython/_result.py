@@ -132,8 +132,8 @@ class BuildResult:
     module: ModuleType = field(default_factory=_uninitialized_module)
     key: str = ""
     module_name: str = ""
-    build_dir: Path = field(default_factory=lambda: Path("."))
-    artifact_path: Path = field(default_factory=lambda: Path("."))
+    build_dir: Path = field(default_factory=Path)
+    artifact_path: Path = field(default_factory=Path)
     used_cache: bool = False
     created_utc: str | None = None
     fingerprint: Mapping[str, Any] | None = None
@@ -223,7 +223,7 @@ class PackageBuildResult:
     # results; callers should treat empty/default values as "uninitialized".
     package_name: str = ""
     key: str = ""
-    build_dir: Path = field(default_factory=lambda: Path("."))
+    build_dir: Path = field(default_factory=Path)
     results: Sequence[BuildResult] = field(default_factory=tuple)
     used_cache: bool = False
     created_utc: str | None = None
@@ -308,7 +308,7 @@ class CacheStats:
         UTC timestamp (``...Z``) of the oldest entry's last-modified time.
     """
 
-    cache_root: Path = field(default_factory=lambda: Path("."))
+    cache_root: Path = field(default_factory=Path)
     n_modules: int = 0
     n_packages: int = 0
     total_bytes: int = 0
@@ -355,7 +355,7 @@ class CacheGCResult:
         Estimated bytes freed (best effort, computed pre-delete).
     """
 
-    cache_root: Path = field(default_factory=lambda: Path("."))
+    cache_root: Path = field(default_factory=Path)
     deleted_keys: Sequence[str] = field(default_factory=tuple)
     skipped_pinned_keys: Sequence[str] = field(default_factory=tuple)
     skipped_missing_keys: Sequence[str] = field(default_factory=tuple)

@@ -153,6 +153,8 @@
       talk.note = [answer.note, row.stored === false ? kept.notStored(row) : ''].filter(Boolean).join(' ');
     } catch (error) {
       talk.error = error?.name === 'AbortError' ? 'Stopped. Nothing was kept of it.' : String(error?.message || error);
+      // A pause is news and no fault, so it does not interrupt.
+      talk.calm = error?.calm === true;
     }
     talk.stop = null;
     draw(talk, true);
@@ -257,7 +259,7 @@
     } else if (talk.error) {
       const box = make('div', 'learn-answer-problem'), bar = make('div', 'learn-actions');
       const question = talk.next || talk.question;
-      box.setAttribute('role', 'alert'); box.append(make('p', '', talk.error));
+      box.setAttribute('role', talk.calm ? 'status' : 'alert'); box.append(make('p', '', talk.error));
       bar.append(button('Try again', () => write(talk, question, talk.again), 'learn-primary'), button('Choose a model', event => {
         if (!ai.openModelPicker(event.currentTarget)) say('This site offers no choice of a model.');
       }), copyQuestion(question));
