@@ -193,7 +193,7 @@
       const why = current ? refusal() : 'There is no draft here.';
       if (why) return {why};
       let whole;
-      try { whole = request(sent(current), window.AI_LEARN_GENERATION_UI?.publicationContributor?.(root) || {display_name: 'Anonymous'}); } catch (error) { return {why: String(error?.message || error)}; }
+      try { whole = window.AI_LEARN_READABLE.json(request(sent(current), window.AI_LEARN_GENERATION_UI?.publicationContributor?.(root) || {display_name: 'Anonymous'})); } catch (error) { return {why: String(error?.message || error)}; }
       // The build that the draft was made from, not the one of the page: the planner compares them.
       const made = noted(current).base_revision;
       if (made) whole.base_revision = made;

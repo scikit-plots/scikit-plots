@@ -789,13 +789,13 @@ PAGE_SCRIPTS = {
     "search": [],
     "start": ["draft-store.js", "explore.js"],
     "learn-ai/topics/index": ["draft-store.js", "explore.js", "topic.js", "explorer.js"],
-    "record": ["text.js", *_WRITES, "create-form.js", "evidence-review.js", "section-request.js", "section-generation.js", "explore.js", "topic.js",
+    "record": ["readable.js", "text.js", *_WRITES, "create-form.js", "evidence-review.js", "section-request.js", "section-generation.js", "explore.js", "topic.js",
                "rating.js", "studio-status.js", "answer.js", "questions.js"],
-    "audio": ["endpoint-runtime.js", "generation-ui.js", "draft-store.js", "create-form.js", "generation-context.js", "studio-status.js",
+    "audio": ["readable.js", "endpoint-runtime.js", "generation-ui.js", "draft-store.js", "create-form.js", "generation-context.js", "studio-status.js",
               "media-generation.js"],
-    "learn-ai/topics/new": ["text.js", *_WRITES, "create-form.js", "section-request.js", "explore.js", "generation-context.js", "studio-status.js", "entry-draft.js", "look-further.js", "draft-parts.js", "record-generation.js"],
+    "learn-ai/topics/new": ["readable.js", "text.js", *_WRITES, "create-form.js", "section-request.js", "explore.js", "generation-context.js", "studio-status.js", "entry-draft.js", "look-further.js", "draft-parts.js", "record-generation.js"],
     "models": ["endpoint-runtime.js", "models-page.js"],
-    "hub": ["text.js", "ai-learn.js"],
+    "hub": ["readable.js", "text.js", "ai-learn.js"],
 }
 
 

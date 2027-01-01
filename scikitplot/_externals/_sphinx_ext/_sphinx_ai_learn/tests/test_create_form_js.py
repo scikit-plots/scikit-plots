@@ -43,14 +43,14 @@ let refuses = false;
 // A test can stop the clock: a computer stores more than once in one millisecond.
 let clock = 0;
 class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock || Date.now()])); } static now() { return clock || Date.now(); } }
-/* A page of one kind. `tab`: where. `how`: how the browser came to it. `link`: what the address asks for. */
-async function open(kind, {tab = 'A', how = 'navigate', link = '', saved = null, missing = () => '', away = () => '', wide = true} = {}) {
+/* A page of one kind. `tab`: where. `how`: how the browser came to it. `link`: what the address asks for. `from`: the page with the link. */
+async function open(kind, {tab = 'A', how = 'navigate', link = '', from = 'https://site.example/explore.html', saved = null, missing = () => '', away = () => '', wide = true} = {}) {
   const page = new Page(pages[kind]), {document} = page, heard = {}, one = selector => document.querySelector(selector), all = selector => document.querySelectorAll(selector), said = [];
   const localStorage = {getItem: k => stored[k] ?? null, setItem: (k, v) => { if (refuses === 'throws') throw new Error('full'); if (!refuses) stored[k] = String(v); }, removeItem: k => { delete stored[k]; }};
   const session = tabs[tab] ??= {}, sessionStorage = {getItem: k => session[k] ?? null, setItem: (k, v) => { if (refuses === 'throws') throw new Error('refused'); if (!refuses) session[k] = String(v); }};
   const window = {addEventListener(n, f) { (heard[n] ||= []).push(f); }, removeEventListener() {}, location: {href: 'https://site.example/new.html', origin: 'https://site.example'}, matchMedia: () => ({matches: wide, addEventListener(_, f) { heard.width = f; }}), MutationObserver: page.MutationObserver};
   const ctx = {Date: Clock, window, document, localStorage, sessionStorage, console, URL, URLSearchParams, Event: page.Event, CustomEvent: page.CustomEvent, MutationObserver: page.MutationObserver, performance: {getEntriesByType: () => [{type: how}]}, setTimeout, clearTimeout};
-  ctx.globalThis = ctx; vm.createContext(ctx); for (const name of ['generation-ui', 'generation-context', 'create-form']) vm.runInContext(fs.readFileSync(`${dir}/${name}.js`, 'utf8'), ctx);
+  document.referrer = from; ctx.globalThis = ctx; vm.createContext(ctx); for (const name of ['readable', 'generation-ui', 'generation-context', 'create-form']) vm.runInContext(fs.readFileSync(`${dir}/${name}.js`, 'utf8'), ctx);
   const root = one('.learn-generation-shell'), context = window.AI_LEARN_CONTEXT_API.get(root);
   let before = saved;
   const sheet = window.AI_LEARN_FORM.bind(root, {site: 'site', context, missing: () => missing(sheet), away, before: () => before, forgetBefore: () => { before = null; }});
@@ -572,6 +572,43 @@ def test_a_link_works_in_every_browser(how):
     """One loads the page before the press, one does not say how the reader came, and one that keeps nothing has only the address after a reload."""
     how = json.dumps(how)
     assert run(f"refuses = 'throws'; const p = await open('video', {{link: 'mode=topic&id=t1', how: {how}}}); return [p.context.chosen(), p.says()];") == [["Apples"], "Filled in from the page you came from."]
+
+
+@pytest.mark.parametrize(("where", "link", "says", "state"), [
+    ("https://site.example/explore.html", {"wish": "How do owls see?"}, "Filled in from the page you came from.", "idle"),
+    ("https://other.example/", {"wish": "How do owls see?"}, "These words came with a link from another site. Read them before you send them.", "warning"),
+    # A letter, a bookmark, or a site that does not say where the reader was.
+    ("", {"wish": "How do owls see?"}, "These words came with a link. Read them before you send them.", "warning"),
+    ("https://site.example.evil.example/", {"url": "https://example.org/owl"}, "These words came with a link from another site. Read them before you send them.", "warning"),
+    ("https://other.example/", {"topic_ids": ["t1"]}, "Filled in from the link that you opened.", "idle"),
+])
+def test_the_page_says_whose_words_stand_in_the_form(where, link, says, state):
+    """Anybody can write a link to a form. Its words are somebody else's, and the reader is the one who sends them."""
+    about = {name: value for name, value in link.items() if name != "wish"}
+    out = run(f"""
+      const a = await open('topic', {{from: {json.dumps(where)}}});
+      a.sheet.start(() => {{ const now = {json.dumps(link)}; if (now.wish) a.one('[data-form-wish]').value = now.wish; a.context.restore?.({{...a.context.snapshot(), ...{json.dumps(about)}}}); return true; }});
+      return [a.says(), a.one('[data-generation-status-message]').dataset.state];
+    """)
+    assert out == [says, state]
+
+
+def test_a_field_keeps_only_what_its_reader_can_see_and_says_what_it_took_out():
+    out = run("""
+      const p = await open('topic'), wish = p.one('[data-form-wish]'), line = () => { const node = p.one('.learn-field-note'); return node && !node.hidden ? [node.textContent, node.getAttribute('role')] : null; }, seen = [], others = []; wish.addEventListener('input', () => others.push(wish.value));
+      wish.focus(); wish.setSelectionRange = (from, to) => { wish.selectionStart = from; wish.selectionEnd = to; };
+      p.ask('Owls'); seen.push(line()); wish.selectionStart = 6; others.length = 0; p.ask('Ow\\u200b\\u{e0061}ls at night'); seen.push([wish.value, wish.selectionStart, line()], others.join());
+      await wait(300); seen.push(p.mine().wish); p.ask('Owls at night.'); seen.push(line()); p.ask('Owls\\u00ad'); seen.push(line()[0]);
+      // Half a word of an input method is left alone until it is whole.
+      wish.value = 'O\\u200bw'; wish.dispatchEvent(Object.assign(new p.page.Event('input', {bubbles: true}), {isComposing: true})); seen.push(wish.value); wish.dispatchEvent(new p.page.Event('compositionend', {bubbles: true})); seen.push(wish.value);
+      // What a language needs stays, and a tick is no text.
+      p.ask('\\u0645\\u06cc\\u200c\\u062e'); seen.push([wish.value.length, line()]); p.press('[data-form-audience="expert"]'); seen.push(p.one('[data-form-audience="expert"]').checked);
+      p.ask('Owls\\u00ad'); const there = line() !== null; p.press('[data-form-clear]'); seen.push([there, line()]); return seen;
+    """)
+    assert out == [None, ["Owls at night", 3, ["2 characters that nobody can see were taken out.", "status"]],
+                   # Every other script that listens gets the clean words.
+                   "Owls at night", "Owls at night", None, "1 character that nobody can see was taken out.",
+                   "O\u200bw", "Ow", [4, None], True, [True, None]]
 
 
 def test_the_words_of_a_link_stay_until_the_reader_does_something():

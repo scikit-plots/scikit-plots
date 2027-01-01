@@ -651,7 +651,7 @@
     var endpoint = publicationEndpoint();
     if (!endpoint) throw new Error('AI Learn publication transport is not configured for the active endpoint profile.');
     var raw;
-    try { raw = JSON.stringify(request); }
+    try { raw = JSON.stringify(window.AI_LEARN_READABLE.json(request)); }
     catch (_) { throw new Error('Publication request could not be encoded.'); }
     if (!raw || raw.length > 60000) throw new Error('Publication request is too large for the reviewed handoff.');
     var result = await fetchJson(endpoint, {

@@ -10,9 +10,11 @@ drive or a root on Windows is refused on every platform before any write.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
-from .._publication_cli import _write_bundle
+from .._publication_cli import _load_draft, _write_bundle
 from .._schema import LearnValidationError
 
 
@@ -42,3 +44,9 @@ def test_a_plan_path_inside_the_destination_is_written(tmp_path):
     manifest = _write_bundle(_plan({"topics/a.json": b"{}\n"}), destination, "")
     assert (destination / "topics" / "a.json").read_bytes() == b"{}\n"
     assert set(manifest["files"]) == {"topics/a.json"}
+
+
+def test_a_draft_is_read_without_what_no_screen_shows(tmp_path):
+    path = tmp_path / "draft.json"
+    path.write_text(json.dumps({"title": "Owls\u200b", "sections": [{"body": "night\u00ad"}]}), encoding="utf-8")
+    assert _load_draft(path) == {"title": "Owls", "sections": [{"body": "night"}]}

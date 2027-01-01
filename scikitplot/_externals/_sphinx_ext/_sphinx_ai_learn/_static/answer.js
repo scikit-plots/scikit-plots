@@ -31,7 +31,7 @@
     node.type = 'button'; node.addEventListener('click', press);
     return node;
   };
-  const clean = words => String(words || '').replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION);
+  const clean = words => window.AI_LEARN_READABLE.text(String(words || '')).replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION);
   const addressOf = question => MARK + encodeURIComponent(question);
   function asked() {
     const hash = String(window.location.hash || '');

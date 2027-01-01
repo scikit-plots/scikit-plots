@@ -47,6 +47,8 @@ CONFIGURED = frozenset({RUNTIME, "explore.js"})
 
 #: Every script and its place among the scripts of a page: the lower number runs first.
 SCRIPTS = {
+    # Before every script that reads a field: what nobody can see is gone when they look.
+    "readable.js": 598,
     "text.js": 599,
     "ai-learn.js": 600,
     RUNTIME: 605,
@@ -83,10 +85,11 @@ _MODEL = ("text-generation-ui.js", "generation-ui.js", "draft-store.js")
 
 #: What a script takes from other scripts, by what it reads on ``window``.
 NEEDS = {
-    "ai-learn.js": ("text.js",),
+    "ai-learn.js": ("readable.js", "text.js"),
     "answer.js": (
         "topic.js",
         "explore.js",
+        "readable.js",
         "text.js",
         "text-generation-ui.js",
         "draft-store.js",
@@ -103,16 +106,17 @@ NEEDS = {
     "explore.js": ("draft-store.js",),
     "generation-context.js": ("generation-ui.js",),
     "look-further.js": ("explore.js",),
-    "generation-ui.js": (RUNTIME,),
+    "generation-ui.js": ("readable.js", RUNTIME),
     "media-generation.js": (
         "create-form.js",
+        "readable.js",
         "generation-context.js",
         "generation-ui.js",
         "draft-store.js",
         "studio-status.js",
     ),
     "models-page.js": (RUNTIME,),
-    "publication-box.js": ("generation-ui.js", "studio-status.js"),
+    "publication-box.js": ("readable.js", "generation-ui.js", "studio-status.js"),
     "questions.js": (
         "answer.js",
         "text.js",
@@ -141,7 +145,12 @@ NEEDS = {
     ),
     "section-request.js": ("text.js",),
     "studio-status.js": ("generation-ui.js", RUNTIME),
-    "text-generation-ui.js": ("generation-ui.js", "draft-store.js", RUNTIME),
+    "text-generation-ui.js": (
+        "readable.js",
+        "generation-ui.js",
+        "draft-store.js",
+        RUNTIME,
+    ),
 }
 
 #: The parts that are no template of ``_templates/learn``: the block of ``ai-learn``, the live

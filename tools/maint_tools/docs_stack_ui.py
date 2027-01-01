@@ -1270,6 +1270,8 @@ class Reader:
         # A token of the right shape, never issued; assembled for the same
         # reason as in _plant.
         line = line.replace("@TOKEN@", "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234").replace("@LONG@", "word " * 500)
+        # Three characters that no screen shows; here they have a name that a person can read.
+        line = line.replace("@UNSEEN@", "\u200b\u00ad\U000e0061")
         verb, rest = split_step(line)
         getattr(self, "do_" + verb.replace("-", "_"))(*rest)
         if verb in ("open", "reload", "click", "double-click", "click-here", "press"):

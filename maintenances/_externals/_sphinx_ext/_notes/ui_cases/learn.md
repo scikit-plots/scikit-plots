@@ -1683,6 +1683,33 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.form-only-what-is-seen</code> (edge) A field keeps only what its reader can see, and says how much it took out</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient@UNSEEN@ descent to a beginner`
+3. → `[data-form-wish]` holds `Explain gradient descent to a beginner`
+4. → “3 characters that nobody can see were taken out.” is visible
+5. Press the button **Generate draft**
+6. → `[data-record-result]` says `Gradient descent, draft`
+7. → what went to the chat service contains `Explain gradient descent to a beginner`
+8. Type into the field **What do you want?…**: `Explain it to a child`
+9. → “3 characters that nobody can see were taken out.” is not visible
+
+</details>
+
+<details><summary><code>learn.form-words-of-a-link</code> (edge) Words that came with a link are named, and nothing is sent before a press</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic, by a link with a question*
+2. → `[data-form-wish]` holds `How do owls see?`
+3. → `[data-generation-status-message]` says `These words came with a link. Read them before you send them.`
+4. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
 <details><summary><code>learn.form-from-a-page</code> (edge) A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none

@@ -1,0 +1,169 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__readable.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_create_form_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_answer_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication_cli.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__recipe.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "readable or see or seen or sees or screen or link or key or without_what or twice or whose_words"
+ ],
+ "mutations": [
+  {
+   "label": "the browser keeps tags",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "\\\\u{e0000}-\\\\u{e0fff}]'",
+   "new": "]'"
+  },
+  {
+   "label": "Python keeps tags",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "\\U0001d173-\\U0001d17a\\U000e0000-\\U000e0fff]",
+   "new": "\\U0001d173-\\U0001d17a]"
+  },
+  {
+   "label": "a row of selectors stays behind one picture",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "(?:[\\ufe0e\\ufe0f][\\u200c\\u200d]?|[\\u200c\\u200d])\"\n",
+   "new": "(?:[\\ufe0e\\ufe0f]*[\\u200c\\u200d]*)\"\n"
+  },
+  {
+   "label": "every black flag keeps its letters",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "    \"(?:\\U000e0065\\U000e006e\\U000e0067|\\U000e0073\\U000e0063\\U000e0074|\\U000e0077\\U000e006c\\U000e0073)\"\n",
+   "new": "    \"[\\U000e0061-\\U000e007a]+\"\n"
+  },
+  {
+   "label": "a direction mark goes out of Arabic too",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "rule = _BOTH_WAYS if _RIGHT_TO_LEFT.search(text) else _ONE_WAY",
+   "new": "rule = _ONE_WAY"
+  },
+  {
+   "label": "a row of direction marks stays",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "|({_DIRECTION}){_UNSEEN}*|",
+   "new": "|({_DIRECTION})|"
+  },
+  {
+   "label": "the data itself is changed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "                box[place] = item.copy()\n",
+   "new": "                box[place] = item\n"
+  },
+  {
+   "label": "the review does not count",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "                removed += len(item) - len(box[place])\n",
+   "new": ""
+  },
+  {
+   "label": "a field disturbs an input method",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "if (event.isComposing || !isOurs(field)) return;",
+   "new": "if (!isOurs(field)) return;"
+  },
+  {
+   "label": "the caret jumps to the end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "      if (at >= 0) field.setSelectionRange(at, at);\n",
+   "new": ""
+  },
+  {
+   "label": "the field says nothing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "    tell(field, lettersOf(was) - lettersOf(now));\n",
+   "new": ""
+  },
+  {
+   "label": "the line of a field stays for ever",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "    line.hidden = !count;\n",
+   "new": "    if (count) line.hidden = false;\n"
+  },
+  {
+   "label": "another script reads the field first",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "document.addEventListener(act, read, true)",
+   "new": "document.addEventListener(act, read)"
+  },
+  {
+   "label": "a request goes out as it is",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "const words=(value,most)=>readable().text(String(value||'')).slice(0,most);",
+   "new": "const words=(value,most)=>String(value||'').slice(0,most);"
+  },
+  {
+   "label": "an answer is kept as it came",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "const reply=readable().text(extractReply(payload)).trim(),",
+   "new": "const reply=extractReply(payload),"
+  },
+  {
+   "label": "a medium is asked with all of it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "const request = window.AI_LEARN_READABLE.json(kind.request({text, title, set, now, subject: about, data, derived, model: String(model?.model || '')}));",
+   "new": "const request = kind.request({text, title, set, now, subject: about, data, derived, model: String(model?.model || '')});"
+  },
+  {
+   "label": "a draft goes out as it was written",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+   "old": "whole = window.AI_LEARN_READABLE.json(request(sent(current), window.AI_LEARN_GENERATION_UI?.publicationContributor?.(root) || {display_name: 'Anonymous'}));",
+   "new": "whole = request(sent(current), window.AI_LEARN_GENERATION_UI?.publicationContributor?.(root) || {display_name: 'Anonymous'});"
+  },
+  {
+   "label": "a question is asked as it was written",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "window.AI_LEARN_READABLE.text(String(words || ''))",
+   "new": "String(words || '')"
+  },
+  {
+   "label": "the planner publishes what came",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "    request, unseen = readable_json(request)\n",
+   "new": "    unseen = 0\n"
+  },
+  {
+   "label": "the reviewer is not told",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "    review = {\"unseen_characters_removed\": unseen} if unseen else {}\n",
+   "new": "    review = {}\n"
+  },
+  {
+   "label": "the look for a key comes before",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "    request, unseen = readable_json(request)\n    reason = refusal(request)\n",
+   "new": "    reason = refusal(request)\n    request, unseen = readable_json(request)\n"
+  },
+  {
+   "label": "a draft file is read as it is",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_cli.py",
+   "old": "    value, _ = readable_json(value)\n",
+   "new": ""
+  },
+  {
+   "label": "the words of another site are said to be from here",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "if (from.startsWith(`${window.location.origin}/`))",
+   "new": "if (from.startsWith(window.location.origin))"
+  },
+  {
+   "label": "a link without words asks to read them",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "      else if (words) say(",
+   "new": "      else if (true) say("
+  }
+ ]
+}

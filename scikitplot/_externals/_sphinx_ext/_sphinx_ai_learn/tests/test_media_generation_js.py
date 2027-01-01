@@ -46,7 +46,7 @@ def page(kind):
 
 HARNESS = r"""
 const dir = process.argv[2], AI = 'https://ai.example', log = [], files = [], asked = [], copied = [];
-const scripts = ['generation-ui', 'generation-context', 'create-form', 'draft-store', 'media-generation'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['readable', 'generation-ui', 'generation-context', 'create-form', 'draft-store', 'media-generation'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0;
 // Wait until nothing happens any more; a service that never answers is waited for a moment only.
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 60; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
@@ -55,8 +55,9 @@ const reply = (body, status = 200, type = 'application/json') => new Response(bo
 let service = async () => reply({}, 404);
 const store_ = {}, tabs = {};
 /* A page of one kind. `about`: what it is about, [type, id or text], and [] for nothing. `tab`: where it is opened. */
-async function open(kind, {about = ['topic', 't1'], tab = 'A', revision, search = '', hash = '', renderer, later: after, service: known, model = 'lab/small', chat = `${AI}/v1/chat/completions`, again: how = 'navigate'} = {}) {
+async function open(kind, {about = ['topic', 't1'], tab = 'A', revision, search = '', hash = '', from = 'https://site.example/explore.html', renderer, later: after, service: known, model = 'lab/small', chat = `${AI}/v1/chat/completions`, again: how = 'navigate'} = {}) {
   const page = new Page(pages[kind]), {document} = page, one = s => document.querySelector(s), timers = [], heard = {}, root = one('.learn-generation-shell');
+  document.referrer = from;
   if (revision) { const data = one('[data-media-payload]'); data.textContent = JSON.stringify({...JSON.parse(data.textContent), revision}); }
   document.addEventListener('click', event => { if (event.target.tagName === 'A' && event.target.download) files.push(event.target.download); });
   const maker = {id: 'maker', model: 'maker-1', ...renderer};
@@ -289,6 +290,14 @@ def test_the_request_can_be_copied_and_nothing_is_sent():
     assert out["empty"] == ["Nothing was copied. Write what you want, or choose what it is about.", 0]
     assert out["says"] == "The request is copied. Nothing was sent. Paste it into any AI."
     assert (out["copied"]["contract"], out["copied"]["title"], out["sent"]) == ("assistant.document-generation-request.v1", "Step size", 0)
+
+
+def test_what_nobody_can_see_is_not_sent_and_not_copied():
+    out = run("""
+      const p = await open('whiteboard', {about: []}); p.one('[data-form-wish]').value = 'An\\u200b owl.'; p.page.press('[data-generation-copy-request]'); await tick();
+      await p.press(); return [JSON.parse(copied[0]).prompt, log.find(entry => entry.method === 'POST').body.prompt];
+    """)
+    assert ["An owl." in text and "\u200b" not in text for text in out] == [True, True]
 
 
 def test_a_service_that_was_away_when_the_page_opened_is_asked_again():

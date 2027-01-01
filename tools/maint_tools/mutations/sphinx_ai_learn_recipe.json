@@ -345,8 +345,8 @@
     {
       "label": "the file holds the private wish",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
-      "old": "whole = request(sent(current),",
-      "new": "whole = request(current,"
+      "old": "READABLE.json(request(sent(current),",
+      "new": "READABLE.json(request(current,"
     },
     {
       "label": "a cut draft goes out as a file",

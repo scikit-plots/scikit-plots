@@ -4,7 +4,7 @@
   const CHAT_CONTRACT='scikitplot-chat-v1';
   const modelApi=()=>window.AI_ASSISTANT_MODEL_API||null;
   const endpointApi=()=>window.AI_ASSISTANT_ENDPOINT_API||null;
-  const generationUi=()=>window.AI_LEARN_GENERATION_UI||null;
+  const generationUi=()=>window.AI_LEARN_GENERATION_UI||null,readable=()=>window.AI_LEARN_READABLE;
 
   function activeModel(){
     try{const api=modelApi(),state=api&&typeof api.getState==='function'?api.getState():null,active=state&&state.active;if(active&&(active.model||active.id))return{model:String(active.model||active.id),label:String(active.label||active.model||active.id),effort:state.effort||null};}catch{}
@@ -39,7 +39,9 @@
     const rawMaxTokens=input.max_tokens==null?1400:input.max_tokens;
     if(typeof rawMaxTokens!=='number'||!Number.isInteger(rawMaxTokens)||rawMaxTokens<256||rawMaxTokens>32000)throw new Error('max_tokens must be an integer from 256 to 32000.');
     const maxTokens=rawMaxTokens;
-    return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:String(input.user_message||'').slice(0,20000),context:{page_text:String(context.page_text||'').slice(0,32000),page_descriptor:String(context.page_descriptor||'AI Learn text generation').slice(0,1000)},max_tokens:maxTokens,stream:false};
+    // A model reads what a reader reads, whether it is from a field, a kept form or a record.
+    const words=(value,most)=>readable().text(String(value||'')).slice(0,most);
+    return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:words(input.user_message,20000),context:{page_text:words(context.page_text,32000),page_descriptor:words(context.page_descriptor||'AI Learn text generation',1000)},max_tokens:maxTokens,stream:false};
   }
   /**
    * Join what a model is given. `ids` are the records of it that still fit: a draft names them as what it was made from. `marks` say in which state.
@@ -62,7 +64,7 @@
     // From here on: the model that answered, not the one that was asked first.
     request.model=answer.model;
     const now=activeModel(),model=[knownModel,now].find(m=>m&&m.model===answer.model)||{model:answer.model,label:answer.model,effort:null};
-    const reply=extractReply(payload),cut=wasCut(payload);
+    const reply=readable().text(extractReply(payload)).trim(),cut=wasCut(payload);
     if(!reply)throw new Error(cut?'The model used the whole length limit for thinking and wrote no text. Choose another model, less effort, or “Much detail” for more room.':'The AI runtime returned no text.');
     return{reply,cut,payload,request,model,endpoint,note:answer.note};
   }

@@ -1493,6 +1493,34 @@
    ]
   },
   {
+   "id": "learn.form-only-what-is-seen",
+   "title": "A field keeps only what its reader can see, and says how much it took out",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: What do you want?… | Explain gradient@UNSEEN@ descent to a beginner",
+    "holds | css: [data-form-wish] | Explain gradient descent to a beginner",
+    "see | text: 3 characters that nobody can see were taken out.",
+    "click | button: Generate draft",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent-text | chat | Explain gradient descent to a beginner",
+    "fill | label: What do you want?… | Explain it to a child",
+    "not-see | text: 3 characters that nobody can see were taken out."
+   ]
+  },
+  {
+   "id": "learn.form-words-of-a-link",
+   "title": "Words that came with a link are named, and nothing is sent before a press",
+   "kind": "edge",
+   "steps": [
+    "open | new topic, by a link with a question",
+    "holds | css: [data-form-wish] | How do owls see?",
+    "says | css: [data-generation-status-message] | These words came with a link. Read them before you send them.",
+    "sent | chat | 0"
+   ]
+  },
+  {
    "id": "learn.form-from-a-page",
    "title": "A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away",
    "kind": "edge",
