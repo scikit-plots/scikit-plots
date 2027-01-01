@@ -225,7 +225,10 @@
    */
   function bindAgain({main = null, line = null, say, rest, drafts, open: openIt, make}) {
     const box = document.createElement('div'), first = button('Show it', () => openIt(about.id));
-    const second = button('Make another version', event => { if (!event.detail || !second.hasAttribute('aria-disabled')) make(); });
+    const second = button('Make another version', event => {
+      if (!event.detail || !second.hasAttribute('aria-disabled')) make();
+      else first.focus();  // The click took the keyboard along, and Enter would pay now.
+    });
     let about = null, soon = 0;
     first.className = 'learn-form-main';
     box.className = 'learn-form-buttons learn-drafts-again'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'The same settings again');

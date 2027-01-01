@@ -318,6 +318,16 @@ def test_clear_empties_the_whole_form_and_undo_brings_it_back():
     assert out["there"] == [True, False, None, 1]
 
 
+def test_the_second_press_of_a_double_click_clears_nothing_and_leaves_the_keyboard_where_it_was():
+    """The first press can move the line: *Copy request* ends a question, and *Clear* slides under the mouse."""
+    out = run("""
+      const p = await open('document'); p.ask('Be brief.'); const clear = p.one('[data-form-clear]');
+      const send = (type, detail) => { const event = Object.assign(new p.page.Event(type, {bubbles: true, cancelable: true}), {detail}); clear.dispatchEvent(event); return [p.wish(), event.defaultPrevented]; };
+      return [send('mousedown', 2), send('click', 2), send('mousedown', 1), send('click', 1)];
+    """)
+    assert out == [["Be brief.", True], ["Be brief.", False], ["Be brief.", False], ["", False]]
+
+
 def test_clear_empties_the_form_of_this_tab_and_nothing_that_the_reader_does_not_see():
     out = run("""
       const v = await open('video', {tab: 'B'}); v.press('[data-generation-context-tab="prompt"]'); v.type('[data-generation-context-prompt]', 'Of another tab'); await wait(300);
