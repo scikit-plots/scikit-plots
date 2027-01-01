@@ -187,7 +187,7 @@ def _close_pipes(process: subprocess.Popen) -> None:
             process.stdin.close()
 
 
-def run_command(  # ruff: ignore[too-many-positional-arguments]
+def run_command(  # ruff: ignore[PLR0917]
     guard: Guard,
     argv: list[str],
     prompt: str,

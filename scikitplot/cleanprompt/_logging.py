@@ -321,7 +321,7 @@ class JsonFormatter(logging.Formatter):
                 try:
                     json.dumps(value)
                 except (TypeError, ValueError):
-                    value = repr(value)  # ruff: ignore[redefined-loop-name]
+                    value = repr(value)  # ruff: ignore[PLW2901]
                 payload[key] = value
         if record.exc_info or record.exc_text:
             # exc_text first: a SecretFilter stores the scrubbed rendering there.

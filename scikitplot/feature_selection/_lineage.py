@@ -687,7 +687,7 @@ class _Tracer:
             branches.append((name, outs))
         return self.concat(est, inputs, path, X, branches, "feature_union")
 
-    def concat(  # ruff: ignore[too-many-positional-arguments]
+    def concat(  # ruff: ignore[PLR0917]
         self,
         est: Any,
         inputs: list[int],

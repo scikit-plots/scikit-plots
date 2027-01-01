@@ -360,7 +360,7 @@
       "status": "PASS"
     }
   ],
-  "runtime_tree_fingerprint": "b7d0637b9ebd0b56c5e995f2dfcd00cf3989caabf0b52899f107e125ce22b7b8",
+  "runtime_tree_fingerprint": "f48e0800d9de2569ec2cce33d6ef6327d046235f69c4590ccaee1f1c25c46f79",
   "schema_version": 3,
   "subsystem": "scikitplot.cleanprompt",
   "updated_at": "2026-11-29"

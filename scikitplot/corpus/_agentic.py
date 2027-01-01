@@ -265,7 +265,7 @@ class RoutePlan:
         return bool(self.legs)
 
 
-def route(  # ruff: ignore[undocumented-param]
+def route(  # ruff: ignore[D417]
     query: str,
     *,
     has_dense: bool = True,
@@ -490,7 +490,7 @@ class InvestigationOutcome:
         }
 
 
-def run_investigation(  # ruff: ignore[undocumented-param]
+def run_investigation(  # ruff: ignore[D417]
     session: AgenticRetrievalSession,
     retrieve: Callable[[str], Any],
     *,

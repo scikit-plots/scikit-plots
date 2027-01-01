@@ -14,6 +14,10 @@ extend = "pyproject.toml"
 "test_*.py" = [
   "RUF015",  # Prefer next({iterable}) over single element slice
 ]
+# A copy of other people's code: its own lines stay as upstream wrote them.
+"scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm/*" = [
+  "PTH201",  # `Path(".")` instead of `Path()`
+]
 # TODO: fix these, on a per-subpackage basis.
 # When a general exclusion is being fixed, but it affects many subpackages, it
 # is better to fix for subpackages individually. The general exclusion should be

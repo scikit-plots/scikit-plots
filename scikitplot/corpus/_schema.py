@@ -2059,7 +2059,7 @@ class CorpusDocument:
         return "0" * 64
 
     @classmethod
-    def create(  # noqa: D417  # ruff: ignore[too-many-positional-arguments]
+    def create(  # noqa: D417  # ruff: ignore[PLR0917]
         cls,
         input_path: str,
         chunk_index: int,

@@ -342,7 +342,7 @@ def _add_confusion_icon(ax, clip, center=(0.02, 0.65), size=0.22, color="#002030
             ax.add_patch(r)
 
 
-def _add_spark(  # ruff: ignore[too-many-positional-arguments]
+def _add_spark(  # ruff: ignore[PLR0917]
     ax,
     clip,
     center,

@@ -61,7 +61,7 @@ async def _cleanup_best_effort(action: Awaitable[object], what: str) -> None:
     """
     try:
         await asyncio.shield(action)
-    except Exception as exc:  # ruff: ignore[blind-except]
+    except Exception as exc:  # ruff: ignore[BLE001]
         logger.warning(
             "%s after a failed upload failed (%s); it may remain on the provider",
             what,

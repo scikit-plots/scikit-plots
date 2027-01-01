@@ -1118,7 +1118,7 @@ def _literal_matchers(style: TagStyle, labels: tuple[str, ...]) -> tuple[Any, An
     )
 
 
-def _restoration_candidates(  # ruff: ignore[undocumented-param]
+def _restoration_candidates(  # ruff: ignore[D417]
     text: str,
     vault: Vault,
     style: TagStyle,

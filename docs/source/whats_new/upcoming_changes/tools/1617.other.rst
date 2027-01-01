@@ -1,0 +1,2 @@
+- The comments that switch a Ruff rule off name its code, such as ``BLE001``, where a
+  newer Ruff has renamed the rule. So old and new versions of Ruff accept the same code.

@@ -20,7 +20,7 @@ def run(ctx: Context, *, fmt: str = "text") -> int:
     """Emit version/python/platform information in the requested format."""
     try:
         from ... import __version__  # ruff: ignore[import-outside-top-level]
-    except Exception:  # pragma: no cover  # ruff: ignore[blind-except]
+    except Exception:  # pragma: no cover  # ruff: ignore[BLE001]
         __version__ = "unknown"
     data = {
         "scikitplot": {"version": __version__},

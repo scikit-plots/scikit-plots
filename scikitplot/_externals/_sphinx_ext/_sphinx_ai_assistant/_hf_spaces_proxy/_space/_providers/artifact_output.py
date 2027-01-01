@@ -184,7 +184,7 @@ def _artifact_from_bytes(
         raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE")
     spool = (
         # lint
-        tempfile.SpooledTemporaryFile(  # ruff: ignore[open-file-with-context-handler]
+        tempfile.SpooledTemporaryFile(  # ruff: ignore[SIM115]
             max_size=8 * 1024 * 1024,
             mode="w+b",
         )

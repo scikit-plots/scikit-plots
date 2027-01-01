@@ -734,7 +734,7 @@ def _number_buckets(
     )
 
 
-def _number_labels(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+def _number_labels(  # ruff: ignore[PLR0913, PLR0917]
     values: np.ndarray,
     starts: np.ndarray,
     ends: np.ndarray,
@@ -870,7 +870,7 @@ def _read_cells(
     return present, cells, [_key(word) for word in words]
 
 
-def _measure(  # ruff: ignore[too-many-arguments]
+def _measure(  # ruff: ignore[PLR0913]
     series: pd.Series,
     positive: np.ndarray,
     groups: _Groups | None,
@@ -959,7 +959,7 @@ def _measure(  # ruff: ignore[too-many-arguments]
     )
 
 
-def _column_effects(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+def _column_effects(  # ruff: ignore[PLR0913, PLR0917]
     total: int,
     present: np.ndarray,
     positive: np.ndarray,
@@ -1037,7 +1037,7 @@ def _word(
     return ("tiny" if shown else "not_shown"), smallest
 
 
-def univariate_auc(  # ruff: ignore[too-many-arguments]
+def univariate_auc(  # ruff: ignore[PLR0913]
     X: pd.DataFrame,
     y: Any,
     *,

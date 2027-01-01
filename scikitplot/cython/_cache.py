@@ -153,9 +153,9 @@ class CacheEntry:
     # attributes to have defaults. In practice, cache entries returned by the
     # API are always fully populated.
     key: str = ""
-    build_dir: Path = Path(".")
+    build_dir: Path = Path()
     module_name: str = ""
-    artifact_path: Path = Path(".")
+    artifact_path: Path = Path()
     created_utc: str | None = None
     fingerprint: Mapping[str, Any] | None = None
 
@@ -202,7 +202,7 @@ class PackageCacheEntry:
     # attributes to have defaults. In practice, cache entries returned by the
     # API are always fully populated.
     key: str = ""
-    build_dir: Path = Path(".")
+    build_dir: Path = Path()
     package_name: str = ""
     modules: tuple[str, ...] = ()
     artifacts: tuple[Path, ...] = ()
