@@ -76,7 +76,7 @@ def studio(**changes):
                       {"id": "nebius", "name": "Nebius", "models": [DEEP, SHARED]}],
         **changes,
     }
-    files = [str(STATIC / name) for name in ("endpoint-runtime.js", "generation-ui.js", "text-generation-ui.js")]
+    files = [str(STATIC / name) for name in ("readable.js", "endpoint-runtime.js", "generation-ui.js", "text-generation-ui.js")]
     result = subprocess.run([NODE, "-e", HARNESS, "x", json.dumps(scenario), *files], capture_output=True,
                             text=True, encoding="utf-8", timeout=60, check=False)
     assert result.returncode == 0, result.stderr

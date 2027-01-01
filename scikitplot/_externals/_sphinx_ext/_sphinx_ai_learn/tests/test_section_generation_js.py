@@ -8,6 +8,7 @@ a function of the test. How it looks and feels is tested in a real browser
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -64,7 +65,7 @@ def page(revision="r1", *, more=(), evidence=False, without=()):
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], asked = [], stored = {};
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-request', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['readable', 'text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-request', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0, number = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -101,6 +102,8 @@ async function tab({revision = 'r1', confirm = () => true, service: there = true
     says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'), focus: () => document.activeElement,
     clipboard: list => { ctx.navigator.clipboard = {writeText: async words => { list.push(words); }}; },
     type: (id, part, value) => { document.querySelector(inside(id, part)).value = value; },
+    // As in a browser: what a script tells the window is heard there.
+    hears: () => { window.dispatchEvent = event => (heard[event.type] || []).forEach(act => act(event)); },
   };
 }
 const drafts = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
@@ -271,6 +274,21 @@ def test_the_question_of_a_section_ends_with_its_draft():
       const twice = [box().hidden, sent.length]; await other.press('summary', '[data-discard-ai]'); return {asked, twice, gone: [box().hidden, t.says('summary'), sent.length]};
     """)
     assert out == {"asked": False, "twice": [False, 1], "gone": [True, "Ready: one request. Press “Generate Now”. Nothing is published.", 1]}
+
+
+def test_a_section_says_that_the_models_are_paused_once_it_has_heard_of_it():
+    """Reading a page asks nobody, so the first press finds out. The next one asks before it sends, and goes on when the pause is over."""
+    out = run("""
+      let paused = true; const t = await tab(), gets = () => t.says('summary', '[data-section-gets]'), modalities = [{modality: 'text', state: 'live', backends: [{id: 'lab/small', execution: 'live'}]}];
+      where = () => reply({capabilities: {generation_catalog: {contract: 'scikitplot-generation-catalog-v1', modalities}, spend_guard: {access: {state: paused ? 'standby' : 'open'}}}}); t.hears();
+      const write = service; service = async (...given) => paused ? reply({detail: 'Paused.'}, 503) : write(...given); const before = gets(); await t.press('summary', GO); const told = [t.says('summary'), gets(), t.says('pitfalls', '[data-section-gets]') === gets(), sent.length];
+      await t.press('summary', GO); const again = [t.says('summary'), sent.length]; paused = false; await t.press('summary', GO); return {before: before.startsWith('The AI gets:'), told, again, later: [t.says('summary').startsWith('AI draft ready'), gets().startsWith('The AI gets:'), sent.length]};
+    """)
+    pause = "The owner of this site has paused the AI models for now."
+    assert out["before"] is True
+    assert out["told"] == [f"{pause} You can copy the request.", f"{pause} You can copy the request under Options.", True, 1]
+    assert out["again"] == [f"{pause} Nothing was sent. You can copy the request.", 1]
+    assert out["later"] == [True, True, 2]
 
 
 def test_drafts_of_the_old_overview_come_into_the_first_section_once():
@@ -591,6 +609,30 @@ def test_a_record_that_did_not_fit_into_the_request_is_not_named():
     done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
     assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}, "fits": {"note": 1}, "cut": 4}, {"text": "abc\n\n", "ids": ["a"], "marks": {}, "fits": {}, "cut": 4},
                                        {"text": "a\n\nb", "ids": [], "marks": {}, "fits": {"note": 2}, "cut": 0}, {"text": "", "ids": [], "marks": {}, "fits": {}, "cut": 0}]
+
+
+def test_what_nobody_can_see_is_not_sent_not_kept_and_not_published():
+    """A wish that an earlier version kept, an answer of a model, and a name: each can bring such characters."""
+    out = run("""
+      const t = await tab(); service = async () => answer('Steps\\u200b are small.\\u{e0061}');
+      await t.press('summary', OPEN); t.find('summary', WISH).value = 'Be\\u200b brief.'; await t.press('summary', RUN); const kept = drafts()[0].draft.body;
+      t.find('summary', '[data-publication-credit]').value = 'B\\u00ado'; await t.press('summary', '[data-publication-save]'); await t.press('summary', '[data-section-ai-publish]');
+      return {asks: sent[0].body, kept, file: JSON.parse(await saved[0].text()), online: sent[sent.length - 1].body};
+    """)
+    assert "Be brief." in out["asks"]["user_message"]
+    assert out["kept"] == "Steps are small."
+    assert out["file"] == out["online"]
+    assert out["file"]["contributor"] == {"display_name": "Bo"}
+    assert not re.search("[\u00ad\u200b\U000e0061]", json.dumps(out, ensure_ascii=False))
+
+
+def test_the_look_for_a_key_reads_the_text_that_goes_out():
+    out = run("""
+      const t = await tab(); service = async () => answer('\\u0645 ghp' + '_\\u200eaB3dE5gH7jK9\\u200bmN1pQ2rS4tU6vW8xY0zA1234.'); await t.press('summary', OPEN); await t.press('summary', RUN);
+      await t.press('summary', '[data-publication-save]'); return [t.says('summary', '[data-section-ai-publication-status]'), saved.length];
+    """)
+    assert out[0].startswith("This text looks like it holds a GitHub token.")
+    assert out[1] == 0
 
 
 def test_the_file_holds_what_the_pull_request_would_hold():

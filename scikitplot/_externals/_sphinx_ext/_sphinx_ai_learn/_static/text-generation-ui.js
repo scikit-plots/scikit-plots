@@ -4,7 +4,7 @@
   const CHAT_CONTRACT='scikitplot-chat-v1';
   const modelApi=()=>window.AI_ASSISTANT_MODEL_API||null;
   const endpointApi=()=>window.AI_ASSISTANT_ENDPOINT_API||null;
-  const generationUi=()=>window.AI_LEARN_GENERATION_UI||null;
+  const generationUi=()=>window.AI_LEARN_GENERATION_UI||null,readable=()=>window.AI_LEARN_READABLE;
 
   function activeModel(){
     try{const api=modelApi(),state=api&&typeof api.getState==='function'?api.getState():null,active=state&&state.active;if(active&&(active.model||active.id))return{model:String(active.model||active.id),label:String(active.label||active.model||active.id),effort:state.effort||null};}catch{}
@@ -39,7 +39,9 @@
     const rawMaxTokens=input.max_tokens==null?1400:input.max_tokens;
     if(typeof rawMaxTokens!=='number'||!Number.isInteger(rawMaxTokens)||rawMaxTokens<256||rawMaxTokens>32000)throw new Error('max_tokens must be an integer from 256 to 32000.');
     const maxTokens=rawMaxTokens;
-    return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:String(input.user_message||'').slice(0,20000),context:{page_text:String(context.page_text||'').slice(0,32000),page_descriptor:String(context.page_descriptor||'AI Learn text generation').slice(0,1000)},max_tokens:maxTokens,stream:false};
+    // A model reads what a reader reads, whether it is from a field, a kept form or a record.
+    const words=(value,most)=>readable().text(String(value||'')).slice(0,most);
+    return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:words(input.user_message,20000),context:{page_text:words(context.page_text,32000),page_descriptor:words(context.page_descriptor||'AI Learn text generation',1000)},max_tokens:maxTokens,stream:false};
   }
   /**
    * Join what a model is given. `ids` are the records of it that still fit: a draft names them as what it was made from. `marks` say in which state.
@@ -51,18 +53,27 @@
     const text=parts.map(part=>part.line).join('\n\n');
     return{text:text.slice(0,limit),ids:[...ids],marks,fits,cut:Math.max(0,text.length-limit)};
   }
+  /** An error that is no fault: the words say everything. */
+  function kept(words){return Object.assign(new Error(words),{calm:true});}
   async function runRequest(input,{signal,model:knownModel,onSwitch}={}){
     const endpoint=chatEndpoint(),request=canonicalRequest(input);
     if(!endpoint)throw new Error('The active Assistant profile has no chat endpoint.');
     if(!request.model)throw new Error('Nothing was sent. No model is chosen. Choose a model.');
     const transport=generationUi()?.fetchJson,ask=generationUi()?.askModel;
     if(typeof transport!=='function'||typeof ask!=='function')throw new Error('Shared AI Learn runtime transport is unavailable.');
-    const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch);
+    // The owner can pause the models. A pause that the page knows of is asked about again; while it lasts, the text stays here.
+    const held=await generationUi().heldBack?.(endpoint,request.model,false,signal);
+    if(held)throw kept(`${held} Nothing was sent.`);
+    const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch).catch(async error=>{
+      // Nothing was made and nothing was paid. The page did not know of the pause yet.
+      const why=error?.status===503?await generationUi().heldBack?.(endpoint,request.model,true,signal):'';
+      throw why?kept(why):error;
+    });
     const payload=answer.body;
     // From here on: the model that answered, not the one that was asked first.
     request.model=answer.model;
     const now=activeModel(),model=[knownModel,now].find(m=>m&&m.model===answer.model)||{model:answer.model,label:answer.model,effort:null};
-    const reply=extractReply(payload),cut=wasCut(payload);
+    const reply=readable().text(extractReply(payload)).trim(),cut=wasCut(payload);
     if(!reply)throw new Error(cut?'The model used the whole length limit for thinking and wrote no text. Choose another model, less effort, or “Much detail” for more room.':'The AI runtime returned no text.');
     return{reply,cut,payload,request,model,endpoint,note:answer.note};
   }
@@ -153,6 +164,7 @@
         return true;
       }catch(error){
         if(error?.name==='AbortError')status(workflowMessage(messages,'cancelled','Generation cancelled. No draft was changed.'),'warning');
+        else if(error?.calm)status(`${error.message} You can copy the request.`,'warning');
         else status(workflowMessage(messages,'generateFailed','Unable to generate: '+String(error?.message||error),{error,request,profile}),'error');
         return false;
       }finally{controller=null;running=false;sync();generationUi()?.keepKeyboard?.(options.mainButton?.()||runButton);}

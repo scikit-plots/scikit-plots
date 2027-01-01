@@ -333,6 +333,29 @@ def test_a_file_that_is_applied_twice_makes_one_prompt_or_skill(tree, contract, 
     assert len(getattr(load_content_tree(tree), rows)) == 2
 
 
+def test_a_published_text_holds_what_a_screen_shows_and_the_review_says_so(tree):
+    """A request can reach the planner without the page, and a reviewer judges what a screen shows."""
+    request = {"contract": "learn.publication-request.v1", "action": "publish", "base_revision": revision(tree), "contributor": {"display_name": "B\u00ado"},
+               "draft": part_draft(tree), **HERE}
+    clean = plan_publication_request(tree, {**request, "contributor": {"display_name": "Bo"}})
+    request["draft"]["body"] = "Te\u200bxt 0.\U000e0061\U000e0062"
+    before = json.dumps(request)
+    plan = plan_publication_request(tree, request)
+    assert plan["files"] == clean["files"]
+    assert plan["review"] == {**clean["review"], "unseen_characters_removed": 4}
+    assert "unseen_characters_removed" not in clean["review"]
+    assert json.dumps(request) == before
+
+
+@pytest.mark.parametrize("sign", ["\u200b", "\ufe0f", "\u115f", "\u200e"], ids=ascii)
+@pytest.mark.parametrize("words", ["Use {} here.", "\u0645 {} \u0645"], ids=["latin", "arabic"])
+def test_the_look_for_a_key_has_letters_alone(tree, sign, words):
+    key = "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234"
+    draft = {**part_draft(tree), "body": words.format(re.sub("([0-9_])", rf"\1{sign}", key))}
+    with pytest.raises(LearnValidationError, match="a GitHub token"):
+        publish(tree, draft, **HERE)
+
+
 def test_an_old_draft_that_comes_again_does_not_take_back_a_newer_text(tree):
     first = revision(tree)
     ada, bo = part_draft(tree, minute=1), part_draft(tree, minute=2)

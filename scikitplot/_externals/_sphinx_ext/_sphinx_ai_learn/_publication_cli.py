@@ -24,6 +24,7 @@ from ._publication import (
     publication_plan,
     suggested_artifact_id,
 )
+from ._readable import bare_json, readable_json
 from ._schema import LearnValidationError, is_contained_relative_path
 
 _MAX_DRAFT_BYTES = 512 * 1024
@@ -52,7 +53,9 @@ def _load_draft(path):
         raise LearnValidationError("draft: invalid JSON") from exc
     if not isinstance(value, dict):
         raise LearnValidationError("draft: expected object")
-    reason = refusal(value)
+    # First the text as a screen shows it, then the look for a key in that text.
+    value, _ = readable_json(value)
+    reason = refusal(value) or refusal(bare_json(value))
     if reason:
         raise LearnValidationError(reason)
     return value

@@ -198,6 +198,12 @@ decision for the reviewer: `identity` (`new-record`, `new-generation`, or
 `context_ids`. Nothing is rebased silently: the generated text is unchanged and the
 reviewer sees that the catalog moved.
 
+A reviewer can judge only what a screen shows. So the planner first takes the
+characters out of every text that no screen shows (`_readable.py`; the pages do the
+same before they send). `unseen_characters_removed` in `review` counts them, and is
+there only when there were some. What a language, an emoji or a flag needs stays. The
+look for a key or a token comes after it, and reads the text that is published.
+
 `publication_plan` itself, given an explicit transaction, still requires the exact
 base revision it was prepared against.
 

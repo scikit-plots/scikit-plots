@@ -43,7 +43,7 @@ def page(ratings=(), sides=SIDES, generations=()):
 
 HARNESS = r"""
 const fs = require('node:fs'), vm = require('node:vm'), dir = process.argv[2], stored = {}, sent = [];
-const scripts = ['generation-ui', 'studio-status', 'rating'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['readable', 'generation-ui', 'studio-status', 'rating'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 const tick = () => new Promise(done => setTimeout(done, 15));
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
 const OPEN = {contract: 'learn.publication-capability.v2', enabled: true, ready: true, mode: 'github', repository: 'lab/site', draft_pull_requests: true};

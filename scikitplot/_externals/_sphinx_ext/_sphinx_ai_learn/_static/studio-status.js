@@ -12,7 +12,7 @@
  *   window.AI_LEARN_STUDIO_STATUS
  *     describeMode, describeGeneration, describeMedia, describePublication   pure functions
  *     generation(root)    what the studio can make now, with `endpoint`, `renderer` and
- *                         `can` (false: a request cannot give a result)
+ *                         `can` (false: a request cannot give a result), `paused` by the owner
  *     publication(root)   the last publication description of a studio
  *     askPublication()    ask where this site publishes; a promise of a description
  *     refresh(root)       ask again; a promise of generation(root)
@@ -55,10 +55,10 @@
     return describe('ready', place, 'Connected to ' + where + '.');
   }
 
-  function rowFor(rows, model) {
-    return rows.find(function (b) { return b.id === model; }) ||
-      rows.find(function (b) { return b.id.slice(-2) === '/*' && model.indexOf(b.id.slice(0, -1)) === 0; }) || null;
-  }
+  function rowFor(rows, model) { return ui().rowFor(rows, model); }
+
+  /** The owner has paused what costs money. A request would be refused, so `can` is false. */
+  function paused() { return describe('off', 'Paused', ui().PAUSED, {paused: true}); }
 
   /**
    * The provider and the model of "model@provider", the form a site with several
@@ -80,8 +80,8 @@
     'model-not-served': 'The AI provider no longer serves this site\'s models.'
   };
 
-  /** Text generation for the selected model, from the proxy's catalog row and its list of providers. */
-  function describeGeneration(entry, model, providers) {
+  /** Text generation for the selected model, from the proxy's catalog row and its list of providers. `isPaused`: by the owner. */
+  function describeGeneration(entry, model, providers, isPaused) {
     model = String(model || '');
     if (!entry) return describe('pending', 'Unknown', 'This AI service does not say which models it serves.');
     var why = Object.prototype.hasOwnProperty.call(HELD_BACK, entry.reason) ? HELD_BACK[entry.reason] : '';
@@ -89,6 +89,7 @@
     if (!model) return describe('pending', 'Choose a model', 'Choose a model to generate a draft.');
     var route = routeFor(providers || [], model);
     if (route) {
+      if (isPaused) return paused();
       var held = Object.prototype.hasOwnProperty.call(HELD_BACK, route.reason) ? ' ' + HELD_BACK[route.reason] : '';
       return route.reason
         ? describe('off', 'Unavailable', route.name + ' does not answer now for ' + route.model + '.' + held + ' Choose another model.')
@@ -97,7 +98,7 @@
     var backend = rowFor(entry.backends, model);
     if (!backend) return describe('pending', 'Model not listed', 'This AI service does not list ' + model + ', so it may refuse it.');
     if (backend.execution === 'test') return describe('test', 'Test model', model + ' is a test model: it returns sample text, not a real draft.' + (why ? ' ' + why : ''));
-    return describe('ready', 'Ready', 'Drafts are written by ' + model + '.');
+    return isPaused ? paused() : describe('ready', 'Ready', 'Drafts are written by ' + model + '.');
   }
 
   /** What a reader gets from the services that make pictures, speech and videos. */
@@ -112,14 +113,14 @@
    * What a media studio can make now.
    *
    * A document is written by the chosen text model. The other media have a service
-   * of their own (`renderer`), or an address that the site's owner set (`own`).
+   * of their own (`renderer`), or an address that the site's owner set (`own`), which no pause reaches.
    */
-  function describeMedia(feature, entry, renderer, own) {
+  function describeMedia(feature, entry, renderer, own, isPaused) {
     var words = MEDIA[feature];
     if (own) return describe('ready', 'Ready', words.ready + 'a service that this site\'s owner chose.');
     if (!renderer) return describe('off', 'Not available', words.off);
     if (entry.state === 'test') return describe('test', 'Test only', words.test);
-    return describe('ready', 'Ready', words.ready + (renderer.model || renderer.id) + '.');
+    return isPaused ? paused() : describe('ready', 'Ready', words.ready + (renderer.model || renderer.id) + '.');
   }
 
   /**
@@ -173,6 +174,7 @@
     var node = list.querySelector('[data-studio-' + name + ']');
     if (!node) return;
     node.dataset.state = row.state;
+    node.toggleAttribute('data-paused', row.paused === true);
     node.title = row.detail;
     var strong = node.querySelector('strong');
     if (strong) strong.textContent = row.label;
@@ -213,7 +215,7 @@
     var page = list.closest('.learn-generation-shell') || list.parentElement;
     var line = page ? page.querySelector('[data-studio-status-line]') : null;
     var serial = 0, started = Date.now(), unsubscribe = [], waitTimer = 0;
-    var facts = {endpoint: '', waiting: true, reachable: null, entry: null, renderer: null, own: false, publication: describePublication('pending')};
+    var facts = {endpoint: '', waiting: true, reachable: null, entry: null, paused: false, renderer: null, own: false, publication: describePublication('pending')};
     var media = feature !== 'document' && Object.prototype.hasOwnProperty.call(MEDIA, feature);
 
     function render() {
@@ -222,8 +224,8 @@
       paint(list, 'mode', mode);
       var generation = mode.state !== 'ready'
         ? describe(mode.state, mode.state === 'pending' ? 'Checking' : 'Unavailable', mode.detail)
-        : media || facts.own ? describeMedia(feature, facts.entry, facts.renderer, facts.own)
-          : describeGeneration(facts.entry, selectedModel(), facts.providers);
+        : media || facts.own ? describeMedia(feature, facts.entry, facts.renderer, facts.own, facts.paused)
+          : describeGeneration(facts.entry, selectedModel(), facts.providers, facts.paused);
       var publication = !publishes ? null : waiting ? describePublication('pending') : facts.publication;
       paint(list, 'generation', generation);
       if (publication) paint(list, 'publication', publication);
@@ -233,8 +235,8 @@
       if (line && line.textContent !== text) line.textContent = text;
       list._aiLearnGeneration = Object.assign({}, generation, {
         endpoint: facts.endpoint, renderer: facts.renderer,
-        // A text model that refuses is replaced by the next one; a missing renderer is not.
-        can: mode.state === 'ready' && (!media || generation.state === 'ready' || generation.state === 'test')
+        // A text model that refuses is replaced by the next one; a missing renderer is not, and a pause holds every model back.
+        can: mode.state === 'ready' && !generation.paused && (!media || generation.state === 'ready' || generation.state === 'test')
       });
       list._aiLearnPublication = publication;
       list.dispatchEvent(new CustomEvent('ai-learn-studio-status', {bubbles: true}));
@@ -247,7 +249,7 @@
       var current = ++serial;
       facts.endpoint = resolve(feature);
       facts.waiting = !endpointApi() && list.dataset.studioRuntime !== 'none' && Date.now() - started < AUTHORITY_WAIT_MS;
-      facts.reachable = null; facts.entry = null; facts.renderer = null;
+      facts.reachable = null; facts.entry = null; facts.paused = false; facts.renderer = null;
       facts.own = ownRoute(feature);
       facts.publication = describePublication(facts.endpoint ? 'pending' : 'offline');
       render();
@@ -257,6 +259,7 @@
         if (current !== serial) return;
         facts.reachable = true;
         facts.entry = ui().catalogEntry(packet.body, media ? feature : 'text');
+        facts.paused = ui().isPaused(packet.body);
         var choice = facts.entry && packet.body.capabilities.generation_catalog.text_choice;
         facts.providers = choice && Array.isArray(choice.providers) ? choice.providers : [];
         facts.renderer = (media && facts.entry && facts.entry.backends.filter(function (b) { return b.id === facts.entry.preferred; })[0]) || null;
@@ -289,16 +292,17 @@
     connect();
     if (facts.waiting) waitTimer = window.setTimeout(function () { if (!endpointApi()) refresh(); }, AUTHORITY_WAIT_MS);
     window.addEventListener('ai-assistant-model-api-ready', connect);
-    // 'ai-learn-no-answer': a request of this page got none (generation-ui.js).
+    // 'ai-learn-no-answer': a request of this page got none; 'ai-learn-service-changed': a pause began or ended (generation-ui.js).
     window.addEventListener('online', back);
-    ['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener(name, refresh); });
+    var news = ['offline', 'ai-learn-no-answer', 'ai-learn-service-changed'];
+    news.forEach(function (name) { window.addEventListener(name, refresh); });
     if (ui() && typeof ui().onPageDispose === 'function') {
       ui().onPageDispose(function () {
         serial += 1;
         window.clearTimeout(waitTimer);
         window.removeEventListener('ai-assistant-model-api-ready', connect);
         window.removeEventListener('online', back);
-        ['offline', 'ai-learn-no-answer'].forEach(function (name) { window.removeEventListener(name, refresh); });
+        news.forEach(function (name) { window.removeEventListener(name, refresh); });
         unsubscribe.splice(0).forEach(function (stop) { try { stop(); } catch (_) {} });
       });
     }
@@ -321,7 +325,7 @@
     /** Ask the AI service again, for example after it refused something. */
     refresh: function (root) {
       var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
-      return list && typeof list._aiLearnRefresh === 'function' ? list._aiLearnRefresh() : Promise.resolve(null);
+      return list && typeof list._aiLearnRefresh === 'function' ? list._aiLearnRefresh(true) : Promise.resolve(null);
     }
   });
 

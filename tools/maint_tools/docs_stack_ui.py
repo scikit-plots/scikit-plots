@@ -120,12 +120,14 @@ VERBS = {
     "window": (2, 2, "Make the window {0} px wide and {1} px high"),
     "scroll": (2, 2, "Turn the wheel over {0} by {1} px (less than 0: up)"),
     "fill": (2, 2, "Type into {0}: `{1}`"),
+    "paste": (1, 1, "Paste `{0}` where the keyboard is, over what is marked there"),
     "choose": (2, 2, "Choose `{1}` in {0}"),
     "attach": (1, 1, "Add a file to the question: `{0}`"),
     "wait": (1, 1, "Wait {0} s"),
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
     "connection": (1, 1, "Switch the internet connection {0}"),
+    "paid-models": (1, 1, "Let the site's owner switch everything that costs money {0}"),
     "play": (1, 1, "Press play on {0}"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
     "elsewhere": (2, 2, "In another tab, put `{1}` into the browser storage entry `{0}`"),
@@ -409,7 +411,7 @@ def split_step(step):
         raise UIError(f"unknown microphone {rest[0]!r} in {step!r}; one of {', '.join(MICROPHONES)}")
     if verb == "attach" and rest[0] not in FILES:
         raise UIError(f"unknown file {rest[0]!r} in {step!r}; one of {', '.join(FILES)}")
-    if verb == "connection" and rest[0] not in ("on", "off"):
+    if verb in ("connection", "paid-models") and rest[0] not in ("on", "off"):
         raise UIError(f"{step!r}: connection is 'on' or 'off'")
     if verb == "copying" and rest[0] not in COPYING:
         raise UIError(f"unknown way {rest[0]!r} in {step!r}; one of {', '.join(COPYING)}")
@@ -1057,9 +1059,13 @@ class Stack:
         It remembers a refusal for five minutes. Without this, the result of
         a case depends on the cases before it.
         """
+        Stack.tell("forget")
+
+    @staticmethod
+    def tell(what):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         opener.open(urllib.request.Request(  # noqa: S310 - this computer
-            f"http://127.0.0.1:{PROXY_PORT}/test/forget", method="POST"), timeout=5).close()
+            f"http://127.0.0.1:{PROXY_PORT}/test/{what}", method="POST"), timeout=5).close()
 
     @staticmethod
     def _wait(port, process, log):
@@ -1271,6 +1277,8 @@ class Reader:
         # A token of the right shape, never issued; assembled for the same
         # reason as in _plant.
         line = line.replace("@TOKEN@", "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234").replace("@LONG@", "word " * 500)
+        # Three characters that no screen shows; here they have a name that a person can read.
+        line = line.replace("@UNSEEN@", "\u200b\u00ad\U000e0061")
         verb, rest = split_step(line)
         getattr(self, "do_" + verb.replace("-", "_"))(*rest)
         if verb in ("open", "reload", "click", "double-click", "click-here", "press"):
@@ -1416,6 +1424,10 @@ class Reader:
     def do_fill(self, target, text):
         self._use(target).fill(text)
 
+    def do_paste(self, text):
+        self.page.evaluate("text => navigator.clipboard.writeText(text)", text)
+        self.page.keyboard.press("ControlOrMeta+v")
+
     def do_choose(self, target, text):
         self._use(target).select_option(label=text)
 
@@ -1439,6 +1451,11 @@ class Reader:
         while self.unanswered:
             with suppress(Exception):  # The page may have given up on it already.
                 self.unanswered.pop().abort("connectionreset")
+
+    def do_paid_models(self, state):
+        if self.live:
+            raise Failed("only the owner of a public site can do this")
+        Stack.tell(f"paid-models/{state}")
 
     def do_connection(self, state):
         self.context.set_offline(state == "off")

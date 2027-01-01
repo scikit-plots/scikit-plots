@@ -65,7 +65,7 @@ const snap = () => ({line: line.textContent, button: button?.disabled, target: o
   mode: chip('mode'), generation: chip('generation'), publication: chip('publication')});
 const saying = () => one('[data-generation-status-message]').textContent;
 (async () => {
-  ['generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
+  ['readable', 'generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
   if (scenario.record) {
     load('draft-store'); const open = window.AI_LEARN_DRAFTS.open;
     window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); for (const name of ['text', 'section-request', 'entry-draft', 'draft-parts', 'record-generation']) load(name); }
@@ -484,3 +484,54 @@ def test_every_form_says_what_the_service_can_do_and_only_an_entry_goes_to_a_rep
         assert html.count(f"data-studio-{mark}") == 1, mark
     assert html.count("data-studio-publication ") == (KINDS[kind]["group"] == "entry")
     assert html.count("data-studio-status-line") == 1
+
+
+def standby(answer, state="standby"):
+    """The same document from a service whose owner paused what costs money."""
+    answer = json.loads(json.dumps(answer))
+    answer["body"]["capabilities"]["spend_guard"] = {"access": {"mode": "window", "state": state}}
+    return answer
+
+
+PAUSED = "The owner of this site has paused the AI models for now."
+
+
+@needs_node
+@pytest.mark.parametrize("state", ["active", "open", "", None])
+def test_only_a_pause_is_shown_as_one(state):
+    out = run(base=BASE, caps=standby(caps(), state), learn=learn())["settled"]
+    assert (out["generation"], out["can"]) == (["Ready", "ready"], True)
+
+
+@needs_node
+def test_a_pause_is_said_before_the_press_and_ends_by_itself():
+    """The service says in public that its owner paused the models. A page that says "Ready" would send the reader to a refusal."""
+    out = run(base=BASE, caps=standby(caps()), learn=learn(), then=[["online", {"caps": caps()}]], record=True)
+    paused, later = out["settled"], out["online"]
+    assert (paused["generation"], paused["can"], paused["mode"]) == (["Paused", "off"], False, ["Online", "ready"])
+    assert paused["line"].startswith(PAUSED)
+    assert out["says"] == "Write what you want, or choose what it is about."
+    assert (later["generation"], later["can"]) == (["Ready", "ready"], True)
+
+
+@needs_node
+@pytest.mark.parametrize(("model", "label", "can"), [("stub/echo", "Test model", True), ("my-own", "Model not listed", True), ("", "Choose a model", True), ("lab/any", "Paused", False), ("gpt-x@demo", "Paused", False), ("gpt-x@elsewhere", "Model not listed", True)])
+def test_a_pause_holds_back_what_costs_the_site_money(model, label, can):
+    answer = standby(caps("live", {"id": "openai/gpt-x", "execution": "live"}, {"id": "lab/*", "execution": "live"}, {"id": "stub/echo", "execution": "test"}))
+    answer["body"]["capabilities"]["generation_catalog"]["text_choice"] = {"providers": [{"id": "demo", "name": "Demo", "state": "ready", "reason": None, "models": [{"id": "gpt-x"}]}]}
+    out = run(base=BASE, model=model, caps=answer, learn=learn())["settled"]
+    assert (out["generation"][0], out["can"]) == (label, can)
+
+
+@needs_node
+@pytest.mark.parametrize(("backend", "state", "profile", "label", "can"), [
+    ({"id": "maker-1", "model": "maker-1", "execution": "live"}, "live", None, "Paused", False),
+    ({"id": "stub/wav", "model": "wav", "execution": "test"}, "test", None, "Test only", True),
+    ({"id": "maker-1", "model": "maker-1", "execution": "live"}, "live", {"base": BASE, "audio": "https://voice.example/speak"}, "Ready", True),
+], ids=["real", "test", "own"])
+def test_a_pause_of_the_service_that_makes_a_medium(backend, state, profile, label, can):
+    """A test sample costs nothing, and no pause reaches an address of the owner's own."""
+    answer = standby(caps())
+    answer["body"]["capabilities"]["generation_catalog"]["modalities"].append({"modality": "audio", "state": state, "preferred": backend["id"], "backends": [backend]})
+    out = run("audio", base=BASE, caps=answer, **({"profile": profile} if profile else {}))["settled"]
+    assert (out["generation"][0], out["can"]) == (label, can)
