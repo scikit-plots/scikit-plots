@@ -506,7 +506,7 @@ doc = [
   "jinja2",                                 # Templating engine
   "jupyter-sphinx",                         # Jupyter integration
   "jupyterlite-pyodide-kernel",             # Pyodide support
-  "jupyterlite-sphinx",                     # JupyterLite integration
+  "jupyterlite-sphinx>=0.12.0",             # JupyterLite integration; the first with every setting of docs/source/conf.py
   "jupytext",                               # Text-based Notebook formats
   "intersphinx_registry",                   # Intersphinx management
   "numpydoc",                               # Numpy-style docstrings

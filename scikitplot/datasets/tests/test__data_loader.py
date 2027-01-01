@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import io
 import logging
 import os
 import sqlite3
+import subprocess
+import sys
 import zipfile
 
 import pytest
@@ -201,3 +205,43 @@ def test_a_sqlite3_file_records_its_query(tmp_path, sqlite_db):
     path = tmp_path / "data.sqlite3"
     path.write_bytes(sqlite_db.read_bytes())
     assert dl.load_data_meta(path)["query"] == dl.DEFAULT_QUERY
+
+
+SPECIAL_NAMES = ["a b.db", "a%20b.db", "a#b.db", "a@b.db", "\u00fc\u5bc6.db"] + ([] if os.name == "nt" else ["a?b.db", "a?mode=ro.db"])
+
+
+@pytest.fixture(params=SPECIAL_NAMES, ids=ascii)
+def special_db(request, tmp_path):
+    path = tmp_path / request.param
+    with contextlib.closing(sqlite3.connect(str(path))) as conn:
+        conn.execute("CREATE TABLE t (a INTEGER)")
+        conn.execute("INSERT INTO t VALUES (7)")
+        conn.commit()
+    return path
+
+
+def test_sqlalchemy_opens_the_file_with_exactly_this_name(special_db):
+    pytest.importorskip("sqlalchemy")
+    frame = dl.load_sqlalchemy(str(special_db), db_type="sqlite", query="SELECT a FROM t")
+    assert frame["a"].tolist() == [7]
+    assert os.listdir(special_db.parent) == [special_db.name]  # no second, empty file
+
+
+def test_async_sqlalchemy_opens_the_file_with_exactly_this_name(special_db):
+    pytest.importorskip("sqlalchemy")
+    pytest.importorskip("aiosqlite")
+    frame = asyncio.run(dl.async_load_sqlalchemy(str(special_db), db_type="sqlite", query="SELECT a FROM t"))
+    assert frame["a"].tolist() == [7]
+    assert os.listdir(special_db.parent) == [special_db.name]
+
+
+def test_async_sqlalchemy_loads_the_part_that_it_needs(sqlite_db):
+    """In a new process: another test may have imported ``sqlalchemy.ext.asyncio``."""
+    pytest.importorskip("sqlalchemy")
+    pytest.importorskip("aiosqlite")
+    code = (
+        "import asyncio, sys; from scikitplot.datasets import _data_loader as dl; "
+        "print(asyncio.run(dl.async_load_sqlalchemy(sys.argv[1], db_type='sqlite', query='SELECT COUNT(*) AS n FROM t'))['n'][0])"
+    )
+    out = subprocess.run([sys.executable, "-c", code, str(sqlite_db)], capture_output=True, text=True, timeout=120, env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert out.stdout.split() == ["2"], out.stderr

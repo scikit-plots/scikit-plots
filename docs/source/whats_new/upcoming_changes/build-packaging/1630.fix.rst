@@ -1,0 +1,2 @@
+- The documentation needs ``jupyterlite-sphinx`` 0.12 or newer. Without a limit, new lock
+  files for the Docker environments took a version of 2023 that lacks settings we use.

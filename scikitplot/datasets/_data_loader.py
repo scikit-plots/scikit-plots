@@ -566,6 +566,31 @@ def preview_sqlite_tables(path):
         return []
 
 
+def _file_engine_url(driver: str, path: str | Path):
+    """
+    Return the SQLAlchemy address of a local database file.
+
+    Parameters
+    ----------
+    driver : str
+        SQLAlchemy dialect and driver, such as ``"sqlite+aiosqlite"``.
+    path : str or pathlib.Path
+        The database file; ``~`` is the home folder.
+
+    Returns
+    -------
+    sqlalchemy.engine.URL
+
+    Notes
+    -----
+    The name goes into its own field. In the text of an address ``?`` begins the
+    options, so ``sqlite:///a?b.db`` opens (and creates) a file ``a``, and some
+    versions of SQLAlchemy also read ``%20`` as a space.
+    """
+    url = safe_import("sqlalchemy.engine").URL
+    return url.create(driver, database=str(Path(path).expanduser().resolve()))
+
+
 def load_sqlalchemy(
     path: str,
     db_type: str = "postgresql",
@@ -674,8 +699,8 @@ def load_sqlalchemy(
             {
                 # sqlite:///relative/path.db
                 # sqlite:////absolute/path.db
-                "sqlite": f"sqlite:///{db_path}",
-                "duckdb": f"duckdb:///{db_path}",
+                "sqlite": _file_engine_url("sqlite", db_path),
+                "duckdb": _file_engine_url("duckdb", db_path),
             }
         )
     if db_type not in engines:
@@ -716,12 +741,12 @@ async def async_load_sqlalchemy(
     pd.DataFrame
     """
     sa = safe_import("sqlalchemy")
+    sa_asyncio = safe_import("sqlalchemy.ext.asyncio")
     pd = safe_import("pandas")
     db_type = db_type.lower()
 
     if db_type == "sqlite":
-        file = Path(path).absolute()  # ruff: ignore[ASYNC240]
-        conn_str = f"sqlite+aiosqlite:///{file!s}"
+        conn_str = _file_engine_url("sqlite+aiosqlite", path)
     elif db_type == "postgresql":
         conn_str = f"postgresql+asyncpg://{path}"
     elif db_type == "mysql":
@@ -729,7 +754,7 @@ async def async_load_sqlalchemy(
     else:
         raise ValueError(f"[async_load_sqlalchemy] Unsupported db_type: {db_type}")
 
-    engine = sa.ext.asyncio.create_async_engine(conn_str, future=True)
+    engine = sa_asyncio.create_async_engine(conn_str, future=True)
 
     async with engine.connect() as conn:
         result = await conn.execute(
