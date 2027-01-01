@@ -61,7 +61,7 @@ from ._publication import (
     suggested_artifact_id,
 )
 from ._publication_cli import _write_bundle
-from ._readable import readable_json
+from ._readable import bare_json, readable_json
 from ._recipe import recipe_of
 from ._schema import (
     FEEDBACK_EVENT_ID_PATTERN,
@@ -818,7 +818,7 @@ def plan_publication_request(content_root, request):
     # Again here: a request can reach the workflow without the page and the proxy. First
     # the text as a screen shows it, then the look for a key in that text.
     request, unseen = readable_json(request)
-    reason = refusal(request)
+    reason = refusal(request) or refusal(bare_json(request))
     if reason:
         raise LearnValidationError(reason)
     review = {"unseen_characters_removed": unseen} if unseen else {}

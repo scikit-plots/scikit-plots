@@ -621,6 +621,31 @@ def test_a_field_keeps_only_what_its_reader_can_see_and_says_what_it_took_out():
                    "O\u200bw", "Ow", [4, None], True, [True, None]]
 
 
+def test_a_pasted_text_is_read_before_it_is_in_the_field_and_is_an_input_of_the_reader():
+    """Only so can the browser take it back with Ctrl+Z (``learn.form-paste-and-undo``)."""
+    out = run("""
+      const p = await open('topic'), wish = p.one('[data-form-wish]'), did = [], line = () => { const node = p.one('.learn-field-note'); return node && !node.hidden ? node.textContent[0] : ''; }; let can = true;
+      const put = words => { wish.value = wish.value.slice(0, wish.selectionStart) + words + wish.value.slice(wish.selectionEnd); wish.selectionStart = wish.selectionEnd = wish.selectionStart + words.length; };
+      p.document.execCommand = (how, _, words) => { did.push([how, words]); if (!can) return false; put(words); wish.dispatchEvent(new p.page.Event('input', {bubbles: true})); return true; }; wish.setRangeText = put; wish.setSelectionRange = (from, to) => { wish.selectionStart = from; wish.selectionEnd = to; };
+      const give = (data, from, to, more = {}) => { wish.selectionStart = from; wish.selectionEnd = to; did.length = 0; const event = Object.assign(new p.page.Event('beforeinput', {bubbles: true, cancelable: true}), {data, inputType: 'insertFromPaste', ...more}); wish.dispatchEvent(event); return [event.defaultPrevented, did.slice(), wish.value, line()]; };
+      p.ask('Mine'); const seen = [give('Owls', 0, 4), give('Ow\\u00adls', 0, 4)]; wish.dispatchEvent(new p.page.Event('compositionend', {bubbles: true})); seen.push(line()); await wait(1); wish.dispatchEvent(new p.page.Event('compositionend', {bubbles: true})); seen.push(line()); seen.push(give('\\u200b', 4, 4), give('\\u200b', 0, 4)); await wait(1); p.ask('\\u0645\\u06cc'); seen.push(give('\\u200c', 2, 2, {inputType: 'insertText'}), give('a\\u00ad', 2, 2, {isComposing: true}), give('a\\u00ad', 2, 2, {inputType: 'insertFromDrop'}));
+      can = false; p.ask('Mine'); seen.push(give('Ow\\u00adls', 0, 4)); return seen;
+    """)
+    assert out == [
+        [False, [], "Mine", ""],
+        [True, [["insertText", "Owls"]], "Owls", "1"],
+        # An input method ends right after its text, and the line stays. Later its end is news.
+        "1", "",
+        # Nothing is left to put in: the field says why nothing came.
+        [True, [], "Owls", "1"],
+        [True, [["delete", ""]], "", "1"],
+        # A joiner needs the letter before it. Half a word and a dropped text are left to the browser.
+        [False, [], "\u0645\u06cc", ""], [False, [], "\u0645\u06cc", ""], [False, [], "\u0645\u06cc", ""],
+        # A browser that cannot do it still gets the text.
+        [True, [["insertText", "Owls"]], "Owls", "1"],
+    ]
+
+
 def test_the_words_of_a_link_stay_until_the_reader_does_something():
     """The answer of the service comes a moment later. It must not wipe away what just happened."""
     out = run("""

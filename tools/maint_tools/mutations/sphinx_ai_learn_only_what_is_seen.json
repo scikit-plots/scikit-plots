@@ -18,7 +18,7 @@
   "--rootdir=.",
   "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
   "-k",
-  "readable or see or seen or sees or screen or link or key or without_what or twice or whose_words"
+  "readable or see or seen or sees or screen or link or key or without_what or twice or whose_words or pasted or letters_alone or message"
  ],
  "mutations": [
   {
@@ -26,18 +26,6 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
    "old": "\\\\u{e0000}-\\\\u{e0fff}]'",
    "new": "]'"
-  },
-  {
-   "label": "Python keeps tags",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
-   "old": "\\U0001d173-\\U0001d17a\\U000e0000-\\U000e0fff]",
-   "new": "\\U0001d173-\\U0001d17a]"
-  },
-  {
-   "label": "a row of selectors stays behind one picture",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
-   "old": "(?:[\\ufe0e\\ufe0f][\\u200c\\u200d]?|[\\u200c\\u200d])\"\n",
-   "new": "(?:[\\ufe0e\\ufe0f]*[\\u200c\\u200d]*)\"\n"
   },
   {
    "label": "every black flag keeps its letters",
@@ -142,12 +130,6 @@
    "new": "    review = {}\n"
   },
   {
-   "label": "the look for a key comes before",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
-   "old": "    request, unseen = readable_json(request)\n    reason = refusal(request)\n",
-   "new": "    reason = refusal(request)\n    request, unseen = readable_json(request)\n"
-  },
-  {
    "label": "a draft file is read as it is",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_cli.py",
    "old": "    value, _ = readable_json(value)\n",
@@ -164,6 +146,114 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
    "old": "      else if (words) say(",
    "new": "      else if (true) say("
+  },
+  {
+   "label": "Python keeps tags",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "    \"\\U000e0000-\\U000e0fff]\"\n",
+   "new": "    \"]\"\n"
+  },
+  {
+   "label": "a row of selectors stays behind one picture",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "(?:[\\ufe0e\\ufe0f]\\u200d?|\\u200d)\",\n    )",
+   "new": "(?:[\\ufe0e\\ufe0f]*\\u200d*)\",\n    )"
+  },
+  {
+   "label": "joiners stay behind every letter",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "f\"(?!{_UNSEEN})[{_JOINED}][\\u200c\\u200d]\"",
+   "new": "f\"(?!{_UNSEEN})[\\u0590-\\U0010ffff][\\u200c\\u200d]\""
+  },
+  {
+   "label": "a digit keeps its sign without a box",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "\"[#*0-9]\\ufe0f\\u20e3\"",
+   "new": "\"[#*0-9]\\ufe0f\""
+  },
+  {
+   "label": "a Korean filler stays anywhere",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "\\u061c\\u115f\\u1160\\u17b4",
+   "new": "\\u061c\\u17b4"
+  },
+  {
+   "label": "Khmer loses the end of its lines",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "        f\"(?!{_UNSEEN})[{_SPACELESS}]\\u200b\",\n",
+   "new": ""
+  },
+  {
+   "label": "a direction mark stays between two letters",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "            _is_letter(text[start - 1 : start]) and _is_letter(text[end : end + 1])\n",
+   "new": "            False\n"
+  },
+  {
+   "label": "an old line end joins two words",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_readable.py",
+   "old": "    text = text.translate(_WINDOWS)\n",
+   "new": ""
+  },
+  {
+   "label": "the browser joins two words at an old line end",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "const words = given.replace(/[\\u0080-\\u009f]/g, sign => WINDOWS[sign.charCodeAt(0) - 0x80]);",
+   "new": "const words = given;"
+  },
+  {
+   "label": "the planner looks for a key only in the shown text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": " or refusal(bare_json(request))",
+   "new": ""
+  },
+  {
+   "label": "the browser looks for a key only in the shown text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/publication-box.js",
+   "old": " || keyIn(window.AI_LEARN_READABLE.bare(whole))",
+   "new": ""
+  },
+  {
+   "label": "a paste is not an input of the reader",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "    event.preventDefault();\n    told = field;",
+   "new": "    return;\n    told = field;"
+  },
+  {
+   "label": "half a word of an input method is read",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "if (!data || event.isComposing || !['insert",
+   "new": "if (!data || !['insert"
+  },
+  {
+   "label": "a browser that cannot do it loses the text",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "      field.setRangeText(next, field.selectionStart, field.selectionEnd, 'end');\n",
+   "new": ""
+  },
+  {
+   "label": "the line goes as soon as it stands there",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "    if (field === told && now === was) return;\n",
+   "new": ""
+  },
+  {
+   "label": "the line never goes again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "    setTimeout(() => { told = null; });\n",
+   "new": ""
+  },
+  {
+   "label": "a joiner that was typed is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/readable.js",
+   "old": "whole = text(before + data);",
+   "new": "whole = before + text(data);"
+  },
+  {
+   "label": "the look for a key comes before",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+   "old": "    request, unseen = readable_json(request)\n    reason = refusal(request) or refusal(bare_json(request))\n",
+   "new": "    reason = refusal(request)\n    request, unseen = readable_json(request)\n"
   }
  ]
 }

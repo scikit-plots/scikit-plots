@@ -1763,6 +1763,30 @@ The public template has no AI service.
 
 </details>
 
+<details><summary><code>learn.form-paste-and-undo</code> (edge) A pasted text is read before it is in the field, and Undo of the browser brings the own words back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Press the field **What do you want?…**
+3. Type into the field **What do you want?…**: `An hour of my own words.`
+4. Press the key `ControlOrMeta+a`
+5. Paste `Owls@UNSEEN@ at night` where the keyboard is, over what is marked there
+6. → `[data-form-wish]` holds `Owls at night`
+7. → “3 characters that nobody can see were taken out.” is visible
+8. Press the key `ControlOrMeta+z`
+9. → `[data-form-wish]` holds `An hour of my own words.`
+10. → “3 characters that nobody can see were taken out.” is not visible
+11. Press the key `End`
+12. Paste `@UNSEEN@` where the keyboard is, over what is marked there
+13. → `[data-form-wish]` holds `An hour of my own words.`
+14. → “3 characters that nobody can see were taken out.” is visible
+15. Press `[data-form-title]`
+16. Paste `Barn@UNSEEN@ owl` where the keyboard is, over what is marked there
+17. → `[data-form-title]` holds `Barn owl`
+
+</details>
+
 <details><summary><code>learn.form-words-of-a-link</code> (edge) Words that came with a link are named, and nothing is sent before a press</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none

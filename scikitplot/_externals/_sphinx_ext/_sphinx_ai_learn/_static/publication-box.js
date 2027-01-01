@@ -197,7 +197,7 @@
       // The build that the draft was made from, not the one of the page: the planner compares them.
       const made = noted(current).base_revision;
       if (made) whole.base_revision = made;
-      const key = keyIn(whole), size = bytes(JSON.stringify(whole)), most = Math.min(MOST_BYTES, info?.maxBytes || MOST_BYTES);
+      const key = keyIn(whole) || keyIn(window.AI_LEARN_READABLE.bare(whole)), size = bytes(JSON.stringify(whole)), most = Math.min(MOST_BYTES, info?.maxBytes || MOST_BYTES);
       if (key) return {why: `This text looks like it holds ${key}. Remove it first. If it is a real one, replace it where you got it.`};
       if (size > MOST_BYTES) return {why: 'This draft is too large to be published. Shorten it first.'};
       if (size > most && !asFile) return {why: `This draft is too large for the service of this site (${size} of ${most} bytes). Save it as a file.`};

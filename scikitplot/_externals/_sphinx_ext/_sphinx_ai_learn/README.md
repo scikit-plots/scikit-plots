@@ -674,7 +674,9 @@ The browser keeps the form while the reader types:
 - Two tabs with the same form, as after *Duplicate tab*, show the same. No tab takes the words of another one away.
 - A field keeps only what its reader can see. Text from a web page, a PDF or an office program often brings soft hyphens, zero-width
   spaces and the like. They are taken out, and a line below the field says how many there were. What a language, an emoji or a flag
-  needs stays. A request, an answer and a publication are read the same way.
+  needs stays: a joiner in Persian or Hindi, the place where a line may break in Khmer, Thai or Burmese. One thing is lost: the sign that
+  chooses another form of a Chinese or Japanese letter, as in some names; the letter itself stays. Ctrl+Z brings back what stood in the
+  field before. A request, an answer and a publication are read the same way.
 - Words that came with a link from another site are named: *Read them before you send them.*
 - A browser that keeps nothing is named below the buttons.
 

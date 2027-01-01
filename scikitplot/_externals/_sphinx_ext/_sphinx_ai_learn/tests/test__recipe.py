@@ -347,8 +347,11 @@ def test_a_published_text_holds_what_a_screen_shows_and_the_review_says_so(tree)
     assert json.dumps(request) == before
 
 
-def test_the_look_for_a_key_reads_the_text_that_a_screen_shows(tree):
-    draft = {**part_draft(tree), "body": "Use ghp" + "_aB3dE5gH7jK9\u200bmN1pQ2rS4tU6vW8xY0zA1234 here."}
+@pytest.mark.parametrize("sign", ["\u200b", "\ufe0f", "\u115f", "\u200e"], ids=ascii)
+@pytest.mark.parametrize("words", ["Use {} here.", "\u0645 {} \u0645"], ids=["latin", "arabic"])
+def test_the_look_for_a_key_has_letters_alone(tree, sign, words):
+    key = "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234"
+    draft = {**part_draft(tree), "body": words.format(re.sub("([0-9_])", rf"\1{sign}", key))}
     with pytest.raises(LearnValidationError, match="a GitHub token"):
         publish(tree, draft, **HERE)
 

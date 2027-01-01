@@ -611,7 +611,7 @@ def test_what_nobody_can_see_is_not_sent_not_kept_and_not_published():
 
 def test_the_look_for_a_key_reads_the_text_that_goes_out():
     out = run("""
-      const t = await tab(); service = async () => answer('Use ghp' + '_aB3dE5gH7jK9\\u200bmN1pQ2rS4tU6vW8xY0zA1234.'); await t.press('summary', OPEN); await t.press('summary', RUN);
+      const t = await tab(); service = async () => answer('\\u0645 ghp' + '_\\u200eaB3dE5gH7jK9\\u200bmN1pQ2rS4tU6vW8xY0zA1234.'); await t.press('summary', OPEN); await t.press('summary', RUN);
       await t.press('summary', '[data-publication-save]'); return [t.says('summary', '[data-section-ai-publication-status]'), saved.length];
     """)
     assert out[0].startswith("This text looks like it holds a GitHub token.")
