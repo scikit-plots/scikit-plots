@@ -110,10 +110,16 @@ def _class_columns(y_true, y_probas, pos_label, class_index, class_names):
     given = 1 if y_probas.ndim == 1 else y_probas.shape[1]
     enough = two_classes or class_index is not None
     if given != classes and not (given == 1 and enough):
+        found = ", ".join(map(str, labels[:10])) + ", ..." * (classes > 10)
         raise ValueError(
-            f"`y_true` has {classes} classes and the scores of a model have {given} "
-            f"column{'s' * (given != 1)}. Give one column for each class, or one "
-            "column and the `class_index` that it belongs to."
+            f"`y_true` has {classes} classes ({found}) and the scores of a model have "
+            f"{given} column{'s' * (given != 1)}. Give one column for each class. Or "
+            "give one column, and "
+            + (
+                "the label of its class as `pos_label`."
+                if two_classes
+                else "as `class_index` the place of its class in this list, from 0."
+            )
         )
     if is_table and class_index is not None:
         is_class = is_class[:, class_index]
@@ -198,6 +204,7 @@ def plot_calibration(
 
     class_index : int or None, optional, default=None
         The class that is compared with all others, for more than two classes.
+        It is the place of the class in the sorted labels of `y_true`.
         Then the plot has two curves: 0 is "Not NAME" and 1 is "Class NAME".
         Ignored for two classes: both curves are there already.
 

@@ -135,6 +135,30 @@
    "file": "scikitplot/api/metrics/_classification/_calibration.py",
    "old": "{estimator_names[j]}",
    "new": "{estimator_names[0]}"
+  },
+  {
+   "label": "the error names class_index for two classes",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "                if two_classes\n                else",
+   "new": "                if False\n                else"
+  },
+  {
+   "label": "the error names pos_label for more classes",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "                if two_classes\n                else",
+   "new": "                if True\n                else"
+  },
+  {
+   "label": "the error does not say which classes it found",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "({found}) and the scores",
+   "new": "and the scores"
+  },
+  {
+   "label": "the error lists every label",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "map(str, labels[:10])",
+   "new": "map(str, labels)"
   }
  ]
 }

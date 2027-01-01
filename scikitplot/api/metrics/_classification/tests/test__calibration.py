@@ -312,6 +312,46 @@ class TestNoEmptyPlotInSilence:
         with pytest.raises(ValueError, match="3 classes .* 4 columns"):
             plot_calibration(y, [table], class_index=1)
 
+    @pytest.mark.parametrize("missing", [0, 1, 2])
+    def test_the_advice_for_two_classes_gives_the_right_curve(self, three, missing):
+        """A class of the model has no row: the error says what to give."""
+        y, table = three
+        y, table = y[y != missing], table[y != missing]
+        words = np.array(["a", "b", "c"])[y]
+        with pytest.raises(ValueError, match="one column.* `pos_label`") as error:
+            plot_calibration(words, [table])
+        assert "class_index" not in str(error.value)
+        for column, name in enumerate("abc"):
+            if column != missing:
+                assert name in str(error.value).split("(")[1].split(")")[0]
+                found = curves(words, [table[:, column]], pos_label=name)
+                want = right(y == column, table[:, column])
+                same(found, {f"Class {name}, Clf_1": want})
+
+    def test_the_advice_for_more_classes_gives_the_right_curve(self):
+        """The place in the list of the error is not the number of the column."""
+        table = np.random.default_rng(0).dirichlet([1, 2, 3, 4], 900)
+        y = np.tile([0, 2, 3], 300)
+        listed = r"3 classes \(0, 2, 3\).*`class_index` the place"
+        with pytest.raises(ValueError, match=listed):
+            plot_calibration(y, [table])
+        for place, column in enumerate([0, 2, 3]):
+            found = curves(y, [table[:, column]], class_index=place)
+            want = right(y == column, table[:, column])
+            same(found, {f"Class {column}, Clf_1": want})
+
+    def test_a_table_of_labels_can_have_a_class_without_a_row(self, three):
+        y, table = three
+        y, table = y[y != 2], table[y != 2]
+        found = curves(np.eye(3, dtype=int)[y], [table], to_plot_class_index=[0, 1])
+        want = [right(y == i, table[:, i]) for i in range(2)]
+        same(found, {"Class 0, Clf_1": want[0], "Class 1, Clf_1": want[1]})
+
+    def test_the_error_does_not_list_hundreds_of_labels(self):
+        y = np.arange(300)
+        with pytest.raises(ValueError, match=r"300 classes \(0, 1, .*, 9, \.\.\.\)"):
+            plot_calibration(y, [np.full((300, 2), 0.5)])
+
     def test_nothing_is_drawn_when_one_model_does_not_fit(self, two, three):
         y, table = two
         _fig, ax = plt.subplots()
