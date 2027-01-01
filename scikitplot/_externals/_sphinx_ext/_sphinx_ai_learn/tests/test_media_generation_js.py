@@ -274,6 +274,16 @@ def test_a_browser_that_does_not_store_the_change_leaves_the_entry_where_it_is()
     assert out == [1, "This browser did not store the change.", True]
 
 
+@pytest.mark.parametrize("times", [1, 2])
+def test_an_undo_that_was_not_stored_can_be_pressed_again(times):
+    """The notice still says "is in the archive", so the next press has to mean the same as the first one."""
+    out = run(LIBRARY + """
+      const p = await open('document'); await p.press(); await press(p.cards()[0], 'Archive'); const undo = async () => { await press(p.cards()[0], 'Undo'); return [entries()[0].state, status(p)]; }, seen = [];
+      disk.broken = 'Error'; for (let i = 0; i < TIMES; i++) seen.push(await undo()); seen.push(p.document.activeElement === inside(p.cards()[0], 'Undo')); disk.broken = ''; seen.push(await undo()); return seen;
+    """.replace("TIMES", str(times)), WRITER)
+    assert out == [["archived", "This browser did not store the change."]] * times + [True, ["draft", "1 document shown from this browser."]]
+
+
 def test_a_service_that_was_paused_since_the_page_asked_is_told_in_the_same_words():
     out = run("""service = async () => reply({detail: 'Real models are paused by the site owner (standby).'}, 503);
       const p = await open('audio', {later: {can: false, paused: true, detail: 'The owner paused it.'}}); await p.press(); const q = await open('audio', {tab: 'B', later: {can: true}}); await q.press(); return [p.says(), q.says()];""")

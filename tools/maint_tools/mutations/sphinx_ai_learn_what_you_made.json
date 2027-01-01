@@ -12,7 +12,7 @@
   "--rootdir=.",
   "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
   "-k",
-  "archive or way_back or empty_list or menu_of or does_not_store or moves_the_entry"
+  "archive or way_back or empty_list or menu_of or does_not_store or moves_the_entry or undo"
  ],
  "mutations": [
   {
@@ -110,6 +110,12 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
    "old": "        if (here && gone && gone.id === row.id) gone = null;\n",
    "new": ""
+  },
+  {
+   "label": "a refused undo is remembered as done",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (ok) gone = {id:id, archived:archived};",
+   "new": "gone = {id:id, archived:archived};"
   }
  ]
 }

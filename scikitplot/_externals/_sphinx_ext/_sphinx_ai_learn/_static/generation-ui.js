@@ -176,7 +176,9 @@
     /** Put an entry into the archive or take it out. The keyboard goes on where the reader can undo it, or at the entry. */
     function archive(id, archived) {
       return Promise.resolve(entries.archive(id, archived)).then(function (ok) {
-        gone = {id:id, archived:archived};  // An entry that is still in the list needs no notice: render() forgets it.
+        // Only what was stored: after a refused Undo the notice stays true, and its button means the same.
+        // An entry that is still in the list needs no notice: render() forgets it.
+        if (ok) gone = {id:id, archived:archived};
         render();
         if (!ok) announce('This browser did not store the change.');
         var card = cards.get(id);
