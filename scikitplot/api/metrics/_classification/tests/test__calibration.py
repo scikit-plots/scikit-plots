@@ -142,7 +142,9 @@ def _three():
 
 def right(is_class, score, **options):
     """Return the points of scikit-learn for one class."""
-    y, x = calibration_curve(is_class, score, **{"n_bins": 10, **options})
+    # By name: the defaults of scikit-learn change in version 1.12
+    options = {"n_bins": 10, "strategy": "uniform", **options}
+    y, x = calibration_curve(is_class, score, **options)
     return np.column_stack([x, y])
 
 
