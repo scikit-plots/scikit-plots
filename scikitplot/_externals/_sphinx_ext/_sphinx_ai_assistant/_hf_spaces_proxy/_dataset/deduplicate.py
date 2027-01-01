@@ -198,7 +198,7 @@ class DatasetSourceError(RuntimeError):
 _SLOTS = {"slots": True} if sys.version_info >= (3, 10) else {}
 
 
-class DatasetMirrorConflict(  # ruff: ignore[error-suffix-on-exception-name]
+class DatasetMirrorConflict(  # ruff: ignore[N818]
     RuntimeError,
 ):
     """Raised when mirrors disagree for the same canonical record-file ID."""

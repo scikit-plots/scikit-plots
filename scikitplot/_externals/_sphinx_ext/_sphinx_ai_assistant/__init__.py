@@ -2720,7 +2720,7 @@ def _endpoint_path_is_unsafe(path: str) -> str:
         try:
             decoded = unquote(segment)
         # urllib is deliberately forgiving
-        except Exception:  # pragma: no cover  # ruff: ignore[blind-except]
+        except Exception:  # pragma: no cover  # ruff: ignore[BLE001]
             return "URL_BAD_ENCODING"
         if decoded in {".", ".."}:
             return "URL_TRAVERSAL"

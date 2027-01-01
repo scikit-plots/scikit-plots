@@ -5,7 +5,7 @@
              "insecure authentication"
          ) from None
 -    except Exception:
-+    except Exception:  # ruff: ignore[blind-except]
++    except Exception:  # ruff: ignore[BLE001]
          raise ExtensionError(
              "Failed to generate a docref summary; "
              "check the provider configuration and credentials"

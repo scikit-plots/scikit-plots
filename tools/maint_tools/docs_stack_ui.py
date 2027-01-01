@@ -127,6 +127,7 @@ VERBS = {
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
     "connection": (1, 1, "Switch the internet connection {0}"),
+    "paid-models": (1, 1, "Let the site's owner switch everything that costs money {0}"),
     "play": (1, 1, "Press play on {0}"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
     "elsewhere": (2, 2, "In another tab, put `{1}` into the browser storage entry `{0}`"),
@@ -410,7 +411,7 @@ def split_step(step):
         raise UIError(f"unknown microphone {rest[0]!r} in {step!r}; one of {', '.join(MICROPHONES)}")
     if verb == "attach" and rest[0] not in FILES:
         raise UIError(f"unknown file {rest[0]!r} in {step!r}; one of {', '.join(FILES)}")
-    if verb == "connection" and rest[0] not in ("on", "off"):
+    if verb in ("connection", "paid-models") and rest[0] not in ("on", "off"):
         raise UIError(f"{step!r}: connection is 'on' or 'off'")
     if verb == "copying" and rest[0] not in COPYING:
         raise UIError(f"unknown way {rest[0]!r} in {step!r}; one of {', '.join(COPYING)}")
@@ -1058,9 +1059,13 @@ class Stack:
         It remembers a refusal for five minutes. Without this, the result of
         a case depends on the cases before it.
         """
+        Stack.tell("forget")
+
+    @staticmethod
+    def tell(what):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         opener.open(urllib.request.Request(  # noqa: S310 - this computer
-            f"http://127.0.0.1:{PROXY_PORT}/test/forget", method="POST"), timeout=5).close()
+            f"http://127.0.0.1:{PROXY_PORT}/test/{what}", method="POST"), timeout=5).close()
 
     @staticmethod
     def _wait(port, process, log):
@@ -1446,6 +1451,11 @@ class Reader:
         while self.unanswered:
             with suppress(Exception):  # The page may have given up on it already.
                 self.unanswered.pop().abort("connectionreset")
+
+    def do_paid_models(self, state):
+        if self.live:
+            raise Failed("only the owner of a public site can do this")
+        Stack.tell(f"paid-models/{state}")
 
     def do_connection(self, state):
         self.context.set_offline(state == "off")

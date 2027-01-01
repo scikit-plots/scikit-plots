@@ -1,9 +1,10 @@
 $ python -B -m pytest -q -pno:cacheprovider maintenances/impute/_maintenance/tests
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
-rootdir: /home/claude/scikit-plots
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/claude/wt/ruff
 configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml, setup.cfg!)
-plugins: anyio-4.15.1, platformdirs-4.13.5
+plugins: asyncio-1.5.0, hypothesis-6.179.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
 collected 18 items
 
 maintenances/impute/_maintenance/tests/test_contract.py::test_current_tree_maintenance_and_runtime_pass PASSED [  5%]
@@ -25,4 +26,4 @@ maintenances/impute/_maintenance/tests/test_contract.py::test_evidence_fingerpri
 maintenances/impute/_maintenance/tests/test_contract.py::test_update_refuses_to_bless_a_failing_runtime PASSED [ 94%]
 maintenances/impute/_maintenance/tests/test_contract.py::test_wrapper_discovers_repo_from_foreign_cwd PASSED [100%]
 
-============================== 18 passed in 1.09s ==============================
+============================== 18 passed in 0.85s ==============================

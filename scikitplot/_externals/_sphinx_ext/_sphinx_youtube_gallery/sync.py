@@ -232,7 +232,7 @@ def _rss_items(feed_param: str, value: str) -> list[dict[str, Any]]:
         On any transport, HTTP or XML parsing error.
     """
     # import xml.etree.ElementTree as ET  # ruff: ignore[import-outside-top-level]
-    from defusedxml import (  # ruff: ignore[camelcase-imported-as-acronym, import-outside-top-level]
+    from defusedxml import (  # ruff: ignore[N817, import-outside-top-level]
         ElementTree as ET,
     )
 
@@ -337,7 +337,7 @@ def _video_durations(video_ids: Sequence[str], api_key: str) -> dict[str, str]:
     return result
 
 
-def fetch_playlist(  # ruff: ignore[undocumented-param]
+def fetch_playlist(  # ruff: ignore[D417]
     playlist_id: str,
     api_key: str = "",
     *,
@@ -1013,7 +1013,7 @@ def main(  # ruff: ignore[too-many-branches, too-many-return-statements]
             raw.extend(resolve_source(source, api_key))
         for playlist_id in args.playlist:
             try:
-                playlist_id = validate_playlist_id(  # ruff: ignore[redefined-loop-name]
+                playlist_id = validate_playlist_id(  # ruff: ignore[PLW2901]
                     playlist_id,
                 )
             except ReferenceError as exc:
@@ -1021,7 +1021,7 @@ def main(  # ruff: ignore[too-many-branches, too-many-return-statements]
             raw.extend(fetch_playlist(playlist_id, api_key))
         for channel_id in args.channel:
             try:
-                channel_id = validate_channel_id(  # ruff: ignore[redefined-loop-name]
+                channel_id = validate_channel_id(  # ruff: ignore[PLW2901]
                     channel_id,
                 )
             except ReferenceError as exc:

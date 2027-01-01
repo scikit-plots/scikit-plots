@@ -1026,7 +1026,7 @@ class Cleaner:
         self._known = (len(self._entries), detectors)
         return detectors
 
-    def _encode_native(  # ruff: ignore[too-many-positional-arguments]
+    def _encode_native(  # ruff: ignore[PLR0917]
         self,
         text: str,
         splitter: str,
@@ -1164,7 +1164,7 @@ class Cleaner:
             },
         )
 
-    def _sentinel_pass(  # ruff: ignore[too-many-positional-arguments]
+    def _sentinel_pass(  # ruff: ignore[PLR0917]
         self,
         text: str,
         tokens: list[tuple[int, int, str]],

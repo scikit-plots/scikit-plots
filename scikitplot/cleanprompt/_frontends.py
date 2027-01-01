@@ -169,7 +169,7 @@ def namespace_for(command: Command, values: dict[str, Any]) -> argparse.Namespac
             # Click yields () for an unused repeatable option and argparse
             # yields None. Collapse both to the declared default so the two
             # frontends hand a handler the identical namespace.
-            value = list(value)  # ruff: ignore[redefined-loop-name]
+            value = list(value)  # ruff: ignore[PLW2901]
             if not value:
                 continue
         merged[key] = value
@@ -387,7 +387,7 @@ def _reject_stray_options(
             )
 
 
-def run_argparse(  # ruff: ignore[too-many-positional-arguments]
+def run_argparse(  # ruff: ignore[PLR0917]
     commands: Sequence[Command],
     argv: Sequence[str] | None,
     prog: str,
@@ -462,7 +462,7 @@ def _click_decorate(function, param: Param):
     )(function)
 
 
-def run_click(  # ruff: ignore[too-many-positional-arguments]
+def run_click(  # ruff: ignore[PLR0917]
     commands: Sequence[Command],
     argv: Sequence[str] | None,
     prog: str,

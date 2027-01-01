@@ -2384,6 +2384,65 @@ A person on a laptop and a team on an intranet had no way from a draft into thei
 
 </details>
 
+<details><summary><code>learn.paused</code> (failure) The owner paused the AI models: the page says so before the press, sends nothing, and goes on by itself when they are back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Let the site's owner switch everything that costs money off
+3. Reload the page
+4. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+5. → `[data-generation-status-message]` says `The owner of this site has paused the AI models for now. You can copy the request.`
+6. → `[data-form-line=model] [data-form-said]` says `Paused`
+7. Press the button **Generate draft**
+8. → `[data-generation-status-message]` says `paused the AI models for now. Nothing was sent. You can copy the request.`
+9. → 0 request(s) went to the chat service since the page was opened
+10. Press the button **Copy request**
+11. → `[data-generation-status-message]` says `The request is copied.`
+12. Let the site's owner switch everything that costs money on
+13. Press the button **Generate draft**
+14. → `[data-record-result]` says `Gradient descent, draft`
+15. → 1 request(s) went to the chat service since the page was opened
+16. → `[data-form-line=model] [data-form-said]` does not say `Paused`
+
+</details>
+
+<details><summary><code>learn.paused-media</code> (failure) A paused service makes no document, and the page asks again at the next press</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Let the site's owner switch everything that costs money off
+3. Reload the page
+4. Press `[data-form-line=about] > summary`
+5. Press the radio **Bayesian Regression…**
+6. Press the button **Generate document**
+7. → `[data-generation-status-message]` says `The owner of this site has paused the AI models for now. Nothing was sent. You can copy the request.`
+8. → 0 request(s) went to the documents service since the page was opened
+9. Let the site's owner switch everything that costs money on
+10. Press the button **Generate document**
+11. → `[data-media-view] pre` is visible
+12. → 1 request(s) went to the documents service since the page was opened
+
+</details>
+
+<details><summary><code>learn.paused-section</code> (failure) The models are paused while a page is open: the section says so after the press, and its next press works when they are back</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Let the site's owner switch everything that costs money off
+3. Press `[data-options]`
+4. Press `[data-section-ai-run]`
+5. → `[data-section-ai-status]` says `The owner of this site has paused the AI models for now.`
+6. → `[data-section-gets]` says `You can copy the request under Options.`
+7. Let the site's owner switch everything that costs money on
+8. Press `[data-section-ai-run]`
+9. → `[data-section-ai-status]` says `AI draft ready`
+10. → `[data-section-gets]` says `The AI gets:`
+
+</details>
+
 <details><summary><code>learn.document-cut</code> (failure) The model stopped in the middle of a document: the reader is told so, also after a reload</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model

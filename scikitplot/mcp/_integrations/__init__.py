@@ -13,7 +13,7 @@ Design rules:
   or any agent framework. The in-process toolkit is backed by the Tier-L
   coordinator (``SearchCoordinator``), which imports neither the MCP SDK nor
   ``pydantic``, so it genuinely runs on the Legacy Retrieval tier.
-"""  # ruff: ignore[missing-blank-line-after-summary]
+"""  # ruff: ignore[D205]
 
 from __future__ import annotations
 

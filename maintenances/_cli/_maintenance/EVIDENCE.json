@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot._cli",
-  "runtime_fingerprint": "d0f3e5a99d9aa5f80e3fbf240bfaf0993d6a2ed4297b2fea74aa9fc26157b313",
+  "runtime_fingerprint": "12e1df90a9c9b344b76c63c1e83a233dc5b19d0fd8f60cef44a39527aab4951a",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/_cli/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "5a8104e81ce9e4d9a7a256c49e1f9ab4f90a5efedff2868506236bd965a4f6ac",
+      "sha256": "c723fa6ecd7d5f568cc8f5b92cfd473784c7561341838303c8c4fe6a2e228e9a",
       "note": "Maintenance contract regression suite (20 tests) and structural checker pass."
     },
     "core_cli_tests": {

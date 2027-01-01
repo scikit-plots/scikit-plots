@@ -396,7 +396,7 @@ class CorpusPipeline:
     >>> result = pipeline.run(Path("WHO-EURO-2025.zip"))
     """
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         chunker: ChunkerBase | None = None,
         filter_: FilterBase | None = None,
@@ -866,7 +866,7 @@ class CorpusPipeline:
                         )
                     )
                 except (  # noqa: BLE001  # ruff: ignore[try-except-in-loop]
-                    Exception  # ruff: ignore[blind-except]
+                    Exception  # ruff: ignore[BLE001]
                 ) as exc:
                     if stop_on_error:
                         raise

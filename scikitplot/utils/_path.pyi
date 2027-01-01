@@ -19,6 +19,7 @@ def sanitize_path_component(
 ) -> str: ...
 def normalize_extension(ext: str | None) -> str: ...
 
+# The names of the files of one run, with date, suffix and folder.
 @dataclass(frozen=True)
 class PathNamer:
     root: Path

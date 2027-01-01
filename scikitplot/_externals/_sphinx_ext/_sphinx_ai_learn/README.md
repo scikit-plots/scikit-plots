@@ -86,7 +86,7 @@ with that they offer *Research*, and the page of the record asks.
 | Word | Forms | Values |
 |---|---|---|
 | Service | all nine | Online, Local (a service on this computer), Offline (no endpoint), Unreachable |
-| It makes this | Topic, Source, Open Problem, Skill, Topic Prompt, Document | Ready, Test model, Model not listed, Unavailable, Unknown |
+| It makes this | Topic, Source, Open Problem, Skill, Topic Prompt, Document | Ready, Test model, Paused, Model not listed, Unavailable, Unknown |
 | It makes this | Audio, Whiteboard, Video | Ready, Test only, Not available |
 | Drafts go to | Topic, Source, Open Problem, Skill, Topic Prompt | the repository, Test only, Not ready, Off for this site, Site not registered, Unknown |
 
@@ -886,6 +886,12 @@ What becomes public, the name and **Open pull request** by
 as `AI_LEARN_PUBLICATION_BOX.bind(root, {...}).ready()` returns it, as a pull request or as a file, or `why` it cannot:
 the wish for the model stays unless its author ticked it. Build the request to a model with `contextOf(parts)`, which says
 which records fit into it and in which state, and note them as `context_ids` and `context_marks`.
+
+**Paused.** The owner of a service can pause every model that costs money. The service says so in its public answer
+(`capabilities.spend_guard.access.state` is `standby`), and the page reads it in one place, `isPaused()` in
+`generation-ui.js`. A form says it before the press, a section after its first request, because reading a page asks nobody.
+`heldBack()` asks once more before anything is sent, so the first press after the pause works and a press during it sends
+nothing. Test models, an address of the owner's own and models that the service does not list are not held back.
 
 **Private drafts.** `draft-store.js` keeps every result of the nine studios and of a
 section as an entry of its own (`learn.local-draft.v1`) in the

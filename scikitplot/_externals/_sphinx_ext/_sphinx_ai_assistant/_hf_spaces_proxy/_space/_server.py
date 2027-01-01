@@ -690,7 +690,7 @@ def _origin_allowed(  # ruff: ignore[too-many-return-statements]
     return False
 
 
-class _UpstreamResponseTooLarge(  # ruff: ignore[error-suffix-on-exception-name]
+class _UpstreamResponseTooLarge(  # ruff: ignore[N818]
     RuntimeError,
 ):
     """Raised when decoded upstream response bytes exceed the hard application cap."""
@@ -2529,7 +2529,7 @@ def _build_local_dev_origins(raw: str) -> list[str]:
     """Build an exact, loopback-only local-development origin allowlist."""
     merged: list[str] = []
     for item in str(raw or "").split(","):
-        item = item.strip()  # ruff: ignore[redefined-loop-name]
+        item = item.strip()  # ruff: ignore[PLW2901]
         if not item:
             continue
         normalised = _normalise_local_dev_origin(item)
@@ -2571,7 +2571,7 @@ def _build_allowed_origins(raw: str, *, mode: str = "additive") -> list[str]:
         list(_DEFAULT_ALLOWED_ORIGINS) if selected_mode == "additive" else []
     )
     for item in text.split(","):
-        item = item.strip()  # ruff: ignore[redefined-loop-name]
+        item = item.strip()  # ruff: ignore[PLW2901]
         if not item:
             continue
         normalised = _normalise_browser_origin(item)
@@ -3454,7 +3454,7 @@ def _is_non_root_process() -> bool:
     try:
         return int(geteuid()) != 0
     # defensive platform fallback
-    except Exception:  # pragma: no cover # ruff: ignore[blind-except]
+    except Exception:  # pragma: no cover # ruff: ignore[BLE001]
         return False
 
 
@@ -7635,7 +7635,7 @@ def _with_model(body: bytes, model: str) -> bytes:
 
 
 @app.post("/v1/chat/completions")
-async def chat_completions(  # ruff: ignore[undocumented-param]
+async def chat_completions(  # ruff: ignore[D417]
     request: Request,
 ) -> Response:
     """

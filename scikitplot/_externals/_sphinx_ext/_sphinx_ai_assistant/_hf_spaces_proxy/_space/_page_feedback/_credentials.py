@@ -79,7 +79,11 @@ SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
     ),
 )
 
-COMPILED_SECRETS = tuple((name, re.compile(pat)) for name, pat in SECRET_PATTERNS)
+# A word ends where its Latin letters end, as in the browser's rules: a script without
+# spaces writes a key directly behind its own letters.
+COMPILED_SECRETS = tuple(
+    (name, re.compile(pat.replace(r"\b", r"(?a:\b)"))) for name, pat in SECRET_PATTERNS
+)
 
 #: What a reader calls it.
 _LABELS = {
@@ -102,6 +106,14 @@ _LABELS = {
 #: Markdown writes ``ghp\\_abc`` for ``ghp_abc``; the published page shows the token.
 _ESCAPE = re.compile(r"\\(?=[!-/:-@\[-`{-~])")
 
+
+#: What no screen shows: the "default ignorable" characters of Unicode and the C1 controls.
+#: A range beyond U+FFFF is written for ``re``: CodeQL reads such a character in the source as U+FFFD.
+_UNSEEN = re.compile(
+    "[\u0080-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f"
+    "\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb"
+    "\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a\\U000e0000-\\U000e0fff]"
+)
 
 #: A key file described in words has a first line but no key.
 _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40}")
@@ -151,7 +163,8 @@ def credential_in(value: Any) -> tuple[str, str] | None:
     True
     """
     for place, text in _texts(value):
-        for form in {text, _ESCAPE.sub("", text)}:
+        seen = _UNSEEN.sub("", text)
+        for form in {text, _ESCAPE.sub("", text), seen, _ESCAPE.sub("", seen)}:
             for name, rule in COMPILED_SECRETS:
                 if any(_is_real(name, hit.group()) for hit in rule.finditer(form)):
                     return _LABELS[name], place

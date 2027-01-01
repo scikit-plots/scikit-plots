@@ -1,14 +1,14 @@
 $ python -B maintenances/mcp/_maintenance/tests/test_contract.py
 ................
 ----------------------------------------------------------------------
-Ran 16 tests in 0.983s
+Ran 16 tests in 1.398s
 
 OK
 
 $ python -B maintenances/mcp/_maintenance/tests/test_live_probe.py
 ......
 ----------------------------------------------------------------------
-Ran 6 tests in 0.072s
+Ran 6 tests in 0.090s
 
 OK
 
@@ -18,7 +18,7 @@ $ python -B maintenances/mcp/_maintenance/check_trackers.py --json
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
   "release_status": "PASS",
-  "runtime_fingerprint": "4c358277ff9f5a90ef20f99ad5815f3fb27ff31d543a7eb061e07ebf71d37afe",
+  "runtime_fingerprint": "b220312ed21c89e1c2b7d74f46eb29e2d7c950f220d006aad2afe2f07fb1d8fd",
   "inventory": {
     "tracked_files": 68,
     "python_files": 45,

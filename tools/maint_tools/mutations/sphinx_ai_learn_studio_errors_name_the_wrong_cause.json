@@ -176,14 +176,14 @@
     {
       "label": "the head misses the end of the connection",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
-      "new": "['ai-learn-no-answer'].forEach(function (name) { window.addEventListener"
+      "old": "var news = ['offline', 'ai-learn-no-answer',",
+      "new": "var news = ['ai-learn-no-answer',"
     },
     {
       "label": "the head misses a request without an answer",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "['offline', 'ai-learn-no-answer'].forEach(function (name) { window.addEventListener",
-      "new": "['offline'].forEach(function (name) { window.addEventListener"
+      "old": "var news = ['offline', 'ai-learn-no-answer',",
+      "new": "var news = ['offline',"
     },
     {
       "label": "the head misses the return of the connection",

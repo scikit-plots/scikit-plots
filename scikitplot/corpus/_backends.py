@@ -690,7 +690,7 @@ class BackendOutcome(Generic[_T]):
         )
 
 
-def run_backend_chain(  # ruff: ignore[undocumented-param]
+def run_backend_chain(  # ruff: ignore[D417]
     candidates: Sequence[BackendCandidate[_T]],
     *,
     default: _T,
