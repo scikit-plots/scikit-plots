@@ -709,7 +709,7 @@ def engine_readiness(  # ruff: ignore[too-many-return-statements]
     )
 
 
-def resolve_engine(  # ruff: ignore[too-many-positional-arguments]
+def resolve_engine(  # ruff: ignore[PLR0917]
     mode: str = DEFAULT_ENGINE,
     language: str = "en",
     model: str | None = None,
@@ -788,7 +788,7 @@ def resolve_engine(  # ruff: ignore[too-many-positional-arguments]
     return ()
 
 
-def describe_engines(  # ruff: ignore[too-many-positional-arguments]
+def describe_engines(  # ruff: ignore[PLR0917]
     language: str = "en",
     mode: str = DEFAULT_ENGINE,
     model: str | None = None,
@@ -917,7 +917,7 @@ def _not_ready_error(
     )
 
 
-def build_detectors(  # ruff: ignore[too-many-positional-arguments]
+def build_detectors(  # ruff: ignore[PLR0917]
     mode: str = DEFAULT_ENGINE,
     language: str = "en",
     model: str | None = None,

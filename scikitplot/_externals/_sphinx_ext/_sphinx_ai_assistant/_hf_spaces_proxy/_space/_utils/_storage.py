@@ -56,9 +56,7 @@ _CONTROL_RESPONSE_HARD_MAX = 16 * 1024 * 1024
 _HF_FACTORY_LOCK = threading.RLock()
 
 
-class _ProviderResponseTooLarge(  # ruff: ignore[error-suffix-on-exception-name]
-    RuntimeError
-):
+class _ProviderResponseTooLarge(RuntimeError):  # ruff: ignore[N818]
     pass
 
 
@@ -362,7 +360,7 @@ def _safe_repo(value: Any, provider: str = "") -> str:
     parts = s.split("/")
     # GitLab project paths may contain nested groups. The other supported
     # providers use an owner/workspace + repository pair.
-    if provider == "gitlab":  # ruff: ignore[if-else-block-instead-of-if-exp]
+    if provider == "gitlab":  # ruff: ignore[SIM108]
         valid_count = 2 <= len(parts) <= 8  # ruff: ignore[magic-value-comparison]
     else:
         valid_count = len(parts) == 2  # ruff: ignore[magic-value-comparison]
@@ -481,7 +479,7 @@ def load_storage_targets(
     *,
     legacy_repo: str = "",
     legacy_token: str = "",
-    legacy_token_type: str = "unknown",  # ruff: ignore[hardcoded-password-default]
+    legacy_token_type: str = "unknown",  # ruff: ignore[S107]
 ) -> list[StorageTarget]:
     """Parse configured targets or synthesize the legacy HF target."""
     raw_json = (raw_json or "").strip()
@@ -729,7 +727,7 @@ class StorageCoordinator:
                     ),
                 )
                 return "verified"
-        except Exception as exc:  # ruff: ignore[blind-except]
+        except Exception as exc:  # ruff: ignore[BLE001]
             # Permission denial is materially different from a network/version
             # uncertainty.  Modern huggingface_hub exceptions normally carry an
             # HTTP response; classify only the status code and keep every response
@@ -847,7 +845,7 @@ class StorageCoordinator:
                     )
         return StorageReceipt(True, rid, primary.id, mirrors, paths)
 
-    def _schedule_mirror_retry(  # ruff: ignore[too-many-positional-arguments]
+    def _schedule_mirror_retry(  # ruff: ignore[PLR0917]
         self,
         target: StorageTarget,
         kind: str,
@@ -1673,7 +1671,7 @@ class StorageCoordinator:
             path=path,
         )
 
-    async def _open_hf_review(  # ruff: ignore[too-many-positional-arguments]
+    async def _open_hf_review(  # ruff: ignore[PLR0917]
         self,
         target,
         branch,
@@ -1810,7 +1808,7 @@ class StorageCoordinator:
         await self._delete_review_branch(target, branch)
         return await create()
 
-    async def _open_github_review(  # ruff: ignore[too-many-positional-arguments]
+    async def _open_github_review(  # ruff: ignore[PLR0917]
         self,
         target,
         branch,
@@ -1939,7 +1937,7 @@ class StorageCoordinator:
             )
         return None
 
-    async def _open_gitlab_review(  # ruff: ignore[too-many-positional-arguments]
+    async def _open_gitlab_review(  # ruff: ignore[PLR0917]
         self,
         target,
         branch,
@@ -2047,7 +2045,7 @@ class StorageCoordinator:
             )
         return None
 
-    async def _open_bitbucket_review(  # ruff: ignore[too-many-positional-arguments]
+    async def _open_bitbucket_review(  # ruff: ignore[PLR0917]
         self,
         target,
         branch,

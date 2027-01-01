@@ -418,7 +418,7 @@ def _card_option_names() -> frozenset[str]:
 
         return frozenset(GridItemCardDirective.option_spec) | {"name"}
     # depends on sphinx_design internals
-    except Exception:  # pragma: no cover  # ruff: ignore[blind-except]
+    except Exception:  # pragma: no cover  # ruff: ignore[BLE001]
         return _FALLBACK_CARD_OPTIONS
 
 
@@ -1168,7 +1168,7 @@ def _validate_collection_show_more(app: Sphinx, config: Any) -> None:
     check_show_more("collection_show_more", config.collection_show_more)
 
 
-def setup(app: Sphinx) -> dict[str, Any]:  # ruff: ignore[undocumented-param]
+def setup(app: Sphinx) -> dict[str, Any]:  # ruff: ignore[D417]
     """
     Add custom configuration to sphinx app.
 

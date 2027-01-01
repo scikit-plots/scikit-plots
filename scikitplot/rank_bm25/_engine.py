@@ -122,7 +122,7 @@ def _numba_kernel():
     # cache=True keeps the compiled kernel on disk (next to the module, or in
     # Numba's per-user cache directory when the install is read-only).
     @numba.njit(fastmath=False, cache=True, nogil=True)
-    def accumulate(  # ruff: ignore[too-many-positional-arguments]
+    def accumulate(  # ruff: ignore[PLR0917]
         term_ids,
         absent,
         indptr,
@@ -153,7 +153,7 @@ def _numba_kernel():
     return _NUMBA_KERNEL
 
 
-def _accumulate_numpy(  # ruff: ignore[too-many-positional-arguments]
+def _accumulate_numpy(  # ruff: ignore[PLR0917]
     term_ids,
     absent,
     indptr,
@@ -228,7 +228,7 @@ def resolve_backend(requested: str) -> str:
     return "numpy"
 
 
-def accumulate(  # ruff: ignore[too-many-positional-arguments]
+def accumulate(  # ruff: ignore[PLR0917]
     term_ids,
     absent,
     indptr,

@@ -593,7 +593,7 @@ def validate_publication(value):  # noqa: PLR0912 -- explicit contract validatio
     operations = []
     for index, raw in enumerate(raw_ops):
         path = f"publication.operations[{index}]"
-        raw = _require_object(raw, path=path)  # ruff: ignore[redefined-loop-name]
+        raw = _require_object(raw, path=path)  # ruff: ignore[PLW2901]
         op = raw.get("op")
         if op == "create-record":
             allowed = {

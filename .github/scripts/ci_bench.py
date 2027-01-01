@@ -434,7 +434,7 @@ def _worker(directory, name, combination_index, settings):
             entry["skipped"] = "setup raised NotImplementedError"
             results.append(entry)
             continue
-        except Exception as exc:  # ruff: ignore[blind-except] - reported, run goes on
+        except Exception as exc:  # ruff: ignore[BLE001] - reported, run goes on
             entry["error"] = _error(exc)
             results.append(entry)
             continue
@@ -442,7 +442,7 @@ def _worker(directory, name, combination_index, settings):
             entry["samples"], entry["number"] = _run_one(
                 instance, description["kind"], settings
             )
-        except Exception as exc:  # ruff: ignore[blind-except] - reported, run goes on
+        except Exception as exc:  # ruff: ignore[BLE001] - reported, run goes on
             entry["error"] = _error(exc)
         finally:
             with contextlib.suppress(Exception):
@@ -1270,7 +1270,7 @@ def _main_worker(args):
                     args.directory, args.name, args.combination, settings
                 )
             }
-    except Exception as exc:  # ruff: ignore[blind-except] - sent to the parent
+    except Exception as exc:  # ruff: ignore[BLE001] - sent to the parent
         answer = {"error": _error(exc)}
     _write_json(args.answer, answer)
     return 0

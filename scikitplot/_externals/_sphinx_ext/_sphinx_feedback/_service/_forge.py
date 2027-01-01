@@ -195,7 +195,7 @@ async def _bounded_json(  # ruff: ignore[too-many-branches]
         if response is not None:
             try:  # ruff: ignore[suppressible-exception]
                 await response.aclose()
-            except Exception as exc:  # ruff: ignore[blind-except]
+            except Exception as exc:  # ruff: ignore[BLE001]
                 # Best effort: the error being unwound, or the result, stands.
                 logger.debug(
                     "closing a provider response failed during cleanup (%s)",

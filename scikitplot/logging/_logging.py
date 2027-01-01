@@ -807,7 +807,7 @@ class GoogleLogFormatter(Formatter):
     #: time.localtime
     converter = time.localtime
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         datefmt: str = "%Y-%m-%d %H:%M:%S",
         default_time_format: str = "%Y-%m-%d %H:%M:%S",
