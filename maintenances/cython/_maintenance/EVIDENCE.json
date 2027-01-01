@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.cython",
-  "runtime_fingerprint": "7a995465167f6d18d1c6a392f89dbbe13512f3acbaa384af57a0f5160f0b5c7a",
+  "runtime_fingerprint": "3b6e8af4409784d377c1e2f6f09332c821659e4f2a3dfcfa5ad645835d86bbff",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/cython/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "2cbc8117f910e8046df53b1ca17787704994f176f3721be3ee9917a2185dcf26",
+      "sha256": "dd11a9baf8135ce103a7945a17fd86bd851aefecf72a07ac89918b6eca56c660",
       "note": "Maintenance contract regression suite (19 tests) and structural checker pass."
     },
     "actual_snapshot_suite": {
