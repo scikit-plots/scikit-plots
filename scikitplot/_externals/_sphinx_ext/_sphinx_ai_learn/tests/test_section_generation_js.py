@@ -8,6 +8,7 @@ a function of the test. How it looks and feels is tested in a real browser
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -64,7 +65,7 @@ def page(revision="r1", *, more=(), evidence=False, without=()):
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], asked = [], stored = {};
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-request', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['readable', 'text', 'generation-ui', 'text-generation-ui', 'draft-store', 'publication-box', 'evidence-review', 'create-form', 'section-request', 'section-generation', 'topic', 'studio-status'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0, number = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -591,6 +592,30 @@ def test_a_record_that_did_not_fit_into_the_request_is_not_named():
     done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
     assert json.loads(done.stdout) == [{"text": "abc\n\ndefg\n\n", "ids": ["a"], "marks": {"a": "m"}, "fits": {"note": 1}, "cut": 4}, {"text": "abc\n\n", "ids": ["a"], "marks": {}, "fits": {}, "cut": 4},
                                        {"text": "a\n\nb", "ids": [], "marks": {}, "fits": {"note": 2}, "cut": 0}, {"text": "", "ids": [], "marks": {}, "fits": {}, "cut": 0}]
+
+
+def test_what_nobody_can_see_is_not_sent_not_kept_and_not_published():
+    """A wish that an earlier version kept, an answer of a model, and a name: each can bring such characters."""
+    out = run("""
+      const t = await tab(); service = async () => answer('Steps\\u200b are small.\\u{e0061}');
+      await t.press('summary', OPEN); t.find('summary', WISH).value = 'Be\\u200b brief.'; await t.press('summary', RUN); const kept = drafts()[0].draft.body;
+      t.find('summary', '[data-publication-credit]').value = 'B\\u00ado'; await t.press('summary', '[data-publication-save]'); await t.press('summary', '[data-section-ai-publish]');
+      return {asks: sent[0].body, kept, file: JSON.parse(await saved[0].text()), online: sent[sent.length - 1].body};
+    """)
+    assert "Be brief." in out["asks"]["user_message"]
+    assert out["kept"] == "Steps are small."
+    assert out["file"] == out["online"]
+    assert out["file"]["contributor"] == {"display_name": "Bo"}
+    assert not re.search("[\u00ad\u200b\U000e0061]", json.dumps(out, ensure_ascii=False))
+
+
+def test_the_look_for_a_key_reads_the_text_that_goes_out():
+    out = run("""
+      const t = await tab(); service = async () => answer('\\u0645 ghp' + '_\\u200eaB3dE5gH7jK9\\u200bmN1pQ2rS4tU6vW8xY0zA1234.'); await t.press('summary', OPEN); await t.press('summary', RUN);
+      await t.press('summary', '[data-publication-save]'); return [t.says('summary', '[data-section-ai-publication-status]'), saved.length];
+    """)
+    assert out[0].startswith("This text looks like it holds a GitHub token.")
+    assert out[1] == 0
 
 
 def test_the_file_holds_what_the_pull_request_would_hold():

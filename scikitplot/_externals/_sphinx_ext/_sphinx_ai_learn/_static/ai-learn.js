@@ -495,7 +495,7 @@
                             return {id: s.id, title: s.title, url: s.url, locator: c.locator};
                         })}};
                 if (JSON.stringify(request).length > 65536) throw new Error("Reduce the selected context before requesting AI help.");
-                return request;
+                return window.AI_LEARN_READABLE.json(request);
             }
             actions.append(button("Copy AI prompt", async () => {
                 try {

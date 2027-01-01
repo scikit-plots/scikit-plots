@@ -1566,6 +1566,58 @@
    ]
   },
   {
+   "id": "learn.form-only-what-is-seen",
+   "title": "A field keeps only what its reader can see, and says how much it took out",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: What do you want?… | Explain gradient@UNSEEN@ descent to a beginner",
+    "holds | css: [data-form-wish] | Explain gradient descent to a beginner",
+    "see | text: 3 characters that nobody can see were taken out.",
+    "click | button: Generate draft",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent-text | chat | Explain gradient descent to a beginner",
+    "fill | label: What do you want?… | Explain it to a child",
+    "not-see | text: 3 characters that nobody can see were taken out."
+   ]
+  },
+  {
+   "id": "learn.form-paste-and-undo",
+   "title": "A pasted text is read before it is in the field, and Undo of the browser brings the own words back",
+   "kind": "edge",
+   "steps": [
+    "open | new topic",
+    "click | label: What do you want?…",
+    "fill | label: What do you want?… | An hour of my own words.",
+    "press | ControlOrMeta+a",
+    "paste | Owls@UNSEEN@ at night",
+    "holds | css: [data-form-wish] | Owls at night",
+    "see | text: 3 characters that nobody can see were taken out.",
+    "press | ControlOrMeta+z",
+    "holds | css: [data-form-wish] | An hour of my own words.",
+    "not-see | text: 3 characters that nobody can see were taken out.",
+    "press | End",
+    "paste | @UNSEEN@",
+    "holds | css: [data-form-wish] | An hour of my own words.",
+    "see | text: 3 characters that nobody can see were taken out.",
+    "click | css: [data-form-title]",
+    "paste | Barn@UNSEEN@ owl",
+    "holds | css: [data-form-title] | Barn owl"
+   ]
+  },
+  {
+   "id": "learn.form-words-of-a-link",
+   "title": "Words that came with a link are named, and nothing is sent before a press",
+   "kind": "edge",
+   "steps": [
+    "open | new topic, by a link with a question",
+    "holds | css: [data-form-wish] | How do owls see?",
+    "says | css: [data-generation-status-message] | These words came with a link. Read them before you send them.",
+    "sent | chat | 0"
+   ]
+  },
+  {
    "id": "learn.form-from-a-page",
    "title": "A link from a page begins a form about it: the wish for the last subject does not go along, and is one press away",
    "kind": "edge",

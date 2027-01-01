@@ -856,6 +856,9 @@ details.learn-form-kinds { margin:0 0 1.2rem; border:0; }
 .learn-form .learn-form-field>input[aria-invalid=true] { border-color:var(--pst-color-danger,#b42318); }
 .learn-form :is(.learn-form-field>small,.learn-form-hint,.learn-form-note) { display:block; margin:.4rem 0 0; color:var(--pst-color-text-muted,inherit); font-size:.86rem; font-weight:400; line-height:1.5; }
 .learn-form-hint:empty { display:none; }
+/* What a field took out of a pasted text: one line below it. */
+.learn-field-note { margin:.4rem 0 .6rem; color:var(--pst-color-text-muted,#5a6573); font-size:.86rem; line-height:1.5; }
+.learn-field-note[hidden] { display:none; }
 .learn-form-hint[data-state="over"] { color:var(--pst-color-danger,#b42318); font-weight:600; }
 .learn-form-wish { margin:0 0 1.2rem; }
 .learn-form-wish>.learn-form-field { margin:0 0 .5rem; }

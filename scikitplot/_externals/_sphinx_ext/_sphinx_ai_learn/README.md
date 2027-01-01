@@ -672,6 +672,12 @@ The browser keeps the form while the reader types:
 - For whom, and the settings of each kind, stay as they were chosen last.
 - *Clear* empties this form. **Undo** brings back what *Clear* and *Delete* took away, press after press, until the page is left.
 - Two tabs with the same form, as after *Duplicate tab*, show the same. No tab takes the words of another one away.
+- A field keeps only what its reader can see. Text from a web page, a PDF or an office program often brings soft hyphens, zero-width
+  spaces and the like. They are taken out, and a line below the field says how many there were. What a language, an emoji or a flag
+  needs stays: a joiner in Persian or Hindi, the place where a line may break in Khmer, Thai or Burmese. One thing is lost: the sign that
+  chooses another form of a Chinese or Japanese letter, as in some names; the letter itself stays. Ctrl+Z brings back what stood in the
+  field before. A request, an answer and a publication are read the same way.
+- Words that came with a link from another site are named: *Read them before you send them.*
 - A browser that keeps nothing is named below the buttons.
 
 A section of a page has the same form in small, behind **Options**: it is about this section, so it asks for less.
@@ -694,6 +700,7 @@ every word can be read as before.
 | `create-form.js` (`AI_LEARN_FORM`) | `answers()` reads and writes the fields. `bind()` keeps the form, clears it, takes that back, and says what a press would do |
 | `generation-context.js` (`AI_LEARN_CONTEXT_API`) | what the form is about: `snapshot()`, `restore()`, `chosen()`, `selectId()` |
 | `media-generation.js`, `record-generation.js`, `section-generation.js` | make the request from the answers, and show what comes back |
+| `readable.js` (`AI_LEARN_READABLE`), `_readable.py` | what a text keeps: the same rule for the fields and every request in the browser, and for a publication. A test compares both |
 | `look-further.js` (`AI_LEARN_LOOK_FURTHER`), `_searches.py` | the links from a title: in the browser for a draft, in the build for a page. A test compares both |
 | `entry-draft.js` (`AI_LEARN_ENTRY_DRAFT`) | what an entry is asked for, how its answer becomes a draft, and which fields its edit has |
 | `draft-parts.js` (`AI_LEARN_DRAFT_PARTS`) | the other parts of a draft: the list, what goes along, and what stays in the browser |
