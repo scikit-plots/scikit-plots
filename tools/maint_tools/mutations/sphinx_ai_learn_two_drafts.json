@@ -349,6 +349,12 @@
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
    "old": "    text = str(value or \"\").translate(_NO_NAME)\n",
    "new": "    text = str(value or \"\")\n"
+  },
+  {
+   "label": "a capital i with a dot makes another title",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_join.py",
+   "old": ".replace(\"i\\u0307\", \"i\")",
+   "new": ""
   }
  ]
 }

@@ -1,0 +1,1 @@
+- A title in capitals with *İ* is the same title again: "ağaç TÜRLERİ!" becomes a new version of "Ağaç türleri" and no second topic.
