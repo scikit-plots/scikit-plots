@@ -317,6 +317,10 @@ def plot_precision_recall(
         rows that belong to the class. An average has the mean share of all
         classes.
 
+        Compare the number with the area of ``pr_auc='average_precision'``. The
+        area of ``pr_auc='pr_auc'`` is higher when many rows have the same score:
+        0.55 in place of 0.10 for a model without skill and a share of 0.10.
+
         .. versionadded:: 0.3.9
 
     **kwargs: dict
@@ -389,7 +393,11 @@ def plot_precision_recall(
     def curve_label(name, area, chance_level):
         text = f"{name} (area = {area:0>{digits}.{digits}f}"
         if plot_chance_level:
-            text += f", chance = {chance_level:.{digits}f}"
+            chance = f"{chance_level:.{digits}f}"
+            if chance_level > 0 and float(chance) == 0:
+                # The share of a rare class is small, and not zero: 1e-05
+                chance = f"{chance_level:.{digits}g}"
+            text += f", chance = {chance}"
         return text + ")"
 
     ##################################################################

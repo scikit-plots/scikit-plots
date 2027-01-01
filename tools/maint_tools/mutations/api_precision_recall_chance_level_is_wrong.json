@@ -73,20 +73,44 @@
   {
    "label": "the legend always has the number",
    "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
-   "old": "        if plot_chance_level:\n            text +=",
-   "new": "        if True:\n            text +="
+   "old": "        if plot_chance_level:\n            chance =",
+   "new": "        if True:\n            chance ="
   },
   {
    "label": "the number has always four digits",
    "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
-   "old": "chance = {chance_level:.{digits}f}",
-   "new": "chance = {chance_level:.4f}"
+   "old": "            chance = f\"{chance_level:.{digits}f}\"\n",
+   "new": "            chance = f\"{chance_level:.4f}\"\n"
   },
   {
    "label": "the line falls",
    "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
    "old": "[chance_level, chance_level], ls",
    "new": "[chance_level, 0], ls"
+  },
+  {
+   "label": "a small share is called zero",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "            if chance_level > 0 and float(chance) == 0:\n",
+   "new": "            if False:\n"
+  },
+  {
+   "label": "each share is written in the short form",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "            if chance_level > 0 and float(chance) == 0:\n",
+   "new": "            if True:\n"
+  },
+  {
+   "label": "a share of zero is written in the short form",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "            if chance_level > 0 and float(chance) == 0:\n",
+   "new": "            if float(chance) == 0:\n"
+  },
+  {
+   "label": "the short form has always one digit",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "                chance = f\"{chance_level:.{digits}g}\"\n",
+   "new": "                chance = f\"{chance_level:.1g}\"\n"
   }
  ]
 }

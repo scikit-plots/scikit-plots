@@ -328,6 +328,40 @@ class TestChanceLevel:
             assert label.endswith(f", chance = {height:.4f})"), label
         assert any("chance = 0.2)" in label for label in chance_lines(*three, digits=1))
 
+    @pytest.mark.parametrize(
+        ("rows", "digits", "text"),
+        [
+            (19_999, 4, "0.0001"),
+            (20_001, 4, "5e-05"),
+            (30_000, 4, "3.333e-05"),
+            (100_000, 4, "1e-05"),
+            (100_000, 7, "0.0000100"),
+            (100, 1, "0.01"),
+            (10, 0, "0.1"),
+        ],
+    )
+    def test_a_share_that_is_not_zero_is_not_called_zero(self, rows, digits, text):
+        y = np.zeros(rows, dtype=int)
+        y[0] = 1
+        score = np.linspace(0.9, 0, rows)
+        found = chance_lines(y, np.c_[1 - score, score], digits=digits)
+        label = next(label for label in found if label.startswith("Class 1 "))
+        assert label.endswith(f", chance = {text})")
+        assert found[label] == 1 / rows
+
+    def test_a_class_without_a_row_has_the_level_zero(self):
+        table = np.array([[1, 0, 0], [0, 1, 0], [1, 0, 0]])
+        probas = np.array([[0.6, 0.3, 0.1], [0.2, 0.7, 0.1], [0.5, 0.3, 0.2]])
+        found = chance_lines(table, probas)
+        label = next(label for label in found if label.startswith("Class 2 "))
+        assert label.endswith(", chance = 0.0000)")
+        assert found[label] == 0
+
+    def test_equal_scores_reach_the_level_by_average_precision(self):
+        y = np.repeat([0, 1], [90, 10])
+        found = chance_lines(y, np.full((100, 2), 0.5), pr_auc="average_precision")
+        assert "Class 1 (area = 0.1000, chance = 0.1000)" in found
+
     @pytest.mark.parametrize("index", [0, 1, 2])
     def test_one_class_against_all_others(self, three, index):
         found = levels(*three, class_index=index)
