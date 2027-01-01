@@ -583,16 +583,18 @@
     var now = Date.now();
     var hit = capabilityCache.get(base);
     if (hit && options.fresh !== true && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;
-    var promise = fetchJson(base + '/', {headers:{'Accept':'application/json'}}, {
+    var row = {at:now, promise:null, body:null};
+    var promise = row.promise = fetchJson(base + '/', {headers:{'Accept':'application/json'}}, {
       label:String(options.label || 'Capability discovery'), timeoutMs:12000, maxBytes:512 * 1024, explain:false
     }).then(function (packet) {
       if (!packet || !packet.response || !packet.response.ok) {
         throw new Error('HTTP ' + (packet && packet.response ? packet.response.status : 'error'));
       }
+      row.body = packet.body;
       return packet;
     });
     capabilityCache.delete(base);
-    capabilityCache.set(base, {at:now, promise:promise});
+    capabilityCache.set(base, row);
     while (capabilityCache.size > CAPABILITY_CACHE_MAX) capabilityCache.delete(capabilityCache.keys().next().value);
     promise.catch(function () {
       var current = capabilityCache.get(base);
@@ -618,6 +620,53 @@
       backends:backends,
       reason:String(row.reason || '').slice(0, 80)
     };
+  }
+
+  /** The row of a model, by its name or by a name space such as `lab/*`. */
+  function rowFor(rows, model) {
+    return rows.find(function (b) { return b.id === model; }) ||
+      rows.find(function (b) { return b.id.slice(-2) === '/*' && model.indexOf(b.id.slice(0, -1)) === 0; }) || null;
+  }
+
+  // The owner of a service can pause everything that costs money. The service says so in public, in `spend_guard.access.state`.
+  var PAUSED = 'The owner of this site has paused the AI models for now.';
+  function isPaused(body) {
+    var guard = body && body.capabilities && body.capabilities.spend_guard;
+    return Boolean(guard && guard.access && guard.access.state === 'standby');
+  }
+  /** Whether the pause holds this model back. A test model costs nothing, and of a model that is not listed nothing is known. */
+  function pauses(body, model) {
+    var entry = isPaused(body) ? catalogEntry(body, 'text') : null, name = String(model || ''), at = name.lastIndexOf('@');
+    if (!entry) return false;
+    var row = rowFor(entry.backends, name), choice = body.capabilities.generation_catalog.text_choice;
+    // "model@provider" of a site with several providers.
+    return row ? row.execution === 'live' : at > 0 && Boolean(choice) && Array.isArray(choice.providers)
+      && choice.providers.some(function (p) { return p && p.id === name.slice(at + 1); });
+  }
+  /** The pause that the page has heard of, in words, or nothing. It asks nobody. */
+  function knownPause(value, model) {
+    var hit = capabilityCache.get(runtimeBase(value));
+    return hit && hit.body && pauses(hit.body, model) ? PAUSED : '';
+  }
+  /**
+   * Why the service refuses this model now, or nothing. What the page has not heard costs no request: only a pause that
+   * it knows of is asked about once more, because it may be over. With `refused`, the service has just refused something.
+   * `signal`: whoever presses Cancel does not wait for the answer.
+   */
+  function heldBack(value, model, refused, signal) {
+    var known = Boolean(knownPause(value, model)), end;
+    if (!known && !refused) return Promise.resolve('');
+    var stopped = new Promise(function (_, no) {
+      end = function () { no(new DOMException('The request was stopped.', 'AbortError')); };
+      if (signal && signal.aborted) end(); else if (signal) signal.addEventListener('abort', end);
+    });
+    var told = discoverCapabilities(value, {label:'Pause of the AI service', fresh:true}).then(function (packet) {
+      var now = pauses(packet.body, model);
+      // What the page says about the service follows (studio-status.js).
+      if (known !== now) window.dispatchEvent(new Event('ai-learn-service-changed'));
+      return now ? PAUSED : '';
+    }, function () { return ''; });  // No answer is no pause: the request itself tells what is wrong.
+    return Promise.race([told, stopped]).finally(function () { if (signal) signal.removeEventListener('abort', end); });
   }
 
   function safeWorkflowUrl(value) {
@@ -690,6 +739,12 @@
     withLensGuidance: withLensGuidance,
     assistantModelState: assistantModelState,
     assistantModelSnapshot: assistantModelSnapshot,
+    rowFor: rowFor,
+    isPaused: isPaused,
+    pauses: pauses,
+    heldBack: heldBack,
+    knownPause: knownPause,
+    PAUSED: PAUSED,
     publicationEndpoint: publicationEndpoint,
     fetchJson: fetchJson,
     runtimeError: runtimeError,

@@ -98,7 +98,7 @@
       }
       // The names of the models come from the service, and the reader can change the model in the chat of the site, too.
       const model = one(root, '[data-generation-authority-label]'), service = one(root, '[data-studio-generation]');
-      line('model', [model ? model.textContent.trim() : 'This site chooses the model', service?.dataset.state === 'test' ? one(service, 'strong')?.textContent : '']);
+      line('model', [model ? model.textContent.trim() : 'This site chooses the model', service?.dataset.state === 'test' || service?.hasAttribute('data-paused') ? one(service, 'strong')?.textContent : '']);
       for (const add of adds) add.setAttribute('aria-pressed', String(now.wish.includes(add.dataset.formAdd)));
       const room = one(root, '[data-form-room]'), most = Number(wish?.dataset.formMost) || 0, used = now.wish.trim().length;
       if (room) {

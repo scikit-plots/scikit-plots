@@ -39,7 +39,7 @@
     },
     {
       "label": "a wildcard matches any prefix",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
       "old": "b.id.slice(0, -1)) === 0",
       "new": "b.id.slice(0, -2)) === 0"
     },
@@ -208,8 +208,8 @@
     {
       "label": "a studio can make before the service answered",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "can: mode.state === 'ready' && (",
-      "new": "can: ("
+      "old": "can: mode.state === 'ready' && !generation.paused && (",
+      "new": "can: !generation.paused && ("
     },
     {
       "label": "a connection that is back at once is not noticed",
