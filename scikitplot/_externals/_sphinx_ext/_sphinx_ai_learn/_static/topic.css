@@ -446,8 +446,8 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 .learn-drafts-shown select { display:block; width:100%; margin-top:.25rem; text-overflow:ellipsis; }
 .learn-drafts-again { --learn-field:var(--pst-color-text-muted,#5a6573); }
 .learn-drafts-again button[aria-disabled=true] { opacity:.5; cursor:default; }
-.learn-form-end .learn-drafts-again { justify-content:left; }
-.learn-form-says+.learn-drafts-again, .learn-section-ai-status+.learn-drafts-again { margin-top:.5rem; }
+.learn-form-end .learn-form-buttons { justify-content:left; }
+.learn-section-ai-status+.learn-drafts-again { margin-top:.5rem; }
 .learn-form-main[hidden] { display:none!important; }
 .learn-destructive { color:var(--pst-color-danger,#b42318)!important; }
 .learn-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
@@ -892,9 +892,15 @@ details.learn-form-kinds { margin:0 0 1.2rem; border:0; }
 .learn-form-find { margin:0 0 .5rem; }
 .learn-form-hints { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; margin:.8rem 0 0; color:var(--pst-color-text-muted,inherit); font-size:.86rem; }
 
-/* What a press would do, and the main button, stay in sight while the form is longer than the window. The button is the last line and stands
-   at the left, because "Ask AI" has the corner at the right. */
-.learn-form-end { position:sticky; z-index:3; bottom:0; margin:0 -1.5rem; padding:.8rem 1.5rem; border-top:1px solid var(--learn-line); background:var(--pst-color-background,#fff); text-align:left; }
+/* What a press would do, and the main button, stay in sight while the form is longer than the window. The buttons stand at the left, because
+   "Ask AI" has the corner at the right. One of the two boxes is the strip: with enough space the outer one, so that all buttons share one
+   line; else (below) the inner one, and "Copy request" and "Clear" come after it. `contents` takes the other box out of the layout. */
+:is(.learn-form-end,.learn-form-now) { position:sticky; z-index:3; bottom:0; margin:0 -1.5rem; padding:.8rem 1.5rem; border-top:1px solid var(--learn-line); background:var(--pst-color-background,#fff); text-align:left; }
+.learn-form-end:has(>.learn-form-now) { display:flex; flex-wrap:wrap; align-items:center; justify-content:left; gap:.6rem; padding-right:calc(1.5rem + var(--learn-ask-ai)); }
+.learn-form-end>.learn-form-now { display:contents; }
+/* The buttons go to a new line before they come under "Ask AI"; the sentence stands above it and may use the whole line. */
+.learn-form-end { --learn-ask-ai:6rem; }
+.learn-form-now>.learn-form-says { flex:none; width:calc(100% + var(--learn-ask-ai)); margin:0 calc(-1*var(--learn-ask-ai)) .1rem 0; }
 /* What the keyboard comes to is scrolled into sight above it, and so is a line that a press opens. */
 .learn-form>:not(.learn-form-end,.learn-form-after) :is(summary,button,a,input,textarea,select),[data-create-form] :is(.learn-form-line,.learn-form-more) { scroll-margin-bottom:9rem; }
 /* "Back to top" of the theme comes when the reader scrolls up, and lies over the main button of a phone: a press on "Generate"
@@ -925,9 +931,12 @@ body:has(.learn-form-end) #pst-back-to-top { display:none !important; }
 }
 @media(max-width:719px) {
   .learn-form { padding:1rem 1rem 0; }
-  .learn-form-end { margin:0 -1rem; padding:.7rem 1rem; }
-  /* "Ask AI" has the corner at the right. */
-  .learn-form-end .learn-drafts-again { margin-right:6rem; }
+  :is(.learn-form-end,.learn-form-now) { margin:0 -1rem; padding:.7rem 1rem; }
+  .learn-form-end:has(>.learn-form-now) { display:contents; }
+  .learn-form-end>.learn-form-now { display:block; }
+  .learn-form-now>.learn-form-says { width:auto; margin:0 0 .7rem; }
+  .learn-form-end .learn-drafts-again { margin-right:var(--learn-ask-ai); }
+  .learn-form-end>.learn-form-rest { margin-top:.2rem; }
   .learn-form-label { width:5.6rem; }
   .learn-form-kinds>.learn-form-body { padding-bottom:.9rem; }
   details.learn-form-kinds { margin:0 0 .75rem; padding:0 .9rem; border:1px solid var(--learn-field); border-radius:10px; }
@@ -947,6 +956,6 @@ body:has(.learn-form-end) #pst-back-to-top { display:none !important; }
 }
 /* On the narrowest phones Ask AI would stand on the end of a long name. */
 @media(max-width:339px) { :is(.learn-form,.learn-drafts-again) button.learn-form-main { padding-inline:.5rem; } }
-@media(max-height:560px) { .learn-form-end { position:static; } }
+@media(max-height:560px) { :is(.learn-form-end,.learn-form-now) { position:static; } }
 @media(forced-colors:active) { .learn-form-bar a[aria-current],.learn-form-chip:has(input:checked) { outline:2px solid; outline-offset:-2px; } }
 @media print { .learn-form { display:none; } }

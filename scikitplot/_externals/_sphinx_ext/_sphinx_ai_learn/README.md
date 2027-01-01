@@ -655,7 +655,7 @@ a document. Whoever knows one of them knows all of them.
 | **What do you want?** | the words of the reader. They are enough: nothing else has to be chosen. A small button adds a ready sentence, and takes it away again |
 | **For whom**, **Settings** | one line each. It says what is chosen, and opens in its place |
 | **Generate …** | the only button that sends; Enter in a field does not. It stays in sight, and the sentence above it says what a press would do, before the press |
-| **Copy request**, **Clear**, **Undo** | nothing is sent, and nothing is lost |
+| **Copy request**, **Clear**, **Undo** | nothing is sent, and nothing is lost. From 720 px on they share one line with the main button and stay in sight with it. On a phone only the main button stays, and they come after it |
 | **You wrote something here …**, **Open**, **Delete** | only when there is something. See below |
 
 The browser keeps the form while the reader types:

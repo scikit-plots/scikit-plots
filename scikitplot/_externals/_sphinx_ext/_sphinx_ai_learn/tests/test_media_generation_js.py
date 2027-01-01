@@ -189,11 +189,12 @@ def test_the_same_again_is_asked_before_it_is_paid_twice():
 def test_a_double_click_never_pays_twice():
     """Its second click lands on what the first one brought. The keyboard has no double click, and a press after a moment is meant."""
     out = run("""
-      const p = await open('document'); await p.press(); await p.press(); const n = () => log.length, one = n();
-      await tap(p, again(p)[1], 2); await p.pass(150); await tap(p, again(p)[1]); const twice = [n() - one, p.one('.learn-drafts-again').hidden];
+      const p = await open('document'); await p.press(); await p.press(); const n = () => log.length, one = n(), at = () => p.document.activeElement.textContent;
+      again(p)[1].focus(); await tap(p, again(p)[1], 2); const keyboard_ = at(); await p.pass(150); await tap(p, again(p)[1]); const twice = [n() - one, p.one('.learn-drafts-again').hidden, keyboard_];
       await p.pass(900); await tap(p, again(p)[1]); const meant = n() - one; await p.press(); again(p)[1].click(); await tick(); return {twice, meant, keyboard: n() - one};
     """, WRITER)
-    assert out == {"twice": [0, False], "meant": 1, "keyboard": 2}
+    # A click takes the keyboard along. After a refused one it is at the button that costs nothing.
+    assert out == {"twice": [0, False, "Show it"], "meant": 1, "keyboard": 2}
 
 
 @pytest.mark.parametrize(("change", "ends"), [("p.window.AI_ASSISTANT_MODEL_API.getState = () => ({active: {id: 'lab/other', model: 'lab/other'}});", True), ("p.state.can = false;", False), ("", False)], ids=["model", "away", "nothing"])

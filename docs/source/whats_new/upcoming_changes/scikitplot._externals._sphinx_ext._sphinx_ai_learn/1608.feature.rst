@@ -1,0 +1,2 @@
+- With enough space, *Generate draft*, *Copy request* and *Clear* stand in one line of a form and stay in sight. On a phone the main button stays
+  in sight, and the other two come after it. No button lies under *Ask AI*.

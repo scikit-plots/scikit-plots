@@ -407,6 +407,29 @@ A wish can hold something private, and it went to the public pull request servic
 
 </details>
 
+<details><summary><code>learn.form-one-line</code> (normal) With enough space all buttons of the form stand in one line</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new whiteboard*
+2. → the button **Generate whiteboard** stands beside button: Copy request, at the same height
+3. → the button **Copy request** stands beside button: Clear, at the same height
+4. → the button **Generate whiteboard** is inside the window as it stands, and nothing lies on any part of it
+5. → the button **Copy request** is inside the window as it stands, and nothing lies on any part of it
+6. → the button **Clear** is inside the window as it stands, and nothing lies on any part of it
+7. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+8. Press the button **Generate whiteboard**
+9. → `[data-media-view] img` is visible
+10. Press the button **Generate whiteboard**
+11. → the button **Show it** stands beside button: Make another version, at the same height
+12. → the button **Make another version** stands beside button: Copy request, at the same height
+13. → the button **Copy request** stands beside button: Clear, at the same height
+14. → the button **Make another version** is inside the window as it stands, and nothing lies on any part of it
+15. → the button **Clear** is inside the window as it stands, and nothing lies on any part of it
+16. → 1 request(s) went to the pictures service since the page was opened
+
+</details>
+
 <details><summary><code>learn.media-settings</code> (normal) Make a new one from the settings of an older one</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
@@ -1566,6 +1589,47 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 12. → the button **Generate document** is visible
 13. → `[data-generation-status-message]` says `Ready: one request`
 14. → 1 request(s) went to the documents service since the page was opened
+
+</details>
+
+<details><summary><code>learn.double-click-on-copy</code> (edge) A double click on Copy request empties nothing, although the line of buttons moves</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press the button **Generate draft**
+6. → the button **Make another version** is visible
+7. Press the button **Copy request** twice, quickly
+8. → `[data-generation-status-message]` says `The request is copied.`
+9. → the button **Generate draft** is visible
+10. → `[data-form-wish]` holds `Explain gradient descent to a beginner`
+11. → the keyboard is in the button **Copy request**
+12. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.form-buttons-phone</code> (edge) On a phone the main button stays in sight, and no button lies under Ask AI</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: phone · effect: model
+
+1. Open the page *new whiteboard*
+2. → the button **Generate whiteboard** is inside the window as it stands, and nothing lies on any part of it
+3. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+4. Press the button **Copy request**
+5. → `[data-generation-status-message]` says `The request is copied.`
+6. → the button **Clear** is inside the window as it stands, and nothing lies on any part of it
+7. Press the button **Generate whiteboard**
+8. → `[data-media-view] img` is visible
+9. Press the button **Generate whiteboard**
+10. Turn the wheel over the button **Show it** by -4000 px (less than 0: up)
+11. → the button **Show it** is inside the window as it stands, and nothing lies on any part of it
+12. → the button **Make another version** is inside the window as it stands, and nothing lies on any part of it
+13. Press the button **Clear**
+14. → the button **Undo** is visible
+15. → 1 request(s) went to the pictures service since the page was opened
 
 </details>
 

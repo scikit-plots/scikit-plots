@@ -32,19 +32,21 @@
 {{ part.wish(form) }}
 {{ part.whom(form.lenses) }}
 {{ part.settings(form) }}
-{# What a press would do, and the button: they stay in sight. #}
+{# What a press would do, and the button: they stay in sight. With enough space "Copy request" and "Clear" stand beside the button. #}
 <div class="learn-form-end">
+<div class="learn-form-now">
 <div class="learn-form-says">
 <p class="learn-form-state" data-generation-status-message data-state="idle" role="status" aria-live="polite" aria-atomic="true">Write what you want, or choose what it is about.</p>
 <button type="button" data-form-undo hidden>Undo</button>
 </div>
 <button type="submit" class="learn-form-main" data-generation-submit>{{ form.send|e }}</button>
 </div>
-<div class="learn-form-after">
-<div class="learn-form-buttons">
+<div class="learn-form-buttons learn-form-rest">
 <button type="button" data-generation-copy-request>Copy request</button>
 <button type="button" data-form-clear>Clear</button>
 </div>
+</div>
+<div class="learn-form-after">
 <p class="learn-form-hint" data-studio-status-line role="status">Asking the AI service…</p>
 <p class="learn-form-hint" data-form-kept>Kept in this browser until you clear it.</p>
 </div>
