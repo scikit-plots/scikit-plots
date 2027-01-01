@@ -13,8 +13,8 @@
   {
    "label": "class_index counts with two classes",
    "file": "scikitplot/api/metrics/_classification/_calibration.py",
-   "old": "    if two_classes:\n        class_index = None\n",
-   "new": ""
+   "old": "            )\n        class_index = None\n",
+   "new": "            )\n"
   },
   {
    "label": "pos_label counts for a table of labels",
@@ -189,6 +189,36 @@
    "file": "scikitplot/api/metrics/_classification/_calibration.py",
    "old": "1 if class_index is None else class_index",
    "new": "0 if class_index is None else class_index"
+  },
+  {
+   "label": "class_index=0 and one column is not told",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        if class_index == 0 and y_probas.ndim == 1 and pos_label is None:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "class_index=0 and a table is an error",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        if class_index == 0 and y_probas.ndim == 1 and pos_label is None:\n",
+   "new": "        if class_index == 0 and pos_label is None:\n"
+  },
+  {
+   "label": "pos_label does not help with class_index=0",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        if class_index == 0 and y_probas.ndim == 1 and pos_label is None:\n",
+   "new": "        if class_index == 0 and y_probas.ndim == 1:\n"
+  },
+  {
+   "label": "class_index=1 and one column is an error",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "        if class_index == 0 and y_probas.ndim == 1 and pos_label is None:\n",
+   "new": "        if class_index is not None and y_probas.ndim == 1 and pos_label is None:\n"
+  },
+  {
+   "label": "the error names pos_label for a table of labels",
+   "file": "scikitplot/api/metrics/_classification/_calibration.py",
+   "old": "\".\" if is_table else",
+   "new": "\".\" if False else"
   }
  ]
 }

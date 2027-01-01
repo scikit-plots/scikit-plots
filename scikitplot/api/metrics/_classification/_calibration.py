@@ -102,10 +102,17 @@ def _class_columns(y_true, y_probas, pos_label, class_index, class_names):
             f"class_index {class_index} out of bounds for `y_true`. "
             f"It must be between 0 and {classes - 1}."
         )
-    if two_classes:
-        class_index = None
     if is_table or not two_classes:
         pos_label = None
+    if two_classes:
+        if class_index == 0 and y_probas.ndim == 1 and pos_label is None:
+            # Ignored like 1, it would compare this column with the other class
+            raise ValueError(
+                "One column of scores belongs to the second of two classes, and "
+                "`class_index=0` is the first one. Give both columns"
+                + ("." if is_table else f", or say `pos_label={labels.tolist()[0]!r}`.")
+            )
+        class_index = None
 
     enough = two_classes or class_index is not None
     if is_table and y_probas.ndim == 1 and enough:
@@ -211,14 +218,15 @@ def plot_calibration(
 
     class_names : list of str or None, optional, default=None
         One name for each class of `y_true`, in the order of its sorted labels or
-        of its columns. If None, the legend shows the labels of `y_true`, or the numbers of the
-        columns when `y_true` is a table of zeros and ones.
+        of its columns. If None, the legend shows the labels of `y_true`, or the
+        numbers of the columns when `y_true` is a table of zeros and ones.
 
     class_index : int or None, optional, default=None
         The class that is compared with all others, for more than two classes.
         It is the place of the class in the sorted labels of `y_true`.
         Then the plot has two curves: 0 is "Not NAME" and 1 is "Class NAME".
-        Ignored for two classes: both curves are there already.
+        Ignored for two classes: both curves are there already. Only 0 together
+        with one column of scores is an error: use `pos_label` for that class.
 
     to_plot_class_index : int, list-like, optional, default=1
         The numbers of the curves to plot, in the order of the classes. With
@@ -263,8 +271,9 @@ def plot_calibration(
     Raises
     ------
     ValueError
-        If the classes of `y_true` do not fit the columns of a model, if
-        `to_plot_class_index` names no curve, or if there is no model.
+        If the classes of `y_true` do not fit the columns of a model, the number of
+        `class_names` or `class_index`, if `to_plot_class_index` names no curve, or
+        if there is no model.
 
     Notes
     -----

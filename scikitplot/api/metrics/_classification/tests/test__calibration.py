@@ -377,6 +377,24 @@ class TestNoEmptyPlotInSilence:
                 with pytest.raises(ValueError, match="class_index.* between 0 and 1"):
                     plot_calibration(labels, [scores], class_index=index)
 
+    def test_one_column_with_class_index_0_of_two_classes(self, two):
+        """One column is that of the second class, and 0 names the first."""
+        y, table = two
+        words = np.array(["no", "yes"])[y]
+        for scores in (table[:, 0], table[:, :1]):
+            with pytest.raises(ValueError, match="both columns.*`pos_label='no'`"):
+                plot_calibration(words, [scores], class_index=0)
+            want = {"Class no, Clf_1": right(y == 0, table[:, 0])}
+            same(curves(words, [scores], pos_label="no"), want)
+            same(curves(words, [scores], pos_label="no", class_index=0), want)
+        with pytest.raises(ValueError, match="both columns") as error:
+            plot_calibration(np.eye(2, dtype=int)[y], [table[:, 0]], class_index=0)
+        assert "pos_label" not in str(error.value)
+        with pytest.raises(ValueError, match="`pos_label=0`"):
+            plot_calibration(y, [table[:, 0]], class_index=0)
+        found = curves(words, [table[:, 1]], class_index=1)
+        same(found, {"Class yes, Clf_1": right(y == 1, table[:, 1])})
+
     def test_a_table_of_labels_can_have_a_class_without_a_row(self, three):
         y, table = three
         y, table = y[y != 2], table[y != 2]
