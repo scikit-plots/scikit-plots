@@ -101,7 +101,8 @@ def title_key(value):
     stay different subjects.
     """
     text = str(value or "").translate(_NO_NAME)
-    text = unicodedata.normalize("NFKC", text).casefold()
+    # "İ" becomes an "i" with a dot of its own. An "i" has its dot already, so this one is no other letter.
+    text = unicodedata.normalize("NFKC", text).casefold().replace("i\u0307", "i")
     words = []
     for before, ch in zip(" " + text, text):
         if ch.isalnum() or unicodedata.category(ch) in {"Mn", "Mc", "Me"}:
