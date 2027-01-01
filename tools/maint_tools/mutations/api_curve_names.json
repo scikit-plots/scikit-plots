@@ -225,8 +225,8 @@
   {
    "label": "_precision_recall_curve: the number of the column is shown",
    "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
-   "old": "f\"{class_names[i]} \"\n",
-   "new": "f\"Class {classes[i]} \"\n"
+   "old": "                    class_names[i], average_precision_dict[i], class_shares[i]\n",
+   "new": "                    str(i), average_precision_dict[i], class_shares[i]\n"
   },
   {
    "label": "_precision_recall_curve: the names are made after the labels are gone",

@@ -1,0 +1,92 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/metrics/_classification/tests/test__precision_recall_curve.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the zeros and ones of all classes are counted together",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "    class_shares = y_true.mean(axis=0)\n",
+   "new": "    class_shares = np.full(y_true.shape[1], y_true.mean())\n"
+  },
+  {
+   "label": "the share of the other rows",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "    class_shares = y_true.mean(axis=0)\n",
+   "new": "    class_shares = 1 - y_true.mean(axis=0)\n"
+  },
+  {
+   "label": "the level of a class has the colour of no curve",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "            chance_levels.append((class_shares[i], color))\n",
+   "new": "            chance_levels.append((class_shares[i], \"k\"))\n"
+  },
+  {
+   "label": "a class that is not drawn has a level",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "            chance_levels.append((class_shares[i], color))\n",
+   "new": "        chance_levels.append((class_shares[i], plt.get_cmap(cmap)(float(i) / len(classes))))\n"
+  },
+  {
+   "label": "each class has the level of the first one",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "            chance_levels.append((class_shares[i], color))\n",
+   "new": "            chance_levels.append((class_shares[0], color))\n"
+  },
+  {
+   "label": "the legend names the share of the first class",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "                    class_names[i], average_precision_dict[i], class_shares[i]\n",
+   "new": "                    class_names[i], average_precision_dict[i], class_shares[0]\n"
+  },
+  {
+   "label": "the micro average has the level of one class",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "        chance_levels.append((class_shares.mean(), \"deeppink\"))\n",
+   "new": "        chance_levels.append((class_shares[-1], \"deeppink\"))\n"
+  },
+  {
+   "label": "the micro average has no level",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "        chance_levels.append((class_shares.mean(), \"deeppink\"))\n",
+   "new": ""
+  },
+  {
+   "label": "the macro average has no level",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "        chance_levels.append((class_shares.mean(), \"navy\"))\n",
+   "new": ""
+  },
+  {
+   "label": "the line is always drawn",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "    if plot_chance_level:\n        # After",
+   "new": "    if True:\n        # After"
+  },
+  {
+   "label": "the legend always has the number",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "        if plot_chance_level:\n            text +=",
+   "new": "        if True:\n            text +="
+  },
+  {
+   "label": "the number has always four digits",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "chance = {chance_level:.{digits}f}",
+   "new": "chance = {chance_level:.4f}"
+  },
+  {
+   "label": "the line falls",
+   "file": "scikitplot/api/metrics/_classification/_precision_recall_curve.py",
+   "old": "[chance_level, chance_level], ls",
+   "new": "[chance_level, 0], ls"
+  }
+ ]
+}
