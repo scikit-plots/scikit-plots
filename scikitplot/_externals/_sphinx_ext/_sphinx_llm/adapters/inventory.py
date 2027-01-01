@@ -56,7 +56,7 @@ class SemanticNodeInventory:
             children = getattr(node, "children", ())
             try:
                 stack.extend(reversed(list(children)))
-            except Exception:  # ruff: ignore[blind-except, try-except-continue]
+            except Exception:  # ruff: ignore[BLE001, try-except-continue]
                 continue
 
     def record_node(self, docname: str, node: Any) -> None:

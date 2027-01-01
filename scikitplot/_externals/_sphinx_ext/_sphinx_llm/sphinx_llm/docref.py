@@ -141,7 +141,7 @@ def generate_summary(settings: SummaryOptions, contents: str) -> str:
             "over plain HTTP; use HTTPS, a loopback URL, or explicitly allow "
             "insecure authentication"
         ) from None
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[BLE001]
         raise ExtensionError(
             "Failed to generate a docref summary; "
             "check the provider configuration and credentials"

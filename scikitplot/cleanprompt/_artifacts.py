@@ -274,7 +274,7 @@ class ArtifactPlan:
         }
 
 
-def plan_artifact(  # ruff: ignore[too-many-positional-arguments]
+def plan_artifact(  # ruff: ignore[PLR0917]
     text: str,
     fmt: str | None = None,
     path: str | None = None,
@@ -533,7 +533,7 @@ def build_registry(
     return registry
 
 
-def encode_artifact(  # ruff: ignore[too-many-positional-arguments]
+def encode_artifact(  # ruff: ignore[PLR0917]
     text: str,
     fmt: str | None = None,
     path: str | None = None,

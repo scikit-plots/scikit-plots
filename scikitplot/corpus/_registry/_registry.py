@@ -1017,7 +1017,7 @@ def _normalizer_base() -> type | None:
     """Resolve ``NormalizerBase`` lazily (see the header note on imports)."""
     try:
         from .._normalizers import NormalizerBase  # noqa: PLC0415
-    except Exception:  # ruff: ignore[blind-except]  # pragma: no cover
+    except Exception:  # ruff: ignore[BLE001]  # pragma: no cover
         return None
     return NormalizerBase
 
@@ -1042,7 +1042,7 @@ def _lazy_protocol(name: str) -> type | None:
     try:
         from .. import _types  # ruff: ignore[import-outside-top-level]
     # defensive, see module header
-    except Exception:  # ruff: ignore[blind-except]  # pragma: no cover
+    except Exception:  # ruff: ignore[BLE001]  # pragma: no cover
         return None
     obj = getattr(_types, name, None)
     return obj if isinstance(obj, type) else None

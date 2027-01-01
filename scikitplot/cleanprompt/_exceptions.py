@@ -140,7 +140,7 @@ class OverlapError(CleanPromptError, ValueError):
         Human-readable description.
     spans : tuple
         The two conflicting spans, as ``(start, end, kind)`` triples.
-    """  # ruff: ignore[missing-blank-line-after-summary]
+    """  # ruff: ignore[D205]
 
     def __init__(
         self,

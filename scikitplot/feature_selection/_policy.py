@@ -816,7 +816,7 @@ class FeaturePolicy:
             _require_str(f"{field} key", key)
             if key_enum is not None:
                 try:
-                    key = coerce_enum(  # ruff: ignore[redefined-loop-name]
+                    key = coerce_enum(  # ruff: ignore[PLW2901]
                         key, key_enum, field=f"{field} key"
                     ).value  # noqa: PLW2901
                 except (TypeError, ValueError) as exc:

@@ -129,6 +129,14 @@ _server._STORAGE = _Reviews()
 async def forget():
     """Let the next case start with providers that never refused anything."""
     _server._REFUSALS = type(_server._REFUSALS)()
+    return await paid_models("on")
+
+
+@_server.app.post("/test/paid-models/{state}")
+async def paid_models(state: str):
+    """Do what the owner of a site can do: pause everything that costs money, or open it."""
+    gate = _server._PAID_ACCESS
+    _server._PAID_ACCESS = type(gate)(replace(gate.settings, mode="open" if state == "on" else "window"))
     return {}
 
 

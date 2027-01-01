@@ -171,7 +171,7 @@ _TARGET_GROUPS = {
 def _target_group(schema: FeatureSchema, target: Any) -> str | None:
     if target is None:
         return None
-    if target in schema:  # ruff: ignore[if-else-block-instead-of-if-exp]
+    if target in schema:  # ruff: ignore[SIM108]
         kind = schema[target].kind
     else:
         kind = target

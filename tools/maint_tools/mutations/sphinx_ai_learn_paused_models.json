@@ -1,0 +1,155 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_studio_status_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_answer_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "pause or paused or test_model"
+ ],
+ "mutations": [
+  {
+   "label": "a pause is not read",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "guard.access.state === 'standby'",
+   "new": "guard.access.state === 'paused'"
+  },
+  {
+   "label": "an open window counts as a pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "guard.access.state === 'standby'",
+   "new": "guard.access.state"
+  },
+  {
+   "label": "a test model is held back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "return row ? row.execution === 'live' :",
+   "new": "return row ? true :"
+  },
+  {
+   "label": "a model of another provider is held back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "return p && p.id === name.slice(at + 1);",
+   "new": "return true;"
+  },
+  {
+   "label": "a known pause is not asked about again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "    if (!known && !refused) return Promise.resolve('');\n",
+   "new": "    if (!refused) return Promise.resolve(known ? PAUSED : '');\n"
+  },
+  {
+   "label": "every press asks the service first",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "    if (!known && !refused) return Promise.resolve('');\n",
+   "new": ""
+  },
+  {
+   "label": "nobody hears that the pause is over",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (known !== now) window.dispatchEvent",
+   "new": "if (false) window.dispatchEvent"
+  },
+  {
+   "label": "the page says Ready during a pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+   "old": "    return isPaused ? paused() : describe('ready', 'Ready', 'Drafts are",
+   "new": "    return describe('ready', 'Ready', 'Drafts are"
+  },
+  {
+   "label": "a model of a provider says Ready during a pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+   "old": "      if (isPaused) return paused();\n",
+   "new": ""
+  },
+  {
+   "label": "a medium says Ready during a pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+   "old": "return isPaused ? paused() : describe('ready', 'Ready', words.ready + (renderer",
+   "new": "return describe('ready', 'Ready', words.ready + (renderer"
+  },
+  {
+   "label": "a press goes on during a pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+   "old": "&& !generation.paused && (",
+   "new": "&& ("
+  },
+  {
+   "label": "the text is sent during a pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "if(held)throw kept(`${held} Nothing was sent.`);",
+   "new": ""
+  },
+  {
+   "label": "the words of the service stand there instead",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "throw why?kept(why):error;",
+   "new": "throw error;"
+  },
+  {
+   "label": "a pause is told as a fault in a section",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "        else if(error?.calm)status(`${error.message} You can copy the request.`,'warning');\n",
+   "new": ""
+  },
+  {
+   "label": "a pause is told as a fault in the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": ":error?.calm?`${error.message} You can copy the request.`:",
+   "new": ":"
+  },
+  {
+   "label": "the line of a section keeps quiet about it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "if (pause) {",
+   "new": "if (false) {"
+  },
+  {
+   "label": "the other sections do not hear of it",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "    window.addEventListener('ai-learn-service-changed', tellGets);\n",
+   "new": ""
+  },
+  {
+   "label": "a medium does not say that it was paused meanwhile",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+   "old": "if (later?.paused) say(",
+   "new": "if (false) say("
+  },
+  {
+   "label": "a press waits for the first answer of the service",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "    if (!known && !refused) return Promise.resolve('');\n",
+   "new": "    var first = capabilityCache.get(runtimeBase(value));\n    if (!known && !refused) return first ? first.promise.then(function () { return ''; }) : Promise.resolve('');\n"
+  },
+  {
+   "label": "Cancel waits for the answer about the pause",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+   "old": "request.model,false,signal)",
+   "new": "request.model,false)"
+  },
+  {
+   "label": "a part tells the pause as a fault",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-parts.js",
+   "old": "stopped || error?.calm ?",
+   "new": "stopped ?"
+  },
+  {
+   "label": "an answer tells the pause as a fault",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/answer.js",
+   "old": "talk.calm ? 'status' : 'alert'",
+   "new": "'alert'"
+  }
+ ]
+}

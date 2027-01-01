@@ -193,7 +193,7 @@ def server_capabilities() -> dict[str, object]:
     ('static', 'read_only')
     >>> [t["name"] for t in caps["tools"]]
     ['search_docs']
-    """  # ruff: ignore[missing-blank-line-after-summary]
+    """  # ruff: ignore[D205]
     return {
         "kind": "static",
         "server": {"name": "scikitplot-docs", "version": __version__},
@@ -327,7 +327,7 @@ def server_runtime_status() -> dict[str, object]:
     ...     hits = retriever.search(
     ...         "query", k=5
     ...     )  # Tier-L: DocsRetriever, pydantic-free
-    """  # ruff: ignore[missing-blank-line-after-summary]
+    """  # ruff: ignore[D205]
     import sys  # ruff: ignore[import-outside-top-level]
 
     python_ok = sys.version_info >= (3, 10)

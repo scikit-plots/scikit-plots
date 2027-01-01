@@ -18,7 +18,7 @@ BM25-Adpt and BM25T.
 
 .. seealso::
   * https://github.com/dorianbrown/rank_bm25
-"""  # ruff: ignore[missing-blank-line-after-summary]
+"""  # ruff: ignore[D205]
 
 from __future__ import annotations
 
@@ -1110,7 +1110,7 @@ class BM25:
         **User.** This is what a query actually costs. ``get_scores`` returns one
         value per document in the corpus whatever the query, which is a
         diagnostic rather than a retrieval path.
-        """  # ruff: ignore[non-imperative-mood]
+        """  # ruff: ignore[D401]
         return len(self._candidate_rows(self._require_query_tokens(query)))
 
     def _candidate_rows(self, query):
@@ -1660,7 +1660,7 @@ class BM25Okapi(BM25):
             / (frequency + self.k1 * self._length_norm(length))
         )
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,
@@ -1745,7 +1745,7 @@ class BM25L(BM25):
         ctd = frequency / self._length_norm(length)
         return idf * (self.k1 + 1) * (ctd + self.delta) / (self.k1 + ctd + self.delta)
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,
@@ -1816,7 +1816,7 @@ class BM25Plus(BM25):
             / (self.k1 * self._length_norm(length) + frequency)
         )
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,
@@ -1904,7 +1904,7 @@ class BM25Atire(BM25):
             / (frequency + self.k1 * self._length_norm(length))
         )
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,
@@ -1984,7 +1984,7 @@ class BM25Lucene(BM25):
         """``idf * tf / (tf + k1 norm)``; 0 where the term is absent."""
         return idf * (frequency / (frequency + self.k1 * self._length_norm(length)))
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,
@@ -2192,7 +2192,7 @@ class BM25Adpt(_AdaptiveK1):
         }
     )
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,
@@ -2298,7 +2298,7 @@ class BM25T(_AdaptiveK1):
 
     _PARAMETER_DOMAINS = MappingProxyType({"b": {"minimum": 0, "maximum": 1}})
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         corpus,
         tokenizer=None,

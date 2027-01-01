@@ -65,7 +65,7 @@ async function tab({hash = '', endpoint = 'https://ai.example/v1/chat/completion
   const all = selector => document.querySelectorAll(selector);
   const named = name => all('.learn-answer button').find(node => node.textContent === name);
   return {
-    page, document, location, files, copied, all,
+    page, document, location, files, copied, all, ui: window.AI_LEARN_GENERATION_UI,
     buttons: () => all('.learn-answer button').map(node => node.textContent), names: selector => all(selector).map(node => node.textContent),
     press: async name => { named(name).click(); await tick(); },
     // Another tab of the site stores something, or takes it away with null.
@@ -143,6 +143,15 @@ def test_the_next_question_knows_the_answer_before_it():
       return {knows: /Question: One\\?/.test(last) && /It is/.test(last), titles: t.names('.learn-answer-title'), rows: kept().length, again: again.turns(), empty: (await t.ask('  '), [sent.length, t.says()])};
     """)
     assert out == {"knows": True, "titles": ["A short title", "And then?"], "rows": 1, "again": 2, "empty": [2, "Write a question first."]}
+
+
+def test_a_pause_of_the_models_is_news_and_does_not_interrupt():
+    """A screen reader says an alert at once, over everything else. That is for faults."""
+    out = run("""
+      const t = await tab(), role = () => t.all('.learn-answer-problem')[0].getAttribute('role'); service = async () => reply({detail: 'All models are busy.'}, 503); await t.question(0); const fault = role();
+      t.ui.heldBack = async () => 'The owner of this site has paused the AI models for now.'; await t.press('Try again'); return [fault, role(), t.names('.learn-answer-problem p')];
+    """)
+    assert out == ["alert", "status", ["The owner of this site has paused the AI models for now. Nothing was sent."]]
 
 
 def test_a_failure_keeps_the_question_and_what_was_answered():

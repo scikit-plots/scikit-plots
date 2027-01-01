@@ -165,7 +165,7 @@
       } catch (error) {
         const stopped = error?.name === 'AbortError';
         if (!stopped) failed.set(mark, String(error?.message || error));
-        announce(stopped ? `“${spec.title}” was stopped. Nothing else changed.` : `“${spec.title}” was not written. ${error?.message || error}`, stopped ? 'warning' : 'error');
+        announce(stopped ? `“${spec.title}” was stopped. Nothing else changed.` : `“${spec.title}” was not written. ${error?.message || error}`, stopped || error?.calm ? 'warning' : 'error');
       } finally { running.delete(mark); if (shown().id === id) { draw(spec.id); changed(); } }
     }
 

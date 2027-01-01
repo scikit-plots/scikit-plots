@@ -1,0 +1,2 @@
+- When the owner of an AI service has paused the models that cost money, the forms and sections say so before the press, and a press sends
+  nothing. The request can still be copied. When the pause is over, the next press makes the draft.

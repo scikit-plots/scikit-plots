@@ -149,7 +149,7 @@ class NerDetector(Detector):
 
     __slots__ = ("_disable", "kind_prefix", "labels", "language", "model", "resolution")
 
-    def __init__(  # ruff: ignore[too-many-positional-arguments]
+    def __init__(  # ruff: ignore[PLR0917]
         self,
         model: str | None = None,
         labels: Iterable[str] | None = DEFAULT_ENTITY_LABELS,
@@ -328,7 +328,7 @@ class NerDetector(Detector):
             )
 
 
-def spacy_detector(  # ruff: ignore[undocumented-param]
+def spacy_detector(  # ruff: ignore[D417]
     model: str | None = None,
     labels: Iterable[str] | None = DEFAULT_ENTITY_LABELS,
     language: str = "en",

@@ -80,7 +80,7 @@ def _has_children(node: Any) -> bool:
     children = getattr(node, "children", ())
     try:
         return bool(children)
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[BLE001]
         return False
 
 
