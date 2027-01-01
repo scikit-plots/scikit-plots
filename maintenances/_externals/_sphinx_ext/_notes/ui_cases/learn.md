@@ -1592,6 +1592,25 @@ A list is where a reader arrives with a question. Nothing but the search runs, a
 
 </details>
 
+<details><summary><code>learn.double-click-on-copy</code> (edge) A double click on Copy request empties nothing, although the line of buttons moves</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate draft**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press the button **Generate draft**
+6. → the button **Make another version** is visible
+7. Press the button **Copy request** twice, quickly
+8. → `[data-generation-status-message]` says `The request is copied.`
+9. → the button **Generate draft** is visible
+10. → `[data-form-wish]` holds `Explain gradient descent to a beginner`
+11. → the keyboard is in the button **Copy request**
+12. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
 <details><summary><code>learn.form-buttons-phone</code> (edge) On a phone the main button stays in sight, and no button lies under Ask AI</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: phone · effect: model

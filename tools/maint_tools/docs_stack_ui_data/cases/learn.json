@@ -1005,6 +1005,29 @@
    ]
   },
   {
+   "id": "learn.double-click-on-copy",
+   "title": "A double click on Copy request empties nothing, although the line of buttons moves",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | new topic",
+    "fill | label: What do you want?… | Explain gradient descent to a beginner",
+    "click | button: Generate draft",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | button: Generate draft",
+    "see | button: Make another version",
+    "double-click | button: Copy request",
+    "says | css: [data-generation-status-message] | The request is copied.",
+    "see | button: Generate draft",
+    "holds | css: [data-form-wish] | Explain gradient descent to a beginner",
+    "focus-in | button: Copy request",
+    "sent | chat | 1"
+   ]
+  },
+  {
    "id": "learn.form-buttons-phone",
    "title": "On a phone the main button stays in sight, and no button lies under Ask AI",
    "kind": "edge",

@@ -450,7 +450,10 @@
       }
       goOn();
     });
-    clear?.addEventListener('click', () => {
+    // The first press of a double click can move the line of buttons, so the second one lands here. It clears nothing, and the keyboard stays.
+    clear?.addEventListener('mousedown', event => { if (event.detail > 1) event.preventDefault(); });
+    clear?.addEventListener('click', event => {
+      if (event.detail > 1) return;  // See above.
       aside();
       const old = kept(), row = rows(old).find(other => other.id === me), was = {me, at, answers: fields.read()};
       if (!row && same(was.answers, fields.first)) report(steps.length ? 'The form is empty. Press Undo to get it back.' : 'The form is empty already.');

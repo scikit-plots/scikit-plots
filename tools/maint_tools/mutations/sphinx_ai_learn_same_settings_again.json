@@ -1,5 +1,6 @@
 {
  "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_create_form_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py",
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py"
@@ -123,6 +124,18 @@
    "label": "a refused click leaves the keyboard at the button that pays",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
    "old": "      else first.focus();  // The click took the keyboard along, and Enter would pay now.\n",
+   "new": ""
+  },
+  {
+   "label": "the second press of a double click clears the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    clear?.addEventListener('click', event => {\n      if (event.detail > 1) return;  // See above.\n",
+   "new": "    clear?.addEventListener('click', event => {\n"
+  },
+  {
+   "label": "the second press of a double click brings the keyboard to Clear",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/create-form.js",
+   "old": "    clear?.addEventListener('mousedown', event => { if (event.detail > 1) event.preventDefault(); });\n",
    "new": ""
   }
  ]

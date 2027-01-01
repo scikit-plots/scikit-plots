@@ -1316,7 +1316,11 @@ class Reader:
         self._use(target).click()
 
     def do_double_click(self, target):
-        self._use(target).dblclick()
+        """Press twice at one place, like a hand: the page has a moment to change in between."""
+        self._use(target).click()
+        self.page.wait_for_timeout(150)
+        self.page.mouse.down(click_count=2)
+        self.page.mouse.up(click_count=2)
 
     def do_click_if(self, target):
         found = self._find(target)
