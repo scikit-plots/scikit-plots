@@ -36,7 +36,7 @@ def page():
 
 HARNESS = r"""
 const dir = process.argv[2], sent = [], stored = {}, asked = [];
-const scripts = ['text', 'generation-ui', 'text-generation-ui', 'draft-store', 'topic', 'answer'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
+const scripts = ['readable', 'text', 'generation-ui', 'text-generation-ui', 'draft-store', 'topic', 'answer'].map(name => fs.readFileSync(`${dir}/${name}.js`, 'utf8'));
 let calls = 0;
 const tick = async () => { for (let quiet = 0, i = 0; quiet < 5 && i < 80; i += 1) { await wait(4); quiet = disk.open || calls ? 0 : quiet + 1; } };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
@@ -101,6 +101,13 @@ def test_a_press_on_a_question_writes_its_answer_from_this_page():
     """)
     assert out == {"before": [["One?", "Two?"], False, 0], "address": "#ask=Two%3F", "sent": 1, "open": True, "title": [["A short title"], "A short title — Step size"],
                    "says": "The answer is ready. It is kept on this device.", "reads": [True, True, False], "asks": True, "kept": [["Two?", "lab/small"]]}
+
+
+def test_a_question_is_what_the_reader_sees():
+    out = run("""
+      const t = await tab(); await t.question(0); await t.ask('Why\\u200b so\\u{e0061} small?', '.learn-answer .learn-answer-ask', 0); return [t.location.hash, t.all('textarea')[0].value];
+    """)
+    assert out == ["#ask=Why%20so%20small%3F", "Why so small?"]
 
 
 def test_an_answer_is_text_and_leads_only_to_sources_of_the_page():

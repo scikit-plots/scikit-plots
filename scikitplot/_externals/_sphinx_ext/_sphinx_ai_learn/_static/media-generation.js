@@ -67,7 +67,7 @@
           name => ui.fetchJson(address, post({...request, selected_model: name}, {signal}), {label: SERVICE, timeoutMs: 180000, maxBytes: 8 * MIB}),
           (why, next) => say(`${why} Asking ${next}…`, 'working'));
         if (typeof body.content !== 'string' || !body.content.trim()) throw new Error('The AI service answered without a document.');
-        return {file: new Blob([body.content], {type: TYPES[body.mime_type] ? body.mime_type : 'text/plain'}), by: body.selected_model || model, note, cut: body.finish_reason === 'length'};
+        return {file: new Blob([window.AI_LEARN_READABLE.text(body.content)], {type: TYPES[body.mime_type] ? body.mime_type : 'text/plain'}), by: body.selected_model || model, note, cut: body.finish_reason === 'length'};
       },
     },
     whiteboard: {
@@ -233,7 +233,7 @@
       const text = kind.asks ? `${about.about}\n\n${kind.asks}: ${wishes}` : wishes;
       const over = Math.max(text.length - kind.limit, about.type === 'prompt' && kind.promptLimit ? about.value.length - kind.promptLimit : 0);
       const title = oneLine(answers.title) || about.title;
-      const request = kind.request({text, title, set, now, subject: about, data, derived, model: String(model?.model || '')});
+      const request = window.AI_LEARN_READABLE.json(kind.request({text, title, set, now, subject: about, data, derived, model: String(model?.model || '')}));
       return {request, title, over, settings: answers, key: JSON.stringify([madeBy(now), {...request, provenance: undefined}])};
     }
     ui.bindCopyRequest(root, {

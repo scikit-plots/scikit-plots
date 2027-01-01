@@ -65,7 +65,7 @@ const snap = () => ({line: line.textContent, button: button?.disabled, target: o
   mode: chip('mode'), generation: chip('generation'), publication: chip('publication')});
 const saying = () => one('[data-generation-status-message]').textContent;
 (async () => {
-  ['generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
+  ['readable', 'generation-ui', 'generation-context', 'create-form', 'text-generation-ui', 'publication-box', 'studio-status'].forEach(load); let drafts = null;
   if (scenario.record) {
     load('draft-store'); const open = window.AI_LEARN_DRAFTS.open;
     window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); for (const name of ['text', 'section-request', 'entry-draft', 'draft-parts', 'record-generation']) load(name); }

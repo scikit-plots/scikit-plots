@@ -120,6 +120,7 @@ VERBS = {
     "window": (2, 2, "Make the window {0} px wide and {1} px high"),
     "scroll": (2, 2, "Turn the wheel over {0} by {1} px (less than 0: up)"),
     "fill": (2, 2, "Type into {0}: `{1}`"),
+    "paste": (1, 1, "Paste `{0}` where the keyboard is, over what is marked there"),
     "choose": (2, 2, "Choose `{1}` in {0}"),
     "attach": (1, 1, "Add a file to the question: `{0}`"),
     "wait": (1, 1, "Wait {0} s"),
@@ -1276,6 +1277,8 @@ class Reader:
         # A token of the right shape, never issued; assembled for the same
         # reason as in _plant.
         line = line.replace("@TOKEN@", "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234").replace("@LONG@", "word " * 500)
+        # Three characters that no screen shows; here they have a name that a person can read.
+        line = line.replace("@UNSEEN@", "\u200b\u00ad\U000e0061")
         verb, rest = split_step(line)
         getattr(self, "do_" + verb.replace("-", "_"))(*rest)
         if verb in ("open", "reload", "click", "double-click", "click-here", "press"):
@@ -1420,6 +1423,10 @@ class Reader:
 
     def do_fill(self, target, text):
         self._use(target).fill(text)
+
+    def do_paste(self, text):
+        self.page.evaluate("text => navigator.clipboard.writeText(text)", text)
+        self.page.keyboard.press("ControlOrMeta+v")
 
     def do_choose(self, target, text):
         self._use(target).select_option(label=text)

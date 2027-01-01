@@ -71,6 +71,8 @@
         for (const input of inputs) input.checked = wanted.includes(key(input, name));
       }
       if (next.about) context?.restore(next.about);
+      // Other words stand in the fields now: what was said about the last ones (readable.js) goes.
+      for (const line of all(root, '.learn-field-note')) line.hidden = true;
       tell();
     }
     const first = read();
@@ -390,7 +392,12 @@
       const brought = bring(), now = fields.read();
       // A link to what the form is about already changes nothing.
       if (!brought || (!now.wish && same(things(now.about), things(was.about)))) { fields.write(was); rest(); return; }
-      begin(); say('Filled in from the page you came from.');
+      // Anybody can write a link to a form. Words that came with one are somebody else's, so the page asks to read them.
+      const from = document.referrer || '', words = now.wish || text(now.about.url);
+      begin();
+      if (from.startsWith(`${window.location.origin}/`)) say('Filled in from the page you came from.');
+      else if (words) say(`These words came with a link${from ? ' from another site' : ''}. Read them before you send them.`, 'warning');
+      else say('Filled in from the link that you opened.');
     }
 
     for (const act of ['input', 'change', 'ai-learn-context-change']) form.addEventListener(act, () => { soon(); rest(); });
