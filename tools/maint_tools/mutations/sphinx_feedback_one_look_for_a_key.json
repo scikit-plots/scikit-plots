@@ -1,0 +1,41 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test__credentials.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests"
+ ],
+ "mutations": [
+  {
+   "label": "a letter of another script goes on with the word",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_credentials.py",
+   "old": "pat.replace(r\"\\b\", r\"(?a:\\b)\")",
+   "new": "pat"
+  },
+  {
+   "label": "only the raw text is read",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_credentials.py",
+   "old": ", seen, _ESCAPE.sub(\"\", seen)}:",
+   "new": "}:"
+  },
+  {
+   "label": "only the shown text is read",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_credentials.py",
+   "old": "{text, _ESCAPE.sub(\"\", text), seen,",
+   "new": "{seen,"
+  },
+  {
+   "label": "tags are letters",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_credentials.py",
+   "old": "\\U0001d17a\\U000e0000-\\U000e0fff]",
+   "new": "\\U0001d17a]"
+  }
+ ]
+}
