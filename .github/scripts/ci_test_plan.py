@@ -829,7 +829,7 @@ class Planner:
 
     # -- the plan -------------------------------------------------------
 
-    def plan(  # ruff: ignore[too-many-branches, too-many-positional-arguments]
+    def plan(  # ruff: ignore[too-many-branches, PLR0917]
         self,
         mode,
         event="",

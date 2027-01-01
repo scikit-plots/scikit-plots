@@ -100,7 +100,7 @@ def _distribution_version(
         ):
             continue
         # metadata backends can fail oddly
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             return None
     return None
 
@@ -108,7 +108,7 @@ def _distribution_version(
 def _find_module(name: str) -> bool:
     try:
         return importlib.util.find_spec(name) is not None
-    except Exception:  # ruff: ignore[blind-except]
+    except Exception:  # ruff: ignore[BLE001]
         return False
 
 
@@ -118,7 +118,7 @@ def _backend_info(name: str) -> BackendInfo:
             module = importlib.import_module(
                 "scikitplot.cexternals._editdistance",
             )
-        except Exception as exc:  # ruff: ignore[blind-except]
+        except Exception as exc:  # ruff: ignore[BLE001]
             return BackendInfo(
                 name="internal",
                 available=False,

@@ -168,7 +168,7 @@ def _globals_parser() -> argparse.ArgumentParser:
     """
     Run a parser with only the global options, for the prefix before a delegated
     command (whose own args must not be parsed here).
-    """  # ruff: ignore[missing-blank-line-after-summary]
+    """  # ruff: ignore[D205]
     gp = argparse.ArgumentParser(prog="scikitplot", add_help=True)
     gp.add_argument("-V", "--version", action="store_true", dest="_version")
     _add_verbosity(gp, "_root")

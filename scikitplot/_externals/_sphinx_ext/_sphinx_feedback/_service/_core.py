@@ -39,7 +39,7 @@ from ._webhook import submit_webhook
 logger = logging.getLogger("sphinx_feedback.service")
 
 
-class FeedbackServiceUnavailable(  # ruff: ignore[error-suffix-on-exception-name]
+class FeedbackServiceUnavailable(  # ruff: ignore[N818]
     RuntimeError,
 ):
     def __init__(self, code: str, message: str) -> None:
@@ -294,7 +294,7 @@ class PageFeedbackService:
             raise
         except asyncio.CancelledError:
             raise
-        except Exception as exc:  # ruff: ignore[blind-except]
+        except Exception as exc:  # ruff: ignore[BLE001]
             raise FeedbackServiceUnavailable(
                 "custom_provider_failed", "Custom feedback storage failed"
             ) from exc
@@ -497,7 +497,7 @@ class PageFeedbackService:
                         # succeeded, so treat that as durability degradation;
                         # parent cancellation is handled by the outer finally.
                         resolved_id, status = mirror_id, "degraded"
-                    except Exception:  # ruff: ignore[blind-except]
+                    except Exception:  # ruff: ignore[BLE001]
                         resolved_id, status = mirror_id, "degraded"
                     mirror_status[resolved_id] = status
                 for task in pending:

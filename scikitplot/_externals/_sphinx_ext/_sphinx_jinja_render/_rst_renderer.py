@@ -233,7 +233,7 @@ def render_rst_templates(
         try:
             out = _render_one(tmpl, resolved_context, encoding=encoding)
             output_paths.append(out)
-        except Exception as exc:  # ruff: ignore[try-except-in-loop, blind-except]
+        except Exception as exc:  # ruff: ignore[try-except-in-loop, BLE001]
             # Any failure of one template (Jinja, I/O, encoding) is recorded
             # with its cause; nothing is swallowed.
             errors.append((tmpl, exc))

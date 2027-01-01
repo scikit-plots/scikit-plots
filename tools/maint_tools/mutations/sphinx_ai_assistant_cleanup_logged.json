@@ -19,14 +19,14 @@
     {
       "label": "gemini: provider cleanup failure not logged",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/gemini.py",
-      "old": "    except Exception as exc:  # ruff: ignore[blind-except]\n        logger.warning(\n",
-      "new": "    except Exception as exc:  # ruff: ignore[blind-except]\n        return\n        logger.warning(\n"
+      "old": "    except Exception as exc:  # ruff: ignore[BLE001]\n        logger.warning(\n",
+      "new": "    except Exception as exc:  # ruff: ignore[BLE001]\n        return\n        logger.warning(\n"
     },
     {
       "label": "gemini: provider cleanup failure raised instead of logged",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/gemini.py",
-      "old": "    except Exception as exc:  # ruff: ignore[blind-except]\n        logger.warning(\n",
-      "new": "    except Exception as exc:  # ruff: ignore[blind-except]\n        raise\n        logger.warning(\n"
+      "old": "    except Exception as exc:  # ruff: ignore[BLE001]\n        logger.warning(\n",
+      "new": "    except Exception as exc:  # ruff: ignore[BLE001]\n        raise\n        logger.warning(\n"
     },
     {
       "label": "gemini: exception message logged",

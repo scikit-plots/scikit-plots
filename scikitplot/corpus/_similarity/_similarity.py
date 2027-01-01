@@ -1166,7 +1166,7 @@ class RetrievalIndex:
             )
         return None
 
-    def _run_dense(  # ruff: ignore[undocumented-param]
+    def _run_dense(  # ruff: ignore[D417]
         self,
         query: str,
         query_embedding: Any | None,

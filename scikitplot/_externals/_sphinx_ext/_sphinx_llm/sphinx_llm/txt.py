@@ -209,8 +209,8 @@ class MarkdownGenerator:
 
         # Create temporary markdown build directory
         self.md_build_dir.mkdir(exist_ok=True)
-        self.md_build_logfile = (  # ruff: ignore[open-file-with-context-handler]
-            tempfile.NamedTemporaryFile(  # ruff: ignore[open-file-with-context-handler]
+        self.md_build_logfile = (  # ruff: ignore[SIM115]
+            tempfile.NamedTemporaryFile(  # ruff: ignore[SIM115]
                 mode="w",
                 delete=False,
                 prefix="sphinx_llm_output_",
@@ -264,9 +264,9 @@ class MarkdownGenerator:
                         stdout=self.md_build_logfile,
                         stderr=self.md_build_logfile,
                     )
-            except Exception as exc:  # ruff: ignore[blind-except]
+            except Exception as exc:  # ruff: ignore[BLE001]
                 logger.error(f"Failed to run sphinx-build subprocess: {exc}")
-        except Exception as e:  # ruff: ignore[blind-except]
+        except Exception as e:  # ruff: ignore[BLE001]
             logger.error(f"Failed to generate markdown files: {e}")
 
     def _determine_suffix_targets(
@@ -284,7 +284,7 @@ class MarkdownGenerator:
                 {MarkdownLayout.FILE_SUFFIX: file_suffix_target},
                 MarkdownLayout.FILE_SUFFIX,
             )
-        elif self.suffix_mode == "url-suffix":  # ruff: ignore[superfluous-else-return]
+        elif self.suffix_mode == "url-suffix":  # ruff: ignore[RET505]
             return (
                 {MarkdownLayout.URL_SUFFIX: url_suffix_target},
                 MarkdownLayout.URL_SUFFIX,
@@ -378,7 +378,7 @@ class MarkdownGenerator:
             # dirhtml builder has special handling for index files
             if base_name == "index" and rel_path.parent == Path("."):
                 return self._get_dirhtml_root_index_targets(new_name)
-            elif base_name == "index":  # ruff: ignore[superfluous-else-return]
+            elif base_name == "index":  # ruff: ignore[RET505]
                 return self._get_dirhtml_nested_index_targets(rel_path, new_name)
             else:
                 return self._get_dirhtml_non_index_targets(rel_path)
@@ -691,7 +691,7 @@ class MarkdownGenerator:
 
                 # Look for the first heading (starts with #)
                 for line in lines:
-                    line = line.strip()  # ruff: ignore[redefined-loop-name]
+                    line = line.strip()  # ruff: ignore[PLW2901]
                     if line.startswith("#"):
                         title = line.lstrip("#").strip()
                         return title  # ruff: ignore[unnecessary-assign]
@@ -701,7 +701,7 @@ class MarkdownGenerator:
                 if base_name == "index":
                     return "Home"
                 return base_name.replace("_", " ").title()
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             # Fallback to filename without extension
             base_name = md_file.stem.replace(".html", "")
             if base_name == "index":
@@ -1088,7 +1088,7 @@ class MarkdownGenerator:
 
                 # Skip HTML comments and look for the first meaningful paragraph
                 for line in lines:
-                    line = line.strip()  # ruff: ignore[redefined-loop-name]
+                    line = line.strip()  # ruff: ignore[PLW2901]
                     # Skip empty lines, headings, anchors, and HTML comments
                     if (
                         line
@@ -1109,16 +1109,16 @@ class MarkdownGenerator:
                 base_name = md_file.stem.replace(".html", "")
                 if base_name == "index":
                     return "Main documentation page"
-                elif base_name == "test":  # ruff: ignore[superfluous-else-return]
+                elif base_name == "test":  # ruff: ignore[RET505]
                     return "Testing and example page"
                 else:
                     return "Page content"
-        except Exception:  # ruff: ignore[blind-except]
+        except Exception:  # ruff: ignore[BLE001]
             # Fallback descriptions based on filename
             base_name = md_file.stem.replace(".html", "")
             if base_name == "index":
                 return "Main documentation page"
-            elif base_name == "test":  # ruff: ignore[superfluous-else-return]
+            elif base_name == "test":  # ruff: ignore[RET505]
                 return "Testing and example page"
             else:
                 return "Page content"

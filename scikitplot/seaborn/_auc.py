@@ -203,7 +203,7 @@ class _AucPlotter(VectorPlotter):
         # TODO see above points about where this should go
         return bool({"x", "y"} & set(self.variables))
 
-    def _add_legend(  # ruff: ignore[too-many-positional-arguments]
+    def _add_legend(  # ruff: ignore[PLR0917]
         self,
         ax_obj,
         artist,
@@ -243,7 +243,7 @@ class _AucPlotter(VectorPlotter):
                 **legend_kws,
             )
 
-    def _artist_kws(  # ruff: ignore[too-many-positional-arguments]
+    def _artist_kws(  # ruff: ignore[PLR0917]
         self,
         kws: dict,
         # *,
@@ -720,7 +720,7 @@ class _AucPlotter(VectorPlotter):
             )
             return None, None, None
 
-    def _plot_pr(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_pr(  # ruff: ignore[PLR0917]
         self,
         y_true,
         y_score,
@@ -824,7 +824,7 @@ class _AucPlotter(VectorPlotter):
         if legend and artists:
             self._legend_entries.setdefault(ax, []).extend(zip(artists, labels))
 
-    def _plot_roc(  # ruff: ignore[too-many-positional-arguments]
+    def _plot_roc(  # ruff: ignore[PLR0917]
         self,
         y_true,
         y_score,
@@ -887,7 +887,7 @@ class _AucPlotter(VectorPlotter):
     # -------------------------
     # AUC plotting
     # -------------------------
-    def plot_aucplot(  # noqa: PLR0912  # ruff: ignore[too-many-positional-arguments]
+    def plot_aucplot(  # noqa: PLR0912  # ruff: ignore[PLR0917]
         self,
         kind: Literal["pr", "roc"] | None = None,
         fill=None,

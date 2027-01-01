@@ -1119,7 +1119,7 @@ def normalize_gallery_catalog(  # ruff: ignore[too-many-branches]
             channel = record.channel
             if handle and channel in {record.id, record.channel_id}:
                 channel = title
-            record = replace(  # ruff: ignore[redefined-loop-name]
+            record = replace(  # ruff: ignore[PLW2901]
                 record,
                 id=identity,
                 channel_id=channel_id,

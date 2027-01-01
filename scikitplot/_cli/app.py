@@ -28,7 +28,7 @@ _FRONTENDS = frozenset({"argparse", "click"})
 def _version_string() -> str:
     try:
         from .. import __version__  # ruff: ignore[import-outside-top-level]
-    except Exception:  # pragma: no cover - defensive  # ruff: ignore[blind-except]
+    except Exception:  # pragma: no cover - defensive  # ruff: ignore[BLE001]
         __version__ = "unknown"
     return f"scikitplot {__version__}"
 
