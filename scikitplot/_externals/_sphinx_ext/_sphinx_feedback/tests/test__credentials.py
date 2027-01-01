@@ -34,6 +34,29 @@ def test_a_token_is_found_wherever_it_stands(value, place):
     assert place in ("x", found[1])
 
 
+@pytest.mark.parametrize("before", ["\u30c8\u30fc\u30af\u30f3\u306f", "\u5bc6\u94a5", "\u0e04\u0e35\u0e22\u0e4c", "\u043a\u043b\u044e\u0447", "\u0130"], ids=ascii)
+def test_a_token_is_found_directly_behind_a_letter_of_another_script(before):
+    """Japanese, Chinese and Thai write no space there. The browser has always seen it so."""
+    assert credential_in({"comment": f"{before}{TOKEN}{before}"}) == ("a GitHub token", "comment")
+
+
+def test_a_latin_word_that_goes_on_is_still_no_token():
+    assert credential_in("x" + TOKEN) is None
+    assert credential_in("_" + TOKEN) is None
+
+
+@pytest.mark.parametrize("sign", ["\u00ad", "\u200b", "\u200d", "\u2060", "\u115f", "\ufe0f", "\u0085", "\U000e0061"], ids=ascii)
+@pytest.mark.parametrize("text", [TOKEN, KEY], ids=["token", "key"])
+def test_the_look_has_the_letters_that_a_screen_shows(sign, text):
+    found = credential_in(sign.join(text))
+    assert found is not None
+    assert found == credential_in(text)
+
+
+def test_such_a_sign_between_two_words_hides_nothing():
+    assert credential_in(f"word\u200b{TOKEN}") == ("a GitHub token", "")
+
+
 def test_deep_data_does_not_exhaust_the_stack():
     deep = TOKEN
     for _ in range(5000):

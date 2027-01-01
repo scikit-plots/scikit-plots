@@ -1,0 +1,2 @@
+- The look for keys and tokens in page feedback and in AI Learn gives the same answer
+  in Python as in the browser, whatever the language of the text around a key.
