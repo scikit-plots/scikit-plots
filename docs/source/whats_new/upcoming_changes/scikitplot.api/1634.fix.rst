@@ -1,0 +1,7 @@
+- With two classes, ``class_index=0`` no longer draws a good model upside down.
+  :func:`~scikitplot.api.metrics.plot_roc` and
+  :func:`~scikitplot.api.metrics.plot_precision_recall` ignore it then, as documented, also
+  together with ``ci``. In :func:`~scikitplot.decile.kds.decile_table` and its plots,
+  ``class_index`` and ``pos_label`` choose the class of the labels and of the scores together,
+  and ``pos_label`` counts more. One column of scores with ``class_index=0`` alone is an error
+  there: say ``pos_label`` for the first class.

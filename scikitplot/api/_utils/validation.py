@@ -37,10 +37,13 @@ to facilitate the validation and processing of inputs.
 # |                  | ``ndarray``)        |                                            | like ``np.matrix`` or ``np.ma.masked_array``|
 # +------------------+---------------------+--------------------------------------------+---------------------------------------------+
 
+from __future__ import annotations
+
 import difflib
 import functools
 import importlib
 import inspect
+import logging
 import sys
 import warnings
 from collections.abc import Sequence
@@ -52,7 +55,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.preprocessing import label_binarize
 
-from ... import logger
 from ...exceptions import ScikitplotException
 from ...utils._inspect import (
     _get_args_kwargs,
@@ -72,10 +74,7 @@ if TYPE_CHECKING:
 
     # F = TypeVar("F", bound=Callable[..., any])
 
-# import logging
-# Configure logging as needed
-# logging.basicConfig(level=logging.INFO)
-# logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "validate_inputs",
@@ -645,12 +644,87 @@ def validate_y_true(y_true, pos_label=None, class_index=None) -> np.ndarray:
     return y_true_bin[:, class_index]
 
 
+def _class_of_two(y_true, y_probas, pos_label, class_index, *, has_pos_label=True):
+    """
+    Choose one class of two for the labels and for the scores.
+
+    Parameters
+    ----------
+    y_true : array-like
+        The labels, as the user gave them.
+    y_probas : array-like
+        The scores, as the user gave them.
+    pos_label : scalar or None
+        The label of the positive class. It counts more than `class_index`.
+    class_index : int or None
+        The place of the positive class in the sorted labels.
+    has_pos_label : bool, default=True
+        Whether the caller has the option `pos_label`. Without it the positive
+        class is the second one: `plot_roc` and `plot_precision_recall` draw the
+        first class as its opposite, and ignore `class_index`.
+
+    Returns
+    -------
+    pos_label : scalar or None
+        The option for `validate_y_true`.
+    class_index : int or None
+        The option for `validate_y_probas`.
+
+    Raises
+    ------
+    ValueError
+        If there is one column of scores, and `class_index` alone names the
+        first class.
+
+    Notes
+    -----
+    **Developer notes.** With two classes `validate_y_true` looks only at
+    `pos_label`, and `validate_y_probas` only at `class_index`. Both options
+    come from here, so they name the same class. All else is returned as it
+    came: more classes, a number out of bounds, and a table with more columns
+    than the labels have classes, where nothing tells which class is missing
+    (``upcoming_changes/scikitplot/api/a-missing-class-moves-the-columns.md``).
+    """
+    if class_index not in (0, 1):
+        return pos_label, class_index
+    class_index = int(class_index)  # True would choose rows, and not a column
+    y_true, y_probas = np.asanyarray(y_true), np.asanyarray(y_probas)
+    both_columns = y_probas.ndim == 2 and y_probas.shape[1] == 2  # noqa: PLR2004
+    if not has_pos_label:
+        two_classes = (
+            y_true.shape[1] == 2  # noqa: PLR2004
+            if y_true.ndim == 2  # noqa: PLR2004
+            else len(np.unique(y_true)) == 2  # noqa: PLR2004
+        )
+        return pos_label, 1 if two_classes and both_columns else class_index
+
+    classes = np.unique(y_true)
+    if y_true.ndim != 1 or len(classes) != 2:  # noqa: PLR2004
+        return pos_label, class_index
+    if pos_label is not None:
+        place = np.flatnonzero(classes == pos_label)
+        # An unknown label is refused by `validate_y_true`
+        if both_columns and len(place):
+            class_index = int(place[0])
+    elif both_columns:
+        pos_label = classes[class_index]
+    elif y_probas.ndim == 1 and class_index == 0:
+        raise ValueError(
+            "One column of scores belongs to the second of two classes, and "
+            "`class_index=0` is the first one. Give both columns, or say "
+            f"`pos_label={classes.tolist()[0]!r}`."
+        )
+    return pos_label, class_index
+
+
 def validate_y_true_decorator(func):
     """
     Decorator to validate the `y_true` parameter before executing the function.
 
     This decorator will call `validate_y_true` to ensure that the
-    `y_true` input meets the required criteria.
+    `y_true` input meets the required criteria. With two classes it also sets
+    `class_index`, so that `validate_y_probas_decorator`, which has to stand
+    below it, takes the scores of the same class.
 
     .. versionadded:: 0.3.9
 
@@ -686,7 +760,7 @@ def validate_y_true_decorator(func):
                 "params": ["pos_label"],
             },
         )
-        _, _, class_index = _get_param_w_index(
+        class_index_name, class_index_index, class_index = _get_param_w_index(
             *args,  # Unpack args here
             **{
                 **kwargs,
@@ -694,6 +768,31 @@ def validate_y_true_decorator(func):
                 "params": ["class_index"],
             },
         )
+
+        _, _, y_probas = _get_param_w_index(
+            *args,  # Unpack args here
+            **{
+                **kwargs,
+                "func": func,
+                "params": ["y_score", "y_probas"],
+            },
+        )
+        if y_probas is not None:
+            pos_label, chosen = _class_of_two(
+                y_true,
+                y_probas,
+                pos_label,
+                class_index,
+                has_pos_label="pos_label" in inspect.signature(func).parameters,
+            )
+            if chosen is not class_index:
+                # It can be a default, which `_get_args_kwargs` does not replace
+                class_index = chosen
+                if class_index_index < len(args):
+                    args = list(args)
+                    args[class_index_index] = class_index
+                else:
+                    kwargs[class_index_name] = class_index
 
         # Call the validate_y_true function to validate y_true
         validated_y_true = validate_y_true(y_true, pos_label, class_index)
@@ -1121,9 +1220,10 @@ def validate_inputs(
     y_probas : array-like
         The predicted probabilities to validate.
     pos_label : optional
-        The positive label for binary classification.
+        The positive label for binary classification. It counts more than `class_index`.
     class_index : optional
-        The index of the class to consider for certain validations.
+        The index of the class whose labels and scores are returned. If None, all
+        columns of scores are returned.
     method : str, optional
         The method to use for scaling y_probas, default is 'minmax'.
     axis : int, optional
@@ -1144,24 +1244,27 @@ def validate_inputs(
 
     # Validate shapes
     validate_shapes(y_true, y_probas)
-    logger.debug(f"y_true shape: {y_true.shape}")
-    logger.debug(f"y_probas shape: {y_probas.shape}")
+    logger.debug("y_true shape: %s", y_true.shape)
+    logger.debug("y_probas shape: %s", y_probas.shape)
 
     # Validate y_true
+    if y_probas.ndim == 2:  # noqa: PLR2004
+        # With one column, the caller may have taken out one class of many already
+        pos_label, class_index = _class_of_two(y_true, y_probas, pos_label, class_index)
     y_true = validate_y_true(y_true, pos_label, class_index)
-    logger.debug(f"y_true shape: {y_true.shape}")
+    logger.debug("y_true shape: %s", y_true.shape)
 
     # Validate y_probas
     may_be_labels = _may_be_labels(y_probas)
     y_probas = validate_y_probas(y_probas, class_index)
-    logger.debug(f"y_probas shape: {y_probas.shape}")
+    logger.debug("y_probas shape: %s", y_probas.shape)
 
     # Validate bounds on y_probas
     y_probas = validate_y_probas_bounds(y_probas, method=method, axis=axis)
     if may_be_labels:
         # Scaling turns labels such as -1 and 1 into 0 and 1
         _refuse_labels(y_probas)
-    logger.debug(f"y_probas shape: {y_probas.shape}")
+    logger.debug("y_probas shape: %s", y_probas.shape)
 
     return y_true, y_probas
 
