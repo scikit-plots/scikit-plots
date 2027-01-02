@@ -8,6 +8,7 @@ import pytest
 import re
 import warnings
 
+from sklearn.calibration import calibration_curve
 from sklearn.cluster import KMeans
 from sklearn.datasets import load_breast_cancer, load_iris
 from sklearn.decomposition import PCA
@@ -1004,6 +1005,20 @@ class TestOneClassOfTwoForLabelsAndScores:
                 assert len(drawn[0]) == len(drawn[1]) > 0
                 for found, want in zip(*drawn):
                     np.testing.assert_allclose(np.asarray(found, float), np.asarray(want, float))
+
+    @pytest.mark.parametrize("pos_label", [None, 0, 1])
+    @pytest.mark.parametrize("class_index", [None, 0, 1])
+    def test_the_calibration_plot_is_not_turned(self, two, pos_label, class_index):
+        """It takes its columns from `validate_inputs`, and names them itself."""
+        y, table = two
+        options = {"pos_label": pos_label, "class_index": class_index, "strategy": "uniform"}
+        plt.close("all")
+        lines = plot_calibration(y, [table], to_plot_class_index=None, **options).get_lines()[:2]
+        assert sorted(line.get_label() for line in lines) == ["Class 0, Clf_1", "Class 1, Clf_1"]
+        for line in lines:
+            number = int(line.get_label()[len("Class ")])
+            share, mean = calibration_curve(y == number, table[:, number], n_bins=10, strategy="uniform")
+            np.testing.assert_allclose(line.get_xydata(), np.column_stack([mean, share]))
 
     def test_validate_inputs(self, two):
         y, table = two
