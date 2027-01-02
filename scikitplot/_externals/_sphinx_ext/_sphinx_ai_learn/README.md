@@ -349,6 +349,9 @@ topics, open problems, sources and media (`section-start.html`, `section-end.htm
    the line below it says before the press what the AI gets, counted in the request itself: the sections and references, the notes and the
    words of the reader, the readers and the model. With a draft these are the settings of that draft. *Options* opens the settings, where the
    reader can let the AI read the other sections as well. Without a service the line says so, and a press opens them at *Copy request*.
+   The part *Open Problems* has *Create an open problem*, the related topics of a source have *Create a topic about this*, and each
+   point of *Knowledge Gaps* and *Future Research Directions* has *Make it an open problem*. The form opens with the record chosen and
+   the words filled in, and nothing is sent. When the entry is published, both pages show each other.
 
 **The first part carries what belongs to the whole page** (`_head()` and `_page_facts()` in `_pages.py`): the reading
 mark and the bookmark beside its buttons, and below them the contents, the authors, the references and the search for

@@ -1,0 +1,118 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_record_generation_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-p",
+  "no:cacheprovider",
+  "--rootdir=.",
+  "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
+  "-k",
+  "shows_records or linked_with or each_gap or which_pages"
+ ],
+ "mutations": [
+  {
+   "label": "a published entry gets no link",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "subject[\"related\"] = _made_from(operation[\"draft\"], subject, known)",
+   "new": "subject[\"related\"] = []"
+  },
+  {
+   "label": "a source is linked without a person",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "{\"topic\", \"problem\"} or not",
+   "new": "{\"topic\", \"problem\", \"source\"} or not"
+  },
+  {
+   "label": "a link to a record that is gone",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "if name in known and name != subject",
+   "new": "if name != subject"
+  },
+  {
+   "label": "a record is linked with itself",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "if name in known and name != subject[\"id\"]][:100]",
+   "new": "if name in known][:100]"
+  },
+  {
+   "label": "one record is named twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "names = dict.fromkeys(name for name in given if isinstance(name, str))",
+   "new": "names = [name for name in given if isinstance(name, str)]"
+  },
+  {
+   "label": "more links than a record may have",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+   "old": "subject[\"id\"]][:100]",
+   "new": "subject[\"id\"]]"
+  },
+  {
+   "label": "a button on a site without the form",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+   "old": "and create.href != '#' ",
+   "new": ""
+  },
+  {
+   "label": "the card says why nothing can be done although it can",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+   "old": "and not medium and not can_create and",
+   "new": "and not medium and"
+  },
+  {
+   "label": "a gap has no way on",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "      leadOn();\n",
+   "new": ""
+  },
+  {
+   "label": "the links stand there twice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "      for (const old of all(prose, '[data-make-problem]')) old.remove();\n",
+   "new": ""
+  },
+  {
+   "label": "an outer point takes the words of its inner ones",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": ".filter(node => !one(node, 'li'))",
+   "new": ""
+  },
+  {
+   "label": "a gap without a list has no way on",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "points.length ? points : all(prose, 'p')",
+   "new": "points"
+  },
+  {
+   "label": "the words break the address",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": "encodeURIComponent(words.length",
+   "new": "String(words.length"
+  },
+  {
+   "label": "words are cut without a sign",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+   "old": ".trimEnd()}…` : words)}`",
+   "new": ".trimEnd()}` : words)}`"
+  },
+  {
+   "label": "the form does not say it at once",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "return bring()||chosen;});tellLinked();",
+   "new": "return bring()||chosen;});"
+  },
+  {
+   "label": "the form does not follow the choice",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+   "old": "    for(const act of ['change','ai-learn-context-change'])root.addEventListener(act,tellLinked);\n",
+   "new": ""
+  }
+ ]
+}

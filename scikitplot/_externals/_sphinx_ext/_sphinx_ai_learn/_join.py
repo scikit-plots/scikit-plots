@@ -99,6 +99,10 @@ def title_key(value):
     ``*`` directly behind a word. So C, C++ and C# are three things, and "bias+variance" and
     "bias + variance" are one. Nothing is truncated, so two long titles that share a prefix
     stay different subjects.
+
+    One pair stays apart: a capital "I" and the small "i" without a dot (U+0131) of Turkish and
+    a few other languages. A title does not say its language, and in most of them "I" belongs
+    to "i". The capital with a dot (U+0130) is the same as "i".
     """
     text = str(value or "").translate(_NO_NAME)
     # "İ" becomes an "i" with a dot of its own. An "i" has its dot already, so this one is no other letter.

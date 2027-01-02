@@ -1,0 +1,2 @@
+- *Open Problems*, each gap of a topic and the topics of a source lead to the form of a new entry,
+  with its subject chosen and the words filled in. After the publication both pages show each other.

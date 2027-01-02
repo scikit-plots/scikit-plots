@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 
@@ -40,10 +41,11 @@ SPECS = [
 ]
 
 
-def page(revision="r1", *, more=(), evidence=False, without=()):
+def page(revision="r1", *, more=(), evidence=False, without=(), gaps=""):
     """The part of a topic page that holds its sections, written by the real templates.
 
     The record can have `more` sections. With `evidence` each part has the panel of its references.
+    `gaps` is the text of a part that names what is missing, on a site with a form for open problems.
     """
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     listed = [{"id": spec["id"], "title": spec["title"], "anchor": spec["id"], "level": 2} for spec in SPECS]
@@ -52,10 +54,11 @@ def page(revision="r1", *, more=(), evidence=False, without=()):
     for spec, content in parts:
         body = content["body"]
         books = [{**citation, "title": "A Book", "url": "https://example.com/book"} for citation in content["citations"]] if evidence is True else []
-        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#", "citations": books}
+        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#", "citations": books,
+                   **({"problem_href": "../new.html?mode=topic&id=topic-step"} if gaps and spec["id"] == "summary" else {})}
         html += [f"<section><h2>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></h2>",
                  env.get_template("learn/section-start.html").render(**context),
-                 f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>'
+                 f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{gaps if gaps and spec["id"] == "summary" else f"<p>{body}</p>" if body else ""}</div>'
                  + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
     payload = {"site_id": "site", "revision": revision, "subject": {**SUBJECT, "sections": [*(SUBJECT["sections"] if evidence == "part" else (content for _, content in parts)), *more]}, "sections": SPECS, "records": RECORDS, "evidence_sources": RECORDS[1:]}
@@ -115,11 +118,15 @@ const RUN = '[data-section-ai-run]', OPEN = '[data-options]', GO = '[data-genera
 CAPABILITY = {"contract": "learn.publication-capability.v2", "site_id": "s", "enabled": True, "mode": "github", "ready": True, "repository": "lab/owls", "draft_pull_requests": False}
 
 
+GAPS = f"<ul><li><p>No <b>study</b> compares\n them &amp; why?</p></li><li><p>Outer</p><ul><li><p>Inner</p></li></ul></li><li><p>{'word ' * 119}a😀bcdef end</p></li></ul>"
+
+
 def run(story):
     long = [{"id": f"part-{n}", "title": f"Part {n}", "body": "x" * 5000, "citations": []} for n in range(9)]
     pages = json.dumps({"r1": page(), "r2": page("r2"), "evidence": page(evidence=True), "long": page(more=long),
                         # The page of one part, and a topic whose author left the summary out.
-                        "part": page(evidence="part", without=["summary"]), "bare": page(without=["summary"])})
+                        "part": page(evidence="part", without=["summary"]), "bare": page(without=["summary"]),
+                        "gaps": page(gaps=GAPS), "gap": page(gaps="<p>No study compares them.</p>")})
     code = (BROWSER + (HERE / "_page.js").read_text(encoding="utf-8") + f"const pages = {pages};" + HARNESS + "(async () => { const out = await (async () => {" + story +
             "})(); process.stdout.write(JSON.stringify(out)); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });")
     done = subprocess.run([NODE, "-", str(HERE.parent / "_static")],
@@ -289,6 +296,27 @@ def test_a_section_says_that_the_models_are_paused_once_it_has_heard_of_it():
     assert out["told"] == [f"{pause} You can copy the request.", f"{pause} You can copy the request under Options.", True, 1]
     assert out["again"] == [f"{pause} Nothing was sent. You can copy the request.", 1]
     assert out["later"] == [True, True, 2]
+
+
+def test_each_gap_leads_to_the_form_of_an_open_problem_with_its_words():
+    """The words stand behind the "#", so no server gets them. A draft of the reader has gaps, too, and nothing stands there twice."""
+    out = run("""
+      const links = t => t.find('summary', '.learn-prose').querySelectorAll('[data-make-problem]').map(node => [node.parentNode.textContent.replace(/\\s+/g, ' '), node.getAttribute('href')]);
+      const t = await tab({revision: 'gaps'}), first = links(t); service = async () => answer('- Mine.\\n- Yours.'); await t.press('summary', GO); const draft = links(t); await t.press('summary', '[data-discard-ai]'); const back = links(t);
+      const one = links(await tab({revision: 'gap'})), none = links(await tab()); return {first, draft: draft.map(row => row[1]), same: JSON.stringify(back) === JSON.stringify(first), one, none};
+    """)
+    base, name = "../new.html?mode=topic&id=topic-step#idea=", " Make it an open problem"
+    assert out["first"][0] == ["No study compares them & why?" + name, base + "No%20study%20compares%20them%20%26%20why%3F"]
+    assert out["first"][1] == ["Inner" + name, base + "Inner"]
+    # The form takes 600 characters, and half a letter is none.
+    long = unquote(out["first"][2][1][len(base):])
+    assert (len(out["first"]), long[:595]) == (3, "word " * 119)
+    assert len(long.encode("utf-16-le")) // 2 <= 600
+    assert long.endswith("…")
+    assert out["draft"] == [base + "Mine.", base + "Yours."]
+    assert out["same"] is True
+    assert out["one"] == [["No study compares them." + name, base + "No%20study%20compares%20them."]]
+    assert out["none"] == []
 
 
 def test_drafts_of_the_old_overview_come_into_the_first_section_once():

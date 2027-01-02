@@ -142,9 +142,7 @@ TOPIC_EMPTY_MESSAGES = {
     "audio": "No one has generated an audio explanation for this topic yet.",
     "document": "No one has generated a document about this topic yet.",
     "whiteboard": "No one has generated a whiteboard explanation for this topic yet.",
-    "open-problems": (
-        "We haven't generated a list of open problems mentioned in this topic yet."
-    ),
+    "open-problems": "Nobody has written an open problem about this topic yet.",
     "continue-learning": "We haven't generated follow-up questions for this topic yet.",
     "tweets": "No relevant tweets have been added for this topic yet.",
     "hackernews": (
@@ -503,6 +501,13 @@ RELATED_KINDS = {
     "open-problems": "problem",
     "related": "topic",
 }
+#: What a reader can create from a section that shows records: a kind of `_form.KINDS`.
+CREATES = {
+    ("topic", "open-problems"): ("problem", "Create an open problem"),
+    ("source", "related"): ("topic", "Create a topic about this"),
+}
+#: The parts of a topic that name what is missing. Each point can become an open problem.
+GAP_SECTIONS = ("knowledge-gaps", "future-research")
 #: Sections that show the sources of a record even when they have no text.
 SOURCE_SECTIONS = frozenset({"evidence", "references"})
 

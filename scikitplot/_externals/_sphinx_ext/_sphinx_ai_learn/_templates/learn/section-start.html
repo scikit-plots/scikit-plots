@@ -1,5 +1,5 @@
 {% set writable = spec.generation.mode|default('none') == 'chat' %}
-<div class="learn-section" data-section="{{ spec.id|e }}" data-state="{{ 'ready' if filled else 'empty' }}">
+<div class="learn-section" data-section="{{ spec.id|e }}" data-state="{{ 'ready' if filled else 'empty' }}"{% if problem_href|default('#') != '#' %} data-problem-form="{{ problem_href|e }}"{% endif %}>
 <div class="learn-section-bar">
   <span class="learn-state" data-state-label>{{ 'Published' if filled else 'AI draft not generated' if writable else 'None yet' if spec.kind|default('') == 'media' else 'Not available' }}</span>
   <div class="learn-actions" data-enhanced hidden>

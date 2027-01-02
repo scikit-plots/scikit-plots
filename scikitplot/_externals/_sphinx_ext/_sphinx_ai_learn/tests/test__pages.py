@@ -72,7 +72,7 @@ def test_topic_empty_states_match_topic_language():
     assert TOPIC_EMPTY_MESSAGES["audio"] == "No one has generated an audio explanation for this topic yet."
     assert TOPIC_EMPTY_MESSAGES["document"] == "No one has generated a document about this topic yet."
     assert TOPIC_EMPTY_MESSAGES["whiteboard"] == "No one has generated a whiteboard explanation for this topic yet."
-    assert TOPIC_EMPTY_MESSAGES["open-problems"] == "We haven't generated a list of open problems mentioned in this topic yet."
+    assert TOPIC_EMPTY_MESSAGES["open-problems"] == "Nobody has written an open problem about this topic yet."
     assert TOPIC_EMPTY_MESSAGES["continue-learning"] == "We haven't generated follow-up questions for this topic yet."
 
 
@@ -253,6 +253,19 @@ def test_everything_that_can_be_done_with_a_part_is_in_sight():
     # A site without a studio or a list of films offers neither.
     films["studio"] = {"make": "#", "all": "#", "name": "All videos"}
     assert below_a_text(**films)[1] == []
+
+
+def test_a_part_that_shows_records_leads_to_a_new_one():
+    """The card of the open problems said that there are none, and offered nothing."""
+    cards = {"id": "open-problems", "title": "Open Problems", "kind": "problems", "generation": {"mode": "none", "reason": "Cards are records."}}
+    way = {"href": "../open-problems/new.html?mode=topic&id=topic-a", "label": "Create an open problem"}
+    html, lines = below_a_text(spec=cards, filled=False, create=way)
+    assert lines == ["Create an open problem"]
+    assert 'href="../open-problems/new.html?mode=topic&amp;id=topic-a"' in html
+    # It stays when there are some, and a site without that form promises nothing.
+    assert below_a_text(spec=cards, create=way)[1] == lines
+    for none in ({"href": "#", "label": "Create an open problem"}, {"href": "#", "label": ""}, {}):
+        assert below_a_text(spec=cards, create=none)[1] == ["No references attached · evidence review not applicable.", "Cards are records."]
 
 
 def test_an_earlier_text_can_be_read():

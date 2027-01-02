@@ -171,6 +171,18 @@ def test_explicit_ids_never_overwrite(root):
     assert plan["review"]["subject_id"] == "topic-bayes-intro"
 
 
+def test_a_published_open_problem_and_its_topic_show_each_other(root):
+    """The whole way: a draft about a topic, the review, and the catalog that the site is built from."""
+    revision = _revision(root)
+    draft = {key: value for key, value in bayes_draft(revision, title="Which prior fits few data?").items() if key not in {"evidence_gaps", "related_questions"}}
+    plan = plan_publication_request(root, request_for({**draft, "kind": "problem"}, revision))
+    assert plan["review"]["identity"] == "new-record"
+    _apply(root, plan)
+    catalog = {row["id"]: row for row in load_content_tree(root).catalog["subjects"]}
+    problem = catalog[plan["review"]["subject_id"]]
+    assert (problem["kind"], problem["related"]) == ("problem", ["topic-bayesian-regression"])
+
+
 def test_a_new_subject_is_still_a_new_record(root):
     revision = _revision(root)
     draft = bayes_draft(revision, title="Hamiltonian Monte Carlo for Beginners")

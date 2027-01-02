@@ -40,6 +40,8 @@
 .learn-state { font-size:.75rem; font-weight:600; color:var(--pst-color-text-muted,#596573); }
 .learn-section-content { line-height:1.85; overflow-wrap:anywhere; }
 .learn-prose:empty { display:none; }
+.learn-make-problem { font-size:.86em; font-weight:600; white-space:nowrap; }
+@media print { .learn-make-problem { display:none; } }
 .learn-empty { color:var(--pst-color-text-muted,#596573); margin:1rem 0 1.5rem; }
 .learn-evidence .learn-sources { margin:.4rem 0 0; font-size:.88rem; line-height:1.6; }
 .learn-evidence .learn-sources p { margin:0; }

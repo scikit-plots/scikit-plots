@@ -158,11 +158,28 @@
         review.textContent = built.review;
       }
       if (empty) empty.hidden = Boolean(draft || built.body);
+      leadOn();
       tellGets();
       for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
       editButton.hidden = discardButton.hidden = publishButton.hidden = !draft;
       desk?.workflow.sync();
       desk?.publicity.show(draft, openId);
+    }
+    /** A gap is where the next work begins: each point of such a part leads to the form of an open problem, with its words. */
+    function leadOn() {
+      const form = section.dataset.problemForm;
+      if (!form) return;
+      for (const old of all(prose, '[data-make-problem]')) old.remove();
+      const points = all(prose, 'li').filter(node => !one(node, 'li'));
+      for (const point of points.length ? points : all(prose, 'p')) {
+        // The form takes 600 characters. Its address keeps them behind the "#", so no server gets them.
+        const words = point.textContent.replace(/\s+/g, ' ').trim(), link = document.createElement('a');
+        if (!words) continue;
+        link.href = `${form}#idea=${encodeURIComponent(words.length > 600 ? `${words.slice(0, 599).replace(/[\ud800-\udbff]$/, '').trimEnd()}…` : words)}`;
+        link.className = 'learn-make-problem'; link.dataset.makeProblem = ''; link.toggleAttribute('data-ai-assistant-skip', true);
+        link.textContent = 'Make it an open problem';
+        (one(point, 'p') || point).append(' ', link);
+      }
     }
     function show(value) {
       const row = store.rows().find(item => item.id === value), next = row ? safeRecord(row.draft) : null, another = (next ? row.id : '') !== openId;

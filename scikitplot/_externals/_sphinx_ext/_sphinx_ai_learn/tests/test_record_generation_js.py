@@ -104,6 +104,25 @@ def test_more_things_than_a_request_can_take_are_named_and_never_left_out_silent
     assert (out["sent"], out["copied"]) == (0, 0)
 
 
+@pytest.mark.parametrize("kind", ["topic", "problem", "source", "topic-prompt"])
+def test_a_form_says_which_pages_will_show_the_new_entry(kind):
+    """Only a topic and an open problem get such a link. Words, and a web address, are no page of this site."""
+    out = run(f"const kind = {kind!r};" + """
+      const p = await open(kind, {about: []}), line = p.one('[data-form-linked]'), says = () => line && !line.hidden ? line.textContent : null, seen = [says()];
+      p.about('topic', 't1'); seen.push(says()); p.about('topic', 't2'); seen.push(says()); p.about('source', 's1'); seen.push(says()); for (const row of [['topic', 't1'], ['topic', 't2'], ['source', 's1']]) p.about(...row); seen.push(says());
+      if (kind !== 'source') { p.about('text', 'Mine.'); seen.push(says()); } return {seen, later: await (async () => { const q = await open(kind, {about: [], tab: 'B', search: '?mode=topic&id=t1'}); const node = q.one('[data-form-linked]'); const said = node && !node.hidden ? node.textContent : null; q.close(); const r = await open(kind, {about: [], tab: 'B', again: 'reload'}); const back = r.one('[data-form-linked]'); return [said, back && !back.hidden ? back.textContent : null]; })()};
+    """)
+    if kind in {"source", "topic-prompt"}:
+        assert set(out["seen"]) == {None}
+        assert out["later"] == [None, None]
+        return
+    one = "When it is published, it is linked with “Step size”, and that page shows it."
+    assert out["seen"] == [None, one, "When it is published, it is linked with “Step size” and “Adım büyüklüğü”, and those pages show it.",
+                           "When it is published, it is linked with the 3 records that you chose, and their pages show it.", None, None]
+    # A reader who comes from the page of a topic reads it at once, and after a reload again.
+    assert out["later"] == [one, one]
+
+
 def test_a_title_that_was_typed_stays():
     """The field says that an empty one gets a title. So one that is there is not replaced, and a draft of a topic that exists becomes a version of it."""
     out = run("const p = await open('topic'); p.set('title', '  Barn owl '); await p.press(); p.set('title', ''); await p.press(); return entries().map(row => [row.title, row.draft.title]);")

@@ -56,6 +56,7 @@ SINKS = {
     ("generation-ui.js", "src", "address"): "blob: URL from URL.createObjectURL (the picture on a card)",
     ("generation-ui.js", "href", "href"): "safeWorkflowUrl(): https://github.com/<owner>/<repo>/actions/runs/<id> only",
     ("look-further.js", "href", "href"): "safeHref(row.href, root) from the records, or an address of the site's own setting: check_searches() takes https only, and the title is encoded",
+    ("section-generation.js", "href", "`${form"): "data-problem-form: the form of this site, written by the build; the words are encoded behind #",
     ("media-player.js", "src", "copy"): "data-copies: written by the build, or safeHref in explorer.js",
     ("media-generation.js", "src", "link"): "blob: URL from URL.createObjectURL",
     ("media-generation.js", "href", "url"): "blob: URL from URL.createObjectURL (download)",
