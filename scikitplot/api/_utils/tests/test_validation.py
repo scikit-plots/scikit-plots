@@ -881,10 +881,11 @@ class TestOneClassOfTwoForLabelsAndScores:
 
     @staticmethod
     def areas(plot, *args, **options):
-        """Return the legend of the curves of the classes, and the points of the first."""
+        """Return the name and the area of both curves, and the points of the first."""
         plt.close("all")
         lines = plot(*args, **options).get_lines()[:2]
-        return [line.get_label() for line in lines], lines[0].get_xydata()
+        names = [re.match(r"(.+) \(area = ([\d.]+)", line.get_label()).groups() for line in lines]
+        return names, lines[0].get_xydata()
 
     @staticmethod
     def best(y, score):
@@ -904,7 +905,7 @@ class TestOneClassOfTwoForLabelsAndScores:
     def test_class_index_is_ignored_by_the_roc_plot(self, two, labels):
         y, table = two
         area = roc_auc_score(y, table[:, 1])
-        want = [f"Class {name} (area = {area:.4f})" for name in labels]
+        want = [(f"Class {name}", f"{area:.4f}") for name in labels]
         given = np.array(labels)[y]
         for options in ({}, {"class_index": 0}, {"class_index": 1}):
             found, points = self.areas(plot_roc, given, table, **options)
@@ -918,7 +919,7 @@ class TestOneClassOfTwoForLabelsAndScores:
         want = []
         for number, name in enumerate(labels):
             precision, recall, _ = precision_recall_curve(y == number, table[:, number])
-            want.append(f"Class {name} (area = {auc(recall, precision):.4f})")
+            want.append((f"Class {name}", f"{auc(recall, precision):.4f}"))
         given = np.array(labels)[y]
         for options in ({}, {"class_index": 0}, {"class_index": 1}):
             assert self.areas(plot_precision_recall, given, table, **options)[0] == want
@@ -1005,8 +1006,10 @@ class TestOneClassOfTwoForLabelsAndScores:
                 np.testing.assert_array_equal(scores, table[:, number])
         labels, scores = validate_inputs(y, table)  # without a place: the whole table
         np.testing.assert_array_equal(scores, table)
-        with pytest.raises(ValueError, match="both columns"):
-            validate_inputs(y, table[:, 1], class_index=0)
+        # One column with its own labels: the first class of many, or of two
+        labels, scores = validate_inputs(y, table[:, 1], class_index=0)
+        np.testing.assert_array_equal(labels, y == 1)
+        np.testing.assert_array_equal(scores, table[:, 1])
 
     def test_three_classes_are_as_before(self):
         rng = np.random.default_rng(1)
@@ -1017,4 +1020,4 @@ class TestOneClassOfTwoForLabelsAndScores:
             self.check(decile_table(y, table, class_index=number), y == number, table[:, number])
             area = roc_auc_score(y == number, table[:, number])
             found = self.areas(plot_roc, y, table, class_index=number)[0]
-            assert found == [f"{word} {number} (area = {area:.4f})" for word in ("Not", "Class")]
+            assert found == [(f"{word} {number}", f"{area:.4f}") for word in ("Not", "Class")]

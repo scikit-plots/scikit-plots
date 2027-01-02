@@ -1247,7 +1247,9 @@ def validate_inputs(
     logger.debug("y_probas shape: %s", y_probas.shape)
 
     # Validate y_true
-    pos_label, class_index = _class_of_two(y_true, y_probas, pos_label, class_index)
+    if y_probas.ndim == 2:  # noqa: PLR2004
+        # With one column, the caller may have taken out one class of many already
+        pos_label, class_index = _class_of_two(y_true, y_probas, pos_label, class_index)
     y_true = validate_y_true(y_true, pos_label, class_index)
     logger.debug("y_true shape: %s", y_true.shape)
 
