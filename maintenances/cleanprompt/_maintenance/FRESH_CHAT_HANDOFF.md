@@ -2,17 +2,31 @@
 
 ## Read in this order
 
-0. `RESUME.md` — **where the work is**: the round in progress, its step log
+1. `RESUME.md`: **where the work is**. The round in progress, its step log
    with evidence, the last verified numbers, the next action, the open
    `upcoming_changes` ledger and the decisions waiting for the maintainer. A
-   session with no history starts here; `tests/test_resume.py` keeps it equal
+   session with no history starts there; `tests/test_resume.py` keeps it equal
    to the ledger.
-1. `DESIGN.md` — the whole picture, and the reasoning. Everything else assumes it.
-2. `SUBMODULE_STRUCTURE.md` — where things live and which rules are enforced.
-3. `REVIEW.json` — the defect register; `CP-001` … `CP-101` are all closed,
-   each with a named regression test and an executable probe.
-4. `VERIFICATION.md` — which lanes are green and which are `UNAVAILABLE`.
-5. `STATE.json` — current status per plane.
+2. This file.
+3. `DESIGN.md`, sections 1 to 4: purpose, data flow, invariants and failure
+   modes. Everything else assumes them.
+
+Read the rest when the work needs it. All of it together is more than 300 KB,
+and a chat that reads it first has little room left for the task.
+
+| Before you | Read |
+|---|---|
+| look for where something lives, or add a file | `SUBMODULE_STRUCTURE.md`; `DESIGN.md`, section 6 |
+| touch a tier, a lazy import or a dependency | `DESIGN.md`, sections 7 to 9 |
+| change one part of the package | the section of `DESIGN.md` with its name (12 to 25); `grep -n '^## ' DESIGN.md` lists them |
+| change something that looks strange | `DESIGN.md`, section 5, and the closed findings about it: `grep -i '"title": .*WORD' ../REVIEW.json`, then the whole entry in that file |
+| touch stand-ins (`_surrogates.py`, `_surrogate_sets.py`, `TagStyle`) | `GENERATOR_DESIGN.md` |
+| say that a lane is green, or run one | `VERIFICATION.md`, the table and the part of that lane |
+| say what state the package is in | `STATE.json` |
+| take follow-up work, or find a fault | `upcoming_changes/scikitplot/cleanprompt/`: full designs; a new fault is a new note |
+
+Every finding in `REVIEW.json` names its regression test. Do not repair a
+closed one again: run its test first.
 
 Then run `python -B maintenances/cleanprompt/_maintenance/review_subsystem.py`:
 since round 25 it exits 3 and prints `STALE` when the recorded state
