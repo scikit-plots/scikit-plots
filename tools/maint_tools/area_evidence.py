@@ -122,6 +122,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -704,7 +705,7 @@ def check_all(
     -------
     dict
         ``format``, ``areas`` (``area``, ``checker``, ``status`` PASS, FAIL,
-        TIMEOUT or MISSING, ``exit`` and, unless PASS, ``tail``: the last
+        TIMEOUT or MISSING, ``exit``, ``seconds`` and, unless PASS, ``tail``: the last
         lines it printed) and ``failed`` (the area names that did not pass).
 
     Notes
@@ -722,9 +723,10 @@ def check_all(
     def run(area: Path) -> Dict[str, Any]:
         name, checker = names[area], area_checker(area)
         if checker is None:
-            return {"area": name, "checker": None, "status": "MISSING", "exit": None,
+            return {"area": name, "checker": None, "status": "MISSING", "exit": None, "seconds": 0.0,
                     "tail": "MAINTENANCE.json without check_trackers.py"}
         row = {"area": name, "checker": checker.relative_to(root).as_posix()}
+        start = time.monotonic()
         try:
             done = subprocess.run(  # noqa: S603 - a checker inside the checkout
                 [sys.executable, "-B", str(checker)],
@@ -742,6 +744,7 @@ def check_all(
             if done.returncode:
                 lines = done.stdout.decode("utf-8", errors="replace").strip().splitlines()
                 row["tail"] = "\n".join(lines[-12:])
+        row["seconds"] = round(time.monotonic() - start, 2)
         return row
 
     with ThreadPoolExecutor(max_workers=jobs or min(8, os.cpu_count() or 1)) as pool:

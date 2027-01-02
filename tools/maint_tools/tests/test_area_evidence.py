@@ -534,6 +534,7 @@ class CheckAllTests(unittest.TestCase):
                 [("bad", "FAIL"), ("nested/deep", "PASS"), ("ok", "PASS")],
             )
             self.assertEqual(got["failed"], ["bad"])
+            self.assertTrue(all(0 < r["seconds"] < 300 for r in got["areas"]), got["areas"])
             self.assertIn("inventory: stale", got["areas"][0]["tail"])
             self.assertEqual(list(root.rglob("__pycache__")), [])
 
