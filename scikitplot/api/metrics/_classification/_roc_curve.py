@@ -17,6 +17,8 @@ enforcing Python 3-like behavior in Python 2.
 # pylint: disable=import-error
 # pylint: disable=broad-exception-caught
 
+from __future__ import annotations
+
 import numpy as np  # type: ignore[reportMissingImports]
 
 # import matplotlib as mpl  # type: ignore[reportMissingModuleSource]
@@ -360,8 +362,7 @@ def plot_roc(
     Raises
     ------
     TypeError, ValueError
-        If an input is wrong, if `groups` is given without `ci`, or if `ci` is
-        given with ``class_index=0`` and there are two classes.
+        If an input is wrong, or if `groups` is given without `ci`.
 
     Warns
     -----
@@ -449,14 +450,6 @@ def plot_roc(
         raise ValueError(
             "groups says which rows are drawn together for the interval, so it needs "
             "ci too, such as ci=0.95."
-        )
-    # Goes with upcoming_changes/scikitplot/api/
-    # first-class-of-two-is-drawn-upside-down.md: repair that, remove this.
-    if ci is not None and class_index == 0 and not class_names[0].startswith("Not "):
-        raise ValueError(
-            "with two classes, class_index=0 can draw the curves upside down, and an "
-            "interval would make a wrong curve look sure. Leave class_index out: both "
-            "classes are drawn then. to_plot_class_index=[0] chooses the first."
         )
     ##################################################################
     ## Preprocessing
