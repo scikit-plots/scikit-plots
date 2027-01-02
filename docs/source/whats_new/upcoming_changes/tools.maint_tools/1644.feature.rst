@@ -1,0 +1,2 @@
+- ``many_chats.py next NAME`` names the one next step of an AI chat from what stands on GitHub, so that several chats can
+  work together without a person who carries their messages.
