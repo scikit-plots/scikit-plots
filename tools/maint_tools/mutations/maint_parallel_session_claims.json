@@ -222,7 +222,7 @@
     },
     {
       "label": "the text for a task names only the word beside the name",
-      "file": "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md",
+      "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/references/texts.md",
       "old": "stands beside the name, or its branch is in this repository (without a",
       "new": "stands beside the name (without a"
     }

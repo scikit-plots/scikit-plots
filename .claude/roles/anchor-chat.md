@@ -24,7 +24,7 @@ and another chat, and you do not merge.
 One round:
 
 1. **Same facts.** Did you get a block from another chat? Test it first (`handover.md`). Get the newest `main`, and run the programs from there, never from the branch of a pull request.
-2. **Your list.** `python -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py round claude-anchor`
+2. **Your list.** `python -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py round claude-anchor`
    It names each pull request that needs you, its questions, the first lines of your comment, and which others change
    the same files. What you have answered is not in it. So a round can stop at any point, and the next one goes on.
 3. **Try each one**, the oldest first. Read the description, then use the change like the person it is for. Do its new
