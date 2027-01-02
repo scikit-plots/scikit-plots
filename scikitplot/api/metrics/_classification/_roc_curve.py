@@ -46,6 +46,37 @@ from ._roc_interval import area_text, draw_band, roc_interval, warn_about
 __all__ = ["plot_roc", "plot_roc_curve"]
 
 
+def mean_roc_curve(
+    curves: list[tuple[np.ndarray, np.ndarray]],
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Return the mean of ROC curves, as the macro average draws it.
+
+    Parameters
+    ----------
+    curves : list of (fpr, tpr)
+        The curves of all classes, as `sklearn.metrics.roc_curve` gives them.
+
+    Returns
+    -------
+    fpr, tpr : ndarray
+        The points of the mean curve. The area under it is the mean of the areas
+        of the curves. It is NaN if a class has no curve.
+
+    Notes
+    -----
+    **Developer notes.** A curve has two heights where it goes straight up, and
+    `numpy.interp` gives the upper one only. The lower one is the upper one of
+    the same curve read from its end. So each place comes twice, and a step
+    stays a step.
+    """
+    places = np.unique(np.concatenate([fpr for fpr, _ in curves]))
+    lower = [np.interp(-places, -fpr[::-1], tpr[::-1]) for fpr, tpr in curves]
+    upper = [np.interp(places, fpr, tpr) for fpr, tpr in curves]
+    heights = np.column_stack([np.mean(lower, axis=0), np.mean(upper, axis=0)])
+    return np.repeat(places, 2), heights.ravel()
+
+
 @deprecated(
     "This will be removed in v0.5.0. Please use scikitplot.metrics.plot_roc instead."
 )
@@ -147,25 +178,14 @@ def plot_roc_curve(
     roc_auc[micro_key] = auc(fpr[micro_key], tpr[micro_key])
 
     # Compute macro-average ROC curve and ROC area
-
-    # First aggregate all false positive rates
-    all_fpr = np.unique(np.concatenate([fpr[x] for x in range(len(classes))]))
-
-    # Then interpolate all ROC curves at this points
-    mean_tpr = np.zeros_like(all_fpr)
-    for i in range(len(classes)):
-        mean_tpr += np.interp(all_fpr, fpr[i], tpr[i])
-
-    # Finally average it and compute AUC
-    mean_tpr /= len(classes)
-
     macro_key = "macro"
     i = 0
     while macro_key in fpr:
         i += 1
         macro_key += str(i)
-    fpr[macro_key] = all_fpr
-    tpr[macro_key] = mean_tpr
+    fpr[macro_key], tpr[macro_key] = mean_roc_curve(
+        [(fpr[i], tpr[i]) for i in range(len(classes))]
+    )
     roc_auc[macro_key] = auc(fpr[macro_key], tpr[macro_key])
 
     if ax is None:
@@ -558,15 +578,9 @@ def plot_roc(
 
     if plot_macro:
         # Compute macro-average ROC curve and ROC area
-        # First aggregate all false positive rates
-        all_fpr = np.unique(np.concatenate([fpr_dict[i] for i in range(len(classes))]))
-        # Then interpolate all ROC curves at this points
-        mean_tpr = np.zeros_like(all_fpr)
-        for i in range(len(classes)):
-            mean_tpr += np.interp(all_fpr, fpr_dict[i], tpr_dict[i])
-
-        # Finally average it and compute AUC
-        mean_tpr /= len(classes)
+        all_fpr, mean_tpr = mean_roc_curve(
+            [(fpr_dict[i], tpr_dict[i]) for i in range(len(classes))]
+        )
         roc_auc = auc(all_fpr, mean_tpr)
         interval = interval_of("macro-average", list(range(len(classes))))
         draw_band(ax, interval, "navy")
