@@ -8,9 +8,9 @@ code sending prompts to a model actually touches — `encode`, `decode` and
 or NLTK, runs behind it.
 
 Start with `_maintenance/RESUME.md` (where the work is), then
-`_maintenance/DESIGN.md` — it states the invariants, the failure
-modes and the reasoning behind every structural choice — then
-`_maintenance/FRESH_CHAT_HANDOFF.md` and `REVIEW.json`.
+`_maintenance/FRESH_CHAT_HANDOFF.md`. Its first table says which other file
+you need for which work. Before any change of the package, read sections 1 to
+4 of `_maintenance/DESIGN.md`: purpose, data flow, invariants and failure modes.
 
 Five properties are load-bearing and must never be traded away for
 convenience:
