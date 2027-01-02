@@ -168,10 +168,14 @@ class RuffTests(unittest.TestCase):
         code, out, _ = self.main("check", str(broken))
         self.assertEqual(code, 1)
         self.assertIn("invalid-syntax", out)
-        broken.write_text("# ruff: noqa\nX = 1\n", encoding="utf-8")
-        code, out, _ = self.main("check", str(broken))
-        self.assertEqual(code, 1)
-        self.assertIn("switched off", out)
+        for comment in ("ruff: noqa", "ruff: noqa -- why", "ruff: noqa: F401, I002", "flake8: noqa", "flake8: noqa: I002"):
+            broken.write_text(f"# {comment}\nX = 1\n", encoding="utf-8")
+            said = "scikitplot/tests/test_b.py: I002 switched off in the file  (fix it in this change)\n"
+            self.assertEqual(self.main("check", str(broken))[:2], (1, said), comment)
+        broken.write_text("# ruff: noqa: PGH004\nX = 1\n", encoding="utf-8")  # another code: the usual answer
+        self.assertEqual(self.main("check", str(broken))[1], "scikitplot/tests/test_b.py: I002  (fix it in this change)\n")
+        broken.write_text("# ruff: noqa\nfrom __future__ import annotations\n\nX = 1\n", encoding="utf-8")
+        self.assertEqual(self.main("check", str(broken))[:2], (0, ""))  # nothing to hide
         code, out, err = self.main("check", clean, str(self.root / MODULE.CONFIG), str(self.root / "scikitplot"))
         self.assertEqual((code, out), (2, ""))
         self.assertIn("nothing was checked: .ruff.toml, scikitplot", err)

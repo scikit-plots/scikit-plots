@@ -96,8 +96,6 @@ _HEADER = (
 )
 _ENTRY = re.compile(r'^"(?P<path>[^"\\]+)" = \[(?P<codes>(?:"[A-Z]+[0-9]+"(?:, )?)*)\]$')
 
-_SWITCHED_OFF = re.compile(r"^\s*#\s*(?:ruff|flake8)\s*:\s*noqa\s*$", re.MULTILINE | re.IGNORECASE)
-
 
 def repo_root(start: Path | None = None) -> Path:
     """Return the checkout root: the nearest folder above ``start`` with ``.ruff.toml``."""
@@ -166,7 +164,7 @@ def render_block(entries: dict[str, Iterable[str]]) -> str:
 
 
 def findings(
-    root: Path, *, ruff: str, codes: Iterable[str] = CODES, files: Iterable[str] = ()
+    root: Path, *, ruff: str, codes: Iterable[str] = CODES, files: Iterable[str] = (), comments: bool = True
 ) -> dict[str, list[str]]:
     """
     Return ``{path: [codes]}`` ruff reports for ``codes``, the block left out.
@@ -182,6 +180,8 @@ def findings(
     files : iterable of str, optional
         Read only these Python files, relative to ``root``, also where ruff
         excludes them: a test, or a copy.
+    comments : bool, default=True
+        Whether a comment such as ``# ruff: noqa`` may switch a code off.
 
     Returns
     -------
@@ -203,7 +203,8 @@ def findings(
             stream.write(unblocked)
         command = [
             ruff, "check", "--config", name, "--select", ",".join(sorted(codes)),
-            "--no-fix", "--no-cache", "--exit-zero", "--output-format", "json", "--",
+            "--no-fix", "--no-cache", "--exit-zero", "--output-format", "json",
+            *(() if comments else ("--ignore-noqa",)), "--",
             *(files or (".", *(path for path in EXCLUDED if (root / path).exists()))),
         ]  # fmt: skip
         try:
@@ -301,9 +302,10 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"not a Python file, so nothing was checked: {', '.join(unread)}")
             found = findings(root, ruff=args.ruff, files=files)
             listed = {} if files else listed
-            for path in files:  # ruff says nothing about a file that switches it off
-                if _SWITCHED_OFF.search((root / path).read_text(encoding="utf-8", errors="replace")):
-                    found.setdefault(path, []).append("ruff is switched off in the file")
+            if files:  # ruff says nothing about what a comment in the file switches off
+                for path, codes in findings(root, ruff=args.ruff, files=files, comments=False).items():
+                    off = [f"{code} switched off in the file" for code in codes if code not in found.get(path, [])]
+                    found[path] = [*found.get(path, []), *off]
             difference = compare(listed, found)
             status = 1 if difference["new"] or difference["stale"] else 0
     except (OSError, ValueError) as exc:
