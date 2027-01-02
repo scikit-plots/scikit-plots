@@ -17,7 +17,7 @@ Load this repository in one chat, tell it to follow this file, and say which cha
 **Who are you?** Every chat has a role with a file of its own in `.claude/roles/`: project chat, anchor chat, pull request
 chat, check chat. `.claude/roles/README.md` has the lines to paste, the names, and how chats talk on GitHub.
 
-The guide is `plugins/scikitplot-dev/skills/scikitplot-many-chats/SKILL.md`: part 1 is what you say, part 2 is
+The guide is `plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/SKILL.md`: part 1 is what you say, part 2 is
 what the asked chat does.
 
 What is special here:

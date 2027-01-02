@@ -6,7 +6,7 @@
     "-x",
     "-q",
     "-k",
-    "module_imports or narrow_clone or reintroduced"
+    "module_imports or narrow_clone or reintroduced or every_way_to_write or only_modules_that_name"
   ],
   "mutations": [
     {
@@ -38,6 +38,24 @@
       "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
       "old": "except SyntaxError as exc: raise ContractError",
       "new": "except ZeroDivisionError as exc: raise ContractError"
+    },
+    {
+      "label": "other letters for the same name are not seen",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "return \"_build_utils\" in text or (",
+      "new": "return \"_build_utils\" in text or False and ("
+    },
+    {
+      "label": "every module is parsed again",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "module_imports(p) if names_build_utils(p) else ()",
+      "new": "module_imports(p)"
+    },
+    {
+      "label": "no module is parsed",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "module_imports(p) if names_build_utils(p) else ()",
+      "new": "()"
     }
   ]
 }
