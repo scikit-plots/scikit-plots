@@ -546,22 +546,21 @@ def load_sqlite(
     +---------------------+------------------------------------------+-----------------------------------------+
     """
     db_path = Path(path).expanduser().resolve()
-    conn = safe_import("sqlite3").connect(db_path)
-    return safe_import("pandas").read_sql_query(
-        clean_sql(query, remove_comment=remove_comment), conn
-    )
+    # ``with connect()`` of sqlite3 ends only the transaction and leaves the file open.
+    with contextlib.closing(safe_import("sqlite3").connect(db_path)) as conn:
+        return safe_import("pandas").read_sql_query(
+            clean_sql(query, remove_comment=remove_comment), conn
+        )
 
 
 def preview_sqlite_tables(path):
     """preview_sqlite_tables 'path/to/file.db'."""
     db_path = Path(path).expanduser().resolve()
     try:
-        conn = safe_import("sqlite3").connect(db_path)
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM sqlite_master WHERE type='table';")
-        tables = [row[0] for row in cursor.fetchall()]
-        conn.close()
-        return tables
+        with contextlib.closing(safe_import("sqlite3").connect(db_path)) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM sqlite_master WHERE type='table';")
+            return [row[0] for row in cursor.fetchall()]
     except Exception:  # noqa: BLE001
         return []
 
@@ -706,14 +705,19 @@ def load_sqlalchemy(
     if db_type not in engines:
         raise ValueError(f"Unsupported SQLAlchemy DB type: {db_type}")
     engine = sa.create_engine(engines[db_type])
-    # Test connection to a database using SQLAlchemy.
-    with engine.connect() as conn:
-        # Read the SQL file or Query
-        # Run and load into DataFrame a single SELECT statement.
-        return pd.read_sql_query(clean_sql(query, remove_comment=remove_comment), conn)
-        # conn.execute(sa.text(query))  # use `text()` to safely wrap SQL
-        # conn.commit()
-        # return None
+    try:
+        with engine.connect() as conn:
+            # Read the SQL file or Query
+            # Run and load into DataFrame a single SELECT statement.
+            return pd.read_sql_query(
+                clean_sql(query, remove_comment=remove_comment), conn
+            )
+            # conn.execute(sa.text(query))  # use `text()` to safely wrap SQL
+            # conn.commit()
+            # return None
+    finally:
+        # The engine keeps the connection for a next query, which never comes.
+        engine.dispose()
 
 
 async def async_load_sqlalchemy(
@@ -756,12 +760,15 @@ async def async_load_sqlalchemy(
 
     engine = sa_asyncio.create_async_engine(conn_str, future=True)
 
-    async with engine.connect() as conn:
-        result = await conn.execute(
-            sa.text(clean_sql(query, remove_comment=remove_comment))
-        )
-        rows = result.fetchall()
-        return pd.DataFrame(rows, columns=result.keys())
+    try:
+        async with engine.connect() as conn:
+            result = await conn.execute(
+                sa.text(clean_sql(query, remove_comment=remove_comment))
+            )
+            rows = result.fetchall()
+            return pd.DataFrame(rows, columns=result.keys())
+    finally:
+        await engine.dispose()
 
 
 # ---------------------- Handle an uploaded ----------------------
