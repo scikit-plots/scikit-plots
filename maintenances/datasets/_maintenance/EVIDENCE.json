@@ -2,7 +2,7 @@
   "schema_version": 2,
   "subsystem": "scikitplot.datasets",
   "updated_at": "2026-12-05",
-  "runtime_fingerprint": "ce06d743d2dd034cfd7d1270ffb435cf0497168e4a4ebc3394602da8e6a23b57",
+  "runtime_fingerprint": "b5c235dc9f643e829ec34a1188634b19002057ac4ba6f7cbfe22a51a8159023a",
   "lanes": [
     {
       "id": "maintenance_contract",

@@ -901,6 +901,8 @@ replaces or drops an entry; only the reader deletes one.
 | Situation | What the reader gets |
 |---|---|
 | the same settings again | "You already made this with the same settings, on ...", before anything is sent. **Show it** and **Make another version** stand in the place of the main button until the line says something else, another model is chosen or that draft is gone. For 0.9 seconds *Make another version* takes no click, so a double click never pays |
+| **Archive** or **Restore** in *What you made* | nothing is asked, because nothing is lost. The entry goes, and **Undo** stands in its place until another entry is archived or restored, *Show* is changed, or the page is opened again. Only **Delete…** asks |
+| every entry is in the archive | the list says so, and has a button that shows the archive |
 | the site was rebuilt | the draft is still there and says that it was made for an earlier build |
 | two tabs | both add their drafts and show each other's |
 | a section has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text |
