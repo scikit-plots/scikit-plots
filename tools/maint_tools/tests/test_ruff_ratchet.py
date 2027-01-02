@@ -7,7 +7,9 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -115,7 +117,7 @@ class RuffTests(unittest.TestCase):
         self.config({"scikitplot/old.py": ["I002"]})
         code, out, _ = self.main("check")
         self.assertEqual(code, 1)
-        self.assertIn("scikitplot/_testing/t.py: I002  (not listed", out)
+        self.assertIn("scikitplot/_testing/t.py: I002  (fix it", out)
         self.config({"scikitplot/old.py": ["I002"], "scikitplot/_testing/t.py": ["I002"], "scikitplot/clean.py": ["I002"]})
         code, out, _ = self.main("check", "--json")
         self.assertEqual((code, json.loads(out)), (1, {"new": [], "stale": ["scikitplot/clean.py: I002"]}))
@@ -138,6 +140,49 @@ class RuffTests(unittest.TestCase):
         self.assertEqual((code, out.strip()), (0, "scikitplot/old.py: I002  (fixed: remove it with `write`)\nremoved 1, added 0"))
         self.assertEqual(self.main("check")[0], 0)
 
+    def test_a_folder_that_ruff_excludes_is_checked_too(self) -> None:
+        """Only our own folders: a copy of other people's code stays hidden."""
+        for folder in ("api", "externals"):
+            (self.root / "scikitplot" / folder).mkdir()
+            (self.root / "scikitplot" / folder / "x.py").write_text("X = 1\n", encoding="utf-8")
+        text = 'exclude = ["scikitplot/api", "scikitplot/externals"]\n' + _config()
+        (self.root / MODULE.CONFIG).write_text(text, encoding="utf-8")
+        found = MODULE.findings(self.root, ruff=RUFF)
+        self.assertEqual(sorted(found), ["scikitplot/_testing/t.py", "scikitplot/api/x.py", "scikitplot/old.py"])
+
+    def test_named_files_show_also_what_is_listed(self) -> None:
+        self.config({"scikitplot/old.py": ["I002"], "scikitplot/_testing/t.py": ["I002"]})
+        old, clean = (str(self.root / "scikitplot" / name) for name in ("old.py", "clean.py"))
+        code, out, _ = self.main("check", clean, old)
+        self.assertEqual((code, out), (1, "scikitplot/old.py: I002  (fix it in this change)\n"))
+        self.assertEqual(self.main("check", clean)[:2], (0, ""))
+        for hidden in ("scikitplot/tests/test_a.py", "scikitplot/externals/b.py"):
+            path = self.root / hidden
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("X = 1\n", encoding="utf-8")
+            text = f'exclude = ["**tests", "scikitplot/externals"]\n{_config()}'
+            (self.root / MODULE.CONFIG).write_text(text, encoding="utf-8")
+            self.assertEqual(self.main("check", str(path))[:2], (1, f"{hidden}: I002  (fix it in this change)\n"))
+        broken = self.root / "scikitplot" / "tests" / "test_b.py"
+        broken.write_text("X = = 1\n", encoding="utf-8")
+        code, out, _ = self.main("check", str(broken))
+        self.assertEqual(code, 1)
+        self.assertIn("invalid-syntax", out)
+        for comment in ("ruff: noqa", "ruff: noqa -- why", "ruff: noqa: F401, I002", "flake8: noqa", "flake8: noqa: I002"):
+            broken.write_text(f"# {comment}\nX = 1\n", encoding="utf-8")
+            said = "scikitplot/tests/test_b.py: I002 switched off in the file  (fix it in this change)\n"
+            self.assertEqual(self.main("check", str(broken))[:2], (1, said), comment)
+        broken.write_text("# ruff: noqa: PGH004\nX = 1\n", encoding="utf-8")  # another code: the usual answer
+        self.assertEqual(self.main("check", str(broken))[1], "scikitplot/tests/test_b.py: I002  (fix it in this change)\n")
+        broken.write_text("# ruff: noqa\nfrom __future__ import annotations\n\nX = 1\n", encoding="utf-8")
+        self.assertEqual(self.main("check", str(broken))[:2], (0, ""))  # nothing to hide
+        code, out, err = self.main("check", clean, str(self.root / MODULE.CONFIG), str(self.root / "scikitplot"))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("nothing was checked: .ruff.toml, scikitplot", err)
+        code, _, err = self.main("check", old + "x")  # a wrong name is not "nothing found"
+        self.assertEqual(code, 2)
+        self.assertIn("old.pyx", err)
+
     def test_unusable_ruff_or_config(self) -> None:
         self.config({})
         out, err = io.StringIO(), io.StringIO()
@@ -154,6 +199,26 @@ class RepositoryTests(unittest.TestCase):
         root = MODULE.repo_root(SCRIPT.parent)
         _, entries, _ = MODULE.split_config((root / MODULE.CONFIG).read_text(encoding="utf-8"))
         self.assertTrue(all(set(codes) <= set(MODULE.CODES) for codes in entries.values()))
+
+    @unittest.skipUnless(RUFF, "needs ruff ($RUFF or on PATH)")
+    def test_no_file_is_hidden_without_a_decision(self) -> None:
+        """Ruff itself says which files it reads, so no way to write an exclude gets past this."""
+        root = MODULE.repo_root(SCRIPT.parent)
+        command = [RUFF, "check", "--show-files", ".", *MODULE.EXCLUDED]
+        done = subprocess.run(command, cwd=str(root), capture_output=True, text=True, check=True)
+        read = {Path(line).resolve() for line in done.stdout.splitlines()}
+        listed = subprocess.run(
+            ["git", "ls-files", "scikitplot/*.py"], cwd=str(root), capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+        self.assertGreater(len(listed), 100)
+        hidden = [
+            path
+            for path in listed
+            if (root / path).resolve() not in read
+            and not path.startswith(tuple(f"{folder}/" for folder in MODULE.LEFT_OUT))
+            and not re.search(r"(^|/)[^/]*tests/|conftest\.py$", path)
+        ]
+        self.assertEqual(hidden, [], "add the folder to EXCLUDED, or to LEFT_OUT with its reason")
 
     @unittest.skipUnless(RUFF, "needs ruff ($RUFF or on PATH)")
     def test_the_committed_block_matches_ruff(self) -> None:
