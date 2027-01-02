@@ -1,0 +1,93 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_records_load.py",
+    "tools/maint_tools/tests/test_area_evidence.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "archives counted as live",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "archived = bool(set(path.split(\"/\")) & set(ARCHIVES))",
+      "new": "archived = False"
+    },
+    {
+      "label": "growth of archives counted",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "if base and not archived:",
+      "new": "if base:"
+    },
+    {
+      "label": "an area inside an area is lost",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "return max(inside, key=len) if",
+      "new": "return min(inside, key=len) if"
+    },
+    {
+      "label": "files outside the section are read",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "found: List[str] = []\n    for link, code in _NAMED.findall(section.group(1)):",
+      "new": "found: List[str] = []\n    for link, code in _NAMED.findall(text):"
+    },
+    {
+      "label": "programs are counted as reading",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": " and not path.endswith(\".py\")",
+      "new": ""
+    },
+    {
+      "label": "a file named twice counts twice",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "                if path not in found:\n                    found.append(path)",
+      "new": "                found.append(path)"
+    },
+    {
+      "label": "the words of a link count as a path",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "r\"\\[[^\\]]*\\]\\(([^)#\\s]+)",
+      "new": "r\"\\]\\(([^)#\\s]+)"
+    },
+    {
+      "label": "removed areas are forgotten",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "area_names([*now, *before])",
+      "new": "area_names([*now])"
+    },
+    {
+      "label": "the skills of the working tree are read",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "f\"{head}:{path}\"",
+      "new": "f\"HEAD:{path}\""
+    },
+    {
+      "label": "unknown area is silent",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "        if unknown:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the smallest list comes first",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "(-(row[\"read\"] or 0), row[\"area\"])",
+      "new": "((row[\"read\"] or 0), row[\"area\"])"
+    },
+    {
+      "label": "--top ignored",
+      "file": "maintenances/_repo/_maintenance/tools/records_load.py",
+      "old": "item[0]))[:top]",
+      "new": "item[0]))"
+    },
+    {
+      "label": "seconds are not measured",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "round(time.monotonic() - start, 2)",
+      "new": "0.0"
+    }
+  ]
+}
