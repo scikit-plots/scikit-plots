@@ -41,6 +41,9 @@ and do it", "Do <note>", "Look for new faults in <submodule>"):
 Your role (project chat, anchor chat, pull request chat, check chat):
 - `.claude/roles/README.md` - then only the file of your role.
 
+An unclear cause or design, a test on real files, or records that are stale or too long:
+- `.claude/roles/README.md`, "The general skills" - which skill to open, and when.
+
 Several AI chats at once, of any maker and in any number:
 - `.claude/many-chats.md` - who is free gets one job as a text to paste;
   `look` shows what can be merged.
