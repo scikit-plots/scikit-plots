@@ -74,7 +74,7 @@ Every number equals the place of its mark.
 
 ## Constraints and non-goals
 
-Only the marks of this plot. The empty plot for two classes is a note of its own (`calibration-plot-is-empty-for-two-classes.md`) and changes the same file, so one goes after the other.
+Only the marks of this plot.
 
 ## Edge cases to cover
 
