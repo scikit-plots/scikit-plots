@@ -136,6 +136,9 @@
    * created_at, picture (a Blob), progress (0 to 1)}; ``open(id)``; ``archive(id, on)``,
    * a promise of true when the change is kept; ``remove(id)``. ``singular`` and
    * ``plural`` name an entry.
+   *
+   * *Archive* and *Restore* lose nothing, so they ask nothing: the entry goes at once, and in its place stands what
+   * happened, with *Undo*, until the reader does the next thing. Only what cannot be brought back is asked about.
    */
   function bindPrivateLibrary(root, options) {
     var section = root && root.querySelector('[data-generation-library]');
@@ -145,7 +148,10 @@
     var empty = section.querySelector('[data-generation-library-empty]');
     var status = section.querySelector('[data-generation-library-status]');
     if (!filter || !grid || !empty || !status) return null;
+    var emptyText = empty.querySelector('p'), showArchive = empty.querySelector('[data-generation-library-archive]'), nothingYet = emptyText ? emptyText.textContent : '';
     var entries = options.entries, singular = options.singular, plural = options.plural, cards = new Map();
+    // The entry that has just left the list: {id, archived}.
+    var gone = null;
 
     function announce(message) { status.textContent = message; }
     function make(tag, className, text) {
@@ -163,22 +169,35 @@
     function dateLabel(value) {
       try { return new Date(value).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); } catch (_) { return ''; }
     }
-    function visibleRows() {
+    function isVisible(row) {
       var mode = String(filter.value || 'active');
-      return entries.rows().filter(function (row) {
-        return mode === 'all' || (mode === 'archived' ? row.status === 'archived' : row.status !== 'archived');
-      });
+      return mode === 'all' || (mode === 'archived') === (row.status === 'archived');
     }
+    /** Put an entry into the archive or take it out. The keyboard goes on where the reader can undo it, or at the entry. */
     function archive(id, archived) {
       return Promise.resolve(entries.archive(id, archived)).then(function (ok) {
+        // Only what was stored: after a refused Undo the notice stays true, and its button means the same.
+        // An entry that is still in the list needs no notice: render() forgets it.
+        if (ok) gone = {id:id, archived:archived};
         render();
-        announce(ok ? (archived ? 'Archived ' : 'Restored ') + singular + '.' : 'This browser did not store the change.');
+        if (!ok) announce('This browser did not store the change.');
+        var card = cards.get(id);
+        if (card) card.first.focus();
       });
     }
+    function undo() { var last = gone; archive(last.id, !last.archived); }
+    function newNotice(row) {
+      var node = make('article', 'learn-generation-library-card learn-generation-library-gone'), said = make('p'), back = button('Undo', undo);
+      said.id = 'learn-library-gone-' + row.id;
+      said.textContent = '“' + row.title + '” ' + (gone.archived ? 'is in the archive.' : 'is active again.');
+      back.setAttribute('aria-describedby', said.id);
+      node.append(said, back);
+      return {node:node, shape:shapeOf(row), first:back, fill:function () {}, forget:function () {}};
+    }
     /** What decides which buttons and which picture a card has; words and progress change in place. */
-    function shapeOf(row) { return JSON.stringify([row.title, row.status, !!row.picture]); }
+    function shapeOf(row) { return JSON.stringify([row.title, row.status, !!row.picture, isVisible(row)]); }
     function newCard(row) {
-      var card = make('article', 'learn-generation-library-card'), preview = make('div', 'learn-generation-library-preview');
+      var card = make('article', 'learn-generation-library-card'), preview = make('div', row.picture ? 'learn-generation-library-preview' : 'learn-generation-library-top');
       var body = make('div', 'learn-generation-library-body'), address = '';
       card.dataset.status = row.status;
       card.dataset.generationLibraryId = row.id;
@@ -198,7 +217,7 @@
       bar.max = 1;
       bar.hidden = row.status !== 'running';
       bar.setAttribute('aria-label', 'Progress of ' + row.title);
-      var open = button('Open', function () { entries.open(row.id); }, 'learn-generation-secondary');
+      var open = button('Open', function () { entries.open(row.id); });
       open.setAttribute('aria-label', 'Open ' + row.title);
       body.append(make('h3', '', row.title), state, bar, meta, note, time, open);
 
@@ -211,21 +230,11 @@
       if (row.status === 'archived') {
         menuBody.append(button('Restore', function () { archive(row.id, false); }));
       } else if (row.status !== 'running') {
-        var confirm = make('div', 'learn-generation-library-archive-confirmation'), actions = make('div', 'learn-actions');
-        confirm.hidden = true;
-        confirm.setAttribute('role', 'group');
-        confirm.setAttribute('aria-label', 'Archive this ' + singular + '?');
-        actions.append(
-          button('Archive', function () { archive(row.id, true); }, 'learn-destructive'),
-          button('Cancel', function () { confirm.hidden = true; menu.open = true; summary.focus(); })
-        );
-        confirm.append(make('p', '', 'Archive this ' + singular + '?'), actions);
-        menuBody.append(button('Archive', function () { menu.open = false; confirm.hidden = false; }));
-        card.append(confirm);
+        menuBody.append(button('Archive', function () { archive(row.id, true); }));
       }
       menuBody.append(button('Delete…', function () { menu.open = false; entries.remove(row.id); }, 'learn-destructive'));
       return {
-        node:card, shape:shapeOf(row),
+        node:card, shape:shapeOf(row), first:summary,
         fill:function (now) {
           state.textContent = String(now.state_label || 'Ready');
           meta.textContent = String(now.meta || '');
@@ -239,10 +248,13 @@
     }
     /** A card stays the same element while its entry changes: an open menu, the keyboard and a picture stay too. */
     function render() {
-      var rows = visibleRows(), kept = new Map();
-      rows.forEach(function (row) {
-        var card = cards.get(row.id);
-        if (!card || card.shape !== shapeOf(row)) card = newCard(row);
+      var all = entries.rows(), kept = new Map(), count = 0;
+      all.forEach(function (row) {
+        var here = isVisible(row), card = cards.get(row.id);
+        if (!here && !(gone && gone.id === row.id)) return;
+        if (here && gone && gone.id === row.id) gone = null;
+        count += here ? 1 : 0;
+        if (!card || card.shape !== shapeOf(row)) card = here ? newCard(row) : newNotice(row);
         card.fill(row);
         kept.set(row.id, card);
       });
@@ -252,11 +264,30 @@
       kept.forEach(function (card) {
         if (card.node === at) at = at.nextElementSibling; else grid.insertBefore(card.node, at);
       });
-      empty.hidden = rows.length > 0;
-      announce(rows.length + ' ' + (rows.length === 1 ? singular : plural) + ' shown from this browser.');
+      empty.hidden = kept.size > 0;
+      // The other side of the archive has all of them, and "nothing yet" would be wrong.
+      var isArchive = filter.value === 'archived', others = all.length;
+      if (emptyText) emptyText.textContent = !others ? nothingYet : isArchive ? 'The archive is empty.' : 'No active ' + plural + '. ' + others + (others === 1 ? ' is' : ' are') + ' in the archive.';
+      if (showArchive) showArchive.hidden = !others || isArchive;
+      announce(count + ' ' + (count === 1 ? singular : plural) + ' shown from this browser.');
     }
-    onPageDispose(function () { cards.forEach(function (card) { card.forget(); }); });
-    filter.addEventListener('change', render);
+    function choose(mode) { filter.value = mode; gone = null; render(); }
+    /** A menu closes like every other one: with Escape, and with a press anywhere else. */
+    function closeMenus(but) {
+      grid.querySelectorAll('.learn-generation-library-menu').forEach(function (menu) { if (menu.open && menu !== but) menu.open = false; });
+    }
+    function outside(event) { closeMenus(event.target.closest && event.target.closest('.learn-generation-library-menu')); }
+    grid.addEventListener('keydown', function (event) {
+      var menu = event.key === 'Escape' && event.target.closest('.learn-generation-library-menu');
+      if (!menu || !menu.open) return;
+      event.preventDefault();
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    });
+    document.addEventListener('click', outside);
+    if (showArchive) showArchive.addEventListener('click', function () { choose('archived'); filter.focus(); });
+    onPageDispose(function () { document.removeEventListener('click', outside); cards.forEach(function (card) { card.forget(); }); });
+    filter.addEventListener('change', function () { choose(filter.value); });
     render();
     return {render:render, announce:announce};
   }
