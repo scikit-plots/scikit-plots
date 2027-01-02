@@ -745,9 +745,9 @@ A wish can hold something private, and it went to the public pull request servic
 
 </details>
 
-<details><summary><code>learn.library-archive</code> (normal) Archive a draft and find it in the archive</summary>
+<details><summary><code>learn.library-archive</code> (normal) Archive a draft, undo it, and find it in the archive</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new topic*
 2. Type into the field **What do you want?…**: `Explain gradient descent to a beginner`
@@ -755,10 +755,20 @@ A wish can hold something private, and it went to the public pull request servic
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Press `[data-generation-library] summary`
 6. Press the button **Archive**
-7. Press `[role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))`
-8. → `[data-generation-library-status]` says `Archived topic draft.`
-9. Choose `Archived` in `[data-generation-library-filter]`
-10. → `[data-generation-library]` says `Gradient descent, draft`
+7. → `.learn-generation-library-gone` says `is in the archive.`
+8. → the keyboard is in the button **Undo**
+9. Press the button **Undo**
+10. → `[data-generation-library-status]` says `1 topic draft shown`
+11. Press `[data-generation-library] summary`
+12. Press the key `Escape`
+13. → the button **Archive** is not visible
+14. Press `[data-generation-library] summary`
+15. Press the button **Archive**
+16. → the button **Undo** is visible
+17. Reload the page
+18. → `[data-generation-library-empty]` says `No active topic drafts. 1 is in the archive.`
+19. Press the button **Show the archive**
+20. → `[data-generation-library]` says `Gradient descent, draft`
 
 </details>
 
