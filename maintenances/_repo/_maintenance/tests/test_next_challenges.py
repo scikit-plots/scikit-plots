@@ -297,7 +297,7 @@ TEXTS = {
         "whose branch is in this repository. A robot is no member.",
         "ask a member in your draft before you begin: the draft alone does not hold the note",
     ),
-    "plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md": (
+    "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/references/texts.md": (
         "does no open pull request of a member claim it?", *WHO, NO_LOGIN,
     ),
     ".claude/ui-audit-prompt.md": (
@@ -330,7 +330,7 @@ def test_who_takes_a_slot_is_told_when_the_draft_holds_it(tree):
 
 
 def test_member_is_the_same_word_in_many_chats():
-    skill = ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"
+    skill = ROOT / "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py"
     assert nc["MEMBERS"] == runpy.run_path(str(skill))["MEMBERS"]
 
 

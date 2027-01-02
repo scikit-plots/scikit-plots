@@ -385,7 +385,7 @@ verbatim under `../_maintenance/history/` (created with the first one).
 ## Task: CI-15 - many AI chats share one repository (2026-12-25)
 
 ### Decisions
-- Workflow skill `scikitplot-many-chats` in the developers' plugin: one program without AI inside, the words of
+- Workflow skill `scikitplot-many-chats`, now `scikitplot-coordinating-chats`: one program without AI inside,
   all texts in `references/texts.md`, and `.claude/many-chats.md` as the door for a chat without the plugin.
 - GitHub is the only memory, so any chat can stop. First lines of members' comments say what was checked; the
   text of one issue says who has which job (a comment there would notify every watcher, an edit does not).

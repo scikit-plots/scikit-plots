@@ -1,0 +1,37 @@
+{
+ "tests": [
+  "maintenances/_repo/_maintenance/tests/test_records.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-k",
+  "names_a_skill or skill_of_any"
+ ],
+ "mutations": [
+  {
+   "label": "the check is not called",
+   "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+   "old": "    errors += check_named_skills(root)\n",
+   "new": ""
+  },
+  {
+   "label": "a command line is not read",
+   "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+   "old": "(?:skills/|\\bskills? `{1,2})",
+   "new": "(?:\\bskills? `{1,2})"
+  },
+  {
+   "label": "two backticks are not read",
+   "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+   "old": "\\bskills? `{1,2})",
+   "new": "\\bskills? `)"
+  },
+  {
+   "label": "only the developers' skills are known",
+   "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+   "old": ".glob(\"*/skills/*/SKILL.md\")}\n    errors: list[str] = []\n    for entry",
+   "new": ".glob(\"scikitplot-dev/skills/*/SKILL.md\")}\n    errors: list[str] = []\n    for entry"
+  }
+ ]
+}
