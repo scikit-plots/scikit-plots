@@ -9,6 +9,8 @@ simple functions to generate plots.
 
 # code that needs to be compatible with both Python 2 and Python 3
 
+from __future__ import annotations
+
 import itertools
 import warnings
 
@@ -30,6 +32,7 @@ from sklearn.utils import deprecated
 from sklearn.utils.multiclass import unique_labels
 
 from ._utils._helpers import binary_ks_curve, validate_labels
+from .metrics._classification._roc_curve import mean_roc_curve
 
 __all__ = [
     "plot_confusion_matrix",
@@ -360,25 +363,14 @@ def plot_roc_curve(
     roc_auc[micro_key] = auc(fpr[micro_key], tpr[micro_key])
 
     # Compute macro-average ROC curve and ROC area
-
-    # First aggregate all false positive rates
-    all_fpr = np.unique(np.concatenate([fpr[x] for x in range(len(classes))]))
-
-    # Then interpolate all ROC curves at this points
-    mean_tpr = np.zeros_like(all_fpr)
-    for i in range(len(classes)):
-        mean_tpr += np.interp(all_fpr, fpr[i], tpr[i])
-
-    # Finally average it and compute AUC
-    mean_tpr /= len(classes)
-
     macro_key = "macro"
     i = 0
     while macro_key in fpr:
         i += 1
         macro_key += str(i)
-    fpr[macro_key] = all_fpr
-    tpr[macro_key] = mean_tpr
+    fpr[macro_key], tpr[macro_key] = mean_roc_curve(
+        [(fpr[i], tpr[i]) for i in range(len(classes))]
+    )
     roc_auc[macro_key] = auc(fpr[macro_key], tpr[macro_key])
 
     if ax is None:

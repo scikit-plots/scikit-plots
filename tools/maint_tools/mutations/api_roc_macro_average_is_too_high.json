@@ -1,0 +1,68 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/metrics/_classification/tests/test__roc_curve.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the upper height only",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.column_stack([np.mean(lower, axis=0), np.mean(upper",
+   "new": "np.column_stack([np.mean(upper, axis=0), np.mean(upper"
+  },
+  {
+   "label": "the heights change places",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.column_stack([np.mean(lower, axis=0), np.mean(upper, axis=0)])",
+   "new": "np.column_stack([np.mean(upper, axis=0), np.mean(lower, axis=0)])"
+  },
+  {
+   "label": "the curve is not read from its end",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.interp(-places, -fpr[::-1], tpr[::-1])",
+   "new": "np.interp(places, fpr, tpr)"
+  },
+  {
+   "label": "the middle and not the mean",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.mean(upper, axis=0)])",
+   "new": "np.median(upper, axis=0)])"
+  },
+  {
+   "label": "the places of the first class only",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "np.concatenate([fpr for fpr, _ in curves])",
+   "new": "np.concatenate([fpr for fpr, _ in curves[:1]])"
+  },
+  {
+   "label": "plot_roc leaves a class out",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "[(fpr_dict[i], tpr_dict[i]) for i in range(len(classes))]",
+   "new": "[(fpr_dict[i], tpr_dict[i]) for i in range(len(classes) - 1)]"
+  },
+  {
+   "label": "plot_roc averages the drawn classes",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "[(fpr_dict[i], tpr_dict[i]) for i in range(len(classes))]",
+   "new": "[(fpr_dict[i], tpr_dict[i]) for i in np.flatnonzero(indices_to_plot)]"
+  },
+  {
+   "label": "plot_roc_curve leaves a class out",
+   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
+   "old": "[(fpr[i], tpr[i]) for i in range(len(classes))]",
+   "new": "[(fpr[i], tpr[i]) for i in range(len(classes) - 1)]"
+  },
+  {
+   "label": "plotters leaves a class out",
+   "file": "scikitplot/api/plotters.py",
+   "old": "[(fpr[i], tpr[i]) for i in range(len(classes))]",
+   "new": "[(fpr[i], tpr[i]) for i in range(len(classes) - 1)]"
+  }
+ ]
+}

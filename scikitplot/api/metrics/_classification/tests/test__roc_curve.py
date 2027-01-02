@@ -1,11 +1,15 @@
+from __future__ import annotations
+
+import re
 import unittest
+import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from sklearn.datasets import load_iris as load_data
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_curve
+from sklearn.metrics import auc, roc_auc_score, roc_curve
 
 from scikitplot.api.metrics import (
     plot_roc,
@@ -255,3 +259,100 @@ class TestLegendNamesTheClass:
     def test_a_class_index_out_of_range_is_told(self, iris):
         with pytest.raises(ValueError, match="class_index 3 out of bounds"):
             curves(*iris, class_names=NAMES, class_index=3)
+
+
+def _old_plotters(*args, **options):
+    """Call the third copy, in a module that warns when it is imported."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        from scikitplot.api import plotters
+
+        return plotters.plot_roc_curve(*args, **options)
+
+
+def _rows(seed, classes=3, rows=24, equal_scores=False):
+    """Return labels and scores of a model, where each class has a row at least."""
+    rng = np.random.default_rng(seed)
+    y = np.append(np.arange(classes), rng.integers(0, classes, rows - classes))
+    scores = rng.dirichlet(np.ones(classes), rows) + 0.5 * np.eye(classes)[y]
+    scores /= scores.sum(axis=1, keepdims=True)
+    return y, scores.round(1) if equal_scores else scores
+
+
+class TestMacroAverage:
+    """The macro average is the mean of the curves and of the areas of all classes."""
+
+    PLOTS = [
+        pytest.param(plot_roc, {"plot_macro": True, "digits": 12}, id="plot_roc"),
+        pytest.param(plot_roc_curve, {}, id="plot_roc_curve"),
+        pytest.param(_old_plotters, {}, id="plotters"),
+    ]
+    # Three classes of two rows, and their curves as points
+    SMALL = (
+        np.array([0, 0, 1, 1, 2, 2]),
+        np.array([[6, 1, 3], [3, 5, 2], [2, 6, 2], [4, 3, 3], [1, 2, 7], [5, 4, 1]]) / 10,
+    )
+
+    @pytest.fixture(autouse=True)
+    def _close(self):
+        yield
+        plt.close("all")
+
+    @staticmethod
+    def macro(plot, *args, **options):
+        """Return the number in the label, and the line."""
+        plt.close("all")
+        ax = plot(*args, **options)
+        (line,) = (one for one in ax.get_lines() if "macro" in one.get_label())
+        number = re.search(r"area = ([\d.]*nan|[\d.]+)", line.get_label())[1]
+        return float("nan" if "nan" in number else number), line.get_xydata()
+
+    @pytest.mark.parametrize(("plot", "options"), PLOTS)
+    def test_by_hand(self, plot, options):
+        """The heights of the classes are 0.5, 0.5, 0.5, and from 0.5 on 1, 1, 0.5."""
+        area, points = self.macro(plot, *self.SMALL, **options)
+        assert area == pytest.approx(2 / 3, abs=0.005)
+        want = [[0, 0], [0, 1 / 2], [0.5, 1 / 2], [0.5, 5 / 6], [1, 5 / 6], [1, 1]]
+        np.testing.assert_allclose(points, want, atol=1e-12)
+
+    @pytest.mark.parametrize("equal_scores", [False, True])
+    @pytest.mark.parametrize("classes", [2, 3, 5])
+    @pytest.mark.parametrize(("plot", "options"), PLOTS)
+    def test_the_area_is_that_of_scikit_learn(self, plot, options, classes, equal_scores):
+        for seed in range(8):
+            y, scores = _rows(seed, classes, equal_scores=equal_scores)
+            areas = [roc_auc_score(y == k, scores[:, k]) for k in range(classes)]
+            area, points = self.macro(plot, y, scores, **options)
+            assert area == pytest.approx(np.mean(areas), abs=1e-11 if options else 0.00501)
+            assert auc(*points.T) == pytest.approx(np.mean(areas), abs=1e-12)
+
+    def test_equal_scores_stay_slanted(self):
+        """One group of equal scores in each class: the chance line, without a step."""
+        area, points = self.macro(plot_roc, [0, 1, 2], np.full((3, 3), 1 / 3), plot_macro=True)
+        assert area == 0.5
+        np.testing.assert_allclose(points[:, 0], points[:, 1])
+
+    def test_drawing_one_class_keeps_the_average_of_all(self):
+        y, scores = _rows(3)
+        want = self.macro(plot_roc, y, scores, plot_macro=True)
+        found = self.macro(plot_roc, y, scores, plot_macro=True, to_plot_class_index=[1])
+        assert found[0] == want[0]
+        np.testing.assert_array_equal(found[1], want[1])
+
+    def test_the_average_lies_in_its_interval(self):
+        """The interval has always been that of the mean of the areas."""
+        y, scores = _rows(3, rows=40)
+        ax = plot_roc(y, scores, plot_macro=True, digits=6, ci=0.95, n_boot=50)
+        (text,) = (one for one in ax.get_legend_handles_labels()[1] if "macro" in one)
+        areas = [roc_auc_score(y == k, scores[:, k]) for k in range(3)]
+        area, low, high = map(float, re.findall(r"\d\.\d+", text))
+        assert area == pytest.approx(np.mean(areas), abs=1e-6)
+        assert low < area < high
+
+    @pytest.mark.filterwarnings("ignore:No positive samples")
+    def test_a_class_without_a_row_has_no_average(self):
+        y, scores = _rows(0, classes=2, rows=12)
+        y, scores = np.eye(3)[y], np.column_stack([scores * 0.9, np.full(12, 0.1)])
+        area, points = self.macro(plot_roc, y, scores, plot_macro=True)
+        assert np.isnan(area)
+        assert np.isnan(points[:, 1]).all()

@@ -1,0 +1,3 @@
+- The macro average of :func:`~scikitplot.api.metrics.plot_roc` is the mean of the curves of all
+  classes, with their steps, and its area is the mean of their areas. Before, it was too high,
+  most of all with few rows. The older ``plot_roc_curve`` is repaired too.
