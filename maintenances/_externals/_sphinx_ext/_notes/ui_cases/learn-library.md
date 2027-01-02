@@ -56,15 +56,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Press `[data-generation-library] summary`
 6. Press the button **Archive**
-7. Press `[role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))`
-8. Reload the page
-9. → `[data-generation-library-status]` says `0 topic drafts`
-10. Choose `All` in `[data-generation-library-filter]`
-11. → `[data-generation-library]` says `Gradient descent, draft`
-12. Press `[data-generation-library] summary`
-13. Press the button **Restore**
-14. Choose `Active` in `[data-generation-library-filter]`
-15. → `[data-generation-library-status]` says `1 topic draft shown`
+7. Reload the page
+8. → `[data-generation-library-status]` says `0 topic drafts`
+9. Choose `All` in `[data-generation-library-filter]`
+10. → `[data-generation-library]` says `Gradient descent, draft`
+11. Press `[data-generation-library] summary`
+12. Press the button **Restore**
+13. Choose `Active` in `[data-generation-library-filter]`
+14. → `[data-generation-library-status]` says `1 topic draft shown`
 
 </details>
 
