@@ -51,6 +51,20 @@ Later one word is enough in each of them:
 Nobody checks what it wrote, and nobody takes a second role in the same chat. An anchor chat that repaired
 something could not check it any more, so it asks the chat that made it.
 
+## The general skills: when to open which
+
+They help every role. Open one when its moment comes, not at the beginning: what a chat reads early costs it
+in every later answer. Each one is in `plugins/scikitplot-dev/skills/<name>/SKILL.md`.
+
+| The moment | Skill |
+|---|---|
+| The cause is not clear, two explanations fit, or a design has to be chosen | `scholarly-inquiry-cycle` |
+| A reader, a parser or a limit changes, or somebody asks whether their files work | `scikitplot-real-data-testing` |
+| A record under `maintenances/` is stale, too long or slow to check | `scikitplot-maintaining-records` |
+
+Before you plan, and again before you say that you are done, answer in a few words: What is it for, and who
+uses it? What else does it touch? What would show that I am wrong? What have I not tried?
+
 ## Names
 
 A name is made from a pattern. `<AI>` is the AI: `Claude`, `Gemini`, `ChatGPT` or another one. `<PR>` is the number of a pull
