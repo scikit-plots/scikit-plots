@@ -25,6 +25,7 @@ Your question: {question}
 ## read
 
 Is it right? Follow every way through the change: does it do what its description says, and in the right order? Do its tests prove it?
+For Python files below `scikitplot/`, also `.claude/rules/python-files.md`: the future import, `TYPE_CHECKING`, the logger.
 
 ## break
 
