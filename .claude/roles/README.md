@@ -149,6 +149,6 @@ different*. The line `may:` at the top of a file and the table above say the sam
 | the words of the status line | `status.md` |
 | who speaks to whom | "The header" above, and `header` in `many_chats.py`, which prints it |
 | what a chat tells another one | `handover.md` |
-| the words of one job, such as a check or a repair | `references/texts.md` of the skill `scikitplot-many-chats` |
+| the words of one job, such as a check or a repair | `references/texts.md` of the skill `scikitplot-coordinating-chats` |
 | when a change can be merged | part 3 of that skill, and its program |
 | which files need all four questions | `.claude/many-chats.json` |

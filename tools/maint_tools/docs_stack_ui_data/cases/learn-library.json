@@ -117,7 +117,6 @@
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | css: [data-generation-library] summary",
     "click | button: Archive",
-    "click | css: [role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))",
     "reload",
     "says | css: [data-generation-library-status] | 0 topic drafts",
     "choose | css: [data-generation-library-filter] | All",

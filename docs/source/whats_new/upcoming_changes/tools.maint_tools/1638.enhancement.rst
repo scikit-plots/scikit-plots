@@ -1,0 +1,2 @@
+- ``tools/maint_tools/area_evidence.py refresh`` also handles the areas that keep ``lanes``, ``refresh --stale``
+  refreshes every area whose checker does not pass, and ``check`` runs the checkers side by side.

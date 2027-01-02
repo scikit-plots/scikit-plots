@@ -1,10 +1,10 @@
 ---
-name: scikitplot-many-chats
+name: scikitplot-coordinating-chats
 description: "Let several AI chats (Claude, Gemini, ChatGPT or others; paid or free; of one person or of many) work on one GitHub repository together: give each chat one job as a text to paste, show what is checked, what needs a repair and what can be merged, let a third chat decide when two disagree, and hand a job on when a chat stops. Use when somebody has more than one chat or account for a repository, asks which pull requests can be merged or still need a review, wants a second AI to check a change, or says look, gone, or which chats have time."
 license: BSD-3-Clause
 ---
 
-# Many chats, one repository
+# Coordinating chats: many of them, one repository
 
 Chats never see each other. What they share is GitHub, so everything that counts is there and nothing
 is kept in a chat. Any chat can stop at any time, and any other can go on.
@@ -18,12 +18,12 @@ This skill ships the program below. Before each run, tell the user which one, wh
 | `scripts/many_chats.py` | the open pull requests with their comments and tests, the open issues, and the settings of the main branch (`gh`); the ledger of the checkout | nothing; with `--write` it **writes to GitHub**: the text of one issue, "Many chats: who does what" |
 
 ```sh
-python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py look
-python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py look 1471
-python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py give claude-2 gemini-1:free
-python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py gone claude-2
-python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py chats
-python3 -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py round claude-anchor
+python3 -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py look
+python3 -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py look 1471
+python3 -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py give claude-2 gemini-1:free
+python3 -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py gone claude-2
+python3 -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py chats
+python3 -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py round claude-anchor
 ```
 
 These paths are the ones in a checkout of scikit-plots. Anywhere else the program is `scripts/many_chats.py` beside this file.

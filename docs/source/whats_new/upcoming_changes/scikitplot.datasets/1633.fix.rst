@@ -1,0 +1,3 @@
+- ``load_sqlite``, ``load_sqlalchemy``, ``async_load_sqlalchemy`` and ``preview_sqlite_tables`` close
+  the database file when they return, also after a refused query. For the two SQLAlchemy loaders,
+  options behind a file name, such as ``data.db?timeout=5``, are part of the name now.

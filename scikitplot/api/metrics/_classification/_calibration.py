@@ -17,19 +17,18 @@ The imports below ensure consistent behavior across different Python versions by
 enforcing Python 3-like behavior in Python 2.
 """
 
-from collections.abc import KeysView, ValuesView
+from collections.abc import KeysView, Set, ValuesView
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
 from sklearn.calibration import calibration_curve
-from sklearn.preprocessing import label_binarize
 
-from .... import logger
 from ...._docstrings import _docstring
 from ..._utils.validation import validate_inputs, validate_plotting_kwargs_decorator
 from ....utils._matplotlib import save_plot_decorator
+from ._curve_names import curve_names
 
 ## Define __all__ to specify the public interface of the module,
 # not required default all above func
@@ -38,6 +37,121 @@ __all__ = [
 ]
 
 ListLike = (list, tuple, set, KeysView, ValuesView, np.ndarray)
+
+
+def _class_columns(y_true, y_probas, pos_label, class_index, class_names):
+    """
+    Bring the labels, the scores and the names of one model into the same order.
+
+    Parameters
+    ----------
+    y_true : array-like of shape (n_samples,) or (n_samples, n_classes)
+        The labels as the user gave them. A table has zeros and ones.
+    y_probas : array-like of shape (n_samples,) or (n_samples, n_classes)
+        The scores of one model as the user gave them.
+    pos_label : scalar or None
+        The class of interest, when there are two.
+    class_index : int or None
+        The class of interest, when there are more than two.
+    class_names : iterable or None
+        One name for each class, in the order of the columns.
+
+    Returns
+    -------
+    is_class : numpy.ndarray of shape (n_samples, n_curves)
+        For each curve, which rows belong to its class.
+    scores : numpy.ndarray of shape (n_samples, n_curves)
+        For each curve, the probability of its class.
+    names : list of str
+        For each curve, its name in the legend.
+
+    Raises
+    ------
+    ValueError
+        If the number of classes and the number of columns do not fit.
+
+    Notes
+    -----
+    **Developer notes.** The class is chosen here for all three together.
+    `validate_inputs` moves the labels with `pos_label` and the scores with
+    `class_index`, so one option alone would compare two different classes.
+    Every result has the columns in the order of the labels, or "the others" and
+    "the class" when one class was asked for.
+
+    Examples
+    --------
+    >>> is_class, scores, names = _class_columns(
+    ...     ["no", "yes", "no"], [[0.9, 0.1], [0.2, 0.8], [0.7, 0.3]], "no", None, None
+    ... )
+    >>> names
+    ['Class yes', 'Class no']
+    >>> is_class[:, 1].tolist(), scores[:, 1].tolist()
+    ([1, 0, 1], [0.9, 0.2, 0.7])
+    """
+    y_true, y_probas = (
+        # One column in a table is the same as a plain list
+        values[:, 0] if values.ndim == 2 and values.shape[1] == 1 else values
+        for values in (np.asanyarray(y_true), np.asanyarray(y_probas))
+    )
+    is_table = y_true.ndim == 2
+    labels = np.unique(y_true)
+    classes = y_true.shape[1] if is_table else len(labels)
+    two_classes = classes == 2
+    if class_index is not None and not 0 <= class_index < classes:
+        raise ValueError(
+            f"class_index {class_index} out of bounds for `y_true`. "
+            f"It must be between 0 and {classes - 1}."
+        )
+    if is_table or not two_classes:
+        pos_label = None
+    if two_classes:
+        if class_index == 0 and y_probas.ndim == 1 and pos_label is None:
+            # Ignored like 1, it would compare this column with the other class
+            raise ValueError(
+                "One column of scores belongs to the second of two classes, and "
+                "`class_index=0` is the first one. Give both columns"
+                + ("." if is_table else f", or say `pos_label={labels.tolist()[0]!r}`.")
+            )
+        class_index = None
+
+    enough = two_classes or class_index is not None
+    if is_table and y_probas.ndim == 1 and enough:
+        # One column of scores needs one column of labels
+        is_class = y_true[:, 1 if class_index is None else class_index]
+    else:
+        is_class = y_true
+    is_class, scores = validate_inputs(
+        is_class, y_probas, pos_label=pos_label, class_index=class_index
+    )
+    # Before one column is taken out: nobody can tell which class a table lacks
+    given = 1 if y_probas.ndim == 1 else y_probas.shape[1]
+    if given != classes and not (given == 1 and enough):
+        found = ", ".join(map(str, labels[:10])) + ", ..." * (classes > 10)
+        raise ValueError(
+            f"`y_true` has {classes} classes ({found}) and the scores of a model have "
+            f"{given} column{'s' * (given != 1)}. Give one column for each class. Or "
+            "give one column, and "
+            + (
+                "the label of its class as `pos_label`."
+                if two_classes
+                else "as `class_index` the place of its class in this list, from 0."
+            )
+        )
+    if is_class.ndim == 2 and class_index is not None:
+        is_class = is_class[:, class_index]
+    # The names belong to the classes of `y_true`, in every form of the scores: one
+    # name too much would move the others to the curve of another class.
+    names = curve_names(y_true, np.empty((0, classes)), class_names, class_index)
+    # One column is the class of interest. The other curve is the rest.
+    if is_class.ndim == 1:
+        is_class = np.column_stack([1 - is_class, is_class])
+    if scores.ndim == 1:
+        scores = np.column_stack([1 - scores, scores])
+    if pos_label is not None and pos_label == labels[0]:
+        names = names[::-1]
+        if given > 1:
+            scores = scores[:, ::-1]
+    return is_class, scores, names
 
 
 @validate_plotting_kwargs_decorator
@@ -76,9 +190,14 @@ def plot_calibration(
     y_true : array-like of shape (n_samples,)
         Ground truth (correct) target values.
 
-    y_probas_list : list of array-like, shape (n_samples, 2) or (n_samples,)
+    y_probas_list : list of array-like, shape (n_samples, n_classes) or (n_samples,)
         A list containing the outputs of classifiers' `predict_proba` or
-        `decision_function` methods.
+        `decision_function` methods. One column alone belongs to the class of
+        interest: the second of two, `pos_label` or `class_index`.
+
+    pos_label : scalar or None, optional, default=None
+        The class of interest when there are two. If None, it is the second one.
+        Ignored for more classes, and for a table of labels.
 
     n_bins : int, optional, default=10
         Number of bins to use in the calibration curve. A higher number requires
@@ -98,16 +217,22 @@ def plot_calibration(
         "Classifier 1", "Classifier 2", etc.
 
     class_names : list of str or None, optional, default=None
-        List of class names for the legend. The order should match the classes in
-        `y_probas_list`. If None, class indices will be used.
+        One name for each class of `y_true`, in the order of its sorted labels or
+        of its columns. If None, the legend shows the labels of `y_true`, or the
+        numbers of the columns when `y_true` is a table of zeros and ones.
 
-    class_index : int, optional, default=1
-        Index of the class of interest for multiclass classification. Ignored for
-        binary classification. Not Implemented.
+    class_index : int or None, optional, default=None
+        The class that is compared with all others, for more than two classes.
+        It is the place of the class in the sorted labels of `y_true`.
+        Then the plot has two curves: 0 is "Not NAME" and 1 is "Class NAME".
+        Ignored for two classes: both curves are there already. Only 0 together
+        with one column of scores is an error: use `pos_label` for that class.
 
     to_plot_class_index : int, list-like, optional, default=1
-        Specific classes to plot. If a given class does not exist, it will be ignored.
-        If None, all classes are plotted.
+        The numbers of the curves to plot, in the order of the classes. With
+        `pos_label` or `class_index`, 1 is that class and 0 is the rest.
+        A number that does not exist is ignored when another one does.
+        If None, all curves are plotted.
 
     title : str, optional, default='Calibration plots (Reliability Curves)'
         Title of the generated plot.
@@ -142,6 +267,13 @@ def plot_calibration(
     -------
     ax : matplotlib.axes.Axes
         The axes on which the plot was drawn.
+
+    Raises
+    ------
+    ValueError
+        If the classes of `y_true` do not fit the columns of a model, the number of
+        `class_names` or `class_index`, if `to_plot_class_index` names no curve, or
+        if there is no model.
 
     Notes
     -----
@@ -267,58 +399,39 @@ def plot_calibration(
             f"must be a list of probability arrays."
         )
 
-    for idx, y_probas in enumerate(y_probas_list):
-        # np.asarray(...) Not copy, validate shape, or add axes. It's a lightweight,
-        # shallow wrapper — useful, but limited.
-        y_probas = np.asanyarray(y_probas)
-        # Convert input to numpy arrays for efficient processing
-        y_true_cur, y_probas = validate_inputs(
-            y_true,
-            y_probas,
-            pos_label=pos_label,
-            class_index=class_index,
+    if not y_probas_list:
+        raise ValueError("`y_probas_list` needs the scores of at least one model.")
+    chosen = to_plot_class_index
+    if isinstance(chosen, (Set, ValuesView)):
+        # NumPy takes a set for one value
+        chosen = list(chosen)
+
+    # The points of every model come before the first line is drawn: a model that
+    # does not fit leaves no half of a plot. Only the points are kept, not the tables.
+    models = []
+    for y_probas in y_probas_list:
+        is_class, scores, names = _class_columns(
+            y_true, y_probas, pos_label, class_index, class_names
         )
-        # equalize ndim for y_true and y_probas 2D
-        if y_true_cur.ndim == 1:
-            # Binarize the true labels only
-            # y_true = y_true[:, None]
-            # y_true = np.column_stack([1 - y_true, y_true])
-            # Force as proper 2D NumPy array
-            classes = np.unique(y_true_cur)
-            y_true_cur = np.asanyarray(label_binarize(y_true_cur, classes=classes))
-
-        # y_probas should be 2D (n_samples, n_classes) or 1D (n_samples,)
-        if y_probas.ndim == 1:
-            # If binary classification with probabilities for positive class only
-            # Convert to 2D by stacking prob for negative class as 1 - prob
-            # y_probas = y_probas[:, None]
-            y_probas = np.column_stack([1 - y_probas, y_probas])
-
-        if y_true_cur.shape != y_probas.shape:
-            logger.error(
-                f"Shape mismatch: `y_true` shape {y_true_cur.shape!r}, "
-                f"`y_probas` shape {y_probas.shape!r}"
+        curves = np.arange(len(names))
+        if chosen is not None:
+            curves = curves[np.isin(curves, chosen)]
+        if not len(curves):
+            raise ValueError(
+                f"`to_plot_class_index` {to_plot_class_index!r} names no curve. "
+                f"The curves of this plot are 0 to {len(names) - 1}."
             )
-            # raise ValueError("Shape mismatch between `y_true` and `y_probas`.")
-
-        y_probas_list[idx] = y_probas
-
-    y_true = y_true_cur
-    # Get unique classes and filter the ones to plot
-    # if isinstance(y_true, np.ndarray) and y_true.ndim == 2:
-    #     classes = np.arange(y_true.shape[1])
-    # else:
-    #     raise ValueError("y_true must be a 2D NumPy array")
-    classes = np.arange(y_true.shape[1])
-    to_plot_class_index = (
-        classes if to_plot_class_index is None else to_plot_class_index
-    )
-    to_plot_class_index = (
-        [to_plot_class_index]
-        if isinstance(to_plot_class_index, int)
-        else to_plot_class_index
-    )
-    indices_to_plot = np.isin(element=classes, test_elements=to_plot_class_index)
+        models.append(
+            [
+                (
+                    names[i],
+                    *calibration_curve(
+                        is_class[:, i], scores[:, i], n_bins=n_bins, strategy=strategy
+                    ),
+                )
+                for i in curves
+            ]
+        )
 
     ##################################################################
     ## Plotting
@@ -327,33 +440,22 @@ def plot_calibration(
     #     ax=ax, fig=fig, figsize=figsize, subplot_position=111
     # )
     # Proceed with your plotting logic here
-    # Initialize dictionaries to store results
     _fig, ax = kwargs.get("fig"), kwargs.get("ax")
-    fraction_of_positives_dict, mean_predicted_value_dict = {}, {}
 
     # Loop through classes and classifiers
-    for i, to_plot in enumerate(indices_to_plot):
-        for j, y_probas in enumerate(y_probas_list):
-            # Calculate the calibration curve
-            fraction_of_positives_dict[i], mean_predicted_value_dict[i] = (
-                calibration_curve(
-                    y_true[:, i], y_probas[:, i], n_bins=n_bins, strategy=strategy
-                )
+    for one_class in zip(*models):
+        for j, (name, fraction_of_positives, mean_predicted_value) in enumerate(
+            one_class
+        ):
+            ax.plot(
+                mean_predicted_value,
+                fraction_of_positives,
+                marker="s",
+                ls="-",
+                color=plt.get_cmap(cmap)(float(j) / len(models)),
+                lw=2,
+                label=f"{name}, {estimator_names[j]}",
             )
-            # Plot if the class is to be plotted
-            if to_plot:
-                if class_names is None:
-                    class_names = classes
-                color = plt.get_cmap(cmap)(float(j) / len(y_probas_list))
-                ax.plot(
-                    mean_predicted_value_dict[i],
-                    fraction_of_positives_dict[i],
-                    marker="s",
-                    ls="-",
-                    color=color,
-                    lw=2,
-                    label=f"Class {class_names[i]}, {estimator_names[j]}",
-                )
 
     # Plot the diagonal line for reference
     ax.plot([0, 1], [0, 1], c="gray", ls=":", lw=2, label="Perfectly calibrated")

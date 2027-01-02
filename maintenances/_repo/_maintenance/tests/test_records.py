@@ -809,6 +809,27 @@ class TestSkills:
         for folder in records["usage_mirrors"](ROOT).values():
             assert (ROOT / "plugins/scikitplot/agents" / f"{folder}.md").is_file(), folder
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "python3 -B plugins/scikitplot-dev/skills/scikitplot-old-name/scripts/x.py look",
+            "the words of one job are in the skill `scikitplot-old-name`",
+            "Skills ``scikitplot-old-name`` and others",
+        ],
+        ids=["command", "one", "many"],
+    )
+    def test_a_text_that_names_a_skill_that_is_gone_fails(self, tree, text):
+        """A command line is no link, so the check of links does not see it."""
+        _append(tree / "plugins/README.md", f"\n{text}\n")
+        assert [e for e in _skills_errors(tree) if "scikitplot-old-name" in e] == [
+            "plugins/README.md: names the skill scikitplot-old-name, which no plugin has"
+        ]
+
+    def test_a_skill_of_any_plugin_and_other_words_are_no_fault(self, tree):
+        text = "the skills `scikitplot-corpus`, `scikitplot-corpus-dev` and the package `scikitplot-none`"
+        _append(tree / "plugins/README.md", f"\n{text}\n")
+        assert not records["check_named_skills"](tree)
+
     def test_a_stale_skill_index_fails_and_write_index_repairs_it(self, tree):
         (tree / "plugins/INDEX.md").write_text("# stale\n", encoding="utf-8")
         assert any("plugins/INDEX.md is out of date" in e for e in _skills_errors(tree))

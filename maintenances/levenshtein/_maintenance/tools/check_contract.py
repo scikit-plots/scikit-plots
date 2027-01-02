@@ -142,11 +142,28 @@ def check() -> dict[str, object]:
     }
 
 
+def update(result: dict) -> None:
+    """Record the fingerprint of *result* in EVIDENCE.json and STATE.json, as the other areas do with ``--update``."""
+    drift = {f"{name} runtime_tree_fingerprint is stale" for name in ("EVIDENCE", "STATE")}
+    if result["runtime_errors"] or set(result["maintenance_errors"]) - drift:
+        raise SystemExit("refusing --update while the runtime contract is FAIL or maintenance has other errors")
+    for name in ("EVIDENCE.json", "STATE.json"):
+        path = MAINT / "_maintenance" / name
+        if path.is_file():
+            record = json.loads(path.read_text(encoding="utf-8"))
+            record["runtime_tree_fingerprint"] = result["runtime_tree_fingerprint"]
+            path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--update", action="store_true", help="record the fingerprint after a review")
     args = parser.parse_args()
     result = check()
+    if args.update:
+        update(result)
+        result = check()
     if args.json:
         print(json.dumps(result, indent=2, sort_keys=True))
     else:
