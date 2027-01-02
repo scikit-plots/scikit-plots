@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.decile",
-  "runtime_fingerprint": "0471086384f6bb42535751de73f86472224ec29fd58178e3bbdade46059977bc",
+  "runtime_fingerprint": "14ec3ac5be59301ebcceb80217c51130992e6d2911a4a6555b411ad6982ede0d",
   "gates": {
     "structural_runtime": {
       "status": "GREEN",

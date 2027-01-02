@@ -1308,7 +1308,7 @@ def test_a_new_note_is_brought_to_main_by_the_same_writer(town, tmp_path):
 def test_two_names_have_a_comma_between_them(town):
     """``many_chats.py`` reads nothing else, and a line that it cannot read stops the merge."""
     text = run(town, "pale", "--anyway", "--open-prs", prs(town, (77, "t", "Claims: upcoming_changes/scikitplot/beta/pale.md", [])))[0]
-    many = runpy.run_path(str(ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"), run_name="many")
+    many = runpy.run_path(str(ROOT / "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py"), run_name="many")
     for said in (text, (SKILL / "SKILL.md").read_text(encoding="utf-8")):
         shown = re.findall(r"with a comma: `(Made by: [^`]*)`", " ".join(said.split()))
         assert shown == ["Made by: Claude-#1490, claude-2"]
@@ -1681,7 +1681,7 @@ def test_a_wrong_field_is_found_also_where_no_note_needs_it(town, texts, part):
 
 def test_the_other_programs_read_the_text_of_the_pull_request(real):
     """``many_chats.py`` finds who made it, ``next_challenges.py`` what it claims."""
-    many = runpy.run_path(str(ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py"), run_name="many")
+    many = runpy.run_path(str(ROOT / "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py"), run_name="many")
     note = next(one for one in real.notes if real.state(one)[0] == "free")
     text = real.prompt(real.subject(note))
     blocks = [block for block in re.findall(r"(?:^    .*\n|^\n)+", text, re.MULTILINE) if real.policy["made_by"] in block]

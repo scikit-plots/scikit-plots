@@ -1,0 +1,3 @@
+- The skill ``scikitplot-many-chats`` is called ``scikitplot-coordinating-chats``. The program
+  ``many_chats.py`` and what you say to a chat stay the same. ``check_records.py`` now finds a
+  text that names a skill that no plugin has.

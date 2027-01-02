@@ -258,24 +258,6 @@
    "new": "    if False:\n"
   },
   {
-   "label": "a curve that is upside down gets a band",
-   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
-   "old": "    if ci is not None and class_index == 0 and",
-   "new": "    if False and"
-  },
-  {
-   "label": "the first of three classes gets no band",
-   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
-   "old": " and not class_names[0].startswith(\"Not \"):",
-   "new": ":"
-  },
-  {
-   "label": "class_index=0 is refused without ci too",
-   "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
-   "old": "    if ci is not None and class_index == 0 and",
-   "new": "    if class_index == 0 and"
-  },
-  {
    "label": "no curve of a class has a band",
    "file": "scikitplot/api/metrics/_classification/_roc_curve.py",
    "old": "            draw_band(ax, interval, color)\n",

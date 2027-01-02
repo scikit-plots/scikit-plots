@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, ast, json
+import argparse, ast, json, unicodedata
 from pathlib import Path, PurePosixPath
 
 class ContractError(RuntimeError): pass
@@ -123,13 +123,21 @@ def api_surface(root,m):
             if s not in have: e.append(f"{rel} is missing required top-level symbol {s}")
     return e
 
+def names_build_utils(path):
+    """Whether ``path`` can import ``_build_utils``: an import has to write that name.
+
+    Python reads a name in its NFKC form, so a text with other letters is asked in that form too.
+    """
+    text=path.read_text(encoding="utf-8")
+    return "_build_utils" in text or (not text.isascii() and "_build_utils" in unicodedata.normalize("NFKC",text))
+
 def build_only_boundary(root,m):
     e=[]; own=(root/m["runtime_root"]).resolve()
     for p in sorted((root/'scikitplot').rglob('*.py')):
         if own in p.resolve().parents or p.resolve()==own: continue
         if '__pycache__' in p.parts: continue
-        try: imports=module_imports(p)
-        except ContractError: continue
+        try: imports=module_imports(p) if names_build_utils(p) else ()  # parsing every module took most of the time
+        except (ContractError,OSError): continue
         for line,name in imports:
             n=name.lstrip('.')
             if n=='scikitplot._build_utils' or n.startswith('scikitplot._build_utils.') or n=='_build_utils' or n.startswith('_build_utils.'):

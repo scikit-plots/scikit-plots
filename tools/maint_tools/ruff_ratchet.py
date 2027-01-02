@@ -17,10 +17,11 @@ Usage
 -----
 ::
 
-    python -B tools/maint_tools/ruff_ratchet.py check [--ruff RUFF] [--json]
+    python -B tools/maint_tools/ruff_ratchet.py check [FILE ...] [--ruff RUFF] [--json]
     python -B tools/maint_tools/ruff_ratchet.py write [--ruff RUFF] [--allow-new]
 
-``write`` regenerates the block from ruff's findings. It only removes
+``check FILE ...`` tells everything about these files, also what the block lists:
+for the files that a change touches. ``write`` regenerates the block from ruff's findings. It only removes
 entries; adding one needs ``--allow-new`` (starting a ratchet, or a decision
 recorded in the commit). Exit status: 0 when the block matches, 1 when it
 does not (``check``) or would grow (``write``), 2 when the configuration or
@@ -30,7 +31,8 @@ Notes
 -----
 **User notes.** Fix a listed file, then run ``write``: its entry goes. A new
 violation is fixed in the change that adds it, not listed. The codes are
-:data:`CODES` (Rule 175: ``TC001``-``TC003``, ``I002``).
+:data:`CODES` (Rule 175: ``TC001``-``TC003``, ``I002``). The folders of
+:data:`EXCLUDED` are checked here only: pre-commit does not read them.
 
 **Developer notes.** Standard library only; no import of ``scikitplot``;
 Python 3.8 and newer. To see the violations the block hides, ruff runs with a
@@ -58,6 +60,30 @@ if TYPE_CHECKING:
 
 #: The ratcheted codes (Rule 175).
 CODES = ("I002", "TC001", "TC002", "TC003")
+#: Our own code that ``pyproject.toml`` excludes from ruff, so that pre-commit never reads it. The
+#: ratchet names each one, because ruff reads an excluded path only when it is given by name.
+EXCLUDED = (
+    "scikitplot/_api",
+    "scikitplot/_build_utils",
+    "scikitplot/_factory_api",
+    "scikitplot/_min_dependencies.py",
+    "scikitplot/_preprocess.py",
+    "scikitplot/_testing",
+    "scikitplot/_utils",
+    "scikitplot/api",
+    "scikitplot/config",
+    "scikitplot/experimental",
+    "scikitplot/visualkeras",
+)
+#: What ``pyproject.toml`` excludes and the list leaves out too: code that follows the one it comes
+#: from (``cexperimental`` follows SciPy), and the templates that users get as data.
+LEFT_OUT = (
+    "scikitplot/_lib",
+    "scikitplot/cexperimental",
+    "scikitplot/cexternals",
+    "scikitplot/cython/_templates",
+    "scikitplot/externals",
+)
 #: The ruff configuration holding the block, relative to the checkout.
 CONFIG = ".ruff.toml"
 #: The table the block must sit in.
@@ -137,7 +163,9 @@ def render_block(entries: dict[str, Iterable[str]]) -> str:
     return "\n".join([BEGIN, *_HEADER, *body, ""])
 
 
-def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str, list[str]]:
+def findings(
+    root: Path, *, ruff: str, codes: Iterable[str] = CODES, files: Iterable[str] = (), comments: bool = True
+) -> dict[str, list[str]]:
     """
     Return ``{path: [codes]}`` ruff reports for ``codes``, the block left out.
 
@@ -149,6 +177,11 @@ def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str
         The ruff executable.
     codes : iterable of str, optional
         The codes to report.
+    files : iterable of str, optional
+        Read only these Python files, relative to ``root``, also where ruff
+        excludes them: a test, or a copy.
+    comments : bool, default=True
+        Whether a comment such as ``# ruff: noqa`` may switch a code off.
 
     Returns
     -------
@@ -170,7 +203,9 @@ def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str
             stream.write(unblocked)
         command = [
             ruff, "check", "--config", name, "--select", ",".join(sorted(codes)),
-            "--no-fix", "--no-cache", "--exit-zero", "--output-format", "json", ".",
+            "--no-fix", "--no-cache", "--exit-zero", "--output-format", "json",
+            *(() if comments else ("--ignore-noqa",)), "--",
+            *(files or (".", *(path for path in EXCLUDED if (root / path).exists()))),
         ]  # fmt: skip
         try:
             done = subprocess.run(command, cwd=str(root), capture_output=True, text=True, check=False)
@@ -185,7 +220,7 @@ def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str
     found: dict[str, set] = {}
     for item in report:
         path = Path(item["filename"]).resolve().relative_to(root.resolve()).as_posix()
-        found.setdefault(path, set()).add(item["code"])
+        found.setdefault(path, set()).add(item["code"] or "invalid-syntax")  # no code: not Python
     return {path: sorted(found[path]) for path in sorted(found)}
 
 
@@ -244,7 +279,9 @@ def _parser() -> argparse.ArgumentParser:
         command = sub.add_parser(name, help=text)
         command.add_argument("--ruff", default=shutil.which("ruff") or "ruff", help="the ruff executable")
         command.add_argument("--json", action="store_true")
-        if name == "write":
+        if name == "check":
+            command.add_argument("files", nargs="*", type=Path, metavar="FILE", help="only these, listed or not")
+        else:
             command.add_argument("--allow-new", action="store_true", help="let the block gain entries")
     return parser
 
@@ -259,7 +296,17 @@ def main(argv: list[str] | None = None) -> int:
             status = 0
         else:
             _, listed, _ = split_config((root / CONFIG).read_text(encoding="utf-8"))
-            difference = compare(listed, findings(root, ruff=args.ruff))
+            files = [path.resolve(strict=True).relative_to(root.resolve()).as_posix() for path in args.files]
+            unread = [path for path in files if not (root / path).is_file() or not path.endswith((".py", ".pyi"))]
+            if unread:  # silence would look like "nothing found"
+                raise ValueError(f"not a Python file, so nothing was checked: {', '.join(unread)}")
+            found = findings(root, ruff=args.ruff, files=files)
+            listed = {} if files else listed
+            if files:  # ruff says nothing about what a comment in the file switches off
+                for path, codes in findings(root, ruff=args.ruff, files=files, comments=False).items():
+                    off = [f"{code} switched off in the file" for code in codes if code not in found.get(path, [])]
+                    found[path] = [*found.get(path, []), *off]
+            difference = compare(listed, found)
             status = 1 if difference["new"] or difference["stale"] else 0
     except (OSError, ValueError) as exc:
         sys.stderr.write(f"ruff_ratchet: {exc}\n")
@@ -267,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         sys.stdout.write(json.dumps(difference, indent=2) + "\n")
     else:
-        for key, text in (("new", "not listed: fix it in this change"), ("stale", "fixed: remove it with `write`")):
+        for key, text in (("new", "fix it in this change"), ("stale", "fixed: remove it with `write`")):
             for item in difference[key]:
                 sys.stdout.write(f"{item}  ({text})\n")
         if args.command == "write":

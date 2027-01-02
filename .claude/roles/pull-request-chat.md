@@ -26,7 +26,8 @@ text says so. You check nothing, decide nothing and merge nothing.
    `Claims: <note path>`. GitHub gives it a number, and with it you have your name: pull request 27 makes `Claude-#27`.
    Write the name in, and say it and your title at once.
 3. **Show your plan** in a few sentences and one picture. Wait for the yes of the maintainer.
-4. **Repair the cause**, with a test that fails before and passes after. Nothing else.
+4. **Repair the cause**, with a test that fails before and passes after. Nothing else. Python files below
+   `scikitplot/` follow `.claude/rules/python-files.md`.
 5. **Prove it:** section 5 of `.claude/new-chat-template.md`. Take in the newest `main`, read
    `git diff --stat origin/main...HEAD`, and push once.
 6. **Mark it as ready** when everything passes. Say what you did not try, and that you are an AI.

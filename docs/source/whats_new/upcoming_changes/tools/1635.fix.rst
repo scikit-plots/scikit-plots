@@ -1,0 +1,2 @@
+- The check for ``from __future__ import annotations`` and ``TYPE_CHECKING`` imports also reads
+  the folders of our own code that ruff excludes, such as ``scikitplot/api``.
