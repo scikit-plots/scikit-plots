@@ -141,7 +141,6 @@ extend = "pyproject.toml"
 "scikitplot/api/metrics/_regression/__init__.py" = ["I002"]
 "scikitplot/api/metrics/_regression/_residuals.py" = ["I002"]
 "scikitplot/api/metrics/_retrieval/__init__.py" = ["I002"]
-"scikitplot/api/plotters.py" = ["I002"]
 "scikitplot/config/__init__.py" = ["I002"]
 "scikitplot/cython/_gc.py" = ["TC003"]
 "scikitplot/cython/_loader.py" = ["TC003"]
