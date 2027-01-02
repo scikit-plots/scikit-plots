@@ -1,0 +1,2 @@
+- The tests of animated images pass with Pillow 13.1, which reduces colours in another way by default. The reader was not
+  affected.
