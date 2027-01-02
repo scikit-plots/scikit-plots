@@ -365,6 +365,80 @@ class InputDigestLayoutTests(unittest.TestCase):
         self.assertEqual((self.co.area / "EVIDENCE.json").read_bytes(), before)
 
 
+#: A checker of an area with ``lanes``: its ``--update`` writes the fingerprint
+#: itself, and refuses while anything else is wrong (``broken``, ``half``).
+LANES_CHECKER = '''\
+import hashlib, json, sys
+from pathlib import Path
+here = Path(__file__).resolve().parent
+root = here.parents[2]
+fp = hashlib.sha256((root / "runtime.txt").read_bytes()).hexdigest()
+path = here / "EVIDENCE.json"
+def errors():
+    found = [] if json.loads(path.read_text())["runtime_tree_fingerprint"] == fp else ["fingerprint is stale"]
+    return found + (["a guide is missing"] if (here / "broken").exists() or (here / "half").exists() else [])
+if "--update" in sys.argv:
+    if (here / "broken").exists():
+        raise SystemExit("refusing --update: a guide is missing")
+    record = json.loads(path.read_text()); record["runtime_tree_fingerprint"] = fp
+    path.write_text(json.dumps(record, indent=2) + "\\n")
+found = errors()
+print(json.dumps({"runtime_tree_fingerprint": fp, "maintenance_status": "FAIL" if found else "PASS",
+                  "release_status": "BLOCKED", "maintenance_errors": found, "runtime_findings": []}))
+'''
+
+
+class LanesTests(unittest.TestCase):
+    """An area that keeps ``lanes`` records its fingerprint itself."""
+
+    def setUp(self) -> None:
+        self.co = Checkout()
+        self.addCleanup(self.co.close)
+        self.lanes = [{"id": "runtime", "status": "PASS", "result": "27 passed"}]
+        self.co.evidence = {"updated_at": "2026-01-01", "lanes": self.lanes, "runtime_tree_fingerprint": "old"}
+        self.co.write_evidence()
+        (self.co.area / "check_trackers.py").write_text(LANES_CHECKER)
+
+    def _files(self) -> dict:
+        return {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
+
+    def test_stale_area_passes_and_keeps_its_lanes(self) -> None:
+        got = MODULE.refresh(AREA, self.co.root, date="2026-11-29")
+        self.assertEqual((got["maintenance_status"], got["changed"], got["errors"]), ("PASS", True, {}))
+        record = self.co.read_evidence()
+        self.assertEqual(record["lanes"], self.lanes)
+        self.assertEqual(record["updated_at"], "2026-11-29")
+        self.assertEqual(record["runtime_tree_fingerprint"], _sha(self.co.root / "runtime.txt"))
+        before = self._files()
+        self.assertFalse(MODULE.refresh(AREA, self.co.root, date="2026-12-01")["changed"])
+        self.assertEqual(self._files(), before)  # a second refresh writes nothing
+
+    def test_refused_update_writes_nothing_and_says_why(self) -> None:
+        (self.co.area / "broken").touch()
+        before = self._files()
+        with self.assertRaisesRegex(MODULE.CheckerError, "a guide is missing"):
+            MODULE.refresh(AREA, self.co.root)
+        self.assertEqual(self._files(), before)
+
+    def test_update_that_is_not_enough_is_taken_back(self) -> None:
+        (self.co.area / "half").touch()
+        before = self._files()
+        got = MODULE.refresh(AREA, self.co.root)
+        self.assertEqual((got["maintenance_status"], got["changed"]), ("FAIL", False))
+        self.assertEqual(got["errors"], {"maintenance_errors": ["fingerprint is stale", "a guide is missing"]})
+        self.assertEqual(self._files(), before)
+
+    def test_gate_and_command_are_refused(self) -> None:
+        before = self._files()
+        for asked in (
+            {"gates": [("runtime", "PASS", f"{MAINT}/evidence/other.log", "x")]},
+            {"commands": [f"python -B {MAINT}/tests/test_contract.py"]},
+        ):
+            with self.subTest(asked=asked), self.assertRaisesRegex(MODULE.UsageError, "keeps lanes"):
+                MODULE.refresh(AREA, self.co.root, **asked)
+        self.assertEqual(self._files(), before)
+
+
 class RefusalTests(unittest.TestCase):
     """Every refusal happens before anything is written."""
 
@@ -430,10 +504,6 @@ class RefusalTests(unittest.TestCase):
             status = MODULE.main(["refresh", "../x", "--repo", str(self.co.root)])
         self.assertEqual(status, 2)
         self.assertIn("folder path under maintenances", err.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class CheckAllTests(unittest.TestCase):
@@ -550,3 +620,80 @@ class CheckAllTests(unittest.TestCase):
                 self.assertEqual(MODULE.main(["check", "--repo", str(root)]), 0)
             with redirect_stderr(StringIO()):
                 self.assertEqual(MODULE.main(["check", "--repo", str(root), "--timeout", "0"]), 2)
+
+    def test_areas_run_side_by_side_and_keep_their_order(self) -> None:
+        # Each of the two waits for the mark of the other one: run one after
+        # another, both would end with an error.
+        meet = (
+            "import sys, time\nfrom pathlib import Path\n"
+            "here = Path({root!r}); (here / '{me}').touch()\n"
+            "end = time.time() + 20\n"
+            "while not (here / '{other}').exists():\n"
+            "    time.sleep(0.01)\n"
+            "    if time.time() > end: sys.exit(1)\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            self._area(root, "a", meet.format(root=tmp, me="a", other="b") + "time.sleep(0.3)\n")
+            self._area(root, "b", meet.format(root=tmp, me="b", other="a"))
+            got = MODULE.check_all(root, jobs=2)
+            self.assertEqual([(r["area"], r["status"]) for r in got["areas"]], [("a", "PASS"), ("b", "PASS")])
+
+    def test_cli_jobs_must_be_positive(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            for jobs in ("0", "-1"):
+                with self.subTest(jobs=jobs), redirect_stderr(StringIO()) as err:
+                    self.assertEqual(MODULE.main(["check", "--repo", str(root), "--jobs", jobs]), 2)
+                    self.assertIn("--jobs must be 1 or more", err.getvalue())
+
+
+class RefreshStaleTests(unittest.TestCase):
+    """``refresh --stale``: every area that does not pass, and only those."""
+
+    def setUp(self) -> None:
+        self.co = Checkout()
+        self.addCleanup(self.co.close)
+        (self.co.area.parent / "MAINTENANCE.json").write_text("{}\n")
+        for name, mark in (("zbroken", "broken"), ("lanes", None)):
+            area = self.co.root / "maintenances" / name / "_maintenance"
+            area.mkdir(parents=True)
+            (area.parent / "MAINTENANCE.json").write_text("{}\n")
+            (area / "check_trackers.py").write_text(LANES_CHECKER + "raise SystemExit(1 if found else 0)\n")
+            (area / "EVIDENCE.json").write_text('{"lanes": [], "runtime_tree_fingerprint": "old"}\n')
+            if mark:
+                (area / mark).touch()
+
+    def _main(self, *args: str) -> tuple:
+        out = StringIO()
+        with redirect_stdout(out):
+            status = MODULE.main(["refresh", "--stale", "--repo", str(self.co.root), *args])
+        return status, out.getvalue()
+
+    def test_a_refused_area_does_not_stop_the_others(self) -> None:
+        status, out = self._main()
+        self.assertEqual(status, 1)
+        self.assertIn("demo: maintenance=PASS", out)
+        self.assertIn("lanes: maintenance=PASS", out)
+        self.assertIn("zbroken: refused:", out)
+        self.assertEqual(MODULE.check_all(self.co.root)["failed"], ["zbroken"])
+        status, out = self._main("--json")
+        self.assertEqual((status, json.loads(out)["failed"]), (1, ["zbroken"]))
+        self.assertEqual([row["area"] for row in json.loads(out)["areas"]], ["zbroken"])  # the others are untouched
+
+    def test_nothing_stale(self) -> None:
+        (self.co.root / "maintenances" / "zbroken" / "_maintenance" / "broken").unlink()
+        self.assertEqual(self._main()[0], 0)
+        self.assertEqual(self._main(), (0, "no area is stale\n"))
+
+    def test_cli_needs_one_area_or_stale(self) -> None:
+        gate = ["--gate", "x", "GREEN", "log", "text"]
+        for args in ([], ["demo", "--stale"], ["--stale", *gate], ["--stale", "--command", "python x.py"]):
+            with self.subTest(args=args), redirect_stderr(StringIO()) as err:
+                self.assertEqual(MODULE.main(["refresh", *args, "--repo", str(self.co.root)]), 2)
+                self.assertIn("one AREA, or --stale", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -27,8 +27,15 @@ Usage
     python -B tools/maint_tools/area_evidence.py refresh AREA
         [--gate NAME STATUS LOG DETAIL ...] [--command "python -B PATH ..."]
         [--date YYYY-MM-DD] [--repo ROOT] [--json]
+    python -B tools/maint_tools/area_evidence.py refresh --stale
+        [--date YYYY-MM-DD] [--repo ROOT] [--json]
     python -B tools/maint_tools/area_evidence.py check [--base BASE_CHECKOUT]
-        [--timeout SECONDS] [--repo ROOT] [--json]
+        [--jobs N] [--timeout SECONDS] [--repo ROOT] [--json]
+
+``refresh --stale`` refreshes every live area whose checker does not pass, one
+after another. An area that is refused, or still fails, does not stop the
+others; the exit status is 1 then. Use it only for a change that was reviewed
+in all of them, such as a rule renamed in many comments.
 
 ``check`` runs the checker of every live area (a folder under
 ``maintenances/`` with a ``MAINTENANCE.json``, outside any ``history/``
@@ -86,7 +93,11 @@ lines, so the next refresh needs no ``--command``.
 ``input_digest`` with PASS/FAIL statuses (``cexternals/_annoy``, whose digest
 also binds its build inputs, ``meson.options`` among them). The fingerprint is
 always the one the area's own checker computes; this tool never computes or
-types one. An area that keeps a ``lanes`` list, or names both keys, is
+types one. An area that keeps ``lanes`` (``cleanprompt``, ``datasets``,
+``levenshtein``, ``logging``) knows best how its file looks, so its own
+``check_trackers.py --update`` writes the fingerprint, and this tool only adds
+the date and judges the result. Its lanes are left as they are: ``--gate`` and
+``--command`` are refused there. An ``EVIDENCE.json`` of any other form is
 refused with exit 2. ``AREA`` is the path under ``maintenances/``, nested
 ones included (``cexternals/_annoy``).
 
@@ -111,6 +122,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -127,6 +139,10 @@ LAYOUTS = {
     "runtime_fingerprint": {"statuses": STATUSES, "failed": "RED"},
     "input_digest": {"statuses": ("PASS", "FAIL", "UNAVAILABLE"), "failed": "FAIL"},
 }
+
+#: The keys of a fingerprint that an area's checker may report: one of
+#: :data:`LAYOUTS`, or the one of most areas with ``lanes``.
+REPORTED = (*LAYOUTS, "runtime_tree_fingerprint")
 
 #: Name of the maintenance log, which this tool captures itself.
 MAINTENANCE_LOG = "maintenance-tests.log"
@@ -400,8 +416,8 @@ def check(area_dir: Path, root: Path, *args: str) -> Dict[str, Any]:
             "check_trackers.py printed no JSON report:\n"
             + done.stderr.decode("utf-8", errors="replace")
         ) from None
-    if not isinstance(report, dict) or not any(key in report for key in LAYOUTS):
-        raise CheckerError(f"check_trackers.py report has none of {', '.join(LAYOUTS)}")
+    if not isinstance(report, dict) or not any(key in report for key in REPORTED):
+        raise CheckerError(f"check_trackers.py report has none of {', '.join(REPORTED)}")
     return report
 
 
@@ -476,6 +492,10 @@ def refresh(
     area_dir = _area_dir(root, area)
     evidence_path = area_dir / "EVIDENCE.json"
     evidence = _load(evidence_path)
+    if "lanes" in evidence and "gates" not in evidence and any(k in evidence for k in REPORTED):
+        if gates or commands:
+            raise UsageError(f"{area} keeps lanes: edit them by hand, and refresh without --gate and --command")
+        return _refresh_lanes(area, area_dir, root, date)
     key = _layout(evidence, area)
     layout = LAYOUTS[key]
     recorded = evidence["gates"]
@@ -544,6 +564,60 @@ def refresh(
     return _report(area, check(area_dir, root), names, changed=True, failed=failed)
 
 
+def _refresh_lanes(area: str, area_dir: Path, root: Path, date: Optional[str]) -> Dict[str, Any]:
+    """Let an area with ``lanes`` record its fingerprint itself; see :func:`refresh`."""
+    when = date or _dt.datetime.now(_dt.timezone.utc).date().isoformat()
+    _dt.date.fromisoformat(when)  # raises ValueError for a malformed date
+    before = check(area_dir, root)
+    if before.get("maintenance_status") == "PASS":
+        return _report(area, before, [], changed=False)
+    kept = {path: path.read_bytes() for path in sorted(area_dir.glob("*.json"))}
+    passes = False
+    try:
+        check(area_dir, root, "--update")
+        passes = check(area_dir, root).get("maintenance_status") == "PASS"
+    finally:
+        if not passes:  # refused, or not enough: a refresh that does not help writes nothing
+            for path, content in kept.items():
+                path.write_bytes(content)
+    if not passes:
+        return _report(area, before, [], changed=False)
+    evidence = _load(area_dir / "EVIDENCE.json")
+    for key in _DATE_KEYS:
+        if key in evidence:
+            evidence[key] = when
+    _dump(area_dir / "EVIDENCE.json", evidence)
+    return _report(area, check(area_dir, root), [], changed=True)
+
+
+def refresh_stale(root: Path, date: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Refresh every live area whose checker does not pass.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Checkout root.
+    date : str or None, default None
+        As in :func:`refresh`.
+
+    Returns
+    -------
+    dict
+        ``format``, ``areas`` (one report of :func:`refresh` each, or ``area``
+        and ``refused``, the reason) and ``failed`` (the areas that still do not
+        pass). Nothing is stale: both lists are empty.
+    """
+    rows: List[Dict[str, Any]] = []
+    for area in check_all(root)["failed"]:
+        try:
+            rows.append(refresh(area, root, date=date))
+        except (UsageError, CheckerError) as exc:
+            rows.append({"area": area, "refused": str(exc)})
+    failed = [row["area"] for row in rows if row.get("maintenance_status") != "PASS"]
+    return {"format": FORMAT, "areas": rows, "failed": failed}
+
+
 def _report(
     area: str,
     report: Dict[str, Any],
@@ -553,13 +627,14 @@ def _report(
 ) -> Dict[str, Any]:
     """Return this tool's report from the area checker's, plus failed log commands."""
     errors = {k: v for k, v in (report.get("errors") or {}).items() if v}
+    errors.update({k: v for k, v in report.items() if k.endswith(("_errors", "_findings")) and v})
     if failed:
         errors[MAINTENANCE_LOG] = list(failed)
     return {
         "format": FORMAT,
         "area": area,
         "changed": changed,
-        "runtime_fingerprint": next(report[k] for k in LAYOUTS if k in report),
+        "runtime_fingerprint": next(report[k] for k in REPORTED if k in report),
         "maintenance_status": "FAIL" if failed else report.get("maintenance_status"),
         "release_status": report.get("release_status"),
         "gates": gates,
@@ -608,6 +683,7 @@ def check_all(
     root: Path,
     timeout: float = CHECK_TIMEOUT,
     only: Optional[Sequence[str]] = None,
+    jobs: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Run every live area's checker; return one row per area.
@@ -620,6 +696,9 @@ def check_all(
         Seconds per checker; a checker past it fails.
     only : sequence of str or None, default=None
         Area names (as reported) to run; None runs every live area.
+    jobs : int or None, default=None
+        Checkers that run at the same time; None is one for each processor, at
+        most 8. The order of the rows does not depend on it.
 
     Returns
     -------
@@ -633,20 +712,18 @@ def check_all(
     Each checker runs as ``python -B CHECKER`` from the checkout root with
     this interpreter, ``PYTHONDONTWRITEBYTECODE=1`` and no shell, so a run
     leaves no ``__pycache__`` (which some checkers report as a hygiene
-    failure). Areas run one after another: some write temporary files in
-    their own folder.
+    failure). Each one reads the checkout and writes at most temporary files in
+    its own folder, so they run side by side.
     """
-    rows = []
     wanted = None if only is None else set(only)
-    for area in live_areas(root):
-        name = area.relative_to(root / "maintenances").as_posix()
-        if wanted is not None and name not in wanted:
-            continue
-        checker = area_checker(area)
+    names = {area: area.relative_to(root / "maintenances").as_posix() for area in live_areas(root)}
+    chosen = [area for area in names if wanted is None or names[area] in wanted]
+
+    def run(area: Path) -> Dict[str, Any]:
+        name, checker = names[area], area_checker(area)
         if checker is None:
-            rows.append({"area": name, "checker": None, "status": "MISSING", "exit": None,
-                         "tail": "MAINTENANCE.json without check_trackers.py"})
-            continue
+            return {"area": name, "checker": None, "status": "MISSING", "exit": None,
+                    "tail": "MAINTENANCE.json without check_trackers.py"}
         row = {"area": name, "checker": checker.relative_to(root).as_posix()}
         try:
             done = subprocess.run(  # noqa: S603 - a checker inside the checkout
@@ -665,7 +742,10 @@ def check_all(
             if done.returncode:
                 lines = done.stdout.decode("utf-8", errors="replace").strip().splitlines()
                 row["tail"] = "\n".join(lines[-12:])
-        rows.append(row)
+        return row
+
+    with ThreadPoolExecutor(max_workers=jobs or min(8, os.cpu_count() or 1)) as pool:
+        rows = list(pool.map(run, chosen))
     return {
         "format": FORMAT,
         "areas": rows,
@@ -737,7 +817,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="action", required=True)
     ref = sub.add_parser("refresh", help="update TRACKER.json, EVIDENCE.json and the maintenance log")
-    ref.add_argument("area", help="folder path under maintenances/ (e.g. annoy, cexternals/_annoy)")
+    ref.add_argument("area", nargs="?", help="folder path under maintenances/ (e.g. annoy, cexternals/_annoy)")
+    ref.add_argument("--stale", action="store_true", help="every live area whose checker does not pass")
     ref.add_argument(
         "--gate",
         nargs=4,
@@ -756,6 +837,7 @@ def _parser() -> argparse.ArgumentParser:
     ref.add_argument("--repo", default=None, help="checkout root (default: found above this file)")
     ref.add_argument("--json", action="store_true", help="print the report as JSON")
     chk = sub.add_parser("check", help="run every live area's checker (exit 1 when one fails)")
+    chk.add_argument("--jobs", type=int, default=None, help="checkers at the same time (default: processors, at most 8)")
     chk.add_argument("--timeout", type=float, default=CHECK_TIMEOUT, help="seconds per checker")
     chk.add_argument(
         "--base",
@@ -779,7 +861,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if not args.timeout > 0:
             sys.stderr.write("area_evidence.py: --timeout must be positive\n")
             return 2
-        result = check_all(root, args.timeout)
+        if args.jobs is not None and args.jobs < 1:
+            sys.stderr.write("area_evidence.py: --jobs must be 1 or more\n")
+            return 2
+        result = check_all(root, args.timeout, jobs=args.jobs)
         if args.base is not None:
             try:
                 base = _repo_root(Path(args.base).resolve())
@@ -807,7 +892,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1 if result["failed"] else 0
     try:
         root = _repo_root(Path(args.repo).resolve() if args.repo else Path(__file__).resolve().parent)
-        report = refresh(args.area, root, args.gate, args.command, args.date)
+        if args.stale == bool(args.area) or (args.stale and (args.gate or args.command)):
+            raise UsageError("refresh needs one AREA, or --stale without --gate and --command")
+        if args.stale:
+            whole = refresh_stale(root, args.date)
+            reports = whole["areas"]
+        else:
+            whole = refresh(args.area, root, args.gate, args.command, args.date)
+            reports = [whole]
     except (UsageError, ValueError) as exc:
         sys.stderr.write(f"area_evidence.py: {exc}\n")
         return 2
@@ -815,16 +907,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         sys.stderr.write(f"area_evidence.py: the area's checker refused or failed: {exc}\n")
         return 2
     if args.json:
-        sys.stdout.write(json.dumps(report, indent=2) + "\n")
+        sys.stdout.write(json.dumps(whole, indent=2) + "\n")
     else:
-        sys.stdout.write(
-            f"{report['area']}: maintenance={report['maintenance_status']} "
-            f"release={report['release_status']}\n"
-        )
-        for lane, problems in report["errors"].items():
-            for problem in problems:
-                sys.stdout.write(f"  {lane}: {problem}\n")
-    return 0 if report["maintenance_status"] == "PASS" else 1
+        for report in reports:
+            if "refused" in report:
+                sys.stdout.write(f"{report['area']}: refused: {report['refused']}\n")
+                continue
+            sys.stdout.write(
+                f"{report['area']}: maintenance={report['maintenance_status']} "
+                f"release={report['release_status']}\n"
+            )
+            for lane, problems in report["errors"].items():
+                for problem in problems:
+                    sys.stdout.write(f"  {lane}: {problem}\n")
+        if not reports:
+            sys.stdout.write("no area is stale\n")
+    return 0 if all(report.get("maintenance_status") == "PASS" for report in reports) else 1
 
 
 if __name__ == "__main__":

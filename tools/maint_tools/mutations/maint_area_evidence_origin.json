@@ -13,8 +13,8 @@
     {
       "label": "only ignored",
       "file": "tools/maint_tools/area_evidence.py",
-      "old": "        if wanted is not None and name not in wanted:\n            continue\n",
-      "new": ""
+      "old": " if wanted is None or names[area] in wanted]",
+      "new": "]"
     },
     {
       "label": "base pass read as inherited",
