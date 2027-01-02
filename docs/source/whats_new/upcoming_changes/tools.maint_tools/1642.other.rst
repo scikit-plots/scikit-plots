@@ -1,0 +1,2 @@
+- A new chat that works on ``cleanprompt`` reads about 50 KB first instead of 385 KB. A table says which other record is
+  needed for which work.
