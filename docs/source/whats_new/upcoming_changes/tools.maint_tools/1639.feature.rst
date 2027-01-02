@@ -1,0 +1,2 @@
+- The developers' plugin has the skill ``scikitplot-maintaining-records``: how the records under ``maintenances/`` stay
+  right, short to read and quick to check. ``records_load.py`` shows how much text each area asks a new chat to read.
