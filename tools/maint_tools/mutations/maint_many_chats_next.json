@@ -1,0 +1,136 @@
+{
+ "tests": [
+  "maintenances/_repo/_maintenance/tests/test_many_chats.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-c",
+  "/dev/null",
+  "--rootdir=.",
+  "-k",
+  "test_the_header_says_who_speaks_to_whom or test_a_comment_to_a_chat_waits_until_it_has_answered or test_a_stranger_and_the_chat_itself_call_nobody or test_a_check_that_found_nothing_is_only_to_read or test_after_three_rounds_the_maintainer_is_asked_and_a_decision_begins_anew or test_a_call_to_any_chat_is_taken_once or test_only_the_chat_that_made_a_change_goes_on_with_it or test_a_repair_that_was_given_to_another_chat_is_its_own or test_a_role_that_checks_gets_checks_and_every_other_chat_only_what_it_was_given or test_the_same_facts_give_the_same_step_and_the_words_name_no_text_of_others or test_look_names_a_check_that_answers_no_question or test_the_rounds_are_a_whole_number or test_the_command_says_with_its_status_whether_there_is_a_step"
+ ],
+ "mutations": [
+  {
+   "label": "a header below other words counts",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "            break\n    by = said",
+   "new": "            continue\n    by = said"
+  },
+  {
+   "label": "a stranger can call a chat",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "if comment[\"member\"] and not comment[\"review\"] else (frozenset(), \"\")",
+   "new": "if not comment[\"review\"] else (frozenset(), \"\")"
+  },
+  {
+   "label": "what is in brackets is a name",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "re.sub(r\"\\([^()]*\\)\", \"\", call[2])",
+   "new": "call[2]"
+  },
+  {
+   "label": "an answer ends nothing",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "said[own[-1] + 1 if own else 0:]",
+   "new": "said[0:]"
+  },
+  {
+   "label": "a good check asks for an answer",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "[c for c in new if not c[\"fine\"]]",
+   "new": "new"
+  },
+  {
+   "label": "one question without a fault is enough to be fine",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "\"fine\": musts == {\"0\"}",
+   "new": "\"fine\": \"0\" in musts"
+  },
+  {
+   "label": "the rounds never end",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "\"ask\" if len(past) >= rounds else \"answer\"",
+   "new": "\"answer\""
+  },
+  {
+   "label": "one round more",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "len(past) >= rounds",
+   "new": "len(past) > rounds"
+  },
+  {
+   "label": "a decision does not begin the rounds anew",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "c[\"by\"] in (\"maintainer\", PERSON) or ",
+   "new": ""
+  },
+  {
+   "label": "a good end does not begin the rounds anew",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": " or (c[\"fine\"] and chat in c[\"to\"])",
+   "new": ""
+  },
+  {
+   "label": "a call to any chat is never over",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": " and not any(c[\"by\"] in later[\"to\"] for later in said[place + 1:])",
+   "new": ""
+  },
+  {
+   "label": "everybody repairs",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "and (mine or job == f\"repair:{number}\")",
+   "new": "and True"
+  },
+  {
+   "label": "two chats repair one change",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "if broken and f\"repair:{number}\" not in held",
+   "new": "if broken"
+  },
+  {
+   "label": "a draft is finished while its tests run",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "pull[\"tests\"] in (\"ok\", \"none\")",
+   "new": "pull[\"tests\"] in (\"ok\", \"none\", \"running\")"
+  },
+  {
+   "label": "a broken draft is ready",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "broken = row[\"why\"] or (pull[\"draft\"] and (",
+   "new": "broken = row[\"why\"] or (False and ("
+  },
+  {
+   "label": "every chat gets checks",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "(role_of(chat) and may_have(chat, one))",
+   "new": "may_have(chat, one)"
+  },
+  {
+   "label": "who made it checks it",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "given and one not in held and _fit(chat, \"pro\", one, facts) is not None",
+   "new": "given and one not in held"
+  },
+  {
+   "label": "the steps have no order",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "    steps.sort(key=lambda step: (list(STEPS)",
+   "new": "    (lambda key: None)(key=lambda step: (list(STEPS)"
+  },
+  {
+   "label": "no step is a success",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "return 0 if found[\"steps\"] else 1",
+   "new": "return 0"
+  },
+  {
+   "label": "rounds can be zero",
+   "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
+   "old": "given.get(\"rounds\", 1) < 1",
+   "new": "given.get(\"rounds\", 1) < 0"
+  }
+ ]
+}

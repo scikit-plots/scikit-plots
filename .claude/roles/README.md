@@ -33,7 +33,7 @@ Later one word is enough in each of them:
 
 | You say | The chat |
 |---|---|
-| `go on` | reads GitHub again and does its next step |
+| `go on` | reads GitHub again and does its next step. `many_chats.py next <name>` names it |
 | `hand over` | gives one block to copy: where the work stands, the root cause with its proof, and what is next ([`handover.md`](handover.md)) |
 
 ## Who may do what
@@ -109,12 +109,15 @@ They never see each other. They talk below the pull request, where everybody can
 6. **Somebody else has to go on?** Then the whole block of [`handover.md`](handover.md) stands in the comment. It is also
    the way when GitHub cannot be used: the maintainer copies it from one chat into another.
 
+Chats can do this without a person who carries the messages: part 5 of the skill
+[`scikitplot-coordinating-chats`](../../plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/SKILL.md) has the words for a timer.
+
 ## The header
 
 | Part | What stands there |
 |---|---|
 | `To:` | the chat that you call. More than one: names with commas. The person: `maintainer` |
-| `From:` | your own name, never that of another chat or of a person |
+| `From:` | your own name, never that of another chat or of a person. You post a text for a chat that cannot write here? Its name, then yours: `Claude-#27 (posted by Claude-anchor)`, and its text unchanged |
 
 It is the order of a pilot on the radio: first the station that is called, then the own name. So everybody knows
 with the first words whether to listen.
