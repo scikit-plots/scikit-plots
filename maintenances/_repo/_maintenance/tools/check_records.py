@@ -707,8 +707,8 @@ CROSS_CUTTING_SKILLS = ("scikitplot-engineering-rules",)
 #: in the users' plugin: using the library needs none of them.
 DEV_WORKFLOW_SKILLS = (
     "scikitplot-ci-failure-forecast",
+    "scikitplot-coordinating-chats",
     "scikitplot-maintaining-records",
-    "scikitplot-many-chats",
     "scikitplot-note-to-pr",
     "scikitplot-pr-impact-brief",
     "scikitplot-pr-pending-review",
@@ -1833,6 +1833,7 @@ def check_skills(root: Path) -> list[str]:
                 if p.is_file() and p.relative_to(root).as_posix() not in copies
             )
     errors += check_program_consent(root)
+    errors += check_named_skills(root)
     return errors
 
 
@@ -1879,6 +1880,45 @@ def check_program_consent(root: Path) -> list[str]:
                     f"{rel}: ships {', '.join(files)}; open with {PROGRAMS_HEADING!r}"
                     " saying what each program does and to ask before every run (Rule 167)"
                 )
+    return errors
+
+
+#: The texts that a chat reads before it works: each skill that they name must be there.
+SKILL_READERS = (".claude", PLUGINS_DIR, "AGENTS.md", "MEMORY.md", "maintenances/README.md")
+_NAMED_SKILL = re.compile(r"(?:skills/|\bskills? `{1,2})(scikitplot-[a-z0-9-]+)", re.IGNORECASE)
+
+
+def check_named_skills(root: Path) -> list[str]:
+    """
+    Check that each skill named in the instructions exists.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+
+    Returns
+    -------
+    list of str
+        One error per text below :data:`SKILL_READERS` and skill that no plugin has.
+
+    Notes
+    -----
+    **Developer notes.** A renamed skill leaves its old name in texts that are no
+    links, such as a command line or "the skill ``x``". A chat that follows one of
+    them finds nothing. Records of the past (release notes, closed tasks) may keep
+    an old name, so they are not read here.
+    """
+    known = {p.parent.name for p in (root / PLUGINS_DIR).glob("*/skills/*/SKILL.md")}
+    errors: list[str] = []
+    for entry in SKILL_READERS:
+        base = root / entry
+        for path in [base] if base.is_file() else sorted(base.rglob("*.md")):
+            names = set(_NAMED_SKILL.findall(path.read_text(encoding="utf-8")))
+            errors += [
+                f"{path.relative_to(root).as_posix()}: names the skill {name}, which no plugin has"
+                for name in sorted(names - known)
+            ]
     return errors
 
 
