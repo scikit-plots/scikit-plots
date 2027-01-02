@@ -1,0 +1,99 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_area_evidence.py",
+    "maintenances/levenshtein/_maintenance/tests/test_contract.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "lanes with --gate accepted",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "        if gates or commands:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "lanes: files not put back",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "        if not passes:  # refused",
+      "new": "        if False:  # refused"
+    },
+    {
+      "label": "lanes: date left old",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "            evidence[key] = when\n    _dump(area_dir / \"EVIDENCE.json\", evidence)",
+      "new": "            pass\n    _dump(area_dir / \"EVIDENCE.json\", evidence)"
+    },
+    {
+      "label": "lanes: a passing area is written again",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "    if before.get(\"maintenance_status\") == \"PASS\":\n        return",
+      "new": "    if False:\n        return"
+    },
+    {
+      "label": "lanes: the reasons are not shown",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "if k.endswith((\"_errors\", \"_findings\")) and v})",
+      "new": "if False})"
+    },
+    {
+      "label": "stale: a refused area stops all",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "        except (UsageError, CheckerError) as exc:\n            rows.append",
+      "new": "        except UsageError as exc:\n            rows.append"
+    },
+    {
+      "label": "stale: every area is refreshed",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "for area in check_all(root)[\"failed\"]:",
+      "new": "for area in [r[\"area\"] for r in check_all(root)[\"areas\"]]:"
+    },
+    {
+      "label": "stale: failure hidden",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "return 0 if all(report.get(\"maintenance_status\") == \"PASS\" for report in reports) else 1",
+      "new": "return 0"
+    },
+    {
+      "label": "stale together with an area",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "args.stale == bool(args.area) or (",
+      "new": "not (args.stale or args.area) or ("
+    },
+    {
+      "label": "checkers one after another",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "max_workers=jobs or min(8, os.cpu_count() or 1)",
+      "new": "max_workers=1"
+    },
+    {
+      "label": "--jobs 0 accepted",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "if args.jobs is not None and args.jobs < 1:",
+      "new": "if args.jobs is not None and args.jobs < 0:"
+    },
+    {
+      "label": "levenshtein: other errors blessed",
+      "file": "maintenances/levenshtein/_maintenance/tools/check_contract.py",
+      "old": "if result[\"runtime_errors\"] or set(result[\"maintenance_errors\"]) - drift:",
+      "new": "if result[\"runtime_errors\"]:"
+    },
+    {
+      "label": "levenshtein: runtime errors blessed",
+      "file": "maintenances/levenshtein/_maintenance/tools/check_contract.py",
+      "old": "if result[\"runtime_errors\"] or set(",
+      "new": "if set("
+    },
+    {
+      "label": "levenshtein: STATE.json left old",
+      "file": "maintenances/levenshtein/_maintenance/tools/check_contract.py",
+      "old": "for name in (\"EVIDENCE.json\", \"STATE.json\"):\n        path =",
+      "new": "for name in (\"EVIDENCE.json\",):\n        path ="
+    }
+  ]
+}
