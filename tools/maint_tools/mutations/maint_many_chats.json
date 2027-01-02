@@ -145,8 +145,8 @@
     {
       "label": "a capital letter makes another maker",
       "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
-      "old": "name.strip(_EDGES).lower() for",
-      "new": "name.strip(_EDGES) for"
+      "old": "name.strip(_EDGES).lower() for name in bare.split(",
+      "new": "name.strip(_EDGES) for name in bare.split("
     },
     {
       "label": "a tab hides a maker",
@@ -1591,8 +1591,8 @@
     {
       "label": "an answer under a name with a number sign is not read",
       "file": "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py",
-      "old": "MARK.fullmatch(_NUMBERED.sub(\"-\", line.strip()))",
-      "new": "MARK.fullmatch(line.strip())"
+      "old": "mark = MARK.fullmatch(_NUMBERED.sub(\"-\", line.strip()))",
+      "new": "mark = MARK.fullmatch(line.strip())"
     },
     {
       "label": "a job cannot be asked for with a number sign",

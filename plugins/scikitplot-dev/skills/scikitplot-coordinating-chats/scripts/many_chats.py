@@ -13,10 +13,11 @@ Usage::
     python -B many_chats.py gone claude-1                   # it stopped: its job is free again
     python -B many_chats.py chats                           # one line for each chat: who has to act?
     python -B many_chats.py round claude-anchor             # all that an anchor chat can check now
+    python -B many_chats.py next claude-7                   # the one next step of this chat
 
 ``--write`` keeps the result on the page that all chats share. ``--files DIR`` makes a file for
 each chat that holds everything, for one that cannot load the repository. Exit status: 0, 1
-when a chat gets no job, 2 when the question cannot be answered.
+when a chat gets no job or has no next step, 2 when the question cannot be answered.
 
 Notes
 -----
@@ -105,6 +106,16 @@ DAYS = 2
 #: The title of a chat has at most so many letters: more does not fit into the list of an AI app.
 TITLE = 60
 
+#: What a chat does next, in the order in which :func:`next_of` looks for it, and the words for it.
+STEPS = {
+    "ask": "ask the maintainer about #{number}: the chats have answered each other {rounds} times",
+    "answer": "answer below #{number}",
+    "repair": "repair #{number}: {why}",
+    "finish": "finish #{number}: its tests have passed, so mark it as ready, or say what is still missing",
+    "check": "{why}",
+    "take": "take the call below #{number}, if your role may do it",
+}
+
 #: So many seconds after a write the page is read again: until then a write of another chat can arrive.
 LAG = 6
 
@@ -131,6 +142,8 @@ DEFAULTS: dict[str, Any] = {
     # After so many hours a job that is not finished goes to another chat. A usage limit
     # can last five hours, so a check waits a little longer. A draft holds its task longer.
     "hours": {"again": 6, "check": 6, "decide": 6, "finish": 24, "repair": 12, "task": 24},
+    # So often two chats answer each other below one pull request. Then the maintainer is asked.
+    "rounds": 3,
 }
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,29}")
@@ -145,6 +158,8 @@ MARK = re.compile(
 )
 #: The lines of :func:`header`, also without its empty line or its dashes, or the other way round.
 _HEADER = re.compile(r"\A(?:-{3,} *\n)?(?:To:.*\n+From:|From:.*\n+To:).*\n\s*(?:-{3,} *\n\s*)?")
+#: One line of that header. Only names stand there, so what is in brackets says more about one and is left out.
+_CALL = re.compile(r"[*_` ]*(To|From)[*_` ]*:(.*)", re.IGNORECASE)
 _LOG = re.compile(r"^<!-- many-chats: (\{.*\}) -->$", re.MULTILINE)
 #: What can stand around a word to make it bold or code.
 _MD = "[*_` ]*"
@@ -191,6 +206,8 @@ def read_settings(text: str, where: str = SETTINGS) -> dict[str, Any]:
     hours = {**DEFAULTS["hours"], **given.get("hours", {})}
     if set(hours) != set(DEFAULTS["hours"]) or not all(type(h) in (int, float) and h > 0 for h in hours.values()):
         raise ValueError(f"{where}: 'hours' needs a positive number for: {', '.join(DEFAULTS['hours'])}")
+    if type(given.get("rounds", 1)) is not int or given.get("rounds", 1) < 1:
+        raise ValueError(f"{where}: 'rounds' needs a whole number, 1 or more")
     return {**DEFAULTS, **given, "hours": hours}
 
 
@@ -258,6 +275,57 @@ def _read(body: str) -> list[dict[str, str]]:
             break
         found.append({**mark.groupdict(), "chat": mark["chat"].lower()})
     return found
+
+
+def spoken(body: str) -> tuple[frozenset[str], str]:
+    """
+    Return whom a comment calls and who speaks, as its header says: ``(names, name)``.
+
+    Parameters
+    ----------
+    body : str
+        The text of a comment.
+
+    Returns
+    -------
+    to : frozenset of str
+        The names behind ``To:``, in small letters; ``"any chat"`` and ``"all chats"`` stay as they are.
+    by : str
+        The name behind ``From:``, or ``""`` when the comment has no whole header.
+
+    Notes
+    -----
+    **Developer notes.** Only what stands above the first other line counts, so a header that somebody quotes or
+    explains says nothing. Both names are a claim of a member: they say whose turn it is, and never what
+    somebody may do.
+    """
+    said: dict[str, list[str]] = {}
+    for line in body.replace("\r", "").split("\n"):
+        call = _CALL.fullmatch(line.strip())
+        if call:
+            names = _DASHES.sub("-", _NUMBERED.sub("-", re.sub(r"\([^()]*\)", "", call[2]))).split(",")
+            said.setdefault(call[1].lower(), [name.strip(_EDGES).lower() for name in names])
+        elif line.strip(" -") and not MARK.fullmatch(_NUMBERED.sub("-", line.strip())):
+            break
+    by = said.get("from", [""])
+    whole = bool(said.get("to")) and len(by) == 1 and NAME.fullmatch(by[0])
+    return (frozenset(said["to"]), by[0]) if whole else (frozenset(), "")
+
+
+def talk(pull: dict[str, Any]) -> list[dict[str, Any]]:
+    """
+    Return the comments of members on *pull* that have a header, the oldest first.
+
+    Each has ``to``, ``by``, ``at``, ``url`` and ``fine``: whether its first lines answer questions and every one says
+    that nothing must be repaired.
+    """
+    out = []
+    for comment in pull["comments"]:
+        to, by = spoken(comment["body"]) if comment["member"] and not comment["review"] else (frozenset(), "")
+        if by:
+            musts = {mark["must"] for mark in _read(comment["body"])}
+            out.append({"to": to, "by": by, "at": comment["at"], "url": comment.get("url", ""), "fine": musts == {"0"}})
+    return out
 
 
 def marks(pull: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1122,6 +1190,130 @@ def round_of(chat: str, facts: dict[str, Any], texts: dict[str, str]) -> str:
     return "\n".join(out)
 
 
+def calls(chat: str, pull: dict[str, Any], rounds: int) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """
+    Return what *chat* has to answer below *pull*, and what it only has to read.
+
+    Parameters
+    ----------
+    chat : str
+        Its name, in small letters.
+    pull : dict
+        One entry of the facts' ``pulls`` (:func:`fetch`).
+    rounds : int
+        So often two chats may answer each other before the maintainer is asked.
+
+    Returns
+    -------
+    call : dict or None
+        ``kind`` (``"answer"``, ``"ask"`` or ``"take"``), ``number`` and ``calls``, the comments in question.
+    reads : list of dict
+        Comments to this chat that say that nothing must be repaired. They can still hold a smaller point.
+
+    Notes
+    -----
+    **User notes.** A comment to a chat waits until that chat has written below the same pull request. One to
+    "any chat" waits until somebody has answered who wrote it.
+
+    **Developer notes.** The rounds count from the last word of the maintainer on, which is a comment
+    ``From: maintainer`` or a mark of :data:`PERSON`, and from the last check that found nothing: what comes after
+    one of them is a new matter.
+    """
+    said = talk(pull)
+    own = [place for place, c in enumerate(said) if c["by"] == chat]
+    new = [c for c in said[own[-1] + 1 if own else 0:] if chat in c["to"] and c["by"] != chat]
+    reads, asks = [c for c in new if c["fine"]], [c for c in new if not c["fine"]]
+    if asks:
+        since = max([c["at"] for c in said if c["by"] in ("maintainer", PERSON) or (c["fine"] and chat in c["to"])]
+                    + [m["at"] for m in marks(pull) if m["chat"] == PERSON], default="")
+        past = [c for c in said if c["by"] == chat and c["at"] > since and c["to"] & {ask["by"] for ask in asks}]
+        return {"kind": "ask" if len(past) >= rounds else "answer", "number": pull["number"], "calls": asks}, reads
+    free = [c for place, c in enumerate(said)
+            if "any chat" in c["to"] and c["by"] != chat and not any(c["by"] in later["to"] for later in said[place + 1:])]
+    return {"kind": "take", "number": pull["number"], "calls": free} if free else None, reads
+
+
+def next_of(chat: str, facts: dict[str, Any]) -> dict[str, list[Any]]:
+    """
+    Return what *chat* does next, and what it waits for.
+
+    Parameters
+    ----------
+    chat : str
+        Its name, in small letters.
+    facts : dict
+        See :func:`fetch`.
+
+    Returns
+    -------
+    dict
+        ``steps``: each with ``kind`` (a key of :data:`STEPS`), ``number``, ``why`` and ``calls``; the first one is the
+        next step. ``reads``: comments that need no answer (:func:`calls`). ``waits``: one sentence for each pull
+        request of its own on which somebody else has to act.
+
+    Notes
+    -----
+    **User notes.** Who asked comes before what is broken, then what is finished, then what others wait for. A chat
+    repairs only what it made, or what it was given (``give NAME=repair:7``). Only a chat whose name has a role
+    that checks (:data:`ROLES`) gets a check here: every other one is asked with ``give``.
+
+    **Developer notes.** A pure function of the facts, so a chat that is woken twice gets the same step twice, and none
+    once it has acted. So it needs no memory of its own, and a new chat under the same name goes on at the same place.
+    """
+    log, steps, reads, waits = alive(facts), [], [], []
+    job = log.get(chat, {}).get("job", "")
+    held = {entry["job"] for name, entry in log.items() if name != chat}
+    for pull in _ours(facts):
+        number, row = pull["number"], stand(pull, log)
+        mine = maker(pull["body"]) == chat
+
+        def add(kind: str, why: str = "", said: Sequence[dict[str, Any]] = (), at: int = number) -> None:
+            steps.append({"kind": kind, "number": at, "why": why, "calls": list(said)})
+
+        call, fine = calls(chat, pull, facts["settings"]["rounds"])
+        reads += fine
+        if call:
+            add(call["kind"], said=call["calls"])
+        failed = pull["tests"].startswith("failed")
+        broken = row["why"] or (pull["draft"] and (
+            "a test on GitHub has failed" if failed
+            else f"it does not fit the newest {pull['base']}" if pull["fits"] == "conflict" else ""))
+        if broken and f"repair:{number}" not in held and (mine or job == f"repair:{number}"):
+            add("repair", broken)
+        elif mine and pull["draft"] and pull["tests"] in ("ok", "none"):
+            add("finish")
+        elif mine:
+            words = "the tests on GitHub still run" if pull["draft"] else "it can be merged" if row["merge"] else row["now"]
+            waits.append(f"#{number}: {'you decide or merge: ' if turn(pull, row) == 'you' else ''}{words}")
+        for one in row["jobs"]:
+            given = one == job or (role_of(chat) and may_have(chat, one))
+            if given and one not in held and _fit(chat, "pro", one, facts) is not None:
+                add("check", short(one))
+    steps.sort(key=lambda step: (list(STEPS).index(step["kind"]), step["number"]))
+    return {"steps": steps, "reads": reads, "waits": waits}
+
+
+def next_step(chat: str, facts: dict[str, Any], found: dict[str, list[Any]]) -> str:
+    """Return *found*, the answer of :func:`next_of` for *chat*, as text: the next step first."""
+    rounds, bodies = facts["settings"]["rounds"], "\n".join(pull["body"] for pull in facts["pulls"])
+
+    def shown(call: dict[str, Any]) -> str:
+        where = f": {call['url']}" if call["url"] else ""
+        return f"- {as_written(call['by'], bodies)} wrote at {call['at'][:16].replace('T', ' ')} UTC{where}"
+
+    words = [STEPS[step["kind"]].format(number=step["number"], why=step["why"], rounds=rounds) for step in found["steps"]]
+    out = [f"{as_written(chat, bodies)} | next: {words[0] if words else 'nothing'}"]
+    if words and found["steps"][0]["calls"]:
+        out += ["", *map(shown, found["steps"][0]["calls"])]
+    for title, lines in (
+        ("After that:", [f"- {one}" for one in words[1:]]),
+        ("To read, needs no answer:", [shown(call) for call in found["reads"]]),
+        ("Waits for somebody else:", [f"- {one}" for one in found["waits"]]),
+    ):
+        out += ["", title, *lines] if lines else []
+    return "\n".join(out) + "\n"
+
+
 def rules_of(number: str, facts: dict[str, Any], log: dict[str, Any]) -> str:
     """Return the merge rules of one pull request as a table; ``ValueError`` when it is not open."""
     pull = _pull_of(f"look:{number}", facts)
@@ -1130,7 +1322,13 @@ def rules_of(number: str, facts: dict[str, Any], log: dict[str, Any]) -> str:
     row = stand(pull, log)
     lines = [f"| {'yes' if met else 'no'} | {rule} |{'' if met else ' ' + why} |" for met, rule, why in row["rules"]]
     head = ["| Met | Rule | What is missing |", "|---|---|---|"]
-    lines += ["", *[f"- {one}." for one in lost(pull)]] if lost(pull) else []
+    answered = {mark["chat"] for mark in marks(pull)}
+    plain = sorted({c["by"] for c in talk(pull)} - answered - makers(pull) - {"maintainer"})
+    told = lost(pull) + [
+        f"{as_written(chat)} wrote here, but not below the first line that `round {chat}` gives: that answers no question"
+        for chat in plain
+    ]
+    lines += ["", *[f"- {one}." for one in told]] if told else []
     return "\n".join([f"## #{number} {_plain(pull['title'])}", "", row["now"], "", *head, *lines]) + "\n"
 
 
@@ -1352,7 +1550,7 @@ def _pull(repo: str, item: dict[str, Any], ledger: str, settings: dict[str, Any]
     said += [(c["submitted_at"], "", c) for c in _all(f"repos/{repo}/pulls/{number}/reviews") if c.get("submitted_at")]
     out["comments"] = [
         {"body": one["body"] or "", "member": _counts(repo, one), "at": at, "edited": edited or at, "review": not edited,
-         "by": (one["user"] or {}).get("login", "")}
+         "by": (one["user"] or {}).get("login", ""), "url": one.get("html_url", "")}
         for at, edited, one in sorted(said, key=lambda three: three[0])
     ]
     return out
@@ -1480,7 +1678,7 @@ def save(repo: str, before: dict[str, Any], text: str) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     """Answer one request."""
     parser = argparse.ArgumentParser(prog="many_chats.py", description=__doc__.strip().split("\n")[0])
-    parser.add_argument("what", choices=("look", "give", "gone", "chats", "round"))
+    parser.add_argument("what", choices=("look", "give", "gone", "chats", "round", "next"))
     parser.add_argument(
         "chats", nargs="*", metavar="NAME", help="NAME, NAME:free or NAME=JOB; for look: numbers of pull requests")
     parser.add_argument("--write", action="store_true", help=f"keep the result in the issue '{PAGE}'")
@@ -1493,11 +1691,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # a title can hold letters that the output does not know
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")
-    look, seen = args.what == "look", args.what in ("chats", "round")
+    look, seen = args.what == "look", args.what in ("chats", "round", "next")
     if seen and args.write:
         parser.error(f"{args.what} only reads: leave --write out")
-    if args.what == "round" and len(args.chats) != 1:
-        parser.error("round takes the name of one chat, such as claude-anchor")
+    if args.what in ("round", "next") and len(args.chats) != 1:
+        parser.error(f"{args.what} takes the name of one chat, such as claude-anchor")
     if look:
         args.chats = [one.lstrip("#") for one in args.chats]
     if not args.chats and not look and not seen:
@@ -1518,6 +1716,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         facts = fetch(repo, root, settings)
         if seen:
             names = [chat for chat, _, _ in wishes]
+            if args.what == "next":
+                found = next_of(names[0], facts)
+                sys.stdout.write(json.dumps(found, indent=1, sort_keys=True, default=sorted) + "\n" if args.json
+                                 else next_step(names[0], facts, found))
+                return 0 if found["steps"] else 1
             sys.stdout.write(round_of(names[0], facts, texts) if args.what == "round" else chats(facts, over(repo, facts["now"]), names))
             return 0
         before, jobs = facts["log"], {}
