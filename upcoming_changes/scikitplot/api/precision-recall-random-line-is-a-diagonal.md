@@ -98,7 +98,7 @@ A flat line at the share of positives, or no line.
 
 ## Constraints and non-goals
 
-The diagonal of the ROC plots is right and stays. The value of the chance level in `plot_precision_recall` has another cause (`precision-recall-chance-level-is-wrong.md`).
+The diagonal of the ROC plots is right and stays. `plot_precision_recall` already draws a flat chance level for each curve (`plot_chance_level`), and these lines stay.
 
 ## Edge cases to cover
 
