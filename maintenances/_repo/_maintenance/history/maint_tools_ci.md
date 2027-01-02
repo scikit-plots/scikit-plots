@@ -49,3 +49,21 @@ a timeout or a missing checker. The checkers need only the standard library
 (verified with `python -S`); 22 run in 13 s. On main it reports
 `cexternals/_annoy`; on the branch, 22 of 22 pass. Tests: `CheckAllTests`
 (3 cases) in `test_area_evidence.py`, on 3.8 and 3.13.
+
+## 2027-01-02: every area with one command, and a faster check
+
+A change of comments only, a rule renamed by Ruff, made the records of 12 areas
+stale. Four of them (`cleanprompt`, `datasets`, `levenshtein`, `logging`) were
+refused by `area_evidence.py refresh`, because their `EVIDENCE.json` keeps
+`lanes`; their fingerprints were set by hand with each area's own function.
+Now the tool lets such an area record its fingerprint itself
+(`check_trackers.py --update`, which `levenshtein` did not have yet), and
+`refresh --stale` does this for every area that does not pass.
+
+A fingerprint still counts comments. Leaving them out would save this step, but
+a record would then say "reviewed" about text that nobody reviewed.
+
+`check` ran the 22 checkers one after another. They run side by side now:
+8.5 s before, 4.3 to 5.1 s after, on two processors. Tests: `LanesTests`,
+`RefreshStaleTests` and two cases of `CheckAllTests`; 14 deliberate mistakes in
+`mutations/maint_area_evidence_stale.json`.
