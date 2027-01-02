@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import gc
 import io
 import logging
 import os
@@ -30,9 +31,11 @@ class _Upload(io.BytesIO):
 @pytest.fixture
 def sqlite_db(tmp_path):
     path = tmp_path / "data.db"
-    with sqlite3.connect(path) as conn:
+    # ``with connect()`` ends only the transaction; the file would stay open.
+    with contextlib.closing(sqlite3.connect(path)) as conn:
         conn.execute("CREATE TABLE t (a INTEGER, b TEXT)")
         conn.executemany("INSERT INTO t VALUES (?, ?)", [(1, "x"), (2, "y")])
+        conn.commit()
     return path
 
 
@@ -245,3 +248,52 @@ def test_async_sqlalchemy_loads_the_part_that_it_needs(sqlite_db):
     )
     out = subprocess.run([sys.executable, "-c", code, str(sqlite_db)], capture_output=True, text=True, timeout=120, env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
     assert out.stdout.split() == ["2"], out.stderr
+
+
+def _run_async(path, **kwargs):
+    return asyncio.run(dl.async_load_sqlalchemy(path, db_type="sqlite", **kwargs))
+
+
+def _run_sync(path, **kwargs):
+    return dl.load_sqlalchemy(path, db_type="sqlite", **kwargs)
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self/fd"), reason="needs the list of open files of Linux")
+@pytest.mark.parametrize("query", ["SELECT a FROM t", "SELECT a FROM no_such_table"], ids=["read", "refused"])
+@pytest.mark.parametrize(
+    ("load", "needs"),
+    [(dl.load_sqlite, []), (_run_sync, ["sqlalchemy"]), (_run_async, ["sqlalchemy", "aiosqlite"])],
+    ids=["sqlite3", "sqlalchemy", "async"],
+)
+def test_the_database_file_is_closed_after_reading(sqlite_db, load, needs, query):
+    """An open file cannot be deleted on Windows, and the number of open files has a limit."""
+    for name in needs:
+        pytest.importorskip(name)
+    gc.disable()  # the cleaning of Python would close it sooner or later and hide the fault
+    try:
+        with contextlib.suppress(Exception) if "no_such" in query else contextlib.nullcontext():
+            load(str(sqlite_db), query=query)
+        assert _times_open(sqlite_db) == 0
+    finally:
+        gc.enable()
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self/fd"), reason="needs the list of open files of Linux")
+def test_a_look_at_the_tables_closes_a_file_that_is_no_database(tmp_path, sqlite_db):
+    other = tmp_path / "text.db"
+    other.write_text("no database, only some words " * 50, encoding="utf-8")
+    gc.disable()
+    try:
+        assert dl.preview_sqlite_tables(other) == []
+        assert dl.preview_sqlite_tables(sqlite_db) != []
+        assert (_times_open(other), _times_open(sqlite_db)) == (0, 0)
+    finally:
+        gc.enable()
+
+
+def _times_open(path):
+    links = []
+    for entry in os.listdir("/proc/self/fd"):
+        with contextlib.suppress(OSError):  # the handle of this very list is gone again
+            links.append(os.readlink(f"/proc/self/fd/{entry}"))
+    return links.count(os.path.realpath(path))
