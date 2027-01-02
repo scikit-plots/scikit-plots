@@ -1,0 +1,146 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/_utils/tests/test_validation.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the plots look at class_index",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "return pos_label, 1 if two_classes and both_columns else class_index",
+   "new": "return pos_label, class_index"
+  },
+  {
+   "label": "the plots take the first class",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "return pos_label, 1 if two_classes and both_columns",
+   "new": "return pos_label, 0 if two_classes and both_columns"
+  },
+  {
+   "label": "more classes are changed in the plots",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "1 if two_classes and both_columns",
+   "new": "1 if both_columns or y_probas.ndim == 2"
+  },
+  {
+   "label": "one column counts as two",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "1 if two_classes and both_columns else",
+   "new": "1 if two_classes else"
+  },
+  {
+   "label": "a table of labels is not seen",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "            y_true.shape[1] == 2  # noqa: PLR2004\n",
+   "new": "            False\n"
+  },
+  {
+   "label": "pos_label does not move the scores",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "            class_index = int(place[0])\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "an unknown pos_label breaks",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        if both_columns and len(place):\n",
+   "new": "        if both_columns:\n"
+  },
+  {
+   "label": "pos_label moves a table of one column",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        if both_columns and len(place):\n",
+   "new": "        if len(place) and y_probas.ndim == 2:\n"
+  },
+  {
+   "label": "class_index does not move the labels",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        pos_label = classes[class_index]\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "class_index moves the wrong labels",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "        pos_label = classes[class_index]\n",
+   "new": "        pos_label = classes[1 - class_index]\n"
+  },
+  {
+   "label": "one column and the first class is silent",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    elif y_probas.ndim == 1 and class_index == 0:\n",
+   "new": "    elif False:\n"
+  },
+  {
+   "label": "one column and the second class is an error",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    elif y_probas.ndim == 1 and class_index == 0:\n",
+   "new": "    elif y_probas.ndim == 1:\n"
+  },
+  {
+   "label": "a table of one column is an error",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    elif y_probas.ndim == 1 and class_index == 0:\n",
+   "new": "    elif class_index == 0:\n"
+  },
+  {
+   "label": "the error names the wrong label",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "classes.tolist()[0]!r",
+   "new": "classes.tolist()[1]!r"
+  },
+  {
+   "label": "a number out of bounds is accepted",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    if class_index not in (0, 1):\n",
+   "new": "    if class_index is None:\n"
+  },
+  {
+   "label": "the decorator takes each function for a plot",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "has_pos_label=\"pos_label\" in inspect.signature(func).parameters",
+   "new": "has_pos_label=False"
+  },
+  {
+   "label": "the decorator takes the plots for a table",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "has_pos_label=\"pos_label\" in inspect.signature(func).parameters",
+   "new": "has_pos_label=True"
+  },
+  {
+   "label": "the scores do not hear of the choice",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "                    kwargs[class_index_name] = class_index\n",
+   "new": "                    pass\n"
+  },
+  {
+   "label": "validate_inputs does not choose",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    if y_probas.ndim == 2:  # noqa: PLR2004\n        # With one column, the caller may have taken out one class of many already\n        pos_label, class_index = _class_of_two(y_true, y_probas, pos_label, class_index)\n",
+   "new": ""
+  },
+  {
+   "label": "validate_inputs refuses one column of one class",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    if y_probas.ndim == 2:  # noqa: PLR2004\n        # With one",
+   "new": "    if True:\n        # With one"
+  },
+  {
+   "label": "True is no place",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    class_index = int(class_index)  # True",
+   "new": "    # True"
+  },
+  {
+   "label": "True is not replaced",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "if chosen is not class_index:",
+   "new": "if chosen != class_index:"
+  }
+ ]
+}

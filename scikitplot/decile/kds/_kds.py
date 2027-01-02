@@ -164,8 +164,7 @@ def decile_table(
     Parameters
     ----------
     y_true : array-like of shape (n_samples,)
-        True binary labels. If labels are not either {-1, 1} or {0, 1},
-        then pos_label should be explicitly given.
+        True labels of two or more classes.
     y_score : array-like of shape (n_samples,)
         Target scores, can either be probability estimates of the positive class,
         confidence values, or non-thresholded measure of decisions
@@ -173,12 +172,12 @@ def decile_table(
         For decision_function scores, values greater than or equal to zero
         should indicate the positive class.
     pos_label : int, float, bool or str, default=None
-        The label of the positive class. When pos_label=None,
-        if y_true is in {-1, 1} or {0, 1}, pos_label is set to 1,
-        otherwise an error will be raised.
-    class_index : int, optional
-        Index of the class for which to extract probabilities in multi-class case.
-        If None, returns all class probabilities in the 2D case. Ignored if y_score is 1D.
+        With two classes, the label of the class that the table is about. It counts
+        more than `class_index`. Not used for more classes.
+    class_index : int, optional, default=1
+        The place of the class that the table is about, in the sorted labels and in
+        the columns of `y_score`. One column of scores belongs to the second of two
+        classes: for the first one, say `pos_label`.
 
         .. versionadded:: 0.3.9
     labels : None
@@ -393,8 +392,8 @@ def plot_lift(
         or multiclass classification with the `class_index`.
 
     class_index : int, optional, default=1
-        Index of the class of interest for multi-class classification. Ignored for
-        binary classification.
+        Index of the class that the plot is about, in the sorted labels and in the
+        columns of `y_score`. With two classes `pos_label` counts more.
 
     title : str, default='Lift Curves'
         Title of the plot.
@@ -673,8 +672,8 @@ def plot_cumulative_gain(
         or multiclass classification with the `class_index`.
 
     class_index : int, optional, default=1
-        Index of the class of interest for multi-class classification. Ignored for
-        binary classification.
+        Index of the class that the plot is about, in the sorted labels and in the
+        columns of `y_score`. With two classes `pos_label` counts more.
 
     title : str, optional, default='Cumulative Gain Curves'
         Title of the generated plot.
@@ -825,8 +824,8 @@ def plot_ks_statistic(
         Prediction probabilities for each class returned by a classifier.
 
     class_index : int, optional, default=1
-        Index of the class of interest for multi-class classification. Ignored for
-        binary classification.
+        Index of the class that the plot is about, in the sorted labels and in the
+        columns of `y_score`. With two classes `pos_label` counts more.
 
     title : str, optional, default='KS Statistic Plot'
         Title of the generated plot.
@@ -999,8 +998,8 @@ def report(
         Prediction probabilities for each class returned by a classifier.
 
     class_index : int, optional, default=1
-        Index of the class of interest for multi-class classification. Ignored for
-        binary classification.
+        Index of the class that the plot is about, in the sorted labels and in the
+        columns of `y_score`. With two classes `pos_label` counts more.
 
     labels : bool, optional, default=True
         If True, prints a legend for the abbreviations of decile table column names.
