@@ -687,6 +687,7 @@ def _class_of_two(y_true, y_probas, pos_label, class_index, *, has_pos_label=Tru
     """
     if class_index not in (0, 1):
         return pos_label, class_index
+    class_index = int(class_index)  # True would choose rows, and not a column
     y_true, y_probas = np.asanyarray(y_true), np.asanyarray(y_probas)
     both_columns = y_probas.ndim == 2 and y_probas.shape[1] == 2  # noqa: PLR2004
     if not has_pos_label:
@@ -784,7 +785,7 @@ def validate_y_true_decorator(func):
                 class_index,
                 has_pos_label="pos_label" in inspect.signature(func).parameters,
             )
-            if chosen != class_index:
+            if chosen is not class_index:
                 # It can be a default, which `_get_args_kwargs` does not replace
                 class_index = chosen
                 if class_index_index < len(args):

@@ -129,6 +129,18 @@
    "file": "scikitplot/api/_utils/validation.py",
    "old": "    if y_probas.ndim == 2:  # noqa: PLR2004\n        # With one",
    "new": "    if True:\n        # With one"
+  },
+  {
+   "label": "True is no place",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "    class_index = int(class_index)  # True",
+   "new": "    # True"
+  },
+  {
+   "label": "True is not replaced",
+   "file": "scikitplot/api/_utils/validation.py",
+   "old": "if chosen is not class_index:",
+   "new": "if chosen != class_index:"
   }
  ]
 }

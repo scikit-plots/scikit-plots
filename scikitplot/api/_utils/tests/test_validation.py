@@ -970,6 +970,14 @@ class TestOneClassOfTwoForLabelsAndScores:
             found = decile_table(words, table[:, 1:], class_index=0, **options)
             self.check(found, y == 1, table[:, 1])
 
+    def test_true_and_false_are_places_too(self, two):
+        """As a place, False is 0: it is also the first of the labels False and True."""
+        y, table = two
+        for number in (False, True):
+            found = decile_table(y == 1, table, class_index=number)
+            self.check(found, y == number, table[:, int(number)])
+            assert self.areas(plot_roc, y, table, class_index=number)[0] == self.areas(plot_roc, y, table)[0]
+
     def test_an_unknown_label_is_refused(self, two):
         for scores in (two[1], two[1][:, 1]):
             with pytest.raises(ValueError, match="`pos_label` must be one of label classes"):
