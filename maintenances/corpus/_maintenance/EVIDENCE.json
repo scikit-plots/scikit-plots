@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.corpus",
-  "runtime_fingerprint": "a052c2702600632e12c869a0d918fe382c88f1ef618ae31ab5bc6a6a11997687",
+  "runtime_fingerprint": "a19257838751e60e31f6f9aff11fd7c81984b07abea4970f5e5a715ece2d47a9",
   "gates": {
     "maintenance_contract": {
       "status": "GREEN",
       "detail": "Corpus maintenance regression suite (13 tests) and structural checker pass on the complete runtime.",
       "log": "maintenances/corpus/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "42706624ad2544bd2436144b1aa6930c6774e00f130a0f3085dac64f1b4544c4"
+      "sha256": "cac4b96c3542188181a718b385596a9f3be1243968db5671fc5eb3bb27489e6b"
     },
     "runtime_source": {
       "status": "GREEN",

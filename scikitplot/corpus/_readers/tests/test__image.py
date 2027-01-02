@@ -1135,7 +1135,10 @@ def _write_gif(path: pathlib.Path, pictures) -> pathlib.Path:
     programs do not, so the blocks are put together here.
     """
     plugin = pytest.importorskip("PIL.GifImagePlugin")
-    frames = [picture.quantize(256) for picture in pictures]
+    # 0 is the median cut. Since Pillow 13.1 the default is another method, which
+    # mixes colours that are nearly equal. The number works in every version; the
+    # name ``Image.Quantize.MEDIANCUT`` is from Pillow 9.1.
+    frames = [picture.quantize(256, method=0) for picture in pictures]
     for frame, picture in zip(frames, pictures):  # no colour may move here
         assert frame.convert("RGB").tobytes() == picture.tobytes()
     blocks = list(plugin.getheader(frames[0])[0])
