@@ -322,22 +322,19 @@ def test_a_wrong_option_is_told(options, error, words):
         plot_roc(*world(20), **options)
 
 
-def test_no_interval_for_two_curves_that_are_upside_down():
+def test_class_index_does_not_turn_the_interval_of_two_classes():
     label, table = world(60, distance=3)
     table[:, 0] = 1 - table[:, 1]
-    with pytest.raises(ValueError, match="Leave class_index out"):
-        plot_roc(label, table, class_index=0, ci=0.95)
-    # The way that the message names is right, and so are the other cases.
     area = roc_auc_score(label == 0, table[:, 0])
     assert area > 0.9
-    for options in ({"to_plot_class_index": [0]}, {"class_index": 1}):
-        text = picture(label, table, ci=0.95, n_boot=20, **options)[2][0]
-        assert text.startswith(f"Class 0: area {area:.4f} (")
+    want = picture(label, table, ci=0.95, n_boot=20)[2]
+    assert want[0].startswith(f"Class 0: area {area:.4f} (")
+    for options in ({"class_index": 0}, {"class_index": 1}):
+        assert picture(label, table, ci=0.95, n_boot=20, **options)[2] == want
     label, table = world(60, classes=3)
     assert picture(label, table, class_index=0, ci=0.95, n_boot=20)[2][1].startswith(
         f"Class 0: area {roc_auc_score(label == 0, table[:, 0]):.4f} ("
     )
-    plot_roc(*world(60), class_index=0)  # without an interval as before
 
 
 # --- the warnings -------------------------------------------------------------

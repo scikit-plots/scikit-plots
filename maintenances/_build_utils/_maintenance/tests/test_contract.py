@@ -117,6 +117,20 @@ def test_maintenance_to_runtime_plane_violation(tmp_path):
 def test_build_only_boundary_violation(tmp_path):
     r=clone(tmp_path); p=r/'scikitplot/utils/injected_build_import.py'; p.parent.mkdir(parents=True,exist_ok=True); p.write_text('import scikitplot._build_utils\n'); assert any('build-only boundary violation' in x for x in C.check(r)['runtime_errors'])
 
+@pytest.mark.parametrize('line',['import scikitplot._build_utils','from .._build_utils import gitversion','import os, scikitplot._build_utils.gitversion as g','from scikitplot . _build_utils import gitversion','import scikitplot._build_ut\uff49ls','x="\u00e9"\nimport scikitplot._build_utils'])
+def test_every_way_to_write_the_import_is_seen(tmp_path,line):
+    """The quick look at the text lets no module through that parsing would refuse."""
+    (tmp_path/'scikitplot/utils').mkdir(parents=True)
+    for name,text in (('a.py',line),('b.py','import os\n'),('c.py','def (:\n')): (tmp_path/'scikitplot/utils'/name).write_text(text+'\n',encoding='utf-8')
+    found=C.build_only_boundary(tmp_path,{'runtime_root':'scikitplot/_build_utils'})
+    assert len(found)==1 and 'scikitplot/utils/a.py' in found[0], found
+
+def test_only_modules_that_name_it_are_parsed(monkeypatch):
+    parsed=[]; real=C.module_imports
+    monkeypatch.setattr(C,'module_imports',lambda path: parsed.append(path) or real(path))
+    assert C.build_only_boundary(SOURCE,{'runtime_root':'scikitplot/_build_utils'})==[]
+    assert all('_build_utils' in path.read_text(encoding='utf-8') for path in parsed) and len(parsed)<50, len(parsed)
+
 def test_cython_validator_finding_is_guarded(tmp_path):
     r=clone(tmp_path); p=r/'scikitplot/_build_utils/cython_generate.py'; s=p.read_text(); s=s.replace('elif "{{" in content or "}}" in content:', 'elif False:  # repaired: grammar-aware validator'); s=s.replace('* Output is written atomically to the same directory as the template.','* Output is written to the same directory as the template.'); p.write_text(s); errs=C.cython_validation(r,json.loads((r/'maintenances/_build_utils/MAINTENANCE.json').read_text())); assert not errs
 

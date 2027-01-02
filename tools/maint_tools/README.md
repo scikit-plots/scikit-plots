@@ -648,8 +648,26 @@ and the refresh fails, since some checkers do not run the contract tests
 themselves. Otherwise the area's checker gives the verdict: exit 0 for PASS, 1 otherwise,
 2 for a refused request (nothing written). A log that was not named, and
 changed after it was recorded, is not re-hashed, so that drift stays a
-failure. An area that already passes is left untouched. Only the `gates`
-layout of `EVIDENCE.json` is handled. Tests: `tests/test_area_evidence.py`.
+failure. An area that already passes is left untouched.
+
+An area that keeps `lanes` in place of `gates` (`cleanprompt`, `datasets`,
+`levenshtein`, `logging`) records its fingerprint itself: the tool runs its
+`check_trackers.py --update`, adds the date and checks again. Its lanes are
+edited by hand, so `--gate` and `--command` are refused there. An update that
+is refused, or that is not enough, leaves every file as it was.
+
+A change that was reviewed in several areas, such as a rule renamed in many
+comments, needs one command:
+
+```bash
+python -B tools/maint_tools/area_evidence.py refresh --stale
+```
+
+It refreshes each area whose checker does not pass. An area that is refused, or
+still fails, is named with its reason and does not stop the others (exit 1).
+
+`check` runs the checkers of all areas side by side, one for each processor and
+at most 8 (`--jobs N`). Tests: `tests/test_area_evidence.py`.
 
 ## Sweeps of the whole package (`sweep_static.py`, `sweep_runtime.py`)
 

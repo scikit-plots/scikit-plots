@@ -32,7 +32,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
-SKILL = ROOT / "plugins/scikitplot-dev/skills/scikitplot-many-chats"
+SKILL = ROOT / "plugins/scikitplot-dev/skills/scikitplot-coordinating-chats"
 LEDGER = ROOT / "maintenances/_repo/_maintenance/tools/next_challenges.py"
 mc = runpy.run_path(str(SKILL / "scripts/many_chats.py"))
 TEXTS = mc["read_texts"](SKILL / "references/texts.md")
@@ -1170,7 +1170,7 @@ def test_the_settings_of_this_repository_are_valid():
     script = "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js"
     for name, count in (
         (script, 4), ("AGENTS.md", 4), (".claude/rules/a.md", 4), ("requirements/default.txt", 4),
-        ("plugins/scikitplot-dev/skills/scikitplot-many-chats/references/texts.md", 4),
+        ("plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/references/texts.md", 4),
         ("upcoming_changes/a.md", 1), ("tools/maint_tools/mutations/a.json", 1), ("scikitplot/corpus/tests/conftest.py", 2),
         (script.replace("_static/ai-assistant.js", "README.md"), 1), ("scikitplot/corpus/_base.py", 2),
         (script.replace("_static/ai-assistant.js", "tests/test_a.py"), 1),
