@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -155,6 +156,25 @@ class RuffTests(unittest.TestCase):
         code, out, _ = self.main("check", clean, old)
         self.assertEqual((code, out), (1, "scikitplot/old.py: I002  (fix it in this change)\n"))
         self.assertEqual(self.main("check", clean)[:2], (0, ""))
+        for hidden in ("scikitplot/tests/test_a.py", "scikitplot/externals/b.py"):
+            path = self.root / hidden
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("X = 1\n", encoding="utf-8")
+            text = f'exclude = ["**tests", "scikitplot/externals"]\n{_config()}'
+            (self.root / MODULE.CONFIG).write_text(text, encoding="utf-8")
+            self.assertEqual(self.main("check", str(path))[:2], (1, f"{hidden}: I002  (fix it in this change)\n"))
+        broken = self.root / "scikitplot" / "tests" / "test_b.py"
+        broken.write_text("X = = 1\n", encoding="utf-8")
+        code, out, _ = self.main("check", str(broken))
+        self.assertEqual(code, 1)
+        self.assertIn("invalid-syntax", out)
+        broken.write_text("# ruff: noqa\nX = 1\n", encoding="utf-8")
+        code, out, _ = self.main("check", str(broken))
+        self.assertEqual(code, 1)
+        self.assertIn("switched off", out)
+        code, out, err = self.main("check", clean, str(self.root / MODULE.CONFIG), str(self.root / "scikitplot"))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("nothing was checked: .ruff.toml, scikitplot", err)
         code, _, err = self.main("check", old + "x")  # a wrong name is not "nothing found"
         self.assertEqual(code, 2)
         self.assertIn("old.pyx", err)
@@ -176,14 +196,25 @@ class RepositoryTests(unittest.TestCase):
         _, entries, _ = MODULE.split_config((root / MODULE.CONFIG).read_text(encoding="utf-8"))
         self.assertTrue(all(set(codes) <= set(MODULE.CODES) for codes in entries.values()))
 
-    def test_no_folder_is_hidden_without_a_decision(self) -> None:
-        """A new exclude in ``pyproject.toml`` is ours (check it here) or a copy (name it here)."""
-        copied = {"scikitplot/_lib", "scikitplot/cexperimental", "scikitplot/cexternals",
-                  "scikitplot/cython/_templates", "scikitplot/externals"}  # fmt: skip
-        text = (MODULE.repo_root(SCRIPT.parent) / "pyproject.toml").read_text(encoding="utf-8")
-        table = text[text.index("\n[tool.ruff]\n") :]
-        listed = re.findall(r'^  "(scikitplot/[^"]+)",$', table[: table.index("\n]\n")], re.MULTILINE)
-        self.assertEqual(sorted(listed), sorted({*MODULE.EXCLUDED, *copied}))
+    @unittest.skipUnless(RUFF, "needs ruff ($RUFF or on PATH)")
+    def test_no_file_is_hidden_without_a_decision(self) -> None:
+        """Ruff itself says which files it reads, so no way to write an exclude gets past this."""
+        root = MODULE.repo_root(SCRIPT.parent)
+        command = [RUFF, "check", "--show-files", ".", *MODULE.EXCLUDED]
+        done = subprocess.run(command, cwd=str(root), capture_output=True, text=True, check=True)
+        read = {Path(line).resolve() for line in done.stdout.splitlines()}
+        listed = subprocess.run(
+            ["git", "ls-files", "scikitplot/*.py"], cwd=str(root), capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+        self.assertGreater(len(listed), 100)
+        hidden = [
+            path
+            for path in listed
+            if (root / path).resolve() not in read
+            and not path.startswith(tuple(f"{folder}/" for folder in MODULE.LEFT_OUT))
+            and not re.search(r"(^|/)[^/]*tests/|conftest\.py$", path)
+        ]
+        self.assertEqual(hidden, [], "add the folder to EXCLUDED, or to LEFT_OUT with its reason")
 
     @unittest.skipUnless(RUFF, "needs ruff ($RUFF or on PATH)")
     def test_the_committed_block_matches_ruff(self) -> None:

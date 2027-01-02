@@ -6,8 +6,9 @@ paths:
 # Python files: typing and logging
 
 Apply to every `scikitplot/**/*.py` file that you write or change, and look
-for it when you check such a change. Copied code (`externals`, `cexternals`,
-`_lib`) stays as upstream wrote it.
+for it when you check such a change. Code that follows another
+project (`externals`, `cexternals`, `_lib`, `cexperimental`) stays as it is,
+and so do the templates in `cython/_templates`.
 
 1. The first import is `from __future__ import annotations` (Rule 175).
    A file without it gets it in the change that touches it.
@@ -26,7 +27,8 @@ folders, so "pre-commit passes" proves nothing there. Name the files:
     python -B tools/maint_tools/ruff_ratchet.py check <every file that you changed>
     ruff check --isolated --select LOG,G,T20 <every file that you changed>
 
-The first shows points 1 and 2. The second shows points 3 and 4 in part, also
+The first reads every file that you name, tests and copies too, and shows
+points 1 and 2. The second shows points 3 and 4 in part, also
 old lines: new ones are yours. Look for a borrowed logger yourself. After you
 repaired a file that `.ruff.toml` lists, run `ruff_ratchet.py write`.
 

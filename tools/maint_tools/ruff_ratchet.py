@@ -61,8 +61,7 @@ if TYPE_CHECKING:
 #: The ratcheted codes (Rule 175).
 CODES = ("I002", "TC001", "TC002", "TC003")
 #: Our own code that ``pyproject.toml`` excludes from ruff, so that pre-commit never reads it. The
-#: ratchet names each one, because ruff reads an excluded path only when it is given by name. Copied
-#: and generated code (``externals``, ``cexternals``, ``_lib``, ``cython/_templates``) is not ours.
+#: ratchet names each one, because ruff reads an excluded path only when it is given by name.
 EXCLUDED = (
     "scikitplot/_api",
     "scikitplot/_build_utils",
@@ -76,6 +75,15 @@ EXCLUDED = (
     "scikitplot/experimental",
     "scikitplot/visualkeras",
 )
+#: What ``pyproject.toml`` excludes and the list leaves out too: code that follows the one it comes
+#: from (``cexperimental`` follows SciPy), and the templates that users get as data.
+LEFT_OUT = (
+    "scikitplot/_lib",
+    "scikitplot/cexperimental",
+    "scikitplot/cexternals",
+    "scikitplot/cython/_templates",
+    "scikitplot/externals",
+)
 #: The ruff configuration holding the block, relative to the checkout.
 CONFIG = ".ruff.toml"
 #: The table the block must sit in.
@@ -87,6 +95,8 @@ _HEADER = (
     "# import). Fix a file, then run `ruff_ratchet.py write`: the list only shrinks.",
 )
 _ENTRY = re.compile(r'^"(?P<path>[^"\\]+)" = \[(?P<codes>(?:"[A-Z]+[0-9]+"(?:, )?)*)\]$')
+
+_SWITCHED_OFF = re.compile(r"^\s*#\s*(?:ruff|flake8)\s*:\s*noqa\s*$", re.MULTILINE | re.IGNORECASE)
 
 
 def repo_root(start: Path | None = None) -> Path:
@@ -155,7 +165,9 @@ def render_block(entries: dict[str, Iterable[str]]) -> str:
     return "\n".join([BEGIN, *_HEADER, *body, ""])
 
 
-def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str, list[str]]:
+def findings(
+    root: Path, *, ruff: str, codes: Iterable[str] = CODES, files: Iterable[str] = ()
+) -> dict[str, list[str]]:
     """
     Return ``{path: [codes]}`` ruff reports for ``codes``, the block left out.
 
@@ -167,6 +179,9 @@ def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str
         The ruff executable.
     codes : iterable of str, optional
         The codes to report.
+    files : iterable of str, optional
+        Read only these Python files, relative to ``root``, also where ruff
+        excludes them: a test, or a copy.
 
     Returns
     -------
@@ -188,8 +203,8 @@ def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str
             stream.write(unblocked)
         command = [
             ruff, "check", "--config", name, "--select", ",".join(sorted(codes)),
-            "--no-fix", "--no-cache", "--exit-zero", "--output-format", "json", ".",
-            *(path for path in EXCLUDED if (root / path).exists()),
+            "--no-fix", "--no-cache", "--exit-zero", "--output-format", "json", "--",
+            *(files or (".", *(path for path in EXCLUDED if (root / path).exists()))),
         ]  # fmt: skip
         try:
             done = subprocess.run(command, cwd=str(root), capture_output=True, text=True, check=False)
@@ -204,7 +219,7 @@ def findings(root: Path, *, ruff: str, codes: Iterable[str] = CODES) -> dict[str
     found: dict[str, set] = {}
     for item in report:
         path = Path(item["filename"]).resolve().relative_to(root.resolve()).as_posix()
-        found.setdefault(path, set()).add(item["code"])
+        found.setdefault(path, set()).add(item["code"] or "invalid-syntax")  # no code: not Python
     return {path: sorted(found[path]) for path in sorted(found)}
 
 
@@ -280,10 +295,15 @@ def main(argv: list[str] | None = None) -> int:
             status = 0
         else:
             _, listed, _ = split_config((root / CONFIG).read_text(encoding="utf-8"))
-            found = findings(root, ruff=args.ruff)
-            if args.files:
-                wanted = {path.resolve(strict=True).relative_to(root.resolve()).as_posix() for path in args.files}
-                listed, found = {}, {path: codes for path, codes in found.items() if path in wanted}
+            files = [path.resolve(strict=True).relative_to(root.resolve()).as_posix() for path in args.files]
+            unread = [path for path in files if not (root / path).is_file() or not path.endswith((".py", ".pyi"))]
+            if unread:  # silence would look like "nothing found"
+                raise ValueError(f"not a Python file, so nothing was checked: {', '.join(unread)}")
+            found = findings(root, ruff=args.ruff, files=files)
+            listed = {} if files else listed
+            for path in files:  # ruff says nothing about a file that switches it off
+                if _SWITCHED_OFF.search((root / path).read_text(encoding="utf-8", errors="replace")):
+                    found.setdefault(path, []).append("ruff is switched off in the file")
             difference = compare(listed, found)
             status = 1 if difference["new"] or difference["stale"] else 0
     except (OSError, ValueError) as exc:
