@@ -39,21 +39,16 @@ scikitplot/cleanprompt/
 
 ## Read first
 
-0. `maintenances/cleanprompt/_maintenance/RESUME.md` — **where the work is**.
-   A session with no history continues from here: the round in progress, a
-   step log whose every "done" names the command that proved it, the last
-   verified numbers, the next action, the open `upcoming_changes` ledger and
-   the decisions waiting for the maintainer.
-1. `maintenances/cleanprompt/_maintenance/DESIGN.md` — the invariants and the
-   reasoning; everything else assumes it
-2. `maintenances/cleanprompt/_maintenance/FRESH_CHAT_HANDOFF.md`
-3. `maintenances/cleanprompt/REVIEW.json`
-4. `maintenances/cleanprompt/_maintenance/VERIFICATION.md`
-5. `maintenances/cleanprompt/_maintenance/STATE.json`
-6. `upcoming_changes/scikitplot/cleanprompt/` — verified follow-up work with
-   full designs; report any inconsistency you find there as a new note
-7. `maintenances/cleanprompt/_maintenance/GENERATOR_DESIGN.md` — before
-   touching stand-ins (`_surrogates.py`, `_surrogate_sets.py`, `TagStyle`)
+1. `maintenances/cleanprompt/_maintenance/RESUME.md`: **where the work is**. The round in progress, a step log whose
+   every "done" names the command that proved it, the last verified numbers, the next action, the open
+   `upcoming_changes` ledger and the decisions waiting for the maintainer.
+2. `maintenances/cleanprompt/_maintenance/FRESH_CHAT_HANDOFF.md`: how the subsystem works and the things not to
+   break. It begins with a table: which other file to read, and for which work.
+3. The purpose, the data flow, the invariants and the failure modes, before any change of the package:
+
+```sh
+sed -n '1,/^## 5\./p' maintenances/cleanprompt/_maintenance/DESIGN.md
+```
 
 Then run:
 
