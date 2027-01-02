@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import inspect
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -862,3 +864,157 @@ class TestUnknownOption:
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             assert plot(text_kws={"no_such_option": 1}) == {"no_such_option": 1}
+
+
+class TestOneClassOfTwoForLabelsAndScores:
+    """With two classes, the labels and the scores are those of the same class."""
+
+    LABELS = ([0, 1], [1, 2], [-1, 1], [False, True], ["no", "yes"])
+
+    @pytest.fixture
+    def two(self):
+        """Return 0 or 1 for each row, and the table of a model for classes of unequal size."""
+        rng = np.random.default_rng(0)
+        y = (rng.random(400) < 0.3).astype(int)
+        score = 1 / (1 + np.exp(-rng.normal(2.0 * y - 1)))
+        return y, np.column_stack([1 - score, score])
+
+    @staticmethod
+    def areas(plot, *args, **options):
+        """Return the legend of the curves of the classes, and the points of the first."""
+        plt.close("all")
+        lines = plot(*args, **options).get_lines()[:2]
+        return [line.get_label() for line in lines], lines[0].get_xydata()
+
+    @staticmethod
+    def best(y, score):
+        """Return the KS of the deciles and the number of responders, without `kds`."""
+        rows = np.array_split(np.asarray(y)[np.argsort(-score, kind="stable")], 10)
+        hit = np.cumsum([r.sum() for r in rows]) / np.sum(y)
+        miss = np.cumsum([(~r).sum() for r in rows]) / np.sum(~y)
+        return 100 * np.max(hit - miss), np.sum(y)
+
+    def check(self, table, is_class, score):
+        ks, size = self.best(is_class, score)
+        assert ks > 50  # a good model, and not its mirror
+        assert table.KS.max() == pytest.approx(ks, abs=1e-4)
+        assert table.cnt_resp.sum() == size
+
+    @pytest.mark.parametrize("labels", LABELS, ids=str)
+    def test_class_index_is_ignored_by_the_roc_plot(self, two, labels):
+        y, table = two
+        area = roc_auc_score(y, table[:, 1])
+        want = [f"Class {name} (area = {area:.4f})" for name in labels]
+        given = np.array(labels)[y]
+        for options in ({}, {"class_index": 0}, {"class_index": 1}):
+            found, points = self.areas(plot_roc, given, table, **options)
+            assert found == want
+            fpr, tpr, _ = roc_curve(y == 0, table[:, 0])
+            np.testing.assert_allclose(points, np.column_stack([fpr, tpr]))
+
+    @pytest.mark.parametrize("labels", LABELS, ids=str)
+    def test_class_index_is_ignored_by_the_precision_recall_plot(self, two, labels):
+        y, table = two
+        want = []
+        for number, name in enumerate(labels):
+            precision, recall, _ = precision_recall_curve(y == number, table[:, number])
+            want.append(f"Class {name} (area = {auc(recall, precision):.4f})")
+        given = np.array(labels)[y]
+        for options in ({}, {"class_index": 0}, {"class_index": 1}):
+            assert self.areas(plot_precision_recall, given, table, **options)[0] == want
+
+    @pytest.mark.parametrize("plot", [plot_roc, plot_precision_recall])
+    def test_class_index_is_ignored_for_each_form_of_the_input(self, two, plot):
+        y, table = two
+        one_hot = np.eye(2, dtype=int)[y]
+        for given in ((y, table), (one_hot, table), (y, table[:, 1]), (list(y), table.tolist())):
+            want, points = self.areas(plot, *given)
+            for number in (0, np.int64(0), 1):
+                found, moved = self.areas(plot, *given, class_index=number)
+                assert found == want
+                np.testing.assert_allclose(moved, points)
+        # A table of one column has only the place 0
+        assert self.areas(plot, y, table[:, 1:], class_index=0)[0] == want
+
+    @pytest.mark.parametrize("plot", [plot_roc, plot_precision_recall, decile_table])
+    def test_a_number_outside_of_two_classes_is_refused(self, two, plot):
+        for number in (2, -1):
+            with pytest.raises(ValueError, match="class_index .* out of bounds"):
+                plot(*two, class_index=number)
+
+    @pytest.mark.parametrize("labels", LABELS, ids=str)
+    def test_decile_table_of_both_columns(self, two, labels):
+        y, table = two
+        given = np.array(labels)[y]
+        for number, name in enumerate(labels):
+            by_index = decile_table(given, table, class_index=number)
+            self.check(by_index, y == number, table[:, number])
+            # The label counts more than the place, which is 1 when nobody gives it
+            for options in ({}, {"class_index": 0}, {"class_index": 1}):
+                found = decile_table(given, table, pos_label=name, **options)
+                assert found.equals(by_index)
+        assert decile_table(given, table).equals(by_index)
+
+    def test_decile_table_of_one_column(self, two):
+        """One column is that of the positive class."""
+        y, table = two
+        words = np.array(["no", "yes"])[y]
+        for options in ({}, {"class_index": 1}, {"pos_label": "yes"}, {"pos_label": "yes", "class_index": 0}):
+            self.check(decile_table(words, table[:, 1], **options), y == 1, table[:, 1])
+        for options in ({}, {"class_index": 0}, {"class_index": 1}):
+            found = decile_table(words, table[:, 0], pos_label="no", **options)
+            self.check(found, y == 0, table[:, 0])
+        # A table of one column has only the place 0
+        for options in ({}, {"pos_label": "yes"}):
+            found = decile_table(words, table[:, 1:], class_index=0, **options)
+            self.check(found, y == 1, table[:, 1])
+
+    def test_an_unknown_label_is_refused(self, two):
+        for scores in (two[1], two[1][:, 1]):
+            with pytest.raises(ValueError, match="`pos_label` must be one of label classes"):
+                decile_table(two[0], scores, pos_label="maybe")
+
+    def test_one_column_and_the_first_of_two_classes_is_an_error(self, two):
+        y, table = two
+        words = np.array(["no", "yes"])[y]
+        for column in (table[:, 1], table[:, 0]):
+            with pytest.raises(ValueError, match="both columns, or say `pos_label='no'`"):
+                decile_table(words, column, class_index=0)
+        with pytest.raises(ValueError, match="`pos_label=0`"):
+            kds.plot_ks_statistic(y, table[:, 1], class_index=0)
+
+    def test_the_decile_plots_follow_the_table(self, two):
+        y, table = two
+        for plot in (kds.plot_lift, kds.plot_lift_decile_wise, kds.plot_cumulative_gain, kds.plot_ks_statistic):
+            for options in ({"class_index": 0}, {"pos_label": 0}):
+                drawn = []
+                for args in ((y, table, options), (y == 0, table[:, 0], {})):
+                    plt.close("all")
+                    ax = plot(*args[:2], **args[2])
+                    drawn.append([line.get_ydata() for line in ax.get_lines()])
+                assert len(drawn[0]) == len(drawn[1]) > 0
+                for found, want in zip(*drawn):
+                    np.testing.assert_allclose(np.asarray(found, float), np.asarray(want, float))
+
+    def test_validate_inputs(self, two):
+        y, table = two
+        for number in (0, 1):
+            for options in ({"class_index": number}, {"class_index": 1 - number, "pos_label": number}):
+                labels, scores = validate_inputs(y, table, **options)
+                np.testing.assert_array_equal(labels, y == number)
+                np.testing.assert_array_equal(scores, table[:, number])
+        labels, scores = validate_inputs(y, table)  # without a place: the whole table
+        np.testing.assert_array_equal(scores, table)
+        with pytest.raises(ValueError, match="both columns"):
+            validate_inputs(y, table[:, 1], class_index=0)
+
+    def test_three_classes_are_as_before(self):
+        rng = np.random.default_rng(1)
+        y = rng.integers(0, 3, 300)
+        table = rng.dirichlet(np.ones(3), 300) + 0.6 * np.eye(3)[y]
+        table /= table.sum(axis=1, keepdims=True)
+        for number in range(3):
+            self.check(decile_table(y, table, class_index=number), y == number, table[:, number])
+            area = roc_auc_score(y == number, table[:, number])
+            found = self.areas(plot_roc, y, table, class_index=number)[0]
+            assert found == [f"{word} {number} (area = {area:.4f})" for word in ("Not", "Class")]
