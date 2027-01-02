@@ -17,8 +17,6 @@ enforcing Python 3-like behavior in Python 2.
 # pylint: disable=import-error
 # pylint: disable=broad-exception-caught
 
-import collections
-
 import numpy as np  # type: ignore[reportMissingImports]
 
 # import matplotlib as mpl  # type: ignore[reportMissingModuleSource]
@@ -313,8 +311,15 @@ def plot_precision_recall(
         .. versionadded:: 0.3.9
 
     plot_chance_level : bool, optional, default: True
-        Whether to plot the chance level. The chance level is the prevalence
-        of the positive label. It is used for plotting the chance level line.
+        Whether to plot the chance level of each curve: a flat dashed line in
+        the colour of the curve, and its number in the legend. A model without
+        skill, which gives every row the same score, reaches the share of the
+        rows that belong to the class. An average has the mean share of all
+        classes.
+
+        Compare the number with the area of ``pr_auc='average_precision'``. The
+        area of ``pr_auc='pr_auc'`` is higher when many rows have the same score:
+        0.55 in place of 0.10 for a model without skill and a share of 0.10.
 
         .. versionadded:: 0.3.9
 
@@ -385,6 +390,16 @@ def plot_precision_recall(
             )
         return score
 
+    def curve_label(name, area, chance_level):
+        text = f"{name} (area = {area:0>{digits}.{digits}f}"
+        if plot_chance_level:
+            chance = f"{chance_level:.{digits}f}"
+            if chance_level > 0 and float(chance) == 0:
+                # The share of a rare class is small, and not zero: 1e-05
+                chance = f"{chance_level:.{digits}g}"
+            text += f", chance = {chance}"
+        return text + ")"
+
     ##################################################################
     ## Preprocessing
     ##################################################################
@@ -434,6 +449,10 @@ def plot_precision_recall(
     # Initialize dictionaries to store
     precision_dict, recall_dict = {}, {}
     average_precision_dict = {}
+    # The share of the rows of each class. A model without skill reaches it.
+    class_shares = y_true.mean(axis=0)
+    # The chance level and the colour of each curve that is drawn
+    chance_levels = []
     line_kwargs = {"drawstyle": "steps-post"}
 
     # Loop for all classes to get different class
@@ -461,12 +480,12 @@ def plot_precision_recall(
                 ls="-",
                 lw=2,
                 color=color,
-                label=(
-                    f"{class_names[i]} "
-                    f"(area = {average_precision_dict[i]:0>{digits}.{digits}f})"
+                label=curve_label(
+                    class_names[i], average_precision_dict[i], class_shares[i]
                 ),
                 **line_kwargs,
             )
+            chance_levels.append((class_shares[i], color))
 
     # Whether or to plot macro or micro
     if plot_micro:
@@ -486,9 +505,10 @@ def plot_precision_recall(
             ls=":",
             lw=3,
             color="deeppink",
-            label=(f"micro-average (area = {average_precision:0>{digits}.{digits}f})"),
+            label=curve_label("micro-average", average_precision, class_shares.mean()),
             **line_kwargs,
         )
+        chance_levels.append((class_shares.mean(), "deeppink"))
 
     if plot_macro:
         # Compute macro-average ROC curve and ROC area
@@ -513,9 +533,10 @@ def plot_precision_recall(
             ls=":",
             lw=3,
             color="navy",
-            label=(f"macro-average (area = {average_precision:0>{digits}.{digits}f})"),
+            label=curve_label("macro-average", average_precision, class_shares.mean()),
             **line_kwargs,
         )
+        chance_levels.append((class_shares.mean(), "navy"))
 
     if ap_score:
         average_precision = average_precision_score(y_true.ravel(), y_probas.ravel())
@@ -525,18 +546,10 @@ def plot_precision_recall(
         ax.axhline(y=average_precision, color="r", ls="--", label=label)
 
     if plot_chance_level:
-        # chance_level_line
-        class_count = collections.Counter(y_true.ravel())
-        prevalence_pos_label = class_count[class_index] / sum(class_count.values())
-        label = f"Chance level (AP = {prevalence_pos_label:0>{2}.{2}f})"  # digits
-        ax.plot(
-            [0, 1],
-            [prevalence_pos_label, prevalence_pos_label],
-            ls="--",
-            lw=1,
-            c="k",
-            label=label,
-        )
+        # After the curves, which keep their places in ``ax.lines``. The legend
+        # has the number beside the name of the curve.
+        for chance_level, color in chance_levels:
+            ax.plot([0, 1], [chance_level, chance_level], ls="--", lw=1, color=color)
 
     # Plot the baseline, label='Baseline'
     ax.plot([0, 1], [1, 0], ls="--", lw=1, c="gray")
