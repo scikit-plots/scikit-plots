@@ -1,0 +1,1 @@
+- The record check of ``_build_utils`` takes about half a second instead of four: it parses only the modules that name it.
