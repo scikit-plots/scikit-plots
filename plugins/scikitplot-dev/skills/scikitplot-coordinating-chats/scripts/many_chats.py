@@ -1160,7 +1160,7 @@ def page(facts: dict[str, Any], log: dict[str, Any]) -> str:
     out += ["", "| Chat | Works on | Since (UTC) |", "|---|---|---|"]
     out += [f"| {c} | {short(e['job'])} | {e['since'][:16].replace('T', ' ')} |" for c, e in sorted(log.items())]
     out += [
-        "", "`many_chats.py` writes this page (skill `scikitplot-many-chats`). To free a job, say `gone NAME` to the"
+        "", "`many_chats.py` writes this page (skill `scikitplot-coordinating-chats`). To free a job, say `gone NAME` to the"
         " chat that is asked, and do not edit the page.",
         "", f"<!-- many-chats: {json.dumps(log, sort_keys=True)} -->",
     ]

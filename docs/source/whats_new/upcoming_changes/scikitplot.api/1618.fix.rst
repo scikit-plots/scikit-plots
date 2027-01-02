@@ -1,0 +1,5 @@
+- :func:`~scikitplot.api.metrics.plot_precision_recall` draws the chance level where a
+  model without skill is: at the share of the rows of the class. It said 0.00 or 0.50
+  for all data. Each curve has its own level, as a dashed line in its colour, and the
+  legend has the number beside the name: ``Class 1 (area = 0.9438, chance = 0.1030)``.
+  The entry ``Chance level (AP = ...)`` is gone.

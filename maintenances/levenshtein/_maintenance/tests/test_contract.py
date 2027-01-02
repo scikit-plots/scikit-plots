@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve()
 ROOT = HERE.parents[4]
 TOOLS = ROOT / "maintenances" / "levenshtein" / "_maintenance" / "tools"
@@ -22,6 +24,29 @@ def test_structural_contract_is_current() -> None:
     result = _load("check_contract").check()
     assert result["runtime_status"] == "PASS", result["runtime_errors"]
     assert result["maintenance_status"] == "PASS", result["maintenance_errors"]
+
+
+def test_update_records_the_fingerprint_and_blesses_nothing_else(tmp_path, monkeypatch) -> None:
+    contract = _load("check_contract")
+    records = tmp_path / "_maintenance"
+    records.mkdir()
+    for name in ("EVIDENCE.json", "STATE.json"):
+        (records / name).write_text('{"kept": "é", "runtime_tree_fingerprint": "old"}\n', encoding="utf-8")
+    monkeypatch.setattr(contract, "MAINT", tmp_path)
+    stale = [f"{name} runtime_tree_fingerprint is stale" for name in ("EVIDENCE", "STATE")]
+    report = {"runtime_errors": [], "maintenance_errors": stale, "runtime_tree_fingerprint": "new"}
+    before = {path.name: path.read_text(encoding="utf-8") for path in sorted(records.iterdir())}
+    for wrong in (
+        dict(report, runtime_errors=["a public name is missing"]),
+        dict(report, maintenance_errors=[*stale, "missing user-guide file: index.rst"]),
+    ):
+        with pytest.raises(SystemExit, match="refusing --update"):
+            contract.update(wrong)
+        assert {path.name: path.read_text(encoding="utf-8") for path in sorted(records.iterdir())} == before
+    contract.update(report)
+    for path in sorted(records.iterdir()):
+        assert json.loads(path.read_text(encoding="utf-8")) == {"kept": "é", "runtime_tree_fingerprint": "new"}
+        assert "é" in path.read_text(encoding="utf-8")
 
 
 def test_recorded_open_findings_are_explicit() -> None:

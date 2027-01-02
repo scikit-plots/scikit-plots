@@ -21,7 +21,7 @@ Give out jobs, and comment. You write no code, check nothing, decide nothing and
 
 1. **Same facts.** Did you get a block from another chat? Test it first (`handover.md`). Get the newest `main`. Read
    `.claude/init`.
-2. **What is open?** `python -B plugins/scikitplot-dev/skills/scikitplot-many-chats/scripts/many_chats.py chats`.
+2. **What is open?** `python -B plugins/scikitplot-dev/skills/scikitplot-coordinating-chats/scripts/many_chats.py chats`.
    Work that is nearly done comes before new work: tell the maintainer first what waits for a repair or a check.
 3. **Choose.** `many_chats.py give NAME NAME:free` gives each chat the job that fits it, and never two that change the
    same files. For notes only: `python -B maintenances/_repo/_maintenance/tools/next_challenges.py --github`.

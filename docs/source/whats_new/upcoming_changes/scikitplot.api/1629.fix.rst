@@ -1,0 +1,5 @@
+- :func:`~scikitplot.api.metrics.plot_calibration` draws the curves of a model with two
+  classes. The plot was empty, or showed the first class upside down. ``class_index``
+  and ``pos_label`` now choose the class, and the legend has the labels of the data as
+  names, such as ``Class sick``. Scores that do not fit the classes, and a
+  ``to_plot_class_index`` without a curve, are a ``ValueError`` and no empty plot.
